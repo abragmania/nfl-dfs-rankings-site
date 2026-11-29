@@ -19,6 +19,8 @@ import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml 
 import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js";
 import { playerFigures } from "./lineup-meter.js";
 import { readingShortText, halfName, stampText } from "./figures-label.js";
+import { noTagHtml } from "../no-picks.js"; // NBA parity batch 2 item 1: classic's NO tag by the name
+import { sdNoChipHtml } from "./no-picks.js"; // and the red NO chip over the list
 
 // ---------- the filter bar's state and the one call ----------
 
@@ -280,6 +282,7 @@ const CONTROL_COLUMNS = Object.freeze({
   thumbs: { key: "thumbs", ctl: true, label: "Thumbs", title: "Thumbs: raise or lower his projection 5% a press" },
   in: { key: "in", ctl: true, label: "In", title: "In: in every lineup at Captain or FLEX, the optimizer picks the role" },
   lock: { key: "lock", ctl: true, label: "Lock", title: "Lock him in the seat of this list in every lineup" },
+  no: { key: "no", ctl: true, label: "NO", title: "NO: builds in this mode leave him out, as Captain and at FLEX" }, // NBA parity batch 2 item 1 (classic's NO, between Lock and Exclude)
   exclude: { key: "exclude", ctl: true, label: "Exclude", title: "Exclude him from every lineup (on the Captain list, as Captain only)" },
   min_pct: { key: "min_pct", ctl: true, label: "Min %", title: "Fewest of the new lineups he must be in, in this list's seat; blank = none" },
   max_pct: { key: "max_pct", ctl: true, label: "Max %", title: "Most of the new lineups he may be in, in this list's seat; blank = no cap" },
@@ -308,7 +311,7 @@ export function poolColumns(board, tab = poolTab()) {
 
 // The classic pool's head classes (look.css `#thead th.k-*` sets each column's width): one per Columns key.
 const HEAD_CLS = Object.freeze({ player: "pl", salary: "num k-sal", cptSalary: "num k-sal", proj: "num k-proj", cptProj: "num k-proj", ownFlex: "num k-own", ownCpt: "num k-own", value: "num k-val" });
-const CTL_HEAD_CLS = Object.freeze({ star: "ctl k-star", thumbs: "bmp k-thumbs", in: "ctl k-lock", lock: "ctl k-lock", exclude: "ctl k-excl", min_pct: "lim k-lim", max_pct: "lim k-lim", cpt_min_pct: "lim k-lim", cpt_max_pct: "lim k-lim", captain: "ctl k-excl" });
+const CTL_HEAD_CLS = Object.freeze({ star: "ctl k-star", thumbs: "bmp k-thumbs", in: "ctl k-lock", lock: "ctl k-lock", no: "ctl k-no", exclude: "ctl k-excl", min_pct: "lim k-lim", max_pct: "lim k-lim", cpt_min_pct: "lim k-lim", cpt_max_pct: "lim k-lim", captain: "ctl k-excl" });
 
 /** The head, the classic pool's (lineup-pool.js poolHeadHtml): the sortable figure heads, plain heads for the controls. */
 export function poolHeadHtml(board, sort = poolSort(board), tab = poolTab()) {
@@ -340,6 +343,7 @@ function controlCellHtml(row, key, tab) {
     case "in": return `<td class="ctl">${btn("flex", "include")}</td>`;
     case "lock":
     case "exclude": return `<td class="ctl">${btn(tab, key)}</td>`;
+    case "no": return `<td class="ctl">${btn("flex", "no")}</td>`; // NBA parity batch 2 item 1: one NO per man, either list
     case "min_pct":
     case "max_pct": return controls?.capCell?.(row, tab, key === "min_pct" ? "min" : "max") ?? "<td></td>";
     case "cpt_min_pct": // C21: the Captain list's own boxes (the same limits), on the FLEX list
@@ -393,7 +397,7 @@ export function poolBodyHtml(board, rows, placement, figures = playerFigures, ta
       const p = picks.get(String(row.id));
       const why = !p.action && p.short ? String(p.short) : ""; // plain text; playerWhoHtml draws it after the matchup
       const extra = `<span class="sd-seat-slot">${seatTagHtml(placedSeat(placement, row.id))}${controls?.lockIcon?.(row) ?? ""}</span>`;
-      return `${playerWhoHtml(row, { nameHtml: cardNameHtml(row), tagWrap: (tag) => statusSwitchHtml(row, tag, { canWrite: false }), extra, why, game: board?.game })}${messageIsFor(placement?.message, row.id) ? rowMessageHtml(placement.message.text, placement.message.tone) : ""}`;
+      return `${playerWhoHtml(row, { nameHtml: cardNameHtml(row), tagWrap: (tag) => `${noTagHtml(Boolean(controls?.marked?.(row, "no")))}${statusSwitchHtml(row, tag, { canWrite: false })}`, extra, why, game: board?.game })}${messageIsFor(placement?.message, row.id) ? rowMessageHtml(placement.message.text, placement.message.tone) : ""}`;
     },
     valueCell: (row) => poolValueHtml(row, figures),
     // A man seated in the lineup, on either list, has his row tinted (the classic pool's `inl`), kept apart from a lock (the icon, C20), beside the Optimizer's own look (excluded: `excl`), each class once.
@@ -467,11 +471,18 @@ export function poolTabsHtml(active = poolTab()) {
   return `<div class="tabs sd-pool-tabs" id="sd-pool-tabs" role="group" aria-label="Player pool list" title="Pool">${btns}</div>`;
 }
 
+/** NBA parity batch 2 item 1: the red NO chip over the list (classic's), naming the open mode's NO men on this board; "" off the live app or with nobody on NO. */
+export function poolNoChipHtml(board) {
+  if (!live() || !controls?.marked) return "";
+  return sdNoChipHtml({ mode: controls?.mode?.(), men: (board?.rows ?? []).filter((r) => controls.marked(r, "no")) });
+}
+
 /** The whole pool, the classic pool's markup (lineup-pool.js rightColumnHtml): the table in its box (no scroll box since A15: the page scrolls and the head sticks under the filter bar), the legend.
  *  `rows`: poolVisibleRows(board), computed once by the caller so the filter bar's count reads the same list. */
 export function poolHtml(board, placement, rows) {
   return `
     <section id="sd-pool" class="sd-pool pool">
+      <div id="sd-no-holder">${poolNoChipHtml(board)}</div>
       <div class="tbl" id="sd-pool-tbl">
         <table id="sd-table" class="lineup-pool-table sd-pool-table">
           <thead id="sd-thead">${poolHeadHtml(board)}</thead>
@@ -539,6 +550,8 @@ export function paintPool(container, ctx) {
   const openEdit = ctx.takeEdit?.(pool) ?? null;
   head.innerHTML = poolHeadHtml(ctx.board);
   body.innerHTML = poolBodyHtml(ctx.board, rows, ctx.placement());
+  const noHolder = pool.querySelector?.("#sd-no-holder");
+  if (noHolder) noHolder.innerHTML = poolNoChipHtml(ctx.board); // NBA parity batch 2 item 1: the NO chip follows a NO press (its buttons are new, wired with the rows)
   wirePool(pool, ctx);
   ctx.onRepaint?.(pool, rows);
   ctx.restoreEdit?.(pool, openEdit);

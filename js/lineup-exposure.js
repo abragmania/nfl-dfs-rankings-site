@@ -6,10 +6,12 @@ import { escapeHtml, pct1 } from "./format.js";
 import { store } from "./state.js";
 import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js";
 import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
 const LOOK_FIGURE_KEYS = ["salary", "proj", "value"];
+const FIG_TITLE = Object.freeze({ salary: "Salary", proj: "Projected DraftKings points", value: "Projected points per $1,000 of salary" }); // classic's heads' hovers (look-lineups.js)
 
 let lookupBoard = null;
 let lookup = new Map();
@@ -85,6 +87,10 @@ export function expColumns(kind) {
       { key: "pos", label: "Pos", dir: "asc", sort: (e) => posRank(e.pos) },
       { key: "own", label: "Own", dir: "desc", sort: (e) => num(e.own) },
       { key: "ownCpt", label: "CPT Own", dir: "desc", gold: true, sort: (e) => num(e.ownCpt) },
+      // NBA parity batch 2 item 2 (rules repo 1:17 PM 11-29): classic's Salary, Proj and Value, in its order after the ownership; the entry carries the seat's figures (showdown/optimizer-view.js seatFigures)
+      { key: "salary", label: "Salary", dir: "desc", sort: (e) => num(e.salary) },
+      { key: "proj", label: "Proj", dir: "desc", sort: (e) => num(e.proj) },
+      { key: "value", label: "Value", dir: "desc", sort: (e) => num(e.value) },
     ];
   }
   return [
@@ -199,13 +205,14 @@ const pctText = (pct, count) => `${escapeHtml(String(Math.round(pct ?? 0)))}% <s
  */
 export function optExposureHtml(entries, state, kind, pick = null, marks = null, opts = {}) {
   const st = cleanExpState(state, kind);
-  const cols = expColumns(kind).filter((c) => !(opts.hideCols ?? []).includes(c.key) && !LOOK_FIGURE_KEYS.includes(c.key)); // Salary, Proj and Value are the classic Lineups look's columns (look-lineups.js), not this table's
+  const cols = expColumns(kind).filter((c) => !(opts.hideCols ?? []).includes(c.key) && !(kind === "classic" && LOOK_FIGURE_KEYS.includes(c.key))); // classic: Salary, Proj and Value are the classic Lineups look's columns (look-lineups.js), not this table's; Showdown's table carries them (batch 2 item 2)
   const shown = shownExposureEntries(entries, st, kind, pick ? (key) => pick.isChosen(key) : null);
   const head = cols
     .map((c) => {
       const active = st.col === c.key;
       const arrow = active ? (st.dir === "asc" ? " ▲" : " ▼") : "";
-      return `<th class="sortable${active ? " sorted" : ""} opt-exp-${c.key}${c.gold ? " sd-cpt-col" : ""}" data-action="opt-exp-sort" data-col="${c.key}" aria-sort="${active ? (st.dir === "asc" ? "ascending" : "descending") : "none"}">${escapeHtml(c.label)}${arrow}</th>`;
+      const fig = FIG_TITLE[c.key] ? ` ex-fig" title="${FIG_TITLE[c.key]}` : ""; // classic's head class and hover (look-lineups.js exposureHtml)
+      return `<th class="sortable${active ? " sorted" : ""} opt-exp-${c.key}${c.gold ? " sd-cpt-col" : ""}${fig}" data-action="opt-exp-sort" data-col="${c.key}" aria-sort="${active ? (st.dir === "asc" ? "ascending" : "descending") : "none"}">${escapeHtml(c.label)}${arrow}</th>`;
     })
     .join("");
   const filterBtn = (key, name) => (pick && key != null ? pickButtonHtml({ id: key, name, chosen: pick.isChosen(key), cls: "opt-filter-btn", innerHtml: "Filter" }) : "");
@@ -227,7 +234,15 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
     opp: (e) => `<td class="opt-exp-opp">${matchupPillHtml(liveRowFor(e))}</td>`,
     own: (e) => `<td class="opt-exp-own">${escapeHtml(pct1(e.own) ?? "—")}</td>`,
     ownCpt: (e) => `<td class="opt-exp-own sd-cpt-col">${escapeHtml(pct1(e.ownCpt) ?? "—")}</td>`,
+    // NBA parity batch 2 item 2: classic's formats and its dash with the reason (look-lineups.js fig); a Captain figure (e.figSeat "cpt") wears the gold
+    salary: (e) => figCell(e, e.salary, moneyText, MISSING_WHY.salary),
+    proj: (e) => figCell(e, e.proj, projText, MISSING_WHY.proj),
+    value: (e) => figCell(e, e.value, valueText, MISSING_WHY.value),
   };
+  function figCell(e, v, text, why) {
+    const shown = typeof v === "number" && Number.isFinite(v) ? escapeHtml(text(v)) : `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
+    return `<td class="opt-exp-fig ex-fig${e.figSeat === "cpt" ? " sd-cpt-col" : ""}">${shown}</td>`;
+  }
   // A seat's cell: his exposure there, a Min / Max mark on it, and that seat's Filter button; a dash where he never sits.
   function seatCell(e, seat) {
     const s = e[seat];

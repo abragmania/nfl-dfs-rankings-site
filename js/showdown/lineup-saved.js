@@ -6,13 +6,12 @@ import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.
 import { filterLineups } from "../lineup-filter.js";
 import { wireRenameEnter } from "../rename-focus.js"; // C27: Enter in the rename box saves
 import { requestFailureText } from "./read-json.js";
-import { posPillHtml } from "./table.js";
 import { modeBadgeHtml } from "../lineup-cash.js";
 import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js"; // A12 (round 3): Download DK CSV for the saved lineups ticked
 import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js"; // C11: the replace question beside Load
 import { rowMessageHtml } from "../row-message.js"; // A12: a failed delete, one red sentence on the Load and Delete row
 import { showdownPalette } from "./lineup-look.js";
-import { teamColours, cardPlayerRowHtml } from "../lineup-card.js";
+import { sdCardRowHtml, sdEmptyCardRowHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
 import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
 import { notesHtml } from "./lineup-slots.js"; // the card row's line 2 words (a cycle with lineup-slots.js: both only call each other's functions)
 import { shownTotal } from "../totals.js";
@@ -38,18 +37,15 @@ export function savedLineupSlotHtml(entry, palette = null, figures = playerFigur
   if (!entry) return "";
   const { slot, row, snap } = entry;
   const src = row ?? snap;
-  if (!src) return `<div class="opt-p opt-p-empty${slot === "CPT" ? " sd-cpt-slot" : ""}"><span class="opt-p-slot">${escapeHtml(slot)}</span><span class="opt-p-empty-text">Empty</span></div>`;
-  // A5: the same card row as the builder's slots and the new cards (lineup-card.js), with the man's own seat figures (the Captain's 1.5x); a man no longer on the board keeps his saved ones.
+  if (!src) return sdEmptyCardRowHtml(slot);
+  // A5: the same card row as the builder's slots and the new cards (NBA parity batch 2 items 5 and 6: classic's card row, card-rows.js), with the man's own seat figures (the Captain's 1.5x);
+  // a man no longer on the board keeps his saved ones and says so beside his name.
   const isCpt = slot === "CPT";
   const figs = row ? figures(row, isCpt) : null;
   const p = row
     ? { ...row, salary: isCpt ? row.cptSalary : row.salary, proj: figs.proj, own: figs.notOnBoard ? null : figs.own }
     : { id: snap?.playerId, name: snap?.name, pos: snap?.pos, team: snap?.team, salary: snap?.salary, proj: snap?.proj ?? null, own: snap?.own ?? null };
-  const decor = {
-    rolesFor: () => (row ? notesHtml(figs) : `<span class="opt-p-note">not on board</span>`),
-    coloursFor: (team) => teamColours(palette, team),
-  };
-  return cardPlayerRowHtml(p, slot, decor, { posHtml: posPillHtml, bareOpp: true, cls: `${isCpt ? "sd-cpt-slot" : ""}${row ? "" : " opt-p-missing"}`.trim() }).trim();
+  return sdCardRowHtml(p, slot, { live: row ?? null, palette, noteHtml: row ? notesHtml(figs) : "", note: row ? "" : "not on board" }).trim();
 }
 
 // The saved card's projection total (the board row's figures, `figures` = playerFigures by default): null when
@@ -144,7 +140,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
         <span class="saved-lineup-time">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>
         ${badges}
       </div>
-      <div class="saved-lineup-slots" data-lineup-id="${escapeHtml(lineup.id)}">${rowsHtml}</div>
+      <div class="saved-lineup-slots ${SD_LOOK_ROWS}" data-lineup-id="${escapeHtml(lineup.id)}">${rowsHtml}</div>
       ${totalsBlock}
       <div class="saved-lineup-actions">
         ${anchorHtml(`<button type="button" class="saved-lineup-btn" data-action="sd-load" data-id="${escapeHtml(lineup.id)}">Load</button>`, confirm === `load:saved:${lineup.id}` ? confirmHtml(REPLACE_QUESTION, { data: `load:saved:${lineup.id}` }) : "", { align: "left" })}

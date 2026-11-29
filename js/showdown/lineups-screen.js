@@ -44,9 +44,30 @@ function setMsg(text, tone = "warn") {
   ui.msg = text ? { text: String(text).replace(/\n+/g, " "), tone } : null;
 }
 
+// NBA parity batch 2 item 3 (rules repo 1:17 PM 11-29): Save keeps the scroll, classic's method (look-lineups.js keepLineupsScroll / restoreLineupsScroll, a39dbd08): a redraw (a card's Save,
+// a Discard, a sort) replaces the tab's markup, so the draw notes where the page and the exposure column stand and puts them back after the wiring, for the same list of the same mode only.
+let keptScroll = null;
+let drawnScrollKey = null; // the list and mode the tab last drew
+const scrollKey = () => `${ui.view ?? ""}:${ui.mode ?? ""}`;
+function keepScroll(container) {
+  keptScroll = null;
+  if (typeof window === "undefined" || !container.querySelector?.("#sdl-body") || drawnScrollKey !== scrollKey()) return; // nothing on screen yet, or another list
+  keptScroll = { page: window.scrollY, ex: container.querySelector(".sdl-exposure")?.scrollTop ?? 0 };
+}
+function restoreScroll(container) {
+  const kept = keptScroll;
+  keptScroll = null;
+  drawnScrollKey = scrollKey();
+  if (!kept) return;
+  const ex = container.querySelector?.(".sdl-exposure");
+  if (ex) ex.scrollTop = kept.ex;
+  if (Math.abs(window.scrollY - kept.page) > 1) window.scrollTo(window.scrollX, kept.page);
+}
+
 /** Draws the whole tab: the bar, then the body. */
 function draw() {
   const { container, board, key } = last;
+  keepScroll(container);
   clearTimeout(textTimer); // a draw shows the typed text itself
   const box = container.querySelector("#sdl-text");
   const typing = box && typeof document !== "undefined" && document.activeElement === box ? { start: box.selectionStart, end: box.selectionEnd } : null; // the player box keeps the keyboard and its caret across the redraw
@@ -60,6 +81,7 @@ function draw() {
     next?.focus?.({ preventScroll: true });
     next?.setSelectionRange?.(typing.start, typing.end);
   }
+  restoreScroll(container);
 }
 
 /** Draws the body only (the player box keeps the keyboard while he types). */
@@ -68,8 +90,10 @@ function paintBody() {
   const { container, board, key } = last;
   const hands = lineupsHands(board, key);
   const body = container.querySelector("#sdl-body");
+  keepScroll(container);
   body.innerHTML = bodyHtml(viewData(hands));
   wireBody(container, hands); // the body's controls are the only ones its selectors find: the bar keeps its own listeners
+  restoreScroll(container);
 }
 
 function wireBar(container, hands) {

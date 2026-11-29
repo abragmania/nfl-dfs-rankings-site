@@ -118,6 +118,15 @@ export function postShowdownRefresh() {
   return readOnly();
 }
 
+// NBA parity batch 2 item 4 (D71): the Showdown header's Pull now keeps its place disabled with classic's sentence (site-src/api.js postPullNow / getPullStatus).
+export function postShowdownPullNow() {
+  return readOnly();
+}
+
+export async function getShowdownPullStatus() {
+  return { ok: true, site: true, sentence: "Pulling runs in the app.", running: null, last: null };
+}
+
 export function postShowdownProjectionsPaste() {
   return readOnly();
 }

@@ -32,7 +32,7 @@ const CAP_FIELDS = Object.freeze(["cptMax", "cptMin", "flexMax", "flexMin"]);
 
 /** A fresh mode state. */
 export function defaultModeState(mode) {
-  const base = { count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount, maxPerTeam: DEFAULT_MAX_PER_TEAM, locks: [], includes: [], excludes: [] };
+  const base = { count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount, maxPerTeam: DEFAULT_MAX_PER_TEAM, locks: [], includes: [], excludes: [], no: [] }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
   return mode === "cash" ? base : { ...base, minUnique: DEFAULTS.minUnique, objective: "proj", cptMax: {}, cptMin: {}, flexMax: {}, flexMin: {} };
 }
 
@@ -63,6 +63,7 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
     locks: strList(raw.locks),
     includes: strList(raw.includes),
     excludes: strList(raw.excludes),
+    no: strList(raw.no),
   };
   if (mode === "gpp") {
     out.minUnique = textOr(raw.minUnique, d.minUnique);
@@ -184,7 +185,7 @@ export function boardIndex(board) {
 export function pruneToBoard(ms, board, mode) {
   const { candOf, rowOf } = boardIndex(board);
   if (!rowOf.size) return ms;
-  const out = { ...ms, locks: ms.locks.filter((id) => candOf.has(id)), excludes: ms.excludes.filter((id) => candOf.has(id)), includes: ms.includes.filter((id) => rowOf.has(id)) };
+  const out = { ...ms, locks: ms.locks.filter((id) => candOf.has(id)), excludes: ms.excludes.filter((id) => candOf.has(id)), includes: ms.includes.filter((id) => rowOf.has(id)), no: (ms.no ?? []).filter((id) => rowOf.has(id)) };
   if (mode === "gpp") for (const f of CAP_FIELDS) out[f] = Object.fromEntries(Object.entries(ms[f] ?? {}).filter(([id]) => rowOf.has(id)));
   return out;
 }
@@ -245,6 +246,25 @@ export function toggleExclude(ms, row, kind) {
   }
   if (ms.excludes.includes(id)) return { ...ms, excludes: ms.excludes.filter((x) => x !== id) };
   return { ...ms, excludes: [...ms.excludes.filter((x) => x !== cpt), id], locks: ms.locks.filter((x) => x !== id && x !== cpt), includes: ms.includes.filter((x) => x !== id) };
+}
+
+/** NBA parity batch 2 item 1 (classic no-picks.js): whether the man is on this mode's NO list. NO is per man (his FLEX id), so a Captain NO is a FLEX NO. */
+export const isNo = (ms, row) => (ms.no ?? []).includes(String(row?.id));
+
+/** NO on or off for the man (either list's button); it never touches his locks, include, exclude or limits (classic's rule). */
+export function toggleNo(ms, row) {
+  const id = String(row.id);
+  const list = ms.no ?? [];
+  return { ...ms, no: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] };
+}
+
+/** What a pool control's press leaves (optimizer.js wirePoolControls): "lock", "include", "exclude", "no", or "no-clear" (the NO chip's clear all). */
+export function poolOptNext(action, ms, row, kind, board) {
+  if (action === "lock") return toggleLock(ms, row, kind, board);
+  if (action === "include") return toggleInclude(ms, row);
+  if (action === "no") return toggleNo(ms, row);
+  if (action === "no-clear") return (ms.no ?? []).length ? { ...ms, no: [] } : ms;
+  return toggleExclude(ms, row, kind);
 }
 
 /** The line under the heading: "2 included: Jayden Daniels, Brock Purdy · 1 locked: George Kittle" (a Captain lock reads
@@ -359,6 +379,7 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
     if (byPos) settings.variancePos = byPos;
   }
   if (ms.includes.length) settings.includes = [...ms.includes];
+  if ((ms.no ?? []).length) settings.no = [...ms.no]; // NBA parity batch 2 item 1: sent only when someone is on NO, as includes
   return settings;
 }
 

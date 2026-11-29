@@ -47,6 +47,7 @@ export const SHOWDOWN_COLUMNS = Object.freeze([
   { key: "thumbs", label: "Thumbs" },
   { key: "in", label: "In", off: true }, // the approved mock-up (2026-11-13) shows the classic pool's columns; In and the Captain pair are offered in the Columns list, off until Adam ticks them
   { key: "lock", label: "Lock" },
+  { key: "no", label: "NO" }, // NBA parity batch 2 item 1: classic's NO, between Lock and Exclude (showdown/no-picks.js)
   { key: "exclude", label: "Exclude" },
   { key: "min_pct", label: "Min %" },
   { key: "max_pct", label: "Max %" },

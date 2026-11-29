@@ -34,6 +34,7 @@ import { restoreView } from "./view-memory.js"; // A9: the pool's filters and so
 import { filterBarHtml, wireFilterBar, takeBarFocus, restoreBarFocus, tabResetQuestion, paintMarkChips } from "./filter-bar.js"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
 import { figuresPillHtml } from "./figures-label.js"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
 import { normalizeBoard } from "./board-shape.js"; // the board's pure shaping (moved for the 600-line cap)
+import { wireShowdownPullNow } from "./pull-now.js"; // NBA parity batch 2 item 4
 
 const state = {
   activeTab: "lineup", // the Optimizer (the Rankings tab is retired, tabs.js RETIRED_SHOWDOWN_TABS)
@@ -534,6 +535,9 @@ els.refreshBtn?.addEventListener("click", async () => {
   }
 });
 
+// NBA parity batch 2 item 4: the header's Pull now for the game on screen (pull-now.js); a pull that ends well re-reads the board through the Refresh above.
+const sdPull = wireShowdownPullNow({ btn: document.getElementById("sd-pull-now-btn"), infoEl: document.getElementById("sd-pull-info") }, { key: () => state.boardKey ?? state.requestedKey, board: () => state.board, onPulled: () => els.refreshBtn?.click() });
+
 // Called by app.js whenever the mode row or a hash change points at a given showdown key. Reloads the
 // board only when the key actually changed (a tab click or sort re-renders through render() directly,
 // above, without refetching) — but a key that's already the requested one (e.g. the same tile clicked
@@ -542,6 +546,7 @@ export async function renderShowdownView(key) {
   if (!key) return;
   if (state.requestedKey !== key) {
     await loadBoard(key);
+    sdPull.refresh(); // the Pull now tag follows the game on screen
   } else if (state.board) {
     render();
   }

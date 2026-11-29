@@ -10,15 +10,17 @@ import { panelHeadHtml, numberBoxHtml, countNote } from "../lineup-settings.js";
 import { cashMedianText, unusedCapText, builtInTextCash } from "../lineup-cash.js";
 import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
 import { doneNoteHtml } from "../build-notice.js"; // A15: `Build finished.` beside the Build button
-import { cardPlayerRowHtml, teamColours } from "../lineup-card.js";
+import { sdCardRowHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
 import { optExposureHtml, seatEntries } from "../lineup-exposure.js"; // A10: the one exposure table
 import { optNotesHtml } from "../lineup.js";
 import { showdownPalette } from "./lineup-look.js";
 import { posPillHtml } from "./table.js"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
-import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText } from "./lineup-meter.js";
+import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js";
+import { poolValue } from "./pool.js"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
 import { likelyRangeText, likelyFactText } from "./likely-copies.js";
 import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js"; // the field model's words (D82)
-import { OBJECTIVES, TEAM_OPTIONS, MAX_COUNT, MAX_UNIQUE, effectiveObjective, boardHasTg, cashBasisText, statusLineText, isLocked, isIncluded, excludeState, exposureTables, sdPlayersOf, sdPersonsOf } from "./optimizer-state.js";
+import { OBJECTIVES, TEAM_OPTIONS, MAX_COUNT, MAX_UNIQUE, effectiveObjective, boardHasTg, cashBasisText, statusLineText, isLocked, isIncluded, excludeState, exposureTables, sdPlayersOf, sdPersonsOf, isNo } from "./optimizer-state.js";
+import { noButtonHtml } from "./no-picks.js"; // NBA parity batch 2 item 1: classic's NO button
 import { filterLineups } from "../lineup-filter.js";
 import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
 import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js"; // A13, C11: Load on a result card asks before replacing unsaved slots
@@ -168,14 +170,13 @@ function rowForSlot(board, personId) {
  */
 export function cardHtml(lineup, index, o) {
   const palette = showdownPalette(o.board);
-  const decor = {
-    rowFor: (p) => { const row = rowForSlot(o.board, p.id); return row ? { ...row, ...p, gameId: row.gameId } : p; },
-    rolesFor: () => "",
-    coloursFor: (team) => teamColours(palette, team),
-  };
   const slots = lineup.slots ?? [];
-  // A5: the one card row, with the man's real position (the slot's own `pos` can be the seat); A11: the one totals block under the last slot, the batch's own extras after it.
-  const rows = slots.map((s) => cardPlayerRowHtml({ id: String(s.personId ?? s.playerId), name: s.name, pos: s.realPos ?? rowForSlot(o.board, s.personId ?? s.playerId)?.pos ?? s.pos, team: s.team, salary: s.salary, proj: s.proj, own: s.own }, s.slot, decor, { posHtml: posPillHtml, bareOpp: true, cls: s.slot === "CPT" ? "sd-cpt-slot" : "" })).join(""); // the slots' and saved cards' one form: the bare opponent code, the amber CPT chip
+  // NBA parity batch 2 items 5 and 6: classic's card row (card-rows.js: the 20px logo before the name, one line), with the man's real position (the slot's own `pos` can be the seat) and the figures of
+  // his seat as the server sent them; A11: the one totals block under the last slot, the batch's own extras after it.
+  const rows = slots.map((s) => {
+    const live = rowForSlot(o.board, s.personId ?? s.playerId);
+    return sdCardRowHtml({ id: String(s.personId ?? s.playerId), name: s.name, pos: s.realPos ?? live?.pos ?? s.pos, team: s.team, salary: s.salary, proj: s.proj, own: s.own }, s.slot, { live, palette });
+  }).join("");
   const uid = escapeHtml(lineup.uid ?? "");
   const saveBtn = o.saved
     ? `<button type="button" class="saved-lineup-btn opt-saved-btn" disabled>Saved ✓</button>`
@@ -196,7 +197,7 @@ export function cardHtml(lineup, index, o) {
           <button type="button" class="saved-lineup-btn danger" data-sd-opt-discard="${uid}"${o.busy ? " disabled" : ""}>Discard</button>
         </span>
       </div>
-      <div class="opt-card-players">${rows}</div>
+      <div class="opt-card-players ${SD_LOOK_ROWS}">${rows}</div>
       ${totals}
       ${o.cash ? "" : cardMeterHtml(lineup.meter)}
     </div>`;
@@ -234,7 +235,7 @@ export function provenanceTitle(r) {
  *  seat. `pick` = {isChosen(key)}. `expState`: {col, dir, filter}. `of`: the number of lineups in the batch when only some are shown (the filter is on), for the subtitle; null otherwise. `noun`: "new" for
  *  the batch, "saved" for the saved lineups (lineup-saved.js), the word before "lineup" in that subtitle. */
 export function exposureHtml(lineups, board, expState, marks, pick = null, of = null, noun = "new") {
-  const entries = seatEntries(exposureTables(lineups), (person) => rowForSlot(board, person));
+  const entries = seatEntries(exposureTables(lineups), (person) => rowForSlot(board, person)).map((e) => seatFigures(e, expState?.filter === "CPT"));
   const n = lineups.length;
   const lead = of === null ? `${n} ${noun} lineup${n === 1 ? "" : "s"}` : `${n} of ${of} ${noun} lineup${of === 1 ? "" : "s"}, filtered`;
   return optExposureHtml(entries, expState, "seats", pick, marks, {
@@ -242,6 +243,18 @@ export function exposureHtml(lineups, board, expState, marks, pick = null, of = 
     subtitle: `${lead}; Captain and FLEX counted apart, never summed`,
     posHtml: posPillHtml, // Adam 2026-10-22: the lists' coloured position pill
   });
+}
+
+/**
+ * NBA parity batch 2 item 2 (rules repo 1:17 PM 11-29): an exposure entry with classic's Salary, Proj and Value as the pool shows them: his FLEX price and projection, or
+ * with the Seat filter on CPT his Captain price and 1.5x projection (`figSeat` "cpt", drawn gold); Value is the pool's (poolValue: the same for both seats, both 1.5x).
+ * A man the board no longer has keeps a dash with its reason. Pure.
+ */
+export function seatFigures(e, captain) {
+  const has = e?.id != null && (e.salary !== undefined || e.cptSalary !== undefined || e.proj !== undefined); // seatEntries spreads his board row in
+  if (!has) return { ...e, salary: null, proj: null, value: null, figSeat: captain ? "cpt" : "flex" };
+  const proj = playerFigures(e, captain).proj;
+  return { ...e, salary: (captain ? e.cptSalary : e.salary) ?? null, proj: typeof proj === "number" && Number.isFinite(proj) ? proj : null, value: poolValue(e), figSeat: captain ? "cpt" : "flex" };
 }
 
 /** The exposure section for a batch under the "only lineups with" filter (D77): the tables recount over the lineups shown, the names
@@ -279,7 +292,7 @@ export function openLineupsHtml(v) {
 /** The pool rows a list shows: the rows the lists show today (`shown`: Out men hidden unless Show all players), plus any man locked,
  *  included or excluded (so he can be undone, classic rightColumnHtml's rule), at the chosen position, in board order. */
 export function poolRows(all, shown, ms, pos) {
-  const marked = new Set([...ms.includes, ...ms.locks, ...ms.excludes]);
+  const marked = new Set([...ms.includes, ...ms.locks, ...ms.excludes, ...(ms.no ?? [])]); // a NO man stays listed so his NO can be undone (classic lineup-pool.js noSet)
   const keep = new Set((shown ?? []).map((r) => String(r.id)));
   return (all ?? []).filter((r) => (keep.has(String(r.id)) || marked.has(String(r.id)) || (r.cptId != null && marked.has(String(r.cptId)))) && (pos === "All" || String(r.pos ?? "").trim().toUpperCase() === pos));
 }
@@ -317,6 +330,7 @@ export function poolButtonHtml(row, kind, action, ms) {
   const ex = excludeState(ms, row, kind);
   const noCpt = kind === "cpt" && row.cptId == null;
   const attrs = `data-sd-opt="${action}" data-kind="${kind}" data-id="${id}"`;
+  if (action === "no") return noButtonHtml(row, isNo(ms, row), attrs); // NBA parity batch 2 item 1
   if (action === "lock") {
     const locked = isLocked(ms, row, kind);
     return rowIconButtonHtml({ kind: "lock", on: locked, title: locked ? `Locked at ${role} in every lineup` : `Lock at ${role} in every lineup`, attrs, disabled: ex.whole || noCpt });
@@ -331,11 +345,12 @@ export function poolButtonHtml(row, kind, action, ms) {
 
 /** The row's look: excluded (dimmed, the classic pool's `excl`). A lock is not a tint (C20): it is the padlock icon beside the name (poolLockIconHtml). */
 export function poolRowClass(row, kind, ms) {
-  return excludeState(ms, row, kind).on ? " excl" : "";
+  return `${excludeState(ms, row, kind).on ? " excl" : ""}${isNo(ms, row) ? " isno" : ""}`; // NBA parity batch 2 item 1: classic's pink NO row (optimizer-rows.css tr.isno)
 }
 
-/** The Locked and Excluded chips' rule (classic's, lineup-pool.js): a man is locked when he is locked in either seat, excluded when excluded in either. */
+/** The Locked and Excluded chips' rule (classic's, lineup-pool.js): a man is locked when he is locked in either seat, excluded when excluded in either; "no": on this mode's NO list. */
 export function poolMarked(row, which, ms) {
+  if (which === "no") return isNo(ms, row);
   if (which === "locked") return isLocked(ms, row, "cpt") || isLocked(ms, row, "flex");
   return excludeState(ms, row, "cpt").on || excludeState(ms, row, "flex").on;
 }

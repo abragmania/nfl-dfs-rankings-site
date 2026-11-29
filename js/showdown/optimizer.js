@@ -449,7 +449,7 @@ export const poolControls = {
   live: () => optimizerLive(),
   mode: () => opt.ks.mode, // GPP or Cash: the Columns list is remembered per mode (A17)
   // The Columns keys the pool can draw beyond its figures (columns.js SHOWDOWN_COLUMNS): none off the live app; Min % and Max % in GPP; the Captain's own lock and exclude on the FLEX list (C21).
-  available: (tab) => (optimizerLive() ? ["star", "thumbs", "in", "lock", "exclude", ...(opt.ks.mode === "gpp" ? ["min_pct", "max_pct", ...(tab === "flex" ? ["cpt_min_pct", "cpt_max_pct"] : [])] : []), ...(tab === "flex" ? ["captain"] : [])] : []),
+  available: (tab) => (optimizerLive() ? ["star", "thumbs", "in", "lock", "no", "exclude", ...(opt.ks.mode === "gpp" ? ["min_pct", "max_pct", ...(tab === "flex" ? ["cpt_min_pct", "cpt_max_pct"] : [])] : []), ...(tab === "flex" ? ["captain"] : [])] : []),
   rows: (all, shown) => (optimizerLive() ? V.poolRows(all, shown, modeState(), "All") : shown), // locked, included and excluded men stay listed so they can be undone; the filter bar's position chip applies after (pool.js)
   capCell: (row, kind, which) => (optimizerLive() ? V.poolCapCell(row, kind, which, modeState(), opt.ks.mode, parsePct) : ""),
   button: (row, kind, action) => (optimizerLive() ? V.poolButtonHtml(row, kind, action, modeState()) : ""), // "lock", "include" (In: the same for both roles) or "exclude"
@@ -514,7 +514,7 @@ export function wirePoolControls(listEl, ctx) {
       if (!row) return;
       const ms = modeState();
       const kind = btn.dataset.kind === "cpt" ? "cpt" : "flex";
-      const next = btn.dataset.sdOpt === "lock" ? S.toggleLock(ms, row, kind, ctx.board) : btn.dataset.sdOpt === "include" ? S.toggleInclude(ms, row) : S.toggleExclude(ms, row, kind);
+      const next = S.poolOptNext(btn.dataset.sdOpt, ms, row, kind, ctx.board); // lock, In, exclude, and NO and its chip's clear all (NBA parity batch 2 item 1)
       if (next === ms) return;
       if (btn.dataset.sdOpt === "lock" && ctx.onLock) {
         // D3 (round 3 fixes): Lock seats him in that seat by the click's rules; a man who cannot sit is not locked, and the message is beside his row. Unlock takes him out.

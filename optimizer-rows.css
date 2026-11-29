@@ -3,18 +3,19 @@
 
 /* Item 3: the Pull now freshness tag (pull-now.js pullTagHtml) sits in the header row directly right of the button, in flow as NBA's .pngroup/.pnbox does (b430e7c board.css), so it never overlaps the page. */
 .nl .header-actions .pull-group{position:relative;flex-direction:row;align-items:center;gap:0.5rem}
-.nl .header-actions .pull-group #pull-info{position:static;left:auto;right:auto;top:auto;width:auto;display:inline-flex;align-items:center;gap:0.375rem;margin-top:0;font-size:0.6875rem;line-height:1rem;white-space:nowrap}
-.nl .header-actions .pull-group #pull-info:empty{display:none}
-.nl #pull-info .pndot{flex:none;width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--dim)}
-.nl #pull-info.fbusy{color:var(--am);font-weight:700}
-.nl #pull-info.fbusy .pndot{background:var(--am);animation:pnpulse 1.2s ease-in-out infinite}
-.nl #pull-info.fgreen,.nl #pull-info.famber,.nl #pull-info.fred{padding:0.0625rem 0.5rem;font-weight:700;border:1px solid var(--tg);background:color-mix(in srgb,var(--tg) 14%,transparent);color:var(--tg)}
-.nl #pull-info.fgreen{--tg:var(--gr)}.nl #pull-info.famber{--tg:var(--am)}.nl #pull-info.fred{--tg:var(--rd)}
-.nl #pull-info.fgreen .pndot,.nl #pull-info.famber .pndot,.nl #pull-info.fred .pndot{background:var(--tg)}
-.nl #pull-now-btn.fa{border-color:var(--am);color:var(--am)}
-.nl #pull-now-btn.fr{border-color:var(--rd);color:var(--rd)}
-@media (prefers-reduced-motion:reduce){.nl #pull-info.fbusy .pndot{animation:none}}
-@media (max-width:900px){.nl .header-actions .pull-group #pull-info{position:static;margin-top:0.125rem}}
+/* NBA parity batch 2 item 4: the Showdown header's button and tag (#sd-pull-now-btn, #sd-pull-info, showdown/pull-now.js) wear the same rules. */
+.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info){position:static;left:auto;right:auto;top:auto;width:auto;display:inline-flex;align-items:center;gap:0.375rem;margin-top:0;font-size:0.6875rem;line-height:1rem;white-space:nowrap}
+.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info):empty{display:none}
+.nl :is(#pull-info,#sd-pull-info) .pndot{flex:none;width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--dim)}
+.nl :is(#pull-info,#sd-pull-info).fbusy{color:var(--am);font-weight:700}
+.nl :is(#pull-info,#sd-pull-info).fbusy .pndot{background:var(--am);animation:pnpulse 1.2s ease-in-out infinite}
+.nl :is(#pull-info,#sd-pull-info):is(.fgreen,.famber,.fred){padding:0.0625rem 0.5rem;font-weight:700;border:1px solid var(--tg);background:color-mix(in srgb,var(--tg) 14%,transparent);color:var(--tg)}
+.nl :is(#pull-info,#sd-pull-info).fgreen{--tg:var(--gr)}.nl :is(#pull-info,#sd-pull-info).famber{--tg:var(--am)}.nl :is(#pull-info,#sd-pull-info).fred{--tg:var(--rd)}
+.nl :is(#pull-info,#sd-pull-info):is(.fgreen,.famber,.fred) .pndot{background:var(--tg)}
+.nl :is(#pull-now-btn,#sd-pull-now-btn).fa{border-color:var(--am);color:var(--am)}
+.nl :is(#pull-now-btn,#sd-pull-now-btn).fr{border-color:var(--rd);color:var(--rd)}
+@media (prefers-reduced-motion:reduce){.nl :is(#pull-info,#sd-pull-info).fbusy .pndot{animation:none}}
+@media (max-width:900px){.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info){position:static;margin-top:0.125rem}}
 
 /* Item 4: NBA's NO (no-picks.css): the row's NO button, the pink row and its tag, the red pulsing chip over the list. One colour, --no, legible on dark and light. */
 .nl{--no:#ff2e63}

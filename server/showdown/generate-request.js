@@ -27,6 +27,7 @@ import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js";
 import { varianceRequestError, resolveVariance, VARIANCE_CASH_SENTENCE, SHOWDOWN_VARIANCE_POSITIONS } from "../lineup/sd-variance.js";
 import { rowIsSidelined } from "../rank/sidelined.js"; // pure: the one copy of who the board lists sidelined (D45)
 import { bumpFigures } from "../overrides/merge.js"; // pure: the ± bump's one copy (Adam 2026-10-22)
+import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js"; // NBA parity batch 2 item 1: NO
 
 // lineupRules: the GPP lineup rules (server/lineup/lineup-rules.js shape, D81); classic's settings.rules is unrelated.
 // maxPerTeam (3, 4 or 5; absent = 5) and mode ("gpp" or "cash", showdown-cash.js) are the classic Optimizer's twins (Adam 2026-10-18).
@@ -34,7 +35,8 @@ import { bumpFigures } from "../overrides/merge.js"; // pure: the ± bump's one 
 // GPP and Cash; an array of FLEX or Captain ids, held as person ids; absent or empty means none.
 export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
   "count", "minUnique", "locks", "excludes", "objective", "captainMaxExposure", "captainMinExposure", "flexMaxExposure", "flexMinExposure",
-  "lineupRules", "maxPerTeam", "mode", "includes", "variance", "variancePos"
+  "lineupRules", "maxPerTeam", "mode", "includes", "variance", "variancePos",
+  "no" // the open mode's NO men (NBA parity batch 2 item 1; ../lineup/showdown-no.js), GPP and Cash
 ]);
 // The builds a request may ask for: Projection, TwoGun's median (the Captain at 1.5x of it). The one list,
 // lineup-checks.js BUILD_OPTIONS.objectives, the one the saved lineups' build record accepts, pinned to the engine's figure builds.
@@ -221,6 +223,8 @@ export function validateShowdownGenerateSettings(raw, rows) {
   // (code review of 5500554, 2026-10-18; the wording follows classic soft.js minSlotProblem).
   const captainNeed = Object.values(out.captainMinExposure ?? {}).reduce((s, { pct }) => s + minLineups(pct, count), 0);
   if (captainNeed > count) return { error: `The Captain Min % settings need ${captainNeed} Captain spots but only ${count} fit: each lineup has one Captain` };
+  const noError = noChecked(raw, out, { personOf, rowOf, lockedAs, count }); // NBA parity batch 2 item 1: NO, before the includes and the rules read the excludes
+  if (noError) return { error: noError };
   // Includes (Adam 2026-10-19), GPP and Cash: refused with the engine's own sentences (showdown-includes.js readIncludes),
   // the Max % counted in lineups as the engine counts them (rounded up). Kept as person ids, a locked man dropped (the
   // lock already puts him in); set only when one is left, so a request without includes is unchanged.
@@ -256,6 +260,34 @@ export function validateShowdownGenerateSettings(raw, rows) {
     out.lineupRules = read.rules;
   }
   return { settings: out };
+}
+
+/**
+ * NBA parity batch 2 item 1 (rules repo 1:17 PM 11-29; classic's noListChecked): `no`, an array of FLEX or Captain ids, each the man. An id the board
+ * lacks is dropped and named in the answer's notes (G62); the rest go through applyShowdownNo, which leaves a locked or included man as he chose and
+ * holds a Min % man to his Min share. Writes the build's excludes and Max % maps into `out`; returns an error sentence or null.
+ */
+function noChecked(raw, out, { personOf, rowOf, lockedAs, count }) {
+  if (raw.no === undefined || raw.no === null) return null;
+  const listed = validateIdArray(raw.no, "no");
+  if (listed.error) return listed.error;
+  const ids = [...new Set(listed.ids.map((id) => String(id).trim()))];
+  const unknown = ids.filter((id) => !personOf.has(id));
+  if (unknown.length) out.notes.push(showdownNoUnknownNote(unknown));
+  const included = validateIdArray(raw.includes, "includes");
+  const done = applyShowdownNo({
+    noIds: ids.filter((id) => personOf.has(id)).map((id) => personOf.get(id)),
+    lockPersons: [...lockedAs.keys()],
+    includePersons: (included.ids ?? []).map((id) => personOf.get(String(id).trim())).filter(Boolean),
+    cptIdOf: (person) => (hasId(rowOf.get(person)?.cptId) ? String(rowOf.get(person).cptId) : null),
+    excludes: out.excludes ?? [],
+    captainMinExposure: out.captainMinExposure, captainMaxExposure: out.captainMaxExposure,
+    flexMinExposure: out.flexMinExposure, flexMaxExposure: out.flexMaxExposure, count
+  });
+  out.excludes = done.excludes;
+  if (done.captainMaxExposure !== undefined) out.captainMaxExposure = done.captainMaxExposure;
+  if (done.flexMaxExposure !== undefined) out.flexMaxExposure = done.flexMaxExposure;
+  return null;
 }
 
 /**
