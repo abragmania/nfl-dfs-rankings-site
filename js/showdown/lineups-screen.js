@@ -3,11 +3,11 @@
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
 import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "../dk-lineup-csv.js";
 import { nextExpSort } from "../lineup-exposure.js";
-import { toggleMustHave, applyCompare } from "../lineup-filter.js";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js";
 import { uniqueSavedName } from "../lineup.js";
 import { postShowdownLineup } from "./api.js";
 import { requestFailureText } from "./read-json.js";
-import { boardIndex, pickChipName } from "./optimizer-state.js";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js";
 import { optimizerState } from "./optimizer.js";
 import { saveExp } from "./view-memory.js";
 import { lineupsHands, setLineupsRedraw } from "./lineup.js";
@@ -18,6 +18,7 @@ import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classi
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
 
 let ui = freshUi();
+const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
 let uiKey = null; // the game the bar's choices belong to
 let last = null; // {container, board, key}: what the last draw was given
 let saving = false;
@@ -75,6 +76,7 @@ function wireBar(container, hands) {
   container.querySelectorAll("[data-sdl-view]").forEach((btn) => btn.addEventListener("click", () => {
     ui.view = btn.dataset.sdlView;
     ui.chosen = [];
+    ui.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): a view change clears both sides
     ui.names = {};
     ui.confirmRemove = null;
     setMsg("");
@@ -117,11 +119,20 @@ function wireBody(body, hands) { // `body`: the tab's box (the body's controls a
     const k = btn.dataset.pickId;
     if (!k) return;
     if (!ui.chosen.includes(k)) ui.names[k] = pickChipName(k, btn.dataset.pickName);
-    ui.chosen = toggleMustHave(ui.chosen, k);
+    Object.assign(ui, sidesToUi(nextSides({ ids: ui.chosen, without: ui.without }, "held", k, sdSameMan))); // a man is never on both sides
+    paintBody();
+  }));
+  // NBA parity batch 1 (rules repo 1:17 PM 11-29): `w/o` is by person (any seat); its chip carries his plain name.
+  body.querySelectorAll("[data-action='opt-without']").forEach((btn) => btn.addEventListener("click", () => {
+    const k = btn.dataset.pickId;
+    if (!k) return;
+    if (!ui.without.includes(k)) ui.names[k] = btn.dataset.pickName || k;
+    Object.assign(ui, sidesToUi(nextSides({ ids: ui.chosen, without: ui.without }, "without", k, sdSameMan)));
     paintBody();
   }));
   body.querySelectorAll("[data-action='opt-pick-remove']").forEach((btn) => btn.addEventListener("click", () => { ui.chosen = toggleMustHave(ui.chosen, btn.dataset.pickKey); paintBody(); }));
-  body.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => btn.addEventListener("click", () => { ui.chosen = []; paintBody(); }));
+  body.querySelectorAll("[data-action='opt-without-remove']").forEach((btn) => btn.addEventListener("click", () => { ui.without = toggleMustHave(ui.without, btn.dataset.pickKey); paintBody(); }));
+  body.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => btn.addEventListener("click", () => { ui.chosen = []; ui.without = []; paintBody(); }));
   body.querySelector("[data-action='opt-compare']")?.addEventListener("click", () => { ui.compare = ui.compare !== true; paintBody(); });
   applyCompare(body, ui.compare === true, ui.chosen, (el) => `${el.classList.contains("sd-cpt-slot") ? "cpt" : "flex"}:${el.dataset.cardId}`); // Compare: the held men's rows grey (page state, off on reload)
   hands.wireSaved(body, () => savedShown(hands.saved.lineups, ui, board));
@@ -211,6 +222,7 @@ export function renderShowdownLineupsPanel(container, board, key) {
   if (wanted) {
     ui.view = wanted;
     ui.chosen = [];
+    ui.without = [];
     ui.names = {};
     ui.text = "";
     setMsg("");

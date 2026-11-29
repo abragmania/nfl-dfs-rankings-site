@@ -157,7 +157,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
 // of this game's saved lineups, so a card's number is the Entries tab's number for the same lineup even while the filter hides others.
 // `dk` (A12, round 3): { selected (Set of ticked saved lineup ids), status } draws the Download DK CSV bar over the cards; null draws none.
 // `filter` (the live app only, null elsewhere: the section is then drawn without it): the Optimizer's "only lineups with" list (D77),
-// { mustHave (the chosen role-aware keys), playersOf(lineup) (a saved lineup's men as lineup-filter.js reads them), exposureHtml(shown, of)
+// { mustHave (the chosen role-aware keys), without (the Without men's person keys) with withoutOf(lineup), noMatchHtml (the "No lineup holds all of ..." line with Clear all), playersOf(lineup) (a saved lineup's men as lineup-filter.js reads them), exposureHtml(shown, of)
 // (the Captain and FLEX tables over the shown saved lineups; `of` = all of them while the filter hides some, else null), barHtml(shown, total)
 // (the chips bar with Clear, drawn whenever the filter is on, so it is in view of the cards even under a long batch), noMatchText }. The filter only hides; nothing saved is changed.
 export function savedLineupsSectionHtml(board, saved, cardOf, filter = null, dk = null) {
@@ -172,15 +172,15 @@ export function savedLineupsSectionHtml(board, saved, cardOf, filter = null, dk 
   } else {
     const numbers = numberLineups(saved.lineups);
     const n = saved.lineups.length;
-    const filtered = Boolean(filter) && filter.mustHave.length > 0;
-    const shown = filtered ? filterLineups(saved.lineups, filter.mustHave, filter.playersOf).map((e) => e.item) : saved.lineups;
+    const filtered = Boolean(filter) && (filter.mustHave.length > 0 || (filter.without?.length ?? 0) > 0); // NBA parity batch 1 (rules repo 1:17 PM 11-29): the Without side filters too
+    const shown = filtered ? filterLineups(saved.lineups, filter.mustHave, filter.playersOf, filter.without ?? [], filter.withoutOf ?? filter.playersOf).map((e) => e.item) : saved.lineups;
     const k = shown.length;
     if (filtered) titleCount = ` <span class="opt-sub">${k} of ${n} saved lineup${n === 1 ? "" : "s"}, filtered</span>`;
     body = [
       filtered ? filter.barHtml(k, n) : "",
       filter && k ? filter.exposureHtml(shown, filtered ? n : null) : "",
       dk && k ? dkDownloadHtml({ count: shown.filter((l) => dk.selected.has(l.id)).length, total: k, status: dk.status }) : "", // A12: Download DK CSV over the cards
-      k ? `<div class="saved-lineups-list">${byAge(shown).map((l) => cardOf(l, numbers)).join("")}</div>` : `<div class="saved-lineups-empty">${escapeHtml(filter.noMatchText)}</div>`, // lineup number order, oldest first: the order classic's As built shows too
+      k ? `<div class="saved-lineups-list">${byAge(shown).map((l) => cardOf(l, numbers)).join("")}</div>` : `<div class="saved-lineups-empty">${filter.noMatchHtml ?? escapeHtml(filter.noMatchText)}</div>`, // lineup number order, oldest first: the order classic's As built shows too
     ].join("");
   }
   return `

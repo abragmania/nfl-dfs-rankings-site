@@ -432,6 +432,15 @@ export function sdPlayersOf(lineup) {
   return (lineup?.slots ?? []).map((s) => ({ id: sdPickKey(s?.slot, s?.personId ?? s?.playerId) }));
 }
 
+/** NBA parity batch 1 (rules repo 1:17 PM 11-29): a lineup's men by PERSON ({id: person}), one entry per slot, whichever seat he holds. The Without side reads this, so a man left out is
+ *  out of every lineup holding him as Captain or at FLEX (the Filter side keeps sdPlayersOf's role-aware keys). */
+export function sdPersonsOf(lineup) {
+  return (lineup?.slots ?? []).map((s) => ({ id: String(s?.personId ?? s?.playerId) }));
+}
+
+/** NBA parity batch 1: whether a Filter key ("cpt:<person>" / "flex:<person>") and a Without key (a person) are one man; nextSides' `same`. */
+export const sdSameMan = (heldKey, personKey) => String(heldKey).replace(/^(cpt|flex):/, "") === String(personKey);
+
 /** A chip's words for a chosen exposure row: "Quinn Alpha (CPT)" or "Quinn Alpha (FLEX)", so the Captain table's man and the same
  *  man in the FLEX table read apart. */
 export function pickChipName(key, name) {

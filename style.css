@@ -1865,9 +1865,37 @@ td.opt-exp-opp { color: var(--text-muted); } /* the cells only: the Matchup head
 .opt-exp-name .opt-pick.opt-filter-btn:hover { border-color: var(--accent); color: var(--text); text-decoration: none; }
 .opt-exp-name .opt-pick.opt-filter-btn.opt-pick-on { background: var(--am, #ffb000); border-color: var(--am, #ffb000); color: #000000; }
 html[data-theme="light"] .nl .opt-exp-table .opt-pick.opt-filter-btn.opt-pick-on { color: #ffffff; } /* the light theme's --am is a dark amber (theme-light.css) */
-.opt-must-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; }
-.opt-must-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
-.opt-must-count { margin-left: auto; }
+/* NBA parity batch 1 (rules repo 1:17 PM 11-29), NBA's .lt-chips look (lineups.css 129-138, no-picks.css 34-41): amber bar, chips with a x, `Without` in red with struck chips, the count, Compare, Clear all. */
+.opt-must-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.625rem; padding: 0.5rem 0.75rem; border: 1px solid var(--am, #ffb000); background: color-mix(in srgb, var(--am, #ffb000) 6%, transparent); }
+.opt-must-bar em { font-style: normal; font-size: 0.6875rem; color: var(--text-muted); }
+.opt-must-bar .lt-chip { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0.125rem 0.625rem; border: 1px solid var(--am, #ffb000); background: var(--bg-elevated); }
+.opt-must-bar .lt-chip b { font-size: 0.7813rem; font-weight: 600; color: var(--text); }
+.opt-must-bar .lt-chip button { background: none; border: 0; color: var(--am, #ffb000); font-size: 1rem; font-weight: 800; line-height: 1; padding: 0 0.375rem; cursor: pointer; }
+.opt-must-bar .lt-chip button:hover { color: var(--danger); }
+.opt-must-bar .lt-count { margin-left: 0.375rem; font-size: 0.75rem; font-weight: 800; color: var(--am, #ffb000); }
+.opt-must-bar .lt-clear { margin-left: auto; }
+.opt-must-bar.wo-only { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.opt-must-bar em.lt-wo { color: var(--danger); font-weight: 700; margin-left: 0.25rem; }
+.opt-must-bar .lt-chip.wo { border-color: var(--danger); }
+.opt-must-bar .lt-chip.wo b { text-decoration: line-through; text-decoration-color: var(--danger); text-decoration-thickness: 0.125rem; }
+.opt-must-bar .lt-chip.wo button { color: var(--danger); }
+.opt-must-bar .lt-chip.wo button:hover { color: var(--text); }
+.lt-empty .lt-clear, .saved-lineups-empty .lt-clear { margin-left: 0.625rem; }
+/* The w/o (Without) button after Filter on an exposure row: the shared table's small button, and the classic Lineups look's `.xf.xw`; lit red while the man is left out. */
+.opt-exp-table .opt-without.opt-wo-btn { display: inline-block; flex: 0 0 auto; margin-left: 0.25rem; padding: 0 0.375rem; font-size: 0.6875rem; font-weight: 600; line-height: 1rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--bg-elevated-2); color: var(--text-muted); cursor: pointer; vertical-align: middle; }
+.opt-exp-table .opt-without.opt-wo-btn:hover { border-color: var(--danger); color: var(--danger); }
+.opt-exp-table .opt-without.opt-wo-btn.opt-without-on { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+.nl #lineups .lt-ex .ext td.ex-f .xf { display: inline-block; width: auto; } /* Filter and w/o side by side (the look's .xf is display:block) */
+.nl #lineups .lt-ex .ext .xf.xw { margin-left: 0.125rem; }
+.nl #lineups .lt-ex .ext .xf.xw:hover { border-color: var(--danger); color: var(--danger); }
+.nl .opt .xf.xw.on { background: var(--danger); border-color: var(--danger); color: #000000; }
+/* The Without chips and bar at the look's own specificity (NBA no-picks.css 34-41), so the look's amber chip rules do not win. */
+.nl #lineups .lt-chips.wo-only { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.nl #lineups .lt-chips em.lt-wo { color: var(--danger); font-weight: 700; margin-left: 0.25rem; }
+.nl #lineups .lt-chip.wo { border-color: var(--danger); }
+.nl #lineups .lt-chip.wo b { text-decoration: line-through; text-decoration-color: var(--danger); text-decoration-thickness: 0.125rem; }
+.nl #lineups .lt-chip.wo button { color: var(--danger); }
+.nl #lineups .lt-chip.wo button:hover { color: var(--text); }
 /* Compare (lineup-filter.js applyCompare): the held men's rows recede, still readable; a lit Filter button stays full strength. */
 .opt-compare.opt-compare-on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 .crow.cmp-held > *, .opt-p.cmp-held > * { opacity: .4; }

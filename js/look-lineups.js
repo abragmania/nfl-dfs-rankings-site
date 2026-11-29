@@ -8,7 +8,7 @@ import { shownTotal } from "./totals.js";
 import { buildTypeText } from "./lineup-builds.js";
 import { lineupFigures, medianText, sortLineups, effectiveSort, nextSort, LOOK_SORT_KEYS, lookSortKeysFor } from "./lineup-sort.js";
 import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js"; // Adam 2026-11-04: the GPP Stack / Rest / Own vs field read on a card
-import { filterLineups, filterBarHtml, pickButtonHtml, applyCompare, compareState } from "./lineup-filter.js";
+import { filterLineups, filterBarHtml, pickButtonHtml, withoutButtonHtml, noLineupHtml, countedText, applyCompare, compareState } from "./lineup-filter.js";
 import { classicEntries, shownExposureEntries, cleanExpState, expColumns, exposureMark, zeroMinRows, OPT_POSITIONS } from "./lineup-exposure.js";
 import { statusLineHtml, rowMessageHtml, TONE_WARN } from "./row-message.js";
 import { requestTab } from "./lineup-tabs.js";
@@ -30,7 +30,7 @@ import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js";
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
 export const ltState = { q: "", exposureOpen: false };
 
-const PICK = (rowById) => ({ isChosen: (id) => opt.mustHave.includes(identityOf(id, rowById)) });
+const PICK = (rowById) => ({ isChosen: (id) => opt.mustHave.includes(identityOf(id, rowById)), isWithout: (id) => opt.without.includes(identityOf(id, rowById)) }); // NBA parity batch 1 (rules repo 1:17 PM 11-29): the Without side beside Filter
 export const pickOptions = PICK;
 
 // ---- the numbers on a card ----
@@ -217,7 +217,11 @@ export function cardIsSaved(lineup, savedKeys, rowById) {
 
 // ---- what shows ----
 
-const nameMatches = (players, q) => players.some((p) => String(p.name ?? "").toLowerCase().includes(q));
+const chipOf = (key) => ({ key, name: opt.mustHaveNames[key] ?? key }); // a Filter or Without chip: the key and the name kept when he was picked
+const sidesOn = () => opt.mustHave.length > 0 || opt.without.length > 0;
+/** The "No lineup holds all of A and leaves out B" line with Clear all while a side is held, else the plain words (NBA parity batch 1). */
+const noneHtml = (plain) => (sidesOn() ? noLineupHtml(opt.mustHave.map((k) => chipOf(k).name), opt.without.map((k) => chipOf(k).name)) : plain);
+const nameMatches = (players, q) =>players.some((p) => String(p.name ?? "").toLowerCase().includes(q));
 
 /** The batch of the Recently generated list: [{tab, r, shown: [{item, index}]}] for the tab on screen (D74: one mode at a time), filtered by the typed player filter and the only-lineups-with filter (D77). */
 export function shownBatches(rowById) {
@@ -225,14 +229,14 @@ export function shownBatches(rowById) {
   const r = opt.tabs[tab]?.results;
   if (!r) return [];
   const q = ltState.q.trim().toLowerCase();
-  const shown = filterLineups(r.lineups ?? [], opt.mustHave, (l) => (l.players ?? []).map((p) => ({ ...p, identity: identityOf(p.id, rowById) }))).filter((e) => !q || nameMatches(e.item.players ?? [], q));
+  const shown = filterLineups(r.lineups ?? [], opt.mustHave, (l) => (l.players ?? []).map((p) => ({ ...p, identity: identityOf(p.id, rowById) })), opt.without).filter((e) => !q || nameMatches(e.item.players ?? [], q));
   return [{ tab, r, shown }];
 }
 
 /** The saved lineups the Saved list shows: this slate's of the tab on screen, filtered by the typed player filter and the only-lineups-with filter. */
 function shownSaved(rowById) {
   const q = ltState.q.trim().toLowerCase();
-  return filterLineups(savedOfActiveSlate(opt.mode), opt.mustHave, (l) => savedLineupPlayers(l, rowById)).filter((e) => !q || nameMatches(savedLineupPlayers(e.item, rowById), q)).map((e) => e.item);
+  return filterLineups(savedOfActiveSlate(opt.mode), opt.mustHave, (l) => savedLineupPlayers(l, rowById), opt.without).filter((e) => !q || nameMatches(savedLineupPlayers(e.item, rowById), q)).map((e) => e.item);
 }
 
 /** A saved lineup's players for the exposure table: the live board row when there is one (matchup D43, own% D32), else the saved snapshot. */
@@ -284,7 +288,7 @@ export function exposureHtml(entries, label, marks, pick, rowById = currentRowBy
       <td>${escapeHtml(e.pos ?? "")}</td>
       <td class="ex-own">${hasOwn ? escapeHtml(ownText(e.own)) : dash(MISSING_WHY.own)}</td>
       ${fig(e.salary, moneyText, MISSING_WHY.salary)}${fig(e.proj, projText, MISSING_WHY.proj)}${fig(e.value, valueText, MISSING_WHY.value)}
-      <td class="ex-f">${pickButtonHtml({ id: e.id, name: e.name ?? "", chosen: pick?.isChosen(e.id), cls: pick?.isChosen(e.id) ? "xf on" : "xf", innerHtml: "Filter" })}</td>
+      <td class="ex-f">${pickButtonHtml({ id: e.id, name: e.name ?? "", chosen: pick?.isChosen(e.id), cls: pick?.isChosen(e.id) ? "xf on" : "xf", innerHtml: "Filter" })}${pick?.isWithout ? withoutButtonHtml({ id: e.id, name: e.name ?? "", on: pick.isWithout(e.id), cls: "xf xw" }) : ""}</td>
     </tr>`;
   }).join("");
   const posButtons = ["All", ...OPT_POSITIONS].map((p) => `<button type="button" class="xf${st.filter === p ? " on" : ""}" data-action="opt-exp-filter" data-filter="${p}" aria-pressed="${st.filter === p}">${p}</button>`).join("");
@@ -373,7 +377,7 @@ export function lineupsScreenHtml(rowById) {
   };
   const savedShown = shownSaved(rowById);
   const pick = PICK(rowById);
-  const mustBar = filterBarHtml(opt.mustHave.map((key) => ({ key, name: opt.mustHaveNames[key] ?? key })), view === "new" ? nBuilt : savedShown.length, view === "new" ? builtHere : savedOfMode.length, compareState.on);
+  const mustBar = filterBarHtml(opt.mustHave.map(chipOf), view === "new" ? nBuilt : savedShown.length, view === "new" ? builtHere : savedOfMode.length, compareState.on, opt.without.map(chipOf));
   let top, body;
   if (view === "saved") {
     ({ top, body } = savedViewHtml(savedOfMode, savedShown, rowById, pick));
@@ -396,7 +400,7 @@ const modeWord = () => (opt.mode === "cash" ? "Cash" : "GPP");
 const figuresCell = (saved) => (saved ? ["Figures", `Live, ${modeWord()} board`] : ["Figures", `As built, ${modeWord()}`]);
 
 function savedViewHtml(savedHere, shown, rowById, pick) {
-  const filtered = ltState.q.trim() || opt.mustHave.length;
+  const filtered = ltState.q.trim() || sidesOn();
   const n = savedHere.length;
   if (!state.savedLoaded) return { top: `<div class="lt-top"></div>`, body: `<div class="lt-empty saved-lineups-loading">Loading…</div>` };
   if (state.savedError) return { top: `<div class="lt-top"></div>`, body: `<div class="lt-empty saved-lineups-empty saved-lineups-error">${escapeHtml(state.savedError)}</div>` };
@@ -413,10 +417,10 @@ function savedViewHtml(savedHere, shown, rowById, pick) {
   const ticked = shown.filter((l) => state.dkSelected.has(l.id)).length;
   const dlCount = ticked || shown.length;
   const exposure = exposureOfLineups(shown.map((l) => savedLineupPlayers(l, rowById)));
-  const label = `saved · ${filtered ? `${shown.length} of ${n}` : `${n}`} lineup${n === 1 ? "" : "s"}`;
+  const label = `saved · ${sidesOn() ? countedText(shown.length, n, opt.mustHave.length, opt.without.length) : `${filtered ? `${shown.length} of ${n}` : `${n}`} lineup${n === 1 ? "" : "s"}`}`; // the head's count says both sides (NBA parity batch 1)
   return {
     top: `<div class="lt-top">${summaryHtml(figures, [["Saved", dates.length ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`.replace(/^(.*) to \1$/, "$1") : NO_FIGURE], figuresCell(true)])}<span class="lt-btns">${ticked ? `<span class="lt-ticked">${ticked} of ${shown.length} ticked <button type="button" class="link-btn" data-action="dk-select-none">Clear selection</button></span>` : ""}${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="saved"${dlCount ? "" : " disabled"}>Download CSV for DraftKings (${dlCount})</button></span></div>`,
-    body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, null, pick)}${exposureToggleHtml()}<div class="lt-cards" id="saved-lineups">${shown.length ? cards : `<div class="lt-empty saved-lineups-empty">No lineups here have all of the chosen players.</div>`}${opt.mode === "cash" ? "" : READ_LEGEND}</div></div>`,
+    body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, null, pick)}${exposureToggleHtml()}<div class="lt-cards" id="saved-lineups">${shown.length ? cards : `<div class="lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`}${opt.mode === "cash" ? "" : READ_LEGEND}</div></div>`,
   };
 }
 
@@ -432,7 +436,7 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
   const groups = [];
   const allShown = [];
   let unsaved = 0;
-  const mustFiltered = opt.mustHave.length > 0 || q !== "";
+  const mustFiltered = sidesOn() || q !== "";
   for (const b of batches) {
     const { tab, r, shown } = b;
     const isCash = r.mode === "cash";
@@ -459,7 +463,7 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     groups.push(`<div class="lt-bh"><b>${escapeHtml(headText)}</b>${held ? `<span class="lt-bn">Locked: ${held}</span>` : ""}${inLineup ? `<span class="lt-bn">In the lineup: ${inLineup}</span>` : ""}${noteBits.length ? `<span class="lt-bn lt-bq">${escapeHtml(noteBits.join(" · "))}</span>` : ""}<button type="button" class="sm lt-bdl" data-lt-dl="build:${tab}" title="Download only this build's lineups for DraftKings">Download (${shown.length})</button><button type="button" class="sm x" data-action="lt-remove-build" data-tab="${tab}" title="Remove this build (saved lineups stay)">Remove build</button></div>
       ${opt.tabs[tab].saveError ? `<div class="lt-bnote">${statusLineHtml(opt.tabs[tab].saveError, opt.tabs[tab].saveTone)}</div>` : ""}
       ${optNotesHtml(r.notes)}
-      ${r.lineups.length ? (ordered.length ? ordered.map((e) => optLineupCardHtml(e.item, e.index, busy, { saved: savedFlags[e.index], rowById, cash: cash(e.item), tab, locked })).join("") : `<div class="lt-bnote lt-empty saved-lineups-empty">No lineups here have all of the chosen players.</div>`) : `<div class="lt-bnote lt-empty">None left from this Build.</div>`}
+      ${r.lineups.length ? (ordered.length ? ordered.map((e) => optLineupCardHtml(e.item, e.index, busy, { saved: savedFlags[e.index], rowById, cash: cash(e.item), tab, locked })).join("") : `<div class="lt-bnote lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`) : `<div class="lt-bnote lt-empty">None left from this Build.</div>`}
       ${whole ? bendsLineHtml(r.bends, r.made) : ""}`);
   }
   const single = batches.length === 1 ? batches[0] : null;
@@ -475,7 +479,8 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     exposure = zeroMinRows(exposure, marks, playerOf, (id) => held.has(identityOf(id, rowById)));
   }
   const buildCount = batches.length;
-  const label = `recently generated · ${nBuilt} lineup${nBuilt === 1 ? "" : "s"}`;
+  const builtAll = batches.reduce((t, b) => t + (b.r.lineups?.length ?? 0), 0);
+  const label = `recently generated · ${sidesOn() ? countedText(nBuilt, builtAll, opt.mustHave.length, opt.without.length) : `${nBuilt} lineup${nBuilt === 1 ? "" : "s"}`}`; // NBA parity batch 1: "K of N lineups holding all of him, without 2 men"
   const latest = batches.map((b) => b.r.builtAt).filter(Boolean).sort().pop();
   return {
     top: `<div class="lt-top">${summaryHtml(figures, [["Builds", String(buildCount)], figuresCell(false), ["Latest", latest ? clock(latest) : NO_FIGURE]])}<span class="lt-btns">${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}${unsaved ? `<button type="button" class="ol lt-dl" data-action="lt-save-all"${busy ? " disabled" : ""}>Save all unsaved (${unsaved})</button>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="new"${nBuilt ? "" : " disabled"}>Download CSV for DraftKings (${nBuilt})</button></span></div>`,

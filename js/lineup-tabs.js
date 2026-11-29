@@ -23,9 +23,9 @@ export function clearTabBuilds(opt) {
   for (const tab of Object.values(opt.tabs)) Object.assign(tab, { results: null, doneNote: false, error: null, saveError: null });
 }
 
-/** Every tab's "only lineups with" filter goes (a new week or another slate). */
+/** Every tab's "only lineups with" filter and its Without side go (a new week or another slate; NBA parity batch 1, rules repo 1:17 PM 11-29). */
 export function clearTabFilters(opt) {
-  for (const tab of Object.values(opt.tabs)) Object.assign(tab, { mustHave: [], mustHaveNames: {} });
+  for (const tab of Object.values(opt.tabs)) Object.assign(tab, { mustHave: [], mustHaveNames: {}, without: [] });
 }
 
 // app.js's gate on a GPP | Cash click (as the Showdown's setTabSwitchGate): it switches at once when the tab's board is already kept, else reads it first and says so if it cannot.

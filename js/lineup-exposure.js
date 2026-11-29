@@ -5,7 +5,7 @@
 import { escapeHtml, pct1 } from "./format.js";
 import { store } from "./state.js";
 import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js";
-import { pickButtonHtml } from "./lineup-filter.js";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js";
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
@@ -193,8 +193,8 @@ export function seatEntries(tables, rowOf = () => null) {
 const pctText = (pct, count) => `${escapeHtml(String(Math.round(pct ?? 0)))}% <span class="opt-exp-count">(${escapeHtml(String(count ?? 0))})</span>`;
 
 /**
- * The one exposure table. `entries`: classicEntries(...) or seatEntries(...) (`kind` "classic" or "seats"); `state`: {col, dir, filter}; `pick` = {isChosen(key)} gives each man a Filter button (the
- * key is his id, or his role-aware key in Showdown); `marks`: the batch's Min / Max marks (exposureMark; none for saved lineups or a filtered batch); `opts` = {title, subtitle, posHtml (Showdown's
+ * The one exposure table. `entries`: classicEntries(...) or seatEntries(...) (`kind` "classic" or "seats"); `state`: {col, dir, filter}; `pick` = {isChosen(key), isWithout(key)?} gives each man a Filter button (the
+ * key is his id, or his role-aware key in Showdown) and, with isWithout, a `w/o` button (his id, or his person in Showdown); `marks`: the batch's Min / Max marks (exposureMark; none for saved lineups or a filtered batch); `opts` = {title, subtitle, posHtml (Showdown's
  * coloured position pill), hideCols (column keys left out: Showdown's lists carry no matchup)}.
  */
 export function optExposureHtml(entries, state, kind, pick = null, marks = null, opts = {}) {
@@ -209,6 +209,8 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
     })
     .join("");
   const filterBtn = (key, name) => (pick && key != null ? pickButtonHtml({ id: key, name, chosen: pick.isChosen(key), cls: "opt-filter-btn", innerHtml: "Filter" }) : "");
+  // NBA parity batch 1 (rules repo 1:17 PM 11-29): `w/o` after Filter on every row; `pick.isWithout(key)` lights it. Showdown's key is the person (one button per row, whichever seat he holds).
+  const withoutBtn = (key, name) => (pick && typeof pick.isWithout === "function" && key != null ? withoutButtonHtml({ id: key, name, on: pick.isWithout(key), cls: "opt-wo-btn" }) : "");
   const cell = {
     pct: (e) => {
       const mark = exposureMark(e, marks, null);
@@ -219,7 +221,7 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
     player: (e) => {
       const live = kind === "classic" ? liveRowFor(e) : e; // a Showdown entry already carries the game's board row (seatEntries); the classic board's rows are another list
       const cardId = e.cardId ?? e.id;
-      return `<td class="opt-exp-name"${cardId != null ? ` data-card-id="${escapeHtml(String(cardId))}"` : ""}><span class="player-cell">${playerLineHtml(live, { nameHtml: undefined, pill: false, tag: "out" })}${kind === "classic" ? filterBtn(e.id, e.name ?? "") : ""}</span></td>`;
+      return `<td class="opt-exp-name"${cardId != null ? ` data-card-id="${escapeHtml(String(cardId))}"` : ""}><span class="player-cell">${playerLineHtml(live, { nameHtml: undefined, pill: false, tag: "out" })}${kind === "classic" ? filterBtn(e.id, e.name ?? "") : ""}${withoutBtn(e.id, e.name ?? "")}</span></td>`;
     },
     pos: (e) => `<td class="opt-exp-pos">${posChipHtml(e.pos, opts.posHtml ?? null)}</td>`,
     opp: (e) => `<td class="opt-exp-opp">${matchupPillHtml(liveRowFor(e))}</td>`,

@@ -2,10 +2,10 @@
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
 import { escapeHtml } from "../format.js";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle, NO_MATCH_TEXT } from "./optimizer-view.js";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js";
 import { optNotesHtml, bendsLineHtml } from "../lineup.js";
-import { boardIndex, sdPlayersOf } from "./optimizer-state.js";
-import { filterLineups, filterBarHtml } from "../lineup-filter.js";
+import { boardIndex, sdPlayersOf, sdPersonsOf } from "./optimizer-state.js";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js";
 import { dkDownloadHtml } from "../dk-lineup-ui.js";
 import { numberLineups } from "../lineup-tags.js";
 import { lineupModeOf } from "../lineup-cash.js";
@@ -25,7 +25,7 @@ const MODES = ["All", "Cash", "GPP"];
 const OBJECTIVE_WORD = { proj: "projection", median: "median" };
 
 /** The state a fresh Lineups screen starts with (per game). `sort` is lineup-sort.js nextSort's {key, dir}; `knownSaved` the uids of built cards a save answered "already saved" whose saved twin this page's list could not show (they read Saved ✓). */
-export const freshUi = () => ({ view: null, sort: { ...FIRST_SORT }, mode: "All", text: "", chosen: [], names: {}, confirmRemove: null, exposureBuild: null, msg: null, knownSaved: new Set() });
+export const freshUi = () => ({ view: null, sort: { ...FIRST_SORT }, mode: "All", text: "", chosen: [], without: [], names: {}, confirmRemove: null, exposureBuild: null, msg: null, knownSaved: new Set() });
 
 const seg = (items, on, attr) => items.map((v) => `<button type="button" class="sdl-btn${on === v ? " active" : ""}" ${attr}="${v}">${escapeHtml(v)}</button>`).join("");
 
@@ -54,7 +54,14 @@ export function controlBarHtml(ui, builds, savedCount) {
 }
 
 const chipsOf = (ui) => ui.chosen.map((key) => ({ key, name: ui.names[key] ?? key }));
-const pickOf = (ui) => ({ isChosen: (key) => ui.chosen.includes(String(key)) });
+// NBA parity batch 1 (rules repo 1:17 PM 11-29): the Without side (person keys, read whichever seat he holds), beside the Filter side.
+const withoutChipsOf = (ui) => (ui.without ?? []).map((key) => ({ key, name: ui.names[key] ?? key }));
+const sidesOn = (ui) => ui.chosen.length > 0 || (ui.without ?? []).length > 0;
+const barOf = (ui, shown, total) => filterBarHtml(chipsOf(ui), shown, total, ui.compare === true, withoutChipsOf(ui));
+const noneOf = (ui) => (sidesOn(ui) ? noLineupHtml(chipsOf(ui).map((c) => c.name), withoutChipsOf(ui).map((c) => c.name)) : NO_FILTER_MATCH);
+/** The lineups of `list` holding every Filter man and none of the Without men; `viewOf(lineup)` is the lineup as the filter reads it (a saved one through savedView). */
+const passOf = (list, ui, viewOf = (l) => l) => filterLineups(list, ui.chosen, (l) => sdPlayersOf(viewOf(l)), ui.without ?? [], (l) => sdPersonsOf(viewOf(l))).map((e) => e.item);
+const pickOf = (ui) => ({ isChosen: (key) => ui.chosen.includes(String(key)), isWithout: (key) => (ui.without ?? []).includes(String(key)) });
 
 /** A saved lineup as the "only lineups with" filter and the exposure table read it: his live board row's name and ownership for the seat, the snapshot's when he left the board. */
 function savedView(lineup, index) {
@@ -114,7 +121,7 @@ function shownRecent(builds, ui) {
   for (const b of builds.filter((x) => modeMatches(x.mode, ui.mode))) {
     const typed = b.lineups.filter((l) => matchesText(l.slots.map((s) => s.name), ui.text));
     beforePick += typed.length;
-    const items = filterLineups(typed, ui.chosen, sdPlayersOf).map((e) => e.item);
+    const items = passOf(typed, ui);
     if (items.length) shown.push({ build: b, items: sortItems(items, ui.sort, (l) => slotFigures(l.slots)) });
   }
   return { shown, beforePick };
@@ -125,11 +132,11 @@ function recentBodyHtml(v) {
   if (!builds.length) return `<div class="saved-lineups-empty sdl-empty">${EMPTY_RECENT}</div>`;
   const { shown, beforePick } = shownRecent(builds, ui);
   const all = shown.flatMap((s) => s.items);
-  if (!all.length) return `${filterBarHtml(chipsOf(ui), 0, beforePick, ui.compare === true)}<div class="saved-lineups-empty sdl-empty">${ui.chosen.length ? NO_MATCH_TEXT : NO_FILTER_MATCH}</div>`;
+  if (!all.length) return `${barOf(ui, 0, beforePick)}<div class="saved-lineups-empty sdl-empty">${noneOf(ui)}</div>`;
   // The exposure column is one build's, as Showdown has it (that build's Min / Max marks, its Captain and FLEX counted apart): the one picked with a header's Exposure button, else the newest on screen after the Mode filter.
   const of = shown.find((s) => s.build.id === ui.exposureBuild) ?? shown[0];
   const whole = of.items.length === of.build.lineups.length && of.build.lineups.length === of.build.made && of.build.made >= (of.build.marks?.asked ?? Infinity);
-  const exposure = `<div class="sdl-exp-title">${escapeHtml(headerText(of.build))}</div>${exposureHtml(of.items, board, v.exp, whole ? of.build.marks : null, pickOf(ui), ui.chosen.length ? beforePick : null, "built")}`;
+  const exposure = `<div class="sdl-exp-title">${escapeHtml(headerText(of.build))}</div>${exposureHtml(of.items, board, v.exp, whole ? of.build.marks : null, pickOf(ui), sidesOn(ui) ? beforePick : null, "built")}`;
   const savedHere = (b, l) => isSaved(l, v.savedKeys[b.mode], v.personOf) || Boolean(ui.knownSaved?.has(l.uid)); // knownSaved: answered "already saved" while this page's list could not show the twin
   const blocks = shown.map(({ build: b, items }) => {
     const cash = b.mode === "cash";
@@ -138,7 +145,7 @@ function recentBodyHtml(v) {
     return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, b.id === of.build.id)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
   }).join("");
   const unsaved = shown.reduce((n, { build: b, items }) => n + items.filter((l) => !savedHere(b, l)).length, 0);
-  return `${filterBarHtml(chipsOf(ui), all.length, beforePick, ui.compare === true)}${saveAllHtml(unsaved, v.busy)}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>`;
+  return `${barOf(ui, all.length, beforePick)}${saveAllHtml(unsaved, v.busy)}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>`;
 }
 
 /** Save all unsaved (N, the shown cards not yet saved): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09); none when every shown card is saved. */
@@ -161,20 +168,20 @@ function savedBodyHtml(v) {
   const index = boardIndex(board);
   const nameOf = (l) => savedView(l, index).slots.map((s) => s.name);
   const typed = recentFirst(saved.lineups).filter((l) => modeMatches(lineupModeOf(l), ui.mode) && matchesText(nameOf(l), ui.text));
-  const picked = filterLineups(typed, ui.chosen, (l) => sdPlayersOf(savedView(l, index))).map((e) => e.item);
-  if (!picked.length) return `${filterBarHtml(chipsOf(ui), 0, typed.length, ui.compare === true)}<div class="saved-lineups-empty sdl-empty">${ui.chosen.length ? NO_MATCH_TEXT : NO_FILTER_MATCH}</div>`;
+  const picked = passOf(typed, ui, (l) => savedView(l, index));
+  if (!picked.length) return `${barOf(ui, 0, typed.length)}<div class="saved-lineups-empty sdl-empty">${noneOf(ui)}</div>`;
   const shown = sortItems(picked, ui.sort, (l) => savedFigures(l, board));
   const numbers = numberLineups(saved.lineups);
-  const exposure = exposureHtml(shown.map((l) => savedView(l, index)), board, v.exp, null, pickOf(ui), ui.chosen.length ? typed.length : null, "saved");
+  const exposure = exposureHtml(shown.map((l) => savedView(l, index)), board, v.exp, null, pickOf(ui), sidesOn(ui) ? typed.length : null, "saved");
   const dk = dkDownloadHtml({ count: shown.filter((l) => v.dk.selected.has(l.id)).length, total: shown.length, status: v.dk.status });
-  return `${filterBarHtml(chipsOf(ui), shown.length, typed.length, ui.compare === true)}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups">${dk}<div class="saved-lineups-list sdl-cards">${shown.map((l) => v.cardOf(l, numbers)).join("")}</div></div></div>`;
+  return `${barOf(ui, shown.length, typed.length)}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups">${dk}<div class="saved-lineups-list sdl-cards">${shown.map((l) => v.cardOf(l, numbers)).join("")}</div></div></div>`;
 }
 
 /** The lineups the Saved view shows after the player box, Mode, the chosen men and the sort (what its Download DK CSV acts on). */
 export function savedShown(saved, ui, board) {
   const index = boardIndex(board);
   const typed = recentFirst(saved).filter((l) => modeMatches(lineupModeOf(l), ui.mode) && matchesText(savedView(l, index).slots.map((s) => s.name), ui.text));
-  const picked = filterLineups(typed, ui.chosen, (l) => sdPlayersOf(savedView(l, index))).map((e) => e.item);
+  const picked = passOf(typed, ui, (l) => savedView(l, index));
   return sortItems(picked, ui.sort, (l) => savedFigures(l, board));
 }
 

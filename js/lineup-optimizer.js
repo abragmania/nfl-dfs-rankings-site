@@ -6,7 +6,7 @@ import { store, FLEX_POS, activeSlate, activeSlateRows, activeSlateGames, slateD
 import { rowIsOut } from "./table.js"; // D43: the one copy of "vs DAL" / "@ DET"; the red OUT tag (Adam 2026-10-15)
 import { newBuildId, batchBuild } from "./lineup-builds.js";
 import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Own vs field` key is stored as "geo"
-import { toggleMustHave, compareState } from "./lineup-filter.js";
+import { toggleMustHave, nextSides, compareState } from "./lineup-filter.js";
 import { OPT_POSITIONS, exposureLimit, minLimit, nextExpSort } from "./lineup-exposure.js"; // A10: the one exposure table
 import { wireQbStacks } from "./lineup-qb-stacks.js";
 import { postLineupGenerate, postLineup, getLineups, stopLineupGenerate, canStopLineupGenerate } from "./api.js";
@@ -616,6 +616,7 @@ async function doGenerate() {
       }
       tab.mustHave = []; // a new Build starts the batch unfiltered, Compare off (the Showdown Optimizer does the same, D77)
       tab.mustHaveNames = {};
+      tab.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): a new Build clears the Without side too
       compareState.on = false;
       built = true;
     }
@@ -830,7 +831,16 @@ function wirePickButtons(container) {
     btn.addEventListener("click", () => {
       const key = identityOf(btn.dataset.pickId, currentRowById());
       if (!opt.mustHave.includes(key)) opt.mustHaveNames[key] = btn.dataset.pickName ?? key;
-      opt.mustHave = toggleMustHave(opt.mustHave, key);
+      Object.assign(opt, sidesToOpt(nextSides({ ids: opt.mustHave, without: opt.without }, "held", key))); // a man is never on both sides
+      commit();
+    });
+  });
+  // NBA parity batch 1 (rules repo 1:17 PM 11-29): `w/o` puts a man on the Without side (off Filter), or takes him off it.
+  container.querySelectorAll("[data-action='opt-without']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = identityOf(btn.dataset.pickId, currentRowById());
+      if (!opt.without.includes(key)) opt.mustHaveNames[key] = btn.dataset.pickName ?? key;
+      Object.assign(opt, sidesToOpt(nextSides({ ids: opt.mustHave, without: opt.without }, "without", key)));
       commit();
     });
   });
@@ -840,11 +850,19 @@ function wirePickButtons(container) {
       commit();
     });
   });
-  container.querySelector("[data-action='opt-pick-clear']")?.addEventListener("click", () => {
+  container.querySelectorAll("[data-action='opt-without-remove']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      opt.without = toggleMustHave(opt.without, btn.dataset.pickKey);
+      commit();
+    });
+  });
+  container.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => btn.addEventListener("click", () => { // the bar's Clear all and the empty line's: both sides
     clearMustHave();
     commit();
-  });
+  }));
 }
+
+const sidesToOpt = (s) => ({ mustHave: s.ids, without: s.without });
 
 export function wireOptimizer(container) {
   // ChatGPT wish i: the footer summary follows the boxes that do not re-render the panel as they are typed in.
@@ -994,6 +1012,7 @@ export function wireOptimizer(container) {
     btn.addEventListener("click", () => {
       if (opt.resultsTab === btn.dataset.tab) return;
       opt.resultsTab = btn.dataset.tab === "saved" ? "saved" : "new";
+      clearMustHave(); // NBA parity batch 1 (rules repo 1:17 PM 11-29), NBA's ltview: a view change clears both sides
       commit();
     });
   });

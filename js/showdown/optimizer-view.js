@@ -18,7 +18,7 @@ import { posPillHtml } from "./table.js"; // 👁 2026-10-22: the exposure rows 
 import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText } from "./lineup-meter.js";
 import { likelyRangeText, likelyFactText } from "./likely-copies.js";
 import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js"; // the field model's words (D82)
-import { OBJECTIVES, TEAM_OPTIONS, MAX_COUNT, MAX_UNIQUE, effectiveObjective, boardHasTg, cashBasisText, statusLineText, isLocked, isIncluded, excludeState, exposureTables, sdPlayersOf } from "./optimizer-state.js";
+import { OBJECTIVES, TEAM_OPTIONS, MAX_COUNT, MAX_UNIQUE, effectiveObjective, boardHasTg, cashBasisText, statusLineText, isLocked, isIncluded, excludeState, exposureTables, sdPlayersOf, sdPersonsOf } from "./optimizer-state.js";
 import { filterLineups } from "../lineup-filter.js";
 import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
 import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js"; // A13, C11: Load on a result card asks before replacing unsaved slots
@@ -246,14 +246,15 @@ export function exposureHtml(lineups, board, expState, marks, pick = null, of = 
 
 /** The exposure section for a batch under the "only lineups with" filter (D77): the tables recount over the lineups shown, the names
  *  are pick buttons, and the batch's Min / Max marks are left off while the filter hides lineups (classic's rule, they describe
- *  the batch as made). `mustHave` = the chosen role-aware keys. */
-export function exposureSectionHtml(r, board, expState, mustHave) {
+ *  the batch as made). `mustHave` = the chosen role-aware keys; `without` (NBA parity batch 1, rules repo 1:17 PM 11-29) = the Without men's person keys. */
+export function exposureSectionHtml(r, board, expState, mustHave, without = []) {
   const chosen = mustHave ?? [];
-  const filtered = chosen.length > 0;
-  const shown = filterLineups(r.lineups, chosen, sdPlayersOf).map((e) => e.item);
+  const out = without ?? [];
+  const filtered = chosen.length > 0 || out.length > 0;
+  const shown = filterLineups(r.lineups, chosen, sdPlayersOf, out, sdPersonsOf).map((e) => e.item);
   const whole = r.lineups.length === r.made;
   const marks = whole && !filtered && r.made >= r.marks.asked ? r.marks : null; // a short, trimmed or filtered batch is not marked
-  return exposureHtml(shown, board, expState, marks, { isChosen: (key) => chosen.includes(String(key)) }, filtered ? r.lineups.length : null);
+  return exposureHtml(shown, board, expState, marks, { isChosen: (key) => chosen.includes(String(key)), isWithout: (key) => out.includes(String(key)) }, filtered ? r.lineups.length : null);
 }
 
 /**

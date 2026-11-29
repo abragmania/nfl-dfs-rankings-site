@@ -16,7 +16,7 @@ import { statusSwitchHtml } from "../status-switch.js"; // Adam 2026-11-12: In /
 import { onSitePage } from "../tabs.js"; // the one is-site check
 import { parsePct } from "../lineup.js";
 import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js";
-import { toggleMustHave, bulkUids, filterBarHtml } from "../lineup-filter.js";
+import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js";
 import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js"; // A10: the one exposure table's sort and Seat filter
 import { rememberedExp, saveExp } from "./view-memory.js"; // A9: kept per game in the browser's one memory
 const persistExp = () => saveExp(opt.key, opt.exp);
@@ -145,12 +145,13 @@ function setModeState(next) {
 function clearMustHave() {
   opt.mustHave = [];
   opt.mustHaveNames = {};
+  opt.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): Clear all, a new batch and another showdown clear the Without side too
 }
 
-/** The uids of the lineups on screen: all of them, or only those holding every chosen man (classic shownNewUids); Save all and
+/** The uids of the lineups on screen: all of them, or only those holding every chosen man and none of the Without men (classic shownNewUids); Save all and
  *  Discard all act on these only. */
 function shownUids() {
-  return bulkUids(opt.results?.lineups ?? [], opt.mustHave, S.sdPlayersOf);
+  return bulkUids(opt.results?.lineups ?? [], opt.mustHave, S.sdPlayersOf, opt.without, S.sdPersonsOf);
 }
 
 /** Before each draw: another showdown loads its own settings and drops the last one's batch; ids gone from the board are dropped. */
@@ -250,6 +251,7 @@ async function doGenerate(ctx) {
       tabNow().results = answered;
       tabNow().mustHave = []; // a new batch starts unfiltered (D77)
       tabNow().mustHaveNames = {};
+      tabNow().without = [];
       seq += answered.lineups.length;
     }
   } catch (e) {
@@ -397,11 +399,16 @@ export function optimizerSavedFilter(board) {
     }),
   });
   const chosen = opt.mustHave;
+  const out = opt.without; // NBA parity batch 1: the Without men's person keys
+  const chipOf = (key) => ({ key, name: opt.mustHaveNames[key] ?? key });
   return {
     mustHave: chosen,
+    without: out,
     playersOf: (l) => S.sdPlayersOf(viewOf(l)),
-    exposureHtml: (shown, of) => V.exposureHtml(shown.map(viewOf), board, opt.exp, null, { isChosen: (key) => chosen.includes(String(key)) }, of, "saved"),
-    barHtml: (shown, total) => filterBarHtml(chosen.map((key) => ({ key, name: opt.mustHaveNames[key] ?? key })), shown, total), // the batch's bar again: it can be screens above
+    withoutOf: (l) => S.sdPersonsOf(viewOf(l)),
+    exposureHtml: (shown, of) => V.exposureHtml(shown.map(viewOf), board, opt.exp, null, { isChosen: (key) => chosen.includes(String(key)), isWithout: (key) => out.includes(String(key)) }, of, "saved"),
+    barHtml: (shown, total) => filterBarHtml(chosen.map(chipOf), shown, total, null, out.map(chipOf)), // the batch's bar again: it can be screens above
+    noMatchHtml: noLineupHtml(chosen.map((k) => chipOf(k).name), out.map((k) => chipOf(k).name)),
     noMatchText: V.NO_MATCH_TEXT,
   };
 }
@@ -651,13 +658,33 @@ function wirePickButtons(root, ctx) {
       const key = btn.dataset.pickId;
       if (!key) return;
       if (!opt.mustHave.includes(key)) opt.mustHaveNames[key] = S.pickChipName(key, btn.dataset.pickName);
-      opt.mustHave = toggleMustHave(opt.mustHave, key);
+      const next = nextSides({ ids: opt.mustHave, without: opt.without }, "held", key, S.sdSameMan); // a man is never on both sides
+      opt.mustHave = next.ids;
+      opt.without = next.without;
+      ctx.commit();
+    });
+  });
+  // NBA parity batch 1 (rules repo 1:17 PM 11-29): `w/o` is by person (any seat); its chip carries his plain name.
+  root.querySelectorAll("[data-action='opt-without']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.pickId;
+      if (!key) return;
+      if (!opt.without.includes(key)) opt.mustHaveNames[key] = btn.dataset.pickName || key;
+      const next = nextSides({ ids: opt.mustHave, without: opt.without }, "without", key, S.sdSameMan);
+      opt.mustHave = next.ids;
+      opt.without = next.without;
       ctx.commit();
     });
   });
   root.querySelectorAll("[data-action='opt-pick-remove']").forEach((btn) => {
     btn.addEventListener("click", () => {
       opt.mustHave = toggleMustHave(opt.mustHave, btn.dataset.pickKey);
+      ctx.commit();
+    });
+  });
+  root.querySelectorAll("[data-action='opt-without-remove']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      opt.without = toggleMustHave(opt.without, btn.dataset.pickKey);
       ctx.commit();
     });
   });
@@ -698,7 +725,7 @@ export function wireOptimizer(ctx) {
     });
   });
   c.querySelector("[data-sd-opt-discard-all]")?.addEventListener("click", () => {
-    if (opt.mustHave.length && opt.results) {
+    if ((opt.mustHave.length || opt.without.length) && opt.results) {
       // Filtered: discard only the lineups shown; the hidden ones stay untouched (Adam 2026-10-11, classic's rule).
       const gone = new Set(shownUids());
       opt.results = { ...opt.results, lineups: opt.results.lineups.filter((l) => !gone.has(l.uid)) };

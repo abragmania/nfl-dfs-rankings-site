@@ -12,7 +12,8 @@ export const newTab = () => ({
   saveError: null,
   saveTone: "error", // "warn" when saveError is only "N saved, M already saved", else "error"
   mustHave: [], // the "only lineups with" keys, in the order chosen (D77); hides and never deletes
-  mustHaveNames: {}, // key -> the chip's words
+  mustHaveNames: {}, // key -> the chip's words (the Without men's too: a man is on one side only)
+  without: [], // NBA parity batch 1 (rules repo 1:17 PM 11-29): the "without" keys, in the order chosen; a lineup holding any of them is hidden, never deleted
 });
 
 export const newTabs = () => ({ gpp: newTab(), cash: newTab() });
