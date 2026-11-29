@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-11-29T21:04:34.178Z",
+  "publishedAt": "2026-11-29T21:15:06.049Z",
   "season": 2026,
   "week": 12,
   "boardGeneratedAt": "2026-11-29T20:12:45.143Z",
@@ -8,7 +8,7 @@
   "showdowns": [
     "2026-w12-LVCLE"
   ],
-  "sourceCommit": "e9c1767795622eaea842f82e79668c2d61dad75b",
+  "sourceCommit": "0c56e9da2d17e241551d6fe1affcb1526771768c",
   "appCommit": "67a2064f013f511828735b479dc6632c6557d49b",
   "machine": "desktop",
   "matchups": false
