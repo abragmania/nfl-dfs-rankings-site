@@ -457,6 +457,8 @@ export function slotsForSave(players) {
 // ---- Actions ----
 
 let optSeq = 0;
+let buildFinished = () => {}; // Adam 11-27 (NBA parity batch 4): app.js's Clear filters, run once a sent Build has ended (lineups or an error), never on a pre-flight refusal
+export const setBuildFinishedHook = (fn) => { buildFinished = typeof fn === "function" ? fn : () => {}; };
 
 /** Cash 3b fix round 2, 2026-10-17: true only when a new batch was put in place; false on every other exit. */
 async function doGenerate() {
@@ -635,6 +637,7 @@ async function doGenerate() {
   tab.doneNote = built;
   commit();
   buildNotice.finish({ built, error: tab.error ?? "", tone: tab.errorTone === "warn" ? "warn" : "error" });
+  buildFinished(); // Adam 11-27 (NBA parity batch 4): the view filters come off, the full list shows (a build for a slate no longer on screen returned above)
   return built;
 }
 

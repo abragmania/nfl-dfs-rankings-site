@@ -42,6 +42,8 @@ import { renderInjuriesPanel } from "./js/injuries-tab.js"; // Adam 1:08 PM 11-1
 import { renderSourcesPage, APPLIED_ALL_EVENT } from "./js/sources-page.js"; // the one Sources page (Adam 2026-10-18), shared with the Showdown view
 import { initExpand, syncExpandUi } from "./js/expand.js";
 import { makeFilterDebounce } from "./js/filter-debounce.js";
+import { installSearchClear, searchClearParts, afterBuildClear } from "./js/search-clear.js"; // Adam 11-27 (NBA parity batch 4)
+import { setBuildFinishedHook } from "./js/lineup-optimizer.js";
 import { initPlayerCard } from "./js/player-card.js";
 import { delegateBumpClicks, bumpPatch } from "./js/bump-control.js"; // Adam 2026-10-22: ± bump
 import { delegateRowReset } from "./js/row-reset.js"; // B12: the pool's row reset (typed numbers and bump)
@@ -243,6 +245,11 @@ const filterCallbacks = {
     if (data === null) showButtonError(document.getElementById("reset-overrides-btn"), el.status.textContent); // A refusal is said beside the button too
   },
 };
+
+// Adam 11-27 (NBA parity batch 4): a finished Build takes the view filters off as Clear filters does; a click outside the search box empties it (search-clear.js), the box looked up at click time.
+setBuildFinishedHook(afterBuildClear(filterCallbacks.onClearFilters));
+const classicSearchBox = () => (el.classicMain?.hidden ? null : el.filterbar?.querySelector("#search-input") ?? null);
+installSearchClear({ doc: document, ...searchClearParts({ input: classicSearchBox, typed: typedFilters, applied: () => store.get().filters.search, writeEmpty: () => store.setFilters({ search: "" }) }) });
 
 function onGameClick(gameId) {
   const current = store.get().filters.gameId;

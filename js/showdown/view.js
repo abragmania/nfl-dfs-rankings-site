@@ -10,7 +10,7 @@
 import { getShowdownBoard, postShowdownRefresh, postShowdownProjectionsPaste, supports, isShowdownSampleMode } from "./api.js";
 import { resetAllEnabled } from "../row-reset.js";
 import { stickyHeights } from "../build-notice.js"; // A15: the sticky stack's heights, the notice a layer of it
-import { deleteShowdownOverrides, putShowdownOverrides, optimizerLive, optimizerTabFor, setTabSwitchGate } from "./optimizer.js";
+import { deleteShowdownOverrides, putShowdownOverrides, optimizerLive, optimizerTabFor, setTabSwitchGate, setBuildFinishedHook } from "./optimizer.js";
 import { delegateStatusClicks, statusPatch } from "../status-switch.js"; // Adam 2026-11-12: the Sources page's Player status card
 import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js"; // Part F: the GPP and Cash tabs' own boards
 import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js";
@@ -23,6 +23,7 @@ import { store } from "../state.js";
 import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js"; // C24: the Showdown's own Show all players
 import { staleLineText, savedCopiesLine, selfCheckLines } from "../data-as-of.js"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
 import { makeFilterDebounce } from "../filter-debounce.js"; // the typed boxes wait out classic's 150 ms pause
+import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js"; // Adam 11-27 (NBA parity batch 4)
 import { syncExpandUi } from "../expand.js";
 import { adjustScrollPanels } from "../scroll-panels.js";
 import { renderShowdownTabs, renderShowdownProjectionsPanel, renderShowdownOwnershipPanel, renderShowdownLineupPanel, renderShowdownEntriesPanel, renderShowdownLineupsPanel, shownShowdownTab } from "./tabs.js";
@@ -31,7 +32,7 @@ import { setTabOpener } from "./lineups-nav.js";
 import { repaintShowdownPool } from "./lineup.js";
 import { poolState, poolCountText, poolNoteText, ownTotalsLine, poolMarkCounts, poolMarksLive, poolOnlyView } from "./pool.js";
 import { restoreView } from "./view-memory.js"; // A9: the pool's filters and sort per game
-import { filterBarHtml, wireFilterBar, takeBarFocus, restoreBarFocus, tabResetQuestion, paintMarkChips } from "./filter-bar.js"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
+import { filterBarHtml, wireFilterBar, clearShowdownFilters, takeBarFocus, restoreBarFocus, tabResetQuestion, paintMarkChips } from "./filter-bar.js"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
 import { figuresPillHtml } from "./figures-label.js"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
 import { normalizeBoard } from "./board-shape.js"; // the board's pure shaping (moved for the 600-line cap)
 import { wireShowdownPullNow } from "./pull-now.js"; // NBA parity batch 2 item 4
@@ -141,6 +142,12 @@ function setFoot(text) { // "" clears; a sentence is added once (the GPP read an
 // The typed boxes (search, Min and Max salary, Min Proj) reach the pool once typing pauses (classic's filter-debounce.js, 150 ms): one
 // waiting change per box, the last value wins; Clear filters cancels them and a filter bar rebuild flushes them first.
 const typedFilters = makeFilterDebounce({ apply: (patch) => { Object.assign(poolState.filters, patch); repaintShowdownPool(); } });
+// Adam 11-27 (NBA parity batch 4): a finished Make takes the view filters off as the bar's Clear filters does; a click outside the search box empties it (search-clear.js), the box looked up at
+// click time inside the bar on screen (the bar is rebuilt on tab switches and board answers).
+const barDeps = () => ({ typed: typedFilters, rebuild: renderFilterBar, repaint: repaintShowdownPool, clearShowAll: () => setSdShowAll(false) });
+setBuildFinishedHook(afterBuildClear(() => clearShowdownFilters(barDeps())));
+const sdSearchBox = () => (document.getElementById("showdown-main")?.hidden === false ? els.filterbar?.querySelector?.("#sd-search") ?? null : null);
+installSearchClear({ doc: document, ...searchClearParts({ input: sdSearchBox, typed: typedFilters, applied: () => poolState.filters.search, writeEmpty: () => { poolState.filters.search = ""; repaintShowdownPool(); } }) });
 
 // The filter bar's count, written by the pool after every draw from the same rows it shows (pool.js poolVisibleRows).
 function setPoolCount(shown, total) {

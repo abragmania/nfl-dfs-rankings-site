@@ -131,6 +131,8 @@ let quietBuild = async () => false;
 export function setQuietBuildHook(fn) {
   quietBuild = typeof fn === "function" ? fn : async () => false;
 }
+let buildFinished = () => {}; // Adam 11-27 (NBA parity batch 4): view.js's Clear filters, run once a sent Make for the game on screen has ended, never on a pre-flight refusal
+export const setBuildFinishedHook = (fn) => { buildFinished = typeof fn === "function" ? fn : () => {}; };
 
 function persist() {
   if (opt.key) S.writeKeyState(storage, opt.key, opt.ks);
@@ -274,6 +276,7 @@ async function doGenerate(ctx) {
   ctx.commit();
   if (stale || opt.ks.mode !== mode) buildNotice.finish({ built: false, error: "" }); // another game or the other tab is on screen now: its notice is not this build's (the batch waits on its own tab)
   else buildNotice.finish({ built: made, error: tabNow().error ?? "", tone: tabNow().errorTone === "warn" ? "warn" : "error" });
+  if (!stale) buildFinished(); // Adam 11-27 (NBA parity batch 4): the view filters come off; another game on screen gets nothing
 }
 
 const filterBarBottom = () => (typeof document === "undefined" ? 0 : document.getElementById?.("sd-filterbar")?.getBoundingClientRect?.().bottom ?? 0);

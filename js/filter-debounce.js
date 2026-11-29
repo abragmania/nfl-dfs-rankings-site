@@ -35,6 +35,12 @@ export function makeFilterDebounce({ apply, wait = FILTER_DEBOUNCE_MS, setTimer 
     cancelAll() {
       for (const key of [...pending.keys()]) drop(key);
     },
+    /** Drops one box's pending patch, so the pause never re-applies it (Adam 11-27 (NBA parity batch 4): a click away clears the search); true when one was pending. */
+    cancel(key) {
+      const had = pending.has(key);
+      drop(key);
+      return had;
+    },
     pendingCount: () => pending.size,
   };
 }

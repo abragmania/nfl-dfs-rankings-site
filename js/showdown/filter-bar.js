@@ -103,13 +103,7 @@ export function wireFilterBar(bar, deps) {
     deps.repaint();
   });
   // Same as classic's "Clear filters": a deliberate click, so a full rebuild of the bar is fine; a value typed just before it never comes back.
-  bar.querySelector("#sd-clear-filters-btn")?.addEventListener("click", () => {
-    deps.typed.cancelAll();
-    resetPoolFilters();
-    deps.clearShowAll();
-    deps.rebuild();
-    deps.repaint();
-  });
+  bar.querySelector("#sd-clear-filters-btn")?.addEventListener("click", () => clearShowdownFilters(deps));
   // A6 (round 3): the same question as classic's Reset all overrides, asked beside the button; Yes clears this game's typed numbers and bumps. Part F: on the Optimizer's tabs
   // `deps.resetQuestion()` names the tab it clears (only that tab's numbers go).
   const resetBtn = bar.querySelector("#sd-reset-overrides-btn");
@@ -136,6 +130,16 @@ export function wireFilterBar(bar, deps) {
   maxSalary?.addEventListener("input", salary);
   const minProj = bar.querySelector("#sd-min-proj");
   minProj?.addEventListener("input", () => deps.typed.schedule("minProj", { minProj: boxValue(minProj) }));
+}
+
+/** The bar's Clear filters (and, Adam 11-27 (NBA parity batch 4), a finished Make): anything typed and waiting is dropped, the pool's filters and the Locked / Excluded view go back to their
+ *  defaults, Show all players goes off, the bar and the pool are drawn again. The Captain | FLEX switch, the sort, the marks and the lineups are not filters and stay. deps as wireFilterBar's. */
+export function clearShowdownFilters(deps) {
+  deps.typed.cancelAll();
+  resetPoolFilters();
+  deps.clearShowAll();
+  deps.rebuild();
+  deps.repaint();
 }
 
 /** The box of the bar that has the keyboard, so a redraw of the bar (a board answer, a chip click) can give it back: {id, start, end}, or null when none of the bar's boxes has focus
