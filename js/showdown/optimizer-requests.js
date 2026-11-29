@@ -3,6 +3,7 @@
 // answer, and the saved-lineup helpers. optimizer.js re-exports every name, so every caller is unchanged.
 import { newBuildId, batchBuild } from "../lineup-builds.js";
 import { lineupModeOf } from "../lineup-cash.js";
+import { noNamesOf } from "../no-picks.js"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the Make's NO names
 import { postShowdownLineupGenerate, putShowdownOverrides, deleteShowdownOverrides } from "./api.js";
 import { halfName } from "./figures-label.js";
 import * as S from "./optimizer-state.js";
@@ -42,6 +43,7 @@ export function resultsFromAnswer(data, sent, seqStart = 0, board = null) {
     bends: Array.isArray(data.bends) ? data.bends : [],
     made: lineups.length,
     marks: S.exposureMarks(sent.settings),
+    no: noNamesOf(sent.settings.no, board?.rows), // NBA parity batch 3: the men this Make left out by NO, by name from the board it was made on (kept on its cards and saves)
     buildId: newBuildId(Date.now(), Math.random()), // one id per Make, shared by every lineup saved from it (lineup-builds.js)
   };
 }
@@ -60,7 +62,7 @@ export function savedKeysOf(saved, mode, board) {
  *  so the page sends none). Pure. */
 export function saveBody(lineup, results, name) {
   const slots = (lineup.slots ?? []).map((s) => ({ slot: s.slot, playerId: String(s.personId ?? s.playerId) }));
-  const build = batchBuild({ buildId: results.buildId, boardMode: results.boardMode, objective: results.objective });
+  const build = batchBuild({ buildId: results.buildId, boardMode: results.boardMode, objective: results.objective, no: results.no }); // no: NBA parity batch 3
   if (typeof results.figuresKey === "string" && results.figuresKey !== "") build.figuresKey = results.figuresKey;
   return { name, slots, mode: results.mode, build };
 }

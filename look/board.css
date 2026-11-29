@@ -119,6 +119,8 @@
   .nl #chips .chip{white-space:nowrap}
   .nl .tabs button{padding:0.25rem 0.5rem}
   .nl .search{width:10.75rem}
+  .nl #search-input{width:9rem;padding-left:0.5rem;padding-right:0.5rem} /* polish 11-29: the bar's first row is as wide as the table (1120 px at 1920); with the long count (165 of 480 players · projected above 3.0) the 10.75rem box pushed Columns to a second line; 9rem still shows the whole placeholder */
+  .nl #filterbar .tools{gap:0.3125rem}
   .nl .cnt{margin-left:0;min-width:0}
   .nl td.num{min-width:2.875rem}
   .nl td.num,.nl th.num{padding-left:0.25rem}
@@ -713,7 +715,7 @@
 .nl body.fs-list aside.opt{display:none}
 .nl body.fs-list .pool{grid-row:1}
 /* Narrow screens: the table scrolls sideways in its own box, which also scrolls up and down so the header stays on top (sticky cannot cross a scrolling box). */
-.nl .cnt{flex:none;margin-right:0.25rem}
+.nl .cnt{flex:none;margin-right:0} /* polish 11-29: no spare quarter-rem after the count, the first row is full with the long count */
 .nl .tools{flex-wrap:wrap;row-gap:0.375rem} /* the toolbar wraps at any width, so Columns never runs under the Optimizer panel */
 .nl body.fs-list .colsw{margin-left:0}
 .nl body.fs-list #thead th:last-child,.nl body.fs-list #tbody td:last-child{width:auto} /* the spare width spreads over the columns instead of stranding the last one */

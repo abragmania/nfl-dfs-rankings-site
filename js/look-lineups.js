@@ -6,6 +6,7 @@ import { matchupText } from "./table.js"; // D43: the one copy of "vs DAL" / "@ 
 import { reseatClassic, kickoffLookup } from "./classic-seat.js";
 import { shownTotal } from "./totals.js";
 import { buildTypeText } from "./lineup-builds.js";
+import { noLineHtml } from "./no-picks.js"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the NO line under a card's heading
 import { lineupFigures, medianText, sortLineups, effectiveSort, nextSort, LOOK_SORT_KEYS, lookSortKeysFor } from "./lineup-sort.js";
 import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js"; // Adam 2026-11-04: the GPP Stack / Rest / Own vs field read on a card
 import { filterLineups, filterBarHtml, pickButtonHtml, withoutButtonHtml, noLineupHtml, countedText, applyCompare, compareState } from "./lineup-filter.js";
@@ -145,7 +146,7 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null) {
     : "";
   return `<div class="lc svc${state.justSaved?.has(lineup.id) ? " just" : ""}" data-lineup-id="${id}">
     <div class="lch"><span class="lt-title">${dkSelectHtml(lineup.id, state.dkSelected.has(lineup.id))}${prefix ? `<span class="lt-pre">${escapeHtml(prefix)}</span>` : ""}${name}</span>
-      <span class="lcb">${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>
+      <span class="lcb">${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>${noLineHtml(lineup.build?.no)}
     <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time">Saved ${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}</div>
     ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette)).join("")}
     ${capShortHtml(t, median)}
@@ -161,7 +162,7 @@ function formatSavedAt(iso) {
 }
 
 /** One Recently generated card: the nine rows (batch figures for Proj, Own and Salary, the board's matchup), the totals line, Save and Discard. `saved`: the card is saved, or its men equal a saved lineup's, so Save shows `Saved ✓`. `cash` = {basis} on a card built in cash. `tab`: the tab (gpp, cash) the card's batch belongs to. `locked`: ids of the men the batch padlocked (C6: a man only clicked into the lineup is not locked). */
-export function optLineupCardHtml(lineup, index, busy, { saved = false, rowById = null, cash = null, tab = "gpp", locked = new Set() } = {}) {
+export function optLineupCardHtml(lineup, index, busy, { saved = false, rowById = null, cash = null, tab = "gpp", locked = new Set(), no = null } = {}) { // no: the batch's NO names (NBA parity batch 3)
   const palette = paletteForRows(rowById);
   const rows = (lineup.players ?? []).map((p, i) => {
     const live = rowById?.get(String(p.id)) ?? null;
@@ -176,7 +177,7 @@ export function optLineupCardHtml(lineup, index, busy, { saved = false, rowById 
   const uid = escapeHtml(lineup.uid ?? "");
   const saveBtn = saved ? `<button type="button" class="sm on" disabled>Saved ✓</button>` : ltBtn("", "Save", `data-action="opt-save" data-uid="${uid}"${busy ? " disabled" : ""}`);
   return `<div class="lc${saved ? " savedc" : ""}" data-uid="${uid}" data-tab="${tab}">
-    <div class="lch"><span>Lineup ${index + 1}</span><span class="lcb">${saveBtn}${ltBtn("x", "Discard", `data-action="opt-discard" data-uid="${uid}" title="Take this lineup off the list"${busy ? " disabled" : ""}`)}</span></div>
+    <div class="lch"><span>Lineup ${index + 1}</span><span class="lcb">${saveBtn}${ltBtn("x", "Discard", `data-action="opt-discard" data-uid="${uid}" title="Take this lineup off the list"${busy ? " disabled" : ""}`)}</span></div>${noLineHtml(no)}
     ${rows}
     ${capShortHtml(t, extra)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
@@ -463,7 +464,7 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     groups.push(`<div class="lt-bh"><b>${escapeHtml(headText)}</b>${held ? `<span class="lt-bn">Locked: ${held}</span>` : ""}${inLineup ? `<span class="lt-bn">In the lineup: ${inLineup}</span>` : ""}${noteBits.length ? `<span class="lt-bn lt-bq">${escapeHtml(noteBits.join(" · "))}</span>` : ""}<button type="button" class="sm lt-bdl" data-lt-dl="build:${tab}" title="Download only this build's lineups for DraftKings">Download (${shown.length})</button><button type="button" class="sm x" data-action="lt-remove-build" data-tab="${tab}" title="Remove this build (saved lineups stay)">Remove build</button></div>
       ${opt.tabs[tab].saveError ? `<div class="lt-bnote">${statusLineHtml(opt.tabs[tab].saveError, opt.tabs[tab].saveTone)}</div>` : ""}
       ${optNotesHtml(r.notes)}
-      ${r.lineups.length ? (ordered.length ? ordered.map((e) => optLineupCardHtml(e.item, e.index, busy, { saved: savedFlags[e.index], rowById, cash: cash(e.item), tab, locked })).join("") : `<div class="lt-bnote lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`) : `<div class="lt-bnote lt-empty">None left from this Build.</div>`}
+      ${r.lineups.length ? (ordered.length ? ordered.map((e) => optLineupCardHtml(e.item, e.index, busy, { saved: savedFlags[e.index], rowById, cash: cash(e.item), tab, locked, no: r.no })).join("") : `<div class="lt-bnote lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`) : `<div class="lt-bnote lt-empty">None left from this Build.</div>`}
       ${whole ? bendsLineHtml(r.bends, r.made) : ""}`);
   }
   const single = batches.length === 1 ? batches[0] : null;

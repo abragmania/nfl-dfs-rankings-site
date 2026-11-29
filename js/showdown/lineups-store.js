@@ -28,6 +28,11 @@ export const buildsKey = (game) => `${KEY_PREFIX}${game}`;
 
 const SEAT_FIELDS = ["slot", "playerId", "personId", "name", "pos", "team", "salary", "proj", "own", "realPos", "median"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]));
+/** NBA parity batch 3: a build's NO names as kept: the non-empty strings of a list, null for none or a damaged value (an older build has none). */
+export const noNamesKept = (v) => {
+  const names = Array.isArray(v) ? v.filter((n) => typeof n === "string" && n.trim()) : [];
+  return names.length ? names : null;
+};
 
 /** The part of a lineup's meter the card reads (cardMeterHtml, noUniquenessText, offBoardText): its projection and gap to the best, the uniqueness block and the ownership half's flags. */
 export function slimMeter(m) {
@@ -44,7 +49,8 @@ export function slimLineup(l) {
 /** A build as kept: what resultsFromAnswer made, the lineups slim, and the projection and ownership source halves once for the build (the source line reads them), not once per lineup. */
 export function slimBuild(b) {
   const halves = isObject(b.meter) ? pick(b.meter, ["projection", "ownership"]) : null;
-  return { ...pick(b, ["id", "at", "mode", "basis", "boardMode", "objective", "figuresKey", "projection", "ownership", "names", "boardBuiltAt", "notes", "bends", "made", "marks", "buildId"]), meter: halves, lineups: (b.lineups ?? []).map(slimLineup) };
+  const no = noNamesKept(b.no); // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO names, absent when it had none
+  return { ...pick(b, ["id", "at", "mode", "basis", "boardMode", "objective", "figuresKey", "projection", "ownership", "names", "boardBuiltAt", "notes", "bends", "made", "marks", "buildId"]), ...(no ? { no } : {}), meter: halves, lineups: (b.lineups ?? []).map(slimLineup) };
 }
 
 /**
@@ -67,7 +73,9 @@ export function toStored(b) {
 /** The build as the page uses it: the shared model put back into the lineups that were flagged (toStored's inverse). */
 export function fromStored(b) {
   if (!isObject(b)) return b;
-  const { model, ...rest } = b;
+  const { model, no: storedNo, ...rest } = b;
+  const no = noNamesKept(storedNo); // NBA parity batch 3: a damaged NO list reads as none, never a broken card
+  if (no) rest.no = no;
   const lineups = b.lineups.map((l) => {
     const u = l?.meter?.uniqueness;
     if (!isObject(u) || u.modelShared !== true) return l;

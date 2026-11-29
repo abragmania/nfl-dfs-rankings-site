@@ -16,6 +16,7 @@ export function batchBuild(results) {
   const build = { kind: "batch", id: results.buildId };
   if (results.boardMode) build.boardMode = results.boardMode;
   if (results.objective) build.objective = results.objective;
+  if (Array.isArray(results.no) && results.no.length) build.no = [...results.no]; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the batch's NO names
   return build;
 }
 

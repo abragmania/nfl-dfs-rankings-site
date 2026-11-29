@@ -1,15 +1,15 @@
 {
-  "publishedAt": "2026-11-29T23:15:22.097Z",
+  "publishedAt": "2026-11-29T23:57:49.708Z",
   "season": 2026,
   "week": 12,
-  "boardGeneratedAt": "2026-11-29T23:15:05.062Z",
-  "latestBoardAt": "2026-11-29T23:15:16.256Z",
+  "boardGeneratedAt": "2026-11-29T23:57:39.557Z",
+  "latestBoardAt": "2026-11-29T23:57:47.475Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w12-LVCLE"
   ],
-  "sourceCommit": "82fe9262bb1d68e42b34f241de0afeee1a6ef263",
-  "appCommit": "b00b8aad8ab4ef1d1637678bde8463fd1efb5206",
+  "sourceCommit": "e0f7eda9b00c479d8214ff25b0616544ab60e189",
+  "appCommit": "e0f7eda9b00c479d8214ff25b0616544ab60e189",
   "machine": "desktop",
   "matchups": false
 }

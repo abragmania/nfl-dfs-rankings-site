@@ -66,7 +66,7 @@ export function validateLineupMode(value) {
 // "hand" (manual builder; no id), boardMode "current" | "twogun" | "custom", objective (batch only), totalCeil (batch only: a ceiling
 // total an older save stored, still accepted and kept, never shown or written now), edited (true only: an older save whose players
 // were replaced by hand; nothing sets it or shows it now)}. Omitted stays omitted; the stored copy holds only these keys.
-const BUILD_KEYS = new Set(["kind", "id", "boardMode", "objective", "totalCeil", "edited"]);
+const BUILD_KEYS = new Set(["kind", "id", "boardMode", "objective", "totalCeil", "edited", "no"]); // no: NBA parity batch 3 (validateBuildNo below)
 const BUILD_MODES = new Set(["current", "twogun", "custom"]); // "custom": a board on custom source weights (P23); older saves hold only the first two
 // The engine's own objective names (multi.js OBJECTIVES) plus the retired ones an older saved lineup may still carry
 // ("ceil" since optimizer standard A21, 2026-11-03: a stored ceiling build still loads and saves; nothing shows or makes a new one).
@@ -84,6 +84,22 @@ const CEIL_TOTAL_MAX = 1000; // nine players cannot score more
 // recorded at save (board.mode.cashMode). Classic passes neither option, so its record is unchanged.
 const SHOWDOWN_BUILD_KEYS = new Set(["projection", "figuresKey"]);
 const FIGURES_KEY_MAX = 64;
+// build.no (batch only, NBA parity batch 3: Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the names of the men the build left out by NO, kept
+// so the saved card says so after the list is cleared (NBA's store rule: at most 300 names, absent when the build had none). Trimmed as kept.
+const BUILD_NO_MAX = 300;
+const BUILD_NO_NAME_MAX = 80;
+function validateBuildNo(no) {
+  if (no === undefined) return { no: undefined };
+  const bad = { error: `build.no must be a list of 1 to ${BUILD_NO_MAX} names, each 1 to ${BUILD_NO_NAME_MAX} characters` };
+  if (!Array.isArray(no) || no.length === 0 || no.length > BUILD_NO_MAX) return bad;
+  const names = [];
+  for (const n of no) {
+    const name = typeof n === "string" ? n.trim() : "";
+    if (name === "" || name.length > BUILD_NO_NAME_MAX) return bad;
+    names.push(name);
+  }
+  return { no: names };
+}
 export function validateLineupBuild(value, { objectives = OBJECTIVES, projection: allowProjection = false } = {}) {
   if (value === undefined || value === null) return { build: undefined };
   if (typeof value !== "object" || Array.isArray(value)) return { error: "build must be an object" };
@@ -92,11 +108,13 @@ export function validateLineupBuild(value, { objectives = OBJECTIVES, projection
   if (figuresKey !== null && !(typeof figuresKey === "string" && figuresKey !== "" && figuresKey.length <= FIGURES_KEY_MAX)) {
     return { error: `build.figuresKey must be a non-empty string of at most ${FIGURES_KEY_MAX} characters` };
   }
-  const { kind, id, boardMode, objective, totalCeil, edited } = value;
+  const { kind, id, boardMode, objective, totalCeil, edited, no } = value;
   const allowedObjectives = objectives === OBJECTIVES ? BUILD_OBJECTIVES : new Set([...objectives, ...RETIRED_BUILD_OBJECTIVES]);
   if (kind !== "batch" && kind !== "hand") return { error: "build.kind must be batch or hand" };
   if (kind === "batch" && !(typeof id === "string" && BUILD_ID.test(id))) return { error: "build.id must be 1 to 40 letters, digits, - or _" };
-  if (kind === "hand" && (id !== undefined || objective !== undefined || totalCeil !== undefined || edited !== undefined)) return { error: "a build by hand has no id, objective, ceiling total or edited flag" };
+  if (kind === "hand" && (id !== undefined || objective !== undefined || totalCeil !== undefined || edited !== undefined || no !== undefined)) return { error: "a build by hand has no id, objective, ceiling total, edited flag or NO list" };
+  const noNames = validateBuildNo(no);
+  if (noNames.error) return { error: noNames.error };
   if (edited !== undefined && totalCeil !== undefined) return { error: "build.edited and build.totalCeil cannot both be set" };
   if (boardMode !== undefined && !BUILD_MODES.has(boardMode)) return { error: "build.boardMode must be current, twogun or custom" };
   if (objective !== undefined && !allowedObjectives.has(objective)) return { error: `build.objective must be one of ${[...allowedObjectives].join(", ")}` };
@@ -110,6 +128,7 @@ export function validateLineupBuild(value, { objectives = OBJECTIVES, projection
   if (objective !== undefined) build.objective = objective;
   if (totalCeil !== undefined) build.totalCeil = totalCeil;
   if (edited === true) build.edited = true;
+  if (noNames.no) build.no = noNames.no;
   return figuresKey === null ? { build } : { build, figuresKey };
 }
 

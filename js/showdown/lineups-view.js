@@ -13,6 +13,7 @@ import { lineupTotals } from "../lineup-totals.js";
 import { statusLineHtml } from "../row-message.js";
 import { playerFigures } from "./lineup-meter.js";
 import { findRow } from "./lineup-saved.js";
+import { noLineHtml } from "../no-picks.js"; // NBA parity batch 3: the NO line under a built card's heading
 import { SORT_KEYS, FIRST_SORT, sortItems, matchesText, modeMatches, slotFigures, headerText, isSaved, countLineups } from "./lineups-store.js";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
@@ -127,6 +128,15 @@ function shownRecent(builds, ui) {
   return { shown, beforePick };
 }
 
+/** NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): a built card (optimizer-view.js cardHtml) with its build's NO line put right
+ *  under its heading, before the seat rows; the card unchanged when the build had none. Pure. (Here rather than in cardHtml while another builder owns
+ *  optimizer-view.js; the marker is the one opt-card-players box each card has.) */
+export function withNoLine(card, names) {
+  const line = noLineHtml(names);
+  const at = line ? card.indexOf('<div class="opt-card-players') : -1;
+  return at < 0 ? card : `${card.slice(0, at)}${line}${card.slice(at)}`;
+}
+
 function recentBodyHtml(v) {
   const { board, builds, ui } = v;
   if (!builds.length) return `<div class="saved-lineups-empty sdl-empty">${EMPTY_RECENT}</div>`;
@@ -140,7 +150,7 @@ function recentBodyHtml(v) {
   const savedHere = (b, l) => isSaved(l, v.savedKeys[b.mode], v.personOf) || Boolean(ui.knownSaved?.has(l.uid)); // knownSaved: answered "already saved" while this page's list could not show the twin
   const blocks = shown.map(({ build: b, items }) => {
     const cash = b.mode === "cash";
-    const cards = items.map((l) => cardHtml(l, l.index, { cash, basis: b.basis, objective: b.objective, busy: v.busy, saved: savedHere(b, l), board, confirm: v.confirm ?? null })).join("");
+    const cards = items.map((l) => withNoLine(cardHtml(l, l.index, { cash, basis: b.basis, objective: b.objective, busy: v.busy, saved: savedHere(b, l), board, confirm: v.confirm ?? null }), b.no)).join("");
     const bends = items.length === b.lineups.length && b.lineups.length === b.made ? bendsLineHtml(b.bends, b.made) : "";
     return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, b.id === of.build.id)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
   }).join("");

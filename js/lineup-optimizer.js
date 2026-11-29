@@ -30,7 +30,7 @@ import { requestTab } from "./lineup-tabs.js"; // Part F: the GPP | Cash click's
 import { variancePosSettings, variancePosProblem, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
 import { buildAfterQuiet } from "./lineup-left-out-panel.js"; // Part F: a Build goes before the quiet Left out build
 import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { noForRequest } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO
+import { noForRequest, noNamesOf } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
 
 // ---- Cash mode job 3b, 2026-10-17 (PROJECT.md Part 4 "Cash mode"; the pure pieces are in lineup-cash.js) ----
 
@@ -608,7 +608,7 @@ async function doGenerate() {
       // ChatGPT wish g, Adam 2026-10-17: what a save from this batch records on each lineup (lineup-builds.js batchBuild). A cash
       // batch records the board's Cash basis (board.mode.cashMode, the one the server built by; code review of a9455a0, MUST 1), so
       // its saved records name the basis used; GPP keeps the header's mode.
-      const build = { buildId: newBuildId(Date.now(), Math.random()), boardMode: cash ? board.mode.cashMode : boardModeOf(board), objective: form.objective };
+      const build = { buildId: newBuildId(Date.now(), Math.random()), boardMode: cash ? board.mode.cashMode : boardModeOf(board), objective: form.objective, no: noNamesOf(noList, board?.rows) }; // no: NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29)
       tab.results = { slateKey, lineups, notes, builtIn, bends, made: lineups.length, marks, builtAt: new Date().toISOString(), lockedIds: sent.settings.locks ?? [], padlockedIds, ...build };
       // Cash mode job 3b: the batch keeps the mode and basis the answer names, and the limits its cards' swap search must respect.
       if (cash) {

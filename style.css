@@ -2344,7 +2344,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .lineup-pool-table tbody tr:is(.lineup-row-greyed, .lineup-row-excluded) > td:not(.lineup-row-actions, .lineup-thumbs-cell, .lineup-min-cell, .lineup-max-cell, .lineup-cash-cell, .lp-fill, .lp-name) { opacity: 0.5; } /* an excluded row is the same grey (item 14); the star is a control, kept at full strength like the buttons */
 /* A refused click's message in a greyed row keeps full strength (the name cell's other children are dimmed, not the cell) and stays on one line when the cell has room. */
 .lineup-pool-table tbody tr:is(.lineup-row-greyed, .lineup-row-excluded) > td.lp-name > :not(.row-msg) { opacity: 0.5; }
-.lineup-pool-table .lp-name .row-msg, #sd-table td.pl .row-msg { width: max-content; max-width: min(40rem, 60vw); }
+.lineup-pool-table .lp-name .row-msg { width: max-content; max-width: min(40rem, 60vw); }
+#sd-table td.pl .row-msg { width: 0; min-width: 100%; max-width: none; } /* polish 11-29: a refused act's sentence wraps inside the name cell and adds nothing to the column's width (max-content widened the table 261 px under the Optimizer panel) */
 .lineup-pool-table tbody tr.lineup-row-greyed { cursor: not-allowed; }
 .lineup-pool-table tbody tr.lineup-row-greyed .player-name { cursor: pointer; }
 /* D3: a man clicked into the lineup (not locked) wears the same light tint as a locked one, so the list shows who is in. */

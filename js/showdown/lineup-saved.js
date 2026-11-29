@@ -16,6 +16,7 @@ import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
 import { notesHtml } from "./lineup-slots.js"; // the card row's line 2 words (a cycle with lineup-slots.js: both only call each other's functions)
 import { shownTotal } from "../totals.js";
 import { playerFigures } from "./lineup-meter.js";
+import { noLineHtml } from "../no-picks.js"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
 
 export const SALARY_CAP = 50000;
 export const FLEX_COUNT = 5;
@@ -139,7 +140,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
         ${tagHtml}
         <span class="saved-lineup-time">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>
         ${badges}
-      </div>
+      </div>${noLineHtml(lineup.build?.no)}
       <div class="saved-lineup-slots ${SD_LOOK_ROWS}" data-lineup-id="${escapeHtml(lineup.id)}">${rowsHtml}</div>
       ${totalsBlock}
       <div class="saved-lineup-actions">

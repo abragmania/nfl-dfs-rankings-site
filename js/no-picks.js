@@ -80,6 +80,19 @@ export function noForRequest(mode, board, slateKey) {
   return splitByBoard(noIds(mode, noListKey(board, slateKey)), (id) => ids.has(id)).on;
 }
 
+// NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): a build keeps the names of the men it left out by NO, so its cards and the
+// lineups saved from it say so after the list is cleared (history of how the lineup was made, never read live). Classic and Showdown share these two.
+/** The names of the NO ids sent with a build, from the board rows at that moment (row.id; Showdown's FLEX id): an id with no row is left out
+ *  (the server's note names it), each name once, by name. Pure. */
+export function noNamesOf(ids, rows) {
+  const nameOf = new Map((rows ?? []).filter((r) => r && r.id != null && typeof r.name === "string" && r.name.trim()).map((r) => [String(r.id), r.name.trim()]));
+  const names = (ids ?? []).map((id) => nameOf.get(String(id))).filter(Boolean);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+/** The muted line under a card's heading naming the build's NO men ("NO: Boozer, Coward"); "" with none. NBA's lineups-tab.js noLineHtml (b430e7c). Pure. */
+export const noLineHtml = (names) => (Array.isArray(names) && names.length ? `<div class="lt-no" title="Built while these men were on the NO list">NO: ${names.map(escapeHtml).join(", ")}</div>` : "");
+
 /** The row's NO button (between Lock and Exclude). Pure. */
 export function noCellHtml(row, on) {
   const id = escapeHtml(String(row?.id ?? "")), name = escapeHtml(row?.name ?? "");

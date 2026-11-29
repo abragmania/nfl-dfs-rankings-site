@@ -626,6 +626,7 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .sd-opt .sd-opt-head .lineup-status{margin:0.25rem 1rem}
 .nl .sd-opt .sd-opt-go{margin-bottom:0.375rem}
 .nl .sd-opt .sd-opt-go .lineup-status{margin:0 0 0.375rem}
+.nl .sd-opt .sd-opt-go .opt-done{display:flex;white-space:nowrap;flex-wrap:nowrap;width:100%;justify-content:flex-start}.nl .sd-opt .sd-opt-go .opt-done .link-btn{flex:none;margin:0;width:auto} /* polish 11-29: `Build finished.` and its Show results link are one line (the inline-flex notice shrank to 218 px and wrapped the words) */
 .nl .sd-opt .lu.wk .sd-meter{margin-top:0.5rem}
 .nl .sd-opt .lu.wk .wkr.sd-slot:not(.empty)>.sl{background:var(--am);border-color:var(--am);color:#000}
 .nl .sd-opt .lu.wk .wkr.empty .eh{white-space:nowrap}
