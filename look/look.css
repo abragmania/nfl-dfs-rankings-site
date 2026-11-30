@@ -616,8 +616,6 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .set4 .seg button{flex:1;padding:0 0.375rem;font-size:0.7813rem}
 .nl .set4 .cash-basis{display:block;margin-top:0.3125rem;font-size:0.75rem;color:var(--tx);white-space:normal}
 .nl .set4.set3{grid-template-columns:repeat(3,1fr)} /* the Cash tab: three settings (no Min unique players, no Variance row), so no empty cell or band */
-.nl .sd-opt .sd-setop{cursor:default}
-.nl .sd-opt .sd-setop:hover{color:var(--mu)}
 .nl .sd-opt .opt-lockinfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nl .sd-opt .act-status:empty{display:none}
 .nl .sd-opt .sd-opt-head .lineup-status{margin:0.25rem 1rem}

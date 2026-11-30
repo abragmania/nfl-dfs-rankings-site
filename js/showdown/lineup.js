@@ -320,7 +320,7 @@ export function lineupsHands(board, key) {
 // `poolRows`: the pool's rows (pool.js poolVisibleRows), read once per draw so the filter bar's count is the same list.
 function panelHtml(board, poolRows) {
   // The classic Optimizer screen (Adam 2026-11-13 10:11 AM, the approved mock-up): the ranked pool on the left (its filter bar is above the work area, view.js) and the Optimizer panel on the right: its head with the GPP | Cash
-  // switch, the settings (Lineups to make, Min unique players, Max per team, Build by, Variance %, the rule rows), the working lineup (Captain then five FLEX, the totals line, the meter strip), the Build row and
+  // switch, the settings (Lineups to make, Min unique players, Max per team, Build by, Variance %), the working lineup (Captain then five FLEX, the totals line, the meter strip), the Build row and
   // the Save row, the status line and the one button where the batch's cards were. The Cash tab's Left out panel, the lineup read and the swaps stay under both (full width). Off the live app the Optimizer's pieces are empty and the panel is the lineup alone.
   const head = optimizerLive() ? optimizerBandHeadHtml(board) : `<div class="oh"><h3>Lineup</h3></div>`;
   return `

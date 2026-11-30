@@ -59,16 +59,10 @@ function teamSelectHtml(value) {
   return `<select id="sd-opt-max-team" class="opt-input" aria-label="Max per team">${options}</select>`;
 }
 
-/** The two rule rows of the classic panel (`.setop`, one closed line each), as the Showdown has them: no stack, and no position caps, spread defenses or custom rules (a Showdown has none to set). Plain lines, nothing opens.
- *  The Captain's 1.5x and the one-man-from-each-team rule are known and implicit, so they have no row (Adam 7:29 PM 11-29). */
-export const RULE_ROWS = Object.freeze([
-  Object.freeze({ label: "Stack", words: "none" }),
-  Object.freeze({ label: "Position caps, spread defenses, custom rules", words: "none" }),
-]);
-const ruleRowsHtml = () => RULE_ROWS.map((r) => `<div class="setop sd-setop">${escapeHtml(r.label)}<em>${escapeHtml(r.words)}</em></div>`).join("");
-
 /**
- * The Optimizer panel in its three pieces, the classic panel's (lineup-view.js panelHtml): the head (title and the GPP | Cash switch), the settings (one row of four boxes, the Variance % row, the rule rows, the held-men line) and the
+ * The Showdown panel has no rule rows: a Showdown has no stack, position cap, spread-defense or custom rule to set, and the Captain's 1.5x and the one-man-from-each-team rule are known and implicit
+ * (Adam 7:29 PM 11-29; the two rows reading none removed on his word, 8:04 PM 11-29).
+ * The Optimizer panel in its three pieces, the classic panel's (lineup-view.js panelHtml): the head (title and the GPP | Cash switch), the settings (one row of four boxes, the Variance % row, the held-men line) and the
  * Build row (`goRowHtml`, inside the panel's `.act`); lineup.js puts the working lineup between the settings and the Build row. `v` = {mode, ms, board, error, formError}.
  */
 
@@ -77,7 +71,7 @@ export function bandHeadHtml(v) {
   return `<div class="sd-opt-head" id="sd-opt-head">${panelHeadHtml(v.mode, { error: v.error, errorTone: v.errorTone ?? "error" })}${v.formError ? statusLineHtml(v.formError, "warn", "opt-form-error") : ""}</div>`;
 }
 
-/** The settings (the classic's `.set4` row): Lineups to make, Min unique players, Max per team and Build by, then the Variance % row, the rule rows and the held-men line. The Cash tab leaves the GPP-only pieces
+/** The settings (the classic's `.set4` row): Lineups to make, Min unique players, Max per team and Build by, then the Variance % row and the held-men line. The Cash tab leaves the GPP-only pieces
  *  out (three settings in a three-column grid, no Variance row), so its panel is shorter than GPP's (2026-11-13, over A15's same-height rule). Its own element, #sd-opt-panel. */
 export function bandBoxesHtml(v) {
   const cash = v.mode === "cash";
@@ -99,7 +93,7 @@ export function bandBoxesHtml(v) {
       <div class="setc">Build by${buildBy}</div>
     </div>`;
   const variance = cash ? "" : sdVarianceRowHtml(v.variancePos); // Cash has no Variance row and takes no height (2026-11-13)
-  return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${variance}${ruleRowsHtml()}${lockLine}</div>`;
+  return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${variance}${lockLine}</div>`;
 }
 
 /** The one Build button's words: "Building..." while out (D15), else `words` ("Build 5 GPP lineups", as classic's) or, with none given, "Build". */
