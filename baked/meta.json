@@ -1,15 +1,15 @@
 {
-  "publishedAt": "2026-11-30T07:18:03.219Z",
+  "publishedAt": "2026-11-30T07:32:06.859Z",
   "season": 2026,
   "week": 13,
-  "boardGeneratedAt": "2026-11-30T07:17:57.364Z",
-  "latestBoardAt": "2026-11-30T07:18:01.047Z",
+  "boardGeneratedAt": "2026-11-30T07:31:52.701Z",
+  "latestBoardAt": "2026-11-30T07:31:58.010Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w12-CARTB"
   ],
-  "sourceCommit": "3da74c566746e1af01af1b7b27f6c4278f2d5965",
-  "appCommit": "3da74c566746e1af01af1b7b27f6c4278f2d5965",
+  "sourceCommit": "4531af8579eca0c402cbc226c3d1185d37f824f0",
+  "appCommit": "4531af8579eca0c402cbc226c3d1185d37f824f0",
   "machine": "desktop",
   "matchups": false
 }
