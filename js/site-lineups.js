@@ -16,6 +16,25 @@ import {
   validateLineupSlots, validateLineupName, validateLineupMode, validateLineupTag, validateLineupBuild, releaseLineupTag, findLineupSlate, buildLineupSnapshot, applyLineupPatch,
 } from "../server/lineups/validate.js";
 import { DUPLICATE_CODE, findDuplicate, duplicateAfterEdit, duplicateMessage } from "../server/lineups/duplicate.js";
+import { checkSpotChange } from "../server/lineups/spots-core.js"; // NBA parity batch 12: the route's own spot rules
+
+/**
+ * NBA parity batch 12 (rules repo 1:17 PM 11-29): POST /api/lineup-spots (or a Showdown game's .../lineups/spots) for the lineups of one storage list,
+ * as server/lineups/spots-routes.js does it: the whole change or none, checked over this list and the app's baked lineups of the same slate or game
+ * (`appLineups`, whose spots count, so a device lineup never takes one an app lineup holds). The baked lineups stay as published: a change naming one
+ * is refused. Returns { status: "updated" } | { status: "refused" } (no storage, the write failed) | { code, error }.
+ */
+export function spotDeviceList(storage, key, appLineups, change) {
+  if (!storage) return { status: "refused" };
+  const app = Array.isArray(appLineups) ? appLineups : [];
+  const appIds = new Set(app.map((l) => l.id));
+  const named = Object.keys(change?.set ?? {}).filter((id) => appIds.has(id));
+  if (named.length) return { code: "APP_LINEUP", error: "Only the lineups saved on this device take a spot here; the published lineups keep theirs." };
+  const device = readKey(storage, key);
+  const out = checkSpotChange({ lineups: [...app, ...device], set: change?.set, expect: change?.expect });
+  if (!out.lineups) return { code: out.code, error: out.errors.join(" ") };
+  return writeKey(storage, key, out.lineups.filter((l) => !appIds.has(l.id))) ? { status: "updated" } : { status: "refused" };
+}
 
 export const STORAGE_PREFIX = "nfldfs-site-lineups:";
 export const DEVICE_ID_PREFIX = "device-";

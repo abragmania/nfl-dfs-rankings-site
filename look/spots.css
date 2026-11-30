@@ -1,0 +1,68 @@
+/* Spots on Saved (NBA parity batch 12, rules repo 1:17 PM 11-29; NBA server/board/lineups.css at b430e7c, its .spw, .spchip, .spt, .spmenu, .spm and
+   Spot filter rules): the spot chip on a saved card and its one-click menu, the Spot filter and Assign in order row, the Undo and move banners and the
+   foot line, for the classic Saved view (.nl #lineups) and the Showdown one (#sd-lineups-panel) alike (public/js/saved-spots.js). Each screen names its
+   own colours once below; every rule reads them. Sizes in rem (G71). */
+.nl #lineups{--sp-am:var(--am);--sp-ln:var(--ln);--sp-p:var(--p);--sp-p2:var(--p2);--sp-tx:var(--tx);--sp-mu:var(--mu);--sp-dim:var(--dim);--sp-rd:var(--rd);--sp-gr:var(--gr)}
+#sd-lineups-panel{--sp-am:var(--amber);--sp-ln:var(--border);--sp-p:var(--bg-elevated);--sp-p2:var(--bg-elevated-2);--sp-tx:var(--text);--sp-mu:var(--text-muted);--sp-dim:var(--text-dim);--sp-rd:var(--danger);--sp-gr:var(--success)}
+:is(.nl #lineups,#sd-lineups-panel){--sc0:#7ee787;--sc1:#79c0ff;--sc2:#d2a8ff;--sc3:#f778ba;--sc4:#56d4dd;--sc5:#b6e354;--sc6:#9ea8ff;--sc7:#e6edf3}
+html[data-theme="light"] :is(.nl #lineups,#sd-lineups-panel){--sc0:#1a7f37;--sc1:#0969da;--sc2:#8250df;--sc3:#bf3989;--sc4:#1b7c83;--sc5:#4d7a00;--sc6:#4e5bd6;--sc7:#57606a}
+
+/* The chip and its menu. */
+:is(.nl #lineups,#sd-lineups-panel) .spw{margin-left:auto;position:relative;flex-shrink:0;display:inline-flex}
+:is(.nl #lineups,#sd-lineups-panel) .spchip{display:flex;align-items:center;gap:0.25rem;background:none;border:1px solid var(--sp-ln);padding:0.0625rem 0.3125rem;color:var(--sp-mu);font:inherit;cursor:pointer;white-space:nowrap}
+:is(.nl #lineups,#sd-lineups-panel) .spchip:hover,:is(.nl #lineups,#sd-lineups-panel) .spchip.on{border-color:var(--sp-am)}
+:is(.nl #lineups,#sd-lineups-panel) .spchip:disabled{cursor:wait;opacity:0.7}
+:is(.nl #lineups,#sd-lineups-panel) .spchip.locked{cursor:default}
+:is(.nl #lineups,#sd-lineups-panel) .spchip i{font-style:normal;font-size:0.6875rem;color:var(--sp-mu)}
+:is(.nl #lineups,#sd-lineups-panel) .spt{--sc:var(--sp-mu);color:var(--sc);border:1px solid var(--sc);padding:0 0.3125rem;font-size:0.625rem;font-weight:800;line-height:1.5;white-space:nowrap}
+:is(.nl #lineups,#sd-lineups-panel) .spt.none{color:var(--sp-mu);border-color:transparent;font-weight:600}
+:is(.nl #lineups,#sd-lineups-panel) .spt.past{border-style:dashed;opacity:0.75}
+:is(.nl #lineups,#sd-lineups-panel) .spt.clash,:is(.nl #lineups,#sd-lineups-panel) .spt.bad{--sc:var(--sp-rd)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c0{--sc:var(--sc0)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c1{--sc:var(--sc1)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c2{--sc:var(--sc2)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c3{--sc:var(--sc3)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c4{--sc:var(--sc4)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c5{--sc:var(--sc5)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c6{--sc:var(--sc6)}
+:is(.nl #lineups,#sd-lineups-panel) :is(.spt,.spm i).c7{--sc:var(--sc7)}
+:is(.nl #lineups,#sd-lineups-panel) .spmenu{position:absolute;right:0;top:calc(100% + 0.125rem);z-index:6;width:16.875rem;display:flex;flex-direction:column;max-height:26.25rem;background:var(--sp-p);border:1px solid var(--sp-am);box-shadow:0 0.5rem 1.5rem #000a;padding:0.25rem;text-align:left}
+:is(.nl #lineups,#sd-lineups-panel) .spmenu.up{top:auto;bottom:calc(100% + 0.125rem)}
+/* The classic chip sits in the card's title row: its menu hangs from the right end of the row's buttons (.lcb, positioned), so it stays inside the card. */
+.nl #lineups .lcb>.spw{position:static}
+:is(.nl #lineups,#sd-lineups-panel) .splist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+:is(.nl #lineups,#sd-lineups-panel) .spfoot{flex:none;border-top:1px solid var(--sp-ln);margin-top:0.125rem;padding-top:0.125rem}
+:is(.nl #lineups,#sd-lineups-panel) .spm{display:grid;grid-template-columns:0.875rem auto minmax(0,1fr);align-items:center;gap:0.375rem;width:100%;text-align:left;background:none;border:0;padding:0.3125rem 0.375rem;font:inherit;font-size:0.7188rem;color:var(--sp-tx);cursor:pointer;white-space:nowrap}
+:is(.nl #lineups,#sd-lineups-panel) .spm:hover{background:color-mix(in srgb,var(--sp-am) 12%,transparent)}
+:is(.nl #lineups,#sd-lineups-panel) .spm i{font-style:normal;font-size:0.6875rem;color:var(--sc,var(--sp-mu))}
+:is(.nl #lineups,#sd-lineups-panel) .spm em{font-style:normal;font-size:0.6563rem;color:var(--sp-mu);text-align:right;overflow:hidden;text-overflow:ellipsis}
+:is(.nl #lineups,#sd-lineups-panel) .spm.mine em{color:var(--sp-gr)}
+:is(.nl #lineups,#sd-lineups-panel) .spm.past :is(b,em){opacity:0.6}
+:is(.nl #lineups,#sd-lineups-panel) .spm.new{display:block;color:var(--sp-mu);white-space:normal}
+:is(.nl #lineups,#sd-lineups-panel) .spnone{padding:0.3125rem 0.375rem;font-size:0.6875rem;color:var(--sp-mu)}
+
+/* The Spot filter and Assign in order, one row under the screen's bar. */
+:is(.nl #lineups,#sd-lineups-panel) .spbar{display:flex;align-items:center;gap:0.5rem 1.25rem;margin:0 0 0.5rem;min-width:0}
+:is(.nl #lineups,#sd-lineups-panel) .spf{display:flex;align-items:center;gap:0.375rem;min-width:0;flex:0 1 auto}
+:is(.nl #lineups,#sd-lineups-panel) .spf em{font-style:normal;font-size:0.6875rem;color:var(--sp-dim);flex:none}
+:is(.nl #lineups,#sd-lineups-panel) .spbtns{display:flex;flex-wrap:wrap;gap:0.25rem;min-width:0;max-height:3.25rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+:is(.nl #lineups,#sd-lineups-panel) .spbtns button{background:none;border:1px solid var(--sp-ln);color:var(--sp-mu);font:inherit;font-size:0.6875rem;font-weight:700;padding:0.1875rem 0.5rem;white-space:nowrap;cursor:pointer}
+:is(.nl #lineups,#sd-lineups-panel) .spbtns button:hover{border-color:var(--sp-am)}
+:is(.nl #lineups,#sd-lineups-panel) .spbtns button.on{border-color:var(--sp-am);color:var(--sp-am);background:color-mix(in srgb,var(--sp-am) 14%,transparent)}
+:is(.nl #lineups,#sd-lineups-panel) .spord{display:flex;align-items:center;gap:0.625rem;flex:none}
+:is(.nl #lineups,#sd-lineups-panel) .spord .on-order{background:none;border:1px solid var(--sp-am);color:var(--sp-am);font:inherit;font-weight:800;font-size:0.7188rem;padding:0.25rem 0.75rem;white-space:nowrap;cursor:pointer}
+:is(.nl #lineups,#sd-lineups-panel) .spord .on-order:hover{background:color-mix(in srgb,var(--sp-am) 14%,transparent)}
+:is(.nl #lineups,#sd-lineups-panel) .spord .on-order:disabled{cursor:wait;opacity:0.6}
+:is(.nl #lineups,#sd-lineups-panel) .spord label{display:flex;align-items:center;gap:0.3125rem;font-size:0.6875rem;color:var(--sp-mu);white-space:nowrap}
+
+/* The banners: the move-spot offer, Undo after Assign in order or a move (with the count warnings), a refusal. */
+:is(.nl #lineups,#sd-lineups-panel) .sprun{display:flex;align-items:center;gap:0.625rem;margin:0 0 0.625rem;padding:0.5rem 0.75rem;border:1px solid var(--sp-am);background:color-mix(in srgb,var(--sp-am) 7%,transparent);font-size:0.75rem;color:var(--sp-tx)}
+:is(.nl #lineups,#sd-lineups-panel) .sprun>span{flex:1 1 auto;min-width:0}
+:is(.nl #lineups,#sd-lineups-panel) .sprun.bad{border-color:var(--sp-rd);background:color-mix(in srgb,var(--sp-rd) 8%,transparent)}
+:is(.nl #lineups,#sd-lineups-panel) .sprun button{flex:none;background:none;border:1px solid var(--sp-am);color:var(--sp-am);font:inherit;font-weight:800;font-size:0.7188rem;padding:0.3125rem 0.875rem;white-space:nowrap;cursor:pointer}
+:is(.nl #lineups,#sd-lineups-panel) .sprun button.pri{background:var(--sp-am);color:#000}
+:is(.nl #lineups,#sd-lineups-panel) .sprun.bad button{border-color:var(--sp-rd);color:var(--sp-rd)}
+:is(.nl #lineups,#sd-lineups-panel) .sprun button:disabled{cursor:wait;opacity:0.6}
+:is(.nl #lineups,#sd-lineups-panel) .spwl{margin:0.25rem 0 0 1rem;padding:0;font-size:0.6875rem;color:var(--sp-mu)}
+:is(.nl #lineups,#sd-lineups-panel) .spfootnote{margin:0.75rem 0 0;font-size:0.6875rem;color:var(--sp-mu)}
+:is(.nl #lineups,#sd-lineups-panel) .spfootnote .link-btn{font-size:inherit}

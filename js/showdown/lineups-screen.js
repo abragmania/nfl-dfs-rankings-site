@@ -20,6 +20,7 @@ import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classi
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
 import { sdCompareOn, syncSdCompare, sdCompareSwitchHtml, sdCompareBodyHtml, wireSdCompare } from "./lineups-compare.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 import { onPullFacts } from "../pull-known.js";
+import { wireSpots } from "../saved-spots.js"; import { showdownSpots } from "./sd-spots.js"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -33,6 +34,8 @@ const redraw = () => { if (last && !last.container.hidden) draw(); };
 setLineupsRedraw(redraw); // a saved card's rename, delete or load in lineup.js redraws this tab too
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
 onPullFacts((kind) => { if (kind === "showdown") redraw(); }); // NBA parity batch 8: a build header's "Built on the earlier pull" follows the last pull status
+/** NBA parity batch 12: the spots adapter of game `key`; a spot answer that lands after another game came on screen is dropped and that game's list read again (🔵 finding 3). */
+const spotsOf = (hands, key) => showdownSpots(hands, key, () => paintBody(), () => last?.key, () => { if (last) Promise.resolve(lineupsHands(last.board, last.key).reread()).then(() => paintBody(), (e) => console.warn("spots: the saved lineups could not be read again", e?.message)); });
 
 /** NBA parity batch 11: while the builds kept on the server are being read, or could not be read, Recently generated shows that sentence alone, never "no lineups". */
 const bodyHtml = (v) => (keptBlocking(last.key) && !v.builds.length && viewOf(v.ui, v.builds) === "recent" ? statusLineHtml(v.note, "warn") : viewBodyHtml(v));
@@ -45,6 +48,7 @@ function viewData(hands) {
     board, ui, builds: keptBuilds(key), note: keptNote(key), saved, personOf: index.personOf,
     savedKeys: { cash: savedKeySet(saved.lineups, "cash", index.personOf), gpp: savedKeySet(saved.lineups, "gpp", index.personOf) },
     exp: optimizerState().exp, confirm: hands.confirm, busy: saving || hands.busy, cardOf: hands.cardOf, dk: hands.dk,
+    spots: spotsOf(hands, key), // NBA parity batch 12: Spots on Saved (sd-spots.js)
     compare: sdCompareOn(key) ? (v, view, input) => sdCompareBodyHtml(key, v, view, input) : null, // NBA parity batch 10: Compare in place of the cards while it is on
   };
 }
@@ -102,6 +106,7 @@ function paintBody() {
   const { container, board, key } = last;
   const hands = lineupsHands(board, key);
   const body = container.querySelector("#sdl-body");
+  if (!body) return; // NBA parity batch 12: a late redraw (the spots' entries read) finds no body when the tab was never drawn: skipped, never thrown
   keepScroll(container);
   body.innerHTML = bodyHtml(viewData(hands));
   wireBody(container, hands); // the body's controls are the only ones its selectors find: the bar keeps its own listeners
@@ -172,7 +177,8 @@ function wireBody(body, hands) { // `body`: the tab's box (the body's controls a
   body.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => btn.addEventListener("click", () => { ui.chosen = []; ui.without = []; paintBody(); }));
   body.querySelector("[data-action='opt-compare']")?.addEventListener("click", () => { ui.compare = ui.compare !== true; paintBody(); });
   applyCompare(body, ui.compare === true, ui.chosen, (el) => `${el.classList.contains("sd-cpt-slot") ? "cpt" : "flex"}:${el.dataset.cardId}`); // Compare: the held men's rows grey (page state, off on reload)
-  hands.wireSaved(body, () => savedShown(hands.saved.lineups, ui, board));
+  hands.wireSaved(body, () => savedShown(hands.saved.lineups, ui, board, spotsOf(hands, key)));
+  if (viewOf(ui, keptBuilds(key)) === "saved") wireSpots(spotsOf(hands, key), body); // NBA parity batch 12
 }
 
 /**

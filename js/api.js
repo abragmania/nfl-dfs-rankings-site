@@ -8,7 +8,7 @@
 // write rejects with one plain message. Nothing here touches the network or the page at import time.
 import {
   pageStorage, readDeviceLineups, buildDeviceLineup, saveDeviceLineup, deleteDeviceLineup, buildDevicePatch, updateDeviceLineup, weekKeys, sortedNewestFirst,
-  STORAGE_UNAVAILABLE_MESSAGE,
+  STORAGE_UNAVAILABLE_MESSAGE, storageKey, spotDeviceList,
 } from "./site-lineups.js";
 import { boardWithEdits, putEdits, resetPlayerEdits, resetAllEdits, classicAdapter, effectiveStatus } from "./site-overrides.js";
 import { findDuplicate } from "../server/lineups/duplicate.js";
@@ -398,6 +398,19 @@ export function stopLineupGenerate() {
 
 /** False on the page-thread fallback, where nothing can answer a click until the build is done. */
 export const canStopLineupGenerate = () => runGenerate.canStop();
+
+// POST /api/lineup-spots (NBA parity batch 12, Spots on Saved) in the browser: the visitor's own lineups of the slate take spots in this browser's storage, by the
+// route's own rules (site-lineups.js spotDeviceList); the published app lineups keep theirs. Answers as the route: {lineups}, or a refusal carrying them.
+export async function postLineupSpots(body) {
+  const [wk, app] = await Promise.all([publishedWeek(), appLineups()]);
+  if (!wk) return siteError("NO_SLATE", "No slate has been uploaded yet.");
+  const slate = typeof body?.slate === "string" && body.slate ? body.slate : "main";
+  const r = spotDeviceList(pageStorage(), storageKey(wk.season, wk.week, slate), app.filter((l) => (l.slate || "main") === slate), body);
+  const lineups = await lineupsWithDevice(app);
+  if (r.code) return { ...siteError(r.code, r.error), lineups };
+  if (r.status === "refused") return { ...siteError("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE), lineups };
+  return { ok: true, generatedAt: new Date().toISOString(), stale: [], lineups };
+}
 
 // Body and answer as POST /api/lineup/generate. Existing lineups (uniqueness and exposure) are this device's saved
 // lineups of the week; the app's own saved lineups are never counted (D69). Never throws: there is no server on the

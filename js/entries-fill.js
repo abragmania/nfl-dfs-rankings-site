@@ -187,15 +187,28 @@ export function fillModelOf(entries, slateKey, lineups, eff, fileContext, view) 
   const classes = effectiveClasses(groups, view?.classes);
   // 🔵 2026-10-18: the fill follows the Saved tab's number order whatever the Sort toggle shows (it orders the lists and pickers only).
   const planOrder = (lists.by === "number" ? lists : fillListsOf(lineups, "number", fileContext, numberOver)).order;
-  const plan = planFill({ entries, lineups, assigned: eff, classes, overwrite: fill.overwrite, keep: fill.keep, prior: fill.prior, lineupIds: fill.lineupIds, contestIds: fill.contestIds, order: planOrder, slateKey, fileContext });
+  const planned = planFill({ entries, lineups, assigned: eff, classes, overwrite: fill.overwrite, keep: fill.keep, prior: fill.prior, lineupIds: fill.lineupIds, contestIds: fill.contestIds, order: planOrder, slateKey, fileContext });
   // 🔵 2026-10-17: validProposals sees every pick, Replace and the kept rows, as planFill did and as Confirm will write.
-  const valid = validProposals(plan.proposed, entries, lineups, eff, classes, slateKey, fileContext, { overwrite: fill.overwrite, keep: fill.keep });
+  const dropped = [];
+  const valid = validProposals(planned.proposed, entries, lineups, eff, classes, slateKey, fileContext, { overwrite: fill.overwrite, keep: fill.keep, dropped });
+  const plan = { ...planned, notes: [...planned.notes, ...droppedNotes(dropped, entries, classes)] }; // second review of batch 12, note D: a suggestion turned down here is said, never dropped silently
   const kept = new Set(Array.from(fill.keep ?? [], String));
   // 🔵 2026-10-17 (F3): `keptOpen` is the count the Reopen button shows: kept rows with no effective pick (a hand pick never counts, D75, Adam 2026-10-18).
   // Adam 2026-10-18: rowHolds is the one decision; a proposal for a hand-picked row is dropped here too, so neither the picker nor Confirm can use it.
   const shown = Object.fromEntries(Object.entries(valid).filter(([id, lid]) => rowHolds({ pick: eff?.[id], kept: kept.has(String(id)), proposedId: lid }).state === "proposed"));
   // `lineupLabelOf` (view, the Showdown tab's Captain label) rides on the model for the lineup lists; classic's model has no such key.
   return { fill, ...lists, lineups, groups, classes, plan, kept, keptOpen: keptOpenCount(kept, entries, eff), proposals: fill.dismissed ? {} : shown, ...(view?.lineupLabelOf ? { lineupLabelOf: view.lineupLabelOf } : {}) };
+}
+
+/** The suggestions validProposals turned down, one note per class and reason: "2 suggestions are withdrawn: that contest already holds the lineup." */
+export function droppedNotes(dropped, entries, classes) {
+  const contestOf = new Map((entries ?? []).map((e) => [e.entryId, String(e.contestId ?? "").trim()]));
+  const by = new Map();
+  for (const d of dropped ?? []) {
+    const cls = classes?.[contestOf.get(d.entryId)] ?? "gpp", k = `${cls}|${d.why}`;
+    by.set(k, { cls, why: d.why, n: (by.get(k)?.n ?? 0) + 1 });
+  }
+  return [...by.values()].map(({ cls, why, n }) => ({ contestId: null, cls, text: `${n} suggestion${n === 1 ? " is" : "s are"} withdrawn: ${why}.` }));
 }
 
 function fillListHtml(file, title, which, list, m, empty) {

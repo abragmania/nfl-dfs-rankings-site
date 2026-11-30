@@ -16,6 +16,7 @@ import { statusLineHtml } from "../row-message.js";
 import { playerFigures } from "./lineup-meter.js";
 import { findRow } from "./lineup-saved.js";
 import { noLineHtml } from "../no-picks.js"; // NBA parity batch 3: the NO line under a built card's heading
+import { spotChipHtml, spotBarHtml, spotBannersHtml, spotFootHtml, spotFiltered, spotEmptyText } from "../saved-spots.js"; // NBA parity batch 12: Spots on Saved
 import { SORT_KEYS, FIRST_SORT, sortItems, matchesText, modeMatches, slotFigures, headerText, isSaved, countLineups, etClock } from "./lineups-store.js";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
@@ -200,23 +201,27 @@ function savedBodyHtml(v) {
   if (!saved.lineups.length) return `<div class="saved-lineups-empty sdl-empty">${EMPTY_SAVED}</div>`;
   const index = boardIndex(board);
   const nameOf = (l) => savedView(l, index).slots.map((s) => s.name);
-  const typed = recentFirst(saved.lineups).filter((l) => modeMatches(lineupModeOf(l), ui.mode) && matchesText(nameOf(l), ui.text));
+  const sp = v.spots ?? null, spTop = sp ? spotBarHtml(sp, ui.mode === "GPP" ? ["gpp"] : ui.mode === "Cash" ? ["cash"] : ["gpp", "cash"]) + spotBannersHtml(sp) : ""; // NBA parity batch 12: Spots on Saved
+  const typed = spotPass(sp, recentFirst(saved.lineups).filter((l) => modeMatches(lineupModeOf(l), ui.mode) && matchesText(nameOf(l), ui.text)));
   const picked = passOf(typed, ui, (l) => savedView(l, index));
-  if (!picked.length) return `${barOf(ui, 0, typed.length)}<div class="saved-lineups-empty sdl-empty">${noneOf(ui)}</div>`;
+  if (!picked.length) return `${spTop}${barOf(ui, 0, typed.length)}<div class="saved-lineups-empty sdl-empty">${(sp && !typed.length && spotEmptyText(sp)) || noneOf(ui)}</div>`;
   const shown = sortItems(picked, ui.sort, (l) => savedFigures(l, board));
   const numbers = numberLineups(saved.lineups);
   const sameOf = sameMatches(saved.lineups.map((l) => ({ id: l.id, mode: lineupModeOf(l), key: sdSetKey(l.slots, index.personOf), label: `Cash ${savedLabel(l, numbers)}` }))); // NBA parity batch 8: a saved GPP lineup equal to a saved Cash one
-  const cardOf = (l) => withSameTag(v.cardOf(l, numbers), sameOf.has(l.id) ? sameTagHtml(sameOf.get(l.id).label) : "");
+  const cardOf = (l) => withSameTag(v.cardOf(l, numbers, { spotHtml: sp ? spotChipHtml(sp, l) : "" }), sameOf.has(l.id) ? sameTagHtml(sameOf.get(l.id).label) : "");
   const stars = starStripOf(board, index, saved.lineups.filter((l) => modeMatches(lineupModeOf(l), ui.mode)).map((l) => l.slots));
   const exposure = exposureHtml(shown.map((l) => savedView(l, index)), board, v.exp, null, pickOf(ui), sidesOn(ui) ? typed.length : null, "saved");
   const dk = dkDownloadHtml({ count: shown.filter((l) => v.dk.selected.has(l.id)).length, total: shown.length, status: v.dk.status });
-  return `${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups">${dk}<div class="saved-lineups-list sdl-cards">${shown.map(cardOf).join("")}</div></div></div>`;
+  return `${spTop}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups">${dk}<div class="saved-lineups-list sdl-cards">${shown.map(cardOf).join("")}</div></div></div>${sp ? spotFootHtml(sp) : ""}`;
 }
 
-/** The lineups the Saved view shows after the player box, Mode, the chosen men and the sort (what its Download DK CSV acts on). */
-export function savedShown(saved, ui, board) {
+/** NBA parity batch 12: the Spot filter over a list (every lineup with no spots adapter). */
+const spotPass = (sp, list) => (sp ? spotFiltered(sp, list) : list);
+
+/** The lineups the Saved view shows after the player box, Mode, the Spot filter (`spots`, NBA parity batch 12), the chosen men and the sort (what its Download DK CSV acts on). */
+export function savedShown(saved, ui, board, spots = null) {
   const index = boardIndex(board);
-  const typed = recentFirst(saved).filter((l) => modeMatches(lineupModeOf(l), ui.mode) && matchesText(savedView(l, index).slots.map((s) => s.name), ui.text));
+  const typed = spotPass(spots, recentFirst(saved).filter((l) => modeMatches(lineupModeOf(l), ui.mode) && matchesText(savedView(l, index).slots.map((s) => s.name), ui.text)));
   const picked = passOf(typed, ui, (l) => savedView(l, index));
   return sortItems(picked, ui.sort, (l) => savedFigures(l, board));
 }
@@ -233,7 +238,7 @@ function compareInput(v, view) {
   if (!v.saved.loaded || v.saved.error || !v.saved.lineups.length) return null;
   const index = boardIndex(v.board);
   const typed = v.saved.lineups.filter((l) => modeMatches(lineupModeOf(l), v.ui.mode) && matchesText(savedView(l, index).slots.map((s) => s.name), v.ui.text)).length;
-  const shown = savedShown(v.saved.lineups, v.ui, v.board);
+  const shown = savedShown(v.saved.lineups, v.ui, v.board, v.spots ?? null); // NBA parity batch 12: the Spot filter narrows Compare too
   return { shown, bar: bar(shown.length, typed), none: noneOf(v.ui) };
 }
 
@@ -242,5 +247,7 @@ export function bodyHtml(v) {
   const view = viewOf(v.ui, v.builds);
   const notes = [v.note ? statusLineHtml(v.note, "warn") : "", v.ui.msg ? statusLineHtml(v.ui.msg.text, v.ui.msg.tone ?? "warn") : ""].join("");
   const cmp = v.compare ? compareInput(v, view) : null;
-  return `${notes}${cmp ? v.compare(v, view, cmp) : view === "recent" ? recentBodyHtml(v) : savedBodyHtml(v)}`;
+  const sp = cmp && view === "saved" ? v.spots ?? null : null; // NBA parity batch 12: in Compare the Spot filter stays (no assign controls: there are no cards to order) with the banners and the foot line
+  const spTop = sp ? spotBarHtml(sp, v.ui.mode === "GPP" ? ["gpp"] : v.ui.mode === "Cash" ? ["cash"] : ["gpp", "cash"], { order: false }) + spotBannersHtml(sp) : "";
+  return `${notes}${cmp ? spTop + v.compare(v, view, cmp) + (sp ? spotFootHtml(sp) : "") : view === "recent" ? recentBodyHtml(v) : savedBodyHtml(v)}`;
 }

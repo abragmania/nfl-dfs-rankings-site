@@ -16,7 +16,7 @@ import {
   pageStorage, showdownLineupsResponse, showdownOptimizeResponse, saveShowdownLineup, deleteShowdownDeviceLineup, renameShowdownDeviceLineup, envelope, errorBody,
   showdownMeterResponse, showdownSwapsResponse, runShowdownGenerate, readShowdownDeviceLineups, bakedCurvesRead, BAKED_CURVES_URL, SHOWDOWN_GENERATE_FAILED,
   showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesWithEdits, readTab, tabOfMode, SHOWDOWN_TABS,
-  showdownStorageKey, showdownSlateOf, hasCashLineup, listShowdownEntries, uploadShowdownEntries, exportShowdownEntries, tagShowdownDeviceLineup,
+  showdownStorageKey, showdownSlateOf, hasCashLineup, listShowdownEntries, uploadShowdownEntries, exportShowdownEntries, tagShowdownDeviceLineup, spotDeviceList,
   loadEngine, visitorBoard, modesFor, hasVisitorChoice, statusNeedsEngine, sourcesEpoch, NOT_APPLIED_SENTENCE,
   getJson, FRESH_FETCH, versionedUrl, publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
 } from "../site-showdown.js";
@@ -203,6 +203,18 @@ export async function putShowdownLineupTag(key, id, tag) {
     return app.lineups.some((l) => l.id === id) ? errorBody("READ_ONLY", "App lineups cannot be changed here.") : errorBody("NOT_FOUND", "No saved lineup with that id.");
   }
   return envelope({ lineup: result.entry, lineups: showdownLineupsResponse(app, storage, key).lineups }, { stale: app.stale ?? [] });
+}
+
+// POST /api/showdown/<key>/lineups/spots (NBA parity batch 12, Spots on Saved) in the browser: the visitor's own lineups of the game take spots in this browser's
+// storage, by the route's own rules (site-lineups.js spotDeviceList); the published app lineups keep theirs. Answers as the route: {lineups}, or a refusal carrying them.
+export async function postShowdownLineupSpots(key, body) {
+  const app = await bakedLineups(key);
+  const storage = pageStorage();
+  const r = spotDeviceList(storage, showdownStorageKey(key), app.lineups, body);
+  const lineups = showdownLineupsResponse(app, storage, key).lineups;
+  if (r.code) return { ...errorBody(r.code, r.error), lineups };
+  if (r.status === "refused") return { ...errorBody("DEVICE_STORAGE_UNAVAILABLE", "This browser is not letting the site change its saved lineups (storage is switched off)."), lineups };
+  return envelope({ lineups }, { stale: app.stale ?? [] });
 }
 
 // Body and answer as POST /api/showdown/<key>/lineup/optimize. Never throws: there is no server on the site, so a

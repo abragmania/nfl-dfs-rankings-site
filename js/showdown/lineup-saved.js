@@ -90,7 +90,7 @@ export function savedSlotsHtml(lineup, board, figures = playerFigures) {
 // this card's refused change (a badge on the card, as classic's lineupErrors badge); `editableTag` = false leaves the letter select out
 // (the public site, where a letter can only be refused; the prefix still shows the letter), default true.
 export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui = {}) {
-  const { renamingId = null, deleteConfirmId = null, numbers = null, busy = false, error = null, editableTag = true, ticked = false, confirm = null, deleteError = null, canDelete = true, justSaved = false } = ui; // confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
+  const { renamingId = null, deleteConfirmId = null, numbers = null, busy = false, error = null, editableTag = true, ticked = false, confirm = null, deleteError = null, canDelete = true, justSaved = false, spotHtml = "" } = ui; // spotHtml: the Lineups tab's spot chip (NBA parity batch 12, ../saved-spots.js); confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
   const busyAttr = busy ? " disabled" : "";
   const prefix = lineupPrefix(lineup, numbers);
   const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>no letter</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
@@ -145,7 +145,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
       ${totalsBlock}
       <div class="saved-lineup-actions">
         ${anchorHtml(`<button type="button" class="saved-lineup-btn" data-action="sd-load" data-id="${escapeHtml(lineup.id)}">Load</button>`, confirm === `load:saved:${lineup.id}` ? confirmHtml(REPLACE_QUESTION, { data: `load:saved:${lineup.id}` }) : "", { align: "left" })}
-        ${deleteHtml}${deleteError ? rowMessageHtml(deleteError, "error") : ""}
+        ${deleteHtml}${spotHtml}${deleteError ? rowMessageHtml(deleteError, "error") : ""}
       </div>
     </div>`;
 }

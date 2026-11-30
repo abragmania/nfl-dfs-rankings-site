@@ -35,6 +35,7 @@ import {
 export const SHOWDOWN_STORAGE_PREFIX = "nfldfs-site-showdown-lineups:";
 // Handed on so site-src/showdown-api.js, which is published one folder deeper, needs only one import to rewrite.
 export { pageStorage };
+export { spotDeviceList } from "./site-lineups.js"; // NBA parity batch 12: a game's spots, by the route's own rules
 // The visitor's stars, notes, typed Proj and Own and bumps for one game, kept in this browser and laid over the baked board (round 4, item 7; site-overrides.js).
 export { showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesWithEdits } from "./site-overrides.js";
 // The GPP and Cash tabs' own typed numbers (optimizer standard Part F): the routes' tab reading, handed on for site-src/showdown-api.js.

@@ -79,29 +79,7 @@
 .nl #lineups .lt-at{display:flex;flex-wrap:wrap;align-items:center;gap:0.125rem 0.1875rem;min-height:1.5rem;overflow:visible;white-space:nowrap} /* fix 7 item 1: a crowded line (badges, the site's "saved on this device") goes to a second line whole, never cut */
 .nl #lineups .lt-at .md{margin-right:0;flex-shrink:0}
 .nl #lineups .lt-time{flex:0 0 auto} /* the time is shown whole (fix 7 item 1) */
-/* Spots (Adam's contest entries): the chip on a saved card and its one-click menu. */
-.nl #lineups .spw{margin-left:auto;position:relative;flex-shrink:0}
-.nl #lineups .spchip{display:flex;align-items:center;gap:0.25rem;background:none;border:1px solid var(--ln);padding:0.0625rem 0.3125rem;color:var(--mu)}
-.nl #lineups .spchip:hover,.nl #lineups .spchip.on{border-color:var(--am)}
-.nl #lineups .spchip i{font-style:normal;font-size:0.6875rem;color:var(--mu)}
-.nl #lineups .spt{color:var(--sc);border:1px solid var(--sc);padding:0 0.3125rem;font-size:0.625rem;font-weight:800;line-height:1.5;white-space:nowrap}
-.nl #lineups .spt.none{color:var(--mu);border-color:transparent;font-weight:600}
-.nl #lineups .spmenu{position:absolute;right:0;top:calc(100% + 0.125rem);z-index:6;width:16.875rem;background:var(--p);border:1px solid var(--am);box-shadow:0 0.5rem 1.5rem #000a;padding:0.25rem}
-.nl #lineups .spm{display:grid;grid-template-columns:0.875rem 1fr auto;align-items:center;gap:0.375rem;width:100%;text-align:left;background:none;border:0;padding:0.3125rem 0.375rem;font-size:0.7188rem;color:var(--tx)}
-.nl #lineups .spm:hover{background:#ffffff12}
-.nl #lineups .spm i{font-style:normal;font-size:0.6875rem}
-.nl #lineups .spm em{font-style:normal;font-size:0.6563rem;color:var(--mu)}
-.nl #lineups .spm.mine em{color:var(--gr)}
-.nl #lineups .spm.new{display:block;color:var(--mu)}
 .nl #lineups .lt-bad{margin:0 0 0.25rem;padding:0.125rem 0.375rem;background:#ff4d5e22;border:1px solid var(--rd);color:var(--rd);font-size:0.6875rem;font-weight:700}
-.nl #lineups .spwarn{margin:0.125rem 0.125rem 0.375rem;padding:0.375rem 0.5rem;background:#ff4d5e22;border:1px solid var(--rd);color:var(--rd);font-size:0.7188rem;font-weight:700}
-.nl #lineups .spwarn b{color:var(--tx)}
-.nl #lineups .spwarn span{display:flex;gap:0.375rem;margin-top:0.375rem}
-.nl #lineups .spwarn button{background:none;border:1px solid var(--rd);color:var(--rd);font-size:0.6875rem;font-weight:800;padding:0.125rem 0.5rem}
-.nl #lineups .lt-order{margin-left:0.375rem;gap:0.625rem}
-.nl #lineups .lt-order .on-order{background:none;border:1px solid var(--am);color:var(--am);font-weight:800;font-size:0.7188rem;padding:0.3125rem 0.75rem}
-.nl #lineups .lt-order .on-order:hover{background:#ffb00022}
-.nl #lineups .lt-order label{display:flex;align-items:center;gap:0.3125rem;font-size:0.6875rem;color:var(--mu);white-space:nowrap}
 /* A build's header over its cards (Recently generated), and the filtered men as chips. */
 .nl #lineups .lt-bh{grid-column:1/-1;display:flex;align-items:center;gap:0.875rem;padding:0.5rem 0.125rem 0.25rem;margin-top:0.375rem;border-bottom:1px solid var(--ln)}
 .nl #lineups .lt-bh:first-child{margin-top:0}
@@ -120,20 +98,10 @@
 .nl #lineups .lt-run button{padding:0.375rem 1rem;font-weight:800;font-size:0.75rem;width:auto;cursor:pointer;opacity:1}
 .nl #lineups .lt-run button[data-op="orderundo"]{background:var(--am);border:1px solid var(--am);color:#000}
 .nl #lineups .lt-run button[data-op="orderundo"]:hover{filter:brightness(1.12)}
-.nl #lineups .lt-run button[data-op="orderokay"],.nl #lineups .lt-run button[data-op="spotmove"],.nl #lineups .lt-run button[data-op="spotmovex"]{background:none;border:1px solid var(--am);color:var(--am)}
-.nl #lineups .lt-run button[data-op="spotmove"]{background:var(--am);color:#000}
+.nl #lineups .lt-run button[data-op="orderokay"]{background:none;border:1px solid var(--am);color:var(--am)}
 .nl #lineups .lt-run button:not([data-op="orderundo"]):hover{background:#ffb00022}
 .nl #lineups .lt-ordwarn{margin:0 0 0.625rem}
 .nl #lineups .lt-ordwarn ul{margin:0.25rem 0 0 1rem;padding:0;font-weight:600;color:var(--tx)}
-.nl #lineups .spr{display:flex;align-items:center}
-.nl #lineups .spr .spm{flex:1}
-.nl #lineups .spx{background:none;border:0;color:var(--dim);font-size:0.875rem;padding:0 0.375rem}
-.nl #lineups .spx:hover{color:var(--rd)}
-.nl #lineups .spchip.locked{cursor:default;border-color:var(--ln)}
-.nl #lineups .spnone{padding:0.3125rem 0.375rem;font-size:0.6875rem;color:var(--mu)}
-.nl #lineups .spadd{display:flex;gap:0.25rem;padding:0.25rem 0.125rem 0.125rem}
-.nl #lineups .spadd input{flex:1;min-width:0;background:var(--p2);border:1px solid var(--ln);color:var(--tx);padding:0.1875rem 0.375rem;font-size:0.7188rem}
-.nl #lineups .spadd button{background:none;border:1px solid var(--am);color:var(--am);font-size:0.6875rem;font-weight:800;padding:0.125rem 0.625rem}
 .nl #lineups .lch button.sm{padding:0.125rem 0.4375rem}
 /* A card row: team logo first, the team's tint (.crow.tm), the slot as small muted text, a CORR chip on a game stack. */
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead{grid-template-columns:1.25rem minmax(0,1fr) 1.375rem 2.875rem 2rem 2.5rem;gap:0.25rem;padding:0.0625rem 0.25rem 0.0625rem 0.375rem;min-height:1.75rem}
@@ -179,18 +147,7 @@
 .nl #lineups .lt-ex .ext td.ex-name>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The spot filter: each button on one line; the row wraps between buttons. */
 .nl #lineups .lt-sort button{white-space:nowrap}
-/* With many spots the buttons stay within two lines and scroll inside their own box, so the cards below never move far. */
-.nl #lineups .lt-spotf{flex:0 1 auto;flex-wrap:nowrap;min-width:0;max-width:100%}
-.nl #lineups .lt-spotbtns{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:0.25rem;max-height:3.25rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.nl #lineups .lt-spotn{flex:none;font-size:0.6563rem;color:var(--mu);white-space:nowrap;margin-left:0.25rem}
-/* The spot menu: its list scrolls inside it and the ways to add a spot stay under the list; it opens upward when the room below is
-   short (lineups-panel.js placeSpotMenu, which also sets its height). */
-.nl #lineups .spmenu{display:flex;flex-direction:column;max-height:26.25rem}
-.nl #lineups .spmenu.up{top:auto;bottom:calc(100% + 0.125rem)}
-.nl #lineups .spmenu .spwarn,.nl #lineups .spfoot{flex:none}
-.nl #lineups .splist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.nl #lineups .spfoot{border-top:1px solid var(--ln);margin-top:0.125rem;padding-top:0.125rem}
-.nl #lineups .spfull{white-space:normal}
+/* NBA parity batch 12: the spot filter, the spot chip and its menu are in spots.css (classic and Showdown alike). */
 /* Phone: the summary tiles wrap two or three to a row and the download button takes its own row. */
 @media (max-width:599px){
   .nl #lineups .lt-top{flex-direction:column;align-items:stretch}

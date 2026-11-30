@@ -296,8 +296,8 @@ export function repaintShowdownPool() {
 }
 
 // The saved card with the panel's rename box, delete prompt and PUT state (lineup-saved.js draws it); `numbers`: numberLineups of this game's saved lineups.
-export function savedLineupCardHtml(lineup, board, figures = playerFigures, numbers = null) {
-  return savedCardHtml(lineup, board, figures, { renamingId: state.renamingId, deleteConfirmId: state.deleteConfirmId, numbers, busy: cardPuts.busy.has(lineup.id), error: cardPuts.errors[lineup.id] ?? null, deleteError: state.deleteErrors[lineup.id] ?? null, editableTag: canDeleteSaved(lineup.id, onSitePage()), ticked: state.dkSelected.has(lineup.id), confirm: state.confirm, canDelete: canDeleteSaved(lineup.id, onSitePage()), justSaved: state.justSaved.has(lineup.id) });
+export function savedLineupCardHtml(lineup, board, figures = playerFigures, numbers = null, extra = {}) { // extra: { spotHtml } (NBA parity batch 12, the Lineups tab's spot chip)
+  return savedCardHtml(lineup, board, figures, { spotHtml: extra?.spotHtml ?? "", renamingId: state.renamingId, deleteConfirmId: state.deleteConfirmId, numbers, busy: cardPuts.busy.has(lineup.id), error: cardPuts.errors[lineup.id] ?? null, deleteError: state.deleteErrors[lineup.id] ?? null, editableTag: canDeleteSaved(lineup.id, onSitePage()), ticked: state.dkSelected.has(lineup.id), confirm: state.confirm, canDelete: canDeleteSaved(lineup.id, onSitePage()), justSaved: state.justSaved.has(lineup.id) });
 }
 
 // The saved cards are drawn on the Lineups tab now (lineups-screen.js); `lineupsHands` is what it reads and acts through, so their rename, Load, Download and Delete work as they did.
@@ -307,7 +307,7 @@ export function lineupsHands(board, key) {
     setSaved: (list) => { state.savedLineups = list; },
     reread: () => rereadSavedLineups(key), // after an already-saved answer the list is read again, so the Saved view holds that lineup
     markJustSaved: (ids) => { state.justSaved = new Set(ids); }, // Saved marks what the last Save or Save all saved
-    cardOf: (l, numbers) => savedLineupCardHtml(l, board, undefined, numbers),
+    cardOf: (l, numbers, extra) => savedLineupCardHtml(l, board, undefined, numbers, extra),
     dk: { selected: state.dkSelected, status: state.dkStatus },
     confirm: state.confirm,
     busy: state.saving || optimizerState().generating,

@@ -31,6 +31,7 @@ import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, lineupBusy, placeBySl
 import { identityOf, slateKeyOf, savedSetKeys, lineupSetKey, exposureOfLineups, slotsForSave, saveGeneratedUids, tabOfUid, removeBuild, currentRowById } from "./lineup-optimizer.js";
 import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js";
 import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js"; // NBA parity batch 11
+import { spotChipHtml, spotBarHtml, spotBannersHtml, spotFootHtml, spotFiltered, spotEmptyText, wireSpots } from "./saved-spots.js"; import { classicSpots } from "./classic-spots.js"; // NBA parity batch 12: Spots on Saved
 import { compareOn, syncClassicCompare, classicCompareSwitchHtml, classicCompareHtml, wireClassicCompare } from "./lineup-compare-classic.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
@@ -99,7 +100,7 @@ function capShortHtml(t, extra = "", why = "a man in this lineup has no figure o
 const AUTO_NAME = /^(lineup|cash)\s*\d+$/i;
 
 /** One clear name on a Saved card: "Lineup 3 · B" for the name the app gave it (its number is the Entries number), else his own name after the number and letter. */
-export function cardTitleParts(lineup, numbers) { // exported for the Compare screen's names (NBA parity batch 10)
+export function cardTitleParts(lineup, numbers) { // exported for the Compare screen's names (NBA parity batch 10) and the spot menu's (classic-spots.js, batch 12)
   const prefix = lineupPrefix(lineup, numbers);
   if (AUTO_NAME.test(String(lineup.name ?? "").trim()) && numbers?.get?.(lineup.id) != null) return { prefix: "", name: `Lineup ${prefix}` };
   return { prefix, name: lineup.name };
@@ -159,7 +160,7 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null, same = null
     : "";
   return `<div class="lc svc${state.justSaved?.has(lineup.id) ? " just" : ""}" data-lineup-id="${id}">
     <div class="lch"><span class="lt-title">${dkSelectHtml(lineup.id, state.dkSelected.has(lineup.id))}${prefix ? `<span class="lt-pre">${escapeHtml(prefix)}</span>` : ""}${name}</span>
-      <span class="lcb">${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>${noLineHtml(lineup.build?.no)}
+      <span class="lcb">${spotChipHtml(classicSpots(), lineup)}${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>${noLineHtml(lineup.build?.no)}
     <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time" title="Saved ${escapeHtml(formatSavedAt(lineup.savedAt, true))}">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}${lineupModeOf(lineup) === "cash" ? "" : sameTagHtml(same)}</div>${banner}
     ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette, gone)).join("")}
     ${capShortHtml(t, median)}
@@ -254,7 +255,7 @@ export function shownBatches(rowById) {
 /** The saved lineups the Saved list shows: this slate's of the tab on screen, filtered by the typed player filter and the only-lineups-with filter. */
 function shownSaved(rowById) {
   const q = ltState.q.trim().toLowerCase();
-  return filterLineups(savedOfActiveSlate(opt.mode), opt.mustHave, (l) => savedLineupPlayers(l, rowById), opt.without).filter((e) => !q || nameMatches(savedLineupPlayers(e.item, rowById), q)).map((e) => e.item);
+  return spotFiltered(classicSpots(), filterLineups(savedOfActiveSlate(opt.mode), opt.mustHave, (l) => savedLineupPlayers(l, rowById), opt.without).filter((e) => !q || nameMatches(savedLineupPlayers(e.item, rowById), q)).map((e) => e.item)); // NBA parity batch 12: the Spot filter too, so the download follows the cards
 }
 
 /** A saved lineup's players for the exposure table: the live board row when there is one (matchup D43, own% D32), else the saved snapshot. */
@@ -403,11 +404,11 @@ export function lineupsScreenHtml(rowById) {
   } else {
     ({ top, body } = newViewHtml(batches, rowById, pick, nBuilt));
   }
-  if (compareOn() && (view === "saved" ? state.savedLoaded && !state.savedError && savedOfMode.length > 0 : batches.length > 0)) body = classicCompareHtml({ view, batches, saved: byAge(savedShown), rowById, savedPlayers: savedLineupPlayers, titleParts: cardTitleParts, identityOf, slots: LINEUP_SLOTS, numbers: numberLineups(slateLineups(state.savedLineups, slateKeyOf(store.get().board))) }, noneHtml("No lineups here have all of the chosen players.")); // NBA parity batch 10: the Compare screen in place of the exposure table and the cards
+  if (compareOn() && (view === "saved" ? state.savedLoaded && !state.savedError && savedOfMode.length > 0 : batches.length > 0)) body = classicCompareHtml({ view, batches, saved: byAge(savedShown), rowById, savedPlayers: savedLineupPlayers, titleParts: cardTitleParts, identityOf, slots: LINEUP_SLOTS, numbers: numberLineups(slateLineups(state.savedLineups, slateKeyOf(store.get().board))) }, noneHtml("No lineups here have all of the chosen players.")) + (view === "saved" ? spotFootHtml(classicSpots()) : ""); // NBA parity batch 10; batch 12: the Spot filter narrows Compare and the spots' foot line stays: the Compare screen in place of the exposure table and the cards
   return `<section class="opt lineups" id="lineups" data-lineups-view="${view}">
     <div data-notice-slot></div>
     ${top}
-    ${bar(builtHere, savedOfMode.length)}
+    ${bar(builtHere, savedOfMode.length)}${view === "saved" && state.savedLoaded && !state.savedError && savedOfMode.length ? spotBarHtml(classicSpots(), [opt.mode], { order: !compareOn() }) + spotBannersHtml(classicSpots()) : ""}
     ${mustBar}
     ${opt.error ? statusLineHtml(opt.error, opt.errorTone) : ""}
     ${opt.formError ? statusLineHtml(opt.formError, TONE_WARN) : ""}
@@ -442,7 +443,7 @@ function savedViewHtml(savedHere, shown, rowById, pick) {
   const label = `saved · ${sidesOn() ? countedText(shown.length, n, opt.mustHave.length, opt.without.length) : `${filtered ? `${shown.length} of ${n}` : `${n}`} lineup${n === 1 ? "" : "s"}`}`; // the head's count says both sides (NBA parity batch 1)
   return {
     top: `<div class="lt-top">${summaryHtml(figures, [["Saved", dates.length ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`.replace(/^(.*) to \1$/, "$1") : NO_FIGURE], figuresCell(true)])}<span class="lt-btns">${ticked ? `<span class="lt-ticked">${ticked} of ${shown.length} ticked <button type="button" class="link-btn" data-action="dk-select-none">Clear selection</button></span>` : ""}${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="saved"${dlCount ? "" : " disabled"}>Download CSV for DraftKings (${dlCount})</button></span></div>`,
-    body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, null, pick)}${exposureToggleHtml()}<div class="lt-cards" id="saved-lineups">${shown.length ? cards : `<div class="lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`}${opt.mode === "cash" ? "" : READ_LEGEND}</div></div>`,
+    body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, null, pick)}${exposureToggleHtml()}<div class="lt-cards" id="saved-lineups">${shown.length ? cards : `<div class="lt-empty saved-lineups-empty">${noneHtml(spotEmptyText(classicSpots()) ?? "No lineups here have all of the chosen players.")}</div>`}${opt.mode === "cash" ? "" : READ_LEGEND}</div></div>${spotFootHtml(classicSpots())}`,
   };
 }
 
@@ -532,6 +533,7 @@ export function wireLineupsScreen(container) {
   container.querySelector("[data-action='opt-compare']")?.addEventListener("click", () => { compareState.on = !compareState.on; commit(); });
   wireClassicCompare(container, commit); // NBA parity batch 10: the Cards | Compare switch, the Compare screen's controls and Escape (wired once per box)
   restoreLineupsScroll(container);
+  if (container.querySelector?.("#lineups")?.dataset.lineupsView === "saved") wireSpots(classicSpots(), container); // NBA parity batch 12: the chips, the Spot filter, Assign in order
   container.querySelectorAll("[data-lt-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (opt.saving || state.saving || opt.mode === btn.dataset.ltMode) return;
