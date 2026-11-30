@@ -7,8 +7,27 @@
 // logged here (a failure carries `log` for the caller), and tools/publish.mjs copies this file unchanged to out/server/.
 import { generateBodyError, validateShowdownGenerateSettings, enrichShowdownResult } from "./generate-request.js";
 import { lineupRows } from "./lineup-rows.js"; // the board path's rows (D71)
-import { measureBatch, checkMeterField } from "./meter-answer.js"; // the lineup meter's maths (Adam 2026-10-18)
+import { measureBatch, checkMeterField, ownershipHalf } from "./meter-answer.js"; // the lineup meter's maths (Adam 2026-10-18)
 import { refusalSentence } from "../lineup/sd-field-dp.js";
+import { notOnBoardSeatsNote } from "../lineup/max-own.js"; // R88 Max total own
+
+/** R88 with Q8 (Adam 2026-10-18): a seat not on TwoGun's board counts 0% in the Max total own as in every total; while the limit is set the
+ *  build names each such seat its lineups used, once (G62). The test is the meter's own (ownershipHalf isNotOnBoard), slot by slot. Null when none. */
+export function notOnBoardOwnNote(board, rows, lineups, limit) {
+  if (limit === null || limit === undefined) return null;
+  const { isNotOnBoard } = ownershipHalf(rows, { board });
+  const rowOf = new Map(rows.map((r) => [String(r.id), r]));
+  const seats = [];
+  for (const l of lineups) {
+    for (const sl of l.slots ?? []) {
+      const row = rowOf.get(String(sl.personId));
+      const slot = sl.slot === "CPT" ? "CPT" : "FLEX";
+      const seat = row && `${row.name} (${slot === "CPT" ? "Captain" : "FLEX"})`;
+      if (row && isNotOnBoard(row, slot) && !seats.includes(seat)) seats.push(seat);
+    }
+  }
+  return notOnBoardSeatsNote(seats, limit);
+}
 
 /** A Cash answer's one note: the uniqueness meter measures GPP lineups only (Adam 2026-10-18). */
 export const CASH_METER_NOTE = "The uniqueness meter is for GPP lineups; Cash lineups show projection only.";
@@ -104,6 +123,8 @@ export function generateAnswer({ board, body, field, readSaved, loadCurves, gene
         { message: "showdown generate: an illegal lineup was made", extra: { problems: result.problems } });
     }
     const enriched = enrichShowdownResult(result, rows);
+    const zeroSeats = notOnBoardOwnNote(board, rows, result.lineups, settings.maxTotalOwn); // R88 and Q8
+    if (zeroSeats) extraNotes.push(zeroSeats);
     const metered = attachMeter({ board, enriched, settings: checked.settings, field, extraNotes, loadCurves });
     if (metered.failed) {
       const why = metered.reason ? `: ${metered.reason}` : "; the log has the detail.";

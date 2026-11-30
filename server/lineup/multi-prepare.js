@@ -6,6 +6,7 @@ import { MAX_AT, CONFIGS, listNames } from "./soft.js"; // pure; Min % and soft 
 import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { medianOf } from "./cash.js"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
 import { membership, poolShortfalls } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js"; // pure; R88 Max total own
 import {
   POSITIONS, SLOT_COUNT, SCORE_SCALE, LAG_RULES, MAX_UNITS, RULE_LABELS, num, upper, money, gcd, rowPos, anyStarredQb, rowFlags, stackRuleOf,
   REVIVED_OUT_WORDS, oppStackActive, dkKeyOf, keptSidelinedNote, noSourceProjectionNote, pctToLineups
@@ -81,6 +82,11 @@ function prepare(rows, opts, notes) {
   const revivedLeftOut = new Map(); // name -> reason; median build: listed-out players brought back by a typed projection, kept out unless locked
   const keptOut = {}; // G62: unlocked players left out for any other reason, counted for the Optimizer note (keptOutNote)
   const keepOut = (why) => { keptOut[why] = (keptOut[why] ?? 0) + 1; };
+  // R88 Max total own: while set, a man with no ownership figure cannot be picked (missing is never zero): the unlocked are left out and
+  // named (by DraftKings key, so a twin row with a figure keeps him), a locked one stops the build.
+  const ownLimit = opts.maxTotalOwn ?? null;
+  const noOwnOut = new Map();
+  const lockedNoOwn = [];
   for (const [id, row] of byId) {
     if (opts.excludes.has(id)) continue;
     const locked = lockSet.has(id);
@@ -112,6 +118,11 @@ function prepare(rows, opts, notes) {
       else keepOut(keptOutReason(flagsOf));
       continue;
     }
+    if (ownLimit !== null && ownFigure(num(row.own)) === null) { // below 0 or above 100 is no figure too (code review of batch 6, item 3)
+      if (locked) lockedNoOwn.push(name);
+      else noOwnOut.set(keyOfId.get(id), name);
+      continue;
+    }
     if (locked) {
       // A late-out row also carries "injured", so the late-out note is checked first.
       if (lateOut) notes.push(`Locked ${name} was ruled out after TwoGun's board was made; he is kept because he is locked.`);
@@ -139,6 +150,7 @@ function prepare(rows, opts, notes) {
       median: st.medianBuild ? medianOf(row) : null,
       projMissing,
       own: num(row.own),
+      ownU: ownUnits(num(row.own)), // R88: whole units for the Max total own sum (searchOne)
       score: Math.round(objectiveScore(row, proj ?? 0, opts.objective) * SCORE_SCALE),
       stackOk: countsTowardStack(pos),
       locked,
@@ -160,6 +172,14 @@ function prepare(rows, opts, notes) {
   }
   const keptOutLine = keptOutNote(keptOut);
   if (keptOutLine) notes.push(keptOutLine);
+  if (lockedNoOwn.length) {
+    st.fatal = heldNoOwnSentence(lockedNoOwn, held, ownLimit);
+    return st;
+  }
+  const noOwnNames = [...noOwnOut].filter(([key]) => !byKey.has(key)).map(([, name]) => name);
+  const noOwnLine = ownLimit === null ? null : noOwnLeftOutNote(noOwnNames, byKey.size + noOwnNames.length, ownLimit);
+  if (noOwnLine) notes.push(noOwnLine);
+  st.maxOwnU = ownLimit === null ? null : ownUnits(ownLimit); // R88: searchOne and trimPosition read it; null is no limit
   if (figureWord) ceilingNotes(noCeilingLeftOut, typedIgnored, notes, figureWord, [...byKey.values()].filter((c) => byId.get(c.id)?.override?.bump).length);
   for (const [name, reason] of revivedLeftOut) notes.push(`${name} ${REVIVED_OUT_WORDS[reason](figureWord).replace(/^he /, "")}; include him by locking him.`);
 
@@ -215,6 +235,11 @@ function prepare(rows, opts, notes) {
     return st;
   }
   st.lockSalary = lockSalary;
+  const lockOwnU = lockCands.reduce((s, c) => s + c.ownU, 0);
+  if (st.maxOwnU !== null && lockOwnU > st.maxOwnU) {
+    st.fatal = heldOverSentence(lockCands.length, held, lockOwnU / OWN_SCALE, ownLimit);
+    return st;
+  }
 
   // D73 stack, resolved once: exactly N (O) unless "or more" (global rule, D73 amended 2026-10-17).
   st.global = stackRuleOf(opts);

@@ -1084,6 +1084,7 @@ export const opt = {
   cashUndo: null, // {slots, locks, after, names}: the build before the last "Make them Must and rebuild" and the one it left (after); page-only
   count: String(OPT_DEFAULT_COUNT),
   minUnique: String(OPT_DEFAULT_UNIQUE),
+  maxTotalOwn: "", // R88 Max total own, GPP only: percent text as typed; blank = none (remembered per slate, as minUnique is)
   maxExp: { QB: "", RB: "", WR: "", TE: "", DST: "" }, // percent text as typed; blank = no cap
   rules: Object.fromEntries(OPT_RULES.map((r) => [r.key, ruleOn({}, r.key)])), // Starred QBs only starts off (C12); the others on
   objective: "proj", // one of OBJECTIVES' values (effectiveObjective decides what a build uses)
@@ -1169,4 +1170,4 @@ function syncOptimizerSlate() {
 
 // Re-exports: every name this module exported before the split is still importable from here (tabs.js, the tests and the site build import them).
 export { setPoolCallbacks, slotPlayerHtml, savedLineupSlotHtml, savedLineupCardHtml, savedLineupPlayers, savedLineupFigures, saveControlsHtml, poolStarClick, rightColumnHtml, lineupTotalsOf, ruleRowsHtml, starredQbQualifiers, usableQbIds, starredQbNote, avoidChipsHtml, optLineupCardHtml, optNotesHtml, bendsLineHtml, cardIsSaved } from "./lineup-view.js";
-export { parseWhole, parsePct, exposureProblem, exposureOfLineups, lineupSetKey, savedSetKeys, savedForSlate, uniqueSavedName, playerMaxProblem, playerMinProblem, minSlotsFull, minSlotWords, dkKeyOfRow, minRowOut, pairClash, lockStackRefuses, minLockSkips, playerMinPositionProblem, lockedIds, requestCount, minProblemFor, buildGenerateSettings, buildGeneratePayload, slotsForSave } from "./lineup-optimizer.js";
+export { parseWhole, parsePct, parseMaxTotalOwn, maxTotalOwnProblem, exposureProblem, exposureOfLineups, lineupSetKey, savedSetKeys, savedForSlate, uniqueSavedName, playerMaxProblem, playerMinProblem, minSlotsFull, minSlotWords, dkKeyOfRow, minRowOut, pairClash, lockStackRefuses, minLockSkips, playerMinPositionProblem, lockedIds, requestCount, minProblemFor, buildGenerateSettings, buildGeneratePayload, slotsForSave } from "./lineup-optimizer.js";

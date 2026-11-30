@@ -6,6 +6,7 @@
 // every team, the quarterback's included (D76 off). multi.js enters this file only in cash. Pure and browser-safe (D69).
 import { rowIsOut } from "../rank/sidelined.js";
 import { resolveVariance, varianceIgnoredNotes, VARIANCE_CASH_SENTENCE, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js"; // pure; GPP-only variance
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js"; // pure; R88 Max total own is GPP only
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -35,6 +36,7 @@ const RULE_SETTING_KEYS = Object.freeze(["rules", "allowRbGames"]);
 const EXPOSURE_KEYS = Object.freeze(["maxExposure", "playerMaxExposure", "playerMinExposure", "spreadDst"]);
 const VARIANCE_KEYS = Object.freeze(["variance", "variancePos"]); // GPP only (sd-variance.js): dropped, with VARIANCE_CASH_SENTENCE
 const COUNT_RULE_KEYS = Object.freeze(["countRules"]); // GPP only (count-rules.js): dropped, with COUNT_RULES_CASH_SENTENCE
+const MAX_OWN_KEYS = Object.freeze(["maxTotalOwn"]); // GPP only (R88, max-own.js): dropped, with MAX_OWN_CASH_SENTENCE
 const RULES_OFF = Object.freeze({ starredQbOnly: false, noSameTeamRbs: false, noSameGameRbs: false, noDstVsOwnPlayers: false });
 
 /** TwoGun's published median for a board row, or null; 0 for an out row that has one (out = projection 0 and median 0, Adam). */
@@ -73,11 +75,12 @@ export function cashEngineSettings(settings, rows, boardMode) {
   if (given(EXPOSURE_KEYS)) notes.push(CASH_NOTES.exposure);
   if (s.minUnique !== undefined && s.minUnique !== null) notes.push(CASH_NOTES.unique);
   if (given(COUNT_RULE_KEYS)) notes.push(COUNT_RULES_CASH_SENTENCE);
+  if (given(MAX_OWN_KEYS)) notes.push(MAX_OWN_CASH_SENTENCE);
   if (s.objective !== undefined && s.objective !== null) notes.push(CASH_NOTES.basis);
   // Anything but off (every percent blank or 0) is said, a value the route would refuse included (G62).
   if (resolveVariance(s, CLASSIC_VARIANCE_POSITIONS) || varianceIgnoredNotes(s, CLASSIC_VARIANCE_POSITIONS).length) notes.push(VARIANCE_CASH_SENTENCE);
   const out = { ...s };
-  for (const k of [...STACK_KEYS, ...RULE_SETTING_KEYS, ...EXPOSURE_KEYS, ...VARIANCE_KEYS, ...COUNT_RULE_KEYS]) delete out[k];
+  for (const k of [...STACK_KEYS, ...RULE_SETTING_KEYS, ...EXPOSURE_KEYS, ...VARIANCE_KEYS, ...COUNT_RULE_KEYS, ...MAX_OWN_KEYS]) delete out[k];
   Object.assign(out, {
     count: s.count ?? CASH_DEFAULTS.count,
     minUnique: CASH_DEFAULTS.minUnique, // Cash: no minimum unique, Adam 2026-10-17: the X best, only distinct from each other

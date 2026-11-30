@@ -20,6 +20,7 @@ import { lineupModeOf } from "../lineups/validate.js";
 import { varianceRequestError, resolveVariance, VARIANCE_CASH_SENTENCE, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js";
 import { validateCountRules, poolShortfalls } from "./count-rules.js";
 import { applyNo } from "./no-list.js";
+import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js"; // R88 Max total own
 
 // An older saved request may still carry the D55 rule keys D73 replaced; they are accepted (and must be booleans).
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];
@@ -29,7 +30,8 @@ export const GENERATE_SETTING_KEYS = new Set([
   "objective", "stackOwn", "stackOwnOrMore", "stackOpp", "stackOppOrMore", "playerMaxExposure", "playerMinExposure", "qbStacks", "spreadDst", "mode",
   "variancePos", "variance", // GPP variance per position, or the older one percent at every position (sd-variance.js)
   "countRules", // GPP team, game and ownership rules (count-rules.js, items 8 and 9, Adam 2026-11-16)
-  "no" // the open mode's NO men (no-list.js applyNo, Monday 11-23 item 4), GPP and Cash
+  "no", // the open mode's NO men (no-list.js applyNo, Monday 11-23 item 4), GPP and Cash
+  "maxTotalOwn" // R88 Max total own (max-own.js), GPP only
 ]);
 // Cash mode job 2b, 2026-10-17: what a cash request may not send, each with the engine's own sentence (cash.js CASH_NOTES).
 const CASH_REFUSED = [
@@ -38,7 +40,8 @@ const CASH_REFUSED = [
   { keys: ["rules"], error: CASH_NOTES.rules },
   { keys: ["maxExposure", "playerMaxExposure", "playerMinExposure", "spreadDst"], error: CASH_NOTES.exposure },
   { keys: ["minUnique"], error: CASH_NOTES.unique }, // Cash: no minimum unique, Adam 2026-10-17
-  { keys: ["countRules"], error: COUNT_RULES_CASH_SENTENCE } // team, game and ownership rules are GPP only
+  { keys: ["countRules"], error: COUNT_RULES_CASH_SENTENCE }, // team, game and ownership rules are GPP only
+  { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE } // R88: GPP only
 ];
 // D73: the QB stack's two numbers, in Adam's words for the refusal sentence.
 const GENERATE_STACK_NUMBERS = [
@@ -48,6 +51,7 @@ const GENERATE_STACK_NUMBERS = [
 const GENERATE_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 const GENERATE_MAX_COUNT = 150;
 const GENERATE_MAX_UNIQUE = 8;
+const GENERATE_SLOTS = 9; // a classic lineup's men, for the Max total own top (R88)
 
 export const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -109,7 +113,7 @@ function minPctError(out, ctx) {
   // Rows the pool drops, or the locks keep out (a pair rule, the locked QB's stack, the per-team limit), take no slot:
   // the engine builds without them and says so. Twin rows of one man are counted once.
   const rules = Object.fromEntries(RULE_KEYS.map((k) => [k, out.rules?.[k] ?? true]));
-  const pool = { excludes: new Set(out.excludes), avoidGames: new Set(out.avoidGames ?? []), rules, objective: out.objective };
+  const pool = { excludes: new Set(out.excludes), avoidGames: new Set(out.avoidGames ?? []), rules, objective: out.objective, maxTotalOwn: out.maxTotalOwn ?? null };
   const keyOf = (id) => dkKeyOf(ctx.rowOf(id) ?? {}, id);
   const never = (id) => new Set(Object.entries(qbEntryByKey(Object.entries(out.qbStacks ?? {}), keyOf, id)?.players ?? {}).filter(([, c]) => c === "no").map(([pid]) => keyOf(pid)));
   const side = (id) => {
@@ -200,6 +204,10 @@ function countsChecked(raw, out) {
     }
     out.minUnique = raw.minUnique;
   }
+  // R88 Max total own: a percent from 0 to 900 (nine men at 100%), decimals allowed; null or absent is none.
+  const ownBad = maxTotalOwnError(raw.maxTotalOwn, GENERATE_SLOTS);
+  if (ownBad) return ownBad;
+  if (raw.maxTotalOwn !== undefined && raw.maxTotalOwn !== null) out.maxTotalOwn = raw.maxTotalOwn;
   return null;
 }
 

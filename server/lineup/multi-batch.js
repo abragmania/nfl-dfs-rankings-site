@@ -8,6 +8,7 @@ import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js"; // pure; per-QB
 import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js"; // pure; Min % and soft rules
 import { lineupFactors, varianceNote } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
 import { rulesBroken, ruleWords } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js"; // pure; R88 Max total own
 import {
   POSITIONS, SLOT_COUNT, MAX_REBUILD_SALARY_STEPS, RULE_LABELS, num, round2, round1, cmpId, upper, rowPos, rowFlags, stackRuleOf, normaliseSettings, dkKeyOf
 } from "./multi-settings.js";
@@ -120,6 +121,7 @@ function buildBatch(c) {
       if (!b.players) {
         const rulesWhy = opts.countRules.length ? countRulesWhy(c) : null; // the team, game and ownership rules never bend, so they are named when they are why
         notes.push(rulesWhy ? `Lineup ${n + 1} of ${opts.count} could not be made: ${rulesWhy}. ${madeBefore()}` : `No single setting could be bent for lineup ${n + 1} of ${opts.count}: ${b.why}. ${madeBefore()}`);
+        if (opts.maxTotalOwn !== null) notes.push(limitShortNote(opts.maxTotalOwn)); // R88: the short count names the limit, which joins no bend
         break;
       }
       // PROJECT.md Part 4 Optimizer, Min % and soft rules: a dropped Min waits two lineups unless out of slack.
@@ -130,7 +132,7 @@ function buildBatch(c) {
         easedUntil.set(key, n + 2);
       }
       players = b.players;
-      bent = b.label;
+      bent = bentUnderLimit(b.label, opts.maxTotalOwn); // R88: the bend's own words say the limit held (code review item 6)
     }
     // Rules-repo review 2026-10-17 finding 3: a QB whose "must" player reached a cap is named once, judged on the settled lineup.
     if (st.perQb && st.locksAt.QB === 0) {
@@ -144,6 +146,14 @@ function buildBatch(c) {
       const words = countBroken.map((b) => `"${ruleWords(b.rule)}"`).join(", ");
       warn("lineup: a made lineup broke a count rule", { lineup: n + 1, rules: words });
       notes.push(`Lineup ${n + 1} broke the rule ${words}; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`);
+      break;
+    }
+    // R88 invariant, as the count rules': a made lineup over Max total own is a bug, logged and said, never served.
+    // `_recheckMaxTotalOwn` (tests only, as _recheckRules) re-checks against a lower limit than the search's, so a break can be reached.
+    const recheckU = opts.recheckMaxTotalOwn !== null ? ownUnits(opts.recheckMaxTotalOwn) : st.maxOwnU;
+    if (recheckU !== null && recheckU !== undefined && players.reduce((s, p) => s + p.ownU, 0) > recheckU) {
+      warn("lineup: a made lineup broke Max total own", { lineup: n + 1 });
+      notes.push(`Lineup ${n + 1} broke the Max total own; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`);
       break;
     }
     const keys = players.map((p) => p.key);
@@ -204,6 +214,7 @@ export function minOutReason(row, id, opts) {
   if (f.noProjection) return f.needsNumber ? `he has no projection. ${TYPE_A_PROJECTION}` : "he has no projection";
   if (f.avoided) return "his game is set to avoid";
   if (f.unstarredQb) return "he is not starred";
+  if (opts.maxTotalOwn !== null && opts.maxTotalOwn !== undefined && ownFigure(num(row.own)) === null) return "he has no ownership figure and Max total own is set"; // R88
   // No median branch: its two callers (minEntries, generate-request.js minPctError) never run with the median objective, since a Min % is refused in cash.
   return null;
 }

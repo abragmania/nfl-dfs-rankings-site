@@ -9,7 +9,7 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole } from "../lineup.js";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js";
 import { noteUnreadable, clearUnreadable } from "../storage-damage.js";
 import { limitsCrossed, crossedSentence } from "../limit-cross.js"; // item 18: Min % above Max % is refused by name
 import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js";
@@ -33,7 +33,7 @@ const CAP_FIELDS = Object.freeze(["cptMax", "cptMin", "flexMax", "flexMin"]);
 /** A fresh mode state. */
 export function defaultModeState(mode) {
   const base = { count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount, maxPerTeam: DEFAULT_MAX_PER_TEAM, locks: [], includes: [], excludes: [], no: [] }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
-  return mode === "cash" ? base : { ...base, minUnique: DEFAULTS.minUnique, objective: "proj", cptMax: {}, cptMin: {}, flexMax: {}, flexMin: {} };
+  return mode === "cash" ? base : { ...base, minUnique: DEFAULTS.minUnique, maxTotalOwn: "", objective: "proj", cptMax: {}, cptMin: {}, flexMax: {}, flexMin: {} }; // maxTotalOwn: R88, GPP only, as typed (blank none)
 }
 
 /** A fresh state for one showdown: GPP on screen, both modes at their defaults, every Variance % box blank (GPP builds only; one setting for the showdown, not per mode; ../variance-pos.js). */
@@ -67,6 +67,7 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
   };
   if (mode === "gpp") {
     out.minUnique = textOr(raw.minUnique, d.minUnique);
+    out.maxTotalOwn = textOr(raw.maxTotalOwn, d.maxTotalOwn); // R88
     out.objective = OBJECTIVES.some((o) => o.value === raw.objective) ? raw.objective : "proj";
     for (const f of CAP_FIELDS) out[f] = cleanTextMap(raw[f]);
   }
@@ -350,6 +351,11 @@ export function varianceProblem(variancePos, mode) {
   return mode === "gpp" ? variancePosProblem(variancePos, SHOWDOWN_VARIANCE_POSITIONS) : null;
 }
 
+/** R88: the sentence when the Max total own box is not a percent from 0 to 600 (it blocks Build, as a bad Variance % box does); null otherwise. GPP only. */
+export function maxOwnProblem(ms, mode) {
+  return mode === "gpp" ? maxTotalOwnProblem(ms?.maxTotalOwn, MAX_UNIQUE) : null;
+}
+
 /** The lineup count sent for the count box's text: blank is the mode's default, past 150 is 150. */
 export function requestCount(text, mode) {
   return parseWhole(text, 1, MAX_COUNT, Number(mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount));
@@ -373,6 +379,8 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
   };
   if (!cash) {
     settings.minUnique = parseWhole(ms.minUnique, 1, MAX_UNIQUE, Number(DEFAULTS.minUnique));
+    const maxTotalOwn = parseMaxTotalOwn(ms.maxTotalOwn, MAX_UNIQUE); // R88: six seats, 0 to 600; sent only when the box holds one
+    if (maxTotalOwn !== null && !Number.isNaN(maxTotalOwn)) settings.maxTotalOwn = maxTotalOwn;
     settings.objective = effectiveObjective(ms.objective, board);
     for (const c of CAP_KEYS) settings[c.key] = pctsOf(ms[c.field], c.positiveOnly);
     const byPos = variancePosSettings(variancePos, SHOWDOWN_VARIANCE_POSITIONS);
@@ -404,6 +412,7 @@ export function summaryText(ms, mode, board, variancePos = null) {
   const s = buildSettings(ms, mode, board, [], variancePos);
   if (mode === "cash") return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · max ${s.maxPerTeam} per team`;
   const parts = [`${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`];
+  if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
   parts.push(`max ${s.maxPerTeam} per team`);
   const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
   if (capped.size) parts.push(`caps on ${plural(capped.size, "player")}`);

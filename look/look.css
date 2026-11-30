@@ -121,6 +121,7 @@ body:not(.nl-page) #classic-header{padding:0 var(--sp-5)}
 .nl .set4 select{text-align-last:right}
 .nl .set4 input::placeholder{color:var(--dim);opacity:.8}
 .nl .set4 input[readonly]{color:var(--tx);outline:0}
+.nl .set4 input.invalid{border-color:var(--rd)} /* R88: a Max total own that is not a percent in range, as a Variance % box */
 .nl .set4 .opt-numbox{display:flex;align-items:center;gap:0.375rem;margin-top:0.125rem}
 .nl .set4 .opt-numbox input{flex:0 0 3.625rem;width:3.625rem;margin-top:0}
 .nl .set4 .opt-unit-note{font-size:0.625rem;color:var(--dim);white-space:nowrap}
@@ -616,6 +617,8 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .set4 .seg button{flex:1;padding:0 0.375rem;font-size:0.7813rem}
 .nl .set4 .cash-basis{display:block;margin-top:0.3125rem;font-size:0.75rem;color:var(--tx);white-space:normal}
 .nl .set4.set3{grid-template-columns:repeat(3,1fr)} /* the Cash tab: three settings (no Min unique players, no Variance row), so no empty cell or band */
+.nl .set4.set5{grid-template-columns:1.15fr 1.15fr 0.8fr 0.9fr 1.25fr} /* Showdown GPP: the four plus Max total own (R88), on one row; Build by keeps the room its Projection | Median segment had */
+@media (max-width:900px){.nl .set4.set5{grid-template-columns:1fr 1fr}} /* a phone: two to a row, as the four-box row */
 .nl .sd-opt .opt-lockinfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nl .sd-opt .act-status:empty{display:none}
 .nl .sd-opt .sd-opt-head .lineup-status{margin:0.25rem 1rem}

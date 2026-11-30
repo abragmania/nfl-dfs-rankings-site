@@ -4,6 +4,7 @@ import { parseEntries, globalRule } from "./qb-stacks.js"; // pure; per-QB stack
 import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { resolveVariance, varianceIgnoredNotes, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
 import { validateCountRules } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { readMaxTotalOwn } from "./max-own.js"; // pure; R88 Max total own
 
 // --------------------------------------------------------------------------------------------------------
 // Constants
@@ -183,6 +184,9 @@ function normaliseSettings(settings, slate, existingCount, notes) {
   // Team, game and ownership rules (count-rules.js): hard, never bent. The route checks them first; a list that still fails here is refused whole, never partly used.
   const countChecked = validateCountRules(s.countRules);
   if (countChecked.error && fatal === null) fatal = `The team, game and ownership rules were refused: ${countChecked.error}`;
+  // R88 Max total own: GPP only, hard; cash reads none (cash.js drops it and says so). A value the route would refuse builds nothing.
+  const maxOwn = cash ? { limit: null } : readMaxTotalOwn(s.maxTotalOwn, SLOT_COUNT);
+  if (maxOwn.fatal && fatal === null) fatal = maxOwn.fatal;
 
   // Exposure: {pct} of this batch rounded up to whole lineups (0% is never) or {count}; saved lineups never count
   // toward a cap (D74). Anything else is ignored with a note (the route refuses it); nothing set means no cap.
@@ -253,6 +257,8 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     allowRbGames: new Set(idList(s.allowRbGames).map(upper)),
     avoidGames: new Set(idList(s.avoidGames).map(upper)),
     countRules: countChecked.rules ?? [],
+    maxTotalOwn: maxOwn.limit ?? null, // R88: a percent, or null for none
+    recheckMaxTotalOwn: num(s._recheckMaxTotalOwn), // tests only: the limit the made-lineup re-check uses (multi-batch.js), so a break can be reached
     recheckRules: Array.isArray(s._recheckRules) ? s._recheckRules : null, // tests only: the rules the invariant re-checks, so a break can be reached
     noTrim: Boolean(s._noTrim),
     diagNodeLimit: num(s._diagNodeLimit) ?? DIAG_NODE_LIMIT,

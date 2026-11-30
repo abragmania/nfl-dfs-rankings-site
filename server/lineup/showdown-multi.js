@@ -31,6 +31,7 @@ import { readIncludes, withIncludes, noIncludeFitSentence, roleMax, captainSteer
 import { warn } from "../lib/log.js";
 import { BUILD_CEILING_MS, stopSentence } from "./build-control.js"; // pure leaf: the ten minute limit's sentence
 import { resolveVariance, varianceIgnoredNotes, varianceNote, VARIANCE_CASH_SENTENCE, SHOWDOWN_VARIANCE_POSITIONS, lineupFactors, variedPool, realMen, byRealTotal } from "./sd-variance.js";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js"; // R88 Max total own
 
 export const SHOWDOWN_CAP = 50000;
 export const MAX_LINEUPS = 150;
@@ -353,7 +354,21 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   ruleWarnings = ruleSet.warnings;
   const ruleGate = ruleSet.active ? searchGate(ruleSet.rules) : null;
 
-  const pool = buildPool(board, lockSet, objective, notes, boardMode, includeSet);
+  // R88 Max total own (max-own.js): GPP only, hard, never bent; while set a seat with no ownership figure cannot be picked (named in a note),
+  // a held one, or held men already past it, build nothing. Every solve below, bends and diagnoses included, carries it.
+  const ownRead = s.mode === "cash" ? { limit: null } : readMaxTotalOwn(s.maxTotalOwn, SHOWDOWN_SLOTS.length);
+  if (ownRead.fatal) {
+    notes.push(`${ownRead.fatal} No lineups were made.`);
+    return none();
+  }
+  const ownGate = showdownOwnGate({ pool: buildPool(board, lockSet, objective, notes, boardMode, includeSet), limit: ownRead.limit, lockSet, includeSet });
+  if (ownGate.fatal) {
+    notes.push(`${ownGate.fatal} No lineups were made.`);
+    return none();
+  }
+  notes.push(...ownGate.notes);
+  const pool = ownGate.pool;
+  const ownLimit = ownRead.limit === null ? null : { cap: ownUnits(ownRead.limit), unitsOf: (c) => ownUnits(c.own) }; // the real figure: a varied copy keeps it
   const poolIds = new Set(pool.map((c) => c.id));
 
   // Variance: `factors` is the lineup in hand's; the search sees varied scores and hands back the real candidates, so nothing
@@ -395,7 +410,8 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     const room = maxes.has(id) ? maxes.get(id).n : count;
     const entry = { key: id, id, name: `${c.name} (${roleWord(c)})`, pct, asked: n, n: Math.min(n, room), why: null, out: null, pos: c.pos };
     if (n > room) entry.why = `his ${roleWord(c)} Max % allows only ${room}`;
-    if (!poolIds.has(id)) entry.out = `${outReason(c, board.rowOfPerson.get(c.personId), objective)}${board.excluded.has(id) ? "" : ", so he is not rostered unless locked"}`;
+    if (!poolIds.has(id)) entry.out = ownGate.noOwn.has(id) ? `he has no ${roleWord(c)} ownership figure and Max total own is set` // R88
+      : `${outReason(c, board.rowOfPerson.get(c.personId), objective)}${board.excluded.has(id) ? "" : ", so he is not rostered unless locked"}`;
     plan.push(entry);
   }
   plan.sort((a, b) => cmpId(a.id, b.id));
@@ -428,7 +444,8 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       deadline,
       stats,
       ruleGate: noRules ? null : ruleGate,
-      includePeople: noIncludes ? null : includeSet
+      includePeople: noIncludes ? null : includeSet,
+      ownLimit // R88: never lifted, not even by a diagnosis
     });
     if (stats.timedOut) ranOut = true;
     return { best: factors ? realMen(best, poolById) : best, timedOut: Boolean(stats.timedOut) }; // past the deadline `best` is null: a lineup not proven best is never served
@@ -556,6 +573,7 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       } else {
         notes.push(`No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`);
       }
+      if (ownRead.limit !== null && !result.timedOut) notes.push(limitShortNote(ownRead.limit)); // R88: the short count names the limit, which joins no bend
       if (ranOut && !result.timedOut) notes.splice(noteFrom, notes.length - noteFrom, ceilingNote()); // the diagnosis above ran into the deadline: its note would be wrong
       break;
     }
@@ -576,10 +594,13 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     };
     if (objective !== "proj") lineup[objective] = round2(men.reduce((a, c) => a + c.score, 0)); // the build's own total (median)
     if (bent !== null) {
-      lineup.bent = bent;
-      bends.push({ lineup: n + 1, label: bent });
+      lineup.bent = bentUnderLimit(bent, ownRead.limit); // R88: the bend's words say the limit held (code review item 6)
+      bends.push({ lineup: n + 1, label: lineup.bent });
     }
     const broken = checkShowdownLineup(lineup, { board, cap, locks: lockSet, maxPerTeam, canRoster, includes: includeSet });
+    // R88, re-proved as the hard rules are; `_recheckMaxTotalOwn` (tests only) re-checks against a lower limit than the search's, so a break can be reached.
+    const recheckCap = typeof s._recheckMaxTotalOwn === "number" ? ownUnits(s._recheckMaxTotalOwn) : ownLimit?.cap ?? null;
+    if (recheckCap !== null && men.reduce((a, c) => a + ownUnits(c.own), 0) > recheckCap) broken.push("the lineup is over the Max total own");
     if (broken.length) problems.push({ lineup: n + 1, problems: broken });
     assertKeepsRules(lineup, n + 1, ruleSet.rules, ruleSet.nameOf);
     priors.push(new Set(men.map(keyOf)));

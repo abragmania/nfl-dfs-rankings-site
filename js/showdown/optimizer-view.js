@@ -12,7 +12,7 @@ import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
 import { doneNoteHtml } from "../build-notice.js"; // A15: `Build finished.` beside the Build button
 import { sdCardRowHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
 import { optExposureHtml, seatEntries } from "../lineup-exposure.js"; // A10: the one exposure table
-import { optNotesHtml } from "../lineup.js";
+import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js";
 import { showdownPalette } from "./lineup-look.js";
 import { posPillHtml } from "./table.js"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
 import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js";
@@ -71,7 +71,7 @@ export function bandHeadHtml(v) {
   return `<div class="sd-opt-head" id="sd-opt-head">${panelHeadHtml(v.mode, { error: v.error, errorTone: v.errorTone ?? "error" })}${v.formError ? statusLineHtml(v.formError, "warn", "opt-form-error") : ""}</div>`;
 }
 
-/** The settings (the classic's `.set4` row): Lineups to make, Min unique players, Max per team and Build by, then the Variance % row and the held-men line. The Cash tab leaves the GPP-only pieces
+/** The settings (the classic's `.set4` row): Lineups to make, Min unique players, Max per team, Max total own (GPP, R88) and Build by, then the Variance % row and the held-men line. The Cash tab leaves the GPP-only pieces
  *  out (three settings in a three-column grid, no Variance row), so its panel is shorter than GPP's (2026-11-13, over A15's same-height rule). Its own element, #sd-opt-panel. */
 export function bandBoxesHtml(v) {
   const cash = v.mode === "cash";
@@ -86,10 +86,13 @@ export function bandBoxesHtml(v) {
     ? (cashMode === "twogun" ? `<span class="cash-basis" title="Fixed in cash: TwoGun is this game's only projection source">${escapeHtml(cashBasisText(cashMode))}</span>` : `<input value="Projection" readonly tabindex="-1" />`)
     : hasMedians ? objectiveChipsHtml(v.ms.objective, v.board) : `<input value="Projection" readonly tabindex="-1" />`;
   const uniqueBox = numberBoxHtml(`type="number" min="1" max="${MAX_UNIQUE}" id="sd-opt-min-unique" value="${escapeHtml(v.ms.minUnique)}" aria-label="Minimum unique players between lineups"`, `Maximum ${MAX_UNIQUE}`, "opt-unit-note");
-  const row = `<div class="set4${cash ? " set3" : ""}">
+  // R88 Max total own (NBA parity batch 6): GPP only, blank is none; a box that is not a percent from 0 to 600 is marked and blocks Build.
+  const ownBox = cash ? "" : `<input type="text" inputmode="decimal" maxlength="6" id="sd-opt-max-total-own" class="opt-input${Number.isNaN(parseMaxTotalOwn(v.ms.maxTotalOwn, MAX_UNIQUE)) ? " invalid" : ""}" value="${escapeHtml(v.ms.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
+  const row = `<div class="set4${cash ? " set3" : " set5"}">
       <label title="${cash ? "The best first, then the next best" : "Around the pool's locks and includes"}">Lineups to make${countBox}</label>
       ${cash ? "" : `<label title="Between any two lineups, maximum ${MAX_UNIQUE}">Min unique players${uniqueBox}</label>`}
       <label title="Every team, the Captain's included (5 is DraftKings' rule)">Max per team${teamSelectHtml(v.ms.maxPerTeam)}</label>
+      ${cash ? "" : `<label title="Every lineup's ownership summed, each man at his seat's figure, at most this percent (0 to ${MAX_UNIQUE * 100}); blank is none">Max total own${ownBox}</label>`}
       <div class="setc">Build by${buildBy}</div>
     </div>`;
   const variance = cash ? "" : sdVarianceRowHtml(v.variancePos); // Cash has no Variance row and takes no height (2026-11-13)

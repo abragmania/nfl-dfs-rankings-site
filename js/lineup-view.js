@@ -24,7 +24,7 @@ import {
   OPT_RULES, RULE_GROUPS, boardRowMap, effectiveObjective, qbGlobals, listedQbIds, lineupsCountNow,
 } from "./lineup.js";
 import {
-  slateKeyOf, parsePct, parseWhole, requestCount, savedForSlate, playerMaxFor, playerMinFor, lockedIds, buildGenerateSettings, minRowOut, upperOf, cashBasisInfo, cashSummaryText, currentRowById,
+  slateKeyOf, parsePct, parseMaxTotalOwn, parseWhole, requestCount, savedForSlate, playerMaxFor, playerMinFor, lockedIds, buildGenerateSettings, minRowOut, upperOf, cashBasisInfo, cashSummaryText, currentRowById,
 } from "./lineup-optimizer.js";
 
 export { savedLineupCardHtml, savedLineupSlotHtml, optLineupCardHtml, savedLineupPlayers, savedLineupFigures, shownSavedLineups, pickOptions, cardIsSaved, lineupTotalsOf, optNotesHtml, bendsLineHtml } from "./look-lineups.js";
@@ -127,11 +127,15 @@ function gppSettingsHtml(rowById, board) {
   const countInput = numberBoxHtml(`type="number" min="1" max="${OPT_MAX_COUNT}" id="opt-count" value="${escapeHtml(opt.count)}" aria-label="How many lineups"`, countNote(opt.count, OPT_MAX_COUNT), "opt-unit-note");
   const uniqueInput = numberBoxHtml(`type="number" min="1" max="${OPT_MAX_UNIQUE}" id="opt-min-unique" value="${escapeHtml(opt.minUnique)}" aria-label="Minimum unique players between lineups"`, `Maximum ${OPT_MAX_UNIQUE}`, "opt-unit-note");
   const teamSelect = selectHtml("opt-max-team", "Max per team", MAX_TEAM_OPTIONS, opt.maxPerTeam, (v) => (v === "" ? "No limit" : v));
-  // NBA's way: "Lineups to make" stays in sight above the fold; Min unique, Max per team and Objective go inside it.
+  // R88 Max total own (NBA parity batch 6): GPP only, blank is none; a box that is not a percent from 0 to 900 is marked and blocks Build.
+  const ownBad = Number.isNaN(parseMaxTotalOwn(opt.maxTotalOwn, LINEUP_SLOTS.length));
+  const ownInput = `<input type="text" inputmode="decimal" maxlength="6" id="opt-max-total-own" class="opt-input${ownBad ? " invalid" : ""}" value="${escapeHtml(opt.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
+  // NBA's way: "Lineups to make" stays in sight above the fold; Min unique, Max per team, Max total own and Objective go inside it.
   const countRow = `<div class="cntrow"><label title="Each keeps the men in your slots, locked or not">Lineups to make${countInput}</label></div>`;
-  const row1 = `<div class="set4 set3">
+  const row1 = `<div class="set4">
       <label title="Between any two lineups, maximum ${OPT_MAX_UNIQUE}">Min unique players${uniqueInput}</label>
       <label title="Not applied to the QB's team or his opponent">Max per team${teamSelect}</label>
+      <label title="Every lineup's ownership summed, at most this percent (0 to ${LINEUP_SLOTS.length * 100}); blank is none">Max total own${ownInput}</label>
       <label title="The lineups are built by projection">Objective<input value="Projection" readonly tabindex="-1" /></label>
     </div>`;
   const defaultsLive = stackDefaultsApply(board);
@@ -351,7 +355,8 @@ export function optSummaryText(board) {
   const caps = buildGenerateSettings({ playerMax: inPool(playerMaxFor(slateKey)), playerMin: inPool(playerMinFor(slateKey)) });
   const playerCapCount = new Set([...Object.keys(caps.playerMaxExposure ?? {}), ...Object.keys(caps.playerMinExposure ?? {})]).size;
   const variance = variancePosSettings(opt.variancePos, CLASSIC_VARIANCE_POSITIONS); // as buildGenerateSettings sends it
-  const shown = { ...opt, maxExp, count: requestCount(opt.count), minUnique: parseWhole(opt.minUnique, 1, OPT_MAX_UNIQUE, OPT_DEFAULT_UNIQUE), objective: effectiveObjective(opt.objective), varianceText: variance ? varianceSummary(variance) : "", countText: requestText(splitLive(opt.countRules ?? [], slateParts(rows, activeSlateGames(board))).live) };
+  const ownLimit = parseMaxTotalOwn(opt.maxTotalOwn, LINEUP_SLOTS.length); // R88: named only when it will be sent
+  const shown = { ...opt, maxExp, maxTotalOwn: ownLimit === null || Number.isNaN(ownLimit) ? null : ownLimit, count: requestCount(opt.count), minUnique: parseWhole(opt.minUnique, 1, OPT_MAX_UNIQUE, OPT_DEFAULT_UNIQUE), objective: effectiveObjective(opt.objective), varianceText: variance ? varianceSummary(variance) : "", countText: requestText(splitLive(opt.countRules ?? [], slateParts(rows, activeSlateGames(board))).live) };
   return activeRulesSummary(shown, { games: activeSlateGames(board), starredQbCount: qualifiers === 0 && lockedQb ? null : qualifiers, qbOwnCount, playerCapCount });
 }
 

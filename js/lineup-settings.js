@@ -49,6 +49,7 @@ export function ruleOn(rules, key) {
 export function activeRulesSummary(opt, { games = [], starredQbCount = null, qbOwnCount = 0, playerCapCount = 0 } = {}) {
   // 🔵 2026-10-17: with one lineup there are no two to differ, so the unique part is dropped.
   const parts = [`${plural(opt.count, "lineup")} by projection${Number(opt.count) === 1 ? "" : `, ${plural(opt.minUnique, "unique player")} between any two`}`];
+  if (typeof opt.maxTotalOwn === "number") parts.push(`max total own ${opt.maxTotalOwn}%`); // R88: only when set (the percent the request sends)
   const rules = opt.rules ?? {};
   if (ruleOn(rules, "starredQbOnly")) parts.push(starredQbCount === 0 ? "starred QBs only (none qualify)" : "starred QBs only");
   // "0 ... or more" sets nothing and is left out; "exactly 0" is a rule and stays.

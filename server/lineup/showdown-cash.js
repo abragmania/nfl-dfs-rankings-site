@@ -7,6 +7,7 @@
 // locks, includes (Adam 2026-10-19), excludes, Max per team and the hard Showdown rules. Pure and browser-safe (D69): no node: import.
 import { cashBasis, carried, CASH_NOTES } from "./cash.js";
 import { listNames } from "./soft.js";
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js"; // pure; R88
 
 export const SHOWDOWN_CASH_DEFAULTS = Object.freeze({ count: 5, minUnique: 1 }); // optimizer standard D9: five lineups, as GPP
 
@@ -20,7 +21,8 @@ export const SHOWDOWN_CASH_REFUSED = Object.freeze([
   { keys: ["objective"], error: CASH_NOTES.basis },
   { keys: ["lineupRules"], error: CASH_NOTES.rules },
   { keys: EXPOSURE_KEYS, error: CASH_NOTES.exposure },
-  { keys: ["minUnique"], error: CASH_NOTES.unique } // Cash: no minimum unique, Adam 2026-10-17
+  { keys: ["minUnique"], error: CASH_NOTES.unique }, // Cash: no minimum unique, Adam 2026-10-17
+  { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE } // R88 Max total own is GPP only
 ]);
 
 /** The note when a cash build runs out of distinct lineups after `made` of them. Cash turns off Min %, Max % and minimum
@@ -42,7 +44,7 @@ export function showdownCashSettings(settings, rows, boardMode) {
   if (basis.fatal) return { settings: null, notes: [], fatal: basis.fatal };
   const notes = SHOWDOWN_CASH_REFUSED.filter(({ keys }) => keys.some((k) => carried(s[k]))).map(({ error }) => error);
   const out = { ...s };
-  for (const k of [...EXPOSURE_KEYS, "lineupRules"]) delete out[k];
+  for (const k of [...EXPOSURE_KEYS, "lineupRules", "maxTotalOwn"]) delete out[k];
   Object.assign(out, { count: s.count ?? SHOWDOWN_CASH_DEFAULTS.count, minUnique: SHOWDOWN_CASH_DEFAULTS.minUnique, objective: basis.basis });
   return { settings: out, notes, fatal: null };
 }

@@ -26,6 +26,7 @@ export function defaultSettings() {
   return {
     count: String(OPT_DEFAULT_COUNT),
     minUnique: String(OPT_DEFAULT_UNIQUE),
+    maxTotalOwn: "", // R88 Max total own: blank, none
     maxExp: { QB: "", RB: "", WR: "", TE: "", DST: "" },
     rules: Object.fromEntries(OPT_RULES.map((r) => [r.key, ruleOn({}, r.key)])), // Starred QBs only starts off (C12); the others on
     maxPerTeam: "",
@@ -54,6 +55,7 @@ export function applySettings(raw, board) {
   Object.assign(opt, {
     count: countAfterDefaultsChange(s.count, raw?.countsV ?? null),
     minUnique: s.minUnique,
+    maxTotalOwn: s.maxTotalOwn, // R88
     maxExp: s.maxExp,
     rules: s.rules,
     maxPerTeam: s.maxPerTeam,

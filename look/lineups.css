@@ -142,7 +142,8 @@
 .nl #lineups .swb{width:1.375rem;height:1.375rem}
 .nl #lineups .capt{flex-wrap:nowrap;justify-content:space-between;gap:0.5rem;font-size:0.6875rem;white-space:nowrap}
 /* Adam 3:25 PM 11-29 (a cash card's `$800 unused` badge pushed Own past the card's edge): on a card the four figures hold the first line; the median words and the badge go last and drop to a second line only when they do not fit (the same rule as board.css for the Optimizer's cards). */
-.nl #lineups .lc .capt{flex-wrap:wrap;row-gap:0.125rem}.nl #lineups .lc .capt .lt-med{order:1}
+.nl #lineups .lc .capt{flex-wrap:wrap;row-gap:0.125rem;column-gap:0.25rem;font-size:0.625rem}.nl #lineups .lc .capt .lt-med{order:1}
+/* Code review of batch 6, item 8: a built or saved card's figures and its median words fit one line for any salary left (Left up to $27,500 measured at 1920 and 2560, three cards across); a cash badge may still drop to a second line. */
 .nl #lineups .lch{flex-wrap:wrap;gap:0.25rem 0.5rem}
 .nl #lineups .lch button.sm{white-space:nowrap;font-size:0.625rem;padding:0.125rem 0.375rem}
 .nl #lineups .lt-ex .ext .ex-bar{width:2rem;padding-right:0.25rem}

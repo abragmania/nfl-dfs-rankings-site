@@ -73,13 +73,23 @@ export function parseWhole(text, min, max, fallback) {
 }
 
 /** A percent box: blank is "no cap" (null); a number from 0 to 100 (a trailing % sign is allowed) is that number;
- *  anything else (words, a negative, over 100) is NaN, which blocks Go (exposureProblem) and is never clamped. */
-export function parsePct(text) {
+ *  anything else (words, a negative, over 100) is NaN, which blocks Go (exposureProblem) and is never clamped.
+ *  `max`: the top, 100 unless given (R88's Max total own box reads 0 to 900 classic, 0 to 600 Showdown). */
+export function parsePct(text, max = 100) {
   const t = String(text ?? "").trim().replace(/%$/, "").trim();
   if (t === "") return null;
   const n = Number(t);
-  if (!Number.isFinite(n) || n < 0 || n > 100) return NaN;
+  if (!Number.isFinite(n) || n < 0 || n > max) return NaN;
   return n;
+}
+
+/** R88 Max total own's box (classic and Showdown): `slots` men at 100% is the top. Its value (null for blank, NaN when it is not a percent in range). */
+export const parseMaxTotalOwn = (text, slots) => parsePct(text, slots * 100);
+
+/** The sentence when the Max total own box is not a percent from 0 to the top (it blocks Build, as a bad Variance % box does), else null.
+ *  The server's own words (server/lineup/max-own.js maxTotalOwnSentence; tests/max-total-own.test.mjs compares them). */
+export function maxTotalOwnProblem(text, slots) {
+  return Number.isNaN(parseMaxTotalOwn(text, slots)) ? `Max total own must be a percent from 0 to ${slots * 100}, or blank for none.` : null;
 }
 
 /** The first maximum-exposure box that is neither blank nor a number from 0 to 100, as a plain sentence naming
@@ -401,6 +411,9 @@ export function buildGenerateSettings(form) {
   if (MAX_TEAM_OPTIONS.includes(String(form.maxPerTeam ?? "")) && String(form.maxPerTeam ?? "") !== "") {
     settings.maxPerTeam = Number(form.maxPerTeam);
   }
+  // R88 Max total own: sent only when the box holds a percent from 0 to 900 (blank is none; a bad box blocks Build before this).
+  const maxTotalOwn = parseMaxTotalOwn(form.maxTotalOwn, LINEUP_SLOTS.length);
+  if (maxTotalOwn !== null && !Number.isNaN(maxTotalOwn)) settings.maxTotalOwn = maxTotalOwn;
   // Per-player Max % (Adam 2026-10-11): only boxes holding a percent, as {id: {pct}}; sent only when there is one.
   const playerMaxExposure = {};
   for (const [id, text] of Object.entries(form.playerMax ?? {})) {
@@ -486,7 +499,7 @@ async function doGenerate() {
   const basis = cashBasisInfo(board);
   const countText = cash ? opt.cash.count : opt.count;
   const heldAll = lockedIds(state.slots, state.locks).length >= LINEUP_SLOTS.length; // every seat held: nothing to build around (item 11)
-  opt.formError = countBelowMin(countText) ? COUNT_MIN_SENTENCE : heldAll ? fullLineupText(LINEUP_SLOTS.length) : cash ? (basis.blocked ? basis.text : null) : exposureProblem(opt.maxExp) ?? variancePosProblem(opt.variancePos, CLASSIC_VARIANCE_POSITIONS) ?? playerMaxProblem(playerMax, nameOf) ?? minProblemFor(opt.count, playerMin, playerMax, state.excludes, nameOf);
+  opt.formError = countBelowMin(countText) ? COUNT_MIN_SENTENCE : heldAll ? fullLineupText(LINEUP_SLOTS.length) : cash ? (basis.blocked ? basis.text : null) : exposureProblem(opt.maxExp) ?? variancePosProblem(opt.variancePos, CLASSIC_VARIANCE_POSITIONS) ?? maxTotalOwnProblem(opt.maxTotalOwn, LINEUP_SLOTS.length) ?? playerMaxProblem(playerMax, nameOf) ?? minProblemFor(opt.count, playerMin, playerMax, state.excludes, nameOf);
   if (opt.formError) {
     commit();
     buildNotice.finish({ error: opt.formError, tone: "warn" }); // a refusal says so where he pressed, even from far down (Make them Must, Undo and a blank count box reach here too)
@@ -521,6 +534,7 @@ async function doGenerate() {
     form = {
       count: opt.count,
       minUnique: opt.minUnique,
+      maxTotalOwn: opt.maxTotalOwn, // R88
       maxExposure: opt.maxExp,
       rules: opt.rules,
       avoid,
@@ -937,6 +951,20 @@ export function wireOptimizer(container) {
         }
       }
     });
+  });
+  // R88 Max total own (GPP only): kept as typed, no re-render, marked while it is not a percent from 0 to 900; a refusal it made goes once it reads.
+  const ownBox = container.querySelector("#opt-max-total-own");
+  ownBox?.addEventListener("input", () => {
+    const before = maxTotalOwnProblem(opt.maxTotalOwn, LINEUP_SLOTS.length);
+    opt.maxTotalOwn = ownBox.value;
+    savePersisted(); // A9
+    refreshSummary();
+    const now = maxTotalOwnProblem(ownBox.value, LINEUP_SLOTS.length);
+    ownBox.classList.toggle("invalid", now !== null);
+    if (before && opt.formError === before && !now) {
+      opt.formError = null;
+      for (const shown of container.querySelectorAll(".opt-form-error")) shown.remove(); // the footer copy (.opt-form-error-footer) goes with it
+    }
   });
   // Max per team and the D73 stack: the value is kept in `opt`; nothing else on the panel depends on it,
   // so no re-render.

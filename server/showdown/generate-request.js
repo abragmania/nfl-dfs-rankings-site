@@ -16,7 +16,8 @@
 import { validateIdArray, isPlainObject } from "../lineup/generate-request.js";
 import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js";
 import { minLineups, pctToLineups } from "../lineup/multi.js";
-import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM } from "../lineup/showdown.js";
+import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS } from "../lineup/showdown.js";
+import { maxTotalOwnError } from "../lineup/max-own.js"; // R88 Max total own
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import { MAX_LINEUPS, MAX_UNIQUE, showdownBoard, maxPerTeamOk, MAX_PER_TEAM_SENTENCE, lockedTeamBreak } from "../lineup/showdown-multi.js";
 import { rosterTest } from "../lineup/showdown-pool.js";
@@ -36,7 +37,8 @@ import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js
 export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
   "count", "minUnique", "locks", "excludes", "objective", "captainMaxExposure", "captainMinExposure", "flexMaxExposure", "flexMinExposure",
   "lineupRules", "maxPerTeam", "mode", "includes", "variance", "variancePos",
-  "no" // the open mode's NO men (NBA parity batch 2 item 1; ../lineup/showdown-no.js), GPP and Cash
+  "no", // the open mode's NO men (NBA parity batch 2 item 1; ../lineup/showdown-no.js), GPP and Cash
+  "maxTotalOwn" // R88 Max total own (../lineup/max-own.js), GPP only
 ]);
 // The builds a request may ask for: Projection, TwoGun's median (the Captain at 1.5x of it). The one list,
 // lineup-checks.js BUILD_OPTIONS.objectives, the one the saved lineups' build record accepts, pinned to the engine's figure builds.
@@ -137,6 +139,10 @@ export function validateShowdownGenerateSettings(raw, rows) {
     if (!Number.isInteger(raw.minUnique) || raw.minUnique < 1 || raw.minUnique > MAX_UNIQUE) return { error: `minUnique must be a whole number from 1 to ${MAX_UNIQUE}` };
     out.minUnique = raw.minUnique;
   }
+  // R88 Max total own: a percent from 0 to 600 (six seats at 100%), decimals allowed; null or absent is none; Cash refused it above.
+  const ownBad = maxTotalOwnError(raw.maxTotalOwn, SHOWDOWN_SLOTS.length);
+  if (ownBad) return { error: ownBad };
+  if (raw.maxTotalOwn !== undefined && raw.maxTotalOwn !== null) out.maxTotalOwn = raw.maxTotalOwn;
   // The retired objectives build on Projection with a note, never an error, so an old saved request still works.
   // The objective is set only when sent (as classic's generate-request.js does), so a cash request that sent none carries
   // no "server picks the basis" note (showdown-cash.js counts a carried objective).

@@ -14,6 +14,7 @@ export function settingsToStore(opt) {
   return {
     count: opt.count,
     minUnique: opt.minUnique,
+    maxTotalOwn: opt.maxTotalOwn ?? "", // R88 Max total own, as typed
     maxExp: { ...opt.maxExp },
     rules: { ...opt.rules },
     maxPerTeam: opt.maxPerTeam,
@@ -42,6 +43,7 @@ export function cleanSettings(raw, defaults, { ruleKeys, teamOptions, stackOwnMa
   if (!isObject(raw)) return out;
   out.count = text(raw.count, out.count);
   out.minUnique = text(raw.minUnique, out.minUnique);
+  if (typeof raw.maxTotalOwn === "string") out.maxTotalOwn = raw.maxTotalOwn; // R88 Max total own, as typed; else the default (blank)
   if (isObject(raw.maxExp)) for (const pos of OPT_POSITIONS) out.maxExp[pos] = text(raw.maxExp[pos], out.maxExp[pos]);
   if (isObject(raw.rules)) for (const key of ruleKeys) if (typeof raw.rules[key] === "boolean") out.rules[key] = raw.rules[key];
   out.maxPerTeam = teamOptions.includes(raw.maxPerTeam) ? raw.maxPerTeam : out.maxPerTeam;

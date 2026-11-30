@@ -140,13 +140,14 @@ export function rosterReason(c, row, objective = "proj") {
 }
 
 /** cheapest[i][k] for k = 0..5: the sum of the k lowest salaries among flex[i..] (Infinity when fewer than k are
- *  left), the least k more men can cost. One backward pass keeping the five lowest seen, O(5n). */
-export function cheapestTable(flex) {
+ *  left), the least k more men can cost. One backward pass keeping the five lowest seen, O(5n). `valueOf`: the figure
+ *  summed, the salary unless given (R88: exactSearch's Max total own floor sums each man's ownership units the same way). */
+export function cheapestTable(flex, valueOf = (c) => c.salary) {
   const cheapest = new Array(flex.length + 1);
   cheapest[flex.length] = [0, ...Array(5).fill(Infinity)];
   const low = []; // the five lowest salaries among flex[i..], ascending
   for (let i = flex.length - 1; i >= 0; i--) {
-    const s = flex[i].salary;
+    const s = valueOf(flex[i]);
     if (low.length < 5) low.push(s);
     else if (s < low[4]) low[4] = s;
     for (let j = low.length - 1; j > 0 && low[j] < low[j - 1]; j--) [low[j], low[j - 1]] = [low[j - 1], low[j]];
@@ -175,10 +176,13 @@ export function cheapestTable(flex) {
  *   includePeople  Set of person ids every lineup must hold at Captain or FLEX (Adam 2026-10-19, showdown-includes.js):
  *            under each Captain, every included man who is not that Captain is held as a FLEX, so the role each one
  *            gets is the one the best lineup gives him. Empty or absent, the search is exactly as before.
+ *   ownLimit { cap, unitsOf(candidate) }: R88 Max total own (showdown-multi.js): the six men's ownership units (each his seat's
+ *            figure, max-own.js ownUnits) at or under `cap`; a man past it is skipped and a branch whose lowest-owned completion
+ *            is past it is cut. The score bound ignores it, so it stays an upper bound. Absent, the search is exactly as before.
  * Forced men are `lockIds`. A branch whose cheapest possible completion already breaks the cap is cut (sound, so the
  * lineup found never changes).
  */
-export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = null, deadline = Infinity, stats = null, ruleGate = null, includePeople = null }) {
+export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = null, deadline = Infinity, stats = null, ruleGate = null, includePeople = null, ownLimit = null }) {
   const locks = new Set(lockIds);
   // Every lock must be rosterable, and at most one of them can be the Captain.
   if (![...locks].every((id) => pool.some((c) => c.id === id))) return null;
@@ -240,6 +244,8 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
     const baseSalary = capt.salary + held.reduce((a, c) => a + c.salary, 0);
     if (baseSalary > cap) continue;
     const baseScore = capt.score + held.reduce((a, c) => a + c.score, 0);
+    const baseOwn = ownLimit ? ownLimit.unitsOf(capt) + held.reduce((a, c) => a + ownLimit.unitsOf(c), 0) : 0;
+    if (ownLimit && baseOwn > ownLimit.cap) continue; // R88: this Captain with the held men is already past Max total own
     const teams = new Map();
     for (const c of [capt, ...held]) teams.set(c.team, (teams.get(c.team) ?? 0) + 1);
     if ([...teams.values()].some((n) => n > maxFromTeam)) continue;
@@ -250,13 +256,15 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
     if (baseScore + top <= bestScore + 1e-9) continue;
     const cheapest = cheapestTable(flex);
     if (baseSalary + cheapest[0][needHere] > cap) continue;
+    const lowOwn = ownLimit ? cheapestTable(flex, ownLimit.unitsOf) : null; // R88: the least k more men can own
+    if (lowOwn && baseOwn + lowOwn[0][needHere] > ownLimit.cap) continue;
     const gate = ruleGate ? ruleGate(capt, held, flex) : null;
 
     const heldExtra = held.slice(lockedFlex.length); // the included men held for this Captain (none without includes)
     for (const c of heldExtra) shift(c, 1);
     shift(capt, 1);
     const pick = [];
-    const dfs = (start, score, salary) => {
+    const dfs = (start, score, salary, own = baseOwn) => {
       if ((steps & 4095) === 0 && Date.now() >= deadline) { // a clock read every 4,096 steps, never a step count
         timedOut = true;
         return;
@@ -279,13 +287,15 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
         const c = flex[i];
         if (salary + c.salary > cap) continue;
         if (salary + c.salary + cheapest[i + 1][left - 1] > cap) continue;
+        const own2 = lowOwn ? own + ownLimit.unitsOf(c) : 0;
+        if (lowOwn && own2 + lowOwn[i + 1][left - 1] > ownLimit.cap) continue; // R88: no completion fits under Max total own
         const n = teams.get(c.team) ?? 0;
         if (n >= maxFromTeam) continue;
         teams.set(c.team, n + 1);
         pick.push(c);
         shift(c, 1);
         gate?.add(c);
-        if (violations === 0) dfs(i + 1, score + c.score, salary + c.salary);
+        if (violations === 0) dfs(i + 1, score + c.score, salary + c.salary, own2);
         gate?.remove(c);
         shift(c, -1);
         pick.pop();
@@ -293,7 +303,7 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
         if (timedOut) return;
       }
     };
-    if (violations === 0) dfs(0, baseScore, baseSalary);
+    if (violations === 0) dfs(0, baseScore, baseSalary, baseOwn);
     if (timedOut) break;
     shift(capt, -1);
     for (const c of heldExtra) shift(c, -1);
@@ -389,6 +399,7 @@ export function optimizeShowdown(rows, { objective = "proj", locks, excludes, ca
     // The classic run knows no includes, so its score is no floor when there are any.
     const plainScore = plain.feasible && !included.size ? plain.lineup.reduce((a, e) => a + scoreOf(byCandId.get(String(e.id))), 0) : -Infinity;
     const searched = {};
+    // No ownLimit here on purpose: R88's Max total own is a setting of the Optimizer's GPP build (showdown-multi.js); the single Build's routes never send one.
     const best = exactSearch(pool, { lockIds, cap, maxFromTeam: maxPerTeam, floor: plainScore, includePeople: included.size ? included : null, deadline: Date.now() + (num(_ceilingMs) ?? BUILD_CEILING_MS), stats: searched });
     // The ten minute limit: the greedy lineup is not proven best, so it is not served either; the same shape as the includes failure below.
     if (searched.timedOut) return { ...noTotals(failure(singleBuildCeilingSentence(), cap)), captain: null };

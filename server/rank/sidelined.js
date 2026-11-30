@@ -141,8 +141,8 @@ const OLD_INACTIVE = /\b(?:was|were|had been|been)\s+(?:a\s+)?(?:healthy\s+)?ina
 
 /** How long before this game's kickoff a weekday "ruled out" entry may be dated (D45: the entry must also follow the team's previous game). */
 export const RULED_OUT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-/** A game is over this long after its kickoff: an entry inside it is about that game, never the next (conservative, 4 hours). */
-const GAME_LENGTH_MS = 4 * 60 * 60 * 1000;
+/** A game is over this long after its kickoff: an entry inside it is about that game, never the next (conservative, 4 hours). Also the cycle's slates step's (tools/unattended_slates.mjs). */
+export const GAME_LENGTH_MS = 4 * 60 * 60 * 1000;
 // The weekday "ruled out" REQUIRES forward wording that names this game (D45), and refuses anything else: a negation or hedge, a past tense, an in-game exit, the rest of a game, a result, another week or weekday.
 const PRACTICE = /\b(?:practice|walkthrough|workouts?|OTAs?|camp)\b/i; // "ruled out for practice" is no game
 // DraftKings' team code -> nickname, frozen (the opponent is named in a note by either, case-sensitively: "NO" the code is never the word "no").

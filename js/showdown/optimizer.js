@@ -209,7 +209,7 @@ async function doGenerate(ctx) {
   const mode = opt.ks.mode;
   const seated = seatedNow(ctx.board); // the men in the seats are held as classic holds its slots (item 11)
   const held = S.heldCandidates(modeState(), seated);
-  opt.formError = countBelowMin(modeState().count) ? COUNT_MIN_SENTENCE : held.length >= 6 ? fullLineupText(6) : S.capProblem(modeState(), mode, ctx.board) ?? S.varianceProblem(opt.ks.variancePos, mode); // item 18: a count below 1 is said, not made into 1
+  opt.formError = countBelowMin(modeState().count) ? COUNT_MIN_SENTENCE : held.length >= 6 ? fullLineupText(6) : S.capProblem(modeState(), mode, ctx.board) ?? S.varianceProblem(opt.ks.variancePos, mode) ?? S.maxOwnProblem(modeState(), mode); // item 18: a count below 1 is said, not made into 1; R88: a bad Max total own blocks it
   if (opt.formError) {
     ctx.commit();
     buildNotice.finish({ error: opt.formError, tone: "warn" });
@@ -620,6 +620,16 @@ function wireBand(root, ctx) {
   team?.addEventListener("change", () => {
     setModeState({ ...modeState(), maxPerTeam: team.value });
     refreshLines(ctx.container, ctx.board);
+  });
+  // R88 Max total own (GPP tab only): kept as typed with this mode's settings, no redraw; marked while it is not a percent from 0 to 600; a refusal it made goes once it reads.
+  const ownBox = root.querySelector("#sd-opt-max-total-own");
+  ownBox?.addEventListener("input", () => {
+    const before = S.maxOwnProblem(modeState(), "gpp");
+    setModeState({ ...modeState(), maxTotalOwn: ownBox.value });
+    const now = S.maxOwnProblem(modeState(), "gpp");
+    ownBox.classList.toggle("invalid", now !== null);
+    if (before && opt.formError === before && !now) clearFormError(ctx.container);
+    refreshLines(ctx.container, ctx.board); // the summary beside Build names the limit only while it will be sent
   });
   root.querySelectorAll("[data-sd-objective]").forEach((btn) => {
     btn.addEventListener("click", () => {
