@@ -6,6 +6,7 @@
 import { getPullStatus, postPullNow } from "./api.js";
 import { localStamp, escapeHtml } from "./format.js";
 import { store } from "./state.js";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js";
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 5_000;
@@ -59,8 +60,18 @@ export function pullView(status, { nowMs = Date.now(), firstKickoffMs = null } =
   if (last.result !== "ok") return mk("red", `Pull had a problem: ${shortReason(last.reason ?? "no reason given")}`, last.reason ? `Pull had a problem: ${String(last.reason).replace(/\s+/g, " ").trim()}` : null);
   const inWindow = Number.isFinite(firstKickoffMs) && nowMs >= firstKickoffMs - FRESH_WINDOW_MS;
   if (inWindow && age > FRESH_RED_MS) return mk("red", `Stale: last pull ${ageW}`, "More than 60 minutes since the last pull, and the first kickoff is within 2 hours");
+  const light = status?.light; // NBA parity batch 9 (NBA freshnessOf): the light check naming a change since the pull is amber, after red and before the age amber
+  if (light?.state === "changed" && light.changes?.length) return mk("amber", LIGHT_AMBER, `TwoGun updated since your pull: ${light.changes.map((c) => `${c.source} ${c.text}`).join(", ")}`);
   if (inWindow && age >= FRESH_AMBER_MS) return mk("amber", `Pulled ${ageW}: press Pull now`, "30 to 60 minutes since the last pull, and the first kickoff is within 2 hours");
-  return mk("green", `Up to date · pulled ${stampOf(last.atMs, age >= 24 * 3_600_000)} (${ageW})`, null);
+  return mk("green", `Up to date · pulled ${stampOf(last.atMs, age >= 24 * 3_600_000)} (${ageW})`, lightTitle(light));
+}
+
+export const LIGHT_AMBER = "TwoGun updated since your pull: press Pull now";
+/** The green tag's hover words for the light check: "no change" only when every part was read; unknown is said as unknown, never as no change. Pure. */
+export function lightTitle(light) {
+  if (light?.state === "same") return "The light check sees no change at TwoGun since";
+  if (light?.state === "unknown") return "The light check could not tell whether TwoGun changed (open the status for why)";
+  return null;
 }
 
 /** The status shape for a press that failed or was refused: the reason on the hover, the button free again. Pure. */
@@ -76,29 +87,35 @@ export function pullTagHtml(v) {
   return v.info ? `<i class="pndot"></i><span class="pntext">${escapeHtml(v.info)}</span>` : "";
 }
 
-/** Wires the button. els: { btn, infoEl }. api: { getStatus, post, now, firstKickoffMs } (the real ones unless a test injects). Returns { refresh, stop }. */
-export function wirePullNow({ btn, infoEl }, { getStatus = getPullStatus, post = postPullNow, setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now, firstKickoffMs = () => firstKickoffMsOf(store.get().board?.games) } = {}) {
+/**
+ * Wires the button. els: { btn, infoEl }. api: { getStatus, post, now, firstKickoffMs } (the real ones unless a test injects); panel: { kind, key() } for the
+ * detail panel the tag opens (NBA parity batch 9, ./pull-panel.js). Returns { refresh, stop }.
+ */
+export function wirePullNow({ btn, infoEl }, { getStatus = getPullStatus, post = postPullNow, setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now, firstKickoffMs = () => firstKickoffMsOf(store.get().board?.games), panel: panelOpts = { kind: "classic", key: () => null } } = {}) {
   if (!btn) return { refresh: async () => {}, stop() {} };
-  let timer = null, pressing = false, stopped = false;
+  let timer = null, pressing = false, stopped = false, lastView = null, lastStatus = null, lastError = null;
+  const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
   const paint = (v) => {
+    lastView = v;
     btn.textContent = v.label;
     btn.disabled = v.disabled;
     btn.title = v.title;
     btn.classList.toggle("site-app-only", v.site);
     btn.classList.toggle("fa", v.level === "amber");
     btn.classList.toggle("fr", v.level === "red");
-    if (infoEl) {
-      infoEl.innerHTML = pullTagHtml(v);
-      infoEl.title = v.title;
-      for (const l of ["green", "amber", "red", "busy", "unk"]) infoEl.classList.toggle(`f${l}`, v.level === l);
-      infoEl.classList.toggle("pn-tag", Boolean(v.info));
-    }
+    if (!infoEl) return;
+    if (!v.info || v.site) panel.close();
+    infoEl.innerHTML = tagButtonHtml(pullTagHtml(v), { open: panel.isOpen() });
+    infoEl.title = v.title;
+    for (const l of ["green", "amber", "red", "busy", "unk"]) infoEl.classList.toggle(`f${l}`, v.level === l);
+    infoEl.classList.toggle("pn-tag", Boolean(v.info));
+    panel.draw(v.info && !v.site ? pullPanelHtml(lastStatus, { kind: panelOpts.kind, key: panelOpts.key?.() ?? null, error: lastError }) : null);
   };
   const clock = () => ({ nowMs: now(), firstKickoffMs: firstKickoffMs() });
   const refresh = async () => {
     clearTimer(timer);
     let v;
-    try { v = pullView(await getStatus(), clock()); } catch (e) { v = { label: "Pull now", disabled: pressing, info: "Pull status unknown", title: `The pull status could not be read (${e.message})`, site: false, level: "unk" }; }
+    try { lastStatus = await getStatus(); lastError = null; v = pullView(lastStatus, clock()); } catch (e) { lastError = e.message; v = { label: "Pull now", disabled: pressing, info: "Pull status unknown", title: `The pull status could not be read (${e.message})`, site: false, level: "unk" }; }
     if (pressing) v = { ...v, label: "Pulling…", disabled: true, info: "Pulling… don't press", level: "busy" };
     paint(v);
     if (!stopped && !v.site) timer = setTimer(refresh, v.disabled ? POLL_RUNNING_MS : POLL_IDLE_MS);

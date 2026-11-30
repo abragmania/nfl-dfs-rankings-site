@@ -16,6 +16,17 @@
 .nl :is(#pull-now-btn,#sd-pull-now-btn).fr{border-color:var(--rd);color:var(--rd)}
 @media (prefers-reduced-motion:reduce){.nl :is(#pull-info,#sd-pull-info).fbusy .pndot{animation:none}}
 @media (max-width:900px){.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info){position:static;margin-top:0.125rem}}
+/* NBA parity batch 9 (rules repo 1:17 PM 11-29): the tag is NBA's toggle (b430e7c board.css .pnsum, .pncaret) and opens the detail panel under the header
+   (pull-panel.js; board.css .nl .top .pnpanel and .pnrow are NBA's own rules). The panel opens leftward from the group's right edge, as the group ends the row. */
+.nl :is(#pull-info,#sd-pull-info) .pnsum{display:inline-flex;align-items:center;gap:0.375rem;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+.nl :is(#pull-info,#sd-pull-info) .pncaret{flex:none;width:0;height:0;border-left:0.25rem solid transparent;border-right:0.25rem solid transparent;border-top:0.3125rem solid currentColor}
+.nl :is(#pull-info,#sd-pull-info) .pnsum[aria-expanded="true"] .pncaret{border-top:0;border-bottom:0.3125rem solid currentColor}
+.nl .header-actions .pull-group .pnpanel{left:auto;right:0;width:max-content;min-width:24rem;max-width:min(40rem,90vw);max-height:calc(100vh - 6rem);overflow-y:auto;text-align:left;font-weight:400;line-height:1.35}
+.nl .header-actions .pull-group .pnpanel[hidden]{display:none}
+.nl .top .pnpanel .pnrow b.pnbad{color:var(--rd)}
+.nl .top .pnpanel .pndet{color:var(--dim);font-size:0.6563rem;padding:0 0 0.125rem 0.75rem}
+.nl .top .pnpanel .pndet.pnmiss{color:var(--am)}
+.nl .top .pnpanel .pndet.pnbad{color:var(--rd)}
 
 /* Item 4: NBA's NO (no-picks.css): the row's NO button, the pink row and its tag, the red pulsing chip over the list. One colour, --no, legible on dark and light. */
 .nl{--no:#ff2e63}

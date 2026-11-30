@@ -31,5 +31,5 @@ export function wireShowdownPullNow({ btn, infoEl }, { key, board, onPulled, get
     if (answer?.ok) pressedFor = k;
     return answer;
   };
-  return wirePullNow({ btn, infoEl }, { getStatus: status, post: press, firstKickoffMs: () => firstKickoffMsOf(board()?.game ? [board().game] : []), ...timers });
+  return wirePullNow({ btn, infoEl }, { getStatus: status, post: press, firstKickoffMs: () => firstKickoffMsOf(board()?.game ? [board().game] : []), panel: { kind: "showdown", key }, ...timers }); // NBA parity batch 9: the same tag and panel as classic's
 }
