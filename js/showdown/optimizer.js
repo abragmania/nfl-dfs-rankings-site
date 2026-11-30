@@ -459,7 +459,7 @@ export const poolControls = {
   // Excluded from every lineup dims the row (a Captain-only exclude leaves the row as it is: he can still be FLEX); a lock is the icon beside the name, not a tint (C20).
   rowClass: (row, tab) => (optimizerLive() ? V.poolRowClass(row, tab === "cpt" ? "cpt" : "flex", modeState()) : ""), // C21: a man excluded as Captain dims on the Captain list as a FLEX-excluded man does on FLEX
   lockIcon: (row) => (optimizerLive() ? V.poolLockIconHtml(row, modeState()) : ""),
-  marked: (row, which) => optimizerLive() && V.poolMarked(row, which, modeState()), // the filter bar's Locked and Excluded chips narrow the pool to these men
+  marked: (row, which) => optimizerLive() && V.poolMarked(row, which, modeState()), // the filter bar's Locked chip narrows the pool to these men; "locked" and "included" keep an Out man In on the In / Out / All switch (pool.js poolOutIds)
   excluded: (row, tab) => optimizerLive() && S.excludeState(modeState(), row, tab === "cpt" ? "cpt" : "flex").on, // A18: an excluded man's row on that list is greyed (seat-picker.js)
   thumbs: (row, isCpt = false) => poolThumbsHtml(row, isCpt), // the ± pair (Adam 2026-10-22), in its own column; one pair per man moves both his figures
   projCell: (row, proj, isCpt = false) => poolBumpHtml(row, proj, isCpt), // the Proj figure (FLEX tab) or the CPT proj figure (Captain tab) with the bump's tint

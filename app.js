@@ -31,7 +31,7 @@ import { adjustScrollPanels } from "./js/scroll-panels.js";
 import { normalizeBoard } from "./js/normalize.js";
 import { applyGrades, rowsGradedForView } from "./js/grade.js";
 import { favoriteRows } from "./js/favorites.js";
-import { toggleStarredQbOnly, starredQbViewNow, togglePoolOnly, clearPoolOnly, setPoolRowError, hydrateOptimizer, lineupsCountNow as optimizerLineupsCount, opt as optimizerState } from "./js/lineup.js";
+import { toggleStarredQbOnly, starredQbViewNow, togglePoolOnly, clearPoolOnly, choosePoolView, poolViewNow, setPoolRowError, hydrateOptimizer, lineupsCountNow as optimizerLineupsCount, opt as optimizerState } from "./js/lineup.js";
 import { setTabSwitchGate } from "./js/lineup-tabs.js"; // Part F: a GPP | Cash click waits for that tab's board
 import { makeTabBoards, otherTab, tabWord } from "./js/showdown/tab-boards.js"; // Part F: the Showdown's per-tab boards and numbered flows
 import { tabResetQuestion } from "./js/showdown/filter-bar.js"; // Part F: Reset all's question names the tab it clears, the same words as Showdown's
@@ -224,7 +224,7 @@ const filterCallbacks = {
   onStarredToggle: (bool) => store.setFilters({ starredOnly: bool }),
   onStarredQbToggle: toggleStarredQbOnly, // the Optimizer's Starred QBs only rule, drawn as a chip in this bar (standard C12)
   starredQbView: starredQbViewNow,
-  onPoolOnlyToggle: togglePoolOnly, // the Locked and Excluded chips narrow the table to those men (lineup-pool.js)
+  onPoolOnlyToggle: togglePoolOnly, onPoolView: choosePoolView, poolView: poolViewNow, // the Locked chip narrows the view on show; the In / Out / All switch picks it (lineup-pool.js; NBA parity batch 5)
   onShowAllToggle: (bool) => store.setFilters({ showAllPlayers: bool }),
   onClearFilters: () => {
     typedFilters.cancelAll(); // a search or salary typed just before Clear filters never comes back after it

@@ -4,10 +4,11 @@
 // (pool.js poolState); view.js draws it above #sd-lineup-mount (sticky at the window's top, static on a phone) so a redraw of the Optimizer never replaces a box Adam is typing in.
 // Markup and wiring only: the caller (view.js) passes the typed boxes' pause (classic's 150 ms one), the bar's own redraw and the pool's.
 import { escapeHtml } from "../format.js";
-import { showAllToggleHtml, wireShowAllButtons, favoritesChipLabel, RESET_ALL_QUESTION, showButtonError } from "../filterbar.js";
+import { showAllToggleHtml, wireShowAllButtons, favoritesChipLabel, starredChipAttrs, RESET_ALL_QUESTION, showButtonError } from "../filterbar.js";
 import { askInline, anchorHtml } from "../confirm-inline.js";
 import { columnsButtonHtml, wireColumns } from "../columns.js";
-import { poolState, resetPoolFilters, poolTabsHtml, wirePoolTabs, poolColumnSetup, setPoolOnly, poolOnlyView } from "./pool.js";
+import { poolState, resetPoolFilters, poolTabsHtml, wirePoolTabs, poolColumnSetup, setPoolOnly, poolOnlyView, setPoolView } from "./pool.js";
+import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 import { sdShowAllFlag } from "./show-all.js";
 
 // Position chips, same six positions the showdown board actually carries (server/showdown/board.js rows:
@@ -25,17 +26,18 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
   const chip = (attrs, label, on) => `<button type="button" class="chip pos-chip${on ? " active" : ""}" ${attrs}>${label}</button>`;
   const posChipsHtml = SD_POSITION_CHIPS.map((pos) => chip(`data-pos-filter="${pos}" data-pos="${pos}"`, pos, pos === f.pos)).join("");
   const teamChipsHtml = [["both", "Both"], ["away", g.away ?? "Away"], ["home", g.home ?? "Home"]].map(([key, label]) => chip(`data-team-filter="${key}"`, escapeHtml(label), f.team === key)).join("");
-  // The Locked and Excluded chips (classic's): a click narrows the pool to those men; drawn where a lock or an exclude can be set (`marks` = {locked, excluded, only}), their numbers kept by paintMarkChips.
+  // The Locked chip (classic's) narrows the view on show to the locked men; beside it, where the Excluded chip sat, the In / Out / All switch (pool-view.js; NBA parity batch 5, Adam 1:11 PM 11-29).
+  // Drawn where a lock or an exclude can be set (`marks` = poolMarkCounts plus `only`), their numbers kept by paintMarkChips.
   const marksHtml = marks
-    ? `<button type="button" id="sd-locked-only-toggle" class="chip locked${marks.only === "locked" ? " on" : ""}" title="Show only the locked men">Locked<b id="sd-locked-count">${marks.locked}</b></button><button type="button" id="sd-excluded-only-toggle" class="chip excluded${marks.only === "excluded" ? " on" : ""}" title="Show only the excluded men">Excluded<b id="sd-excluded-count">${marks.excluded}</b></button>`
+    ? `<button type="button" id="sd-locked-only-toggle" class="chip locked${marks.only === "locked" ? " on" : ""}" title="Show only the locked men">Locked<b id="sd-locked-count">${marks.locked}</b></button><span id="sd-pool-view-slot" class="pview-slot">${poolSwitchHtml(marks.view, marks.counts, marks.mode)}</span>`
     : "";
-  // The classic filter bar's two rows (filterbar.js): the pool's Captain | FLEX switch, positions, teams, Locked / Excluded / Starred, search, the count and Columns; then salary, Min Proj, Clear filters, Show all players and Reset all overrides.
+  // The classic filter bar's two rows (filterbar.js): the pool's Captain | FLEX switch, positions, teams, Locked / In Out All / Starred, search, the count and Columns; then salary, Min Proj, Clear filters, Show all players and Reset all overrides.
   return `
     <div class="tools">
       ${poolTabsHtml()}
       <div class="tabs" id="sd-pos-chips">${posChipsHtml}</div>
       <div class="tabs" id="sd-team-chips">${teamChipsHtml}</div>
-      <div class="chips">${marksHtml}<button type="button" id="sd-starred-toggle" class="chip starred toggle-chip${f.starredOnly ? " active" : ""}" aria-pressed="${Boolean(f.starredOnly)}">${favoritesChipLabel(starred)}</button></div>
+      <div class="chips">${marksHtml}<button type="button" id="sd-starred-toggle" class="chip starred toggle-chip${f.starredOnly ? " active" : ""}${starredChipAttrs(starred, f.starredOnly).zero ? " zero" : ""}" aria-pressed="${Boolean(f.starredOnly)}" title="${starredChipAttrs(starred, f.starredOnly).title}">${favoritesChipLabel(starred)}</button></div>
       <input id="sd-search" class="search" type="search" placeholder="Search players" aria-label="Search players" value="${num(f.search)}" />
       <span id="sd-filter-count" class="cnt filter-count"></span>
       <span id="sd-columns-slot" class="colslot">${columnsButtonHtml()}</span>
@@ -51,17 +53,16 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
     </div>`;
 }
 
-/** The Locked and Excluded chips' numbers and on look, after each draw of the pool (classic's paintPoolOnlyChips): `counts` = {locked, excluded}, `only` the chip that is on ("locked", "excluded" or null). A bar with no such chips (off the live app) is left alone. */
-export function paintMarkChips(bar, { locked = 0, excluded = 0 } = {}, only = null) {
-  const set = (id, n, on) => {
-    const chipEl = bar?.querySelector?.(id);
-    if (!chipEl) return;
-    chipEl.classList?.toggle("on", Boolean(on));
+/** The Locked chip's number and on look and the In / Out / All switch, after each draw of the pool (classic's paintPoolOnlyChips): `marks` = poolMarkCounts ({locked, view, counts, mode}),
+ *  `only` "locked" when the Locked chip is on, else null. A bar with no such chips (off the live app) is left alone. */
+export function paintMarkChips(bar, { locked = 0, view = "in", counts = { in: 0, out: 0, all: 0 }, mode = "" } = {}, only = null) {
+  const chipEl = bar?.querySelector?.("#sd-locked-only-toggle");
+  if (chipEl) {
+    chipEl.classList?.toggle("on", only === "locked");
     const b = chipEl.querySelector("b");
-    if (b) b.textContent = String(n);
-  };
-  set("#sd-locked-only-toggle", locked, only === "locked");
-  set("#sd-excluded-only-toggle", excluded, only === "excluded");
+    if (b) b.textContent = String(locked);
+  }
+  paintPoolSwitch(bar?.querySelector?.("#sd-pool-view-slot"), view, counts, mode);
 }
 
 /**
@@ -74,14 +75,19 @@ export function wireFilterBar(bar, deps) {
   wireShowAllButtons(bar, sdShowAllFlag); // the Showdown's own switch (C24); it redraws the screen through show-all.js's listener (view.js)
   wirePoolTabs(bar, () => deps.repaint()); // the Captain | FLEX switch: the tab's figures and columns are drawn by the pool
   wireColumns(bar, { ...poolColumnSetup(), onChange: () => deps.repaint() }); // A17: the Columns button; a tick or a move repaints the pool's head and body
-  // Locked and Excluded narrow the pool to those men (or back, on the same chip); a deliberate click, so the bar is drawn again with the pool.
-  for (const [id, kind] of [["#sd-locked-only-toggle", "locked"], ["#sd-excluded-only-toggle", "excluded"]]) {
-    bar.querySelector(id)?.addEventListener("click", () => {
-      setPoolOnly(poolOnlyView() === kind ? null : kind);
-      deps.rebuild();
-      deps.repaint();
-    });
-  }
+  // Locked narrows the view on show to the locked men (or back); a deliberate click, so the bar is drawn again with the pool.
+  bar.querySelector("#sd-locked-only-toggle")?.addEventListener("click", () => {
+    setPoolOnly(poolOnlyView() === "locked" ? null : "locked");
+    deps.rebuild();
+    deps.repaint();
+  });
+  // The In / Out / All switch (NBA parity batch 5): the rows are drawn again and the switch is patched in place by the pool's draw (paintMarkChips), so the click keeps its focus.
+  bar.querySelector("#sd-pool-view-slot")?.addEventListener("click", (e) => {
+    const v = e.target?.closest?.("[data-pview]")?.dataset.pview;
+    if (!POOL_VIEWS.includes(v) || v === poolState.view) return;
+    setPoolView(v);
+    deps.repaint();
+  });
   bar.querySelectorAll("[data-team-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       poolState.filters.team = btn.dataset.teamFilter;
@@ -132,8 +138,8 @@ export function wireFilterBar(bar, deps) {
   minProj?.addEventListener("input", () => deps.typed.schedule("minProj", { minProj: boxValue(minProj) }));
 }
 
-/** The bar's Clear filters (and, Adam 11-27 (NBA parity batch 4), a finished Make): anything typed and waiting is dropped, the pool's filters and the Locked / Excluded view go back to their
- *  defaults, Show all players goes off, the bar and the pool are drawn again. The Captain | FLEX switch, the sort, the marks and the lineups are not filters and stay. deps as wireFilterBar's. */
+/** The bar's Clear filters (and, Adam 11-27 (NBA parity batch 4), a finished Make): anything typed and waiting is dropped, the pool's filters and the Locked chip go back to their
+ *  defaults, Show all players goes off, the bar and the pool are drawn again. The Captain | FLEX switch, the In / Out / All view (NBA's), the sort, the marks and the lineups are not filters and stay. deps as wireFilterBar's. */
 export function clearShowdownFilters(deps) {
   deps.typed.cancelAll();
   resetPoolFilters();

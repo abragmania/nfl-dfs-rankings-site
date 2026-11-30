@@ -8,15 +8,31 @@ import { POSITION_CHIPS, CLASSIC_PROJ_FLOOR, store } from "./state.js";
 import { askInline, anchorHtml } from "./confirm-inline.js";
 import { rowMessageHtml } from "./row-message.js";
 import { bumpStepsOf } from "./bump-control.js";
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
 // search box and salary inputs are only fully re-rendered on a board load or an explicit "Clear
 // filters", so a keystroke in the search box never loses focus.
-/** The starred filter chip's text (optimizer standard D5): "Starred only (3)", "(0)" included. A missing or non-finite count gives the label
- *  with no parenthesis. Pure; the one place the chip's text is built (renderFilterBar draws it, updateFilterSummary patches it). */
+/** The starred filter chip's markup (optimizer standard D5; NBA parity batch 5, the lead's ruling 11-29: drawn NBA's way, as the Locked chip, so the In / Out / All
+ *  switch fits the bar's first row): "Starred<b>3</b>", 0 included (D53: every starred man of the slate on screen, no filter or floor). A missing or non-finite count
+ *  gives the word alone. Pure; the one place the chip's label is built (classic's renderFilterBar and updateFilterSummary, the Showdown's filterBarHtml). */
 export function favoritesChipLabel(count) {
-  return Number.isFinite(count) ? `Starred only (${count})` : "Starred only";
+  return Number.isFinite(count) ? `Starred<b>${count}</b>` : "Starred"; // no space before the count: the Locked chip's markup (the b's margin spaces it)
+}
+
+/** The Starred chip's hover and dim look (NBA board-views.js chipsHtml): dim at 0 (still clickable), and the hover says what a click does. Pure. */
+export function starredChipAttrs(count, on) {
+  return { zero: count === 0, title: on ? "Show everyone in this view again" : "Show only starred players" };
+}
+
+/** Paints the classic Starred chip: its label, its dim look at 0 and its hover for the state it is in. */
+function paintStarredChip(chip, count) {
+  if (!chip) return;
+  const a = starredChipAttrs(count, chip.classList.contains("active"));
+  chip.innerHTML = favoritesChipLabel(count);
+  chip.classList.toggle("zero", a.zero);
+  chip.title = a.title;
 }
 
 /** Paints the Starred QBs only chip and its note (optimizer standard C12: the box lives in the filter bar). `view` = {hidden, on, note: {text, warn} | null}
@@ -33,31 +49,35 @@ export function paintStarredQbChip(container, view) {
   note.classList.toggle("opt-warn", Boolean(view.note?.warn));
 }
 
-/** The Locked and Excluded chips' numbers and on look (the approved look's filter row): called after each draw of the pool. */
-export function paintPoolOnlyChips(container, { locked = 0, excluded = 0, only = null } = {}) {
-  const set = (id, n, on) => {
-    const chip = container?.querySelector?.(id);
-    if (!chip) return;
-    chip.classList.toggle("on", Boolean(on));
-    chip.querySelector("b").textContent = String(n);
-  };
-  set("#locked-only-toggle", locked, only === "locked");
-  set("#excluded-only-toggle", excluded, only === "excluded");
+/** The Locked chip's number and on look and the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29; pool-view.js), after each draw of the pool:
+ *  `view` the view on show, `counts` its {in, out, all}, `mode` "GPP" or "Cash" for the hovers. A bar with no such chips is left alone. */
+export function paintPoolOnlyChips(container, { locked = 0, only = null, view = DEFAULT_POOL_VIEW, counts = { in: 0, out: 0, all: 0 }, mode = "" } = {}) {
+  const chip = container?.querySelector?.("#locked-only-toggle");
+  if (chip) {
+    chip.classList.toggle("on", only === "locked");
+    chip.querySelector("b").textContent = String(locked);
+  }
+  paintPoolSwitch(container?.querySelector?.("#pool-view-slot"), view, counts, mode);
+}
+
+/** The count line's words: "165 of 480 players", and while the three-point floor is applying (Show all players off, no search text, not the Out view) why it is short. */
+function filterCountText(shown, total, view = DEFAULT_POOL_VIEW) {
+  const f = store.get().filters;
+  const floorOn = !f.showAllPlayers && !(f.search && f.search.trim()) && view !== "out";
+  return `${shown} of ${total} player${total === 1 ? "" : "s"}` + (floorOn ? ` · proj above ${CLASSIC_PROJ_FLOOR.toFixed(1)}` : ""); // "proj": the column's own name (NBA parity batch 5, the lead 11-29: the first row holds the In / Out / All switch)
+}
+
+/** The count line from the rows the pool drew (NBA parity batch 5: it follows the view on show), after each draw of the pool. */
+export function paintPoolCount(container, shown, total, view) {
+  const countEl = container?.querySelector?.("#filter-count");
+  if (countEl) countEl.textContent = filterCountText(shown, total, view);
 }
 
 export function updateFilterSummary(container, { filteredCount, totalCount, activeGameLabel, onClearGame, starredCount }) {
-  // The starred count of the slate on screen, unfiltered and unfloored (D53). Text only: the chip and its active class stay as they are.
-  const starredEl = container.querySelector("#starred-toggle");
-  if (starredEl) starredEl.textContent = favoritesChipLabel(starredCount);
+  // The starred count of the slate on screen, unfiltered and unfloored (D53). The label, dim look and hover only: the chip and its active class stay as they are.
+  paintStarredChip(container.querySelector("#starred-toggle"), starredCount);
   const countEl = container.querySelector("#filter-count");
-  if (countEl) {
-    // While the three-point floor is applying (Show all players off, no search text), say why the count is short.
-    const f = store.get().filters;
-    const floorOn = !f.showAllPlayers && !(f.search && f.search.trim());
-    countEl.textContent =
-      `${filteredCount} of ${totalCount} player${totalCount === 1 ? "" : "s"}` +
-      (floorOn ? ` · projected above ${CLASSIC_PROJ_FLOOR.toFixed(1)}` : "");
-  }
+  if (countEl) countEl.textContent = filterCountText(filteredCount, totalCount);
   const slot = container.querySelector("#active-game-chip-slot");
   if (!slot) return;
   if (!activeGameLabel) {
@@ -107,14 +127,14 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
     })
     .join("");
 
-  // The approved look's row order (PROJECT.md Part 4 item 5): positions, Locked / Excluded / Starred, search, the count, Columns (#columns-slot, filled at each draw by lineup.js); then salary, Clear filters, Starred QBs only, Show all, Reset all; then the team chips.
+  // The approved look's row order (PROJECT.md Part 4 item 5): positions, Locked / In Out All / Starred, search, the count, Columns (#columns-slot, filled at each draw by lineup.js); then salary, Clear filters, Starred QBs only, Show all, Reset all; then the team chips.
   container.innerHTML = `
     <div class="tools">
       <div class="tabs" id="pos-chips">${chipsHtml}</div>
       <div class="chips">
         <button type="button" id="locked-only-toggle" class="chip locked" title="Show only the locked men">Locked<b id="locked-count">0</b></button>
-        <button type="button" id="excluded-only-toggle" class="chip excluded" title="Show only the excluded men">Excluded<b id="excluded-count">0</b></button>
-        <button type="button" id="starred-toggle" class="chip starred toggle-chip${filters.starredOnly ? " active" : ""}">${favoritesChipLabel()}</button>
+        <span id="pool-view-slot" class="pview-slot">${poolSwitchHtml(callbacks.poolView?.() ?? DEFAULT_POOL_VIEW, { in: 0, out: 0, all: 0 })}</span>
+        <button type="button" id="starred-toggle" class="chip starred toggle-chip${filters.starredOnly ? " active" : ""}" title="${starredChipAttrs(null, filters.starredOnly).title}">${favoritesChipLabel()}</button>
       </div>
       <input id="search-input" class="search" type="search" placeholder="Search players" value="${escapeHtml(filters.search ?? "")}" />
       <span id="filter-count" class="cnt filter-count"></span>
@@ -166,12 +186,16 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
   const starredToggle = container.querySelector("#starred-toggle");
   starredToggle.addEventListener("click", () => {
     starredToggle.classList.toggle("active");
+    starredToggle.title = starredChipAttrs(null, starredToggle.classList.contains("active")).title; // the hover says what the next click does (NBA's)
     callbacks.onStarredToggle(starredToggle.classList.contains("active"));
   });
 
-  // Locked and Excluded narrow the table to those men (lineup-pool.js); their numbers and look follow each draw of the pool (paintPoolOnlyChips).
+  // Locked narrows the view on show to the locked men; the In / Out / All switch picks the view (lineup-pool.js). Their numbers and look follow each draw of the pool (paintPoolOnlyChips).
   container.querySelector("#locked-only-toggle").addEventListener("click", () => callbacks.onPoolOnlyToggle?.("locked"));
-  container.querySelector("#excluded-only-toggle").addEventListener("click", () => callbacks.onPoolOnlyToggle?.("excluded"));
+  container.querySelector("#pool-view-slot").addEventListener("click", (e) => {
+    const v = e.target?.closest?.("[data-pview]")?.dataset.pview;
+    if (POOL_VIEWS.includes(v)) callbacks.onPoolView?.(v);
+  });
 
   // Starred QBs only is an Optimizer rule (lineup.js owns it): a click flips it there, and the panel's redraw repaints this chip.
   container.querySelector("#starred-qb-toggle").addEventListener("click", () => callbacks.onStarredQbToggle?.());

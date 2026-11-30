@@ -231,9 +231,7 @@ html[data-theme="light"] .nl{--pc-qb:#b8163f;--pc-rb:#0d7a44;--pc-wr:#1f5fbf;--p
 .nl .chip{border-radius:0}
 .nl .chip.active,.nl .chip.on{background:var(--am);border-color:var(--am);color:#000}
 .nl .chip.locked.on,.nl .chip.locked.active{background:var(--gr);border-color:var(--gr)}
-.nl .chip.excluded.on{background:var(--rd);border-color:var(--rd);color:#000}
 .nl .chip.starred{}
-.nl #starred-toggle::before{content:"★ "}
 .nl .chip b{margin-left:0.375rem}
 .nl .chip.ovr{color:var(--mu)}
 .nl .chip.ovr:disabled,.nl .chip:disabled{opacity:.45;cursor:default}
@@ -565,7 +563,6 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .sd-game-tag{margin-left:auto;color:var(--am);font-weight:800;font-size:0.6875rem}
 .nl .stamps-host:empty{display:none}
 .nl .stamps-host .stamps-line{margin:0 0 0.375rem;font-size:0.6875rem;color:var(--am)}
-.nl #sd-starred-toggle::before{content:"★ "}
 .nl .sd-filterbar .sd-filter-note{color:var(--am);font-size:0.6875rem}
 .nl #sd-columns-slot .colpop{left:auto;right:0} /* the Columns button is at the bar's right edge: its list opens leftwards, inside the window */
 /* The work area: the pool beside the Optimizer panel, which sticks under the shared bar and the filter bar. */

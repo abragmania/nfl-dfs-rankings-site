@@ -348,9 +348,11 @@ export function poolRowClass(row, kind, ms) {
   return `${excludeState(ms, row, kind).on ? " excl" : ""}${isNo(ms, row) ? " isno" : ""}`; // NBA parity batch 2 item 1: classic's pink NO row (optimizer-rows.css tr.isno)
 }
 
-/** The Locked and Excluded chips' rule (classic's, lineup-pool.js): a man is locked when he is locked in either seat, excluded when excluded in either; "no": on this mode's NO list. */
+/** The Locked chip's rule (classic's, lineup-pool.js): a man is locked when he is locked in either seat, excluded when excluded in either; "no": on this mode's NO list;
+ *  "included": his In (every lineup, either seat), which keeps an Out man In on the pool's In / Out / All switch (NBA parity batch 5). */
 export function poolMarked(row, which, ms) {
   if (which === "no") return isNo(ms, row);
+  if (which === "included") return isIncluded(ms, row);
   if (which === "locked") return isLocked(ms, row, "cpt") || isLocked(ms, row, "flex");
   return excludeState(ms, row, "cpt").on || excludeState(ms, row, "flex").on;
 }

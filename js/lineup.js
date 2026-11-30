@@ -28,7 +28,7 @@ import { storableClassicFilters } from "./memory.js";
 import { noteUnreadable, clearUnreadable } from "./storage-damage.js"; // a saved setting the browser cannot read is named at the page's foot
 import { showBand } from "./show-band.js"; // A12, A15: a Load brings the whole band into view
 import { focusOpenRename, wireRenameEnter } from "./rename-focus.js"; // the rename box: focused and selected on open, Enter saves
-import { keepPoolHeadInView, poolAvailableKeys, setPoolOnly, poolOnlyView } from "./lineup-pool.js"; // A15: a filter from far down puts the table back in view
+import { keepPoolHeadInView, poolAvailableKeys, setPoolOnly, poolOnlyView, poolViewNow, setPoolView, classicPoolCounts, poolShownCount, installPoolMoveToast } from "./lineup-pool.js"; // A15: a filter from far down puts the table back in view; NBA parity batch 5: the In / Out / All view
 import { wireNoPicks, noListKey } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO
 import { saveClassicMemory, syncLineupMemory, restoreForMode, migrateLegacyLineups, droppedMenSentence, currentMemoryKey } from "./lineup-memory-sync.js"; // A9: the browser's memory of the settings and the working lineups, per slate
 import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js"; // D43: the one copy of "vs DAL" / "@ DET"
@@ -45,7 +45,7 @@ import { defaultCashState, cleanCashState, swapModeStash, COUNT_DEFAULTS_VERSION
 import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters, requestTab } from "./lineup-tabs.js"; // Part F: GPP and Cash each keep their own batch, messages and filter
 import { syncLeftOut } from "./lineup-left-out-panel.js"; // Part F: the Cash tab's Left out panel
 import { ruleOn } from "./lineup-settings.js";
-import { paintStarredQbChip, paintPoolOnlyChips } from "./filterbar.js";
+import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js";
 import { setPoolCallbacks, poolStarClick, panelHtml, savedOfActiveSlate, starredQbChipView, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups, poolPickerNow } from "./lineup-view.js";
 import { wireColumns, columnsButtonHtml } from "./columns.js";
 import { fitNames } from "./look-row.js"; // a row shows the short name only where the whole name does not fit
@@ -381,7 +381,7 @@ function seatPoolTop(container, parked) {
   }
 }
 
-/** The Locked and Excluded chips: a click narrows the table to those men (or back, on the same chip), and Clear filters takes them off. */
+/** The Locked chip: a click narrows the view on show to the locked men (or back), and Clear filters takes it off; the In / Out / All view stays (NBA's Clear filters, batch 5). */
 export function togglePoolOnly(kind) {
   setPoolOnly(poolOnlyView() === kind ? null : kind);
   commit();
@@ -389,13 +389,24 @@ export function togglePoolOnly(kind) {
 export function clearPoolOnly() {
   setPoolOnly(null);
 }
+/** A click on the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29): the rows and the switch are drawn again; the view is never stored. */
+export function choosePoolView(view) {
+  if (view === poolViewNow()) return;
+  setPoolView(view);
+  commit();
+}
+export { poolViewNow }; // the filter bar draws the switch lit on the view on show (app.js filterCallbacks)
 
-/** The Starred QBs only chip lives in the filter bar (standard C12); its look follows the rule, the mode and the board, so each draw repaints it. */
+/** The Starred QBs only chip lives in the filter bar (standard C12); its look follows the rule, the mode and the board, so each draw repaints it. The Locked chip,
+ *  the In / Out / All switch and the count line follow the same draw (NBA parity batch 5). */
 export function syncStarredQbChip() {
   const bar = typeof document !== "undefined" ? document.querySelector?.("#filterbar") : null;
   if (!bar) return;
   paintStarredQbChip(bar, starredQbChipView(store.get().board));
-  paintPoolOnlyChips(bar, { locked: state.locks.size, excluded: state.excludes.size, only: poolOnlyView() });
+  paintPoolOnlyChips(bar, { locked: state.locks.size, only: poolOnlyView(), view: poolViewNow(), counts: classicPoolCounts(activeSlateRows(store.get().board)), mode: opt.mode === "cash" ? "Cash" : "GPP" });
+  const drawn = poolShownCount();
+  if (drawn) paintPoolCount(bar, drawn.shown, drawn.total, poolViewNow());
+  installPoolMoveToast();
 }
 
 /** The chip's view for the board on screen (renderFilterBar paints it as the bar is built). */

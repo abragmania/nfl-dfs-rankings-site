@@ -309,13 +309,21 @@
 }
 /* The optimizer's controls below the sticky band stop under it, not under the table's bar (the page's scroll padding is the bar and header only). */
 .nl .opt .act,.nl .opt .act :is(button,input,select),.nl .opt .act~* :is(button,input,select,a){scroll-margin-top:var(--luh,0px)}
-.nl .chips{display:flex;gap:0.375rem;margin-left:0.375rem;padding-left:0.75rem;border-left:1px solid var(--ln)}
+.nl .chips{display:flex;gap:0.375rem;margin-left:0.375rem;padding-left:0.5rem;border-left:1px solid var(--ln)} /* NBA parity batch 5 (the lead 11-29): 0.5rem, not 0.75, so the first row holds the In / Out / All switch with a scrollbar on screen */
 .nl .chip{background:none;border:1px solid var(--ln);padding:0.25rem 0.625rem;font-weight:700;font-size:0.75rem;color:var(--mu)}
 .nl .chip b{color:var(--tx);margin-left:0.25rem}
 .nl .chip.zero{opacity:.45}
 .nl .chip.locked.on{background:var(--gr);border-color:var(--gr);color:#000}
-.nl .chip.excluded.on{background:var(--rd);border-color:var(--rd);color:#000}
-.nl .chip.on b{color:#000}
+.nl .chip.on b,.nl .chip.starred.active b{color:#000}
+/* The In / Out / All switch where the Excluded chip sat (pool-view.js; NBA parity batch 5, Adam 1:11 PM 11-29; NBA optimizer-panel.css): one joined control, the open view lit as the position tabs are. */
+.nl .pview-slot{display:contents}
+.nl .pview{display:inline-flex;border:1px solid var(--ln);flex-shrink:0}
+.nl .pview .pv{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.5rem;font-weight:700;font-size:0.75rem;color:var(--mu);white-space:nowrap;cursor:pointer}
+.nl .pview .pv:last-child{border-right:0}
+.nl .pview .pv b{color:var(--tx);margin-left:0.25rem}
+.nl .pview .pv.on{background:var(--am);color:#000}.nl .pview .pv.on b{color:#000}
+/* The other views' men, drawn after the view's rows only so the columns keep their widths when the view changes (pool-view.js sizerRowHtml): no height, never seen. */
+.nl tr.pool-sizer{visibility:collapse}
 .nl .lkd{background:none;border:1px solid var(--gr);width:1.5rem;height:1.5rem;padding:0;display:inline-grid;place-items:center}
 .nl .lkd:hover{background:#39e58c22}
 .nl .luh{display:flex;justify-content:space-between;font-size:0.6875rem;color:var(--dim);padding:0.375rem 0 0.1875rem}
@@ -733,7 +741,7 @@
   .nl #thead th.ctl:first-child{background-color:var(--p2);z-index:3}
 }
 @media (max-width:900px){
-  .nl .tabs button,.nl .tchip,.nl .top .themes button,.nl .top .vtabs button{min-height:2rem}
+  .nl .tabs button,.nl .tchip,.nl .top .themes button,.nl .top .vtabs button,.nl .pview .pv{min-height:2rem}
   .nl .search,.nl .search.salb,.nl #clearF{min-height:2rem}
 }
 /* On a phone the bar is too tall to stay on screen: it scrolls away and the table's own box takes the screen. */

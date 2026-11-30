@@ -26,6 +26,14 @@ export function twoGunOutReason(row) {
 // grade, the row dimming, the Lineup Builder and the optimizer agree. His own In / Out decides first, a typed number revives, then the row's status.
 export const rowIsOut = serverRowIsOut;
 
+/** Whether a build drops this man for being out: ruled out after TwoGun's board (not revived, not his own In), or out by the one out-test. The one copy of
+ *  lineup-optimizer.js minRowOut's two out tests; the pool's Out view reads it too (NBA parity batch 5, Adam 1:11 PM 11-29). Pure. */
+export function outForBuild(row) {
+  const flags = Array.isArray(row?.flags) ? row.flags : [];
+  if (flags.includes("outAfterStamp") && !flags.includes("revived") && row.override?.status !== "in") return true; // Adam's own In clears it (2026-11-12)
+  return Boolean(rowIsOut(row));
+}
+
 // The hover for a revived row's muted status (typed projection brought him back), else null.
 export function revivedStatusTitle(row, label) {
   const flags = Array.isArray(row?.flags) ? row.flags : [];

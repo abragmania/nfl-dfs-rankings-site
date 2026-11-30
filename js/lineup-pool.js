@@ -10,7 +10,9 @@ import { sortableHeadHtml } from "./tabs.js";
 import { gradedCellHtml, rowIsOut, STATUS_INFO, TG_COLUMNS, tgCellHtml, tagsCellHtml, tagsCellTitle, markerHtml, twoGunMarkerTexts, projFlagMarkerHtml, opponentLabel } from "./table.js";
 import { playerTagHtml, teamLogoHtml, showPos, poolMatchupHtml, poolWhyHtml, poolPosHtml, poolNoLogoTeamHtml } from "./player-row.js";
 import { rowsGradedForView } from "./grade.js";
-import { adamTouched } from "./out.js"; // a man Adam marked In / Out or typed a projection on stays listed under the floor (his edit is never out of reach)
+import { adamTouched, outForBuild } from "./out.js"; // a man Adam marked In / Out or typed a projection on stays listed under the floor (his edit is never out of reach); outForBuild: the Out view's test
+import { DEFAULT_POOL_VIEW, cleanPoolView, outIdsOf, inPoolView, poolCounts, sizerRowHtml, sizerRowsOf } from "./pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { watchPoolMoves } from "./toast.js"; // and its `Moved to Out` / `Moved to In` toast
 import { remPx } from "./rem-scale.js"; // G71: a fixed gap added to measured pixels grows with the page's root size
 import { cardNameHtml } from "./lineup-card.js"; // cardNameHtml: the short name a phone shows (style.css, max-width 700px)
 import { paletteForRows } from "./team-palette.js";
@@ -23,7 +25,7 @@ import { statusSwitchHtml } from "./status-switch.js"; // the status mark as a p
 import { crossedNoteHtml } from "./limit-cross.js"; // item 18: Min % above Max % is said under the Max box
 import { refusalNoteHtml } from "./limit-box.js"; // item 7: a refused Min % / Max % text is drawn beside its row until the next press
 import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity } from "./lineup.js";
-import { slateKeyOf, playerMaxFor, playerMinFor, parsePct } from "./lineup-optimizer.js";
+import { slateKeyOf, playerMaxFor, playerMinFor, parsePct, lockedIds } from "./lineup-optimizer.js";
 import { noListKey, noIds, splitByBoard, noCellHtml, noTagHtml, noChipHtml } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO
 
 /** The identity of every currently-placed player (🔵 finding 6), used both to make a click on an already-placed
@@ -171,10 +173,80 @@ export function poolHeadHtml(keys, sort) {
   return `<tr>${keys.map((k) => (sortable[k] ? sortableHeadHtml([sortable[k]], sort).replace(/^<tr>|<\/tr>$/g, "") : PLAIN_HEADS[k] ?? "")).join("")}</tr>`;
 }
 
-// The Locked and Excluded chips of the filter bar: the table shows only those men (and stars, salary filters and the floor no longer apply to them, as a pick is never hidden by a filter). Page-only.
+// The Locked chip of the filter bar narrows whichever In / Out / All view is on show to the locked men (NBA parity batch 5, Adam 1:11 PM 11-29: the view first, then the
+// filters inside it, NBA board.js visible()). Both page-only: In every time the page opens (pool-view.js), never written to storage or the view memory.
 let poolOnly = null;
+let poolView = DEFAULT_POOL_VIEW;
 export const poolOnlyView = () => poolOnly;
-export function setPoolOnly(next) { poolOnly = next === "locked" || next === "excluded" ? next : null; }
+export function setPoolOnly(next) { poolOnly = next === "locked" ? next : null; }
+export const poolViewNow = () => poolView;
+export function setPoolView(next) { poolView = cleanPoolView(next); viewSlate = viewKeyOf(store.get().board); } // chosen on the slate on screen
+
+/** The classic Out set (pool-view.js outIdsOf) over `rows`: his excludes for the open mode, and every man a build drops for being out (out.js outForBuild, minRowOut's
+ *  tests), never a man a build takes as he is (his locks and the men in the working lineup: the build's own lockedIds). */
+export function classicOutIds(rows) {
+  const kept = new Set(lockedIds(state.slots, state.locks));
+  return outIdsOf(rows, { dropped: (row) => state.excludes.has(String(row.id)) || outForBuild(row), kept: (row) => kept.has(String(row.id)) });
+}
+
+/** The floor's exceptions (D52, D3): a man Adam touched, locked, excluded, NO-listed or placed stays listed under the projection floor, so his mark can be undone here. */
+function floorKeeps(noSet) {
+  const slotIds = new Set(state.slots.filter(Boolean).map((s) => String(s.id)));
+  return (row) => adamTouched(row) || state.locks.has(String(row.id)) || state.excludes.has(String(row.id)) || noSet.has(String(row.id)) || slotIds.has(String(row.id));
+}
+
+/** The open mode's NO men on the board (no-picks.js), as {on, gone}. */
+function noSplitNow(rowById) {
+  const noKey = noListKey(store.get().board, slateKeyOf(store.get().board)); // Monday 11-23 item 4: the open mode's NO list (no-picks.js), NBA's set in GPP and Cash
+  return splitByBoard(noIds(opt.mode, noKey), (id) => rowById.has(id));
+}
+
+/** The switch's counts for `rows` (the slate on screen): In as the In view lists them with no filter-bar filter set (the floor and Show all players as they are), Out every Out man. */
+export function classicPoolCounts(rows, rowById = new Map((store.get().board?.rows ?? []).map((r) => [String(r.id), r]))) {
+  const keeps = floorKeeps(new Set(noSplitNow(rowById).on));
+  const showAllPlayers = Boolean(store.get().filters?.showAllPlayers);
+  return poolCounts(rows, classicOutIds(rows), (rows ?? []).filter((row) => passesProjFloor(row, { showAllPlayers }) || keeps(row)));
+}
+
+/** An Out view with no Out man on the slate says so in the table's empty row; "" otherwise (an Out view emptied by filters keeps the no-match row). */
+function emptyOutRowHtml(view, outIds, colspan) {
+  if (view !== "out" || outIds.size > 0) return "";
+  return `<tr><td class="lineup-pool-empty" colspan="${colspan}">No man is excluded or out in ${opt.mode === "cash" ? "Cash" : "GPP"}.</td></tr>`;
+}
+
+let poolShown = null; // { shown, total }: the rows the pool drew last, for the filter bar's count line (lineup.js syncStarredQbChip)
+export const poolShownCount = () => poolShown;
+
+let viewSlate = null; // the slate the view was chosen on: another slate (or week) opens on In, as the page does
+const viewKeyOf = (board) => `${board?.slate?.season ?? ""}-${board?.slate?.week ?? ""}-${slateKeyOf(board)}`;
+function viewForSlate(board) {
+  const key = viewKeyOf(board);
+  if (key !== viewSlate) { viewSlate = key; poolView = DEFAULT_POOL_VIEW; }
+  return poolView;
+}
+
+/** The man a click on the Optimizer panel is about (a row's Lock or Exclude, a slot's padlock, a filled slot, a pool row), or null. */
+function clickedManId(target) {
+  const btn = target?.closest?.("[data-action='row-lock'][data-id], [data-action='row-exclude'][data-id]");
+  if (btn) return btn.dataset.id;
+  const slot = target?.closest?.("[data-action='slot-remove'][data-slot]");
+  if (slot) return state.slots[Number(slot.dataset.slot)]?.id ?? null;
+  return target?.closest?.("#lineup-pool tr[data-id]")?.dataset.id ?? null;
+}
+
+let moveToastOn = false;
+/** The `Moved to Out` / `Moved to In` toast after a Lock, Exclude or un-pick click takes a man out of the view on show (toast.js; NBA pick-clicks.js noteMove). Once per page. */
+export function installPoolMoveToast() {
+  if (moveToastOn || typeof document === "undefined") return;
+  const slateRows = () => activeSlateRows(store.get().board);
+  moveToastOn = watchPoolMoves({
+    scope: "#lineup-panel",
+    idOf: clickedManId,
+    view: () => poolView,
+    isOut: (id) => classicOutIds(slateRows().filter((r) => String(r.id) === String(id))).has(String(id)),
+    nameOf: (id) => slateRows().find((r) => String(r.id) === String(id))?.name ?? null,
+  });
+}
 
 /** The pool's markup for `rows` (the slate on screen's rows) and `rowById` (the whole board's, for the placed men). `opts.keys`: the columns to draw instead of Adam's own ticks (the tests draw every column through the real row). */
 export function rightColumnHtml(rows, rowById, opts = {}) {
@@ -184,38 +256,42 @@ export function rightColumnHtml(rows, rowById, opts = {}) {
   // a player already locked, excluded or clicked into the lineup stays listed so his lock, exclude or place can still be undone here.
   // D33: Value colours as on Rankings, FLEX included.
   const graded = rowsGradedForView(rows, filters.pos, store.get().board?.rows ?? rows);
-  const noKey = noListKey(store.get().board, slateKeyOf(store.get().board)); // Monday 11-23 item 4: the open mode's NO list (no-picks.js), NBA's set in GPP and Cash
-  const noSplit = splitByBoard(noIds(opt.mode, noKey), (id) => rowById.has(id));
+  const noSplit = noSplitNow(rowById);
   const noSet = new Set(noSplit.on);
-  const slotIds = new Set(state.slots.filter(Boolean).map((s) => String(s.id))); // D3 (round 3 fixes): a man clicked into the lineup stays listed under the floor too, so his click can undo it
-  const filtered = filterRows(graded, { ...filters, showAllPlayers: true }).filter(
-    (row) => passesProjFloor(row, filters) || adamTouched(row) || state.locks.has(String(row.id)) || state.excludes.has(String(row.id)) || noSet.has(String(row.id)) || slotIds.has(String(row.id))
-  );
+  const keeps = floorKeeps(noSet); // D3 (round 3 fixes): a man clicked into the lineup stays listed under the floor too, so his click can undo it
+  // NBA parity batch 5: the In / Out / All view first, then the filters inside it; the Out view never applies the floor (an excluded or Out man often has no projection).
+  const view = viewForSlate(store.get().board);
+  const outIds = classicOutIds(rows);
+  const passing = filterRows(graded, { ...filters, showAllPlayers: true });
+  const listed = (row) => passesProjFloor(row, filters) || keeps(row);
+  const filtered = inPoolView(passing, view, outIds).filter((row) => view === "out" || listed(row));
+  const union = passing.filter((row) => outIds.has(String(row.id)) || listed(row)); // every man one of the three views lists under these filters: the sizer rows' men
   // The columns are Adam's own ticks and order (A17, columns.js), the standard's order until he changes it (A1): star, Player, Sal, Proj, Own, Val,
   // then the row controls, thumbs, Lock, Exclude, Min % and Max % (Cash: its chips in place of Lock, Min % and Max %), then the rest. Headers sort through the
   // store's one sort (sort.col / sort.dir; state.js sortRows reads the keys); a sort on a column that is not drawn (it was unticked) falls back to Proj, high to low, with its arrow.
   const keys = opts.keys ?? poolColumnKeys();
   const sortNow = poolSortFor(keys, sort);
-  const shownRows = poolOnly === "locked"
-    ? graded.filter((row) => state.locks.has(String(row.id)))
-    : poolOnly === "excluded"
-      ? graded.filter((row) => state.excludes.has(String(row.id)))
-      : filtered;
-  const sorted = sortRows(shownRows, sortNow.col, sortNow.dir);
+  const lockedOnly = (list) => (poolOnly === "locked" ? list.filter((row) => state.locks.has(String(row.id))) : list); // the Locked chip narrows the view on show
+  const sorted = sortRows(lockedOnly(filtered), sortNow.col, sortNow.dir);
+  poolShown = { shown: sorted.length, total: rows.length };
   const placed = placedIdentities(rowById);
   const pickOf = poolPickerFor(rows, rowById);
   const slateKey = slateKeyOf(store.get().board);
   const maxMap = playerMaxFor(slateKey);
   const minMap = playerMinFor(slateKey);
   const palette = paletteForRows(rowById);
-  const bodyRows = sorted.map((row) => rightRowHtml(row, pickOf(row), placed, showPos(filters.pos) && !keys.includes("pos"), maxMap, minMap, noSet, keys, palette)).join("");
+  const rowHtml = (row) => rightRowHtml(row, pickOf(row), placed, showPos(filters.pos) && !keys.includes("pos"), maxMap, minMap, noSet, keys, palette);
+  const bodyRows = sorted.map(rowHtml).join("");
+  const messageDrawn = poolMessageDrawn;
+  const sizers = sizerRowsOf(lockedOnly(union), sorted).map((row) => sizerRowHtml(rowHtml(row))).join(""); // batch 5 rule 8: the other views' men size the columns, unseen
+  poolMessageDrawn = messageDrawn; // a message drawn only in a sizer row is not seen: the line under the slots says it
   const noChip = noChipHtml({ mode: opt.mode, ids: noSplit.on, gone: noSplit.gone, nameOf: (id) => rowById.get(id)?.name ?? id });
-  const emptyRow = sorted.length > 0 ? "" : poolOnly ? poolNoMatchRowHtml(keys.length) : filters.starredOnly ? poolEmptyRowHtml(graded, filters.pos, keys.length) : rows.length ? poolNoMatchRowHtml(keys.length) : "";
+  const emptyRow = sorted.length > 0 ? "" : emptyOutRowHtml(view, outIds, keys.length) || (poolOnly ? poolNoMatchRowHtml(keys.length) : filters.starredOnly ? poolEmptyRowHtml(graded, filters.pos, keys.length) : rows.length ? poolNoMatchRowHtml(keys.length) : "");
   return `${noChip}
     <div class="tbl" id="lineup-pool">
       <table class="lineup-pool-table">
         <thead id="thead">${poolHeadHtml(keys, sortNow)}</thead>
-        <tbody id="tbody">${bodyRows}${emptyRow}</tbody>
+        <tbody id="tbody">${bodyRows}${emptyRow}${sizers}</tbody>
       </table>
     </div>
     <div class="table-legend">${LEGEND}</div>`;

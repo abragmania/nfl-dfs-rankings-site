@@ -3,7 +3,7 @@
 // (Build, Save all, Discard, the Optimizer band's event wiring). `state`, `opt` and the page-level variables are owned by
 // lineup.js; this file imports them and holds only its own build counter. Panel markup is in lineup-view.js.
 import { store, FLEX_POS, activeSlate, activeSlateRows, activeSlateGames, slateDisplayName, isTwoGunMode } from "./state.js";
-import { rowIsOut } from "./table.js"; // D43: the one copy of "vs DAL" / "@ DET"; the red OUT tag (Adam 2026-10-15)
+import { outForBuild } from "./out.js"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
 import { newBuildId, batchBuild } from "./lineup-builds.js";
 import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Own vs field` key is stored as "geo"
 import { toggleMustHave, nextSides, compareState } from "./lineup-filter.js";
@@ -258,8 +258,7 @@ export function minRowOut(row, id, pool) {
   const salary = numOrNull(row?.salary);
   if (!pos || salary === null || salary < 0) return true;
   const flags = Array.isArray(row.flags) ? row.flags : [];
-  if (flags.includes("outAfterStamp") && !flags.includes("revived") && row.override?.status !== "in") return true; // Adam's own In clears it (2026-11-12)
-  if (rowIsOut(row)) return true;
+  if (outForBuild(row)) return true; // out.js: ruled out after the stamp (Adam's own In clears it, 2026-11-12), or out by the one out-test
   const overridden = numOrNull(row.override?.proj) !== null;
   if (numOrNull(row.proj) === null || (!overridden && flags.includes("no projection"))) return true;
   const game = upperOf(row.gameId);

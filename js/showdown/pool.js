@@ -21,6 +21,8 @@ import { playerFigures } from "./lineup-meter.js";
 import { readingShortText, halfName, stampText } from "./figures-label.js";
 import { noTagHtml } from "../no-picks.js"; // NBA parity batch 2 item 1: classic's NO tag by the name
 import { sdNoChipHtml } from "./no-picks.js"; // and the red NO chip over the list
+import { DEFAULT_POOL_VIEW, cleanPoolView, outIdsOf, inPoolView, poolCounts, sizerRowHtml, sizerRowsOf } from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { rowIsOut } from "../table.js"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
 
 // ---------- the filter bar's state and the one call ----------
 
@@ -29,24 +31,34 @@ const START_SORT = Object.freeze({ col: "proj", dir: "desc" }); // the Rankings 
 
 /** The pool's filters (view.js's filter bar writes them), its sort (a header click) and its tab ("flex" or "cpt"; null until first read
  *  from the browser's storage), kept for the page view. */
-export const poolState = { sort: { ...START_SORT }, filters: { ...DEFAULT_POOL_FILTERS }, tab: null, only: null };
+export const poolState = { sort: { ...START_SORT }, filters: { ...DEFAULT_POOL_FILTERS }, tab: null, only: null, view: DEFAULT_POOL_VIEW, viewKey: null };
 
-/** The Locked and Excluded chips of the filter bar (classic's, lineup-pool.js poolOnly): the table shows only those men ("locked", "excluded") or everyone (null). Page-only, never remembered. */
+/** The Locked chip of the filter bar (classic's, lineup-pool.js poolOnly): "locked" narrows the view on show to the locked men, null is off. Page-only, never remembered. */
 export const poolOnlyView = () => poolState.only;
 export function setPoolOnly(next) {
-  poolState.only = next === "locked" || next === "excluded" ? next : null;
+  poolState.only = next === "locked" ? next : null;
 }
 
-/** Clear filters: every filter back to none, the Locked and Excluded chips off (the sort stays, as the Rankings tab's Clear filters left it). */
+/** The In / Out / All view (pool-view.js; NBA parity batch 5, Adam 1:11 PM 11-29): In each time the page or another game opens, never written to storage or the view memory. */
+export function poolViewFor(board) {
+  const key = board?.key ?? null;
+  if (key !== poolState.viewKey) { poolState.viewKey = key; poolState.view = DEFAULT_POOL_VIEW; }
+  return poolState.view;
+}
+export function setPoolView(next) { poolState.view = cleanPoolView(next); }
+
+/** Clear filters: every filter back to none, the Locked chip off (the sort and the In / Out / All view stay, as NBA's Clear filters leaves the view). */
 export function resetPoolFilters() {
   poolState.filters = { ...DEFAULT_POOL_FILTERS };
   poolState.only = null;
 }
 
-/** Test hook: the start sort, no filters and the tab read afresh. */
+/** Test hook: the start sort, no filters, the In view and the tab read afresh. */
 export function resetPoolState() {
   poolState.sort = { ...START_SORT };
   poolState.tab = null;
+  poolState.view = DEFAULT_POOL_VIEW;
+  poolState.viewKey = null;
   resetPoolFilters();
 }
 
@@ -172,25 +184,37 @@ export function poolSort(board) {
  * filter bar's filters (team, position, search, Starred only, and the salary range and `Min Proj` on the figures of the list on screen: the Captain list's price and
  * Captain projection, C24; board-shape.js filterRows), sorted by the pool's sort on the figures the cells show.
  */
-export function poolVisibleRows(board, { filters = poolState.filters, sort = poolSort(board), figures = playerFigures, tab = poolTab(), only = poolState.only } = {}) {
+export function poolVisibleRows(board, { filters = poolState.filters, sort = poolSort(board), figures = playerFigures, tab = poolTab(), only = poolState.only, view = poolMarksLive() ? poolViewFor(board) : "all" } = {}) {
   const all = board?.rows ?? [];
   const searching = String(filters.search ?? "").trim() !== "";
   const shown = searching ? all : shownRows(all, undefined, { keepTouched: true });
   const isCpt = tab === "cpt";
-  // The Locked and Excluded chips (classic's): only the men the chip names, whatever the other filters say (a pick is never hidden by a filter, lineup-pool.js).
-  if (only && controls?.marked) return sortRows(all.filter((r) => controls.marked(r, only)), sort.col, sort.dir, (r, c) => poolSortValue(r, c, figures));
-  const base = controls?.rows ? controls.rows(all, shown) : shown;
+  // NBA parity batch 5: the In / Out / All view first (off the live app the list is as it was: "all"), then the filters inside it. The Out view lists every Out man, Show all players or not.
+  const out = view === "all" ? null : poolOutIds(board, tab);
+  const listed = view === "out" ? all : controls?.rows ? controls.rows(all, shown) : shown;
+  const inView = out ? inPoolView(listed, view, out) : listed;
+  const base = only === "locked" && controls?.marked ? inView.filter((r) => controls.marked(r, "locked")) : inView; // the Locked chip narrows the view on show
   return sortRows(filterRows(base, filters, board?.game, (r) => num(figures(r, isCpt).proj), (r) => num(isCpt ? r.cptSalary : r.salary)), sort.col, sort.dir, (r, c) => poolSortValue(r, c, figures));
 }
 
-/** The Locked and Excluded chips' numbers ({locked, excluded}: the men of `board` locked or excluded on the tab on screen); zeros off the live app. */
-export function poolMarkCounts(board) {
-  const rows = board?.rows ?? [];
-  const n = (kind) => (controls?.marked ? rows.filter((r) => controls.marked(r, kind)).length : 0);
-  return { locked: n("locked"), excluded: n("excluded") };
+/** The Showdown's Out set (pool-view.js outIdsOf) for the list on show (`tab`): the men excluded on that list, and every man a Make leaves out as not playing (rowIsOut), never a man locked
+ *  in either seat or In (a Make takes him as he is). Empty off the live app. */
+export function poolOutIds(board, tab = poolTab()) {
+  if (!poolMarksLive() || !controls?.marked) return new Set();
+  return outIdsOf(board?.rows ?? [], { dropped: (r) => Boolean(controls.excluded?.(r, tab)) || rowIsOut(r), kept: (r) => controls.marked(r, "locked") || controls.marked(r, "included") });
 }
 
-/** Whether the Locked and Excluded chips are drawn: the live app, where a lock or an exclude can be set. */
+/** The Locked chip's number and the switch's state for the list on show: {locked, view, counts: {in, out, all}, mode ("GPP", "Cash" or "")}. In counts the men the In view lists
+ *  with no filter set (Show all players as it is), Out every Out man. */
+export function poolMarkCounts(board) {
+  const rows = board?.rows ?? [];
+  const locked = controls?.marked ? rows.filter((r) => controls.marked(r, "locked")).length : 0;
+  const listed = controls?.rows ? controls.rows(rows, shownRows(rows, undefined, { keepTouched: true })) : rows;
+  const mode = controls?.mode?.();
+  return { locked, view: poolViewFor(board), counts: poolCounts(rows, poolOutIds(board), listed), mode: mode === "cash" ? "Cash" : mode === "gpp" ? "GPP" : "" };
+}
+
+/** Whether the Locked chip and the In / Out / All switch are drawn: the live app, where a lock or an exclude can be set. */
 export const poolMarksLive = () => controls?.live?.() === true;
 
 /** The filter bar's count: "49 of 55 players". */
@@ -381,10 +405,9 @@ export function emptyPoolText(board, filters = poolState.filters) {
  *  a click on a row picks or drops him (poolPickAction). `palette`: the game's team colours (the light tint and stripe of A20). */
 export function poolBodyHtml(board, rows, placement, figures = playerFigures, tab = poolTab(), palette = showdownPalette(board)) {
   const cols = poolColumns(board, tab);
-  if (!rows.length) {
-    return `<tr class="sd-pool-empty-row"><td class="lineup-pool-empty" colspan="${cols.length}">${escapeHtml(emptyPoolText(board, poolState.filters))}</td></tr>`;
-  }
-  const picks = new Map(rows.map((r) => [String(r.id), pickOf(placement, r, tab)]));
+  // NBA parity batch 5 rule 8: the men of the other In / Out / All views, under the same filters, are drawn after the rows as unseen sizer rows, so the columns never move with the view.
+  const sizers = poolMarksLive() ? sizerRowsOf([...poolVisibleRows(board, { tab, view: "all" }), ...poolVisibleRows(board, { tab, view: "out" })], rows) : [];
+  const picks = new Map([...rows, ...sizers].map((r) => [String(r.id), pickOf(placement, r, tab)]));
   const hooks = {
     figures,
     projCell: controls?.projCell ? (row, proj, isCpt) => controls.projCell(row, proj, isCpt) : null,
@@ -406,7 +429,12 @@ export function poolBodyHtml(board, rows, placement, figures = playerFigures, ta
     rowAttrs: (row) => `${pickAttrsHtml(picks.get(String(row.id)))} style="${teamVars(row.team, palette)}"`,
     ctlCell: (row, key) => controlCellHtml(row, key, tab),
   };
-  return rows.map((r) => showdownRowHtml(r, hooks, cols)).join("");
+  const sized = sizers.map((r) => sizerRowHtml(showdownRowHtml(r, hooks, cols))).join("");
+  if (!rows.length) {
+    const noneOut = poolMarksLive() && poolViewFor(board) === "out" && poolOutIds(board, tab).size === 0; // NBA parity batch 5: an Out view with nobody Out says so; one emptied by filters keeps the no-match words
+    return `<tr class="sd-pool-empty-row"><td class="lineup-pool-empty" colspan="${cols.length}">${escapeHtml(noneOut ? `No man is excluded or out on the ${tab === "cpt" ? "Captain" : "FLEX"} list.` : emptyPoolText(board, poolState.filters))}</td></tr>${sized}`;
+  }
+  return rows.map((r) => showdownRowHtml(r, hooks, cols)).join("") + sized;
 }
 
 /** The words beside the heading: the board's reading in a few words ("Figures: TwoGun only"); "" for a board with no figures. */

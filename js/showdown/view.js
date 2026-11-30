@@ -153,7 +153,7 @@ installSearchClear({ doc: document, ...searchClearParts({ input: sdSearchBox, ty
 function setPoolCount(shown, total) {
   const countEl = els.filterbar?.querySelector("#sd-filter-count");
   if (countEl) countEl.textContent = poolCountText(shown, total);
-  paintMarkChips(els.filterbar, poolMarkCounts(state.board), poolOnlyView()); // the Locked and Excluded chips follow the same draw
+  paintMarkChips(els.filterbar, poolMarkCounts(state.board), poolOnlyView()); // the Locked chip and the In / Out / All switch follow the same draw (NBA parity batch 5)
 }
 
 // --------------------------------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ function renderFilterBar() {
   typedFilters.flush();
   const focused = takeBarFocus(els.filterbar); // item 9: a board answer redraws the bar while he is typing in a box; the box keeps the keyboard and its caret
   const starred = (state.board?.rows ?? []).filter((r) => r.starred).length; // every starred man of the game, unfiltered (D53)
-  const marks = poolMarksLive() ? { ...poolMarkCounts(state.board), only: poolOnlyView() } : null; // the Locked and Excluded chips: only where a lock or an exclude can be set
+  const marks = poolMarksLive() ? { ...poolMarkCounts(state.board), only: poolOnlyView() } : null; // the Locked chip and the In / Out / All switch: only where a lock or an exclude can be set
   els.filterbar.innerHTML = filterBarHtml(poolState.filters, state.board?.game, sdShowAll(), resetButton(), starred, marks);
   wireFilterBar(els.filterbar, {
     typed: typedFilters,

@@ -6,7 +6,8 @@
 // locks and excludes and replaced the placed men, is folded into it). The Optimizer's band heads the left column, its Build row ends it, and its batch is
 // drawn full width below both columns, above the swaps and the saved lineups.
 import { getShowdownLineups, postShowdownLineup, deleteShowdownLineup } from "./api.js";
-import { poolHtml, poolVisibleRows, paintPool, wirePool, setPoolControls, POOL_PICK_SKIP } from "./pool.js"; // the one player pool, the Rankings table with both roles on each row (Adam 2026-10-26)
+import { poolHtml, poolVisibleRows, paintPool, wirePool, setPoolControls, POOL_PICK_SKIP, poolMarksLive, poolViewFor, poolOutIds } from "./pool.js";
+import { watchPoolMoves } from "../toast.js"; // NBA parity batch 5: the `Moved to Out` / `Moved to In` toast // the one player pool, the Rankings table with both roles on each row (Adam 2026-10-26)
 import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "../pick-rows.js"; // click-to-pick, the one wiring classic's Optimizer shares (D81)
 // The Showdown Optimizer (Adam 2026-10-19, sketch A): its band over the builder, its Make row under it, its batch full width below, its controls on the pool rows.
 import { syncOptimizer, optimizerState, optimizerLive, optimizerBandHeadHtml, optimizerBandBoxesHtml, optimizerGoRowHtml, optimizerResultsBlockHtml, optimizerExcludes, releaseAllLocks, releaseSeatLock, setOptimizerMode, poolControls, wirePoolControls, wireOptimizer, refreshBuildNotice, optimizerTabFor } from "./optimizer.js";
@@ -393,7 +394,22 @@ function applySwap(swap, panelEl) {
   if (typeof top === "number" && typeof after === "number" && typeof window !== "undefined") window.scrollBy(0, after - top);
 }
 
+/** The man a click on the Showdown panel is about (a row's Lock, In or Exclude, a filled seat, a pool row), as his board row id, or null. */
+function clickedManId(target) {
+  const seat = target?.closest?.("[data-action='clear-cpt'], [data-action='clear-flex'][data-flex]");
+  const placed = seat ? (seat.dataset.action === "clear-cpt" ? state.cpt : state.flex[Number(seat.dataset.flex)]) : null;
+  const id = target?.closest?.("[data-sd-opt][data-id]")?.dataset.id ?? placed?.id ?? target?.closest?.("#sd-pool tr[data-id]")?.dataset.id ?? null;
+  return id == null ? null : findRow(lastBoard, id)?.id ?? null;
+}
+let moveToastOn = false;
+/** NBA parity batch 5 (Adam 1:11 PM 11-29; NBA pick-clicks.js noteMove): `Moved to Out` / `Moved to In` when a click takes a man out of the view on show (toast.js). Once per page; the live app only. */
+function installMoveToast() {
+  if (moveToastOn || typeof document === "undefined" || !poolMarksLive()) return;
+  moveToastOn = watchPoolMoves({ scope: "#sd-lineup-panel", idOf: clickedManId, view: () => (poolMarksLive() ? poolViewFor(lastBoard) : "all"), isOut: (id) => poolOutIds(lastBoard).has(String(id)), nameOf: (id) => findRow(lastBoard, id)?.name ?? null });
+}
+
 function wire(container, board, key) {
+  installMoveToast();
   wireMeter(container);
   wireSwaps(container, { apply: applySwap });
   wireConfirmDismiss();

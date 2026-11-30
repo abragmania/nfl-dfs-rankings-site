@@ -46,7 +46,7 @@ html[data-theme="light"] .nl .opt .lc.savedc{border-color:#0d7a4499}
 html[data-theme="light"] .nl .opt .lch button.sm.x{border-color:#c21f3066}
 /* Text on a filled amber or tinted control stays readable. */
 html[data-theme="light"] .nl .tabs button.on,html[data-theme="light"] .nl .themes .on,html[data-theme="light"] .nl .seg .on,html[data-theme="light"] .nl .ue-seg button.on,html[data-theme="light"] .nl .tchip.on,html[data-theme="light"] .nl .chip.starred.on,html[data-theme="light"] .nl .opt .sw button.on,html[data-theme="light"] .nl .opt .xf.on,html[data-theme="light"] .nl .go{color:#fff}
-html[data-theme="light"] .nl .chip.locked.on,html[data-theme="light"] .nl .chip.excluded.on,html[data-theme="light"] .nl .chip.on b,html[data-theme="light"] .nl .toast.err{color:#fff}
+html[data-theme="light"] .nl .chip.locked.on,html[data-theme="light"] .nl .pview .pv.on,html[data-theme="light"] .nl .pview .pv.on b,html[data-theme="light"] .nl .chip.on b,html[data-theme="light"] .nl .chip.starred.active b,html[data-theme="light"] .nl .toast.err{color:#fff}
 html[data-theme="light"] .nl .st,html[data-theme="light"] .nl .crow.locked .sl,html[data-theme="light"] .nl .lsw.on,html[data-theme="light"] .nl .lslot.frz .sl,html[data-theme="light"] .nl .lslot.pnd .sl{color:#fff}
 html[data-theme="light"] .nl .go:disabled{background:#00000014;color:var(--dim)}
 html[data-theme="light"] .nl .opt .act .gorun .go:disabled{color:var(--tx)}
