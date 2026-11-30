@@ -95,7 +95,7 @@ body:not(.nl-page) #classic-header{padding:0 var(--sp-5)}
 .nl .opt .lu.wk .wkr .logo.sm{width:1.25rem;height:1.25rem}
 .nl .opt .lu.wk .wkr .sn1{gap:0.25rem;display:flex;align-items:baseline;min-width:0}
 .nl .opt .lu.wk .wkr .pn{font:700 0.8125rem "Space Grotesk",sans-serif;letter-spacing:0}
-.nl .opt .lu.wk .wkr .slt{flex-shrink:0;font-size:0.6875rem;font-weight:500;color:var(--mu);margin-left:0.25rem}
+.nl .opt .lu.wk .wkr .slt{flex-shrink:0;font-size:0.6875rem;font-weight:500;color:var(--mu);margin-left:0.25rem;white-space:nowrap}
 .nl .opt .lu.wk .wkr .ss,.nl .opt .lu.wk .wkr .sp,.nl .opt .lu.wk .wkr .so{font:700 0.875rem "Space Grotesk",sans-serif;text-align:right}
 .nl .opt .lu.wk .wkr .sp{color:var(--am)}
 .nl .opt .lu.wk .wkr .lkb,.nl .opt .lu.wk .wkr .lkd{width:1.375rem;height:1.375rem;display:inline-grid;place-items:center;padding:0}
@@ -253,13 +253,19 @@ html[data-theme="light"] .nl{--pc-qb:#b8163f;--pc-rb:#0d7a44;--pc-wr:#1f5fbf;--p
 /* NBA parity batch 2 items 5 and 6: these card-row rules also dress the Showdown Lineups cards' rows (#sd-lineups-panel .sd-look, showdown/card-rows.js); :is keeps classic's specificity. */
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead.lr{grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 2.875rem 2rem 2.5rem;padding:0 0.25rem 0 0;min-height:1.75rem;align-items:stretch;gap:0.25rem}
 .nl #lineups .crow.lead.lr.hasswap{grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 1.375rem 2.875rem 2rem 2.5rem}
+.nl #lineups .crow.lead.lr{grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 2.625rem 2rem 2.5rem} /* batch 7 revision 2: the salary column a quarter rem narrower (classic's top salary is 4 digits and a comma), so the 0.625rem stamp and the longest short name fit one line; Showdown's wider salaries keep theirs */
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lr>*{align-self:center}
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lr>.sl{align-self:stretch;display:flex;align-items:center;justify-content:center;border:0;background:var(--am);color:#000;font-size:0.6875rem;font-weight:900;letter-spacing:0.0187rem;padding:0}
 .nl #lineups .crow.lr.locked>.sl{background:var(--gr)}
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lr{box-shadow:none}
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead .slt{margin-left:0.25rem;min-width:0;text-align:left;font-weight:500;color:var(--mu)}
-:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow .slnote{font-size:0.5938rem;font-weight:800;color:var(--am);margin-left:0.375rem}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow .slnote{font-size:0.5938rem;font-weight:800;color:var(--am);margin-left:0.375rem;white-space:nowrap;flex-shrink:0}
 :is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.stale{opacity:.6}
+/* NBA parity batch 7 (NBA lineups.css .gmx, board.css .gonetag): the game stamp ends the name cell, right-aligned, in the figures' own face; a started game's time is dimmed. The "now Out" / "Out" / "off the slate" tag is a small red box after the name. */
+.nl #lineups .crow.lead .gmx{margin-left:auto;flex-shrink:0;font-family:"Space Grotesk",sans-serif;font-size:0.625rem;font-weight:600;color:var(--mu);white-space:nowrap} /* 0.625rem: the size the matchup (.slt) was before this batch; revision 2 */
+.nl #lineups .crow.lead .gmx .gtm{color:var(--tx)} /* a game not yet started reads in the full text colour; a started one (gst) falls to the muted colour the matchup uses, with no opacity on top */
+.nl #lineups .crow.lead .gmx .gst{color:var(--mu)}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow .gone{flex-shrink:0;font-size:0.5625rem;font-weight:800;line-height:1.2;color:var(--rd);border:1px solid var(--rd);padding:0 0.1875rem;white-space:nowrap;text-transform:none}
 .nl #lineups .lt-at{gap:0.125rem 0.1875rem}
 .nl #lineups .lt-at .lt-badge{padding:0 0.1875rem} /* fix 7 item 1: the ordinary saved card's whole line (chip, letter, time, build badge) holds on one line at 1920 */
 .nl .lt-badge{font-size:0.625rem;color:var(--mu);border:1px solid var(--ln);padding:0 0.3125rem}

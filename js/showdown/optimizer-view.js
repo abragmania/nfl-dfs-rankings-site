@@ -10,7 +10,7 @@ import { panelHeadHtml, numberBoxHtml, countNote } from "../lineup-settings.js";
 import { cashMedianText, unusedCapText, builtInTextCash } from "../lineup-cash.js";
 import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
 import { doneNoteHtml } from "../build-notice.js"; // A15: `Build finished.` beside the Build button
-import { sdCardRowHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
 import { optExposureHtml, seatEntries } from "../lineup-exposure.js"; // A10: the one exposure table
 import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js";
 import { showdownPalette } from "./lineup-look.js";
@@ -172,8 +172,9 @@ export function cardHtml(lineup, index, o) {
   // his seat as the server sent them; A11: the one totals block under the last slot, the batch's own extras after it.
   const rows = slots.map((s) => {
     const live = rowForSlot(o.board, s.personId ?? s.playerId);
-    return sdCardRowHtml({ id: String(s.personId ?? s.playerId), name: s.name, pos: s.realPos ?? live?.pos ?? s.pos, team: s.team, salary: s.salary, proj: s.proj, own: s.own }, s.slot, { live, palette });
+    return sdCardRowHtml({ id: String(s.personId ?? s.playerId), name: s.name, pos: s.realPos ?? live?.pos ?? s.pos, team: s.team, salary: s.salary, proj: s.proj, own: s.own }, s.slot, { live, palette, tag: sdGoneTag(o.board, live) }); // NBA parity batch 7: the board now says who has since gone Out
   }).join("");
+  const banner = sdBannerHtml(o.board, slots.map((s) => ({ name: s.name, live: rowForSlot(o.board, s.personId ?? s.playerId) })));
   const uid = escapeHtml(lineup.uid ?? "");
   const saveBtn = o.saved
     ? `<button type="button" class="saved-lineup-btn opt-saved-btn" disabled>Saved ✓</button>`
@@ -194,7 +195,7 @@ export function cardHtml(lineup, index, o) {
           <button type="button" class="saved-lineup-btn danger" data-sd-opt-discard="${uid}"${o.busy ? " disabled" : ""}>Discard</button>
         </span>
       </div>
-      <div class="opt-card-players ${SD_LOOK_ROWS}">${rows}</div>
+      ${banner}<div class="opt-card-players ${SD_LOOK_ROWS}">${rows}</div>
       ${totals}
       ${o.cash ? "" : cardMeterHtml(lineup.meter)}
     </div>`;

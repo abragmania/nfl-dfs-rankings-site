@@ -5,6 +5,8 @@ import { teamLogoHtml, playerTagHtml } from "./player-row.js";
 import { teamColours } from "./lineup-card.js";
 import { liftForDark } from "./team-palette.js";
 import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js";
+import { TAG_TITLE } from "./card-gone.js";
+import { lineupOutTagHtml, outReasonText } from "./table.js";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -27,10 +29,29 @@ const fig = (cls, value, why) => `<span class="${cls}">${value === NO_FIGURE ? `
 
 /** The name cell: the name (opens his card, data-card-id on the row), the muted matchup, his status tag. */
 function nameCell(man, note, noteHtml = "", showPos = false) {
-  const matchup = man.matchup ? `<span class="slt" title="${escapeHtml(`${man.team ?? ""} ${man.matchup}`)}">${escapeHtml(man.matchup)}</span>` : "";
-  const tag = playerTagHtml(man.tagRow);
+  const outTag = man.tag === "now Out" || man.tag === "Out"; // NBA parity batch 7: the red Out tag of a card (card-gone.js goneTag)
+  const matchup = man.stamp || outTag ? "" : man.matchup ? `<span class="slt" title="${escapeHtml(`${man.team ?? ""} ${man.matchup}`)}">${escapeHtml(man.matchup)}${man.tip ? ` · ${man.tip.time ? escapeHtml(man.tip.time) : missDash(man.tip.why)}` : ""}</span>` : "";
+  const stamp = man.stamp ? stampHtml(man) : "";
+  // The card's own red tag says "Out", so the red OUT badge beside it would say it twice and push the longest name off the row (a name's short form
+  // is 109px of a cell 86px wide with both at 1920): the tag carries the badge's reason on its hover instead. A man Out on the card with no OUT badge (a flag-only feed word) keeps his status tag.
+  const badge = outTag ? lineupOutTagHtml(man.tagRow) : "";
+  const tag = badge ? "" : playerTagHtml(man.tagRow);
   const pos = showPos && man.pos ? `<span class="pos">${escapeHtml(man.pos)}</span>` : ""; // where the slot box does not name the position (a Showdown's every FLEX seat)
-  return `<div class="sn"><div class="sn1"><button type="button" class="pn player-name" data-short="${escapeHtml(shortName(man.name))}" title="Open ${escapeHtml(man.name)}'s card">${escapeHtml(man.name)}</button>${pos}${matchup}${tag ? `<span class="tagw">${tag}</span>` : ""}${noteHtml ? `<span class="slnote">${noteHtml}</span>` : note ? `<span class="slnote">${escapeHtml(note)}</span>` : ""}</div></div>`;
+  // The tag follows the status tag; the game stamp ends the name cell, right-aligned.
+  const goneTitle = [TAG_TITLE[man.tag], badge ? outReasonText(man.tagRow) : "", man.tagNote ?? ""].filter(Boolean).join(". ");
+  const gone = man.tag ? `<span class="gone" title="${escapeHtml(goneTitle)}">${escapeHtml(man.tag)}</span>` : "";
+  return `<div class="sn"><div class="sn1"><button type="button" class="pn player-name" data-short="${escapeHtml(shortName(man.name))}" title="Open ${escapeHtml(man.name)}'s card">${escapeHtml(man.name)}</button>${pos}${matchup}${tag ? `<span class="tagw">${tag}</span>` : ""}${gone}${noteHtml ? `<span class="slnote">${noteHtml}</span>` : note ? `<span class="slnote">${escapeHtml(note)}</span>` : ""}${stamp}</div></div>`;
+}
+
+const missDash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
+
+/** NBA parity batch 7 (NBA card-row.js gameStampHtml): the muted matchup the row already shows, then the kickoff time ("@MIN 1:00pm"), the time dimmed (gst) once the game has started;
+ *  a missing opponent or kickoff is the dash with its reason, never a made-up time. `man.stamp`: card-gone.js gameStamp's answer. */
+function stampHtml(man) {
+  const { time, started, why } = man.stamp;
+  const opp = man.matchup ? escapeHtml(man.matchup) : missDash("no opponent in this slate file");
+  const when = time ? `<span class="gtm${started ? " gst" : ""}">${escapeHtml(time)}</span>` : missDash(why);
+  return `<span class="gmx" title="${escapeHtml(`${man.team ?? ""} ${man.matchup ?? ""}`.trim())}">${opp} ${when}</span>`;
 }
 
 export const logo = (team) => teamLogoHtml(team, "logo sm", 20) || `<span class="chipx sm">${escapeHtml(team ?? "")}</span>`; // a team with no logo keeps its abbreviation (D80)
@@ -86,5 +107,5 @@ let cardWatcher = null;
 function watchCards(root) {
   if (typeof ResizeObserver === "undefined" || !root?.querySelectorAll) return;
   cardWatcher ??= new ResizeObserver((entries) => entries.forEach((e) => fitNames(e.target)));
-  root.querySelectorAll(".lc").forEach((card) => { if (!watchedCards.has(card)) { watchedCards.add(card); cardWatcher.observe(card); } });
+  root.querySelectorAll(".lc, .opt-card, .saved-lineup-card, .lu.wk").forEach((card) => { if (!watchedCards.has(card)) { watchedCards.add(card); cardWatcher.observe(card); } });
 }

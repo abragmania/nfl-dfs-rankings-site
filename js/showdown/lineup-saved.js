@@ -11,9 +11,8 @@ import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js"; // A12 (round
 import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js"; // C11: the replace question beside Load
 import { rowMessageHtml } from "../row-message.js"; // A12: a failed delete, one red sentence on the Load and Delete row
 import { showdownPalette } from "./lineup-look.js";
-import { sdCardRowHtml, sdEmptyCardRowHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { sdCardRowHtml, sdEmptyCardRowHtml, cardNotesHtml, cardNoteText, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
 import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
-import { notesHtml } from "./lineup-slots.js"; // the card row's line 2 words (a cycle with lineup-slots.js: both only call each other's functions)
 import { shownTotal } from "../totals.js";
 import { playerFigures } from "./lineup-meter.js";
 import { noLineHtml } from "../no-picks.js"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
@@ -34,7 +33,7 @@ function formatSavedAt(iso) {
 }
 
 // `palette`: the Showdown's team colours (lineup-look.js showdownPalette), so a saved row wears the slots' colours as classic's saved rows wear the cards'.
-export function savedLineupSlotHtml(entry, palette = null, figures = playerFigures) {
+export function savedLineupSlotHtml(entry, palette = null, figures = playerFigures, board = null) { // board (NBA parity batch 7): the board now, for the row's "now Out" / "off the slate" tag; none draws no tag
   if (!entry) return "";
   const { slot, row, snap } = entry;
   const src = row ?? snap;
@@ -46,7 +45,8 @@ export function savedLineupSlotHtml(entry, palette = null, figures = playerFigur
   const p = row
     ? { ...row, salary: isCpt ? row.cptSalary : row.salary, proj: figs.proj, own: figs.notOnBoard ? null : figs.own }
     : { id: snap?.playerId, name: snap?.name, pos: snap?.pos, team: snap?.team, salary: snap?.salary, proj: snap?.proj ?? null, own: snap?.own ?? null };
-  return sdCardRowHtml(p, slot, { live: row ?? null, palette, noteHtml: row ? notesHtml(figs) : "", note: row ? "" : "not on board" }).trim();
+  const tag = sdGoneTag(board, row ?? null);
+  return sdCardRowHtml(p, slot, { live: row ?? null, palette, noteHtml: row ? cardNotesHtml(figs, { tagged: Boolean(tag) }) : "", note: row || tag ? "" : "not on board", tag, tagNote: row && tag ? cardNoteText(figs) : "" }).trim(); // the "off the slate" tag says what the note did
 }
 
 // The saved card's projection total (the board row's figures, `figures` = playerFigures by default): null when
@@ -81,7 +81,7 @@ export function savedTotalsHtml(lineup, board, figures = playerFigures) {
 /** A saved card's rows (A5), one per slot; lineup.js repaints them in place with the totals when the modes answer's notes land, so a card's rows and totals never disagree. */
 export function savedSlotsHtml(lineup, board, figures = playerFigures) {
   const palette = showdownPalette(board);
-  return (lineup.slots ?? []).map((s) => savedLineupSlotHtml({ slot: s.slot, row: findRow(board, s.playerId), snap: s }, palette, figures)).join("");
+  return (lineup.slots ?? []).map((s) => savedLineupSlotHtml({ slot: s.slot, row: findRow(board, s.playerId), snap: s }, palette, figures, board)).join("");
 }
 
 // `ui`: { renamingId, deleteConfirmId, numbers, busy, error } — the panel's open rename box and delete prompt (lineup.js's state; both
@@ -140,7 +140,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
         ${tagHtml}
         <span class="saved-lineup-time">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>
         ${badges}
-      </div>${noLineHtml(lineup.build?.no)}
+      </div>${noLineHtml(lineup.build?.no)}${sdBannerHtml(board, entries.map((e) => ({ name: e.row?.name ?? e.snap?.name, live: e.row ?? null })))}
       <div class="saved-lineup-slots ${SD_LOOK_ROWS}" data-lineup-id="${escapeHtml(lineup.id)}">${rowsHtml}</div>
       ${totalsBlock}
       <div class="saved-lineup-actions">

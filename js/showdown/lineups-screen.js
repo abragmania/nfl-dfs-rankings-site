@@ -14,6 +14,7 @@ import { lineupsHands, setLineupsRedraw } from "./lineup.js";
 import { keptBuilds, keptNote, findKept, removeKeptBuild, discardKeptLineup, onKeptChange, savedKeySet, isSaved, saveBodyFor, SORT_KEYS } from "./lineups-store.js";
 import { takeWantedView } from "./lineups-nav.js";
 import { freshUi, controlBarHtml, bodyHtml, savedShown, shownRecentUids } from "./lineups-view.js";
+import { fitNames } from "../look-row.js"; // NBA parity batch 7
 import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
 
@@ -82,6 +83,7 @@ function draw() {
     next?.setSelectionRange?.(typing.start, typing.end);
   }
   restoreScroll(container);
+  fitNames(container); // NBA parity batch 7: a card row that holds the red tag shows the short name where the whole one does not fit (classic's rows do, look-row.js)
 }
 
 /** Draws the body only (the player box keeps the keyboard while he types). */
@@ -94,6 +96,7 @@ function paintBody() {
   body.innerHTML = bodyHtml(viewData(hands));
   wireBody(container, hands); // the body's controls are the only ones its selectors find: the bar keeps its own listeners
   restoreScroll(container);
+  fitNames(container);
 }
 
 function wireBar(container, hands) {

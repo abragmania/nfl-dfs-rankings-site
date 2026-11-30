@@ -17,6 +17,8 @@ import { confirmHtml, anchorHtml, CLEAR_QUESTION, DELETE_QUESTION, REPLACE_QUEST
 import { lookMan, lookTotals, projText, ownText, NO_FIGURE } from "./look-adapter.js";
 import { lookRowHtml, lookEmptyRowHtml, padlockHtml, lookCapHtml } from "./look-row.js";
 import { lineupsScreenHtml } from "./look-lineups.js";
+import { kickoffLookup } from "./classic-seat.js";
+import { gameStamp } from "./card-gone.js"; // NBA parity batch 7
 import { varianceRowHtml, variancePosSettings, varianceSummary, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
 import { slateParts, splitLive, summaryText, requestText, teamGameBodyHtml, ownBodyHtml } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
@@ -197,12 +199,17 @@ function workRowHtml(slotName, i, rowById, palette) {
   const row = rowById.get(String(s.id)); // 🔵 finding 2: a slot whose id no longer has a row shows a marker instead of guessing at stale figures
   if (!row) return lookEmptyRowHtml(slotName, "Not on this slate", { attrs: `data-slot-index="${i}" ${remove}` });
   const locked = state.locks.has(String(row.id));
-  return lookRowHtml(lookMan(row, row), { slot: slotName, kind: "work", locked, palette, ctl: padlockHtml(row.id, locked), attrs: `data-slot-index="${i}" ${remove}` });
+  return lookRowHtml(workMan(row), { slot: slotName, kind: "work", locked, palette, ctl: padlockHtml(row.id, locked), attrs: `data-slot-index="${i}" ${remove}` });
+}
+
+/** NBA parity batch 7 (coordinator revision 3): NBA's working row carries the tip time beside the matchup ("TEAM vs OPP · 7:00pm"); ours reads the kickoff from the salary file's games, a dash with its reason when it has none. */
+function workMan(row) {
+  return { ...lookMan(row, row), tip: gameStamp({ kickoffIso: kickoffLookup(store.get().board)(row.gameId), nowMs: Date.now() }) };
 }
 
 /** The one working-lineup row of `row` in `slotName` (the name lineup.js and the tests know it by). */
 export function slotPlayerHtml(row, _tags = [], slotName = "", palette = null) {
-  return lookRowHtml(lookMan(row, row), { slot: slotName, kind: "work", locked: state.locks.has(String(row.id)), palette, ctl: padlockHtml(row.id, state.locks.has(String(row.id))) });
+  return lookRowHtml(workMan(row), { slot: slotName, kind: "work", locked: state.locks.has(String(row.id)), palette, ctl: padlockHtml(row.id, state.locks.has(String(row.id))) });
 }
 
 function workingLineupHtml(rowById, board) {

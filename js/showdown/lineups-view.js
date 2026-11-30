@@ -133,7 +133,8 @@ function shownRecent(builds, ui) {
  *  optimizer-view.js; the marker is the one opt-card-players box each card has.) */
 export function withNoLine(card, names) {
   const line = noLineHtml(names);
-  const at = line ? card.indexOf('<div class="opt-card-players') : -1;
+  const bad = line ? card.indexOf('<div class="lt-bad"') : -1; // NBA parity batch 7: the red banner (when the card has one) comes after the NO line, as NBA's
+  const at = line ? (bad >= 0 ? bad : card.indexOf('<div class="opt-card-players')) : -1;
   return at < 0 ? card : `${card.slice(0, at)}${line}${card.slice(at)}`;
 }
 

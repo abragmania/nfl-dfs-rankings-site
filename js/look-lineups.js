@@ -24,6 +24,7 @@ import { dkSelectHtml, dkStatusLinesHtml } from "./dk-lineup-ui.js";
 import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js";
 import { lookMan, lookTotals, ownText, moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js";
 import { lookRowHtml, lookEmptyRowHtml, logo } from "./look-row.js";
+import { cardExtras, goneTag, bannerHtml } from "./card-gone.js"; // NBA parity batch 7: the game stamp, the "now Out" tag and the red banner
 import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, lineupBusy, placeBySlotName, commit, setMode } from "./lineup.js";
 import { identityOf, slateKeyOf, savedSetKeys, lineupSetKey, exposureOfLineups, slotsForSave, saveGeneratedUids, tabOfUid, removeBuild, currentRowById } from "./lineup-optimizer.js";
 import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js";
@@ -100,13 +101,16 @@ function cardTitleParts(lineup, numbers) {
 // ---- the cards ----
 
 /** A saved card's seat row (Adam's slot-first row): live figures when he is on the board, his saved figures and a note when he is not. */
-export function savedLineupSlotHtml(slotName, entry, palette = null) {
+export function savedLineupSlotHtml(slotName, entry, palette = null, gone = null) { // gone: card-gone.js's context (NBA parity batch 7): the game stamp and the "now Out" / "off the slate" tag; none draws the row as it was
   if (!entry) return lookEmptyRowHtml(slotName, "Empty", { kind: "card" });
   const src = entry.row ?? entry.snap;
   if (!src) return "";
-  const man = lookMan({ id: entry.row?.id ?? entry.snap?.playerId, name: src.name ?? "", pos: src.pos, team: src.team, salary: src.salary, proj: src.proj ?? null, own: src.own ?? null }, entry.row);
-  return lookRowHtml(man, { slot: slotName, kind: "card", palette, note: entry.row ? "" : "not on slate", cls: entry.row ? "" : "stale" });
+  const man = { ...lookMan({ id: entry.row?.id ?? entry.snap?.playerId, name: src.name ?? "", pos: src.pos, team: src.team, salary: src.salary, proj: src.proj ?? null, own: src.own ?? null }, entry.row), ...(gone ? cardExtras(entry.row, gone) : {}) };
+  return lookRowHtml(man, { slot: slotName, kind: "card", palette, note: entry.row || man.tag ? "" : "not on slate", cls: entry.row ? "" : "stale" }); // the "off the slate" tag says what the note did
 }
+
+/** NBA parity batch 7: card-gone.js's context for the cards drawn from `rowById` (the board's rows by id; none, or an empty board, says nothing about a man) at this moment. */
+const goneContext = (rowById) => ({ boardKnown: rowById instanceof Map && rowById.size > 0, kickoffOf: kickoffLookup(store.get().board), nowMs: Date.now() });
 
 const ltBtn = (cls, inner, attrs = "") => `<button type="button" class="sm${cls ? ` ${cls}` : ""}"${attrs ? ` ${attrs}` : ""}>${inner}</button>`;
 
@@ -132,6 +136,8 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null) {
   const median = boardMediansForSort() ? medianText(savedLineupFigures(lineup, rowById).median, (lineup.slots ?? []).some((s) => scoreOfRow(rowById.get(String(s.playerId)), "median") != null), "a player has no TwoGun median or is no longer on the slate") : "";
   const readLine = lineup.mode === "cash" ? "" : contrarianHtml(savedRead(lineup, rowById)); // GPP only (demo 2026-11-04)
   const palette = paletteForRows(rowById);
+  const gone = goneContext(rowById);
+  const banner = bannerHtml(seats.filter(Boolean).map((e) => ({ name: (e.row ?? e.snap)?.name, tag: goneTag({ boardKnown: gone.boardKnown, live: e.row }) }))); // a saved man Out on the board now, or off it (NBA badTag)
   const badges = [
     state.justSaved?.has(lineup.id) ? `<span class="lt-badge new" title="Saved by your last Save or Save all">Just saved</span>` : "",
     state.loadedId === lineup.id ? `<span class="lt-badge">Loaded</span>` : "",
@@ -147,8 +153,8 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null) {
   return `<div class="lc svc${state.justSaved?.has(lineup.id) ? " just" : ""}" data-lineup-id="${id}">
     <div class="lch"><span class="lt-title">${dkSelectHtml(lineup.id, state.dkSelected.has(lineup.id))}${prefix ? `<span class="lt-pre">${escapeHtml(prefix)}</span>` : ""}${name}</span>
       <span class="lcb">${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>${noLineHtml(lineup.build?.no)}
-    <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time" title="Saved ${escapeHtml(formatSavedAt(lineup.savedAt, true))}">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}</div>
-    ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette)).join("")}
+    <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time" title="Saved ${escapeHtml(formatSavedAt(lineup.savedAt, true))}">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}</div>${banner}
+    ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette, gone)).join("")}
     ${capShortHtml(t, median)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
     ${state.deleteErrors[lineup.id] ? rowMessageHtml(state.deleteErrors[lineup.id], "error") : ""}
@@ -165,9 +171,12 @@ function formatSavedAt(iso, withZone = false) {
 /** One Recently generated card: the nine rows (batch figures for Proj, Own and Salary, the board's matchup), the totals line, Save and Discard. `saved`: the card is saved, or its men equal a saved lineup's, so Save shows `Saved ✓`. `cash` = {basis} on a card built in cash. `tab`: the tab (gpp, cash) the card's batch belongs to. `locked`: ids of the men the batch padlocked (C6: a man only clicked into the lineup is not locked). */
 export function optLineupCardHtml(lineup, index, busy, { saved = false, rowById = null, cash = null, tab = "gpp", locked = new Set(), no = null } = {}) { // no: the batch's NO names (NBA parity batch 3)
   const palette = paletteForRows(rowById);
+  const gone = goneContext(rowById);
+  // NBA parity batch 7: a built card holds its men as built; the board now says who has since gone Out or left (the card's figures stay as built).
+  const banner = bannerHtml((lineup.players ?? []).map((p) => ({ name: p.name, tag: goneTag({ boardKnown: gone.boardKnown, live: rowById?.get(String(p.id)) ?? null }) })));
   const rows = (lineup.players ?? []).map((p, i) => {
     const live = rowById?.get(String(p.id)) ?? null;
-    const man = lookMan(live ? { ...p, id: p.id } : p, live);
+    const man = { ...lookMan(live ? { ...p, id: p.id } : p, live), ...cardExtras(live, gone) };
     return lookRowHtml(man, { slot: LINEUP_SLOTS[i] ?? p.pos ?? "", kind: "card", locked: locked.has(String(p.id)), palette });
   }).join("");
   const t = lookTotals((lineup.players ?? []).map((p) => ({ salary: p.salary, proj: p.proj, own: p.own })), { cap: SALARY_CAP });
@@ -178,7 +187,7 @@ export function optLineupCardHtml(lineup, index, busy, { saved = false, rowById 
   const uid = escapeHtml(lineup.uid ?? "");
   const saveBtn = saved ? `<button type="button" class="sm on" disabled>Saved ✓</button>` : ltBtn("", "Save", `data-action="opt-save" data-uid="${uid}"${busy ? " disabled" : ""}`);
   return `<div class="lc${saved ? " savedc" : ""}" data-uid="${uid}" data-tab="${tab}">
-    <div class="lch"><span>Lineup ${index + 1}</span><span class="lcb">${saveBtn}${ltBtn("x", "Discard", `data-action="opt-discard" data-uid="${uid}" title="Take this lineup off the list"${busy ? " disabled" : ""}`)}</span></div>${noLineHtml(no)}
+    <div class="lch"><span>Lineup ${index + 1}</span><span class="lcb">${saveBtn}${ltBtn("x", "Discard", `data-action="opt-discard" data-uid="${uid}" title="Take this lineup off the list"${busy ? " disabled" : ""}`)}</span></div>${noLineHtml(no)}${banner}
     ${rows}
     ${capShortHtml(t, extra)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
