@@ -2,9 +2,14 @@
 // newest Cash build are kept, newest first; a GPP build never removes a Cash build, a build with no lineups removes nothing, and a list stored with more builds is cut to the newest per mode every time it is read.
 // Saved lineups are a separate server-backed list and are never touched here. Kept in the browser, each game under its own key (nfldfs.sdBuilds.v1.<game>), never in the shared settings memory
 // (../memory.js): 150 lineups a build could fill the browser's limit and stop every setting saving. What is stored is slim (only what the card, its meter strip and the exposure table read, with the
-// field model every lineup repeats written once per build), builds of an older week go when a game is kept, and a write the browser refuses drops the oldest build and tries again. The app and the public site keep them the same way; nothing is written to the
-// server (D71). Every read and write is wrapped: a blocked or damaged store gives an empty list and one sentence, never a throw. The pure rules come first (tests/showdown-lineups-store.test.mjs).
+// field model every lineup repeats written once per build), builds of an older week go when a game is kept, and a write the browser refuses drops the oldest build and tries again. Every read and write is wrapped:
+// a blocked or damaged store gives an empty list and one sentence, never a throw. The pure rules come first (tests/showdown-lineups-store.test.mjs).
+// NBA parity batch 11 (rules repo 1:17 PM 11-29): in the app the builds are kept on the server (../kept-builds.js, server/lineups/builds-routes.js), so a build made in one browser shows in
+// another and survives clearing the browser. What this browser kept before is copied up once (the server never takes a second copy of a build it holds or has
+// removed) and is never deleted here; it stops being the source. The public site has no server: its stand-in answers keptInBrowser and the browser keeps them exactly as before (D71).
 import { browserStorage, weekOfKey } from "../memory.js";
+import { createKeptBuilds } from "../kept-builds.js";
+import { showdownSlateId, copyUpList, copyUpWords, shownTime } from "../kept-builds-core.js";
 import { sdSetKey } from "./optimizer-state.js";
 import { saveBody } from "./optimizer-requests.js";
 import { lineupTotals } from "../lineup-totals.js";
@@ -202,13 +207,15 @@ export function headerText(build) {
 
 // ---------- the storage ----------
 
-const kept = new Map(); // game key -> {list, note}
+const kept = new Map(); // game key -> {list, note}: the browser's store (the site, a test's storage, a key that is no Showdown key)
 const listeners = new Set();
 let storageOf = browserStorage; // a test swaps it
+let browserOnly = false; // a test that swaps the storage keeps the builds there, as before batch 11
 
-/** Test hook: the storage the module reads and writes, and a clean slate. */
+/** Test hook: the storage the module reads and writes, and a clean slate (the builds are then kept in that storage, not on the server). */
 export function setLineupsStorage(getStorage) {
   storageOf = getStorage;
+  browserOnly = true;
   kept.clear();
 }
 
@@ -231,10 +238,86 @@ const entryOf = (key) => {
   return kept.get(key);
 };
 
+// ---------- kept on the server (NBA parity batch 11) ----------
+
+const server = createKeptBuilds();
+const started = new Set(); // the games whose server read has begun (one per page; a failed one says reload)
+const copyNotes = new Map(); // game key -> what a copy-up could not use (G62), said with the list
+export const COPIED_PREFIX = "nfldfs.sdBuildsCopied.v1."; // set once a game's old browser builds were copied up: never sent again (the server also refuses a second copy)
+const shownOf = new WeakMap(); // the server's list -> the builds as the page draws them (fromStored once per list)
+
+/** The server's slate id of a game, or null when its builds stay in the browser (the site once its read says so, a test's storage, a key that is no Showdown key). */
+function serverIdOf(key) {
+  const id = browserOnly ? null : showdownSlateId(key);
+  return id && server.slot(id).backend !== "browser" ? id : null;
+}
+
+server.onChange((id) => { if (id.startsWith("sd-")) for (const fn of [...listeners]) fn(id.slice(3)); });
+
+function markCopied(key) {
+  try { storageOf()?.setItem(`${COPIED_PREFIX}${key}`, new Date().toISOString()); } catch (e) { console.warn("Showdown Lineups: the copy-up mark could not be written; the next load asks again and the server keeps no second copy", e); }
+}
+function copiedBefore(key) {
+  try { return Boolean(storageOf()?.getItem(`${COPIED_PREFIX}${key}`)); } catch { return false; }
+}
+
+/** After the first read: the site keeps the builds in the browser (any change made while reading is laid on the browser's list); the app copies this browser's old builds up once. */
+function afterRead(key, id, s) {
+  if (s.backend === "browser") {
+    const local = readKept(key);
+    kept.set(key, local);
+    const waiting = s.waiting.splice(0);
+    if (waiting.length) commitList(key, waiting.reduce((list, w) => (w.apply ? w.apply(list) : list), local.list));
+    for (const fn of [...listeners]) fn(key);
+    return;
+  }
+  if (s.backend !== "server" || copiedBefore(key)) return;
+  const local = readKept(key);
+  if (local.note === NOTE_UNREADABLE && !local.list.length) return; // nothing readable to copy; asked again next load
+  const send = copyUpList(local.list.map(toStored), new Set(s.list.map((b) => b.id)));
+  if (!send.length) return markCopied(key);
+  server.copyUp(id, send).then((answer) => { // one build a request (code review of batch 11, finding 6)
+    if (!answer.ok) return; // said by the client's note; asked again next load (the server keeps no second copy)
+    markCopied(key);
+    const words = copyUpWords(answer.report);
+    if (!words) return;
+    copyNotes.set(key, words);
+    for (const fn of [...listeners]) fn(key);
+  });
+}
+
+function ensureRead(key, id) {
+  if (started.has(id)) return;
+  started.add(id);
+  server.read(id).then((s) => afterRead(key, id, s));
+}
+
+const shown = (list) => {
+  if (!shownOf.has(list)) shownOf.set(list, list.map((b) => ({ ...fromStored(b), at: shownTime(b) }))); // a kept build's header shows the server's stamp (batch 11 review)
+  return shownOf.get(list);
+};
+
 /** The game's kept builds, newest first. */
-export const keptBuilds = (key) => (key ? entryOf(key).list : []);
-/** The sentence a blocked, damaged or full store leaves, or "". */
-export const keptNote = (key) => (key ? entryOf(key).note : "");
+export function keptBuilds(key) {
+  if (!key) return [];
+  const id = serverIdOf(key);
+  if (!id) return entryOf(key).list;
+  ensureRead(key, id);
+  return shown(server.slot(id).list);
+}
+/** The sentence a blocked, damaged or full store leaves (in the app: a read still on its way, a failed read or a write the server did not keep), or "". */
+export function keptNote(key) {
+  if (!key) return "";
+  const id = serverIdOf(key);
+  if (!id) return entryOf(key).note;
+  ensureRead(key, id);
+  return [server.words(id), copyNotes.get(key) ?? ""].filter(Boolean).join(" ");
+}
+/** "reading" or "failed" while the game's builds are unknown (the tab then shows the note, never "no lineups"); "" once known. */
+export function keptBlocking(key) {
+  const id = key ? serverIdOf(key) : null;
+  return id ? server.blocking(id) : "";
+}
 export const keptCount = (key) => countLineups(keptBuilds(key));
 
 export function onKeptChange(fn) {
@@ -290,11 +373,25 @@ function commitList(key, list) {
 export function keepBuild(key, results, nowMs = Date.now()) {
   if (!key || !results || !(results.lineups ?? []).length) return null;
   const build = makeBuild(results, nowMs);
-  commitList(key, addBuild(keptBuilds(key), build));
+  const id = serverIdOf(key);
+  if (!id) commitList(key, addBuild(keptBuilds(key), build));
+  else {
+    ensureRead(key, id); // a build for a game not drawn yet: the read decides where it goes
+    server.change(id, { put: toStored(build) }, { apply: (list) => addBuild(list, build) }); // NBA parity batch 11: the server keeps it (the apply is for a site that turns out to keep it in the browser)
+  }
   return build;
 }
-export const removeKeptBuild = (key, id) => commitList(key, removeBuild(keptBuilds(key), id));
-export const discardKeptLineup = (key, uid) => commitList(key, discardLineup(keptBuilds(key), uid));
+export function removeKeptBuild(key, buildId) {
+  const id = serverIdOf(key);
+  if (!id) return commitList(key, removeBuild(keptBuilds(key), buildId));
+  server.change(id, { remove: buildId }, { apply: (list) => removeBuild(list, buildId) });
+}
+export function discardKeptLineup(key, uid) {
+  const id = serverIdOf(key);
+  if (!id) return commitList(key, discardLineup(keptBuilds(key), uid));
+  const found = findLineup(keptBuilds(key), uid);
+  if (found) server.change(id, { discard: { id: found.build.id, index: [found.lineup.index] } }, { apply: (list) => discardLineup(list, uid) }); // a lineup is its index in its build (kept-builds-core.js)
+}
 export const findKept = (key, uid) => findLineup(keptBuilds(key), uid);
 export const newestKept = (key, mode) => newestOf(keptBuilds(key), mode);
 

@@ -228,6 +228,16 @@ export async function getLineups() {
   return { ...data, lineups: await lineupsWithDevice(Array.isArray(data.lineups) ? data.lineups : []) };
 }
 
+// NBA parity batch 11: the app keeps the recently generated builds on its server (/api/builds); the site has no server, so it answers keptInBrowser and the
+// pages keep them exactly as before (the Showdown builds in this browser's storage, showdown/lineups-store.js; classic's on the page).
+export async function getKeptBuilds() {
+  return { ok: true, keptInBrowser: true, builds: [] };
+}
+
+export async function postKeptBuilds() {
+  return { ok: true, keptInBrowser: true, builds: [] };
+}
+
 export function postRefresh() {
   return readOnly();
 }

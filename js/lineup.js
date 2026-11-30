@@ -43,6 +43,7 @@ import { renderEntriesSection, wireEntries } from "./entries-wire.js";
 import { snapPanelMaxHeight } from "./scroll-panels.js";
 import { defaultCashState, cleanCashState, swapModeStash, COUNT_DEFAULTS_VERSION, lineupModeOf } from "./lineup-cash.js";
 import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters, requestTab } from "./lineup-tabs.js"; // Part F: GPP and Cash each keep their own batch, messages and filter
+import { syncKeptBuilds } from "./classic-kept-builds.js"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): the recently generated builds kept on the server
 import { syncLeftOut } from "./lineup-left-out-panel.js"; // Part F: the Cash tab's Left out panel
 import { ruleOn } from "./lineup-settings.js";
 import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js";
@@ -327,6 +328,7 @@ export function renderLineupPanel(container, callbacks) {
   if (state.loadedId && state.savedLoaded && !state.savedLineups.some((l) => l.id === state.loadedId)) clearLoaded();
   pruneQbStacks(store.get().board);
   syncOptimizerSlate();
+  syncKeptBuilds(store.get().board, slateKeyOf(store.get().board), opt.tabs, commit); // NBA parity batch 11: the slate's builds kept on the server come onto the tabs
   syncLeftOut({ key: currentMemoryKey(), board: store.get().board, container, commit }); // Part F: the Cash tab's Left out panel asks again when its board or settings changed (its own draw comes with the panel's)
   wirePoolEdits(container, { rowOf: (id) => store.get().board?.rows.find((r) => String(r.id) === String(id)) }); // C9, C17: the pool's typed Proj and Own (one listener on the mount)
   wireStaleMessages(container, {

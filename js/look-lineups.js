@@ -28,6 +28,7 @@ import { cardExtras, goneTag, bannerHtml } from "./card-gone.js"; // NBA parity 
 import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, lineupBusy, placeBySlotName, commit, setMode } from "./lineup.js";
 import { identityOf, slateKeyOf, savedSetKeys, lineupSetKey, exposureOfLineups, slotsForSave, saveGeneratedUids, tabOfUid, removeBuild, currentRowById } from "./lineup-optimizer.js";
 import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js";
+import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js"; // NBA parity batch 11
 
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
 export const ltState = { q: "", exposureOpen: false };
@@ -439,7 +440,7 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
   const busy = opt.saving || opt.generating;
   const savedAll = savedOfActiveSlate(null);
   if (!batches.length) { // no build, or none of the mode the Mode buttons show
-    const words = opt.generating && opt.buildingShown ? "" : "No new lineups. Press Build to make some.";
+    const words = opt.generating && opt.buildingShown ? "" : escapeHtml(keptBuildsWords()) || "No new lineups. Press Build to make some."; // NBA parity batch 11: unknown while the kept builds are read, never "none"
     return { top: `<div class="lt-top"></div>`, body: `<div class="lt-empty saved-lineups-empty">${words}</div>` };
   }
   const q = ltState.q.trim();
@@ -470,7 +471,7 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     const when = r.builtAt ? clock(r.builtAt) : "";
     const countText = `${r.lineups.length} lineup${r.lineups.length === 1 ? "" : "s"}`;
     const headText = `${isCash ? "Cash" : "GPP"}, ${countText}${when ? `, ${when}` : ""}`;
-    const noteBits = [isCash ? builtInTextCash(r.lineups.length, r.basis) : r.builtIn ? `built in ${r.builtIn}` : ""].filter(Boolean);
+    const noteBits = [isCash ? builtInTextCash(r.lineups.length, r.basis) : r.builtIn ? `built in ${r.builtIn}` : "", earlierBoardText(r, store.get().board)].filter(Boolean); // batch 11 review finding 7: a build made on an earlier board says so
     groups.push(`<div class="lt-bh"><b>${escapeHtml(headText)}</b>${held ? `<span class="lt-bn">Locked: ${held}</span>` : ""}${inLineup ? `<span class="lt-bn">In the lineup: ${inLineup}</span>` : ""}${noteBits.length ? `<span class="lt-bn lt-bq">${escapeHtml(noteBits.join(" · "))}</span>` : ""}<button type="button" class="sm lt-bdl" data-lt-dl="build:${tab}" title="Download only this build's lineups for DraftKings">Download (${shown.length})</button><button type="button" class="sm x" data-action="lt-remove-build" data-tab="${tab}" title="Remove this build (saved lineups stay)">Remove build</button></div>
       ${opt.tabs[tab].saveError ? `<div class="lt-bnote">${statusLineHtml(opt.tabs[tab].saveError, opt.tabs[tab].saveTone)}</div>` : ""}
       ${optNotesHtml(r.notes)}

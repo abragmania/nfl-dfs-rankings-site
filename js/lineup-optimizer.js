@@ -31,6 +31,7 @@ import { variancePosSettings, variancePosProblem, CLASSIC_VARIANCE_POSITIONS } f
 import { buildAfterQuiet } from "./lineup-left-out-panel.js"; // Part F: a Build goes before the quiet Left out build
 import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import { noForRequest, noNamesOf } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
+import { keepClassicBuild, discardClassicLineups } from "./classic-kept-builds.js"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
 
 // ---- Cash mode job 3b, 2026-10-17 (PROJECT.md Part 4 "Cash mode"; the pure pieces are in lineup-cash.js) ----
 
@@ -629,6 +630,7 @@ async function doGenerate() {
         tab.results.basis = data.basis ?? null;
         tab.results.cash = { lockedIds: sent.settings.locks, excludedIds: sent.settings.excludes, maxPerTeam: sent.settings.maxPerTeam, avoidGames: sent.settings.avoidGames };
       }
+      keepClassicBuild(tab.results, board); // NBA parity batch 11 (rules repo 1:17 PM 11-29): kept on the server per slate, one per mode
       tab.mustHave = []; // a new Build starts the batch unfiltered, Compare off (the Showdown Optimizer does the same, D77)
       tab.mustHaveNames = {};
       tab.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): a new Build clears the Without side too
@@ -720,7 +722,10 @@ export function removeBuild(tabKey, uids) {
   const tab = opt.tabs[tabKey];
   if (!tab?.results) return;
   const gone = new Set(uids);
+  const results = tab.results;
+  const taken = results.lineups.filter((l) => gone.has(l.uid));
   tab.results.lineups = tab.results.lineups.filter((l) => !gone.has(l.uid));
+  discardClassicLineups(results, taken, store.get().board, !results.lineups.length); // NBA parity batch 11: kept so on the server
   if (!tab.results.lineups.length) tab.results = null;
   tab.doneNote = false;
   commit();
@@ -814,7 +819,9 @@ export async function rereadSavedLineups() {
 function discardGenerated(uid) {
   const tab = opt.tabs[tabOfUid(uid)];
   if (!tab?.results) return;
+  const taken = tab.results.lineups.filter((l) => l.uid === uid);
   tab.results.lineups = tab.results.lineups.filter((l) => l.uid !== uid);
+  discardClassicLineups(tab.results, taken, store.get().board, !tab.results.lineups.length); // NBA parity batch 11: kept so on the server
   commit();
 }
 

@@ -11,9 +11,10 @@ import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js";
 import { optimizerState } from "./optimizer.js";
 import { saveExp } from "./view-memory.js";
 import { lineupsHands, setLineupsRedraw } from "./lineup.js";
-import { keptBuilds, keptNote, findKept, removeKeptBuild, discardKeptLineup, onKeptChange, savedKeySet, isSaved, saveBodyFor, SORT_KEYS } from "./lineups-store.js";
+import { keptBuilds, keptNote, keptBlocking, findKept, removeKeptBuild, discardKeptLineup, onKeptChange, savedKeySet, isSaved, saveBodyFor, SORT_KEYS } from "./lineups-store.js";
 import { takeWantedView } from "./lineups-nav.js";
-import { freshUi, controlBarHtml, bodyHtml, savedShown, shownRecentUids } from "./lineups-view.js";
+import { freshUi, controlBarHtml, bodyHtml as viewBodyHtml, viewOf, savedShown, shownRecentUids } from "./lineups-view.js";
+import { statusLineHtml } from "../row-message.js";
 import { fitNames } from "../look-row.js"; // NBA parity batch 7
 import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
@@ -29,6 +30,9 @@ export const TEXT_PAUSE_MS = 150;
 const redraw = () => { if (last && !last.container.hidden) draw(); };
 setLineupsRedraw(redraw); // a saved card's rename, delete or load in lineup.js redraws this tab too
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
+
+/** NBA parity batch 11: while the builds kept on the server are being read, or could not be read, Recently generated shows that sentence alone, never "no lineups". */
+const bodyHtml = (v) => (keptBlocking(last.key) && !v.builds.length && viewOf(v.ui, v.builds) === "recent" ? statusLineHtml(v.note, "warn") : viewBodyHtml(v));
 
 function viewData(hands) {
   const { board, key } = last;
