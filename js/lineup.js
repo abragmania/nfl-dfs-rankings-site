@@ -22,47 +22,37 @@
 // only it assigns), storage, the entry points tabs.js imports, the builder and saved-lineup actions, and the wiring.
 // lineup-view.js holds every piece of panel markup; lineup-optimizer.js holds cash mode, the request/validation helpers
 // and the Optimizer actions. Every name this file exported before is still exported from here.
-// The mutable `state` and `opt` are imported only by: app.js (opt), lineup-left-out-panel.js, lineup-memory-sync.js, lineup-pool.js, look-lineups.js, lineup-view.js, lineup-optimizer.js (tests/lineup-state-importers.test.mjs fails on any other).
-import { store, FLEX_POS, defaultDirFor, activeSlateRows } from "./state.js";
+// Split again under the 600-line cap (RULES.md R87, moved not edited): the slot actions went to lineup-slots.js, the saved-lineup
+// actions (Save, rename, letter, delete, Load, Clear lineup) to lineup-saved.js, the panel wiring to lineup-wire.js and the filter
+// bar's chips to lineup-filter-chips.js; the state, storage, entry points and afterSave stay here, and every name is re-exported.
+// The mutable `state` and `opt` are imported only by: app.js (opt), lineup-left-out-panel.js, lineup-memory-sync.js, lineup-pool.js, look-lineups.js, lineup-view.js, lineup-optimizer.js, lineup-slots.js, lineup-saved.js, lineup-wire.js, lineup-filter-chips.js (tests/lineup-state-importers.test.mjs fails on any other).
+import { store, activeSlateRows } from "./state.js";
 import { storableClassicFilters } from "./memory.js";
 import { noteUnreadable, clearUnreadable } from "./storage-damage.js"; // a saved setting the browser cannot read is named at the page's foot
-import { showBand } from "./show-band.js"; // A12, A15: a Load brings the whole band into view
-import { focusOpenRename, wireRenameEnter } from "./rename-focus.js"; // the rename box: focused and selected on open, Enter saves
-import { keepPoolHeadInView, poolAvailableKeys, setPoolOnly, poolOnlyView, poolViewNow, setPoolView, classicPoolCounts, poolShownCount, installPoolMoveToast } from "./lineup-pool.js"; // A15: a filter from far down puts the table back in view; NBA parity batch 5: the In / Out / All view
-import { wireNoPicks, noListKey } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO
+import { focusOpenRename } from "./rename-focus.js"; // the rename box: focused and selected on open, Enter saves
+import { keepPoolHeadInView } from "./lineup-pool.js"; // A15: a filter from far down puts the table back in view; NBA parity batch 5: the In / Out / All view
 import { saveClassicMemory, syncLineupMemory, restoreForMode, migrateLegacyLineups, droppedMenSentence, currentMemoryKey } from "./lineup-memory-sync.js"; // A9: the browser's memory of the settings and the working lineups, per slate
-import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js"; // D43: the one copy of "vs DAL" / "@ DET"
-import { shownTotal } from "./totals.js";
-import { handBuild } from "./lineup-builds.js";
 import { cleanSortState } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Own vs field` key is stored as "geo"
 import { optExposureHtml, exposureLimit, minLimit, exposureMark, zeroMinRows, defaultExpState } from "./lineup-exposure.js";
 import { newQbState, listedQbs, pruneEntries, qbStacksPayload } from "./lineup-qb-stacks.js";
-import { getLineups, postLineup, putLineup, deleteLineup } from "./api.js";
-import { reseatClassic, kickoffLookup } from "./classic-seat.js";
+import { getLineups } from "./api.js";
 import { renderEntriesSection, wireEntries } from "./entries-wire.js";
 import { snapPanelMaxHeight } from "./scroll-panels.js";
-import { defaultCashState, cleanCashState, swapModeStash, COUNT_DEFAULTS_VERSION, lineupModeOf } from "./lineup-cash.js";
-import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters, requestTab } from "./lineup-tabs.js"; // Part F: GPP and Cash each keep their own batch, messages and filter
+import { defaultCashState, cleanCashState, swapModeStash, COUNT_DEFAULTS_VERSION } from "./lineup-cash.js";
+import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters } from "./lineup-tabs.js"; // Part F: GPP and Cash each keep their own batch, messages and filter
 import { syncKeptBuilds } from "./classic-kept-builds.js"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): the recently generated builds kept on the server
 import { syncLeftOut } from "./lineup-left-out-panel.js"; // Part F: the Cash tab's Left out panel
 import { ruleOn } from "./lineup-settings.js";
-import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js";
-import { setPoolCallbacks, poolStarClick, panelHtml, savedOfActiveSlate, starredQbChipView, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups, poolPickerNow } from "./lineup-view.js";
-import { wireColumns, columnsButtonHtml } from "./columns.js";
-import { installFullScreen } from "./full-screen-list.js"; // NBA parity batch 13
+import { setPoolCallbacks, panelHtml } from "./lineup-view.js";
 import { fitNames } from "./look-row.js"; // a row shows the short name only where the whole name does not fit
-import { wireLineupsScreen } from "./look-lineups.js";
 import { LOOK_SORT_KEYS } from "./lineup-sort.js";
 import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./lineup-pool-edit.js"; // C9, C17: the pool's typed Proj and Own, taken over from the retired ranked list
-import { clearLineupHasContent, clearedLineup } from "./lineup-clear.js"; // B6: Clear lineup empties the slots and their locks, never the excludes
-import { wireDkDownload } from "./dk-lineup-ui.js"; // A12: Download DK CSV for the saved lineups ticked
 import { takeOpenLimit, restoreOpenLimit, limitRefusals, dropOlderLimitRefusals, noteLimitPress } from "./limit-box.js"; // A3: the Min % and Max % boxes survive a redraw; a refused text is held
-import { onConfirmDismiss } from "./confirm-inline.js"; // B13: Esc and a click outside close an open confirm
-import { notDeletedText } from "./delete-words.js"; // A12: the one sentence a failed delete leaves
 import { wireStaleMessages } from "./stale-messages.js"; // item 17: a one-shot message goes at the next click on any control
-import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
-import { cleanPlayerMax, boardModeOf, slateKeyOf, uniqueSavedName, lockedIds, wireOptimizer, savedSetKeys, lineupSetKey, refreshBuildNotice, resetBuildNotice, rereadSavedLineups } from "./lineup-optimizer.js";
-import { isAlreadySavedAnswer, alreadySavedText, loadedText } from "./save-outcome.js"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
+import { cleanPlayerMax, boardModeOf, slateKeyOf, lockedIds, refreshBuildNotice, resetBuildNotice } from "./lineup-optimizer.js";
+import { isAlreadySavedAnswer, alreadySavedText } from "./save-outcome.js"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
+import { parkPoolTop, seatPoolTop, syncStarredQbChip } from "./lineup-filter-chips.js"; // R87: the filter bar's chips, moved out of this file
+import { wire, focusOpenConfirm } from "./lineup-wire.js"; // R87: the panel's wiring, moved out of this file
 
 export const LINEUP_SLOTS = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"];
 export const SALARY_CAP = 50000;
@@ -244,7 +234,7 @@ function hydrateFromStorage() {
 
 
 let lastValidatedBoard = null;
-let lastSavedKey = null; // "season-week" the saved-lineups list was last requested for
+export let lastSavedKey = null; // "season-week" the saved-lineups list was last requested for (read by lineup-saved.js; assigned only here)
 
 /** The season-week the saved-lineups list is keyed to (🔵 finding: a new CSV upload changes the week
  *  without a page reload, and the saved list must follow it rather than keep showing last week's). */
@@ -359,68 +349,6 @@ export function renderLineupPanel(container, callbacks) {
 /** The Lineups count beside its tab: every built lineup on the page, both modes (each mode's newest build, Adam's Monday orders item 1). */
 export const lineupsCountNow = () => (opt.tabs.gpp.results?.lineups.length ?? 0) + (opt.tabs.cash.results?.lineups.length ?? 0);
 
-// The sticky filter bar (#pool-top, app.js and renderFilterBar's element) is moved into the pool column after each redraw, so it is one live element and typing keeps its caret. Before a redraw it is taken out of the mount.
-function parkPoolTop(container) {
-  if (typeof document === "undefined" || typeof document.getElementById !== "function") return null;
-  const top = document.getElementById("pool-top");
-  if (!top) return null;
-  const active = document.activeElement;
-  const parked = { top, focus: top.contains(active) ? { el: active, start: "selectionStart" in active ? active.selectionStart : null, end: "selectionEnd" in active ? active.selectionEnd : null } : null };
-  if (container.contains?.(top)) container.parentElement?.append?.(top);
-  return parked;
-}
-
-function seatPoolTop(container, parked) {
-  if (!parked) return;
-  // On the Lineups tab the work area is hidden, so the bar goes to the screen's own slot: look.css hides its filters there and the build notice stays in view (A15).
-  const slot = container.querySelector?.(store.get().activeTab === "lineups" ? "[data-notice-slot]" : "[data-fbar-slot]");
-  if (slot) slot.replaceWith(parked.top);
-  const f = parked.focus;
-  if (f) {
-    f.el.focus?.({ preventScroll: true });
-    try {
-      if (f.start !== null) f.el.setSelectionRange?.(f.start, f.end);
-    } catch { /* a number box has no caret to put back */ }
-  }
-}
-
-/** The Locked chip: a click narrows the view on show to the locked men (or back), and Clear filters takes it off; the In / Out / All view stays (NBA's Clear filters, batch 5). */
-export function togglePoolOnly(kind) {
-  setPoolOnly(poolOnlyView() === kind ? null : kind);
-  commit();
-}
-export function clearPoolOnly() {
-  setPoolOnly(null);
-}
-/** A click on the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29): the rows and the switch are drawn again; the view is never stored. */
-export function choosePoolView(view) {
-  if (view === poolViewNow()) return;
-  setPoolView(view);
-  commit();
-}
-export { poolViewNow }; // the filter bar draws the switch lit on the view on show (app.js filterCallbacks)
-
-/** The Starred QBs only chip lives in the filter bar (standard C12); its look follows the rule, the mode and the board, so each draw repaints it. The Locked chip,
- *  the In / Out / All switch and the count line follow the same draw (NBA parity batch 5). */
-export function syncStarredQbChip() {
-  const bar = typeof document !== "undefined" ? document.querySelector?.("#filterbar") : null;
-  if (!bar) return;
-  paintStarredQbChip(bar, starredQbChipView(store.get().board));
-  paintPoolOnlyChips(bar, { locked: state.locks.size, only: poolOnlyView(), view: poolViewNow(), counts: classicPoolCounts(activeSlateRows(store.get().board)), mode: opt.mode === "cash" ? "Cash" : "GPP" });
-  const drawn = poolShownCount();
-  if (drawn) paintPoolCount(bar, drawn.shown, drawn.total, poolViewNow());
-  installPoolMoveToast();
-}
-
-/** The chip's view for the board on screen (renderFilterBar paints it as the bar is built). */
-export const starredQbViewNow = () => starredQbChipView(store.get().board);
-
-/** A click on the filter bar's Starred QBs only chip: flips the rule and redraws the panel (which repaints the chip). */
-export function toggleStarredQbOnly() {
-  opt.rules.starredQbOnly = !ruleOn(opt.rules, "starredQbOnly");
-  commit();
-}
-
 // A15 (round 5): there is no sticky Build footer. The Build row (the summary and the button) sits under the settings, the pool and then the results run down the page, and a build that ends with its
 // button off screen says `Build finished.` with a link to the results (build-notice.js, lineup-optimizer.js doGenerate).
 
@@ -454,258 +382,6 @@ export function commit() {
   if (lastContainer) renderLineupPanel(lastContainer);
 }
 
-// --------------------------------------------------------------------------------------------------------
-// Derived data
-// --------------------------------------------------------------------------------------------------------
-
-// 🔵 finding 3: the totals are read live off the current board rows, and a null own on any placed player makes
-// the total unknown rather than silently smaller.
-export function computeTotals(rowById) {
-  let salaryUsed = 0;
-  const projs = [];
-  let totalOwn = 0;
-  let ownUnknown = false;
-  let filled = 0;
-  for (const s of state.slots) {
-    if (!s) continue;
-    const row = rowById.get(String(s.id));
-    if (!row) continue; // not on this slate; validateAgainstBoard drops these on the next board load
-    filled++;
-    salaryUsed += row.salary ?? 0;
-    projs.push(row.proj);
-    if (row.own == null) ownUnknown = true;
-    else totalOwn += row.own;
-  }
-  // ChatGPT wish d, Adam 2026-10-17: the total is the sum of the slot projections as shown (totals.js).
-  // G62: a missing projection makes the total missing (null), never 0 or a partial sum; nothing placed stays 0.
-  const projKnown = projs.every((v) => typeof v === "number" && Number.isFinite(v));
-  const totalProj = !projs.length ? 0 : projKnown ? shownTotal(projs) : null;
-  return { filled, salaryUsed, salaryLeft: SALARY_CAP - salaryUsed, totalProj, totalOwn: ownUnknown ? null : totalOwn };
-}
-
-/** First empty slot legal for `pos`: its own slot(s) first, then FLEX for RB/WR/TE. -1 if none is free. */
-function legalSlotIndex(pos) {
-  for (let i = 0; i < LINEUP_SLOTS.length; i++) {
-    if (!state.slots[i] && LINEUP_SLOTS[i] === pos) return i;
-  }
-  if (FLEX_POS.has(pos)) {
-    for (let i = 0; i < LINEUP_SLOTS.length; i++) {
-      if (!state.slots[i] && LINEUP_SLOTS[i] === "FLEX") return i;
-    }
-  }
-  return -1;
-}
-
-/** A non-blocking heads-up for Add on a sidelined or projection-less row (🔵 finding 8): Adam may know
- *  better than the board does, so the player is still added — this only tells him why the row looked odd. */
-function addWarning(row) {
-  const reasons = [];
-  const statusKey = (row.status ?? "").trim().toLowerCase();
-  if (rowIsOut(row)) {
-    const label = STATUS_INFO[statusKey]?.label ?? row.status;
-    const tgReason = row.tg?.call === "OUT" ? twoGunOutReason(row) : null;
-    if (tgReason) reasons.push(`is ruled out (${tgReason.replace(/\.$/, "")})`);
-    else reasons.push(label ? `is listed ${label} and may not play` : "is ruled out");
-  }
-  if (row.proj == null) reasons.push("has no projection");
-  if (!reasons.length) return null;
-  return `${row.name} ${reasons.join(" and ")} — added anyway.`;
-}
-
-/** Puts him in the first slot his position can fill. True when he went in. Optimizer standard D3 (round 3): the click that puts him in never locks him;
- *  the slots are the base lineup a Build starts from (lockedIds), and his Lock button is his own. */
-function addPlayer(row, rowById) {
-  const rowId = String(row.id);
-  if (state.excludes.has(rowId)) return false;
-  const identity = dkIdentity(row);
-  const alreadyPlaced = state.slots.some((s) => {
-    if (!s) return false;
-    const placedRow = rowById.get(String(s.id));
-    return placedRow && dkIdentity(placedRow) === identity;
-  });
-  if (alreadyPlaced) return false;
-  // 🔵 finding 4: a player with no DraftKings salary can never be weighed against the cap.
-  state.addErrorId = rowId; // whatever this click says is drawn beside his row (row-message.js)
-  state.addTone = undefined;
-  if (row.salary == null) {
-    state.addError = `${row.name} has no DraftKings salary, so he cannot be costed against the cap.`;
-    return false;
-  }
-  const idx = legalSlotIndex(row.pos);
-  if (idx === -1) {
-    const flexNote = FLEX_POS.has(row.pos) ? " or FLEX" : "";
-    state.addError = `No empty ${row.pos}${flexNote} slot is open for ${row.name}.`;
-    return false;
-  }
-  state.slots[idx] = { id: rowId, slot: LINEUP_SLOTS[idx] };
-  state.addError = addWarning(row);
-  return true;
-}
-
-// DECISIONS.md D70: pool Lock = in the base lineup, unlock = out of it. Unlock clears his slot too (a pool-only
-// lock from older saved state has no slot and just loses the lock). Lock places him like a click does and then
-// locks him (a click alone never does, D3); already placed (under this id, or the same DraftKings player under another id): lock that
-// placed copy. Excluded or refused: nothing locks, and addPlayer's state.addError sentence shows.
-export function unlockPool(id) {
-  state.locks.delete(id);
-  for (let i = 0; i < state.slots.length; i++) {
-    if (state.slots[i] && String(state.slots[i].id) === id) state.slots[i] = null;
-  }
-  state.addError = null;
-}
-
-export function lockPool(id) {
-  if (state.excludes.has(id)) return;
-  const rowById = new Map((store.get().board?.rows ?? []).map((r) => [String(r.id), r]));
-  const row = rowById.get(id);
-  if (!row) return;
-  state.addError = null;
-  const identity = dkIdentity(row);
-  const placedSlot = state.slots.find((s) => {
-    const placedRow = s ? rowById.get(String(s.id)) : null;
-    return placedRow && dkIdentity(placedRow) === identity;
-  });
-  if (placedSlot) {
-    state.locks.add(String(placedSlot.id));
-    return;
-  }
-  // A18 (round 3 fixes): Lock seats a man by the same rules as a click. A row the pool greys (it does not fit the salary left, no seat is open, no figure)
-  // is refused with the greying's own sentence beside his row, and nothing locks.
-  const pick = poolPickerNow(rowById)(row);
-  if (pick.action !== "add") {
-    state.addErrorId = String(row.id);
-    state.addError = pick.reason;
-    state.addTone = undefined;
-    return;
-  }
-  if (addPlayer(row, rowById)) state.locks.add(String(row.id));
-}
-
-/** Takes slot `i`'s man out (a click on the filled slot card, the old Clear button's rule): his lock goes, and an Undo made before it is
- *  dropped (Cash 3b fix round 2, 2026-10-17: a cleared slot is never silently refilled by Undo). An empty slot does nothing. */
-export function removeSlot(i) {
-  const p = state.slots[i];
-  if (!p) return;
-  state.locks.delete(p.id);
-  state.slots[i] = null;
-  state.addError = null;
-  opt.cashUndo = null;
-}
-
-/** A click on his pool row (D81 counterpart of 336c1f5; lineup-view.js classicPickAction drew the action): "add" places him in the first
- *  slot his position can fill, by addPlayer's rules and refusals (excluded, already placed, no salary, no open slot: the sentence shows
- *  under the slots); "remove" takes out every slot holding the same DraftKings player (🔵 finding 6), as removeSlot does. Either drops an
- *  Undo made before it (Cash 3b fix round, 2026-10-17). */
-export function pickPoolRow(row, action, rowById) {
-  if (!row || (action !== "add" && action !== "remove")) return;
-  opt.cashUndo = null;
-  if (action === "add") {
-    addPlayer(row, rowById);
-    return;
-  }
-  const identity = dkIdentity(row);
-  state.slots.forEach((s, i) => {
-    const placedRow = s ? rowById.get(String(s.id)) : null;
-    if (!placedRow || dkIdentity(placedRow) !== identity) return;
-    if (state.locks.has(String(s.id))) { // A18: a locked man is not taken out by a click (his row is greyed); Unlock does it
-      state.addErrorId = String(row.id);
-      state.addTone = undefined;
-      state.addError = `${row.name} is locked into your lineup. Unlock him first, or click his slot.`;
-      return;
-    }
-    removeSlot(i);
-  });
-}
-
-/** Places `entries` ({slot, id}, in any order) into a fresh LINEUP_SLOTS-shaped array, each by its own
- *  `slot` name into the next free slot of that name (🔵 finding 7) — not by its position in the input
- *  array, which need not line up with LINEUP_SLOTS' order. An entry whose slot name has no free slot left
- *  is skipped rather than thrown. Shared by Load and the saved-lineup cards' own roster-order
- *  reconstruction, so both place a saved list the same way. */
-export function placeBySlotName(entries) {
-  const nextSlots = new Array(LINEUP_SLOTS.length).fill(null);
-  for (const entry of entries) {
-    const slotName = String(entry?.slot ?? "").trim().toUpperCase();
-    const idx = LINEUP_SLOTS.findIndex((s, i) => s === slotName && nextSlots[i] === null);
-    if (idx === -1) continue;
-    nextSlots[idx] = { id: String(entry.id), slot: slotName };
-  }
-  return nextSlots;
-}
-
-// --------------------------------------------------------------------------------------------------------
-// Saved lineups
-// --------------------------------------------------------------------------------------------------------
-
-/** The {slot, playerId} list sent for the filled slots (the server fills in the rest of the snapshot). */
-export function savePayload(slots) {
-  return slots.map((s, i) => (s ? { slot: LINEUP_SLOTS[i], playerId: String(s.id) } : null)).filter(Boolean);
-}
-
-/** Saves the placed players: a loaded lineup is edited in place (PUT); Copy and a save with nothing loaded POST a new
- *  one and load it (PROJECT.md Part 4 Lineups). Only a wholly empty lineup is refused here. */
-async function doSaveLineup(name, { asNew = false } = {}) {
-  if (state.saving) return;
-  let slotsPayload = savePayload(state.slots);
-  if (slotsPayload.length === LINEUP_SLOTS.length) {
-    // A complete hand-built lineup is seated as the DraftKings download seats it (the latest kickoff in FLEX), in the saved record and on the screen (classic-seat.js); a partly filled one is never moved.
-    const board = store.get().board;
-    const seated = reseatClassic(slotsPayload, boardRowMap(board), kickoffLookup(board), slateKeyOf(board), board?.slates);
-    if (seated !== slotsPayload) {
-      slotsPayload = seated.map((s) => ({ slot: s.slot, playerId: s.playerId }));
-      state.slots = placeBySlotName(seated.map((s) => ({ slot: s.slot, id: s.playerId })));
-    }
-  }
-  if (slotsPayload.length === 0) {
-    state.saveError = "Add at least one player to the lineup before saving.";
-    state.saveTone = "warn"; // a refusal, not a failure: amber (row-message.js)
-    state.saveConfirm = null;
-    commit();
-    return;
-  }
-  state.saving = true;
-  state.saveError = null;
-  state.saveConfirm = null;
-  state.saveName = name;
-  commit();
-  const editId = !asNew && state.loadedId ? state.loadedId : null;
-  const keyAtStart = lastSavedKey;
-  const slateAtStart = currentMemoryKey();
-  const loadedAtStart = state.loadedId;
-  const modeAtStart = opt.mode;
-  const slate = slateKeyOf(store.get().board);
-  // A cash hand save records the board's Cash basis (board.mode.cashMode), as a cash batch does (code review of a9455a0, MUST 1
-  // follow-up); a board naming none records no boardMode. A GPP hand save keeps the header's mode.
-  const handMode = opt.mode === "cash" ? store.get().board?.mode?.cashMode : boardModeOf(store.get().board);
-  let data = null;
-  let failure = null;
-  try {
-    data = editId
-      ? await putLineup(editId, { name, slots: slotsPayload, slate })
-      : await postLineup({ name: asNew ? uniqueSavedName(name, savedOfActiveSlate(null).map((l) => l.name)) : name, slots: slotsPayload, slate, ...(opt.mode === "cash" ? { mode: "cash" } : {}), build: handBuild(handMode) }); // Cash mode job 3b: names stay unique across both modes; a new lineup carries the mode on screen (Cash 3b fix round: only "cash" is sent, so GPP files keep their old shape)
-  } catch (e) {
-    failure = `Could not reach the server: ${e.message}`;
-  }
-  const savedNameOf = (id) => state.savedLineups.find((l) => l.id === id)?.name ?? null;
-  const after = afterSave({ data, name, editId, weekChanged: lastSavedKey !== keyAtStart, loadedAtStart, loadedNow: state.loadedId, slateChanged: currentMemoryKey() !== slateAtStart, modeChanged: opt.mode !== modeAtStart, savedNameOf });
-  if (!after.discard) {
-    if (after.alreadySavedId && !savedNameOf(after.alreadySavedId)) { // saved from another tab or device: read the list again so the Saved tab shows it, and name it
-      await rereadSavedLineups();
-      if (savedNameOf(after.alreadySavedId)) after.saveConfirm = alreadySavedText(savedNameOf(after.alreadySavedId));
-    }
-    if (Array.isArray(data?.lineups)) state.savedLineups = data.lineups;
-    if (after.dropId) state.savedLineups = state.savedLineups.filter((l) => l.id !== after.dropId);
-    if ("loadedId" in after) state.loadedId = after.loadedId;
-    if ("saveName" in after) state.saveName = after.saveName;
-    state.saveError = failure ?? after.saveError ?? null;
-    state.saveTone = "error"; // the server's answer or a lost connection: a failure
-    state.saveConfirm = after.saveConfirm ?? null;
-    if (!failure && data && data.ok !== false && data.lineup?.id) state.justSaved = new Set([data.lineup.id]); // Saved marks what was just saved
-  }
-  state.saving = false;
-  commit();
-}
-
 /** What a finished save changes (PROJECT.md Part 4 Lineups): {discard} for a week changed under the request; a Load or
  *  Clear lineup made during the save keeps its loadedId and name; NOT_FOUND and READ_ONLY unload the edited lineup. */
 export function afterSave({ data, name, editId, weekChanged, loadedAtStart, loadedNow, slateChanged = false, modeChanged = false, savedNameOf = () => null }) {
@@ -723,330 +399,6 @@ export function afterSave({ data, name, editId, weekChanged, loadedAtStart, load
   const shown = data.lineup?.name;
   const out = { saveConfirm: editId ? `Updated "${shown ?? name}".` : `Saved "${shown ?? ""}".` };
   return moved ? out : { ...out, loadedId: editId ?? data.lineup?.id ?? null, saveName: shown ?? name };
-}
-
-export const lineupBusy = new Set(); // saved lineup ids with a card PUT in flight: their letter and rename Save are disabled
-const lineupPutSeq = new Map(); // saved lineup id -> the number of its newest card PUT (busy and its refusal are per lineup)
-let lineupPutLast = 0; // 🔵/👁 2026-10-17: one counter across all lineups' card PUTs
-let lineupPutApplied = 0; // the newest card PUT whose answer set savedLineups; an older answer never replaces it
-
-/** The one PUT of a saved card (letter, rename; 🔵 2026-10-17): busy until answered, only the newest answer per lineup
- *  and week counts; a refusal stays on the card until its next good PUT. True when the change held and its list is shown. */
-async function putLineupGuarded(id, body) {
-  const mine = ++lineupPutLast;
-  lineupPutSeq.set(id, mine);
-  lineupBusy.add(id);
-  const keyAtStart = lastSavedKey;
-  commit();
-  let data = null;
-  let failure = null;
-  try {
-    data = await putLineup(id, body);
-  } catch (e) {
-    failure = `Could not reach the server: ${e.message}`;
-  } finally {
-    if (lineupPutSeq.get(id) === mine) lineupBusy.delete(id);
-  }
-  if (lineupPutSeq.get(id) !== mine || lastSavedKey !== keyAtStart) return false;
-  if (!failure && data && data.ok !== false && Array.isArray(data.lineups)) {
-    delete state.lineupErrors[id];
-    if (mine < lineupPutApplied) return false; // a newer card PUT's list (any lineup) is already shown
-    lineupPutApplied = mine;
-    state.savedLineups = data.lineups;
-    return true;
-  }
-  state.lineupErrors[id] = failure ?? data?.error?.message ?? "Could not save that change.";
-  return false;
-}
-
-async function doRenameLineup(id, name) {
-  state.renamingId = null;
-  if ((await putLineupGuarded(id, { name })) && id === state.loadedId) {
-    state.saveName = state.savedLineups.find((l) => l.id === id)?.name ?? state.saveName;
-  }
-  commit();
-}
-
-/** A saved card's letter (Adam 2026-10-17, entries fill plan 7a). */
-async function doLineupPut(id, payload) {
-  await putLineupGuarded(id, payload);
-  commit();
-}
-
-/** A12 (round 3): a delete that did not happen says so on the card (the badge the card keeps for a refused change), in red, until the next try or a good answer. */
-async function doDeleteLineup(id) {
-  state.deleteConfirmId = null;
-  delete state.deleteErrors[id];
-  commit();
-  try {
-    const data = await deleteLineup(id);
-    if (data && data.ok !== false && Array.isArray(data.lineups)) state.savedLineups = data.lineups;
-    else state.deleteErrors[id] = notDeletedText({ data }); // one plain red sentence on the card's Load and Delete row, the same words as Showdown's (A12, item 16)
-  } catch (e) {
-    console.warn("Delete: the request did not come back", e);
-    state.deleteErrors[id] = notDeletedText({ error: e });
-  }
-  commit();
-}
-
-/** Puts a saved lineup's players back into the builder's slots, replacing whatever is there, via
- *  placeBySlotName() — so an off-slate player (dropped by validateAgainstBoard on the next render) and
- *  totals/locks behave exactly as they do after any other slot change. C11 (round 3): the old locks go with the old lineup, and the slots come into
- *  view (A12), since a saved card can be far below them. */
-export function doLoadLineup(id) {
-  const lineup = state.savedLineups.find((l) => l.id === id);
-  if (!lineup) return;
-  state.confirm = null;
-  const mode = lineupModeOf(lineup);
-  if (mode !== opt.mode) { // Part F: a lineup loads into its own mode's working lineup, on its own board; a Save then writes back to it
-    requestTab(mode, () => { setMode(mode); placeLoadedLineup(lineup); });
-    return;
-  }
-  placeLoadedLineup(lineup);
-}
-
-function placeLoadedLineup(lineup) {
-  const board = store.get().board;
-  const seated = reseatClassic(lineup.slots ?? [], boardRowMap(board), kickoffLookup(board), slateKeyOf(board), board?.slates); // an older record is seated as DraftKings seats it, here and wherever it is drawn (classic-seat.js)
-  state.slots = placeBySlotName(seated.map((s) => ({ slot: s.slot, id: s.playerId })));
-  state.locks = new Set();
-  state.loadedId = lineup.id;
-  state.saveName = lineup.name ?? "";
-  state.saveError = null;
-  state.saveConfirm = loadedText(lineup.name, opt.mode); // a Load says where the lineup went (walkthrough friction, PROJECT.md Part 4 item 5)
-  state.addError = null;
-  opt.cashUndo = null; // Cash 3b fix round 2, 2026-10-17: Undo never replaces a loaded lineup
-  commit();
-  if (store.get().activeTab === "lineups") store.set({ activeTab: "lineup" }); // the working lineup is hidden on the Lineups tab: Load shows the Optimizer first, as Showdown does
-  scrollToSlots();
-}
-
-/** A12: brings the working lineup's band into view, whole under the sticky layers (a Load from a card far below it; show-band.js). */
-function scrollToSlots() {
-  showBand(lastContainer, "lineup-panel");
-}
-
-/** C11: whether the working lineup holds men that no saved lineup of this slate has as its set: loading over it would lose them, so Load asks first. */
-export function workingLineupUnsaved(slots, saved, rowById) {
-  const ids = slots.filter(Boolean).map((s) => s.id);
-  if (!ids.length) return false;
-  return !savedSetKeys(saved, rowById).has(lineupSetKey(ids, rowById));
-}
-
-/** Load: straight away, or after `Replace your working lineup?` when the working lineup is not saved (C11). */
-function requestLoad(id) {
-  const rowById = boardRowMap(store.get().board);
-  if (workingLineupUnsaved(state.slots, savedOfActiveSlate(null), rowById)) {
-    state.confirm = `load:${id}`;
-    commit();
-    return;
-  }
-  doLoadLineup(id);
-}
-
-/** B13, B6: what Clear lineup would lose (a man or a lock; never the excludes or, in Cash, the Wants): the question is asked only when there is something to lose. */
-export function clearAllHasContent() {
-  return clearLineupHasContent({ slots: state.slots, locks: state.locks });
-}
-
-function doClearAll() {
-  state.confirm = null;
-  Object.assign(state, clearedLineup(LINEUP_SLOTS.length)); // B6: the slots and the locks go; the excludes and, in Cash, the Wants stay (lineup-clear.js)
-  opt.cashUndo = null; // the Undo goes: it restores a build that is no longer on the slots, so it would be a button that does nothing (removeSlot's rule)
-  state.addError = null;
-  clearLoaded();
-  commit();
-}
-
-// --------------------------------------------------------------------------------------------------------
-// Wiring
-// --------------------------------------------------------------------------------------------------------
-
-/** Esc and a click outside close every open confirm alike (Clear lineup, Load over unsaved work, a saved card's Delete): one registration for the page; the
- *  panel's markup is redrawn on every change, the state is what survives (confirm-inline.js onConfirmDismiss). */
-let dismissWired = false;
-function wireConfirmDismiss() {
-  if (dismissWired || typeof document === "undefined" || typeof document.addEventListener !== "function") return; // a test's stand-in page has none
-  dismissWired = true;
-  onConfirmDismiss(() => {
-    if (!state.confirm && !state.deleteConfirmId) return;
-    state.confirm = null;
-    state.deleteConfirmId = null;
-    commit();
-  });
-}
-
-let focusedConfirm = null; // the confirm that last took the keyboard, so a redraw while it stays open does not take it again
-/** A confirm that has just opened takes the keyboard on its safe button (No); Yes and No are in the tab order after the control. */
-function focusOpenConfirm(container) {
-  const key = state.confirm ?? (state.deleteConfirmId ? `delete:${state.deleteConfirmId}` : null);
-  if (key && key !== focusedConfirm) container.querySelector(state.confirm ? "[data-confirm='no']" : "[data-action='lineup-delete-no']")?.focus?.();
-  focusedConfirm = key;
-}
-
-function wire(container) {
-  wireConfirmDismiss();
-  // An empty pool offers the filter bar's own Clear filters (lineup-pool.js NO_MATCH_TEXT): the one button does the one reset, search and salary boxes included.
-  container.querySelectorAll("[data-action='pool-clear-filters']").forEach((btn) => {
-    btn.addEventListener("click", () => document.getElementById("clear-filters-btn")?.click());
-  });
-  // B13 (round 3): Clear lineup asks first when it would lose something; the question sits beside the button (confirm-inline.js).
-  container.querySelector("#lineup-clear-all-btn")?.addEventListener("click", () => {
-    if (!clearAllHasContent()) return doClearAll();
-    state.confirm = "clear";
-    commit();
-  });
-  container.querySelectorAll("[data-confirm]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const which = btn.dataset.confirmFor ?? "";
-      const yes = btn.dataset.confirm === "yes";
-      if (!yes) {
-        state.confirm = null;
-        commit();
-      } else if (which === "clear") doClearAll();
-      else if (which.startsWith("load:")) doLoadLineup(which.slice(5));
-    });
-  });
-  wireDkDownload(container, {
-    selected: state.dkSelected,
-    shown: () => shownSavedLineups(boardRowMap(store.get().board)),
-    kind: "classic",
-    board: () => store.get().board,
-    slateKey: () => slateKeyOf(store.get().board),
-    slateLabel: () => slateKeyOf(store.get().board),
-    setStatus: (text) => { state.dkStatus = text; },
-    redraw: () => commit(),
-  });
-
-  // A click (or Enter / Space) on a filled slot card takes his man out (D81 counterpart of 336c1f5: no Clear buttons); his name keeps opening his card.
-  container.querySelectorAll("[data-action='slot-remove']").forEach((el) => {
-    wirePick(el, SLOT_PICK_SKIP, () => {
-      removeSlot(Number(el.dataset.slot));
-      commit();
-    });
-  });
-
-  container.querySelectorAll("[data-action='row-lock']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      if (state.locks.has(id)) unlockPool(id);
-      else lockPool(id);
-      commit();
-    });
-  });
-  // Monday 11-23 item 4: NBA's NO button, the chip's ✕ and clear all (no-picks.js), on the open mode's list for this week and slate.
-  wireNoPicks(container, { mode: () => opt.mode, key: () => noListKey(store.get().board, slateKeyOf(store.get().board)), commit });
-  // The pool's sortable headers write the store's global sort, exactly what the ranked list's headers write (app.js
-  // onSortClick); its filters come from the one filter bar above (Optimizer-first step 4: the pool's own chip row and
-  // search chip are gone, and with them its Show all players button). The store change re-renders this panel (keeping the pool's scroll position).
-  container.querySelectorAll("[data-action='toggle-star']").forEach((btn) => {
-    btn.addEventListener("click", () => poolStarClick(btn.dataset.id));
-  });
-  container.querySelectorAll("#thead th[data-col]").forEach((th) => {
-    th.addEventListener("click", () => {
-      const col = th.dataset.col;
-      const sort = store.get().sort;
-      if (sort.col === col) store.setSort({ dir: sort.dir === "asc" ? "desc" : "asc" });
-      else store.setSort({ col, dir: defaultDirFor(col) });
-    });
-  });
-  container.querySelectorAll("[data-action='row-exclude']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      opt.cashUndo = null; // Cash 3b fix round, 2026-10-17: an exclude after Make them Must is never silently undone by Undo
-      if (state.excludes.has(id)) {
-        state.excludes.delete(id);
-      } else {
-        state.excludes.add(id);
-        state.locks.delete(id);
-        for (let i = 0; i < state.slots.length; i++) {
-          if (state.slots[i] && state.slots[i].id === id) {
-            state.slots[i] = null;
-            clearAddMessage(); // the slot he held is open again: "no empty slot" is no longer true
-          }
-        }
-      }
-      commit();
-    });
-  });
-  // A click (or Enter / Space) on a pool row puts the man in or takes him out (D81 counterpart of 336c1f5: no Add button); his name, the
-  // star, the bump, the boxes, the Cash chips, Lock and Exclude keep their own jobs (CLASSIC_POOL_PICK_SKIP).
-  wirePickRows(container, CLASSIC_POOL_PICK_SKIP, (id, action) => {
-    const rowById = boardRowMap(store.get().board);
-    const row = rowById.get(String(id));
-    if (!row) return;
-    pickPoolRow(row, action, rowById);
-    commit();
-  });
-
-  // Save lineup: the name box is read here, at click time, rather than tracked in state on every
-  // keystroke — that would re-render the whole panel on every character and steal the input's focus.
-  for (const [btnId, asNew] of [["#lineup-save-btn", false], ["#lineup-save-new-btn", true]]) {
-    container.querySelector(btnId)?.addEventListener("click", () => {
-      const nameInput = container.querySelector("#lineup-save-name");
-      doSaveLineup(nameInput ? nameInput.value : "", { asNew });
-    });
-  }
-
-  container.querySelectorAll("[data-action='lineup-rename-start']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.renamingId = btn.dataset.id;
-      state.deleteConfirmId = null;
-      commit();
-    });
-  });
-  container.querySelectorAll("[data-action='lineup-rename-cancel']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.renamingId = null;
-      commit();
-    });
-  });
-  container.querySelectorAll("[data-action='lineup-rename-save']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      // Only one card is ever in rename mode at a time, so a single data-rename-input is on the page.
-      const input = container.querySelector("[data-rename-input]");
-      doRenameLineup(btn.dataset.id, input ? input.value : "");
-    });
-  });
-
-  wireRenameEnter(container, "[data-action='lineup-rename-save']", (id, text) => doRenameLineup(id, text)); // Enter saves the new name, as Save does (and as Showdown's box does)
-
-  container.querySelectorAll("[data-action='lineup-tag']").forEach((sel) => {
-    sel.addEventListener("change", () => doLineupPut(sel.dataset.id, { tag: sel.value || null }));
-  });
-
-  container.querySelectorAll("[data-action='lineup-delete-start']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.deleteConfirmId = btn.dataset.id;
-      state.renamingId = null;
-      delete state.deleteErrors[btn.dataset.id]; // a new try clears the last delete's failure sentence (A12)
-      commit();
-    });
-  });
-  container.querySelectorAll("[data-action='lineup-delete-no']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.deleteConfirmId = null;
-      commit();
-    });
-  });
-  container.querySelectorAll("[data-action='lineup-delete-yes']").forEach((btn) => {
-    btn.addEventListener("click", () => doDeleteLineup(btn.dataset.id));
-  });
-
-  container.querySelectorAll("[data-action='lineup-load']").forEach((btn) => {
-    btn.addEventListener("click", () => requestLoad(btn.dataset.id));
-  });
-
-  const setup = poolColumnSetup();
-  const columnsSlot = typeof document !== "undefined" ? document.getElementById?.("columns-slot") : null; // the Columns button sits at the end of the filter bar's first row (the approved look)
-  if (columnsSlot) {
-    installFullScreen(); // NBA parity batch 13: the full-screen list's one install (idempotent)
-    columnsSlot.innerHTML = columnsButtonHtml();
-    wireColumns(columnsSlot, { ...setup, available: () => poolAvailableKeys(setup.defs), onChange: () => commit() }); // A17: the TwoGun columns are offered on a TwoGun board only
-  }
-
-  wireOptimizer(container);
-  wireLineupsScreen(container);
 }
 
 // --------------------------------------------------------------------------------------------------------
@@ -1175,3 +527,7 @@ function syncOptimizerSlate() {
 // Re-exports: every name this module exported before the split is still importable from here (tabs.js, the tests and the site build import them).
 export { setPoolCallbacks, slotPlayerHtml, savedLineupSlotHtml, savedLineupCardHtml, savedLineupPlayers, savedLineupFigures, saveControlsHtml, poolStarClick, rightColumnHtml, lineupTotalsOf, ruleRowsHtml, starredQbQualifiers, usableQbIds, starredQbNote, avoidChipsHtml, optLineupCardHtml, optNotesHtml, bendsLineHtml, cardIsSaved } from "./lineup-view.js";
 export { parseWhole, parsePct, parseMaxTotalOwn, maxTotalOwnProblem, exposureProblem, exposureOfLineups, lineupSetKey, savedSetKeys, savedForSlate, uniqueSavedName, playerMaxProblem, playerMinProblem, minSlotsFull, minSlotWords, dkKeyOfRow, minRowOut, pairClash, lockStackRefuses, minLockSkips, playerMinPositionProblem, lockedIds, requestCount, minProblemFor, buildGenerateSettings, buildGeneratePayload, slotsForSave } from "./lineup-optimizer.js";
+// R87: the names moved to lineup-slots.js, lineup-saved.js and lineup-filter-chips.js, still importable from here.
+export { computeTotals, unlockPool, lockPool, removeSlot, pickPoolRow, placeBySlotName } from "./lineup-slots.js";
+export { savePayload, lineupBusy, doLoadLineup, workingLineupUnsaved, clearAllHasContent } from "./lineup-saved.js";
+export { togglePoolOnly, clearPoolOnly, choosePoolView, poolViewNow, syncStarredQbChip, starredQbViewNow, toggleStarredQbOnly } from "./lineup-filter-chips.js";
