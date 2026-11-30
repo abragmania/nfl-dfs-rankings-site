@@ -76,4 +76,15 @@ export function fitNames(root = typeof document !== "undefined" ? document : nul
   root?.querySelectorAll?.(".crow .pn[data-short]").forEach((b) => {
     if (b.scrollWidth > b.clientWidth + 1) b.textContent = b.dataset.short;
   });
+  watchCards(root);
+}
+
+// Fix 7 item 3: a card can change width after the names were measured (the page's scrollbar arrives once the draw is done: the light theme's switch with the Saved cards open), which cut a name that fitted a moment before.
+// Each card is watched once; when its size changes its names are fitted again (a short name stays short; fitting an already fitted name does nothing, so there is no loop).
+const watchedCards = new WeakSet();
+let cardWatcher = null;
+function watchCards(root) {
+  if (typeof ResizeObserver === "undefined" || !root?.querySelectorAll) return;
+  cardWatcher ??= new ResizeObserver((entries) => entries.forEach((e) => fitNames(e.target)));
+  root.querySelectorAll(".lc").forEach((card) => { if (!watchedCards.has(card)) { watchedCards.add(card); cardWatcher.observe(card); } });
 }

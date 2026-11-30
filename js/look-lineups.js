@@ -115,7 +115,7 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null) {
   const seats = savedSeats(lineup, rowById);
   const id = escapeHtml(lineup.id);
   const busy = lineupBusy.has(lineup.id) ? " disabled" : ""; // a card PUT is in flight (lineup.js putLineupGuarded)
-  const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>none</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
+  const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>no letter</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
   const isRenaming = state.renamingId === lineup.id;
   const t = lookTotals(savedMen(seats), { cap: SALARY_CAP });
   const incomplete = seats.filter(Boolean).length < LINEUP_SLOTS.length;
@@ -142,12 +142,12 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null) {
   const buildText = buildTypeText(lineup.build);
   // The letter changes on a lineup the visitor may edit: every card in the app, only this device's on the site (an app lineup's letter is changed in the app; the site would refuse it as read-only).
   const letterHtml = canDeleteSaved(lineup.id, onSitePage())
-    ? `<label class="lt-tagl" title="A letter that follows this lineup onto the Entries tab">Entries letter<select class="saved-lineup-tag lt-tag" data-action="lineup-tag" data-id="${id}" aria-label="Letter for ${escapeHtml(lineup.name)}"${busy}>${tagOptions}</select></label>`
+    ? `<label class="lt-tagl" title="A letter that follows this lineup onto the Entries tab"><select class="saved-lineup-tag lt-tag" data-action="lineup-tag" data-id="${id}" aria-label="Letter for ${escapeHtml(lineup.name)}"${busy}>${tagOptions}</select></label>`
     : "";
   return `<div class="lc svc${state.justSaved?.has(lineup.id) ? " just" : ""}" data-lineup-id="${id}">
     <div class="lch"><span class="lt-title">${dkSelectHtml(lineup.id, state.dkSelected.has(lineup.id))}${prefix ? `<span class="lt-pre">${escapeHtml(prefix)}</span>` : ""}${name}</span>
       <span class="lcb">${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>${noLineHtml(lineup.build?.no)}
-    <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time">Saved ${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}</div>
+    <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time" title="Saved ${escapeHtml(formatSavedAt(lineup.savedAt, true))}">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}</div>
     ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette)).join("")}
     ${capShortHtml(t, median)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
@@ -155,10 +155,11 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null) {
   </div>`;
 }
 
-function formatSavedAt(iso) {
+/** The saved time in Eastern time; `withZone` adds " ET" (the card shows it without, to fit three across, and keeps the whole text in the hover; fix 7 item 1). */
+function formatSavedAt(iso, withZone = false) {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return "";
-  return `${d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+  return `${d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${withZone ? " ET" : ""}`;
 }
 
 /** One Recently generated card: the nine rows (batch figures for Proj, Own and Salary, the board's matchup), the totals line, Save and Discard. `saved`: the card is saved, or its men equal a saved lineup's, so Save shows `Saved ✓`. `cash` = {basis} on a card built in cash. `tab`: the tab (gpp, cash) the card's batch belongs to. `locked`: ids of the men the batch padlocked (C6: a man only clicked into the lineup is not locked). */

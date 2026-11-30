@@ -2440,7 +2440,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel .sdl-btn b { margin-left: 0.375rem; }
 #sd-lineups-panel .sdl-filter { width: 11.25rem; box-sizing: border-box; font: inherit; font-size: 0.75rem; line-height: 1rem; padding: 0.25rem 0.625rem; border: 1px solid var(--border); border-radius: 0; background: var(--bg-elevated); color: var(--text); }
 #sd-lineups-panel .sdl-filter::placeholder { color: var(--text-dim); }
-#sd-lineups-panel .sdl-grid { display: grid; grid-template-columns: fit-content(38.5rem) minmax(0, 1fr); gap: var(--sp-4); align-items: start; } /* NBA parity batch 2: 38.5rem holds the table with its Salary, Proj and Value and leaves three classic-width cards (77.375rem) at 1920 and 2560 */
+#sd-lineups-panel .sdl-grid { display: grid; grid-template-columns: fit-content(41rem) minmax(0, 1fr); gap: var(--sp-4); align-items: start; } /* NBA parity batch 2: the cap holds the table with its Salary, Proj and Value and leaves three classic-width cards (77.375rem) at 1920 and 2560. Fix 7 item 5: 38.5rem was 0.5rem short of the Saved view's table (its CPT and FLEX cells read "25% (2) [Filter]"), whose Value column crossed the box's border; 41rem holds it and the three cards still fit (their columns' floor is 24rem each) */
 #sd-lineups-panel .sdl-exposure { min-width: 0; }
 @media (min-width: 1101px) { #sd-lineups-panel .sdl-exposure { min-width: 30rem; } } /* NBA parity batch 2 item 5: classic's floor for the exposure column (look.css .lt-body), so a short table never lets a fourth card in */
 #sd-lineups-panel .sdl-exposure .opt-exposure { margin: 0; }
@@ -2465,7 +2465,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel .sdl-mini { font: inherit; font-size: 0.6875rem; font-weight: 700; line-height: 0.875rem; padding: 0.1875rem 0.625rem; border: 1px solid var(--amber); border-radius: 0; background: transparent; color: var(--amber); cursor: pointer; }
 #sd-lineups-panel .sdl-mini.danger { border-color: var(--danger); color: var(--danger); }
 #sd-lineups-panel .sdl-remove-ask { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: 0.6875rem; color: var(--text-muted); }
-#sd-lineups-panel .sdl-build-note { margin: 0 0 var(--sp-2); }
+#sd-lineups-panel :is(.sdl-build-note, .sdl-build .opt-note) { margin: 0 0 var(--sp-2); } /* fix 7 item 6: the server's notes under the build line (the Max total own ones) carry the same gap, so the last never sits tight on the cards */
 /* NBA parity batch 2 item 5 (rules repo 1:17 PM 11-29): the built and saved cards at classic's count per row (three to a row, 0.625rem apart, as classic's look.css .lt-cards: columns of at least 24rem that
    share the width), in classic's card frame (board.css and lineups.css .lc: square, its padding); the rows are classic's card rows (card-rows.js), packed as classic's.
    Hotfix 11-29 (Adam 7:29 PM: two across): the cards flex, they are no longer a fixed 25.375rem. The page is always 120rem wide and a real vertical scrollbar takes about 15px of it, which a fixed three-card row

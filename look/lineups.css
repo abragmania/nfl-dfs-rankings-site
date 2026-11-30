@@ -76,9 +76,9 @@
 .nl #lineups .lt-title .rn{background:none;border:0;color:var(--dim);font-size:0.6875rem;padding:0 0.125rem}
 .nl #lineups .lt-title .rn:hover{color:var(--am)}
 .nl #lineups .lt-name{width:9.375rem;background:var(--p);border:1px solid var(--am);color:var(--tx);padding:0.125rem 0.375rem;font-size:0.7813rem}
-.nl #lineups .lt-at{display:flex;align-items:center;gap:0.375rem;height:1.5rem;overflow:visible;white-space:nowrap}
+.nl #lineups .lt-at{display:flex;flex-wrap:wrap;align-items:center;gap:0.125rem 0.1875rem;min-height:1.5rem;overflow:visible;white-space:nowrap} /* fix 7 item 1: a crowded line (badges, the site's "saved on this device") goes to a second line whole, never cut */
 .nl #lineups .lt-at .md{margin-right:0;flex-shrink:0}
-.nl #lineups .lt-time{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis} /* the time gives way before the spots do */
+.nl #lineups .lt-time{flex:0 0 auto} /* the time is shown whole (fix 7 item 1) */
 /* Spots (Adam's contest entries): the chip on a saved card and its one-click menu. */
 .nl #lineups .spw{margin-left:auto;position:relative;flex-shrink:0}
 .nl #lineups .spchip{display:flex;align-items:center;gap:0.25rem;background:none;border:1px solid var(--ln);padding:0.0625rem 0.3125rem;color:var(--mu)}
