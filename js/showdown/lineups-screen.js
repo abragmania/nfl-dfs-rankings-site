@@ -18,6 +18,7 @@ import { statusLineHtml } from "../row-message.js";
 import { fitNames } from "../look-row.js"; // NBA parity batch 7
 import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
+import { onPullFacts } from "../pull-known.js";
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -30,6 +31,7 @@ export const TEXT_PAUSE_MS = 150;
 const redraw = () => { if (last && !last.container.hidden) draw(); };
 setLineupsRedraw(redraw); // a saved card's rename, delete or load in lineup.js redraws this tab too
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
+onPullFacts((kind) => { if (kind === "showdown") redraw(); }); // NBA parity batch 8: a build header's "Built on the earlier pull" follows the last pull status
 
 /** NBA parity batch 11: while the builds kept on the server are being read, or could not be read, Recently generated shows that sentence alone, never "no lineups". */
 const bodyHtml = (v) => (keptBlocking(last.key) && !v.builds.length && viewOf(v.ui, v.builds) === "recent" ? statusLineHtml(v.note, "warn") : viewBodyHtml(v));

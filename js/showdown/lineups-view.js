@@ -4,7 +4,9 @@
 import { escapeHtml } from "../format.js";
 import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js";
 import { optNotesHtml, bendsLineHtml } from "../lineup.js";
-import { boardIndex, sdPlayersOf, sdPersonsOf } from "./optimizer-state.js";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js";
+import { sameMatches, sameTagHtml, savedLabel, starredOf, starCounts, starStripHtml, staleNoteHtml } from "../lineup-card-marks.js"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js";
 import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js";
 import { dkDownloadHtml } from "../dk-lineup-ui.js";
 import { numberLineups } from "../lineup-tags.js";
@@ -14,7 +16,7 @@ import { statusLineHtml } from "../row-message.js";
 import { playerFigures } from "./lineup-meter.js";
 import { findRow } from "./lineup-saved.js";
 import { noLineHtml } from "../no-picks.js"; // NBA parity batch 3: the NO line under a built card's heading
-import { SORT_KEYS, FIRST_SORT, sortItems, matchesText, modeMatches, slotFigures, headerText, isSaved, countLineups } from "./lineups-store.js";
+import { SORT_KEYS, FIRST_SORT, sortItems, matchesText, modeMatches, slotFigures, headerText, isSaved, countLineups, etClock } from "./lineups-store.js";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -108,7 +110,7 @@ function buildHeadHtml(b, ui, exposureOn) {
   const remove = ui.confirmRemove === b.id
     ? `<span class="sdl-remove-ask" role="alertdialog" aria-label="${escapeHtml(REMOVE_QUESTION(n))}"><span>${escapeHtml(REMOVE_QUESTION(n))}</span><button type="button" class="sdl-mini danger" data-sdl-remove-yes="${escapeHtml(b.id)}">Remove</button><button type="button" class="sdl-mini" data-sdl-remove-no>Cancel</button></span>`
     : `<button type="button" class="sdl-mini danger" data-sdl-remove="${escapeHtml(b.id)}">Remove build</button>`;
-  return `<div class="sdl-build-head"><span class="sdl-build-title">${escapeHtml(headerText(b))}</span>${expBtn}<button type="button" class="sdl-mini" data-sdl-download="${escapeHtml(b.id)}" title="Download this build's lineups as a DraftKings lineup file">Download (${n})</button>${remove}</div>`;
+  return `<div class="sdl-build-head"><span class="sdl-build-title">${escapeHtml(headerText(b))}</span>${staleNoteHtml({ builtMs: Date.parse(b.at), facts: pullFacts("showdown") })}${expBtn}<button type="button" class="sdl-mini" data-sdl-download="${escapeHtml(b.id)}" title="Download this build's lineups as a DraftKings lineup file">Download (${n})</button>${remove}</div>`;
 }
 
 /**
@@ -138,8 +140,26 @@ export function withNoLine(card, names) {
   return at < 0 ? card : `${card.slice(0, at)}${line}${card.slice(at)}`;
 }
 
+/** NBA parity batch 8 (NBA sameTag): a Showdown card, built or saved, with "same as Cash N" right after its title (a built card's title span) or beside its GPP badge (a saved card, as NBA's mode line: the title line is full); the card unchanged with no tag or no place. Pure. */
+export function withSameTag(card, tag) {
+  if (!tag) return card;
+  const place = [/<span class="opt-card-title">[^<]*<\/span>/, /<span class="saved-lineup-badge saved-lineup-badge-gpp">GPP<\/span>/].find((re) => re.test(card));
+  return place ? card.replace(place, (m) => m + tag) : card;
+}
+
+/** The star strip over the lineups on show (`lineups`: each one's slots): every starred man of the board (by person) and how many of them hold him in any seat. Pure. */
+function starStripOf(board, index, lineups) {
+  const personOf = (s) => index.personOf.get(String(s.playerId)) ?? String(s.personId ?? s.playerId);
+  return starStripHtml(starCounts(starredOf(board?.rows, (r) => String(r.id)), lineups.map((slots) => (slots ?? []).map(personOf))));
+}
+
 function recentBodyHtml(v) {
   const { board, builds, ui } = v;
+  const index = boardIndex(board);
+  // "same as Cash N": a GPP lineup of any build whose seats (Captain apart) equal a Cash lineup's of any build; Cash builds are newest first, so the newest match is named, with its build's time when there is more than one Cash build.
+  const cashBuilds = builds.filter((b) => b.mode === "cash").length;
+  const sameOf = sameMatches(builds.flatMap((b) => b.lineups.map((l) => ({ id: l.uid, mode: b.mode, key: sdSetKey(l.slots, index.personOf), label: `Cash ${l.index + 1}`, where: cashBuilds > 1 ? `built ${etClock(b.at)} ET` : "" }))));
+  const sameTag = (l) => { const hit = sameOf.get(l.uid); return hit ? sameTagHtml(hit.label, hit.where) : ""; };
   if (!builds.length) return `<div class="saved-lineups-empty sdl-empty">${EMPTY_RECENT}</div>`;
   const { shown, beforePick } = shownRecent(builds, ui);
   const all = shown.flatMap((s) => s.items);
@@ -151,12 +171,13 @@ function recentBodyHtml(v) {
   const savedHere = (b, l) => isSaved(l, v.savedKeys[b.mode], v.personOf) || Boolean(ui.knownSaved?.has(l.uid)); // knownSaved: answered "already saved" while this page's list could not show the twin
   const blocks = shown.map(({ build: b, items }) => {
     const cash = b.mode === "cash";
-    const cards = items.map((l) => withNoLine(cardHtml(l, l.index, { cash, basis: b.basis, objective: b.objective, busy: v.busy, saved: savedHere(b, l), board, confirm: v.confirm ?? null }), b.no)).join("");
+    const cards = items.map((l) => withSameTag(withNoLine(cardHtml(l, l.index, { cash, basis: b.basis, objective: b.objective, busy: v.busy, saved: savedHere(b, l), board, confirm: v.confirm ?? null }), b.no), sameTag(l))).join("");
     const bends = items.length === b.lineups.length && b.lineups.length === b.made ? bendsLineHtml(b.bends, b.made) : "";
     return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, b.id === of.build.id)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
   }).join("");
   const unsaved = shown.reduce((n, { build: b, items }) => n + items.filter((l) => !savedHere(b, l)).length, 0);
-  return `${barOf(ui, all.length, beforePick)}${saveAllHtml(unsaved, v.busy)}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>`;
+  const stars = starStripOf(board, index, builds.filter((b) => modeMatches(b.mode, ui.mode)).flatMap((b) => b.lineups.map((l) => l.slots))); // before the player box and the chosen men, as NBA's inMode
+  return `${barOf(ui, all.length, beforePick)}${saveAllHtml(unsaved, v.busy)}${stars}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>`;
 }
 
 /** Save all unsaved (N, the shown cards not yet saved): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09); none when every shown card is saved. */
@@ -183,9 +204,12 @@ function savedBodyHtml(v) {
   if (!picked.length) return `${barOf(ui, 0, typed.length)}<div class="saved-lineups-empty sdl-empty">${noneOf(ui)}</div>`;
   const shown = sortItems(picked, ui.sort, (l) => savedFigures(l, board));
   const numbers = numberLineups(saved.lineups);
+  const sameOf = sameMatches(saved.lineups.map((l) => ({ id: l.id, mode: lineupModeOf(l), key: sdSetKey(l.slots, index.personOf), label: `Cash ${savedLabel(l, numbers)}` }))); // NBA parity batch 8: a saved GPP lineup equal to a saved Cash one
+  const cardOf = (l) => withSameTag(v.cardOf(l, numbers), sameOf.has(l.id) ? sameTagHtml(sameOf.get(l.id).label) : "");
+  const stars = starStripOf(board, index, saved.lineups.filter((l) => modeMatches(lineupModeOf(l), ui.mode)).map((l) => l.slots));
   const exposure = exposureHtml(shown.map((l) => savedView(l, index)), board, v.exp, null, pickOf(ui), sidesOn(ui) ? typed.length : null, "saved");
   const dk = dkDownloadHtml({ count: shown.filter((l) => v.dk.selected.has(l.id)).length, total: shown.length, status: v.dk.status });
-  return `${barOf(ui, shown.length, typed.length)}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups">${dk}<div class="saved-lineups-list sdl-cards">${shown.map((l) => v.cardOf(l, numbers)).join("")}</div></div></div>`;
+  return `${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups">${dk}<div class="saved-lineups-list sdl-cards">${shown.map(cardOf).join("")}</div></div></div>`;
 }
 
 /** The lineups the Saved view shows after the player box, Mode, the chosen men and the sort (what its Download DK CSV acts on). */

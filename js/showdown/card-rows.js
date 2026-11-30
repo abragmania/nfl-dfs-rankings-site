@@ -40,7 +40,7 @@ export const SD_LOOK_ROWS = "nl sd-look";
  */
 export function sdCardRowHtml(p, slot, { live = null, palette = null, noteHtml = "", note = "", tag = null, tagNote = "" } = {}) {
   const isCpt = String(slot ?? "").toUpperCase() === "CPT";
-  const cls = [isCpt ? "sd-cpt-slot" : "", live ? "" : "stale"].filter(Boolean).join(" ");
+  const cls = [isCpt ? "sd-cpt-slot" : "", live ? "" : "stale", live?.starred === true ? "starred" : ""].filter(Boolean).join(" "); // NBA parity batch 8: a starred man's row is lit gold (the board's star now)
   // Adam 4:11 PM 11-29: a Showdown card row shows no matchup at all (one game, so it says nothing), nothing in its place.
   return lookRowHtml({ ...lookMan(p, live), matchup: null, tag, tagNote }, { slot: isCpt ? "CPT" : "FLEX", kind: "card", palette, cls, noteHtml, note, showPos: true });
 }
