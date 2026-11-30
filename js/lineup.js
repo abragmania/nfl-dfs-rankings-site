@@ -49,6 +49,7 @@ import { ruleOn } from "./lineup-settings.js";
 import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js";
 import { setPoolCallbacks, poolStarClick, panelHtml, savedOfActiveSlate, starredQbChipView, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups, poolPickerNow } from "./lineup-view.js";
 import { wireColumns, columnsButtonHtml } from "./columns.js";
+import { installFullScreen } from "./full-screen-list.js"; // NBA parity batch 13
 import { fitNames } from "./look-row.js"; // a row shows the short name only where the whole name does not fit
 import { wireLineupsScreen } from "./look-lineups.js";
 import { LOOK_SORT_KEYS } from "./lineup-sort.js";
@@ -1039,6 +1040,7 @@ function wire(container) {
   const setup = poolColumnSetup();
   const columnsSlot = typeof document !== "undefined" ? document.getElementById?.("columns-slot") : null; // the Columns button sits at the end of the filter bar's first row (the approved look)
   if (columnsSlot) {
+    installFullScreen(); // NBA parity batch 13: the full-screen list's one install (idempotent)
     columnsSlot.innerHTML = columnsButtonHtml();
     wireColumns(columnsSlot, { ...setup, available: () => poolAvailableKeys(setup.defs), onChange: () => commit() }); // A17: the TwoGun columns are offered on a TwoGun board only
   }

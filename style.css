@@ -88,7 +88,7 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root:is([data-theme="dark"], [data-theme="navy"]) { /* NBA parity batch 13: Navy is a dark theme; it takes every dark value here and settles its own surfaces and muted text in the block below */
   --row-fill-a: 60%;
   --bg: #0e1116;
   --bg-elevated: #151a22;
@@ -143,8 +143,23 @@
   color-scheme: dark;
 }
 
+/* NBA parity batch 13 (rules repo 1:17 PM 11-29): Navy, the third theme. The surfaces and lines are NBA's Navy (board.css body.navy: #070b18, #0c1224, #111a30, #1e2942); the muted and dim text are NBA's hues lifted
+   until they read 4.5:1 or better on the page, the card and the raised grey (NBA's dim #6a7595 read 3.8:1 on its raised plate); the pill colours, grades and red/amber states are the dark theme's, which read on navy as they do on black. */
+:root[data-theme="navy"] {
+  --bg: #070b18;
+  --bg-elevated: #0c1224;
+  --bg-elevated-2: #111a30;
+  --border: #1e2942;
+  --text-muted: #a1aac6; /* 8.1:1 on the card, 7.5:1 on the raised plate */
+  --text-dim: #8089ab; /* 5.3:1 on the card, 4.9:1 on the raised plate */
+  --row-hover: #16213d;
+  --row-dim-text: #5a6685;
+  --status-grey: #9aa3be;
+  --status-grey-rgb: 154, 163, 190;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="navy"]) {
     --bg: #0e1116;
     --bg-elevated: #151a22;
     --bg-elevated-2: #1b212b;
@@ -707,8 +722,8 @@ tr:last-child .cell-edit-hint, tr:last-child .cell-edit-error { top: auto; botto
 .grade-v4 { background: var(--grade-v4-bg); color: var(--text); }
 .grade-v5 { background: var(--grade-v5-bg); color: var(--grade-v5); font-weight: 700; }
 /* Dark theme: the green and red figure on its own 42% / 40% tint read 2.4:1 and 2.1:1 (the grade text colours are the tint's own hue); a pale tone of the same hue reads 6.1:1 or better on the card, the page and a hovered row (Round 2 fix 22). */
-:root[data-theme="dark"] :is(.grade-v1, .bump-fig.bump-up) { color: #8fe3b5; }
-:root[data-theme="dark"] :is(.grade-v5, .bump-fig.bump-down) { color: #ffb3b3; }
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.grade-v1, .bump-fig.bump-up) { color: #8fe3b5; }
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.grade-v5, .bump-fig.bump-down) { color: #ffb3b3; }
 
 .status-badge {
   display: inline-block;
@@ -1190,7 +1205,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
    under the pointer in the team's colour (7%, 10% on the light theme). */
 /* --tcv: the team colour every tint and stripe below is drawn in: the team's own (--tc) on the light theme, the colour lifted until it reads on the dark card (--tcd, team-palette.js liftForDark) on the dark one. */
 :is(.opt-p, .lineup-pool-table tbody tr.lineup-row) { --tcv: var(--tc); }
-:root[data-theme="dark"] :is(.opt-p, .lineup-pool-table tbody tr.lineup-row) { --tcv: var(--tcd, var(--tc)); }
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.opt-p, .lineup-pool-table tbody tr.lineup-row) { --tcv: var(--tcd, var(--tc)); }
 .lineup-pool-table tbody tr.lineup-row { background-image: linear-gradient(90deg, color-mix(in srgb, var(--tcv) 3%, transparent) 0, transparent 7.5rem); }
 .lineup-pool-table tbody tr.lineup-row > td:first-child { box-shadow: inset 2px 0 color-mix(in srgb, var(--tcv) 45%, transparent); }
 /* The hover is the Showdown pool's neutral lift (--row-hover) with the team's tint over it, so a dark team still lights up (round 2 fix 17). */
@@ -1737,7 +1752,7 @@ button.qbs-set { border: 0; background: none; padding: 0.125rem 0.25rem; font: i
 .role-mini-1 { --c: var(--info); }
 .role-mini-2 { --c: var(--pos-dst); }
 .opt-p-line2 .role-tag, .opt-p-line1 .role-tag { margin-left: 0; }
-:root[data-theme="dark"] .role-tag { background: color-mix(in srgb, var(--c) 16%, var(--bg-elevated)); } /* opaque on dark: a tint over the wash could drop the tag text under 4.5:1; all six read 4.85 or better on it (a test) */
+:root:is([data-theme="dark"], [data-theme="navy"]) .role-tag { background: color-mix(in srgb, var(--c) 16%, var(--bg-elevated)); } /* opaque on dark: a tint over the wash could drop the tag text under 4.5:1; all six read 4.85 or better on it (a test) */
 /* Team rows round 2, Adam 2026-10-17: each row wears its team's colours (--tc, --tc2 alt, from team-palette.js) over the card. Also the Saved rows. Round 6's flat solid fill is replaced by A20 below. */
 /* A20 (Adam, 2:07 PM EST 2026-11-03): the lineup rows (the builder's slots, the new cards, the saved cards) carry the full team treatment at the strength of NBA's .crow.tm:
    a gradient from the team's colour (--tc, the slate palette's, team-palette.js) at 8% through 3.5% to its alt colour (--tc2) at 2.5%, and a 3px stripe of the colour. The list's rows wear a

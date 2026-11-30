@@ -7,6 +7,7 @@ import { escapeHtml, money, pct1, dec1 } from "./format.js";
 import { CLASSIC_GPP_COLUMNS, CLASSIC_CASH_COLUMNS, CLASSIC_TG_KEYS, loadColumns, shownKeys } from "./columns.js"; // A17
 import { store, matchesPosition, filterRows, sortRows, passesProjFloor, activeSlateRows, isTwoGunMode, DEFAULT_SORT } from "./state.js";
 import { sortableHeadHtml } from "./tabs.js";
+import { bandRowHtml, CLASSIC_BAND_OF } from "./column-bands.js"; // NBA parity batch 13: the band row over the column heads
 import { gradedCellHtml, rowIsOut, STATUS_INFO, TG_COLUMNS, tgCellHtml, tagsCellHtml, tagsCellTitle, markerHtml, twoGunMarkerTexts, projFlagMarkerHtml, opponentLabel } from "./table.js";
 import { playerTagHtml, teamLogoHtml, showPos, poolMatchupHtml, poolWhyHtml, poolPosHtml, poolNoLogoTeamHtml } from "./player-row.js";
 import { rowsGradedForView } from "./grade.js";
@@ -170,7 +171,7 @@ const PLAIN_HEADS = {
 /** The pool's head row for `keys`, sorted by `sort`. */
 export function poolHeadHtml(keys, sort) {
   const sortable = sortableHeads();
-  return `<tr>${keys.map((k) => (sortable[k] ? sortableHeadHtml([sortable[k]], sort).replace(/^<tr>|<\/tr>$/g, "") : PLAIN_HEADS[k] ?? "")).join("")}</tr>`;
+  return `${bandRowHtml(keys, CLASSIC_BAND_OF)}<tr>${keys.map((k) => (sortable[k] ? sortableHeadHtml([sortable[k]], sort).replace(/^<tr>|<\/tr>$/g, "") : PLAIN_HEADS[k] ?? "")).join("")}</tr>`; // NBA parity batch 13: the band row over the heads (column-bands.js)
 }
 
 // The Locked chip of the filter bar narrows whichever In / Out / All view is on show to the locked men (NBA parity batch 5, Adam 1:11 PM 11-29: the view first, then the

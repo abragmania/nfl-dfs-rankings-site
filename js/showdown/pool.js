@@ -13,6 +13,7 @@ import { statusSwitchHtml } from "../status-switch.js"; // the status mark as a 
 import { shortName, cardNameHtml } from "../lineup-card.js"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
 import { teamVars } from "../look-row.js"; // the classic pool's team tint (--t1, --t2)
 import { sortableHeadHtml } from "../tabs.js"; // the classic pool's one sortable head cell
+import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js"; // NBA parity batch 13: the band row over the column heads
 import { showdownPalette } from "./lineup-look.js";
 import { SHOWDOWN_COLUMNS, loadColumns, shownKeys } from "../columns.js"; // A17
 import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js";
@@ -343,7 +344,7 @@ export function poolHeadHtml(board, sort = poolSort(board), tab = poolTab()) {
   const cells = cols.map((c) => (c.ctl
     ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(c.title)}">${escapeHtml(c.label)}</th>`
     : sortableHeadHtml([{ key: c.key, label: c.label, cls: HEAD_CLS[c.key] }], sort).replace(/^<tr>|<\/tr>$/g, "").replace(/ (?=[▲▼])/, " "))).join(""); // a no-break space before the arrow: the pool's heads wrap at their spaces, never before it
-  return `<tr>${cells}</tr>`; // item 7 (G64, lead 3:10 PM 11-11): the Own totals row is the Sources page's Data as of line now (ownTotalsLine)
+  return `${bandRowHtml(cols.map((c) => c.key), SHOWDOWN_BAND_OF)}<tr>${cells}</tr>`; // NBA parity batch 13: the Projections band over Proj, Own and Val (column-bands.js); item 7 (G64, lead 3:10 PM 11-11): the Own totals row is the Sources page's Data as of line now (ownTotalsLine)
 }
 
 /** Where he sits in the lineup, whichever list is on screen: "cpt", "flex" or null (lineup.js keeps the placement as { cptId, flexIds }, strings). C21: both lists mark the whole lineup. */

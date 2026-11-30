@@ -6,17 +6,17 @@
   <title>Showdown salary used - NFLDFSRankings</title>
   <link rel="stylesheet" href="style.css" />
   <script>
-    // Same theme bootstrap as index.html: a saved "light"/"dark" choice wins, otherwise dark; ?theme= overrides for one load.
+    // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
     (function () {
       var theme = "dark";
       try {
         var saved = window.localStorage.getItem("nfldfs-theme");
-        if (saved === "light" || saved === "dark") theme = saved;
+        if (saved === "light" || saved === "dark" || saved === "navy") theme = saved;
       } catch (e) {
         /* localStorage unavailable: dark for this load */
       }
       var forced = new URLSearchParams(window.location.search).get("theme");
-      if (forced === "light" || forced === "dark") theme = forced;
+      if (forced === "light" || forced === "dark" || forced === "navy") theme = forced;
       document.documentElement.setAttribute("data-theme", theme);
     })();
   </script>

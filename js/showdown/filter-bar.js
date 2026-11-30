@@ -7,6 +7,7 @@ import { escapeHtml } from "../format.js";
 import { showAllToggleHtml, wireShowAllButtons, favoritesChipLabel, starredChipAttrs, RESET_ALL_QUESTION, showButtonError } from "../filterbar.js";
 import { askInline, anchorHtml } from "../confirm-inline.js";
 import { columnsButtonHtml, wireColumns } from "../columns.js";
+import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js"; // NBA parity batch 13
 import { poolState, resetPoolFilters, poolTabsHtml, wirePoolTabs, poolColumnSetup, setPoolOnly, poolOnlyView, setPoolView } from "./pool.js";
 import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 import { sdShowAllFlag } from "./show-all.js";
@@ -50,6 +51,7 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
       <button type="button" id="sd-clear-filters-btn" class="chip">Clear filters</button>
       ${showAllToggleHtml(showAll, `data-action="show-all"`)}
       ${reset ? anchorHtml(`<button type="button" id="sd-reset-overrides-btn" class="chip ovr reset-btn"${reset.enabled ? "" : " disabled"}>Reset all overrides</button>`) : ""}
+      <span class="fsslot">${fullScreenButtonHtml()}</span><!-- NBA parity batch 13: the Full screen button, at the right of the second row -->
     </div>`;
 }
 
@@ -74,6 +76,7 @@ export function paintMarkChips(bar, { locked = 0, view = "in", counts = { in: 0,
 export function wireFilterBar(bar, deps) {
   wireShowAllButtons(bar, sdShowAllFlag); // the Showdown's own switch (C24); it redraws the screen through show-all.js's listener (view.js)
   wirePoolTabs(bar, () => deps.repaint()); // the Captain | FLEX switch: the tab's figures and columns are drawn by the pool
+  installFullScreen(); // NBA parity batch 13: the full-screen list's one install (idempotent); its button is beside Columns above
   wireColumns(bar, { ...poolColumnSetup(), onChange: () => deps.repaint() }); // A17: the Columns button; a tick or a move repaints the pool's head and body
   // Locked narrows the view on show to the locked men (or back); a deliberate click, so the bar is drawn again with the pool.
   bar.querySelector("#sd-locked-only-toggle")?.addEventListener("click", () => {

@@ -6,6 +6,7 @@ import { uploadCsv, isSampleMode } from "./api.js";
 import { routeDkUpload } from "./dk-csv-kind.js";
 import { noteUnreadable, clearUnreadable } from "./storage-damage.js";
 import { slateTileText } from "./state.js";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js";
 
 // Builds one amber pill per stale-or-failed source id. `sources` may be null/empty (right after an
 // upload, before the board has loaded) in which case the id itself is shown as the label, per the
@@ -443,22 +444,23 @@ export function renderModeRow(container, { mainLabel, showdowns = [], activeKey 
 const THEME_STORAGE_KEY = "nfldfs-theme";
 
 function currentTheme() {
-  return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  return themeOrDefault(document.documentElement.getAttribute("data-theme")); // NBA parity batch 13: Dark, Light or Navy; anything else reads as Dark
 }
 
+// NBA parity batch 13: the one-button toggle (Salary used and Tracked pages) goes round the three themes; its glyph is the theme a click goes to (sun = Light, moon = Navy, dot = Dark).
+const TOGGLE_GLYPH = Object.freeze({ dark: "●", light: "☀", navy: "☽" });
+
 function paintThemeToggle(btn) {
-  const theme = currentTheme();
-  // Shows the mode a click switches TO (moon = "go dark" while light is active, sun = "go light"
-  // while dark is active), same convention as most dark-mode toggles.
-  btn.textContent = theme === "dark" ? "☀" : "☽";
-  btn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const next = nextTheme(currentTheme());
+  btn.textContent = TOGGLE_GLYPH[next];
+  btn.title = `Switch to the ${themeLabel(next)} theme`;
 }
 
 export function wireThemeToggle(btn, { onChange = null } = {}) {
   if (!btn) return;
   paintThemeToggle(btn);
   btn.addEventListener("click", () => {
-    const next = currentTheme() === "dark" ? "light" : "dark";
+    const next = nextTheme(currentTheme());
     document.documentElement.setAttribute("data-theme", next);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
@@ -472,7 +474,7 @@ export function wireThemeToggle(btn, { onChange = null } = {}) {
   });
 }
 
-/** The classic top bar's Dark | Light switch (the approved look: two themes only): the same attribute and saved choice as wireThemeToggle, the Showdown header's button. */
+/** The classic top bar's Dark | Light | Navy switch (NBA parity batch 13: the third theme): the same attribute and saved choice as wireThemeToggle, the Showdown header's button. */
 export function wireThemeSwitch(root, { onChange = null } = {}) {
   const buttons = root ? [...root.querySelectorAll("[data-theme-set]")] : [];
   const paint = () => buttons.forEach((b) => b.classList.toggle("on", b.dataset.themeSet === currentTheme()));

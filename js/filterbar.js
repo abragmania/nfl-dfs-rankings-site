@@ -8,6 +8,7 @@ import { POSITION_CHIPS, CLASSIC_PROJ_FLOOR, store } from "./state.js";
 import { askInline, anchorHtml } from "./confirm-inline.js";
 import { rowMessageHtml } from "./row-message.js";
 import { bumpStepsOf } from "./bump-control.js";
+import { fullScreenButtonHtml } from "./full-screen-list.js"; // NBA parity batch 13
 import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
@@ -148,6 +149,7 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
       <span id="starred-qb-note" class="filter-qb-note"></span>
       ${showAllToggleHtml(filters.showAllPlayers, `id="show-all-toggle"`)}
       ${anchorHtml(`<button type="button" id="reset-overrides-btn" class="chip ovr reset-btn"${hasOverrides ? "" : " disabled"}>Reset all overrides</button>`)}
+      <span class="fsslot">${fullScreenButtonHtml()}</span><!-- NBA parity batch 13: the Full screen button, at the right of the second row -->
       <span id="active-game-chip-slot"></span>
       <div class="tchips" id="team-chips">${teamChipsHtml}</div>
     </div>

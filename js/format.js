@@ -2,6 +2,8 @@
 // slicing the clock characters straight out of a string (D30): we never construct a Date, never
 // convert timezones, never validate — we just print the characters the server or the CSV gave us.
 
+import { isDarkTheme } from "./theme-choice.js"; // NBA parity batch 13: Navy is a dark page too
+
 export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({
     "&": "&amp;",
@@ -120,7 +122,7 @@ export function logoFor(team) {
   if (!team) return "";
   // The app theme (data-theme on <html>, dark by default since 2026-09-27) wins over the OS preference.
   const themeAttr = typeof document !== "undefined" ? document.documentElement?.dataset?.theme : undefined;
-  const isDark = themeAttr ? themeAttr === "dark" : (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const isDark = themeAttr ? isDarkTheme(themeAttr) : (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   return (isDark && team.logoDark) || team.logo || "";
 }
 

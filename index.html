@@ -17,10 +17,12 @@
   <link rel="stylesheet" href="look/rules.css" />
   <link rel="stylesheet" href="entries.css" />
   <link rel="stylesheet" href="optimizer-rows.css" />
+  <link rel="stylesheet" href="look/list-look.css" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
+  <link rel="stylesheet" href="look/theme-navy.css" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
   <script>
     // Dark mode is the default (2026-09-27 brief): set <html data-theme> before first paint so the
-    // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light" or
-    // "dark") always wins; anything else (nothing saved, or a bad value) falls back to dark. Wrapped
+    // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light",
+    // "navy" (NBA parity batch 13) or "dark") always wins; anything else (nothing saved, or a bad value) falls back to dark. Wrapped
     // in try/catch since localStorage can throw (private browsing, disabled storage). The header's
     // toggle button (public/js/header.js's wireThemeToggle, wired from app.js) reads/writes the same
     // key and flips this same attribute at runtime. "?theme=light" or "?theme=dark" (dev/QA
@@ -31,12 +33,12 @@
       var theme = "dark";
       try {
         var saved = window.localStorage.getItem("nfldfs-theme");
-        if (saved === "light" || saved === "dark") theme = saved;
+        if (saved === "light" || saved === "dark" || saved === "navy") theme = saved;
       } catch (e) {
         /* localStorage unavailable — default to dark for this page load */
       }
       var forced = new URLSearchParams(window.location.search).get("theme");
-      if (forced === "light" || forced === "dark") theme = forced;
+      if (forced === "light" || forced === "dark" || forced === "navy") theme = forced;
       document.documentElement.setAttribute("data-theme", theme);
     })();
   </script>
@@ -70,7 +72,7 @@
         <span class="pull-group" data-only="showdown"><button id="sd-pull-now-btn" class="chip" type="button" title="Pulls this game's TwoGun Showdown board, then refreshes it">Pull now</button>
         <span id="sd-pull-info" class="upload-info"></span></span>
       </div>
-      <div class="themes" id="theme-switch" role="group" aria-label="Theme"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Light</button></div>
+      <div class="themes" id="theme-switch" role="group" aria-label="Theme"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="navy">Navy</button></div>
     </div>
     <!-- The row under the bar: the source pills and, beside them, the TwoGun status pill (header.js renderModeBox puts it in #tg-pill). Hidden when empty. -->
     <div class="header-sub" data-only="classic">
@@ -96,6 +98,7 @@
       <section id="gamestrip"></section>
       <div class="updline" id="updline"><p id="own-banner" class="own-banner stale-line"></p></div>
       <div id="pool-top" class="fbar"><section id="filterbar"></section><div id="build-notice" class="build-notice" hidden></div></div>
+      <div id="fs-strip" class="fs-strip" data-fs-strip="classic" data-fs-root="lineup-mount"></div><!-- NBA parity batch 13: the compact optimizer row shown while the player list is full screen (full-screen-list.js) -->
       <div id="lineup-mount" class="lineup-mount"></div>
     </div>
 
@@ -126,6 +129,7 @@
       <div id="sd-stamps" class="stamps-host"></div>
       <div id="sd-filterbar" class="fbar sd-filterbar"></div>
       <div id="sd-build-notice" class="build-notice" hidden></div>
+      <div id="sd-fs-strip" class="fs-strip" data-fs-strip="showdown" data-fs-root="sd-lineup-mount"></div>
       <div id="sd-lineup-mount" class="sd-lineup-mount"></div>
     </div>
     <!-- The Lineups tab (Adam 2026-11-05): full width, no player list; drawn by showdown/lineups-screen.js. -->
