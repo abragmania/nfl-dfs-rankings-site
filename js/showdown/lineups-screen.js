@@ -18,6 +18,7 @@ import { statusLineHtml } from "../row-message.js";
 import { fitNames } from "../look-row.js"; // NBA parity batch 7
 import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
+import { sdCompareOn, syncSdCompare, sdCompareSwitchHtml, sdCompareBodyHtml, wireSdCompare } from "./lineups-compare.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 import { onPullFacts } from "../pull-known.js";
 
 let ui = freshUi();
@@ -44,6 +45,7 @@ function viewData(hands) {
     board, ui, builds: keptBuilds(key), note: keptNote(key), saved, personOf: index.personOf,
     savedKeys: { cash: savedKeySet(saved.lineups, "cash", index.personOf), gpp: savedKeySet(saved.lineups, "gpp", index.personOf) },
     exp: optimizerState().exp, confirm: hands.confirm, busy: saving || hands.busy, cardOf: hands.cardOf, dk: hands.dk,
+    compare: sdCompareOn(key) ? (v, view, input) => sdCompareBodyHtml(key, v, view, input) : null, // NBA parity batch 10: Compare in place of the cards while it is on
   };
 }
 
@@ -79,7 +81,9 @@ function draw() {
   const box = container.querySelector("#sdl-text");
   const typing = box && typeof document !== "undefined" && document.activeElement === box ? { start: box.selectionStart, end: box.selectionEnd } : null; // the player box keeps the keyboard and its caret across the redraw
   const hands = lineupsHands(board, key);
-  container.innerHTML = `${controlBarHtml(ui, keptBuilds(key), hands.saved.lineups.length)}<div id="sdl-body">${bodyHtml(viewData(hands))}</div>`;
+  syncSdCompare(key, keptBuilds(key)); // NBA parity batch 10: a new Build resets Compare (Adam 12:36 PM)
+  container.innerHTML = `${controlBarHtml(ui, keptBuilds(key), hands.saved.lineups.length, { switchHtml: sdCompareSwitchHtml(key), on: sdCompareOn(key) })}<div id="sdl-body">${bodyHtml(viewData(hands))}</div>`;
+  wireSdCompare(container, () => last.key, redraw); // NBA parity batch 10: the switch, the Compare controls and Escape (wired once per box)
   wireBar(container, hands);
   wireBody(container, hands);
   hands.focus(container); // an open confirm or rename box takes the keyboard, as it did on the Optimizer tab

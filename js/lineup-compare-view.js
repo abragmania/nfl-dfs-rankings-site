@@ -1,0 +1,134 @@
+// NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
+// for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
+// data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js";
+import { logo } from "./look-row.js";
+import { shownCols, sortedRows, bestMarks, playerGrid, h2hLineups, headToHead, tagsOf, freshCompare } from "./lineup-compare.js";
+
+const num = (x) => typeof x === "number" && Number.isFinite(x);
+const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
+const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+const nameBtn = (name, cardId) => (cardId != null ? `<span class="cp-nm" data-card-id="${escapeHtml(cardId)}"><button type="button" class="pn player-name" title="Open ${escapeHtml(name)}'s card">${escapeHtml(name)}</button></span>` : `<span class="cp-nm">${escapeHtml(name ?? "")}</span>`);
+
+/** The Cards | Compare switch for a screen's bar (NBA's lt-show). `cls`: the bar's own button class and its lit class. */
+export function compareSwitchHtml(state, { wrap = "lt-tabs lt-show", btn = "", on = "on" } = {}) {
+  const show = state?.show === "compare" ? "compare" : "cards";
+  const b = (v, label, title) => `<button type="button" class="${[btn, show === v ? on : ""].filter(Boolean).join(" ")}" data-cmp="show" data-v="${v}" aria-pressed="${show === v}" title="${title}">${label}</button>`;
+  return `<span class="${wrap}" role="group" aria-label="Cards or Compare">${b("cards", "Cards", "The lineups as cards, with the exposure table")}${b("compare", "Compare", "Every lineup shown side by side: a table, a grid of who is in which, head to head")}</span>`;
+}
+
+// The table's cells, by column key; v: the value (never null here), s: the lineup's stats.
+const FMT = {
+  name: (v, s, l, tag) => `<b class="cp-tag">${escapeHtml(tag)}</b>${escapeHtml(v)}`,
+  mode: (v) => escapeHtml(v),
+  proj: (v) => dec1(v),
+  gap: (v) => (v === 0 ? "0.0" : sgn(v)),
+  sal: (v) => money(v),
+  left: (v) => (v < 0 ? `<span class="over">−${money(-v)}</span>` : money(v)),
+  own: (v) => pct1(v),
+  lo: (v, s) => `${nameBtn(s.lo.name, s.lo.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
+  hi: (v, s) => `${nameBtn(s.hi.name, s.hi.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
+  u5: String, u10: String, teams: String, diff: String,
+  value: (v) => dec2(v),
+  stack: (v) => escapeHtml(v),
+};
+
+function tableHtml(lineups, state, tags, opts) {
+  const cols = shownCols(lineups, opts);
+  const rows = sortedRows(lineups, state);
+  const { best, zero } = bestMarks(rows, cols);
+  const tagOf = new Map(lineups.map((l, i) => [l.key, tags[i]]));
+  const head = cols.map((c) => `<th class="${c.text ? "tx" : "n"}${state.sort === c.k ? " on" : ""}${zero.has(c.k) ? " zero" : ""}" aria-sort="${state.sort === c.k ? (state.dir < 0 ? "descending" : "ascending") : "none"}"><button type="button" data-cmp="sort" data-k="${c.k}" title="Sort by ${escapeHtml(c.label)}; click again to reverse">${escapeHtml(c.label)}${state.sort === c.k ? `<i>${state.dir < 0 ? "▼" : "▲"}</i>` : ""}</button></th>`).join("");
+  const body = rows.map((r) => {
+    const picked = state.picks.includes(r.l.key);
+    const tds = cols.map((c) => {
+      const v = c.v(r.s, r.l);
+      if (c.gpp && r.l.mode === "Cash") return `<td class="${c.text ? "tx" : "n"} na"><span title="A GPP figure: a Cash lineup has none">GPP only</span></td>`;
+      const cell = v == null ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`) : FMT[c.k](v, r.s, r.l, tagOf.get(r.l.key));
+      return `<td class="${c.text ? "tx" : "n"} c-${c.k}${best.get(c.k) === v && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
+    }).join("");
+    return `<tr class="${state.col === r.l.key ? "hl" : ""}${picked ? " pk-on" : ""}" data-cmp="col" data-key="${escapeHtml(r.l.key)}"><td class="pk"><input type="checkbox" data-cmp="pick" data-key="${escapeHtml(r.l.key)}"${picked ? " checked" : ""} aria-label="Pick ${escapeHtml(r.l.name)} for head to head" title="Pick for head to head"></td>${tds}</tr>`;
+  }).join("");
+  return `<div class="cp-scroll cp-tbox"><table class="cp-t cp-l"><thead><tr><th class="pk"></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/** The man's cells shared by the grid and head to head: logo and name (sticky), then his Salary, Proj and Own (a dash with its reason when missing). */
+function manCells(m) {
+  const f = m.fig ?? m;
+  const fig = (v, text, why) => `<td class="n">${num(v) ? text(v) : dash(why)}</td>`;
+  return `<td class="tx mn"><span class="cp-man">${logo(m.team)}${nameBtn(m.name, m.cardId)}${m.pos ? `<small>${escapeHtml(m.pos)}</small>` : ""}</span></td>`
+    + fig(f.salary, money, MISSING_WHY.salary) + fig(f.proj, dec1, MISSING_WHY.proj) + fig(f.own, pct1, MISSING_WHY.own);
+}
+const MAN_HEADS = `<th class="tx mn">Man</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Own</th>`;
+
+function gridHtml(lineups, state, tags, { showdown = false } = {}) {
+  const rows = playerGrid(lineups);
+  const n = lineups.length;
+  const head = lineups.map((l, i) => `<th class="g${state.col === l.key ? " hl" : ""}${l.mode === "Cash" ? " gc" : ""}"><button type="button" data-cmp="col" data-key="${escapeHtml(l.key)}" title="${escapeHtml(l.name)}: click to highlight its column">${escapeHtml(tags[i])}</button></th>`).join("");
+  const counts = showdown ? `<th class="n ct" title="Lineups holding him as Captain">CPT</th><th class="n ct" title="Lineups holding him at FLEX">FLEX</th>` : `<th class="n ct" title="Lineups holding him">In</th>`;
+  const body = rows.map((r) => {
+    const cnt = showdown ? `<td class="n ct">${r.cpt || ""}</td><td class="n ct">${r.flex || ""}</td>` : `<td class="n ct">${r.count}</td>`;
+    const cells = lineups.map((l, i) => {
+      const m = r.seats[i];
+      const hl = state.col === l.key ? " hl" : "";
+      return m ? `<td class="g in${m.cpt ? " c" : ""}${hl}" title="${escapeHtml(`${tags[i]}: ${m.name} at ${m.seat ?? ""}`)}">${m.cpt ? "C" : ""}</td>` : `<td class="g${hl}"></td>`;
+    }).join("");
+    return `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.man)}${cnt}${cells}</tr>`;
+  }).join("");
+  return `<div class="cp-scroll cp-gbox"><table class="cp-t cp-g"><thead><tr>${MAN_HEADS}${counts}${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function h2hHtml(lineups, state, tags) {
+  const sel = h2hLineups(lineups, state);
+  if (sel.length < 2) return `<div class="cp-none">Head to head needs two lineups.</div>`;
+  const { rows, tots, diffs, shared, differ } = headToHead(sel);
+  const tag = new Map(lineups.map((l, i) => [l.key, tags[i]]));
+  const head = sel.map((l) => `<th class="n hd" title="${escapeHtml(l.name)}">${escapeHtml(tag.get(l.key))}<small>${escapeHtml(l.name)}</small></th>`).join("");
+  const body = rows.map((r) => {
+    const cells = sel.map((l, i) => { const m = r.seats[i]; return `<td class="n cp-st${m ? " in" : ""}${m?.cpt ? " c" : ""}">${m ? escapeHtml(m.seat ?? "●") : ""}</td>`; }).join("");
+    return `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.man)}${cells}</tr>`;
+  }).join("");
+  const word = { proj: (d) => sgn(d), salary: (d) => `${d > 0 ? "+" : "−"}${money(Math.abs(d))}`, own: (d) => `${sgn(d)}%` };
+  const foot = (label, key, fmt, dkey) => `<tr class="tot"><td class="tx mn">${label}</td><td colspan="3"></td>${sel.map((l, i) => {
+    const v = tots[i][key], d = diffs[i][dkey];
+    if (v == null) return `<td class="n">${dash(`a figure is missing in ${l.name}`)}</td>`;
+    return `<td class="n">${fmt(v)}${i > 0 && d != null ? `<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : word[dkey](d)}</em>` : ""}</td>`;
+  }).join("")}</tr>`;
+  const caption = `<div class="cp-cap"><b>${shared}</b> men in all · <b>${differ}</b> that differ</div>`;
+  return `${caption}<div class="cp-scroll cp-hbox"><table class="cp-t cp-h"><thead><tr>${MAN_HEADS}${head}</tr></thead><tbody>${body}${foot("Projection", "proj", dec1, "proj")}${foot("Salary", "salary", money, "salary")}${foot("Total own", "own", pct1, "own")}</tbody></table></div>`;
+}
+
+/** The sentences that explain the screen, at its foot (G64). `figures`: where the figures come from (as built, or the live board). */
+function footHtml({ showdown, figures }) {
+  const bits = [
+    "Click a heading to sort, click it again to reverse; click a row or a lineup's number to highlight its column. Tick two or more lineups for head to head.",
+    "The best figure in a column is shaded when it tells the lineups apart. Men in every lineup are dimmed in the grid: they do not separate the lineups.",
+    `G1, G2 are GPP lineups and C1, C2 Cash ones, by lineup number.${showdown ? " C in the grid marks a Captain seat; his row shows his FLEX figures." : ""}`,
+    figures ? `Figures: ${figures}.` : "",
+    "Esc or Cards goes back to the cards.",
+  ].filter(Boolean);
+  return `<div class="cp-foot">${bits.map((b) => `<span>${escapeHtml(b)}</span>`).join("")}</div>`;
+}
+
+/** Above this many lineups the grid cannot show them all beside head to head at 1920 (about 33 lineup columns fit there), so the two stack. */
+export const STACK_AT = 30;
+
+/**
+ * The whole Compare screen. lineups: lineup-compare.js's shape; state: freshCompare()'s; opts: { showdown, figures (words for the foot), empty (html when none) }.
+ * The table on top; the grid and head to head side by side where the page is wide, stacked where it is not (NBA's cp-row).
+ */
+export function compareHtml(lineups, state = freshCompare(), opts = {}) {
+  if (!lineups?.length) return `<div class="cp"><div class="cp-none">${opts.empty ?? "No lineups to compare."}</div></div>`;
+  const tags = tagsOf(lineups);
+  const picks = state.picks.filter((k) => lineups.some((l) => l.key === k)).length;
+  const h2hWhat = picks >= 2 ? `the ${picks} lineups ticked` : "the top-projected lineup and the next that differs";
+  const clear = picks ? `<button type="button" class="ol sm cp-clear" data-cmp="clear">Clear ticks</button>` : "";
+  const many = lineups.length > STACK_AT; // 👁 finding 1: with many lineups the grid takes the whole width and head to head goes under it
+  return `<div class="cp" data-cmp-screen>`
+    + `<section class="cp-tsec"><div class="cp-h3"><h3>Lineups against each other</h3><span class="cp-n">${lineups.length} lineup${lineups.length === 1 ? "" : "s"}${picks ? ` · ${picks} ticked` : ""}</span>${clear}<button type="button" class="ol sm cp-back" data-cmp="show" data-v="cards" title="Back to the cards (Esc)">Back to cards</button></div>${tableHtml(lineups, state, tags, opts)}</section>`
+    + `<div class="cp-row${many ? " cp-stack" : ""}"><section class="cp-gsec"><div class="cp-h3"><h3>Who is in which lineup</h3>${many ? `<span class="cp-n">${lineups.length} lineups across: scroll the grid sideways for the rest</span>` : ""}</div>${gridHtml(lineups, state, tags, opts)}</section>`
+    + `<section class="cp-hsec"><div class="cp-h3"><h3>Head to head</h3><span class="cp-n">${escapeHtml(h2hWhat)}</span></div>${h2hHtml(lineups, state, tags)}</section></div>`
+    + footHtml(opts)
+    + `</div>`;
+}

@@ -1,0 +1,62 @@
+// NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's wiring, for classic's Lineups tab and Showdown's. One delegated click
+// listener per screen box (the box keeps it across redraws, which replace only its markup) routes every data-cmp control through
+// lineup-compare.js compareClick; Escape goes back to the cards from whichever Compare screen is on show. Browser only.
+import { compareClick } from "./lineup-compare.js";
+import { remPx } from "./rem-scale.js"; // G71: the fixed gaps grow with the page's root size
+
+const wired = new WeakSet();
+const screens = new Set(); // { isOpen(), close() } of each screen that has a Compare view
+let escHooked = false;
+
+/** Wires `root` once: a click on a data-cmp control (never on a player's name, which opens his card) gives `set` the next state, then `redraw` runs.
+ *  `get()` reads the screen's Compare state. True when it wired `root` now, false when `root` was wired already (or cannot be). */
+export function wireCompare(root, { get, set, redraw }) {
+  if (!root?.addEventListener || wired.has(root)) return false;
+  wired.add(root);
+  root.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (t?.closest?.(".player-name")) return;
+    const el = t?.closest?.("[data-cmp]");
+    if (!el || !root.contains(el)) return;
+    const before = get();
+    const next = compareClick({ cmp: el.dataset.cmp, v: el.dataset.v, k: el.dataset.k, key: el.dataset.key }, before);
+    if (next === before) return;
+    set(next);
+    redraw();
+  });
+  return true;
+}
+
+/** Escape closes a Compare screen that is on show, unless a dialog (a player's card) or a typing box has the key. `isOpen()`: on show now; `close()`: back to the cards. */
+export function escapeClosesCompare(screen) {
+  screens.add(screen);
+  if (escHooked || typeof document === "undefined" || typeof document.addEventListener !== "function") return; // a test's stand-in page has none (confirm-inline.js's guard)
+  escHooked = true;
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || ev.defaultPrevented) return;
+    if (document.querySelector("dialog[open]")) return;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox") return;
+    for (const s of screens) if (s.isOpen()) { s.close(); ev.preventDefault(); return; }
+  });
+}
+
+let resizeHooked = false;
+
+/** 👁 finding 7: the grid's box takes the room left below its top on the screen (NBA's sizeBoxes), so the grid's sideways scrollbar is in
+ *  view with the page at the top; a box with less than 20rem left keeps the stylesheet's height (the screen less the page header) and is reached by scrolling the page.
+ *  Sizes again when the window changes size. Browser only; a page with no window does nothing. */
+export function sizeCompareBoxes(root) {
+  if (typeof window === "undefined" || typeof root?.querySelectorAll !== "function") return;
+  for (const b of root.querySelectorAll(".cp-gbox")) { // head to head is short (two lineups' men and three totals): the stylesheet's height holds it
+    if (!b.getBoundingClientRect) continue;
+    const room = Math.floor(window.innerHeight - (b.getBoundingClientRect().top + window.scrollY) - remPx(12));
+    b.style.maxHeight = room >= remPx(320) ? `${room}px` : "";
+  }
+  if (resizeHooked || typeof window.addEventListener !== "function" || typeof document === "undefined") return;
+  resizeHooked = true;
+  window.addEventListener("resize", () => { for (const s of document.querySelectorAll("[data-cmp-screen]")) sizeCompareBoxes(s); });
+}
+
+/** Whether `el` is drawn on the page now (a hidden tab's box is not). */
+export const onScreen = (el) => Boolean(el && el.isConnected !== false && el.getClientRects?.().length);

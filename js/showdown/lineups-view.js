@@ -44,14 +44,15 @@ function sortButtonsHtml(sort) {
 /** The view on screen: the one asked for, else Recently generated when any build is kept, else Saved. */
 export const viewOf = (ui, builds) => (ui.view === "recent" || ui.view === "saved" ? ui.view : builds.length ? "recent" : "saved");
 
-/** The bar: the two views with their counts, the player filter box, Sort and Mode (no Cards | Compare switch: Compare waits). */
-export function controlBarHtml(ui, builds, savedCount) {
+/** The bar: the two views with their counts, the Cards | Compare switch (`cmp`: {switchHtml, on}, NBA parity batch 10; none draws no switch), the player filter box, Sort (not drawn
+ *  on Compare, which sorts by its own headings) and Mode. */
+export function controlBarHtml(ui, builds, savedCount, cmp = null) {
   const view = viewOf(ui, builds);
   return `
     <div class="sdl-bar" id="sdl-bar">
-      <span class="sdl-views"><button type="button" class="sdl-btn${view === "recent" ? " active" : ""}" data-sdl-view="recent">Recently generated <b>${countLineups(builds)}</b></button><button type="button" class="sdl-btn${view === "saved" ? " active" : ""}" data-sdl-view="saved">Saved <b>${savedCount}</b></button></span>
+      <span class="sdl-views"><button type="button" class="sdl-btn${view === "recent" ? " active" : ""}" data-sdl-view="recent">Recently generated <b>${countLineups(builds)}</b></button><button type="button" class="sdl-btn${view === "saved" ? " active" : ""}" data-sdl-view="saved">Saved <b>${savedCount}</b></button></span>${cmp?.switchHtml ?? ""}
       <input type="text" class="sdl-filter" id="sdl-text" placeholder="Filter by player..." value="${escapeHtml(ui.text)}" aria-label="Filter by player" autocomplete="off" />
-      <span class="sdl-group"><span class="sdl-label">Sort</span>${sortButtonsHtml(ui.sort)}</span>
+      ${cmp?.on ? "" : `<span class="sdl-group"><span class="sdl-label">Sort</span>${sortButtonsHtml(ui.sort)}</span>`}
       <span class="sdl-group"><span class="sdl-label">Mode</span>${seg(MODES, ui.mode, "data-sdl-mode")}</span>
     </div>`;
 }
@@ -220,9 +221,26 @@ export function savedShown(saved, ui, board) {
   return sortItems(picked, ui.sort, (l) => savedFigures(l, board));
 }
 
-/** The body under the bar: the sentences (a store note, a save's answer), the chosen men's chips, then the view. */
+/** NBA parity batch 10: what the Compare screen is handed for the view on show: its lineups (`shown`, as the cards would show them), the filter bar with no gray-out
+ *  toggle (NBA's: that greys cards) and the words for none; null when the view has nothing to compare, so its own sentence shows. */
+function compareInput(v, view) {
+  const bar = (shown, total) => filterBarHtml(chipsOf(v.ui), shown, total, null, withoutChipsOf(v.ui));
+  if (view === "recent") {
+    if (!v.builds.length) return null;
+    const { shown, beforePick } = shownRecent(v.builds, v.ui);
+    return { shown, bar: bar(shown.reduce((t, s) => t + s.items.length, 0), beforePick), none: noneOf(v.ui) };
+  }
+  if (!v.saved.loaded || v.saved.error || !v.saved.lineups.length) return null;
+  const index = boardIndex(v.board);
+  const typed = v.saved.lineups.filter((l) => modeMatches(lineupModeOf(l), v.ui.mode) && matchesText(savedView(l, index).slots.map((s) => s.name), v.ui.text)).length;
+  const shown = savedShown(v.saved.lineups, v.ui, v.board);
+  return { shown, bar: bar(shown.length, typed), none: noneOf(v.ui) };
+}
+
+/** The body under the bar: the sentences (a store note, a save's answer), the chosen men's chips, then the view; `v.compare(v, view, input)` draws the Compare screen instead while it is on (lineups-compare.js). */
 export function bodyHtml(v) {
   const view = viewOf(v.ui, v.builds);
   const notes = [v.note ? statusLineHtml(v.note, "warn") : "", v.ui.msg ? statusLineHtml(v.ui.msg.text, v.ui.msg.tone ?? "warn") : ""].join("");
-  return `${notes}${view === "recent" ? recentBodyHtml(v) : savedBodyHtml(v)}`;
+  const cmp = v.compare ? compareInput(v, view) : null;
+  return `${notes}${cmp ? v.compare(v, view, cmp) : view === "recent" ? recentBodyHtml(v) : savedBodyHtml(v)}`;
 }

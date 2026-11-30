@@ -31,6 +31,7 @@ import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, lineupBusy, placeBySl
 import { identityOf, slateKeyOf, savedSetKeys, lineupSetKey, exposureOfLineups, slotsForSave, saveGeneratedUids, tabOfUid, removeBuild, currentRowById } from "./lineup-optimizer.js";
 import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js";
 import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js"; // NBA parity batch 11
+import { compareOn, syncClassicCompare, classicCompareSwitchHtml, classicCompareHtml, wireClassicCompare } from "./lineup-compare-classic.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
 export const ltState = { q: "", exposureOpen: false };
@@ -98,7 +99,7 @@ function capShortHtml(t, extra = "", why = "a man in this lineup has no figure o
 const AUTO_NAME = /^(lineup|cash)\s*\d+$/i;
 
 /** One clear name on a Saved card: "Lineup 3 · B" for the name the app gave it (its number is the Entries number), else his own name after the number and letter. */
-function cardTitleParts(lineup, numbers) {
+export function cardTitleParts(lineup, numbers) { // exported for the Compare screen's names (NBA parity batch 10)
   const prefix = lineupPrefix(lineup, numbers);
   if (AUTO_NAME.test(String(lineup.name ?? "").trim()) && numbers?.get?.(lineup.id) != null) return { prefix: "", name: `Lineup ${prefix}` };
   return { prefix, name: lineup.name };
@@ -377,6 +378,7 @@ export function lineupsScreenHtml(rowById) {
   const savedHere = savedOfActiveSlate(null);
   const view = activeResultsTab(savedHere);
   keepLineupsScroll(view);
+  syncClassicCompare(opt.tabs); // NBA parity batch 10: a new Build resets Compare (Adam 12:36 PM)
   const batches = shownBatches(rowById);
   const nBuilt = batches.reduce((t, b) => t + b.shown.length, 0);
   const builtHere = opt.results?.lineups?.length ?? 0;
@@ -390,17 +392,18 @@ export function lineupsScreenHtml(rowById) {
     const sortBtns = keys.map((k) => `<button type="button" class="${k.key === current.key ? "on" : ""}" data-action="opt-sort" data-tab="${view}" data-key="${k.key}" aria-pressed="${k.key === current.key}" title="${escapeHtml(k.key === "built" && view === "saved" ? "Lineup number order, the numbers Entries shows" : k.title)}">${escapeHtml(label(k))}${k.key === current.key && k.key !== "built" ? (current.dir === "asc" ? " ▲" : " ▼") : ""}</button>`).join("");
     const count = (m) => (opt.tabs[m]?.results?.lineups?.length ?? 0) + savedHere.filter((l) => lineupModeOf(l) === m).length;
     const modeBtns = [["gpp", "GPP"], ["cash", "Cash"]].map(([k, l]) => `<button type="button" class="${opt.mode === k ? "on" : ""}" data-lt-mode="${k}" aria-pressed="${opt.mode === k}" title="Show the ${l} lineups, on the ${l} board">${l}${count(k) ? ` <b>${count(k)}</b>` : ""}</button>`).join("");
-    return `<div class="lt-bar">${tabs}<input class="search lt-q" id="lt-query" placeholder="Filter by player..." autocomplete="off" value="${escapeHtml(ltState.q)}" /><span class="lt-sort"><em>Sort</em>${sortBtns}</span><span class="lt-sort"><em>Mode</em>${modeBtns}</span></div>`;
+    return `<div class="lt-bar">${tabs}${classicCompareSwitchHtml()}<input class="search lt-q" id="lt-query" placeholder="Filter by player..." autocomplete="off" value="${escapeHtml(ltState.q)}" />${compareOn() ? "" : `<span class="lt-sort"><em>Sort</em>${sortBtns}</span>`}<span class="lt-sort"><em>Mode</em>${modeBtns}</span></div>`; // NBA parity batch 10: Cards | Compare; Compare sorts by its own headings, so the cards' Sort is not drawn there
   };
   const savedShown = shownSaved(rowById);
   const pick = PICK(rowById);
-  const mustBar = filterBarHtml(opt.mustHave.map(chipOf), view === "new" ? nBuilt : savedShown.length, view === "new" ? builtHere : savedOfMode.length, compareState.on, opt.without.map(chipOf));
+  const mustBar = filterBarHtml(opt.mustHave.map(chipOf), view === "new" ? nBuilt : savedShown.length, view === "new" ? builtHere : savedOfMode.length, compareOn() ? null : compareState.on, opt.without.map(chipOf)); // NBA parity batch 10: the gray-out toggle greys cards, so the Compare screen has none (NBA's)
   let top, body;
   if (view === "saved") {
     ({ top, body } = savedViewHtml(savedOfMode, savedShown, rowById, pick));
   } else {
     ({ top, body } = newViewHtml(batches, rowById, pick, nBuilt));
   }
+  if (compareOn() && (view === "saved" ? state.savedLoaded && !state.savedError && savedOfMode.length > 0 : batches.length > 0)) body = classicCompareHtml({ view, batches, saved: byAge(savedShown), rowById, savedPlayers: savedLineupPlayers, titleParts: cardTitleParts, identityOf, slots: LINEUP_SLOTS, numbers: numberLineups(slateLineups(state.savedLineups, slateKeyOf(store.get().board))) }, noneHtml("No lineups here have all of the chosen players.")); // NBA parity batch 10: the Compare screen in place of the exposure table and the cards
   return `<section class="opt lineups" id="lineups" data-lineups-view="${view}">
     <div data-notice-slot></div>
     ${top}
@@ -527,6 +530,7 @@ export function wireLineupsScreen(container) {
   const rowById = currentRowById();
   applyCompare(container, compareState.on, opt.mustHave, (el) => identityOf(el.dataset.cardId, rowById)); // Compare: the held men's rows grey (page state, off on reload)
   container.querySelector("[data-action='opt-compare']")?.addEventListener("click", () => { compareState.on = !compareState.on; commit(); });
+  wireClassicCompare(container, commit); // NBA parity batch 10: the Cards | Compare switch, the Compare screen's controls and Escape (wired once per box)
   restoreLineupsScroll(container);
   container.querySelectorAll("[data-lt-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
