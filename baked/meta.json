@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-02T17:15:35.443Z",
+  "publishedAt": "2026-12-02T17:45:52.835Z",
   "season": 2026,
   "week": 13,
   "boardGeneratedAt": "2026-12-02T17:15:20.961Z",
@@ -9,7 +9,7 @@
     "2026-w13-KCLAR",
     "2026-w13-DETATL"
   ],
-  "sourceCommit": "e0499737f85ef08310d92858865d1c9285c72fd9",
+  "sourceCommit": "30b08d4de8f25ed704a4af207eff39f090adceba",
   "appCommit": "c039576480ca97da3775deb5832113528f1869bc",
   "machine": "desktop",
   "matchups": false
