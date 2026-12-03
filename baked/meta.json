@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-03T15:05:14.685Z",
+  "publishedAt": "2026-12-03T19:24:29.420Z",
   "season": 2026,
   "week": 13,
   "boardGeneratedAt": "2026-12-03T15:05:05.863Z",
@@ -8,7 +8,7 @@
   "showdowns": [
     "2026-w13-KCLAR"
   ],
-  "sourceCommit": "519d7e52bf701a69f9ab46ab9c9558502267043a",
+  "sourceCommit": "eafac366adde4c0fa315e7eb62c3ca5c1b180d76",
   "appCommit": "519d7e52bf701a69f9ab46ab9c9558502267043a",
   "machine": "desktop",
   "matchups": false
