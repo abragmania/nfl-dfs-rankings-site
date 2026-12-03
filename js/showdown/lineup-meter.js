@@ -5,7 +5,7 @@
 // possible), then the copies figure on a log colour scale. Every figure is this game's served board's (Adam 2026-10-20 10:03 AM:
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
-// exported for tests; lineup.js only calls syncMeter (before a draw), meterStripHtml (inside the draw) and wireMeter (after it).
+// exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
 import { escapeHtml } from "../format.js";
 import { isSampleMode } from "../api.js";
 import { onSitePage } from "../tabs.js"; // the one is-site check
@@ -290,20 +290,9 @@ function repaintStrip() {
     const slots = html ? host?.querySelector?.("[data-working-totals]") : null; // the strip sits right under the working lineup's totals line
     if (!slots?.insertAdjacentHTML) return;
     slots.insertAdjacentHTML("afterend", html);
-    const added = host.querySelector(".sd-meter");
-    if (added) wireMeter(added);
     return;
   }
   el.outerHTML = meterStripHtml();
-  const fresh = host.querySelector(".sd-meter");
-  if (fresh) wireMeter(fresh);
-}
-
-/** Wires the figures label's Sources link inside `container`: it opens the Sources page, as the Showdown header's Sources button does. */
-export function wireMeter(container) {
-  container.querySelectorAll(".sd-figures-link").forEach((btn) => {
-    btn.addEventListener("click", () => last?.onSources?.());
-  });
 }
 
 /**
@@ -364,11 +353,11 @@ function readModes(key, asked, getModes, tab = undefined) {
  * dropped. When an answer lands only the strip is repainted. `excludes`: the Optimizer's for the mode on screen, sent in the
  * body (so they are part of the signature: a changed exclude asks again); none by default (🔵 866b0ce B1). `readModes`
  * false (an exclude toggle) skips the modes re-read the new measurement would send, unless one still waiting is replaced.
- * `onSources`: what the label's Sources link does (view.js opens the Sources page); `onModes`: lineup.js's repaint of the
- * slots' figure lines when the modes answer lands.
+ * `onModes`: lineup.js's repaint of the slots' figure lines when the modes answer lands. (The strip draws no Sources link: the Showdown
+ * header's Sources button opens the Sources page.)
  */
-export function syncMeter({ board, key, cpt, flex, container = null, post = postLineupMeter, getModes = getLineupModes, delayMs = DELAY_MS, enabled = liveMeterAllowed(), excludes = [], readModes: wantRead = true, onSources = null, onModes = null, tab = undefined }) {
-  last = { board, key, cpt, flex, container, post, getModes, delayMs, enabled, excludes, onSources, onModes, tab }; // `tab` (Part F): the Optimizer tab on screen, whose board the meter and the modes read
+export function syncMeter({ board, key, cpt, flex, container = null, post = postLineupMeter, getModes = getLineupModes, delayMs = DELAY_MS, enabled = liveMeterAllowed(), excludes = [], readModes: wantRead = true, onModes = null, tab = undefined }) {
+  last = { board, key, cpt, flex, container, post, getModes, delayMs, enabled, excludes, onModes, tab }; // `tab` (Part F): the Optimizer tab on screen, whose board the meter and the modes read
   const live = Boolean(enabled && key);
   if (live && key !== modesKey) {
     modesKey = key; // another showdown: the last one's notes and failure are not this one's

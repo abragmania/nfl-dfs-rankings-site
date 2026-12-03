@@ -48,6 +48,17 @@ export function cashBoardNotes(notes, cashUnreadable) {
   return cashUnreadable ? [...out, CASH_UNREADABLE_NOTE] : out;
 }
 
+const CLASSIC_GPP_UNREADABLE_ON_CASH = "This week's overrides file could not be read, so stars and notes are off until it is fixed; the Cash tab's own typed numbers are still on.";
+
+/** A classic Cash board's notes (as the Showdown's cashBoardNotes): the week's file being unreadable turns off only stars and notes on Cash, and Cash's own file being unreadable only its typed numbers; each is said where the page says it (notes, and the banner's tabNotes.favorites). Pure; here (moved from server/overrides/tab-routes.js, which re-exports it) so the public site's classic Sources page makes a Cash board with it too (D71). */
+export function cashBoardWithNotes(board, { unreadable = false, sharedUnreadable = false } = {}) {
+  const had = (board.notes ?? []).includes(CLASSIC_GPP_UNREADABLE_NOTE) || (board.tabNotes?.favorites ?? []).includes(CLASSIC_GPP_UNREADABLE_NOTE);
+  if (!unreadable && !sharedUnreadable && !had) return board;
+  const extra = [...(sharedUnreadable ? [CLASSIC_GPP_UNREADABLE_ON_CASH] : []), ...(unreadable ? [CASH_UNREADABLE_NOTE] : [])];
+  const reworded = (list) => [...(list ?? []).filter((n) => n !== CLASSIC_GPP_UNREADABLE_NOTE), ...extra];
+  return { ...board, notes: reworded(board.notes), tabNotes: { ...board.tabNotes, favorites: reworded(board.tabNotes?.favorites) } };
+}
+
 /**
  * The overrides a Cash board is served with: Cash's own typed numbers, bumps and revives (`figures`, the Cash file's read) with
  * the shared stars and notes (`shared`, the GPP file's read); updatedAt is the Cash file's own stamp, so a GPP typed number (which

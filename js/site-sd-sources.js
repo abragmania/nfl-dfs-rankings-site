@@ -10,6 +10,7 @@
 // Storage can be missing, switched off or full: every access is guarded, a read that fails shows the published choices, a write that fails is a plain refusal.
 import { decodeTagged } from "../server/showdown/tagged-json.js";
 import { servedFrom } from "../server/showdown/serve-core.js";
+import { hashOf } from "../server/sources/classic-serve.js"; // the one copy of the short hash
 import { EMPTY_OVERRIDES } from "../server/overrides/merge.js";
 import { effectiveShowdownStatus } from "./site-overrides.js";
 import { cashBoardNotes } from "../server/showdown/override-tabs.js";
@@ -84,17 +85,11 @@ const withSiteNote = (board, line) => ({ ...board, siteNotes: [...(board.siteNot
 
 // ---- the visitor's choices for a game ------------------------------------------------------------------------------------------
 
-/** A short stable text of a value (the keys in order), to compare two selections. */
-function stable(v) {
+/** A short stable text of a value (the keys in order), to compare two selections. The one copy; the main slate's Sources page (site-main-sources.js) uses it too. */
+export function stable(v) {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
   if (isObject(v)) return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
   return JSON.stringify(v);
-}
-
-function hashOf(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, "0");
 }
 
 /** What the visitor's change was made against: Adam's saved choices for the game (choices.key moves with every save of his). */
@@ -116,8 +111,8 @@ export function readVisitor(storage, gameKey, payload) {
   }
 }
 
-/** validateSelection's knownIds: a stored id of a classic section stays known, as selection.js withStoredIds does. */
-function knownIdsFor(selection) {
+/** validateSelection's knownIds: a stored id of a classic section stays known, as selection.js withStoredIds does. The one copy; site-main-sources.js uses it too. */
+export function knownIdsFor(selection) {
   const out = {};
   for (const k of SOURCE_KINDS) {
     if (!KNOWN_IDS[k]) continue;

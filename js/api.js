@@ -16,9 +16,9 @@ import { lineupModeOf } from "../server/lineups/validate.js";
 import { readTab, tabOfMode } from "../server/showdown/override-tabs.js"; // the app routes' tab reading, one copy (optimizer standard Part F)
 import { buildCard, precheck, identityOf } from "../server/playercard/build.js";
 import { ndcAbbr, teamFileUrl, gamelogUrl, teamFileProblem, gamelogProblem } from "../server/playercard/ndc-files.js";
-import { boardWithWeights, readWeightsReport, setAsideLine, putWeights, clearStoredWeights, weightsKey, tunableSources } from "./site-weights.js";
+import { loadMainEngine, visitorMainBoard, readMainBody, changeMainBody, carryProjectionToMain, clearMainChoices, NOT_APPLIED_SENTENCE } from "./site-main-sources.js";
 import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./site-sd-sources.js";
-import { BAD_SLATE_MESSAGE, classicProjectionGaps } from "../server/sources/selection-core.js";
+import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js";
 import { classicFullOf, hasCashLineup, listClassicEntries, uploadClassicEntries, exportClassicEntries } from "./site-entries.js";
 import { createWorkerRunner, endedSiteResult } from "./site-worker.js";
 import { getJson, publishMeta } from "./site-fetch.js"; // Part 4 item 7: every baked read revalidates
@@ -160,8 +160,8 @@ function sameSlate(board, slate) {
   return b.season === slate.season && b.week === slate.week && (b.uploadedAt ?? null) === (slate.uploadedAt ?? null);
 }
 
-/** `board` with this browser's override changes for `tab` of the published week merged in (site-overrides.js). */
-async function visitorBoard(board, tab = "gpp") {
+/** `board` with this browser's source choices and override changes for `tab` of the published week (site-main-sources.js, site-overrides.js). `mode`: the side `board` is (the active one by default). */
+async function visitorBoard(board, tab = "gpp", mode = null) {
   if (!board || board.ok === false || !Array.isArray(board.rows)) return board;
   let pub;
   try {
@@ -172,26 +172,25 @@ async function visitorBoard(board, tab = "gpp") {
   }
   if (!pub) return board;
   if (!sameSlate(board, pub.slate)) return SITE_UPDATED();
-  return boardWithEdits(weightedBoard(board, pub, tab), pub.slate, pageStorage(), pub.season, pub.week, classicAdapter(tab));
+  return boardWithEdits(await sourcedBoard(board, pub, tab, mode), pub.slate, pageStorage(), pub.season, pub.week, classicAdapter(tab));
 }
 
-/** `board` re-ranked under this browser's source weights (site-weights.js); as it was when there are none or they cannot be applied. */
-function weightedBoard(board, pub, tab = "gpp") {
+/**
+ * `board` (as baked, for the side `mode` and `tab`) made again from the slate's engine inputs for this browser's source choices, by the app's own code
+ * (site-main-sources.js); as baked when the visitor has none, or when the inputs were not published (the Sources page then says the choices are made in the app).
+ */
+async function sourcedBoard(board, pub, tab = "gpp", mode = null) {
   try {
     const storage = pageStorage();
-    const { weights, kept, setAside } = readWeightsReport(storage, pub.season, pub.week, board);
-    // The In / Out in force (Adam's with this browser's) goes into the re-blend: a man TwoGun calls OUT whom the visitor marks In keeps his figure (select.js dropsHisFigure).
-    const out = boardWithWeights(board, pub.slate, weights, kept, effectiveStatus(board, storage, pub.season, pub.week, classicAdapter(tab)));
-    const line = setAsideLine(setAside); // G62: saved changes that were set aside are said at the Sources page foot (board.siteNotes)
-    return line && out && out.ok !== false ? { ...out, siteNotes: [...(out.siteNotes ?? []), line] } : out;
+    // The In / Out in force (Adam's with this browser's) goes into the board: a man TwoGun calls OUT whom the visitor marks In keeps his figure (select.js dropsHisFigure).
+    const status = effectiveStatus(board, storage, pub.season, pub.week, classicAdapter(tab));
+    return visitorMainBoard({ storage, season: pub.season, week: pub.week, mode: mode ?? (await activeMode()), tab, bakedBoard: board, engine: await loadMainEngine(getJson), status });
   } catch (e) {
-    // G62: a re-blend that cannot be done leaves the published figures, and the board says so (the Sources page foot), not only the console.
-    console.warn("site weights: saved weights not applied", e);
-    return board && board.ok !== false ? { ...board, siteNotes: [...(board.siteNotes ?? []), NOT_APPLIED_LINE] } : board;
+    // G62: a board that cannot be made leaves the published figures, and the board says so (the Sources page foot), not only the console.
+    console.warn("site sources: the visitor's source choices were not applied", e);
+    return board && board.ok !== false ? { ...board, siteNotes: [...(board.siteNotes ?? []), NOT_APPLIED_SENTENCE] } : board;
   }
 }
-
-const NOT_APPLIED_LINE = "Your source choices could not be applied in this browser, so the published figures show.";
 
 // The override writes (PUT /api/overrides, DELETE /api/overrides/:id, DELETE /api/overrides, each with a `tab`) on a fresh copy of the
 // baked board of that tab. Answers as the routes do: the whole merged board, or {ok:false, error} (storage switched off, or a
@@ -204,7 +203,7 @@ async function overrideWrite(tab, change) {
     return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
   }
   if (!sameSlate(board, pub.slate)) return SITE_UPDATED();
-  const result = change(pageStorage(), pub.season, pub.week, weightedBoard(board, pub, asked.tab), pub.slate, classicAdapter(asked.tab));
+  const result = change(pageStorage(), pub.season, pub.week, await sourcedBoard(board, pub, asked.tab), pub.slate, classicAdapter(asked.tab));
   return result.error ? siteError(result.error.code, result.error.message) : result.board;
 }
 
@@ -257,14 +256,15 @@ export async function getMode() {
   return { ok: true, mode: await activeMode() };
 }
 
-// The header's Current | TwoGun switch is a preset over every source choice, as in the app, so this browser's weights for the week go with it:
-// after a weight change the board reads "custom" and a click on either side must land on that side's own board.
-async function clearWeights() {
+// The header's Current | TwoGun switch is a preset over every source choice, as in the app, so this browser's source choices for the week go with it:
+// after a change the board reads as its own choices and a click on either side must land on that side's own board.
+async function clearSourceChoices() {
   try {
     const pub = await publishedSlate();
-    if (pub) pageStorage()?.removeItem(weightsKey(pub.season, pub.week));
+    const cleared = pub ? clearMainChoices(pageStorage(), pub.season, pub.week) : { ok: true };
+    if (cleared.error) console.warn("site sources: the saved source choices could not be cleared by the mode switch", cleared.error.message);
   } catch (e) {
-    console.warn("site weights: the saved weights could not be cleared by the mode switch", e);
+    console.warn("site sources: the saved source choices could not be cleared by the mode switch", e);
   }
 }
 
@@ -273,8 +273,8 @@ async function clearWeights() {
 export async function postMode(mode) {
   if (!Object.hasOwn(BOARD_FILE, mode)) return siteError("VALIDATION_ERROR", "mode must be one of current, twogun");
   const file = await getJson(BOARD_FILE[mode]);
-  if (file && file.ok !== false && Array.isArray(file.rows)) await clearWeights();
-  const board = await visitorBoard(file);
+  if (file && file.ok !== false && Array.isArray(file.rows)) await clearSourceChoices();
+  const board = await visitorBoard(file, "gpp", mode);
   if (!board || board.ok === false || !Array.isArray(board.rows)) return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
   chosenMode = mode;
   try {
@@ -298,7 +298,7 @@ export function deleteOverride(playerId, tab) {
 
 // A Showdown game's Sources page on the site (site-sd-sources.js): `patch` is { showdown: <game key>, op: "probe" | "read" | "change" | "apply-all", change? }, the page's own
 // calls (public/js/sources-page-board.js makeSiteShowdownApi). Answers { ok: true, body } (the page body), { ok: true } for a probe, or the site's refusal with the app's sentence.
-// Kept in this browser; nothing is sent anywhere. "apply-all" also sets the main slate's projection weights from the game's Projections section, as the app copies it.
+// Kept in this browser; nothing is sent anywhere. "apply-all" also copies the game's Projections section onto the main slate's choices, as the app copies it.
 async function showdownSourcesCall({ showdown: gameKey, op, change }) {
   try {
     if (typeof gameKey !== "string" || !/^[A-Za-z0-9_.-]+$/.test(gameKey) || gameKey.includes("..")) return siteError("BAD_SLATE", BAD_SLATE_MESSAGE);
@@ -312,7 +312,12 @@ async function showdownSourcesCall({ showdown: gameKey, op, change }) {
     if (op === "apply-all") {
       const index = await getJson("baked/showdown/index.json");
       const gameKeys = (Array.isArray(index?.showdowns) ? index.showdowns : []).map((s) => s?.key).filter((k) => typeof k === "string");
-      const r = await applyAllBody({ storage, gameKey, engine, bakedBoard, gameKeys, getJson, mainStep: (projection) => applyProjectionToMain(pageStorage(), projection) });
+      // The main slate takes the game's Projections section as the app copies it (carryProjectionToMain); with no main slate published nothing is carried, and that is said.
+      const mainStep = async (projection) => {
+        const step = await mainSourcesStep((ctx) => carryProjectionToMain({ ...ctx, projection }));
+        return step.error?.code === "NO_SLATE" ? { changed: false, notes: ["No main slate is published, so nothing was carried to it."] } : step;
+      };
+      const r = await applyAllBody({ storage, gameKey, engine, bakedBoard, gameKeys, getJson, mainStep });
       return r.error ? siteError(r.error.code, r.error.message) : { ok: true, body: r.body };
     }
     return siteError("VALIDATION_ERROR", "Say what to do: read, change or apply to every game.");
@@ -322,55 +327,36 @@ async function showdownSourcesCall({ showdown: gameKey, op, change }) {
   }
 }
 
-// The main slate's share of "Apply to every game", the way the app copies the game's Projections section onto it: each projection source's tick and weight, an unticked source
-// keeping the weight the section stores for it. Answers { error } or { changed (whether the main slate's saved weights moved), notes (what it could not carry, G62) }.
-// What the site's main slate cannot take: the rule for players the ticked sources miss (baked into the board, set in the app) and a source the board has no card for.
-async function applyProjectionToMain(storage, projection) {
-  const pub = await publishedSlate();
-  const board = await getJson(BOARD_FILE[await activeMode()]);
-  if (!pub || !board || board.ok === false || !Array.isArray(board.rows)) return { changed: false, notes: ["No main slate is published, so nothing was carried to it."] };
-  // The same check every other write makes: weights are kept against the slate this page loaded, never one published since.
-  if (!sameSlate(board, pub.slate)) return { error: { code: "SITE_UPDATED", message: "The site was updated; reload the page." } };
-  const sources = projection?.sources ?? {};
-  const cards = tunableSources(board).filter((s) => s.kind === "projection");
-  const notes = [];
-  const patches = cards.filter((s) => Object.hasOwn(sources, s.id)).map((s) => {
-    const e = sources[s.id];
-    return e.use === true ? { id: s.id, kind: "projection", weight: e.weight } : { id: s.id, kind: "projection", weight: 0, ...(e.weight > 0 ? { kept: e.weight } : {}) };
-  });
-  const missing = Object.keys(sources).filter((id) => !cards.some((s) => s.id === id));
-  if (missing.length) notes.push(`The main slate has no card for ${missing.join(", ")}, so ${missing.length === 1 ? "it was" : "they were"} not carried to it.`);
-  // Compared as the app reads them: a stored "blank" reads as "backup" once TwoGun is ticked for projections (classicProjectionGaps), on both sides, so a difference in the stored words alone is no difference.
-  const gapsAsRead = (gaps) => classicProjectionGaps({ projection: { gaps, sources } }).projection.gaps;
-  const publishedGaps = board.mode?.gaps?.projection;
-  if (projection?.gaps && publishedGaps && gapsAsRead(projection.gaps) !== gapsAsRead(publishedGaps)) {
-    notes.push(`The main slate keeps the rule it was published with for players the ticked sources miss (${gapsAsRead(publishedGaps) === "backup" ? "filled from Our sources" : "left blank"}); that rule is set in the app.`);
-  }
-  if (!patches.length) return { changed: false, notes };
-  const key = weightsKey(pub.season, pub.week);
-  const read = () => {
-    try {
-      return storage ? storage.getItem(key) : null;
-    } catch {
-      return null;
-    }
-  };
-  const before = read();
-  const result = putWeights(storage, pub.season, pub.week, board, patches);
-  if (result.error) return { error: result.error };
-  return { changed: read() !== before, notes };
+/**
+ * One step on the main slate's source choices (site-main-sources.js), on the GPP board of the side on show as published: `work(ctx)` gets { storage, season, week,
+ * mode, engine, bakedBoard } and answers as the step does. A slate published since the page loaded is refused, as every other write is.
+ */
+async function mainSourcesStep(work) {
+  const mode = await activeMode();
+  const [pub, bakedBoard, engine] = await Promise.all([publishedSlate(), getJson(BOARD_FILE[mode]), loadMainEngine(getJson)]);
+  if (!pub || !bakedBoard || bakedBoard.ok === false || !Array.isArray(bakedBoard.rows)) return { error: bakedBoard?.error ?? { code: "NO_SLATE", message: "No slate has been uploaded yet." } };
+  if (!sameSlate(bakedBoard, pub.slate)) return { error: SITE_UPDATED().error };
+  return work({ storage: pageStorage(), season: pub.season, week: pub.week, mode, engine, bakedBoard });
 }
 
+// The main slate's Sources page on the site (site-main-sources.js): `patch` is { slate: "main", op: "probe" | "read" | "change", change? }, the page's own calls
+// (public/js/sources-page-board.js makeSiteMainApi). Answers { ok: true, body } (the page body), { ok: true } for a probe, or the site's refusal with the app's sentence.
+// Kept in this browser; nothing is sent anywhere. A Showdown game's calls carry { showdown: <game key> } instead (showdownSourcesCall).
 export async function postSources(patch) {
   if (patch && typeof patch === "object" && !Array.isArray(patch) && Object.hasOwn(patch, "showdown")) return showdownSourcesCall(patch);
-  const pub = await publishedSlate();
-  const board = await getJson(BOARD_FILE[await activeMode()]);
-  if (!pub || !board || board.ok === false || !Array.isArray(board.rows)) return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
-  if (!sameSlate(board, pub.slate)) return SITE_UPDATED();
-  // { resetAll: true }: every saved change of the week put back ("Back to the published weights").
-  const result = patch && patch.resetAll === true ? clearStoredWeights(pageStorage(), pub.season, pub.week) : putWeights(pageStorage(), pub.season, pub.week, board, Array.isArray(patch) ? patch : [patch]);
-  if (result.error) return siteError(result.error.code, result.error.message);
-  return visitorBoard(board);
+  if (!patch || typeof patch !== "object" || patch.slate !== "main") return siteError("VALIDATION_ERROR", "Say which slate's source choices: the main slate or a Showdown game.");
+  try {
+    if (patch.op === "probe") {
+      const engine = await loadMainEngine(getJson);
+      return engine.payload ? { ok: true } : siteError("ENGINE_INPUTS_MISSING", engine.problem);
+    }
+    if (patch.op !== "read" && patch.op !== "change") return siteError("VALIDATION_ERROR", "Say what to do: read or change.");
+    const r = await mainSourcesStep((ctx) => (patch.op === "read" ? readMainBody(ctx) : changeMainBody({ ...ctx, change: patch.change })));
+    return r.error ? siteError(r.error.code, r.error.message) : { ok: true, body: r.body };
+  } catch (e) {
+    console.error("main sources: failed", e);
+    return siteError("SOURCES_FAILED", "Could not read or keep the source choices on this device.");
+  }
 }
 
 export function postProjectionsPaste() {

@@ -31,7 +31,7 @@ export { computeTotals, workingTotalsHtml }; // tests import them from here
 import { onSitePage } from "../tabs.js"; // the public site marks the page is-site: only a card saved on this device draws a letter select there (an app lineup's letter is changed in the app)
 export { savedLineupSlotHtml, savedProjTotal } from "./lineup-saved.js";
 import { syncSwaps, swapsPanelHtml, wireSwaps, seatsAfterSwap, holdSwapsHeight, setSwapsRefusal } from "./lineup-swaps.js"; // the uniqueness swaps, full width below both columns (Adam 2026-10-18); C22: a click on a swap makes it
-import { syncMeter, meterStripHtml, wireMeter, playerFigures } from "./lineup-meter.js"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
+import { syncMeter, meterStripHtml, playerFigures } from "./lineup-meter.js"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
 import { lineupReadHtml } from "./lineup-read.js"; // the "Lineup read" sentences under the meter (Adam 2026-10-29 5:10 PM: "just make it not suck")
 import { showBand } from "../show-band.js"; // A12, A15: a Load brings the whole band into view
 import { focusOpenRename } from "../rename-focus.js"; // the rename box: focused and selected on open
@@ -49,7 +49,6 @@ import { state, setSeatBoard, reseatStoredLocks, pickPoolRow, lineupPicks, listP
 let lastContainer = null;
 let lastBoard = null;
 let lastKey = null;
-let openSources = null; // view.js's opener of the Sources page, for the meter's figures label (kept across commit's redraws)
 let boardWrite = null; // view.js's writer that applies the board a write answers (the ± bump, Adam 2026-10-22; kept across commit's redraws)
 let poolCount = null; // view.js's writer of the filter bar's "N of M players" (the pool's rows, the one call; kept across commit's redraws)
 let afterDraw = null; // view.js's step after each draw of this panel: the pool's Expand bar, its height and the sticky bar's (kept across commit's redraws)
@@ -410,7 +409,6 @@ function installMoveToast() {
 
 function wire(container, board, key) {
   installMoveToast();
-  wireMeter(container);
   wireSwaps(container, { apply: applySwap });
   wireConfirmDismiss();
   // B13, B6: Clear lineup asks `Clear the lineup?` beside itself when it would lose a man, as classic's does (confirm-inline.js); with nothing in the seats it just clears. It empties the seats and their locks only.
@@ -515,17 +513,15 @@ function dropStaleMessages(key) {
   lastMessageScope = scope;
 }
 
-// `onOpenSources`: what the meter's figures label's Sources link does (view.js: the Showdown header's Sources button's opener).
 // `onBoardWrite(send, label)`: view.js's runner of a write that answers this game's board, which it applies as a refresh's (the ± bump).
 // `onPoolCount(shown, total)`: view.js's writer of the filter bar's count. `onDrawn()`: view.js's step after each draw (the pool's Expand
 // bar and height, the sticky bar's height). `container` is the Optimizer tab's mount (#sd-lineup-mount): the game line and the filter bar
 // sit outside it, so a redraw here never replaces a box Adam is typing in.
-export function renderShowdownLineupPanel(container, board, key, { onOpenSources = openSources, onBoardWrite = boardWrite, onPoolCount = poolCount, onDrawn = afterDraw } = {}) {
+export function renderShowdownLineupPanel(container, board, key, { onBoardWrite = boardWrite, onPoolCount = poolCount, onDrawn = afterDraw } = {}) {
   lastContainer = container;
   lastBoard = board;
   setSeatBoard(board);
   lastKey = key;
-  openSources = onOpenSources;
   boardWrite = onBoardWrite;
   poolCount = onPoolCount;
   afterDraw = onDrawn;
@@ -565,7 +561,7 @@ export function renderShowdownLineupPanel(container, board, key, { onOpenSources
     press: noteLimitPress,
     selector: ".dk-status, .row-msg-warn, .row-msg-notice, .lineup-status:not(.lineup-status-error):not(.lineup-status-warning)",
   });
-  syncMeter({ board, key, cpt: state.cpt, flex: state.flex, container, excludes: optimizerExcludes(), onSources: openSources, onModes: repaintSlotFigures, tab: optimizerTabFor(key) }); // the meter (Part F: on the tab's own board) repaints only its own strip and the slots' notes; the on-screen mode's excludes, as a batch card's meter has them (🔵 866b0ce B1)
+  syncMeter({ board, key, cpt: state.cpt, flex: state.flex, container, excludes: optimizerExcludes(), onModes: repaintSlotFigures, tab: optimizerTabFor(key) }); // the meter (Part F: on the tab's own board) repaints only its own strip and the slots' notes; the on-screen mode's excludes, as a batch card's meter has them (🔵 866b0ce B1)
   syncSwaps({ board, key, cpt: state.cpt, flex: state.flex, container, excludes: optimizerExcludes(), locked: lockedSeatPositions(), tab: optimizerTabFor(key) }); // after the meter: the swaps exist while it has a complete live lineup; the meter's excludes, so no excluded man is offered
   syncLeftOut({ key, board, container, commit }); // Part F: the quiet Cash build behind Left out (Cash tab only); Swap in is wired on the mount
   const poolRows = poolVisibleRows(board);

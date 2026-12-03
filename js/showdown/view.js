@@ -447,11 +447,11 @@ function render() {
     renderStamps();
     restoreView(state.boardKey, state.board); // A9: a game not drawn last gets its remembered filters and sort before the filter bar is drawn from them
     renderFilterBar();
-    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, { onOpenSources: openSources, onBoardWrite: writeBoard, onPoolCount: setPoolCount, onDrawn: afterLineupDraw });
+    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, { onBoardWrite: writeBoard, onPoolCount: setPoolCount, onDrawn: afterLineupDraw });
   } else if (state.activeTab === "lineups") {
     // The Optimizer's own part is brought up to this game and board first (its saved list, seats and settings are what the Lineups tab's Saved, Load and Save act through), drawn into its hidden panel.
     restoreView(state.boardKey, state.board);
-    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, { onOpenSources: openSources, onBoardWrite: writeBoard, onPoolCount: setPoolCount, onDrawn: afterLineupDraw });
+    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, { onBoardWrite: writeBoard, onPoolCount: setPoolCount, onDrawn: afterLineupDraw });
     renderShowdownLineupsPanel(els.lineupsPanel, state.board, state.boardKey); // full width, no player list: Recently generated and Saved
   } else if (isSourcesTab(state.activeTab)) {
     renderSourcesView();

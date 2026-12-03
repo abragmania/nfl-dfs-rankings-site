@@ -68,7 +68,7 @@ const pickQuotes = (quotes, weights) => Object.fromEntries(Object.entries(quotes
 /**
  * Own% from the ticked sources, else the backups (D35); { anchor, used } or a blank anchor, never a zero (D29). `counted`: the man's
  * quotes; `ticked` and `backup`: { sourceId: weight } or null. One copy for the app (server/rank/select.js) and the public site's
- * browser re-blend (site-src/site-weights.js), so the two cannot drift.
+ * browser board (site-src/site-main-sources.js runs applySources itself), so the two cannot drift.
  */
 export function ownershipOf(counted, ticked, backup) {
   for (const w of [ticked, backup]) {

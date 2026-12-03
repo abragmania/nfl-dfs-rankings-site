@@ -1,15 +1,15 @@
 {
-  "publishedAt": "2026-12-03T14:09:12.709Z",
+  "publishedAt": "2026-12-03T15:05:14.685Z",
   "season": 2026,
   "week": 13,
-  "boardGeneratedAt": "2026-12-03T14:09:00.067Z",
-  "latestBoardAt": "2026-12-03T14:09:06.521Z",
+  "boardGeneratedAt": "2026-12-03T15:05:05.863Z",
+  "latestBoardAt": "2026-12-03T15:05:13.135Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w13-KCLAR"
   ],
-  "sourceCommit": "5716f60549e36073bc39db5133e464e6d8d35ca7",
-  "appCommit": "878b5b355a5490ca04e5cd8443a95173d1d241c0",
+  "sourceCommit": "519d7e52bf701a69f9ab46ab9c9558502267043a",
+  "appCommit": "519d7e52bf701a69f9ab46ab9c9558502267043a",
   "machine": "desktop",
   "matchups": false
 }

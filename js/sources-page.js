@@ -5,16 +5,16 @@
 //     or leaving the box. Saves run one at a time. The page redraws from the server's answer, then the board repaints through
 //     ctx.onChanged (a plain board read: nothing is re-downloaded from a source).
 //   - A refused save puts the old value back and shows the server's own words under the row.
-//   - The public site and sample data have no selection route: the page is built from the board it holds (sources-page-board.js). On the
-//     site's classic page a tick or a weight is kept in the visitor's browser and the board re-ranks there (D71); a Showdown game's page
-//     there keeps its choices in the browser the same way, per game, through the site's own calls (makeSiteShowdownApi), with "Apply to every
-//     game" over the published games; everything else (a Showdown game whose inputs were not published, sample data, or the server saying
-//     writable:false) is read-only with every control disabled and no save.
+//   - The public site has no selection route: the main slate's page keeps its choices in the visitor's browser and the board is made there by
+//     the app's own ranking code (D71), through the site's own calls (makeSiteMainApi); a Showdown game's page the same way, per game
+//     (makeSiteShowdownApi), with "Apply to every game" over the published games. A slate or game whose inputs were not published, sample data,
+//     or the server saying writable:false, is read-only with every control disabled and no save (sample data and the unpublished: built from
+//     the board the page holds, sources-page-board.js).
 import { escapeHtml } from "./format.js";
 import { onSitePage } from "./tabs.js";
-import { isSampleMode, getBoard, postSources, postMode } from "./api.js";
+import { isSampleMode, postSources } from "./api.js";
 import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js";
-import { selectionFromBoard, makeSiteApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js";
+import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js";
 import { dataAsOfHtml } from "./data-as-of.js"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
 import { playerStatusTableHtml } from "./status-switch.js"; // Adam 2026-11-12: the Player status card
 
@@ -25,8 +25,9 @@ export { selectionFromBoard } from "./sources-page-board.js";
 
 const SKELETON = `<div class="sources-page"><div class="sp-asof-host"></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
 export const NOT_A_LIST = "The server answered, but not with a list of sources the page can read.";
-const siteApi = makeSiteApi({ getBoard, postSources, postMode });
+const siteMainApi = makeSiteMainApi({ postSources });
 const siteShowdownApi = makeSiteShowdownApi({ postSources });
+const siteApiFor = (ctx) => (ctx.showdown === true ? siteShowdownApi : siteMainApi);
 
 // ---------- the network ----------
 
@@ -94,13 +95,18 @@ function pageOf(container) {
   return pages.get(container);
 }
 
-// The public site's Showdown games, by slate: { ok: true } when the game's engine inputs were published (its choices are kept in this browser and its board made again
-// there, site-src/site-sd-sources.js), { problem } with the sentence when not. Asked once per game per page (probeSiteShowdown).
+// The public site's slates, by slate ("main" or a Showdown game's key): { ok: true } when its engine inputs were published (its choices are kept in this browser and
+// its board made again there, site-src/site-main-sources.js and site-sd-sources.js), { problem } with the sentence when not. Asked once per slate per page (probeSite).
 const siteGames = new Map();
 const probing = new Set();
-const siteShowdownLive = (ctx) => onSitePage() && ctx.showdown === true && !ctx.readOnly && siteGames.get(ctx.slate)?.ok === true;
-// The page builds its selection from the board (no selection route) on sample data, when the caller says so, and on the public site except for a Showdown game that keeps its choices in the browser.
-const fromBoard = (ctx) => Boolean(ctx.readOnly) || (onSitePage() && !siteShowdownLive(ctx)) || (typeof window !== "undefined" && isSampleMode());
+const siteLive = (ctx) => onSitePage() && !ctx.readOnly && siteGames.get(ctx.slate)?.ok === true;
+/** Tests: forget what was asked of the site's slates (a new page asks again). */
+export function forgetSiteProbes() {
+  siteGames.clear();
+  probing.clear();
+}
+// The page builds its selection from the board (no selection route) on sample data, when the caller says so, and on the public site for a slate whose choices are not kept in the browser.
+const fromBoard = (ctx) => Boolean(ctx.readOnly) || (onSitePage() && !siteLive(ctx)) || (typeof window !== "undefined" && isSampleMode());
 const isReadOnly = (st) => Boolean(st.ctx.readOnly) || st.data?.writable === false;
 const keyOf = (ctx) => `${ctx.slate}|${ctx.board?.generatedAt ?? ""}`;
 const rowKeyOf = (el) => `${el.dataset.kind}/${el.dataset.id}`;
@@ -394,22 +400,22 @@ async function load(st, key) {
   if (st.data && !st.loadError) st.ctx.onSelection?.(); // the player tables below read the ticks just arrived
 }
 
-/** The page's selection from the board it was handed (no selection route): the site's classic page is editable in the browser, the rest read-only. */
+/** The page's selection from the board it was handed (no selection route), read-only: sample data, a caller that says so, or a site slate whose inputs were not published (or are still being looked for). */
 function drawFromBoard(st, ctx) {
-  const edit = onSitePage() && !ctx.readOnly;
   st.local = true;
-  st.api = ctx.api ?? siteApi;
-  // A Showdown game on the site says why it is read-only once its inputs were looked for (a game without them: the probe's sentence); until then, that it is being read.
-  const siteGame = onSitePage() && ctx.showdown === true && !ctx.readOnly ? siteGames.get(ctx.slate) ?? { problem: PROBING_NOTE } : null;
-  st.data = selectionFromBoard(ctx.board, ctx.showdown, { edit, note: ctx.readOnly ? "The sources cannot be changed from here." : siteGame?.problem });
+  st.api = ctx.api ?? siteApiFor(ctx);
+  // A slate on the site says why it is read-only once its inputs were looked for (one without them: the probe's sentence); until then, that it is being read.
+  const siteGame = onSitePage() && !ctx.readOnly ? siteGames.get(ctx.slate) ?? { problem: ctx.showdown === true ? PROBING_NOTE : PROBING_MAIN_NOTE } : null;
+  st.data = selectionFromBoard(ctx.board, ctx.showdown, { edit: false, note: ctx.readOnly ? "The sources cannot be changed from here." : siteGame?.problem });
   st.slate = ctx.slate;
   draw(st);
 }
 
 const PROBING_NOTE = "Reading this game's source choices…";
+const PROBING_MAIN_NOTE = "Reading the main slate's source choices…";
 
-/** Asks once whether the public site holds the inputs of this Showdown game; the page is drawn again with the answer. */
-function probeSiteShowdown(container, slate, api = siteShowdownApi) {
+/** Asks once whether the public site holds the inputs of this slate; the page is drawn again with the answer. */
+function probeSite(container, slate, api) {
   if (siteGames.has(slate) || probing.has(slate)) return;
   probing.add(slate);
   api.probe(slate).then((answer) => answer, () => ({})).then((answer) => { // a probe that cannot run leaves the page read-only with its default sentence
@@ -435,14 +441,14 @@ export function renderSourcesPage(container, ctx) {
   if (st.asOfEl) st.asOfEl.innerHTML = ctx.asOf ? dataAsOfHtml(ctx.board, siteNotes.length ? { ...ctx.asOf, lines: [...(ctx.asOf.lines ?? []), ...siteNotes] } : ctx.asOf) : "";
   if (st.statusEl) st.statusEl.innerHTML = Array.isArray(ctx.board?.rows) ? playerStatusTableHtml(ctx.board.rows, { canWrite: Boolean(ctx.canSetStatus) }) : ""; // Adam 2026-11-12: who is in or out
   st.headEl.innerHTML = playersHeadHtml(ctx.activeKey);
-  if (onSitePage() && ctx.showdown === true && !ctx.readOnly) probeSiteShowdown(container, ctx.slate, typeof ctx.api?.probe === "function" ? ctx.api : siteShowdownApi);
+  if (onSitePage() && !ctx.readOnly) probeSite(container, ctx.slate, typeof ctx.api?.probe === "function" ? ctx.api : siteApiFor(ctx));
   if (fromBoard(ctx)) {
     drawFromBoard(st, ctx);
     return;
   }
-  const wasLocal = st.local; // the board-built page was on screen (while the game's inputs were being looked for): its data is not the game's choices
+  const wasLocal = st.local; // the board-built page was on screen (while the slate's inputs were being looked for): its data is not the slate's choices
   st.local = false;
-  st.api = ctx.api ?? (siteShowdownLive(ctx) ? siteShowdownApi : defaultApi);
+  st.api = ctx.api ?? (siteLive(ctx) ? siteApiFor(ctx) : defaultApi);
   if (wasLocal || (st.slate !== null && st.slate !== ctx.slate)) Object.assign(st, { data: null, key: null, loadError: null, fetchingKey: null }); // another slate's choices (or failed read) are never shown
   const key = keyOf(ctx);
   if (st.data && (st.key === key || st.hold)) {

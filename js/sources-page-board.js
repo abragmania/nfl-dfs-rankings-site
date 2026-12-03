@@ -1,9 +1,8 @@
-// The Sources page where there is no /api/source-selection: the public site and sample data (D71). The page is built from the board it
-// already holds (selectionFromBoard). On the site a tick or a weight is kept in the visitor's browser and the board re-ranks there
-// (site-src/api.js postSources -> site-weights.js, per season and week); nothing is sent to a server. A Showdown game's page on the site
-// keeps its choices the same way (makeSiteShowdownApi -> site-src/site-sd-sources.js, per game) and shows this read-only board-built page only
-// for a game whose inputs were not published. Also the names a source gave that
-// matched nobody on the slate (D27), which the rows show as a small expander.
+// The Sources page where there is no /api/source-selection: the public site and sample data (D71). On the site the main slate's page keeps its
+// choices in the visitor's browser and the board is made there by the app's own ranking code (makeSiteMainApi -> site-src/site-main-sources.js,
+// per season and week), and a Showdown game's page the same way (makeSiteShowdownApi -> site-src/site-sd-sources.js, per game); nothing is sent to
+// a server. A slate or game whose inputs were not published, and sample data, get the read-only page built from the board it already holds
+// (selectionFromBoard). Also the names a source gave that matched nobody on the slate (D27), which the rows show as a small expander.
 import { escapeHtml } from "./format.js";
 import { activeSlateRows } from "./state.js";
 import { slateTeamSet, unmatchedPartsHtml } from "./unmatched.js";
@@ -12,14 +11,14 @@ import { SHORT_LABEL } from "./source-labels.js";
 
 export const SAMPLE_NOTE = "This is sample data, so the sources cannot be changed here.";
 export const SHOWDOWN_SITE_NOTE = "This game's source choices are made in the app: its inputs were not published with it. This shows the sources the published board was built from.";
+export const MAIN_SITE_NOTE = "The main slate's source choices are made in the app: its inputs were not published with it. This shows the sources the published board was built from.";
 export const SITE_QUIET = "Changes re-rank the board in your browser from the data published with it. They are kept in this browser only.";
 const OFF_WHY = "This source was switched off when the board was published, so nothing was pulled for it.";
-const MODE_OF = { twogun: "twogun", ours: "current" };
 
 // Board source status -> the page's: the board says live/file/ok for a good pull, stale for a kept copy (as server/sources/selection-view.js does).
 const BOARD_STATUS = { ok: "ok", live: "ok", file: "ok", stale: "cached", failed: "failed" }; // anything else ("not run", "disabled", ...) reads "not fetched"
 
-/** Whether a board source's weight, or the weight it keeps while unticked, was changed in this browser (site-weights.js boardWithWeights leaves the published ones beside them). */
+/** Whether a board source's weight, or the weight it keeps while unticked, differs from the published one a board carries beside it (publishedWeight, publishedStoredWeight; selectionFromBoard's `edit` form). */
 export const isLocallyChanged = (s) => (s.publishedWeight != null && Number(s.publishedWeight) !== Number(s.weight))
   || (s.publishedStoredWeight != null && s.storedWeight != null && Number(s.publishedStoredWeight) !== Number(s.storedWeight));
 
@@ -76,45 +75,26 @@ export function selectionFromBoard(board, showdown, opts = {}) {
   };
 }
 
-// ---------- saving on the site ----------
+// ---------- the main slate's page on the site ----------
 
 /**
- * The page's api (get/post) for the public site: a change becomes a weight kept in this browser. `fns`: { getBoard, postSources, postMode }
- * (public/js/api.js, which is site-src/api.js on the site). A tick off is a weight of 0 (unticked, still a backup at its stored weight, as in the app); a tick back
- * on gives the published weight, or 1 when that was 0. A preset puts every weight back and switches the board (Current | TwoGun).
+ * The page's api (get/post) for the main slate on the public site (D71): the choices are kept in the visitor's browser and the board is made again there by the
+ * app's own ranking code (site-src/site-main-sources.js, reached through the site's postSources with { slate: "main", op }). `fns`: { postSources }. Each call answers
+ * the page body the app's route would, or throws the app's own sentence. `probe()` says whether the slate's inputs were published: { ok: true } or { problem }
+ * (the sentence the read-only page shows). The classic page has no "apply to every game" (the app's has none either).
  */
-export function makeSiteApi(fns) {
-  const must = (board) => {
-    if (!board || board.ok === false || !Array.isArray(board.sources)) throw new Error(board?.error?.message ?? "The board could not be read.");
-    return board;
-  };
-  const answer = (board) => selectionFromBoard(must(board), false, { edit: true });
-  // Every saved change put back, the weights unticked sources keep with them (the board says it holds changes: siteStored).
-  const putBack = async () => (must(await fns.getBoard()).siteStored ? must(await fns.postSources({ resetAll: true })) : null);
-  const preset = async (key) => {
-    const mode = MODE_OF[key];
-    if (!mode) throw new Error("That preset is not one the site has.");
-    const board = must((await putBack()) ?? (await fns.getBoard()));
-    return board.mode?.active === mode ? board : must(await fns.postMode(mode));
-  };
-  const weightOf = (src, change) => {
-    if (change.weight !== undefined) return change.weight;
-    if (!change.use) return 0;
-    // Ticking a source gives it the weight the choices keep for it; a kept 0 (or none known) gives 1, as the app does (selection-change.js).
-    const stored = Number(src.storedWeight);
-    if (stored > 0) return stored;
-    const published = Number(src.publishedWeight ?? src.weight);
-    return published > 0 ? published : 1;
+export function makeSiteMainApi(fns) {
+  const body = async (patch) => {
+    const r = await fns.postSources({ slate: "main", ...patch });
+    if (!r || r.ok === false || !r.body) throw new Error(r?.error?.message ?? "The source choices could not be read on this device.");
+    return { ...r.body, quiet: SITE_QUIET, siteLocal: { changed: r.body.siteLocal?.changed ?? 0 } };
   };
   return {
-    get: async () => answer(await fns.getBoard()),
-    post: async (_slate, change) => {
-      if (change.reset) return answer((await putBack()) ?? (await fns.getBoard()));
-      if (change.preset) return answer(await preset(change.preset));
-      // TwoGun has a card in each of the two sections under one id, so the section the click came from picks the card.
-      const src = must(await fns.getBoard()).sources.find((s) => s.id === change.sourceId && (change.kind === undefined || s.kind === change.kind));
-      if (!src) throw new Error(`"${change.sourceId}" is not a source on the published board.`);
-      return answer(await fns.postSources({ id: src.id, kind: src.kind, weight: weightOf(src, change) }));
+    get: () => body({ op: "read" }),
+    post: (_slate, change) => body({ op: "change", change }),
+    probe: async () => {
+      const r = await fns.postSources({ slate: "main", op: "probe" });
+      return r && r.ok !== false ? { ok: true } : { problem: r?.error?.message ?? MAIN_SITE_NOTE };
     },
   };
 }
