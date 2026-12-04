@@ -21,6 +21,7 @@ import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./sit
 import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js";
 import { classicFullOf, hasCashLineup, listClassicEntries, uploadClassicEntries, exportClassicEntries } from "./site-entries.js";
 import { createWorkerRunner, endedSiteResult } from "./site-worker.js";
+import { sitePull } from "./site-pull.js"; // the header's Pull now: the cloud job through GitHub's API
 import { getJson, publishMeta } from "./site-fetch.js"; // Part 4 item 7: every baked read revalidates
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
@@ -241,15 +242,13 @@ export function postRefresh() {
   return readOnly();
 }
 
-// Pull now (D71): the button keeps its place on the site, disabled, with this sentence; the cloud job and a working button come later.
-const PULL_SENTENCE ="Pulling runs in the app.";
-
+// Pull now (D71 as amended 12-04): the button starts the cloud job on GitHub with the visitor's own key and follows it (site-pull.js); nothing runs at import time.
 export function postPullNow() {
-  return readOnly();
+  return sitePull().press();
 }
 
 export async function getPullStatus() {
-  return { ok: true, site: true, sentence: PULL_SENTENCE, running: null, last: null };
+  return sitePull().status();
 }
 
 export async function getMode() {

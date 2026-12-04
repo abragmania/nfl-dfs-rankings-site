@@ -17,7 +17,7 @@ import {
   showdownMeterResponse, showdownSwapsResponse, runShowdownGenerate, readShowdownDeviceLineups, bakedCurvesRead, BAKED_CURVES_URL, SHOWDOWN_GENERATE_FAILED,
   showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesWithEdits, readTab, tabOfMode, SHOWDOWN_TABS,
   showdownStorageKey, showdownSlateOf, hasCashLineup, listShowdownEntries, uploadShowdownEntries, exportShowdownEntries, tagShowdownDeviceLineup, spotDeviceList,
-  loadEngine, visitorBoard, modesFor, hasVisitorChoice, statusNeedsEngine, sourcesEpoch, NOT_APPLIED_SENTENCE,
+  sitePull, loadEngine, visitorBoard, modesFor, hasVisitorChoice, statusNeedsEngine, sourcesEpoch, NOT_APPLIED_SENTENCE,
   getJson, FRESH_FETCH, versionedUrl, publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
 } from "../site-showdown.js";
 
@@ -118,13 +118,13 @@ export function postShowdownRefresh() {
   return readOnly();
 }
 
-// NBA parity batch 2 item 4 (D71): the Showdown header's Pull now keeps its place disabled with classic's sentence (site-src/api.js postPullNow / getPullStatus).
+// NBA parity batch 2 item 4 (D71 as amended 12-04): the Showdown header's Pull now starts the same cloud job as classic's (site-pull.js); the job pulls every game.
 export function postShowdownPullNow() {
-  return readOnly();
+  return sitePull().press();
 }
 
 export async function getShowdownPullStatus() {
-  return { ok: true, site: true, sentence: "Pulling runs in the app.", running: null, last: null };
+  return sitePull().status();
 }
 
 export function postShowdownProjectionsPaste() {

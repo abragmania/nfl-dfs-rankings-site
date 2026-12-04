@@ -46,7 +46,6 @@ function stampOf(ms, withDay) {
  * 2 hours before the first kickoff on; amber: 30 to 60 min old in that window; green otherwise. clock: { nowMs, firstKickoffMs } (null: no age limit). Pure.
  */
 export function pullView(status, { nowMs = Date.now(), firstKickoffMs = null } = {}) {
-  if (status?.site) return { label: "Pull now", disabled: true, info: "", title: status.sentence ?? "Pulling runs in the app.", site: true, level: "" };
   if (status?.running) {
     const by = status.running.by === "cycle" ? "The scheduled update is running." : "A pull is running.";
     return { label: "Pulling…", disabled: true, info: "Pulling… don't press", title: by, site: false, level: "busy" };
