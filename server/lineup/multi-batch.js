@@ -1,4 +1,5 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
+// Internal to multi.js under R87: import through multi.js, never from this file.
 import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js"; // pure: the public site runs this engine in the browser (D69)
 import { assignSlots } from "./dk-entries.js";
 import { warn } from "../lib/log.js";
@@ -74,105 +75,138 @@ function mustAboveCapItems(st, opts, counts, batchKeys) {
 
 /** The lineups one at a time: soft.js forcedSet's Min % players locked into each, a lineup no setting allows bent. */
 function buildBatch(c) {
-  const { opts, st, counts, prev, prevKeys, notes } = c;
-  const lineups = [];
-  const bends = [];
-  const bentKeys = new Set(); // closing-note reason: his latest drop was a bend (cleared when he is forced again)
-  const bentOut = new Set(); // forcedSet's guard: dropped by any bend, never forced again once past saving (never cleared)
-  const waits = new Map();
-  const easedUntil = new Map(); // DK key -> last lineup index a bent-out Min player is left unforced
+  const { opts, st, counts, prevKeys } = c;
+  const b = {
+    lineups: [],
+    bends: [],
+    bentKeys: new Set(), // closing-note reason: his latest drop was a bend (cleared when he is forced again)
+    bentOut: new Set(), // forcedSet's guard: dropped by any bend, never forced again once past saving (never cleared)
+    waits: new Map(),
+    easedUntil: new Map(), // DK key -> last lineup index a bent-out Min player is left unforced
+    forcedStates: new Map()
+  };
   const room = forcedRoom(st, opts, prevKeys);
-  const forcedStates = new Map();
-  const madeBefore = () => (lineups.length ? `The ${lineups.length} made before it are returned.` : "No lineups were made.");
   for (let n = 0; n < opts.count; n++) {
-    const eased = new Set([...easedUntil].filter(([, last]) => last >= n).map(([key]) => key));
-    const { ids: forced, waits: waited } = forcedSet(c.plan, counts, n, opts.count, room, eased, bentOut);
-    for (const w of waited) waits.set(w.key, w.why);
+    const eased = new Set([...b.easedUntil].filter(([, last]) => last >= n).map(([key]) => key));
+    const { ids: forced, waits: waited } = forcedSet(c.plan, counts, n, opts.count, room, eased, b.bentOut);
+    for (const w of waited) b.waits.set(w.key, w.why);
     // PROJECT.md Part 4 Optimizer: forced again, his older drop reason gives way to a later one. `bentOut` (every key
     // any bend ever dropped) is never cleared: it is forcedSet's never-forced-again-past-saving guard, and clearing it
     // here let a bent, then re-forced, player cost the search time once more (round-ten review, 2026-10-17).
-    for (const id of forced) bentKeys.delete(st.keyOfId.get(id));
-    const lst = forced.length ? forcedState(c.rows, opts, st, forced, forcedStates) : st;
-    const lprev = lst === st ? prev : lst.fatal ? null : makePrevIndex(lst, prevKeys, 1);
-    // GPP variance: this lineup's own draws (saved lineups move them, so a build after a save is no near-clone); every search for it, a bend's trials too, runs on them.
-    const factors = c.variance ? lineupFactors(c.variance.keys, c.existingCount + n, c.variance.percents, c.variance.posOf) : null;
-    const vary = factors && ((s) => variedState(s, factors));
-    const sst = vary && !lst.fatal ? vary(lst) : lst; // made after lprev, so its copies share the uniqueness index
-    const avail = lst.fatal ? { trimmed: 0 } : availableLists(sst, opts, counts, lprev);
-    const result = lst.fatal ? { best: null, nodes: 0 } : searchOne(sst, avail, lprev, opts, Infinity);
-    if (opts.stats) {
-      opts.stats.nodes = (opts.stats.nodes ?? 0) + result.nodes;
-      opts.stats.trimmed = (opts.stats.trimmed ?? 0) + avail.trimmed;
-    }
-    // The deadline (the page-thread fallback only): the lineup in hand is not proven best, so it is dropped; the finished ones are returned.
-    const endedByDeadline = () => notes.push(stopSentence("ceiling", lineups.length, opts.count, BUILD_CEILING_MS));
+    for (const id of forced) b.bentKeys.delete(st.keyOfId.get(id));
+    const { lst, vary, avail, result } = searchLineup(c, b.forcedStates, n, forced);
     if (result.timedOut) {
-      endedByDeadline();
+      deadlineNote(c, b);
       break;
     }
-    let players = result.best;
-    let bent = null;
-    if (!players) {
-      const b = bendLineup(c, forced, lst, n, vary);
-      if (b.timedOut) {
-        endedByDeadline();
-        break;
-      }
-      if (!b.players) {
-        const rulesWhy = opts.countRules.length ? countRulesWhy(c) : null; // the team, game and ownership rules never bend, so they are named when they are why
-        notes.push(rulesWhy ? `Lineup ${n + 1} of ${opts.count} could not be made: ${rulesWhy}. ${madeBefore()}` : `No single setting could be bent for lineup ${n + 1} of ${opts.count}: ${b.why}. ${madeBefore()}`);
-        if (opts.maxTotalOwn !== null) notes.push(limitShortNote(opts.maxTotalOwn)); // R88: the short count names the limit, which joins no bend
-        break;
-      }
-      // PROJECT.md Part 4 Optimizer, Min % and soft rules: a dropped Min waits two lineups unless out of slack.
-      for (const id of b.dropped.filter((d) => !b.players.some((p) => p.key === st.keyOfId.get(d)))) {
-        const key = st.keyOfId.get(id);
-        bentOut.add(key);
-        bentKeys.add(key);
-        easedUntil.set(key, n + 2);
-      }
-      players = b.players;
-      bent = bentUnderLimit(b.label, opts.maxTotalOwn); // R88: the bend's own words say the limit held (code review item 6)
-    }
-    // Rules-repo review 2026-10-17 finding 3: a QB whose "must" player reached a cap is named once, judged on the settled lineup.
-    if (st.perQb && st.locksAt.QB === 0) {
-      const qbs = (lst.fatal ? availableLists(st, opts, counts, prev) : avail).QB.filter((q) => !players.some((p) => p.key === q.key));
-      notes.push(...cappedMustNotes(qbs, (lst.fatal ? st : lst).candByKey, (m) => mustCapCause(m, counts, st, opts), c.mustNoted, c.variance ? null : n + 1)); // a varied batch is re-sorted: no made number
-    }
-    // Invariant: a made lineup keeps every team, game and ownership rule (count-rules.js, re-checked on `_recheckRules` in a test). A break is a bug: it is logged and said, the lineup is not served
-    // and the ones made before it are returned, as every other failure path here ends.
-    const countBroken = rulesBroken(opts.recheckRules ?? opts.countRules, players);
-    if (countBroken.length) {
-      const words = countBroken.map((b) => `"${ruleWords(b.rule)}"`).join(", ");
-      warn("lineup: a made lineup broke a count rule", { lineup: n + 1, rules: words });
-      notes.push(`Lineup ${n + 1} broke the rule ${words}; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`);
-      break;
-    }
-    // R88 invariant, as the count rules': a made lineup over Max total own is a bug, logged and said, never served.
-    // `_recheckMaxTotalOwn` (tests only, as _recheckRules) re-checks against a lower limit than the search's, so a break can be reached.
-    const recheckU = opts.recheckMaxTotalOwn !== null ? ownUnits(opts.recheckMaxTotalOwn) : st.maxOwnU;
-    if (recheckU !== null && recheckU !== undefined && players.reduce((s, p) => s + p.ownU, 0) > recheckU) {
-      warn("lineup: a made lineup broke Max total own", { lineup: n + 1 });
-      notes.push(`Lineup ${n + 1} broke the Max total own; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`);
-      break;
-    }
-    const keys = players.map((p) => p.key);
-    prevKeys.push(keys);
-    addPrev(prev, keys);
-    for (const k of keys) {
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-      waits.delete(k); // placed after all, so an earlier clash note no longer holds
-    }
-    const lineup = presentLineup(st, players);
-    if (bent !== null) {
-      lineup.bent = bent;
-      bends.push({ lineup: n + 1, label: bent });
-    }
-    lineups.push(lineup);
-    if (c.variance && lineups.length === 1) notes.push(varianceNote(c.variance.percents)); // on a batch with a lineup in it, so a snapshot says it too
-    c.snapshot?.(lineups, bends);
+    const made = result.best ? { players: result.best, bent: null } : bendOrStop(c, b, n, forced, lst, vary);
+    if (!made) break;
+    cappedMustNote(c, n, lst, avail, made.players);
+    if (invariantBroken(c, n, made.players)) break;
+    recordLineup(c, b, n, made);
   }
-  return { lineups, bends, bentKeys, waits };
+  return { lineups: b.lineups, bends: b.bends, bentKeys: b.bentKeys, waits: b.waits };
+}
+
+/** Lineup n's search: its forced Min % state, uniqueness index, varied draws, lists and the search result. */
+function searchLineup(c, forcedStates, n, forced) {
+  const { opts, st, counts, prev, prevKeys } = c;
+  const lst = forced.length ? forcedState(c.rows, opts, st, forced, forcedStates) : st;
+  const lprev = lst === st ? prev : lst.fatal ? null : makePrevIndex(lst, prevKeys, 1);
+  // GPP variance: this lineup's own draws (saved lineups move them, so a build after a save is no near-clone); every search for it, a bend's trials too, runs on them.
+  const factors = c.variance ? lineupFactors(c.variance.keys, c.existingCount + n, c.variance.percents, c.variance.posOf) : null;
+  const vary = factors && ((s) => variedState(s, factors));
+  const sst = vary && !lst.fatal ? vary(lst) : lst; // made after lprev, so its copies share the uniqueness index
+  const avail = lst.fatal ? { trimmed: 0 } : availableLists(sst, opts, counts, lprev);
+  const result = lst.fatal ? { best: null, nodes: 0 } : searchOne(sst, avail, lprev, opts, Infinity);
+  if (opts.stats) {
+    opts.stats.nodes = (opts.stats.nodes ?? 0) + result.nodes;
+    opts.stats.trimmed = (opts.stats.trimmed ?? 0) + avail.trimmed;
+  }
+  return { lst, vary, avail, result };
+}
+
+/** The note that the deadline (the page-thread fallback only) ended the batch: the lineup in hand is not proven best, so it is dropped; the finished ones are returned. */
+function deadlineNote(c, b) {
+  c.notes.push(stopSentence("ceiling", b.lineups.length, c.opts.count, BUILD_CEILING_MS));
+}
+
+/** Lineup n when the search found none: its bend ({players, bent}), or null after the note that ends the batch. */
+function bendOrStop(c, b, n, forced, lst, vary) {
+  const { opts, st, notes } = c;
+  const bd = bendLineup(c, forced, lst, n, vary);
+  if (bd.timedOut) {
+    deadlineNote(c, b);
+    return null;
+  }
+  if (!bd.players) {
+    const madeBefore = b.lineups.length ? `The ${b.lineups.length} made before it are returned.` : "No lineups were made.";
+    const rulesWhy = opts.countRules.length ? countRulesWhy(c) : null; // the team, game and ownership rules never bend, so they are named when they are why
+    notes.push(rulesWhy ? `Lineup ${n + 1} of ${opts.count} could not be made: ${rulesWhy}. ${madeBefore}` : `No single setting could be bent for lineup ${n + 1} of ${opts.count}: ${bd.why}. ${madeBefore}`);
+    if (opts.maxTotalOwn !== null) notes.push(limitShortNote(opts.maxTotalOwn)); // R88: the short count names the limit, which joins no bend
+    return null;
+  }
+  // PROJECT.md Part 4 Optimizer, Min % and soft rules: a dropped Min waits two lineups unless out of slack.
+  for (const id of bd.dropped.filter((d) => !bd.players.some((p) => p.key === st.keyOfId.get(d)))) {
+    const key = st.keyOfId.get(id);
+    b.bentOut.add(key);
+    b.bentKeys.add(key);
+    b.easedUntil.set(key, n + 2);
+  }
+  return { players: bd.players, bent: bentUnderLimit(bd.label, opts.maxTotalOwn) }; // R88: the bend's own words say the limit held (code review item 6)
+}
+
+/** Names once a quarterback whose "must" player reached a cap, judged on the settled lineup. */
+function cappedMustNote(c, n, lst, avail, players) {
+  const { opts, st, counts, prev } = c;
+  // Rules-repo review 2026-10-17 finding 3: a QB whose "must" player reached a cap is named once, judged on the settled lineup.
+  if (st.perQb && st.locksAt.QB === 0) {
+    const qbs = (lst.fatal ? availableLists(st, opts, counts, prev) : avail).QB.filter((q) => !players.some((p) => p.key === q.key));
+    c.notes.push(...cappedMustNotes(qbs, (lst.fatal ? st : lst).candByKey, (m) => mustCapCause(m, counts, st, opts), c.mustNoted, c.variance ? null : n + 1)); // a varied batch is re-sorted: no made number
+  }
+}
+
+/** True (after a log line and a note) when a made lineup breaks a count rule or Max total own: a bug, so the lineup is not served. */
+function invariantBroken(c, n, players) {
+  const { opts, st, notes } = c;
+  // Invariant: a made lineup keeps every team, game and ownership rule (count-rules.js, re-checked on `_recheckRules` in a test). A break is a bug: it is logged and said, the lineup is not served
+  // and the ones made before it are returned, as every other failure path here ends.
+  const countBroken = rulesBroken(opts.recheckRules ?? opts.countRules, players);
+  if (countBroken.length) {
+    const words = countBroken.map((b) => `"${ruleWords(b.rule)}"`).join(", ");
+    warn("lineup: a made lineup broke a count rule", { lineup: n + 1, rules: words });
+    notes.push(`Lineup ${n + 1} broke the rule ${words}; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`);
+    return true;
+  }
+  // R88 invariant, as the count rules': a made lineup over Max total own is a bug, logged and said, never served.
+  // `_recheckMaxTotalOwn` (tests only, as _recheckRules) re-checks against a lower limit than the search's, so a break can be reached.
+  const recheckU = opts.recheckMaxTotalOwn !== null ? ownUnits(opts.recheckMaxTotalOwn) : st.maxOwnU;
+  if (recheckU !== null && recheckU !== undefined && players.reduce((s, p) => s + p.ownU, 0) > recheckU) {
+    warn("lineup: a made lineup broke Max total own", { lineup: n + 1 });
+    notes.push(`Lineup ${n + 1} broke the Max total own; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`);
+    return true;
+  }
+  return false;
+}
+
+/** Adds the made lineup to the batch: earlier-lineup index, exposure counts, the lineup itself (with its bend), the variance note and the snapshot. */
+function recordLineup(c, b, n, made) {
+  const { st, counts, prev, prevKeys, notes } = c;
+  const keys = made.players.map((p) => p.key);
+  prevKeys.push(keys);
+  addPrev(prev, keys);
+  for (const k of keys) {
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+    b.waits.delete(k); // placed after all, so an earlier clash note no longer holds
+  }
+  const lineup = presentLineup(st, made.players);
+  if (made.bent !== null) {
+    lineup.bent = made.bent;
+    b.bends.push({ lineup: n + 1, label: made.bent });
+  }
+  b.lineups.push(lineup);
+  if (c.variance && b.lineups.length === 1) notes.push(varianceNote(c.variance.percents)); // on a batch with a lineup in it, so a snapshot says it too
+  c.snapshot?.(b.lineups, b.bends);
 }
 
 /** The Min % players as soft.js minPlan entries: the pool candidate with his caps as limits, or `out` with the reason. */

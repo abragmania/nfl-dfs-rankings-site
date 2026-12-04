@@ -1,4 +1,5 @@
 // The Optimizer engine's bound tables, uniqueness index and exact search (split from multi.js under R87, moved not edited; see multi.js for the search's description); the per-lineup lists are multi-lists.js'.
+// Internal to multi.js under R87: import through multi.js, never from this file.
 import { MAX_AT, CONFIGS } from "./soft.js"; // pure; Min % and soft rules
 import { mustPlan, withReachable } from "./qb-stacks.js"; // pure; per-QB stack settings
 import {
@@ -150,339 +151,402 @@ function addPrev(prev, keys) {
 
 const defenseBans = (rules, dstOpp, c) => rules.noDstVsOwnPlayers && dstOpp >= 0 && c.teamIx === dstOpp;
 
+/** The one lineup search for one pool: places the locks, then walks the position mixes best bound first (R87: the state is one plain object
+ *  made here, the helpers below take it first, so the hot path allocates nothing per node). */
 function searchOne(st, avail, prev, opts, nodeLimit) {
-  const rules = st.rules;
+  const s = newSearchState(st, avail, prev, opts, nodeLimit);
+  if (!placeLocks(s)) return { best: null, nodes: s.nodes, aborted: s.aborted, lockClash: true };
+  const lockScore = st.lockCands.reduce((sum, c) => sum + c.score, 0);
+  const rem0 = st.cap - st.lockSalary;
+  for (const cfg of orderedConfigs(s, rem0)) {
+    setupConfig(s, cfg);
+    dfs(s, 0, s.groups.length ? s.groups[0].need : 0, 0, rem0, lockScore);
+    if (s.aborted) break;
+  }
+  return { best: s.best, nodes: s.nodes, aborted: s.aborted, timedOut: s.timedOut };
+}
+
+/** The search's whole mutable state (counts per team and game, the placed men, the quarterback's team and rule, the incumbent), one object per searchOne call. */
+function newSearchState(st, avail, prev, opts, nodeLimit) {
   const T = Math.max(1, st.teamCount);
   const G = Math.max(1, st.gameCount);
-  const teamN = new Int16Array(T);
-  const offN = new Int16Array(T);
-  const rbTeamN = new Int16Array(T);
-  const rbGameN = new Int16Array(G);
-  const gameN = new Int16Array(G);
-  const overlap = new Int16Array(Math.max(1, prev.capacity));
-  const maxShare = SLOT_COUNT - st.minUnique;
-  const maxPerTeam = st.maxPerTeam;
-  const capAllTeams = st.capAllTeams === true;
-  const allowRbGame = st.allowRbGame;
   // Team, game and ownership rules (count-rules.js): crN[r] = placed men in rule r's set. An at-most is refused in canAdd; an at-least is pruned
   // by countReachable and checked at the leaf, so every lineup served keeps every rule.
   const CR = st.countRules ?? [];
-  const crN = new Int16Array(CR.length);
-  const crLeast = CR.map((r, i) => (r.op === "atLeast" ? i : -1)).filter((i) => i >= 0);
-  const placed = [];
-  // R88 Max total own: ownSum = placed men's figures in whole units; canAdd refuses a man past the limit, so every lineup found keeps it. The score
-  // bounds ignore it (a relaxation, so they stay upper bounds); ownFloor below cuts a branch whose cheapest-owned completion is already past it.
-  const ownCap = st.maxOwnU ?? null;
-  let ownSum = 0;
-  let games = 0;
-  let qbTeam = -1;
-  let qbOpp = -1;
-  let dstOpp = -1;
-  let mates = 0; // D73: offensive teammates of the quarterback (every back counts, D55 as amended 2026-10-17)
-  let opps = 0; // D73: offensive players of the team the quarterback faces
-  let nodes = 0;
-  let aborted = false;
-  let timedOut = false;
-  const deadline = opts.deadline ?? Infinity; // epoch ms; only bestClassicExact sets one (the single Build's ten minute limit)
+  return {
+    st, avail, nodeLimit, rules: st.rules,
+    teamN: new Int16Array(T),
+    offN: new Int16Array(T),
+    rbTeamN: new Int16Array(T),
+    rbGameN: new Int16Array(G),
+    gameN: new Int16Array(G),
+    overlap: new Int16Array(Math.max(1, prev.capacity)),
+    maxShare: SLOT_COUNT - st.minUnique,
+    maxPerTeam: st.maxPerTeam,
+    capAllTeams: st.capAllTeams === true,
+    allowRbGame: st.allowRbGame,
+    CR,
+    crN: new Int16Array(CR.length),
+    crLeast: CR.map((r, i) => (r.op === "atLeast" ? i : -1)).filter((i) => i >= 0),
+    placed: [],
+    // R88 Max total own: ownSum = placed men's figures in whole units; canAdd refuses a man past the limit, so every lineup found keeps it. The score
+    // bounds ignore it (a relaxation, so they stay upper bounds); ownNode and ownChild below tighten the bound by the ownership room left.
+    ownCap: st.maxOwnU ?? null,
+    ownSum: 0,
+    games: 0,
+    qbTeam: -1,
+    qbOpp: -1,
+    dstOpp: -1,
+    mates: 0, // D73: offensive teammates of the quarterback (every back counts, D55 as amended 2026-10-17)
+    opps: 0, // D73: offensive players of the team the quarterback faces
+    nodes: 0,
+    aborted: false,
+    timedOut: false,
+    deadline: opts.deadline ?? Infinity, // epoch ms; only bestClassicExact sets one (the single Build's ten minute limit)
+    // D73 stack: the global rule prepare() resolved once (st.global).
+    global: st.global,
+    rule: st.global,
+    must: null, // mustPlan of the placed quarterback's "must" players, set with his rule in setMates
+    bestScore: -Infinity,
+    bestSalary: Infinity,
+    best: null,
+    canAddFn: null, // set below: canAdd bound to this state, made once for withReachable
+    // The per-position-mix fields, set by setupConfig for each mix in turn.
+    groups: null, lists: null, R: null, suffix: null, cfgLag: null, cfgOwn: null, mateSuf: null, oppSuf: null,
+    stackBinds: false, idxOf: null, mustCnt: null, crSuf: null, least: null
+  };
+}
 
-  // D73 stack: the global rule prepare() resolved once (st.global).
-  const global = st.global;
-  let rule = global;
-  let must = null; // mustPlan of the placed quarterback's "must" players, set with his rule in setMates
-
-  let bestScore = -Infinity;
-  let bestSalary = Infinity;
-  let best = null;
-
-  function canAdd(c) {
-    if (ownCap !== null && ownSum + c.ownU > ownCap) return false;
-    if (c.inRule) for (let r = 0; r < CR.length; r++) if (c.inRule[r] === 1 && CR[r].op === "atMost" && crN[r] >= CR[r].n) return false;
-    // D76: Max per team skips the quarterback's team and the team he faces. Before he is placed (only locks: the QB
-    // group is searched first) a team is not refused, since it may turn out to be his game; his own placement
-    // below then checks every placed team outside his game, so the limit holds whatever the order.
-    // Cash mode job 1, 2026-10-17: with capAllTeams every team is capped, the quarterback's and his opponent's included.
-    if (maxPerTeam !== null && (capAllTeams || (c.pos !== "QB" && qbTeam !== -1 && c.teamIx !== qbTeam && c.teamIx !== qbOpp)) && teamN[c.teamIx] >= maxPerTeam) return false;
-    if (c.pos !== "QB" && qbTeam !== -1 && rule.neverKeys.has(c.key)) return false;
-    // A must player past his position's cap (availableLists) is in only the lineups of a quarterback whose rule names him.
-    if (avail.overCap.has(c.key) && !(qbTeam !== -1 && rule.withKeys.includes(c.key))) return false;
-    if (c.pos === "DST") {
-      if (dstOpp !== -1) return false;
-      if (rules.noDstVsOwnPlayers && c.oppIx >= 0 && offN[c.oppIx] > 0) return false;
-    } else if (c.pos === "QB") {
-      if (qbTeam !== -1) return false;
-      let m = 0;
-      let o = 0;
-      const r = c.rule ?? global;
-      for (const p of placed) {
-        if (maxPerTeam !== null && p.teamIx !== c.teamIx && p.teamIx !== c.oppIx && teamN[p.teamIx] > maxPerTeam) return false;
-        if (r.neverKeys.has(p.key)) return false;
-        if (p.pos === "DST") {
-          if (rules.noDstVsOwnPlayers && p.oppIx === c.teamIx) return false;
-          continue;
-        }
-        if (p.stackOk && p.teamIx === c.teamIx) m++;
-        if (c.oppIx >= 0 && p.teamIx === c.oppIx) o++;
-      }
-      if (m > r.capOwn || o > r.capOpp) return false;
-    } else {
-      if (qbTeam !== -1) {
-        if (c.stackOk && c.teamIx === qbTeam && mates >= rule.capOwn) return false;
-        if (c.teamIx === qbOpp && opps >= rule.capOpp) return false;
-      }
-      if (defenseBans(rules, dstOpp, c)) return false;
-      if (c.pos === "RB") {
-        if (rules.noSameTeamRbs && rbTeamN[c.teamIx] > 0) return false;
-        if (rules.noSameGameRbs && rbGameN[c.gameIx] > 0 && !allowRbGame[c.gameIx]) return false;
-      }
-    }
-    const pl = c.prevList;
-    for (let i = 0; i < pl.length; i++) if (overlap[pl[i]] >= maxShare) return false;
-    return true;
-  }
-
-  function add(c) {
-    placed.push(c);
-    ownSum += c.ownU ?? 0;
-    if (c.inRule) for (let r = 0; r < CR.length; r++) crN[r] += c.inRule[r];
-    teamN[c.teamIx]++;
-    if (gameN[c.gameIx]++ === 0) games++;
-    if (c.pos === "DST") dstOpp = c.oppIx;
-    else {
-      offN[c.teamIx]++;
-      if (c.pos === "QB") {
-        qbTeam = c.teamIx;
-        qbOpp = c.oppIx;
-        rule = c.rule ?? global;
-        mates = 0;
-        opps = 0;
-        for (const p of placed) {
-          if (p === c || p.pos === "DST") continue;
-          if (p.stackOk && p.teamIx === qbTeam) mates++;
-          if (qbOpp >= 0 && p.teamIx === qbOpp) opps++;
-        }
-      } else {
-        if (c.pos === "RB") {
-          rbTeamN[c.teamIx]++;
-          rbGameN[c.gameIx]++;
-        }
-        if (c.teamIx === qbTeam && c.stackOk) mates++;
-        if (qbOpp >= 0 && c.teamIx === qbOpp) opps++;
-      }
-    }
-    const pl = c.prevList;
-    for (let i = 0; i < pl.length; i++) overlap[pl[i]]++;
-  }
-
-  function remove(c) {
-    placed.pop();
-    ownSum -= c.ownU ?? 0;
-    if (c.inRule) for (let r = 0; r < CR.length; r++) crN[r] -= c.inRule[r];
-    teamN[c.teamIx]--;
-    if (--gameN[c.gameIx] === 0) games--;
-    if (c.pos === "DST") dstOpp = -1;
-    else {
-      offN[c.teamIx]--;
-      if (c.pos === "QB") {
-        qbTeam = -1;
-        qbOpp = -1;
-        rule = global;
-        mates = 0;
-        opps = 0;
-      } else {
-        if (c.pos === "RB") {
-          rbTeamN[c.teamIx]--;
-          rbGameN[c.gameIx]--;
-        }
-        if (c.teamIx === qbTeam && c.stackOk) mates--;
-        if (qbOpp >= 0 && c.teamIx === qbOpp) opps--;
-      }
-    }
-    const pl = c.prevList;
-    for (let i = 0; i < pl.length; i++) overlap[pl[i]]--;
-  }
-
-  // Locks first, quarterback before the rest so every later check knows his team.
-  const locks = [...st.lockCands].sort((a, b) => (a.pos === "QB" ? 0 : 1) - (b.pos === "QB" ? 0 : 1));
+/** Places the locks, quarterback before the rest so every later check knows his team; false when two locks clash. */
+function placeLocks(s) {
+  s.canAddFn = (c) => canAdd(s, c);
+  const locks = [...s.st.lockCands].sort((a, b) => (a.pos === "QB" ? 0 : 1) - (b.pos === "QB" ? 0 : 1));
   for (const c of locks) {
-    if (!canAdd(c)) return { best: null, nodes, aborted, lockClash: true };
-    add(c);
+    if (!canAdd(s, c)) return false;
+    add(s, c);
   }
-  const lockScore = st.lockCands.reduce((s, c) => s + c.score, 0);
-  const rem0 = st.cap - st.lockSalary;
+  return true;
+}
 
-  // Order the position mixes by their root bound, so the best mix sets a strong incumbent first. The bounds are read from this lineup's
-  // own lists: the caps and the trim have taken players out, so tables on them are lower and still upper bounds. (Above MAX_REBUILD_SALARY_STEPS the prepare()
-  // tables stand, still upper bounds: a table that fine costs more than it saves.)
-  const configs = (st.S <= MAX_REBUILD_SALARY_STEPS ? configTables(avail, st) : st.configs)
+/** The position mixes in the order they are searched. Order them by their root bound, so the best mix sets a strong incumbent first. The bounds are read from this lineup's
+ *  own lists: the caps and the trim have taken players out, so tables on them are lower and still upper bounds. (Above MAX_REBUILD_SALARY_STEPS the prepare()
+ *  tables stand, still upper bounds: a table that fine costs more than it saves.) */
+function orderedConfigs(s, rem0) {
+  const st = s.st;
+  return (st.S <= MAX_REBUILD_SALARY_STEPS ? configTables(s.avail, st) : st.configs)
     .map((cfg) => ({ cfg, root: cfg.suffix[0][st.units(rem0)] }))
     .filter((x) => x.root > -Infinity)
     .sort((a, b) => b.root - a.root || a.cfg.index - b.cfg.index)
     .map((x) => x.cfg);
+}
 
-  for (const cfg of configs) {
-    const groups = cfg.groups;
-    const lists = groups.map((g) => avail[g.pos]);
-    const R = cfg.R;
-    const suffix = cfg.suffix;
-    const cfgLag = cfg.lag ?? [];
-    const cfgOwn = ownCap === null ? [] : cfg.own ?? []; // R88: the ownership-aware bound tables (configTables)
-    // D73 pruning: for the quarterback in place, mateSuf[h][j] / oppSuf[h][j] count the players of group h from
-    // index j on who would count as a teammate / an opponent, so a branch that cannot reach N and O is cut.
-    const mateSuf = lists.map((list) => new Int32Array(list.length + 1));
-    const oppSuf = lists.map((list) => new Int32Array(list.length + 1));
-    const stackBinds = st.perQb || global.needOwn > 0 || global.needOpp > 0;
-    const idxOf = st.perQb ? lists.map((list) => new Map(list.map((c, i) => [c.key, i]))) : null;
-    const mustCnt = new Int32Array(groups.length);
-    // At-least rules: crSuf[q][h][j] counts the men of group h from index j on who are in the q-th at-least rule's set.
-    const crSuf = crLeast.map((r) => lists.map((list) => {
-      const out = new Int32Array(list.length + 1);
-      for (let j = list.length - 1; j >= 0; j--) out[j] = out[j + 1] + list[j].inRule[r];
-      return out;
-    }));
-    // R88: least.R / least.suffix hold minus the least ownership the slots left can carry within a budget (configTables), or -Infinity when nothing
-    // fits it. Its lists hold every man a completion could pick, so the least it shows is never more than a real completion's: a lower bound.
-    const least = ownCap === null ? null : cfg.ownLeast;
-    /** False when the slots left (kRem in group gi from `start`, then every later group) cannot reach an at-least rule's count. */
-    const countReachable = (gi, kRem, start) => {
-      for (let q = 0; q < crLeast.length; q++) {
-        const want = CR[crLeast[q]].n - crN[crLeast[q]];
-        if (want <= 0) continue;
-        let can = 0;
-        for (let h = gi; h < groups.length && can < want; h++) can += Math.min(h === gi ? kRem : groups[h].need, crSuf[q][h][h === gi ? start : 0]);
-        if (can < want) return false;
-      }
-      return true;
-    };
-    const setMates = () => {
-      if (!stackBinds) return;
-      for (let h = 0; h < groups.length; h++) {
-        const list = lists[h];
-        const ms = mateSuf[h];
-        const os = oppSuf[h];
-        ms[list.length] = 0;
-        os[list.length] = 0;
-        for (let j = list.length - 1; j >= 0; j--) {
-          const c = list[j];
-          // A placed defense bans the team it faces (D55), so those players can never count toward the stack.
-          const off = c.pos !== "DST" && c.pos !== "QB" && !defenseBans(rules, dstOpp, c);
-          ms[j] = ms[j + 1] + (off && c.stackOk && c.teamIx === qbTeam ? 1 : 0);
-          os[j] = os[j + 1] + (off && qbOpp >= 0 && c.teamIx === qbOpp ? 1 : 0);
-        }
-      }
-      if (rule.withKeys.length) must = mustPlan(rule.withKeys, placed, groups, idxOf, st.candByKey);
-    };
-    if (qbTeam !== -1) setMates();
-    /** False when the slots left (kRem in group gi from `start`, then every later group) cannot hold the
-     *  teammates and opponents still needed. */
-    const stackReachable = (gi, kRem, start) => {
-      if (rule.withKeys.length && !withReachable(must, placed, groups, gi, kRem, start, mustCnt, canAdd)) return false;
-      const wantOwn = rule.needOwn - mates;
-      const wantOpp = rule.needOpp - opps;
-      if (wantOwn <= 0 && wantOpp <= 0) return true;
-      let canOwn = 0;
-      let canOpp = 0;
-      let canBoth = 0;
-      for (let h = gi; h < groups.length; h++) {
-        const from = h === gi ? start : 0;
-        const k = h === gi ? kRem : groups[h].need;
-        const m = mateSuf[h][from];
-        const o = oppSuf[h][from];
-        canOwn += Math.min(k, m);
-        canOpp += Math.min(k, o);
-        canBoth += Math.min(k, m + o);
-      }
-      return canOwn >= wantOwn && canOpp >= wantOpp && canBoth >= Math.max(0, wantOwn) + Math.max(0, wantOpp);
-    };
+/** Loads one position mix's lists, bound tables and per-group suffix counts into the state, and the stack counts when a quarterback is already placed. */
+function setupConfig(s, cfg) {
+  const groups = cfg.groups;
+  const lists = groups.map((g) => s.avail[g.pos]);
+  s.groups = groups;
+  s.lists = lists;
+  s.R = cfg.R;
+  s.suffix = cfg.suffix;
+  s.cfgLag = cfg.lag ?? [];
+  s.cfgOwn = s.ownCap === null ? [] : cfg.own ?? []; // R88: the ownership-aware bound tables (configTables)
+  // D73 pruning: for the quarterback in place, mateSuf[h][j] / oppSuf[h][j] count the players of group h from
+  // index j on who would count as a teammate / an opponent, so a branch that cannot reach N and O is cut.
+  s.mateSuf = lists.map((list) => new Int32Array(list.length + 1));
+  s.oppSuf = lists.map((list) => new Int32Array(list.length + 1));
+  s.stackBinds = s.st.perQb || s.global.needOwn > 0 || s.global.needOpp > 0;
+  s.idxOf = s.st.perQb ? lists.map((list) => new Map(list.map((c, i) => [c.key, i]))) : null;
+  s.mustCnt = new Int32Array(groups.length);
+  // At-least rules: crSuf[q][h][j] counts the men of group h from index j on who are in the q-th at-least rule's set.
+  s.crSuf = s.crLeast.map((r) => lists.map((list) => {
+    const out = new Int32Array(list.length + 1);
+    for (let j = list.length - 1; j >= 0; j--) out[j] = out[j + 1] + list[j].inRule[r];
+    return out;
+  }));
+  // R88: least.R / least.suffix hold minus the least ownership the slots left can carry within a budget (configTables), or -Infinity when nothing
+  // fits it. Its lists hold every man a completion could pick, so the least it shows is never more than a real completion's: a lower bound.
+  s.least = s.ownCap === null ? null : cfg.ownLeast;
+  if (s.qbTeam !== -1) setMates(s);
+}
 
-    const leaf = (score, rem) => {
-      if (games < 2 && !st.oneGameOk) return;
-      if (mates < rule.needOwn || mates > rule.capOwn || opps < rule.needOpp || opps > rule.capOpp) return;
-      if (rule.withKeys.length && !rule.withKeys.every((k) => placed.some((p) => p.key === k))) return;
-      for (const r of crLeast) if (crN[r] < CR[r].n) return;
-      const salary = st.cap - rem;
-      if (score > bestScore || (score === bestScore && (salary < bestSalary || (salary === bestSalary && keyLess(placed, best))))) {
-        bestScore = score;
-        bestSalary = salary;
-        best = placed.slice();
+/** True when man `c` may join the placed men: every hard rule, the stack caps, the exposure over-cap rule and the uniqueness against earlier lineups. */
+function canAdd(s, c) {
+  const { rules, CR, maxPerTeam, rule, qbTeam, placed, teamN } = s;
+  if (s.ownCap !== null && s.ownSum + c.ownU > s.ownCap) return false;
+  if (c.inRule) for (let r = 0; r < CR.length; r++) if (c.inRule[r] === 1 && CR[r].op === "atMost" && s.crN[r] >= CR[r].n) return false;
+  // D76: Max per team skips the quarterback's team and the team he faces. Before he is placed (only locks: the QB
+  // group is searched first) a team is not refused, since it may turn out to be his game; his own placement
+  // below then checks every placed team outside his game, so the limit holds whatever the order.
+  // Cash mode job 1, 2026-10-17: with capAllTeams every team is capped, the quarterback's and his opponent's included.
+  if (maxPerTeam !== null && (s.capAllTeams || (c.pos !== "QB" && qbTeam !== -1 && c.teamIx !== qbTeam && c.teamIx !== s.qbOpp)) && teamN[c.teamIx] >= maxPerTeam) return false;
+  if (c.pos !== "QB" && qbTeam !== -1 && rule.neverKeys.has(c.key)) return false;
+  // A must player past his position's cap (availableLists) is in only the lineups of a quarterback whose rule names him.
+  if (s.avail.overCap.has(c.key) && !(qbTeam !== -1 && rule.withKeys.includes(c.key))) return false;
+  if (c.pos === "DST") {
+    if (s.dstOpp !== -1) return false;
+    if (rules.noDstVsOwnPlayers && c.oppIx >= 0 && s.offN[c.oppIx] > 0) return false;
+  } else if (c.pos === "QB") {
+    if (qbTeam !== -1) return false;
+    let m = 0;
+    let o = 0;
+    const r = c.rule ?? s.global;
+    for (const p of placed) {
+      if (maxPerTeam !== null && p.teamIx !== c.teamIx && p.teamIx !== c.oppIx && teamN[p.teamIx] > maxPerTeam) return false;
+      if (r.neverKeys.has(p.key)) return false;
+      if (p.pos === "DST") {
+        if (rules.noDstVsOwnPlayers && p.oppIx === c.teamIx) return false;
+        continue;
       }
-    };
-
-    const dfs = (gi, kRem, start, rem, score) => {
-      if (nodes >= nodeLimit) {
-        aborted = true; // only a quarterback pre-check's limit or a test's reaches this; the lineups' searches pass Infinity
-        return;
-      }
-      if ((nodes & 4095) === 0 && Date.now() >= deadline) { // the clock is read every 4,096 nodes, never a step count
-        aborted = true;
-        timedOut = true;
-        return;
-      }
-      nodes++;
-      if (gi === groups.length) {
-        leaf(score, rem);
-        return;
-      }
-      if (stackBinds && qbTeam !== -1 && !stackReachable(gi, kRem, start)) return;
-      if (crLeast.length && !countReachable(gi, kRem, start)) return;
-      const list = lists[gi];
-      const last = kRem === 1;
-      const nextTable = last ? suffix[gi + 1] : R[gi][kRem - 1];
-      let maxNext = nextTable[st.units(rem)];
-      // Rule-aware bound: what is left must still bring `want` more men of the rule's set, and at least want - 1 of them after the man picked here (the weakest case, so it holds for every pick).
-      for (let q = 0; q < cfgLag.length; q++) {
-        const l = cfgLag[q];
-        const want = CR[l.r].n - crN[l.r];
-        if (want <= 0) continue;
-        const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[st.units(rem)] - l.weight * Math.max(0, want - 1);
-        if (b < maxNext) maxNext = b;
-      }
-      // R88 ownership-aware bound: the man picked here owns 0 or more and costs 0 or more, so the table at this budget plus the price times the room left holds for every pick.
-      const room = ownCap === null ? 0 : ownCap - ownSum;
-      if (least && least.R[gi][kRem][st.units(rem)] + room < 0) return; // R88: even the least-owned completion that fits the money is past the limit
-      for (let q = 0; q < cfgOwn.length; q++) {
-        const l = cfgOwn[q];
-        const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[st.units(rem)] + l.price * room + OWN_SLACK;
-        if (b < maxNext) maxNext = b;
-      }
-      const isQbGroup = groups[gi].pos === "QB";
-      const end = list.length - (kRem - 1);
-      for (let j = start; j < end; j++) {
-        const c = list[j];
-        const s2 = score + c.score;
-        // Projection-ordered: once this player cannot reach the incumbent, nobody further down can. A bound of
-        // -Infinity means nothing completes the lineup within the budget at all.
-        if (maxNext === -Infinity || s2 + maxNext < bestScore) break;
-        if (c.salary > rem) continue;
-        const r2 = rem - c.salary;
-        let lim = nextTable[st.units(r2)];
-        for (let q = 0; q < cfgLag.length; q++) {
-          const l = cfgLag[q];
-          const want = CR[l.r].n - crN[l.r];
-          if (want <= 0) continue;
-          const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[st.units(r2)] - l.weight * Math.max(0, want - c.inRule[l.r]);
-          if (b < lim) lim = b;
-        }
-        for (let q = 0; q < cfgOwn.length; q++) {
-          const l = cfgOwn[q];
-          const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[st.units(r2)] + l.price * (room - c.ownU) + OWN_SLACK;
-          if (b < lim) lim = b;
-        }
-        if (lim === -Infinity || s2 + lim < bestScore) continue;
-        if (least && (last ? least.suffix[gi + 1] : least.R[gi][kRem - 1])[st.units(r2)] + room - c.ownU < 0) continue; // R88: no completion after him fits under the limit
-        if (!canAdd(c)) continue;
-        add(c);
-        if (isQbGroup) setMates();
-        if (last) dfs(gi + 1, gi + 1 < groups.length ? groups[gi + 1].need : 0, 0, r2, s2);
-        else dfs(gi, kRem - 1, j + 1, r2, s2);
-        remove(c);
-        if (aborted) return;
-      }
-    };
-
-    dfs(0, groups.length ? groups[0].need : 0, 0, rem0, lockScore);
-    if (aborted) break;
+      if (p.stackOk && p.teamIx === c.teamIx) m++;
+      if (c.oppIx >= 0 && p.teamIx === c.oppIx) o++;
+    }
+    if (m > r.capOwn || o > r.capOpp) return false;
+  } else {
+    if (qbTeam !== -1) {
+      if (c.stackOk && c.teamIx === qbTeam && s.mates >= rule.capOwn) return false;
+      if (c.teamIx === s.qbOpp && s.opps >= rule.capOpp) return false;
+    }
+    if (defenseBans(rules, s.dstOpp, c)) return false;
+    if (c.pos === "RB") {
+      if (rules.noSameTeamRbs && s.rbTeamN[c.teamIx] > 0) return false;
+      if (rules.noSameGameRbs && s.rbGameN[c.gameIx] > 0 && !s.allowRbGame[c.gameIx]) return false;
+    }
   }
-  return { best, nodes, aborted, timedOut };
+  const pl = c.prevList;
+  for (let i = 0; i < pl.length; i++) if (s.overlap[pl[i]] >= s.maxShare) return false;
+  return true;
+}
+
+/** Puts man `c` in the lineup: every count, the quarterback's team, rule and stack counts, and the overlap with earlier lineups. */
+function add(s, c) {
+  const { placed, CR } = s;
+  placed.push(c);
+  s.ownSum += c.ownU ?? 0;
+  if (c.inRule) for (let r = 0; r < CR.length; r++) s.crN[r] += c.inRule[r];
+  s.teamN[c.teamIx]++;
+  if (s.gameN[c.gameIx]++ === 0) s.games++;
+  if (c.pos === "DST") s.dstOpp = c.oppIx;
+  else {
+    s.offN[c.teamIx]++;
+    if (c.pos === "QB") {
+      s.qbTeam = c.teamIx;
+      s.qbOpp = c.oppIx;
+      s.rule = c.rule ?? s.global;
+      s.mates = 0;
+      s.opps = 0;
+      for (const p of placed) {
+        if (p === c || p.pos === "DST") continue;
+        if (p.stackOk && p.teamIx === s.qbTeam) s.mates++;
+        if (s.qbOpp >= 0 && p.teamIx === s.qbOpp) s.opps++;
+      }
+    } else {
+      if (c.pos === "RB") {
+        s.rbTeamN[c.teamIx]++;
+        s.rbGameN[c.gameIx]++;
+      }
+      if (c.teamIx === s.qbTeam && c.stackOk) s.mates++;
+      if (s.qbOpp >= 0 && c.teamIx === s.qbOpp) s.opps++;
+    }
+  }
+  const pl = c.prevList;
+  for (let i = 0; i < pl.length; i++) s.overlap[pl[i]]++;
+}
+
+/** Takes man `c` out again (the exact undo of add). */
+function remove(s, c) {
+  const { CR } = s;
+  s.placed.pop();
+  s.ownSum -= c.ownU ?? 0;
+  if (c.inRule) for (let r = 0; r < CR.length; r++) s.crN[r] -= c.inRule[r];
+  s.teamN[c.teamIx]--;
+  if (--s.gameN[c.gameIx] === 0) s.games--;
+  if (c.pos === "DST") s.dstOpp = -1;
+  else {
+    s.offN[c.teamIx]--;
+    if (c.pos === "QB") {
+      s.qbTeam = -1;
+      s.qbOpp = -1;
+      s.rule = s.global;
+      s.mates = 0;
+      s.opps = 0;
+    } else {
+      if (c.pos === "RB") {
+        s.rbTeamN[c.teamIx]--;
+        s.rbGameN[c.gameIx]--;
+      }
+      if (c.teamIx === s.qbTeam && c.stackOk) s.mates--;
+      if (s.qbOpp >= 0 && c.teamIx === s.qbOpp) s.opps--;
+    }
+  }
+  const pl = c.prevList;
+  for (let i = 0; i < pl.length; i++) s.overlap[pl[i]]--;
+}
+
+/** False when the slots left (kRem in group gi from `start`, then every later group) cannot reach an at-least rule's count. */
+function countReachable(s, gi, kRem, start) {
+  const { crLeast, CR, crN, groups, crSuf } = s;
+  for (let q = 0; q < crLeast.length; q++) {
+    const want = CR[crLeast[q]].n - crN[crLeast[q]];
+    if (want <= 0) continue;
+    let can = 0;
+    for (let h = gi; h < groups.length && can < want; h++) can += Math.min(h === gi ? kRem : groups[h].need, crSuf[q][h][h === gi ? start : 0]);
+    if (can < want) return false;
+  }
+  return true;
+}
+
+/** Counts, for the placed quarterback, the men from each index on who would count as his teammates and opponents (and plans his "must" players). */
+function setMates(s) {
+  if (!s.stackBinds) return;
+  const { groups, lists, rules, dstOpp, qbTeam, qbOpp } = s;
+  for (let h = 0; h < groups.length; h++) {
+    const list = lists[h];
+    const ms = s.mateSuf[h];
+    const os = s.oppSuf[h];
+    ms[list.length] = 0;
+    os[list.length] = 0;
+    for (let j = list.length - 1; j >= 0; j--) {
+      const c = list[j];
+      // A placed defense bans the team it faces (D55), so those players can never count toward the stack.
+      const off = c.pos !== "DST" && c.pos !== "QB" && !defenseBans(rules, dstOpp, c);
+      ms[j] = ms[j + 1] + (off && c.stackOk && c.teamIx === qbTeam ? 1 : 0);
+      os[j] = os[j + 1] + (off && qbOpp >= 0 && c.teamIx === qbOpp ? 1 : 0);
+    }
+  }
+  if (s.rule.withKeys.length) s.must = mustPlan(s.rule.withKeys, s.placed, groups, s.idxOf, s.st.candByKey);
+}
+
+/** False when the slots left (kRem in group gi from `start`, then every later group) cannot hold the
+ *  teammates and opponents still needed. */
+function stackReachable(s, gi, kRem, start) {
+  const { rule, groups } = s;
+  if (rule.withKeys.length && !withReachable(s.must, s.placed, groups, gi, kRem, start, s.mustCnt, s.canAddFn)) return false;
+  const wantOwn = rule.needOwn - s.mates;
+  const wantOpp = rule.needOpp - s.opps;
+  if (wantOwn <= 0 && wantOpp <= 0) return true;
+  let canOwn = 0;
+  let canOpp = 0;
+  let canBoth = 0;
+  for (let h = gi; h < groups.length; h++) {
+    const from = h === gi ? start : 0;
+    const k = h === gi ? kRem : groups[h].need;
+    const m = s.mateSuf[h][from];
+    const o = s.oppSuf[h][from];
+    canOwn += Math.min(k, m);
+    canOpp += Math.min(k, o);
+    canBoth += Math.min(k, m + o);
+  }
+  return canOwn >= wantOwn && canOpp >= wantOpp && canBoth >= Math.max(0, wantOwn) + Math.max(0, wantOpp);
+}
+
+/** A full lineup: kept as the incumbent when every rule holds and it beats the best on score, then salary, then ids. */
+function leaf(s, score, rem) {
+  const { rule, placed, CR } = s;
+  if (s.games < 2 && !s.st.oneGameOk) return;
+  if (s.mates < rule.needOwn || s.mates > rule.capOwn || s.opps < rule.needOpp || s.opps > rule.capOpp) return;
+  if (rule.withKeys.length && !rule.withKeys.every((k) => placed.some((p) => p.key === k))) return;
+  for (const r of s.crLeast) if (s.crN[r] < CR[r].n) return;
+  const salary = s.st.cap - rem;
+  if (score > s.bestScore || (score === s.bestScore && (salary < s.bestSalary || (salary === s.bestSalary && keyLess(placed, s.best))))) {
+    s.bestScore = score;
+    s.bestSalary = salary;
+    s.best = placed.slice();
+  }
+}
+
+/** Rule-aware bound: what is left must still bring `want` more men of the rule's set, and at least want - 1 of them after the man picked here (the weakest case, so it holds for every pick). */
+function lagNode(s, gi, kRem, last, rem, maxNext) {
+  for (let q = 0; q < s.cfgLag.length; q++) {
+    const l = s.cfgLag[q];
+    const want = s.CR[l.r].n - s.crN[l.r];
+    if (want <= 0) continue;
+    const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[s.st.units(rem)] - l.weight * Math.max(0, want - 1);
+    if (b < maxNext) maxNext = b;
+  }
+  return maxNext;
+}
+
+/** The same rule-aware bound after man `c` is picked (his own membership of each rule's set counts). */
+function lagChild(s, gi, kRem, last, r2, c, lim) {
+  for (let q = 0; q < s.cfgLag.length; q++) {
+    const l = s.cfgLag[q];
+    const want = s.CR[l.r].n - s.crN[l.r];
+    if (want <= 0) continue;
+    const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[s.st.units(r2)] - l.weight * Math.max(0, want - c.inRule[l.r]);
+    if (b < lim) lim = b;
+  }
+  return lim;
+}
+
+/** R88 ownership-aware bound: the man picked here owns 0 or more and costs 0 or more, so the table at this budget plus the price times the room left holds for every pick. */
+function ownNode(s, gi, kRem, last, rem, room, maxNext) {
+  for (let q = 0; q < s.cfgOwn.length; q++) {
+    const l = s.cfgOwn[q];
+    const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[s.st.units(rem)] + l.price * room + OWN_SLACK;
+    if (b < maxNext) maxNext = b;
+  }
+  return maxNext;
+}
+
+/** The same ownership-aware bound after man `c` is picked (the room left is smaller by his figure). */
+function ownChild(s, gi, kRem, last, r2, room, c, lim) {
+  for (let q = 0; q < s.cfgOwn.length; q++) {
+    const l = s.cfgOwn[q];
+    const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[s.st.units(r2)] + l.price * (room - c.ownU) + OWN_SLACK;
+    if (b < lim) lim = b;
+  }
+  return lim;
+}
+
+/** The depth-first walk of one position mix: group gi with kRem men still to pick from index `start`, rem salary and score so far. */
+function dfs(s, gi, kRem, start, rem, score) {
+  if (s.nodes >= s.nodeLimit) {
+    s.aborted = true; // only a quarterback pre-check's limit or a test's reaches this; the lineups' searches pass Infinity
+    return;
+  }
+  if ((s.nodes & 4095) === 0 && Date.now() >= s.deadline) { // the clock is read every 4,096 nodes, never a step count
+    s.aborted = true;
+    s.timedOut = true;
+    return;
+  }
+  s.nodes++;
+  const groups = s.groups;
+  if (gi === groups.length) {
+    leaf(s, score, rem);
+    return;
+  }
+  if (s.stackBinds && s.qbTeam !== -1 && !stackReachable(s, gi, kRem, start)) return;
+  if (s.crLeast.length && !countReachable(s, gi, kRem, start)) return;
+  const list = s.lists[gi];
+  const last = kRem === 1;
+  const nextTable = last ? s.suffix[gi + 1] : s.R[gi][kRem - 1];
+  const units = s.st.units;
+  const least = s.least;
+  const maxNext0 = lagNode(s, gi, kRem, last, rem, nextTable[units(rem)]);
+  const room = s.ownCap === null ? 0 : s.ownCap - s.ownSum;
+  if (least && least.R[gi][kRem][units(rem)] + room < 0) return; // R88: even the least-owned completion that fits the money is past the limit
+  const maxNext = ownNode(s, gi, kRem, last, rem, room, maxNext0);
+  const isQbGroup = groups[gi].pos === "QB";
+  const end = list.length - (kRem - 1);
+  for (let j = start; j < end; j++) {
+    const c = list[j];
+    const s2 = score + c.score;
+    // Projection-ordered: once this player cannot reach the incumbent, nobody further down can. A bound of
+    // -Infinity means nothing completes the lineup within the budget at all.
+    if (maxNext === -Infinity || s2 + maxNext < s.bestScore) break;
+    if (c.salary > rem) continue;
+    const r2 = rem - c.salary;
+    const lim = ownChild(s, gi, kRem, last, r2, room, c, lagChild(s, gi, kRem, last, r2, c, nextTable[units(r2)]));
+    if (lim === -Infinity || s2 + lim < s.bestScore) continue;
+    if (least && (last ? least.suffix[gi + 1] : least.R[gi][kRem - 1])[units(r2)] + room - c.ownU < 0) continue; // R88: no completion after him fits under the limit
+    if (!canAdd(s, c)) continue;
+    add(s, c);
+    if (isQbGroup) setMates(s);
+    if (last) dfs(s, gi + 1, gi + 1 < groups.length ? groups[gi + 1].need : 0, 0, r2, s2);
+    else dfs(s, gi, kRem - 1, j + 1, r2, s2);
+    remove(s, c);
+    if (s.aborted) return;
+  }
 }
 
 /** True when the sorted ids of `a` come before those of `b` (the last tie-break). */

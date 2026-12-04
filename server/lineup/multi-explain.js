@@ -1,4 +1,5 @@
 // The Optimizer engine's bends, quarterback pre-checks and the reasons a lineup could not be made (split from multi.js under R87, moved not edited).
+// Internal to multi.js under R87: import through multi.js, never from this file.
 import { rowIsOut } from "../rank/sidelined.js"; // pure: the public site runs this engine in the browser (D69)
 import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js"; // pure; per-QB stack settings
 import {
@@ -152,6 +153,22 @@ function diagnose(rows, settings, slate, existingCount, prevKeys, opts, pin = nu
   const nameOf = (id) => rowOf.get(id)?.name ?? id;
   const focusId = pin ?? opts.locks.find((id) => rowOf.has(id) && rowPos(rowOf.get(id)) === "QB") ?? null;
   const focusKey = focusId === null ? null : dkKeyOf(rowOf.get(focusId), focusId);
+  const { live, entries } = effectiveEntries(opts, rowOf, focusKey);
+  const x = {
+    rows, slate, existingCount, prevKeys, opts, pin, soft, base, rowOf, nameOf, focusKey, live, entries,
+    forced: soft ? soft.forced : [],
+    lockedQb: opts.locks.some((id) => rowPos(rowOf.get(id) ?? {}) === "QB"),
+    // D74: caps count only this batch's lineups (prevKeys holds the saved ones first, then the batch so far).
+    batchCounts: batchCountsOf(prevKeys, existingCount)
+  };
+  const trials = diagnosisTrials(x);
+  const run = trialRunner(x);
+  const { nodes, timedOut } = runTrials(x, trials, run);
+  return { trials, nodes, run, timedOut };
+}
+
+/** The quarterback entries in effect (`live`) and those of the focused quarterback (`entries`; all of them with no focus). */
+function effectiveEntries(opts, rowOf, focusKey) {
   // D73: of a quarterback's twin rows holding entries only the last is in effect (qbEntryByKey), so only that one is relaxed or kept.
   const effective = new Map();
   for (const [id, e] of opts.qbStacks) {
@@ -162,15 +179,73 @@ function diagnose(rows, settings, slate, existingCount, prevKeys, opts, pin = nu
   const live = new Map(effective.values());
   const entries = focusKey === null ? live
     : new Map([...live].filter(([id]) => rowOf.has(id) && dkKeyOf(rowOf.get(id), id) === focusKey));
-  // D73 (amended 2026-10-17): a side the focused QB sets ignores the global, so relaxing the global does not help him.
-  const focusSets = (sets) => focusKey !== null && [...entries.values()].some(sets);
-  const forced = soft ? soft.forced : [];
-  const lockedQb = opts.locks.some((id) => rowPos(rowOf.get(id) ?? {}) === "QB");
-  // D74: caps count only this batch's lineups (prevKeys holds the saved ones first, then the batch so far).
+  return { live, entries };
+}
+
+/** How many lineups of this batch each DraftKings key is in (prevKeys holds the saved lineups first, then the batch so far). */
+function batchCountsOf(prevKeys, existingCount) {
   const batchCounts = new Map();
   for (const keys of prevKeys.slice(existingCount)) for (const k of keys) batchCounts.set(k, (batchCounts.get(k) ?? 0) + 1);
+  return batchCounts;
+}
+
+/** Re-runs one trial (one setting relaxed) as a search on the same lineup; `limit` is its node allowance. */
+function trialRunner(x) {
+  const { rows, slate, existingCount, prevKeys, opts, soft, base, forced, batchCounts } = x;
+  return (t, limit) => {
+    const scratch = [];
+    const o2 = normaliseSettings({ ...base, ...t.patch, count: opts.count }, slate, existingCount, scratch);
+    // Exposure caps were sized for the whole request; keep the same counts so only the patched setting differs.
+    if (!("maxExposure" in t.patch)) {
+      o2.capCount = opts.capCount;
+    }
+    const keep = t.dropAll ? [] : forced.filter((id) => id !== t.drop);
+    const spreadCap = keep.length && o2.spreadDst ? prepare(rows, o2, []).spreadCap ?? null : null;
+    const st2 = prepareLineup(rows, o2, keep, spreadCap, scratch);
+    if (st2.fatal) return { best: null, nodes: 0, aborted: false };
+    const prev2 = makePrevIndex(st2, prevKeys, 1);
+    const sst2 = soft?.vary ? soft.vary(st2) : st2; // a varied lineup's bend trials search on its draws (made after prev2, sharing its index)
+    const avail = availableLists(sst2, o2, batchCounts, prev2);
+    return searchOne(sst2, avail, prev2, o2, limit);
+  };
+}
+
+/** Runs the trials (in bend order for a soft diagnosis, else all) and records each result on its trial; returns the nodes used and whether the deadline stopped it. */
+function runTrials(x, trials, run) {
+  const { opts, soft } = x;
+  // A bend's trials have no limit (a test's `_bendNodeLimit` aside); a quarterback check's diagnosis, which only writes a note, has its
+  // own and draws on the checks' one total (opts.checkTotalLimit), so it can never eat the build. Past the deadline the trials stop.
+  let nodes = 0;
+  let timedOut = false;
+  for (const i of soft ? trialOrder(trials) : trials.keys()) {
+    const t = trials[i];
+    const limit = soft ? opts.bendNodeLimit : Math.max(0, Math.min(opts.diagNodeLimit, opts.checkTotalLimit - opts.checkUsed));
+    const r = run(t, limit);
+    nodes += r.nodes;
+    if (!soft) opts.checkUsed += r.nodes;
+    if (r.timedOut) {
+      timedOut = true;
+      break;
+    }
+    if (opts.stats) {
+      opts.stats.trialsRun = (opts.stats.trialsRun ?? 0) + 1;
+      const key = soft ? "bendNodes" : "diagNodes"; // PROJECT.md Part 4 Optimizer: a bend's diagnosis steps are counted in stats.bendNodes, the quarterback checks' in stats.diagNodes
+      opts.stats[key] = (opts.stats[key] ?? 0) + r.nodes;
+    }
+    Object.assign(t, { found: Boolean(r.best), unchecked: !r.best && r.aborted, aborted: r.aborted, best: r.best, limit });
+    // The starred-quarterback cause is worded only when nothing else would allow the lineup, so that case runs on.
+    if (soft && chooseBend([t]) && !(t.cause && !t.cause.plainly)) break;
+  }
+  return { nodes, timedOut };
+}
+
+/** Every one-setting-relaxed trial of the failed lineup (forced Min %, rules, stacks, caps, per-player Max %, entries, and so on), for soft.js bendTrials. */
+function diagnosisTrials(x) {
+  const { rows, opts, pin, base, forced, rowOf, nameOf, lockedQb, live, entries, focusKey, batchCounts } = x;
+  // D73 (amended 2026-10-17): a side the focused QB sets ignores the global, so relaxing the global does not help him.
+  const focusSets = (sets) => focusKey !== null && [...entries.values()].some(sets);
   const others = Object.fromEntries([...live].filter(([id]) => !entries.has(id)));
-  const trials = bendTrials({
+  return bendTrials({
     forced: lowestScoreFirst(forced, (id) => objectiveScore(rowOf.get(id), num(rowOf.get(id)?.proj) ?? 0, opts.objective)).map((id) => ({ id, name: nameOf(id) })),
     rules: RULE_KEYS.filter((key) => opts.rules[key]).map((key) => ({
       key, label: RULE_LABELS[key], cause: key === "starredQbOnly" && !pin && !lockedQb ? starredQbCause(rows, opts) : null
@@ -195,47 +270,6 @@ function diagnose(rows, settings, slate, existingCount, prevKeys, opts, pin = nu
     locks: opts.locks.length > 0,
     pin
   });
-
-  const run = (t, limit) => {
-    const scratch = [];
-    const o2 = normaliseSettings({ ...base, ...t.patch, count: opts.count }, slate, existingCount, scratch);
-    // Exposure caps were sized for the whole request; keep the same counts so only the patched setting differs.
-    if (!("maxExposure" in t.patch)) {
-      o2.capCount = opts.capCount;
-    }
-    const keep = t.dropAll ? [] : forced.filter((id) => id !== t.drop);
-    const spreadCap = keep.length && o2.spreadDst ? prepare(rows, o2, []).spreadCap ?? null : null;
-    const st2 = prepareLineup(rows, o2, keep, spreadCap, scratch);
-    if (st2.fatal) return { best: null, nodes: 0, aborted: false };
-    const prev2 = makePrevIndex(st2, prevKeys, 1);
-    const sst2 = soft?.vary ? soft.vary(st2) : st2; // a varied lineup's bend trials search on its draws (made after prev2, sharing its index)
-    const avail = availableLists(sst2, o2, batchCounts, prev2);
-    return searchOne(sst2, avail, prev2, o2, limit);
-  };
-  // A bend's trials have no limit (a test's `_bendNodeLimit` aside); a quarterback check's diagnosis, which only writes a note, has its
-  // own and draws on the checks' one total (opts.checkTotalLimit), so it can never eat the build. Past the deadline the trials stop.
-  let nodes = 0;
-  let timedOut = false;
-  for (const i of soft ? trialOrder(trials) : trials.keys()) {
-    const t = trials[i];
-    const limit = soft ? opts.bendNodeLimit : Math.max(0, Math.min(opts.diagNodeLimit, opts.checkTotalLimit - opts.checkUsed));
-    const r = run(t, limit);
-    nodes += r.nodes;
-    if (!soft) opts.checkUsed += r.nodes;
-    if (r.timedOut) {
-      timedOut = true;
-      break;
-    }
-    if (opts.stats) {
-      opts.stats.trialsRun = (opts.stats.trialsRun ?? 0) + 1;
-      const key = soft ? "bendNodes" : "diagNodes"; // PROJECT.md Part 4 Optimizer: a bend's diagnosis steps are counted in stats.bendNodes, the quarterback checks' in stats.diagNodes
-      opts.stats[key] = (opts.stats[key] ?? 0) + r.nodes;
-    }
-    Object.assign(t, { found: Boolean(r.best), unchecked: !r.best && r.aborted, aborted: r.aborted, best: r.best, limit });
-    // The starred-quarterback cause is worded only when nothing else would allow the lineup, so that case runs on.
-    if (soft && chooseBend([t]) && !(t.cause && !t.cause.plainly)) break;
-  }
-  return { trials, nodes, run, timedOut };
 }
 
 export { bendLineup, countRulesWhy, entryQbChecks, mustCapCause };

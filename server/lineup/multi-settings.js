@@ -1,4 +1,5 @@
 // The Optimizer engine's constants, small helpers and settings (split from multi.js under R87, moved not edited; see multi.js for the engine's description).
+// Internal to multi.js under R87: import through multi.js, never from this file (exceptions: no-list.js, showdown-no.js and tests/no-list.test.mjs read minLineups, pctToLineups and RULE_KEYS directly).
 import { rowIsOut, statusSetting, inNeedsNumber, twogunCallsOut } from "../rank/sidelined.js"; // pure: the public site runs this engine in the browser (D69)
 import { parseEntries, globalRule } from "./qb-stacks.js"; // pure; per-QB stack settings
 import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
@@ -140,10 +141,8 @@ function anyStarredQb(rows) {
 // Settings
 // --------------------------------------------------------------------------------------------------------
 
-function normaliseSettings(settings, slate, existingCount, notes) {
-  const s = settings && typeof settings === "object" ? settings : {};
-  const cap = num(s.cap) ?? num(slate && slate.cap) ?? num(slate && slate.salaryCap) ?? DEFAULT_CAP;
-
+/** The lineup count and the minimum unique players, each clamped to its range with a note. */
+function readCountAndUnique(s, notes) {
   let count = num(s.count) === null ? 1 : Math.trunc(s.count);
   if (count < 1 || count > MAX_LINEUPS) {
     const clamped = Math.min(MAX_LINEUPS, Math.max(1, count));
@@ -157,11 +156,11 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     notes.push(`Minimum unique players must be between 1 and ${SLOT_COUNT}; ${clamped} was used.`);
     minUnique = clamped;
   }
+  return { count, minUnique };
+}
 
-  const rules = {};
-  const given = s.rules && typeof s.rules === "object" ? s.rules : {};
-  for (const key of RULE_KEYS) rules[key] = given[key] === undefined ? true : Boolean(given[key]);
-
+/** The global QB stack numbers and their "or more" flags (D73), with the older request's rules.qbStack mapped. */
+function readStack(s, given, notes) {
   // D73 QB stack: exactly N teammates and O opponents when "or more" is unticked (ticked by default); an older
   // request's rules.qbStack, without stackOwn, becomes "1 or more" (true) or "0 or more" (false) teammates.
   const legacyStack = given.qbStack !== undefined && num(s.stackOwn) === null;
@@ -170,7 +169,11 @@ function normaliseSettings(settings, slate, existingCount, notes) {
   const stackOpp = stackNumber(s.stackOpp, STACK_OPP_DEFAULT, STACK_OPP_MAX, "opponents", notes);
   const stackOwnOrMore = legacyStack ? true : orMore(s.stackOwnOrMore);
   const stackOppOrMore = orMore(s.stackOppOrMore);
+  return { stackOwn, stackOpp, stackOwnOrMore, stackOppOrMore };
+}
 
+/** The objective, the checked count rules and the Max total own limit, with the first sentence that refuses the build (fatal) or null. */
+function readObjectiveAndLimits(s, notes) {
   // The objective: projection; a retired one is built on projection with a note, never refused.
   let fatal = null;
   const asked = s.objective === undefined || s.objective === null ? "proj" : String(s.objective);
@@ -187,10 +190,13 @@ function normaliseSettings(settings, slate, existingCount, notes) {
   // R88 Max total own: GPP only, hard; cash reads none (cash.js drops it and says so). A value the route would refuse builds nothing.
   const maxOwn = cash ? { limit: null } : readMaxTotalOwn(s.maxTotalOwn, SLOT_COUNT);
   if (maxOwn.fatal && fatal === null) fatal = maxOwn.fatal;
+  return { objective, cash, countChecked, maxOwn, fatal };
+}
 
+/** The position exposure caps as whole lineups, their labels and the percents asked. */
+function readPositionCaps(s, totalLineups, notes) {
   // Exposure: {pct} of this batch rounded up to whole lineups (0% is never) or {count}; saved lineups never count
   // toward a cap (D74). Anything else is ignored with a note (the route refuses it); nothing set means no cap.
-  const totalLineups = count;
   const capCount = {};
   const capLabel = {};
   const capPct = {};
@@ -215,6 +221,21 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     capCount[pos] = n;
     capLabel[pos] = label;
   }
+  return { capCount, capLabel, capPct };
+}
+
+function normaliseSettings(settings, slate, existingCount, notes) {
+  const s = settings && typeof settings === "object" ? settings : {};
+  const cap = num(s.cap) ?? num(slate && slate.cap) ?? num(slate && slate.salaryCap) ?? DEFAULT_CAP;
+  const { count, minUnique } = readCountAndUnique(s, notes);
+
+  const rules = {};
+  const given = s.rules && typeof s.rules === "object" ? s.rules : {};
+  for (const key of RULE_KEYS) rules[key] = given[key] === undefined ? true : Boolean(given[key]);
+
+  const { stackOwn, stackOpp, stackOwnOrMore, stackOppOrMore } = readStack(s, given, notes);
+  const { objective, cash, countChecked, maxOwn, fatal } = readObjectiveAndLimits(s, notes);
+  const { capCount, capLabel, capPct } = readPositionCaps(s, count, notes);
 
   // Per-player Max % and Min % (D74): {id: {pct}}, sized like the position caps, a Min rounded down; a malformed entry is
   // ignored with a note. A Min of 0 is none; one under a lineup forces nothing and is noted.
@@ -361,10 +382,10 @@ function rowFlags(row, pos, opts) {
 }
 
 /** Why a revived (listed-out, typed projection) player is out of a median build, by rowFlags' revivedOut reason. */
-const REVIVED_OUT_WORDS = {
+const REVIVED_OUT_WORDS = Object.freeze({
   noCeiling: (word) => `he is listed out with no TwoGun ${word} to build on`,
   calledOut: () => "he is listed out and TwoGun calls him OUT"
-};
+});
 
 /** D73: the stack constraints that bind at all ("0 or more" binds nothing). */
 const ownStackActive = (opts) => !(opts.stackOwn === 0 && opts.stackOwnOrMore);

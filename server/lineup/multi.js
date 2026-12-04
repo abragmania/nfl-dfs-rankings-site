@@ -18,8 +18,11 @@
 // never decides anything.
 //
 // The file is split under R87 (moved, not edited): multi-settings.js (constants, helpers, settings), multi-search.js (bound tables, uniqueness
-// index, per-lineup lists, searchOne), multi-prepare.js (the candidate pool), multi-explain.js (bends, quarterback pre-checks, why no lineup),
-// multi-batch.js (the batch loop, Min % and pair rules, output). This file keeps the entry points and re-exports every name it exported before.
+// index, searchOne and its search steps), multi-lists.js (the per-lineup lists: exposure caps, dominance trimming), multi-prepare.js (the candidate
+// pool), multi-explain.js (bends, quarterback pre-checks, why no lineup), multi-batch.js (the batch loop, Min % and pair rules, output). This file
+// keeps the entry points and re-exports every name it exported before. The multi-*.js files are internal to this one: import the engine through
+// multi.js only. A repo-wide grep (2026-12-04) found two exceptions, both reading multi-settings.js directly: no-list.js and showdown-no.js (minLineups)
+// and tests/no-list.test.mjs (pctToLineups, RULE_KEYS); multi.js re-exports those names too.
 import { warn } from "../lib/log.js";
 import { BUILD_CEILING_MS } from "./build-control.js"; // pure leaf: the one ten minute limit
 import { mustAboveCapNotes } from "./qb-stacks.js"; // pure; per-QB stack settings
