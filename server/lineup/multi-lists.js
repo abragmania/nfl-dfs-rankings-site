@@ -66,6 +66,8 @@ function availableLists(st, opts, counts, prev) {
  *     effect is already counted above). Cash mode job 1, 2026-10-17: with capAllTeams every team is capped, the
  *     quarterback's included; a team at the cap still holds `cap` of M's eight others, so 8 / cap stays a valid
  *     bound, and with the stacks and roster rules off the stack and rule terms (and the stack-counted guard) drop to 0.
+ *     A team's own at-most rule replaces the cap for that team (Adam 12:58 PM 12-06, multi-search.js teamCapsOf); 8 / cap still holds unchanged: a
+ *     cross-team dominator must share p's rule signature, so it never comes from a team with a team rule, and every team it can come from keeps `cap`.
  *   A dominator from p's OWN team keeps every team rule and both stack counts exactly as they were (every back,
  *   receiver and tight end counts alike, D55 as amended 2026-10-17), so `need` same-team dominators are always
  *   enough. Cross-team dominators are not used for a quarterback (his team decides the stack) or for a player who

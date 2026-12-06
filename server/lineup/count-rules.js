@@ -170,6 +170,17 @@ export function rulesBroken(rules, men) {
     .filter(({ rule, have }) => (rule.op === "atLeast" ? have < rule.n : have > rule.n));
 }
 
+/** The team at-most rules as a Map of team code to n. Each replaces the GPP Max per team for its own team (Adam 12:58 PM 12-06): Max per team 1 with "ATL at most 2" lets two Falcons in;
+ *  D76's exemption of the quarterback's game covers only Max per team, so the rule itself always holds (canAdd's count-rule check). */
+export function teamAtMostCaps(rules) {
+  const out = new Map();
+  for (const r of rules ?? []) if (r.kind === "team" && r.op === "atMost") out.set(r.team, r.n);
+  return out;
+}
+
+/** "ATL 2, DET 2": the teams whose own at-most rule replaces Max per team, for the sentences that name the cap ("" for none). */
+export const teamCapWords = (rules) => [...teamAtMostCaps(rules)].map(([team, n]) => `${team} ${n}`).join(", ");
+
 /** Each man's membership flags (0 or 1 per rule), for the engine to count with. */
 export const membership = (rules, man) => rules.map((r) => (inSet(r, man) ? 1 : 0));
 

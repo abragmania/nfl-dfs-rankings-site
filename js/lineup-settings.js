@@ -41,6 +41,14 @@ export function ruleOn(rules, key) {
   return v === undefined ? !RULES_OFF_BY_DEFAULT.includes(key) : v !== false;
 }
 
+/** " (ATL 2, DET 2)": the teams on this slate (in `games`) whose own at-most rule replaces Max per team (Adam 12:58 PM 12-06; server/lineup/count-rules.js
+ *  teamCapWords, repeated to keep this file free of server imports); "" for none. */
+function teamCapText(countRules, games) {
+  const teams = new Set((games ?? []).flatMap((g) => String(g?.id ?? g).toUpperCase().split("@")));
+  const own = (countRules ?? []).filter((r) => r?.kind === "team" && r.op === "atMost" && teams.has(String(r.team).toUpperCase()));
+  return own.length ? ` (${own.map((r) => `${String(r.team).toUpperCase()} ${r.n}`).join(", ")})` : "";
+}
+
 /** ChatGPT wish i, Adam 2026-10-17: one sentence of the settings in effect, built from the same fields the controls show.
  *  `opt` carries the count and unique as numbers, `maxExp` as parsed percents (a number 0 to 100, or null for a blank or
  *  invalid box; lineup.js parsePct, one parser for the sentence and the request) and the objective as the build will
@@ -60,7 +68,7 @@ export function activeRulesSummary(opt, { games = [], starredQbCount = null, qbO
   if (ruleOn(rules, "noSameTeamRbs")) parts.push("no same-team RBs");
   if (ruleOn(rules, "noSameGameRbs")) parts.push("no same-game RBs");
   if (ruleOn(rules, "noDstVsOwnPlayers")) parts.push("no DST vs own players");
-  if (String(opt.maxPerTeam ?? "") !== "") parts.push(`max ${opt.maxPerTeam} per team`);
+  if (String(opt.maxPerTeam ?? "") !== "") parts.push(`max ${opt.maxPerTeam} per team${teamCapText(opt.countRules, games)}`);
   // The positions as lineup-exposure.js OPT_POSITIONS, not imported to keep this file pure.
   const caps = ["QB", "RB", "WR", "TE", "DST"].map((pos) => [pos, opt.maxExp?.[pos]]).filter(([, n]) => typeof n === "number" && Number.isFinite(n));
   if (caps.length) parts.push(`caps ${caps.map(([pos, n]) => `${pos} ${n}%`).join(", ")}`);

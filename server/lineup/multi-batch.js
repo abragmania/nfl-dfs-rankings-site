@@ -8,7 +8,7 @@ import { countsTowardStack } from "./stack-rules.js"; // pure leaf; one copy of 
 import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js"; // pure; per-QB stack settings
 import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js"; // pure; Min % and soft rules
 import { lineupFactors, varianceNote } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js"; // pure; R88 Max total own
 import {
   POSITIONS, SLOT_COUNT, MAX_REBUILD_SALARY_STEPS, RULE_LABELS, num, round2, round1, cmpId, upper, rowPos, rowFlags, stackRuleOf, normaliseSettings, dkKeyOf
@@ -270,8 +270,9 @@ const pairSide = (c) => ({ pos: c.pos, team: upper(c.team), opp: upper(c.opp), g
 const pairRule = (a, b, opts) => pairBreak(pairSide(a), pairSide(b), opts.rules, opts.allowRbGames);
 
 /** Why the locked quarterback's stack (`rule`) or the per-team limit with the locks refuses `min` every lineup, or
- *  null. Sides: {pos, team, opp, name, stackOk}. One copy for the engine and the route. */
-export function lockedQbBlocks(min, locks, rule, maxPerTeam) {
+ *  null. Sides: {pos, team, opp, name, stackOk}. One copy for the engine and the route. `teamCaps`: count-rules.js teamAtMostCaps, a team's own
+ *  at-most rule replacing Max per team for it (Adam 12:58 PM 12-06; the rule itself is checked with the count rules). */
+export function lockedQbBlocks(min, locks, rule, maxPerTeam, teamCaps = new Map()) {
   const qb = locks.find((c) => c.pos === "QB");
   if (!qb || !min || min.pos === "QB") return null;
   const offense = locks.filter((c) => c.pos !== "QB" && c.pos !== "DST");
@@ -282,8 +283,9 @@ export function lockedQbBlocks(min, locks, rule, maxPerTeam) {
     return `locked ${qb.name}'s stack takes no more players from the team he faces`;
   }
   const outside = min.team !== qb.team && min.team !== qb.opp;
-  if (maxPerTeam !== null && outside && locks.filter((c) => c.team === min.team).length >= maxPerTeam) {
-    return `the limit of ${maxPerTeam} per team is already filled by locked players from ${min.team}`;
+  const cap = maxPerTeam === null ? null : teamCaps.get(min.team) ?? maxPerTeam;
+  if (cap !== null && outside && locks.filter((c) => c.team === min.team).length >= cap) {
+    return teamCaps.has(min.team) ? `the limit of ${cap} from ${min.team} (its own rule) is already filled by locked players` : `the limit of ${maxPerTeam} per team is already filled by locked players from ${min.team}`;
   }
   return null;
 }
@@ -291,7 +293,7 @@ export function lockedQbBlocks(min, locks, rule, maxPerTeam) {
 const stackSide = (c) => ({ pos: c.pos, team: upper(c.team), opp: upper(c.opp), name: c.name, stackOk: c.stackOk });
 function lockedQbRefuses(cand, st, opts) {
   const qb = st.lockCands.find((c) => c.pos === "QB");
-  return qb ? lockedQbBlocks(stackSide(cand), st.lockCands.map(stackSide), qb.rule ?? st.global, opts.maxPerTeam) : null;
+  return qb ? lockedQbBlocks(stackSide(cand), st.lockCands.map(stackSide), qb.rule ?? st.global, opts.maxPerTeam, teamAtMostCaps(opts.countRules)) : null;
 }
 
 /** RULES.md D73: a quarterback's stack entry (`entries`: [id, entry] pairs) saved under any row of his DraftKings key; of
@@ -317,7 +319,7 @@ export function lockedQbBlocksRow(settings, rowOf, minId) {
   if (qbId === undefined) return null;
   const entry = qbEntryByKey(opts.qbStacks, keyOf, qbId);
   const rule = entry ? ruleFromEntry(entry, new Map(), stackRuleOf(opts)) : stackRuleOf(opts);
-  return lockedQbBlocks(side(minId), locks.map(side).filter(Boolean), rule, opts.maxPerTeam);
+  return lockedQbBlocks(side(minId), locks.map(side).filter(Boolean), rule, opts.maxPerTeam, teamAtMostCaps(opts.countRules));
 }
 
 function forcedRoom(st, opts, prevKeys) {

@@ -6,7 +6,7 @@ import {
   listNames, lowestScoreFirst, trialOrder, chooseBend, bendLabel, bendTrials, diagnosisSentence
 } from "./soft.js"; // pure; Min % and soft rules
 import { objectiveScore } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
-import { explainRules } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { explainRules, teamCapWords } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   RULE_KEYS, RULE_LABELS, stackWords, num, money, rowPos, dkKeyOf, normaliseSettings, ownStackActive, oppStackActive
 } from "./multi-settings.js";
@@ -265,6 +265,7 @@ function diagnosisTrials(x) {
     held: Array.isArray(base.noHeld) ? base.noHeld : [], // review round 2 finding 3 of 11-23: NO men held to their Min % share never bend
     entryTrials: stackTrials(entries, nameOf).map((t) => ({ label: t.label, patch: { qbStacks: { ...others, ...t.patch.qbStacks } } })),
     maxPerTeam: opts.maxPerTeam,
+    teamCapWords: teamCapWords(opts.countRules), // a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
     capAllTeams: opts.capAllTeams,
     avoidGames: opts.avoidGames.size > 0,
     locks: opts.locks.length > 0,

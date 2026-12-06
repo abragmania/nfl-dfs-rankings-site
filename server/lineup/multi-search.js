@@ -6,6 +6,7 @@ import {
   POSITIONS, SLOT_COUNT, GROUP_ORDER, SCORE_SCALE, LAG_WEIGHTS, MAX_REBUILD_SALARY_STEPS, cmpId
 } from "./multi-settings.js";
 import { playerCapsByKey, availableLists } from "./multi-lists.js"; // moved there under R87 (R88 pushed this file past 600 lines)
+import { teamAtMostCaps } from "./count-rules.js"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
 
 /** One bound table set per position mix the locks allow, on these per-position lists. */
 function configTables(lists, st) {
@@ -182,7 +183,7 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
     gameN: new Int16Array(G),
     overlap: new Int16Array(Math.max(1, prev.capacity)),
     maxShare: SLOT_COUNT - st.minUnique,
-    maxPerTeam: st.maxPerTeam,
+    teamCap: teamCapsOf(st, T), // Max per team by team index, null for no limit
     capAllTeams: st.capAllTeams === true,
     allowRbGame: st.allowRbGame,
     CR,
@@ -215,6 +216,21 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
     groups: null, lists: null, R: null, suffix: null, cfgLag: null, cfgOwn: null, mateSuf: null, oppSuf: null,
     stackBinds: false, idxOf: null, mustCnt: null, crSuf: null, least: null
   };
+}
+
+/** Max per team for each team index, or null when no limit is set: a team's own "at most n" rule replaces st.maxPerTeam for that team (Adam 12:58 PM 12-06,
+ *  so Max per team 1 with "ATL at most 2" lets two Falcons in); every other team takes st.maxPerTeam. Teams are matched by the code the pool indexes them by. */
+function teamCapsOf(st, T) {
+  if (st.maxPerTeam === null || st.maxPerTeam === undefined) return null;
+  const caps = new Int16Array(T).fill(st.maxPerTeam);
+  const own = teamAtMostCaps(st.countRules);
+  if (own.size) {
+    for (const c of st.candByKey.values()) {
+      const n = own.get(String(c.team ?? "").trim().toUpperCase());
+      if (n !== undefined) caps[c.teamIx] = n;
+    }
+  }
+  return caps;
 }
 
 /** Places the locks, quarterback before the rest so every later check knows his team; false when two locks clash. */
@@ -271,14 +287,15 @@ function setupConfig(s, cfg) {
 
 /** True when man `c` may join the placed men: every hard rule, the stack caps, the exposure over-cap rule and the uniqueness against earlier lineups. */
 function canAdd(s, c) {
-  const { rules, CR, maxPerTeam, rule, qbTeam, placed, teamN } = s;
+  const { rules, CR, teamCap, rule, qbTeam, placed, teamN } = s;
   if (s.ownCap !== null && s.ownSum + c.ownU > s.ownCap) return false;
   if (c.inRule) for (let r = 0; r < CR.length; r++) if (c.inRule[r] === 1 && CR[r].op === "atMost" && s.crN[r] >= CR[r].n) return false;
   // D76: Max per team skips the quarterback's team and the team he faces. Before he is placed (only locks: the QB
   // group is searched first) a team is not refused, since it may turn out to be his game; his own placement
   // below then checks every placed team outside his game, so the limit holds whatever the order.
   // Cash mode job 1, 2026-10-17: with capAllTeams every team is capped, the quarterback's and his opponent's included.
-  if (maxPerTeam !== null && (s.capAllTeams || (c.pos !== "QB" && qbTeam !== -1 && c.teamIx !== qbTeam && c.teamIx !== s.qbOpp)) && teamN[c.teamIx] >= maxPerTeam) return false;
+  // teamCap (teamCapsOf): a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06); the rule itself is held by the count-rule check above.
+  if (teamCap !== null && (s.capAllTeams || (c.pos !== "QB" && qbTeam !== -1 && c.teamIx !== qbTeam && c.teamIx !== s.qbOpp)) && teamN[c.teamIx] >= teamCap[c.teamIx]) return false;
   if (c.pos !== "QB" && qbTeam !== -1 && rule.neverKeys.has(c.key)) return false;
   // A must player past his position's cap (availableLists) is in only the lineups of a quarterback whose rule names him.
   if (s.avail.overCap.has(c.key) && !(qbTeam !== -1 && rule.withKeys.includes(c.key))) return false;
@@ -291,7 +308,7 @@ function canAdd(s, c) {
     let o = 0;
     const r = c.rule ?? s.global;
     for (const p of placed) {
-      if (maxPerTeam !== null && p.teamIx !== c.teamIx && p.teamIx !== c.oppIx && teamN[p.teamIx] > maxPerTeam) return false;
+      if (teamCap !== null && p.teamIx !== c.teamIx && p.teamIx !== c.oppIx && teamN[p.teamIx] > teamCap[p.teamIx]) return false;
       if (r.neverKeys.has(p.key)) return false;
       if (p.pos === "DST") {
         if (rules.noDstVsOwnPlayers && p.oppIx === c.teamIx) return false;

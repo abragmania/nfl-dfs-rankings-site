@@ -274,7 +274,10 @@ export function bendTrials(s) {
   }
   for (const e of s.entryTrials) trials.push({ ...e, kind: "qbStackEntry" });
   // Cash mode job 1, 2026-10-17: in cash (capAllTeams) the cap covers every team, so the label drops the D76 words.
-  if (s.maxPerTeam !== null) trials.push({ label: `the limit of ${s.maxPerTeam} per team${s.capAllTeams ? "" : " (outside the quarterback's game)"}`, kind: "maxPerTeam", patch: { maxPerTeam: null } });
+  // s.teamCapWords ("ATL 2, DET 2"): the teams whose own at-most rule replaces the limit (Adam 12:58 PM 12-06); relaxing the limit leaves those rules on.
+  const ownCaps = s.teamCapWords ? `${s.teamCapWords} by their own rules` : "";
+  const capNotes = [ownCaps, s.capAllTeams ? "" : "outside the quarterback's game"].filter(Boolean).join("; ");
+  if (s.maxPerTeam !== null) trials.push({ label: `the limit of ${s.maxPerTeam} per team${capNotes ? ` (${capNotes})` : ""}`, kind: "maxPerTeam", patch: { maxPerTeam: null } });
   if (s.avoidGames) trials.push({ label: "the games to avoid", kind: "avoidGames", patch: { avoidGames: [] } });
   if (s.locks) trials.push({ label: "the locks", kind: "locks", patch: { locks: s.pin ? [s.pin] : [] } });
   return trials;

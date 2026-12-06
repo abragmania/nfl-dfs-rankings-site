@@ -243,15 +243,22 @@ export function pairClash(a, b, rules) {
 }
 
 /** multi.js lockedQbRefuses: whether the first locked QB's stack caps (`rule` = {capOwn, capOpp}, Infinity for none) or
- *  the per-team limit filled by locks keep `cand` out of every lineup. Sides: {pos, team, opp, stackOk}. */
-export function lockStackRefuses(cand, locks, rule, maxPerTeam) {
+ *  the per-team limit filled by locks keep `cand` out of every lineup. Sides: {pos, team, opp, stackOk}. `teamCaps`: Map of team code to n, the team
+ *  at-most rules (server/lineup/count-rules.js teamAtMostCaps, repeated in teamAtMostCapsOf): a team's own rule replaces Max per team for it (Adam 12:58 PM 12-06). */
+export function lockStackRefuses(cand, locks, rule, maxPerTeam, teamCaps = new Map()) {
   const qb = locks.find((c) => c.pos === "QB");
   if (!qb || cand.pos === "QB") return false;
   const offense = locks.filter((c) => c.pos !== "QB" && c.pos !== "DST");
   if (cand.pos !== "DST" && cand.stackOk && cand.team === qb.team && offense.filter((c) => c.stackOk && c.team === qb.team).length >= rule.capOwn) return true;
   if (cand.pos !== "DST" && qb.opp && cand.team === qb.opp && offense.filter((c) => c.team === qb.opp).length >= rule.capOpp) return true;
   const outside = cand.team !== qb.team && cand.team !== qb.opp;
-  return maxPerTeam !== null && outside && locks.filter((c) => c.team === cand.team).length >= maxPerTeam;
+  const cap = maxPerTeam === null ? null : teamCaps.get(cand.team) ?? maxPerTeam;
+  return cap !== null && outside && locks.filter((c) => c.team === cand.team).length >= cap;
+}
+
+/** The team at-most rules of a request's countRules as a Map of team code to n (server/lineup/count-rules.js teamAtMostCaps; the browser app cannot import server files). */
+export function teamAtMostCapsOf(countRules) {
+  return new Map((countRules ?? []).filter((r) => r?.kind === "team" && r.op === "atMost").map((r) => [upperOf(r.team), r.n]));
 }
 
 /** The pair-rule and locked-QB-stack skips of the route, for the request `settings` (buildGenerateSettings' output):
@@ -279,7 +286,7 @@ export function minLockSkips(rowOf, settings) {
   };
   return {
     clashOf: (id) => locks.some((l) => pairClash(side(id), l, rules)),
-    stackOutOf: (id) => lockStackRefuses(side(id), locks, rule, settings.maxPerTeam ?? null),
+    stackOutOf: (id) => lockStackRefuses(side(id), locks, rule, settings.maxPerTeam ?? null, teamAtMostCapsOf(settings.countRules)),
   };
 }
 
