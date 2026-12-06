@@ -90,3 +90,31 @@ html[data-theme="light"] .nl .side .logo.lg{background:#1c1c2224;box-shadow:0 0 
   .nl .tchip{flex:1 1 0;min-width:0;justify-content:center;padding:0.125rem 0.1875rem;overflow:hidden;white-space:nowrap;font-size:clamp(0.5625rem,0.5vw,0.6875rem)}
   .nl .tchip .logo{flex:none}
 }
+
+/* Build settings panel polish (Adam 12-06 1:07 PM, "make it nice and easy to use"): one label size (0.75rem+), one control height, group headings that read as headings; look only. */
+.nl .opt .setop-fold{background:var(--p2);color:var(--tx);font-size:0.875rem;letter-spacing:0.02rem}
+.nl .opt .setop{display:flex;align-items:baseline;gap:0.625rem;padding:0.4375rem 1rem;font-size:0.8125rem;color:var(--tx);border-left:0.1875rem solid transparent}
+.nl .opt .setop[aria-expanded="true"]{border-left-color:var(--am)}
+.nl .opt .setop em{flex:1 1 auto;min-width:0;margin-left:0;font-size:0.75rem;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl .opt .setop span{float:none;margin-left:auto}
+.nl .opt .setop-fold span{margin-left:0.375rem}
+.nl .opt .setop:hover{background:var(--p2)}
+.nl .set4{padding:0.25rem 0}
+.nl .set4 label{padding:0.375rem 0.75rem;font-size:0.75rem;color:var(--mu)}
+.nl .set4 input,.nl .set4 select{height:1.75rem;margin-top:0.25rem;font-size:0.875rem}
+.nl .set4 .opt-numbox{margin-top:0.25rem}
+.nl .set4 .opt-unit-note,.nl .cntrow .opt-unit-note{font-size:0.6875rem}
+.nl .opt-var-line{padding:0.5rem 1rem}
+.nl .opt-var-line .opt-var-label{font-size:0.75rem;font-weight:700;color:var(--tx)}
+.nl .opt-var-line .opt-var-pos{font-size:0.6875rem;color:var(--mu)}
+.nl .opt-var-line .opt-var-input{width:3rem;height:1.75rem;font-size:0.875rem}
+.nl .opt .setopb{padding:0.625rem 1rem 0.75rem 1.1875rem;background:var(--p2)}
+.nl .opt .setopb .opt-set{padding:0.3125rem 0}
+.nl .opt .setopb .opt-set-label{font-size:0.8125rem}
+.nl .opt .setopb .opt-set-hint{font-size:0.75rem}
+.nl .opt .setopb .opt-input{min-height:1.75rem;padding:0.125rem 0.5rem;font-size:0.8125rem;box-sizing:border-box}
+.nl .opt .setopb .opt-cap{font-size:0.75rem}
+.nl .opt .setopb .chip{min-height:1.75rem;padding:0.25rem 0.625rem;font-size:0.75rem}
+.nl .opt .setopb .opt-chips{gap:0.375rem}
+.nl .opt .setopb .opt-subtitle{font-size:0.75rem;margin:0.25rem 0 0.375rem}
+.nl .opt .setopb .opt-set + .opt-set{border-top:1px solid var(--ln)}
