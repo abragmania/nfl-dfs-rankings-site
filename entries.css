@@ -8,6 +8,15 @@
 html[data-theme="light"] .ent{--bg:#f4f4f1;--p:#ffffff;--p2:#ecece8;--ln:#c9c9c2;--tx:#17171a;--mu:#55555c;--dim:#66666d;--am:#9a5b00;--gr:#0d7a44;--rd:#c21f30;--bl:#1f5fbf;--hl:#b3127f;--rd2:#c21f30;
   --row:#e3e3dd;--tint-am:#9a5b0012;--tint-rd:#c21f3012;--txt-rd:#a3192a;--txt-pk:#8e1066}
 .ent *{box-sizing:border-box}
+/* UI sweep 12-06 item 6: with the Entries tab open the page takes the same surface and container padding as the Optimizer (look/look.css body.nl-page, theme-light.css, theme-navy.css), so no lighter navy page and no black bands round the panels. */
+body:has(#entries-panel:not([hidden]) .ent){margin:0;background-color:#050506;padding:0 clamp(1.25rem,2.2vw,3.75rem) 2.5rem;background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:3rem 3rem}
+html[data-theme="light"] body:has(#entries-panel:not([hidden]) .ent){background-color:#f4f4f1;background-image:none}
+html[data-theme="navy"] body:has(#entries-panel:not([hidden]) .ent){background-color:#070b18;background-image:radial-gradient(75rem 31.25rem at 15% -10%,#18235099 0,transparent 60%),linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:auto,3rem 3rem,3rem 3rem}
+html:has(#entries-panel:not([hidden]) .ent){background:#050506}
+html[data-theme="light"]:has(#entries-panel:not([hidden]) .ent){background:#f4f4f1}
+html[data-theme="navy"]:has(#entries-panel:not([hidden]) .ent){background:#070b18}
+body:has(#entries-panel:not([hidden]) .ent) #classic-main{max-width:none;padding:0;width:auto}
+body:has(#entries-panel:not([hidden]) .ent) #classic-header{padding:0}
 /* The old Entries rules in style.css (.entries-section flex, the boxed .entries-file, the pill tags, the picker's min width) are overruled here. */
 .ent.entries-section{display:block;width:100%}
 .ent .entries-file{max-width:none;background:none;border:0;border-radius:0;padding:0;display:block}

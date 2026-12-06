@@ -5,7 +5,7 @@
    (lead 2026-10-20, review round: six short columns left a 1,000px gap between a name and its YES in the Rankings table's 1250px cap
    of D54, which this page does not use). Every row is a click target that marks or unmarks the name, in the app and on the public
    site (where the visitor's ticks are kept in this browser). */
-.tp-wrap { max-width: 57.5rem; margin: 0 auto; }
+.tp-wrap { max-width: none; margin: 0 auto; } /* UI sweep 12-06 item 7: the header's own width (.main's 97.5rem cap, in rem, scales with the window), no 57.5rem box */
 a.tp-back { display: inline-block; text-decoration: none; }
 /* The chip bar (lists, filters, search, key hint) sits above the table box and never scrolls away, because the page itself does not
    scroll (Adam 2026-10-21: "without endless scrolling"): the table is a fixed-height box with its own scroll, the Optimizer's ranked-list

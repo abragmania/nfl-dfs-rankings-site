@@ -774,7 +774,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 @media (max-width: 900px) { .nl #tbody td.pl .l1 > .st-sw { position: absolute; left: 0; top: 1.125rem; } .nl #tbody td.pl .l1 > .st-sw > * { font-size: 0.5938rem; height: 0.75rem; min-width: 0; padding: 0 0.1875rem; } }
 .sources-panel:not([hidden]) .sp-status-host { display: contents; }
 .sources-panel:not([hidden]) .sp-status { order: 3; grid-column: 1 / -1; }
-.sp-status .st-scroll { max-height: 17.5rem; overflow-y: auto; }
+.sp-status .st-scroll { max-height: 18.5rem; overflow-y: auto; } /* UI sweep 12-06 item 9: the pinned header (about 1.6rem) plus nine whole 1.875rem rows, so no row is cut in half */
 .st-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .st-table th { position: sticky; top: 0; background: var(--bg-elevated); text-align: left; padding: 0.3125rem 0.75rem; font-size: 0.7188rem; text-transform: uppercase; letter-spacing: 0.05rem; color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .st-table td { padding: 0.1875rem 0.75rem; height: 1.875rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -2160,6 +2160,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
 /* The Sources page is wider than the other screens (its two source cards need about 1800px to show every column whole). */
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { max-width: min(100vw, 125rem); }
+:is(#classic-main, #showdown-main):has(> #injuries-panel:not([hidden])) { max-width: min(100vw, 125rem); } /* UI sweep 12-06 item 8: the Injuries table fills the content width as Sources does, no centred 97.5rem card */
 .sp-top-solo { grid-template-columns: minmax(0, 1fr); }
 .sp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
 @media (max-width: 1100px) { .sp-top { grid-template-columns: minmax(0, 1fr); } }

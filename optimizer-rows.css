@@ -51,3 +51,36 @@ html[data-theme="light"] .nl{--no:#c2185b}
 @media (min-width:901px){.nl #thead th.k-tg,.nl #tbody td.tg-col{padding-left:0.375rem;padding-right:0.375rem}}
 @keyframes nopulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--no) 55%,transparent)}50%{box-shadow:0 0 0 0.3rem transparent}}
 @media (prefers-reduced-motion:reduce){.nl .nochip{animation:none}}
+
+/* UI sweep 12-06 (Adam's order 9:34 AM), CSS only. Loaded after look.css, so these win at equal weight. */
+/* 1. Game strip: one grid rule at every width (the 11-across rule above 2560 clipped the score cells); the box's grid children may shrink, so a score is never cut. */
+.nl .games{grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}
+@media (min-width:2561px){.nl .games{grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}}
+.nl .game .side>*{min-width:0}
+/* 2. Filter bar: the first row never wraps, so Columns stays beside the chips; the search box gives way first. */
+@media (min-width:901px){
+  .nl #filterbar .tools{flex-wrap:nowrap}
+  .nl #filterbar #search-input{flex:0 1 auto;min-width:3rem}
+  .nl #filterbar .tools>:not(#search-input){flex-shrink:0}
+}
+/* 3. Player is one fixed width in every mode, so Sal and Proj sit at one place; the last column, Tags, takes the slack as look.css designs (wider in Current mode, without the TwoGun columns), and its header and cells read from the left so the width reads as the Tags column, not a gap (UI sweep 12-06, finding 4). */
+@media (min-width:901px){
+  .nl #thead th.pl{width:16.625rem}
+  .nl #thead th.k-tags,.nl #tbody td.tags-cell{text-align:left}
+}
+/* 4. Lineup cards: the salary column holds a five-digit salary ("$10,000") with room before Proj in every row state, and the status badge (Q) is the part that gives way, so a long name keeps its room. */
+.nl #lineups .crow.lead.lr{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 3.125rem 2rem 2.5rem;gap:0.1875rem;padding-right:0.125rem} /* the slot box and the gaps give back what the salary column takes, so the name cell is no narrower than before */
+.nl #lineups .crow.lead.lr.hasswap{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 1.375rem 3.125rem 2rem 2.5rem}
+.nl #lineups .crow.lead .sn1 .tagw{flex:0 99 auto;min-width:1.125rem;overflow:hidden}
+/* 10. Light theme only: a darker amber and grey for the quiet lines, a heavier green for the locked note, and a faint dark backing and shadow on chip and strip logos so pale crests (DEN, NYG) read on white. */
+html[data-theme="light"] .nl .updline .own-banner.stale-line{color:#7a4500}
+html[data-theme="light"] .nl .gs-toggle{color:#45454d}
+html[data-theme="light"] .nl tr.locked td.pl :is(.l3,.l3 .blk-why){color:#0a5f35;font-weight:700}
+html[data-theme="light"] .nl :is(.tchip,.chips,.tchips) .logo{background:#1c1c2220;border-radius:50%;filter:drop-shadow(0 0 1px #000000a0)}
+html[data-theme="light"] .nl .side .logo.lg{background:#1c1c2224;box-shadow:0 0 0 1px #00000038;filter:drop-shadow(0 0 1px #000000a0)}
+/* 5. A locked row's note fits the standard row: name line and note line together are no taller than the 1.5rem logo, so the row does not grow. */
+@media (min-width:901px){
+  .nl td.pl .whot:has(>.l3)>.l1{line-height:0.875rem}
+  .nl td.pl .whot>.l3{font-size:0.6875rem;line-height:0.6875rem;font-weight:600}
+  .nl td.pl .whot:has(>.l3)>.l1{line-height:0.8125rem}
+}
