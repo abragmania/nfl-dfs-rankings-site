@@ -83,3 +83,10 @@ html[data-theme="light"] .nl .side .logo.lg{background:#1c1c2224;box-shadow:0 0 
   .nl td.pl .whot>.l3{font-size:0.6875rem;line-height:0.6875rem;font-weight:600}
   .nl td.pl .whot:has(>.l3)>.l1{line-height:0.8125rem}
 }
+
+/* Team chips on one row at every desktop width (Adam 12:58 PM 12-06): the chips share the row's width and shrink to fit every team instead of wrapping; the phone keeps its wrap (look.css, max-width 900px). */
+@media (min-width:901px){
+  .nl .tchips{flex-wrap:nowrap;min-width:0;gap:0.125rem}
+  .nl .tchip{flex:1 1 0;min-width:0;justify-content:center;padding:0.125rem 0.1875rem;overflow:hidden;white-space:nowrap;font-size:clamp(0.5625rem,0.5vw,0.6875rem)}
+  .nl .tchip .logo{flex:none}
+}
