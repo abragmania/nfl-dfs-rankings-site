@@ -63,9 +63,8 @@ html[data-theme="light"] .nl{--no:#c2185b}
   .nl #filterbar #search-input{flex:0 1 auto;min-width:3rem}
   .nl #filterbar .tools>:not(#search-input){flex-shrink:0}
 }
-/* 3. Player is one fixed width in every mode, so Sal and Proj sit at one place; the last column, Tags, takes the slack as look.css designs (wider in Current mode, without the TwoGun columns), and its header and cells read from the left so the width reads as the Tags column, not a gap (UI sweep 12-06, finding 4). */
+/* 3. The last column, Tags, takes the slack as look.css designs (wider in Current mode, without the TwoGun columns), and its header and cells read from the left so the width reads as the Tags column, not a gap (UI sweep 12-06, finding 4). A fixed Player width was tried and dropped the same day: with the TwoGun columns on at 2560 it pushed the table past its panel. */
 @media (min-width:901px){
-  .nl #thead th.pl{width:16.625rem}
   .nl #thead th.k-tags,.nl #tbody td.tags-cell{text-align:left}
 }
 /* 4. Lineup cards: the salary column holds a five-digit salary ("$10,000") with room before Proj in every row state, and the status badge (Q) is the part that gives way, so a long name keeps its room. */
