@@ -1,14 +1,14 @@
 {
-  "publishedAt": "2026-12-08T00:47:09.015Z",
+  "publishedAt": "2026-12-08T00:49:33.148Z",
   "season": 2026,
   "week": 14,
-  "boardGeneratedAt": "2026-12-08T00:46:58.515Z",
-  "latestBoardAt": "2026-12-08T00:47:07.629Z",
+  "boardGeneratedAt": "2026-12-08T00:49:13.435Z",
+  "latestBoardAt": "2026-12-08T00:49:21.389Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w13-DALSEA"
   ],
-  "sourceCommit": "2bd34b2b04e085bea450f9af3b72a3a529eb5190",
+  "sourceCommit": "2f825136b97e8cabfb9564ed5a1c2d98e1211e4e",
   "appCommit": "dac61cccc38f9f2f3687284201f270d24753387d",
   "machine": "laptop",
   "matchups": false
