@@ -1,14 +1,14 @@
 {
-  "publishedAt": "2026-12-11T00:53:12.219Z",
+  "publishedAt": "2026-12-11T01:15:47.039Z",
   "season": 2026,
   "week": 14,
-  "boardGeneratedAt": "2026-12-11T00:52:49.075Z",
-  "latestBoardAt": "2026-12-11T00:52:56.896Z",
+  "boardGeneratedAt": "2026-12-11T01:15:30.220Z",
+  "latestBoardAt": "2026-12-11T01:15:30.220Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w14-MINNE"
   ],
-  "sourceCommit": "696e0ff6fdb6a5cccf1653f32f13e350a00e368d",
+  "sourceCommit": "1ad3974efeaa6225945025e9063c8009ea54f0b4",
   "appCommit": "426036ef3424be093f1b932802f7cfb7d8c18af7",
   "machine": "laptop",
   "matchups": false
