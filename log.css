@@ -38,7 +38,6 @@
 #log-panel .b-news{color:var(--bl);border-color:color-mix(in srgb,var(--bl) 55%,transparent)}
 #log-panel .b-pull{color:var(--gr);border-color:color-mix(in srgb,var(--gr) 55%,transparent)}
 #log-panel .b-paste{color:var(--or);border-color:color-mix(in srgb,var(--or) 55%,transparent)}
-#log-panel .b-upload{color:var(--mu)}
 #log-panel .lg-foot{font-size:0.6875rem;padding:0.5rem 0.9rem;line-height:1.55;border-top:1px solid var(--ln)}
 #log-panel .lg-empty{padding:1.25rem 0.9rem}
 /* Phone width: Pos, What changed, By and Why are hidden, the team shows its logo only, and no row is cut off, so a name gets the room. */
