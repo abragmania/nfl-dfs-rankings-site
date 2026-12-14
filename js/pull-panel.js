@@ -58,6 +58,18 @@ function refreshHtml(refresh, why) {
   return out.join("");
 }
 
+/** The app's own sync with GitHub (server/sync/app-sync.js), at the foot of the classic panel: when, what it did, why it skipped, what it dropped or restarted. Empty when the app does not sync. Pure. */
+function syncHtml(sync) {
+  if (!sync) return "";
+  const skipped = sync.state === "skipped";
+  const out = ["<h5>Synced from GitHub</h5>", kv("Last sync", `${whenText(sync.atMs)} · ${sync.text ?? sync.state}`, skipped ? "miss" : "")];
+  if (skipped) out.push(det(sync.reason, "miss"));
+  for (const note of sync.notes ?? []) out.push(det(note));
+  if (sync.cleared?.length) out.push(det(`Dropped so the new files show: ${sync.cleared.join(", ")}`));
+  if (sync.restart) out.push(det(sync.restart, "miss"));
+  return out.join("");
+}
+
 /** The Showdown header's own section: the game's copy and this server's last press for it. Pure. */
 function gameHtml(s) {
   const out = ["<h5>This game's TwoGun copy</h5>", kv("Copy saved", whenText(s.copy?.atMs), s.copy ? "" : "miss")];
@@ -80,7 +92,7 @@ export function pullPanelHtml(s, { kind = "classic", key = null, error = null } 
   else out.push(kv("When", "unknown", "miss"), det(s.lastWhy));
   const run = s.running;
   out.push(kv("Running now", run ? `yes, ${run.by === "cycle" ? "the update cycle" : run.by === "other" ? "another pull" : "this pull"} since ${whenText(run.startedMs)}` : "no", run ? "miss" : ""));
-  out.push(stepsHtml(s.steps, kind === "showdown" ? key : null), refreshHtml(s.refresh, s.refreshWhy), lightHtml(s.light));
+  out.push(stepsHtml(s.steps, kind === "showdown" ? key : null), refreshHtml(s.refresh, s.refreshWhy), lightHtml(s.light), kind === "showdown" ? "" : syncHtml(s.sync));
   out.push(`<div class="pnread">Status read ${esc(whenText(s.readAtMs))}${error ? esc(`; the latest read failed (${error}), so this is the earlier one`) : ""}</div>`);
   return `<div class="pnin">${out.join("")}</div>`;
 }
