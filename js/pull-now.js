@@ -8,6 +8,7 @@ import { localStamp, escapeHtml } from "./format.js";
 import { store } from "./state.js";
 import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js";
 import { rememberPull, forgetPull } from "./pull-known.js"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 5_000;
@@ -93,7 +94,7 @@ export function pullTagHtml(v) {
  */
 export function wirePullNow({ btn, infoEl }, { getStatus = getPullStatus, post = postPullNow, setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now, firstKickoffMs = () => firstKickoffMsOf(store.get().board?.games), panel: panelOpts = { kind: "classic", key: () => null } } = {}) {
   if (!btn) return { refresh: async () => {}, stop() {} };
-  let timer = null, pressing = false, stopped = false, lastView = null, lastStatus = null, lastError = null;
+  let timer = null, pressing = false, stopped = false, lastView = null, lastStatus = null, lastError = null, wasRunning = false;
   const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
   const paint = (v) => {
     lastView = v;
@@ -117,6 +118,9 @@ export function wirePullNow({ btn, infoEl }, { getStatus = getPullStatus, post =
     let v;
     try { lastStatus = await getStatus(); lastError = null; v = pullView(lastStatus, clock()); rememberPull(panelOpts.kind, lastStatus); } catch (e) { forgetPull(panelOpts.kind); lastError = e.message; v = { label: "Pull now", disabled: pressing, info: "Pull status unknown", title: `The pull status could not be read (${e.message})`, site: false, level: "unk" }; }
     if (pressing) v = { ...v, label: "Pulling…", disabled: true, info: "Pulling… don't press", level: "busy" };
+    const running = Boolean(lastStatus?.running);
+    if (wasRunning && !running && typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new CustomEvent(PULL_FINISHED_EVENT)); // Adam 12-14: the Log tab reloads after a pull finishes (log-tab.js)
+    wasRunning = running;
     paint(v);
     if (!stopped && !v.site) timer = setTimer(refresh, v.disabled ? POLL_RUNNING_MS : POLL_IDLE_MS);
   };

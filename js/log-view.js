@@ -1,0 +1,148 @@
+// The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
+// (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
+// G71: no size is written here; log.css holds every size in rem.
+import { escapeHtml } from "./format.js";
+import { teamLogoHtml } from "./player-row.js";
+
+/** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
+export const BY_FILTERS = Object.freeze([["all", "All"], ["you", "You"], ["news", "News"], ["pull", "Pull"], ["paste", "Paste"], ["upload", "Upload"]]);
+const BY_LABEL = Object.freeze({ you: "You", news: "News", pull: "Pull", paste: "Paste", upload: "Upload" });
+const KIND_WORD = Object.freeze({ out_in: "In / Out", status: "Status", salary: "Salary", projection: "Projection" });
+const MODE_WORD = Object.freeze({ GPP: "GPP", Cash: "Cash", Both: "GPP+Cash" });
+/** The most rows drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
+export const ROW_CAP = 1500;
+/** A change's size (L-1, the NBA's rule with the 0.5 floor): big for an In or Out, or a projection that moved BIG_POINTS or more, or BIG_POINTS_FLOOR or more and BIG_POINTS_SHARE of its from; small under SMALL_MOVE. */
+export const BIG_POINTS = 3.0;
+export const BIG_POINTS_FLOOR = 1.5;
+export const BIG_POINTS_SHARE = 0.1;
+export const SMALL_MOVE = 1.0;
+export const MOVE_MIN = 0.5; // the floor the recorder logs at (server/changelog/core.js MOVE_MIN, held equal by tests/change-log.test.mjs)
+
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const diff = (a, b) => (isNum(a) && isNum(b) ? Math.round((b - a) * 100) / 100 : null); // to the hundredth, so a 3.0 move is 3.0 and not 2.9999
+
+/** What changed, in words: "Projection (GPP)". Pure. */
+export const whatWord = (r) => `${KIND_WORD[r.kind] ?? r.kind}${r.kind === "projection" && r.mode ? ` (${MODE_WORD[r.mode] ?? r.mode})` : ""}`;
+/** A from or to value as shown: a salary as dollars, a projection to one decimal, a word as it is, a missing one as an em dash. Pure. */
+export function valueText(v, kind = "projection") {
+  if (isNum(v)) return kind === "salary" ? `$${Math.round(v).toLocaleString("en-US")}` : v.toFixed(1);
+  return v == null || v === "" ? "—" : String(v);
+}
+/** The writer as shown. Pure. */
+export const byWord = (by) => BY_LABEL[by] ?? String(by ?? "");
+
+const ET_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
+const ET_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+/** A line's time in Eastern: "6:12 PM", with the weekday when it is not the day of `refIso` (the newest line). Pure. */
+export function timeText(iso, refIso = null) {
+  const ms = Date.parse(iso ?? "");
+  if (!Number.isFinite(ms)) return "—";
+  const t = ET_TIME.format(ms).replace(/[  ]/g, " ");
+  const ref = Date.parse(refIso ?? "");
+  return Number.isFinite(ref) && ET_DATE.format(ms) !== ET_DATE.format(ref) ? `${ET_DAY.format(ms)} ${t}` : t;
+}
+
+/** The line's own move, to one decimal with its sign ("+0.5", "−1.8"); "—" for anything but a projection, or a missing figure. Pure. */
+export function moveText(r) {
+  const d = r?.kind === "projection" ? diff(r.from, r.to) : null;
+  return d === null ? "—" : d > 0 ? `+${d.toFixed(1)}` : d < 0 ? `−${(-d).toFixed(1)}` : "0.0";
+}
+
+/**
+ * How big a change is: "big" for an In or Out, or a projection that moved BIG_POINTS or more, or BIG_POINTS_FLOOR or more and BIG_POINTS_SHARE or more of its from (a from of 0 or missing is judged on
+ * BIG_POINTS alone); "small" for a projection that moved under SMALL_MOVE; otherwise "normal" (a status or salary change, or a move of 1.0 to under the big line). Pure.
+ */
+export function changeSize(r) {
+  if (r?.kind === "out_in") return "big";
+  if (r?.kind !== "projection") return "normal";
+  const d = diff(r.from, r.to);
+  if (d === null) return "normal";
+  const m = Math.abs(d);
+  if (m >= BIG_POINTS) return "big";
+  if (m >= BIG_POINTS_FLOOR && isNum(r.from) && r.from !== 0 && m >= Math.round(BIG_POINTS_SHARE * Math.abs(r.from) * 100) / 100) return "big";
+  return m < SMALL_MOVE ? "small" : "normal";
+}
+
+/** The words a search looks through for one line: what each column shows and the why. Pure. */
+const haystack = (r) => [r.name, r.team, r.pos, whatWord(r), valueText(r.from, r.kind), valueText(r.to, r.kind), moveText(r), moveText(r).replace("−", "-"), byWord(r.by), r.by, r.why].join(" ").toLowerCase();
+
+/**
+ * The change lines a view shows: rows (newest first), then the team filter (a Set of team codes; empty: every team), the By filter (BY_FILTERS key) and the search (every word must be found in the
+ * player, team, position, what changed, the values, the writer or the why). Order kept. Pure.
+ */
+export function filterRows(rows, { q = "", teams = new Set(), by = "all" } = {}) {
+  const words = String(q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return (rows ?? []).filter((r) => (!teams.size || teams.has(r.team)) && (by === "all" || r.by === by) && (!words.length || words.every((w) => haystack(r).includes(w))));
+}
+
+/** The teams the chips offer: the slate's (its board), then any a line names that the board does not, sorted. Pure. */
+export function chipTeams(slateTeams, rows) {
+  const out = new Set(slateTeams ?? []);
+  for (const r of rows ?? []) if (r.team) out.add(r.team);
+  return [...out].sort();
+}
+
+/** The direction of a numeric move, for its colour: "up", "dn" or "". Pure. */
+const dirOf = (r) => {
+  if (isNum(r.from) && isNum(r.to) && r.kind !== "salary") return r.to > r.from ? "up" : r.to < r.from ? "dn" : "";
+  return r.kind === "out_in" ? (r.to === "Out" ? "dn" : r.to === "In" ? "up" : "") : "";
+};
+
+const logo = (t) => teamLogoHtml(t, "logo", 16) || "";
+
+/** The top bar: search, team chips with logos (All first), the By filter. Pure. */
+export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
+  const chip = (t) => `<button type="button" class="chip tchip${on.has(t) ? " on" : ""}" data-lgteam="${escapeHtml(t)}" title="Only ${escapeHtml(t)}'s changes (click again to drop)">${logo(t)}${escapeHtml(t)}</button>`;
+  const byChip = ([k, label]) => `<button type="button" class="lg-by${by === k ? " on" : ""}" data-lgby="${k}">${label}</button>`;
+  return `<div class="lg-bar"><input id="lgSearch" class="lg-search" type="search" placeholder="Search player, team or words" value="${escapeHtml(q)}" autocomplete="off" spellcheck="false">`
+    + `<div class="lg-teams"><button type="button" class="chip tchip lg-all${on.size ? "" : " on"}" data-lgteam="" title="Every team">All</button>${teams.map(chip).join("")}</div>`
+    + `<span class="lg-k">By</span><span class="lg-bys">${BY_FILTERS.map(byChip).join("")}</span></div>`;
+}
+
+/** One line's table row. ref: the newest line's time, so an older day's line carries its weekday. Pure. */
+export function rowHtml(r, ref = null) {
+  const d = dirOf(r), mv = moveText(r), kind = r.kind;
+  const name = escapeHtml(r.name ?? r.dk_id);
+  return `<tr class="lg-${changeSize(r)}" data-id="${escapeHtml(r.dk_id)}"><td class="lg-at">${escapeHtml(timeText(r.at, ref))}</td>`
+    + `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>`
+    + `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>`
+    + `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>`
+    + `<td class="lg-ft"><span class="lg-f">${escapeHtml(valueText(r.from, kind))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${escapeHtml(valueText(r.to, kind))}</span></td>`
+    + `<td class="lg-n lg-mv ${mv === "—" ? "" : d}">${escapeHtml(mv)}</td>`
+    + `<td class="lg-bw"><span class="lg-tag b-${escapeHtml(r.by)}">${escapeHtml(byWord(r.by))}</span></td><td class="lg-why" title="${escapeHtml(r.why)}">${escapeHtml(r.why)}</td></tr>`;
+}
+
+/** The table of change lines (at most ROW_CAP). Pure. */
+export function tableHtml(rows, ref = null) {
+  if (!rows.length) return `<div class="lg-empty">No change matches.</div>`;
+  return `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-ft"><col class="c-mv"><col class="c-bw"><col class="c-why"></colgroup>`
+    + `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From → To</th><th class="lg-n">Move</th><th class="h-bw">By</th><th class="h-why">Why</th></tr></thead>`
+    + `<tbody>${rows.slice(0, ROW_CAP).map((r) => rowHtml(r, ref)).join("")}</tbody></table>`;
+}
+
+const cap = (s) => String(s ?? "").replace(/^./, (c) => c.toUpperCase());
+const n1 = (v) => v.toFixed(1);
+const pct = (v) => `${Math.round(v * 100)}%`;
+
+/**
+ * The foot's lines (G64): rows shown of all, what was not drawn, older lines the answer left out, bad lines with their places, a file that could not be read, when logging began, and the last problem
+ * the app kept; then the two explanations (Logged, Highlighted). Pure. data: the route's answer; shown: the rows after the filters.
+ */
+export function footLines({ shown, data = {} }) {
+  const total = data.total ?? 0, bad = data.bad ?? 0, older = data.older ?? 0;
+  const lines = [`${shown} of ${total} change${total === 1 ? "" : "s"} shown.`];
+  if (shown > ROW_CAP) lines.push(`Only the newest ${ROW_CAP} are drawn; ${shown - ROW_CAP} more match. Search or pick a team to see them.`);
+  if (older) lines.push(`${older} older line${older === 1 ? " is" : "s are"} in the log file but not sent to this page (it carries the newest ${total - older}).`);
+  if (bad) lines.push(`${bad} line${bad === 1 ? "" : "s"} of the log could not be read and ${bad === 1 ? "is" : "are"} left out${data.bad_at?.length ? ` (line${data.bad_at.length === 1 ? "" : "s"} ${data.bad_at.join(", ")} in the file)` : ""}.`);
+  if (data.state === "unreadable") lines.push(`The change log could not be read: ${data.reason ?? "no reason given"}.`);
+  if (data.state === "none") lines.push("Nothing has been logged on this slate yet: the first state the app sees sets the base, and only changes after it are logged.");
+  else if (data.since) lines.push(`Logging began ${timeText(data.since)} ET (${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}): the figures as they stood then are the base.`);
+  if (data.problem) lines.push(`${timeText(data.problem.at)} ET: ${cap(data.problem.why)}.`);
+  lines.push("Logged: each change to a player's projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out, every injury status change and every salary change, by the step that made it (You, News, Pull, Paste or Upload).");
+  lines.push(`Highlighted: a big change (In or Out, or the projection moved ${n1(BIG_POINTS)} points or more, or ${n1(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more of what it was). Muted: a small one (the projection moved under ${n1(SMALL_MOVE)} point).`);
+  return lines;
+}
+
+/** The foot. The two explanations sit last, apart from the counts. Pure. */
+export const footHtml = (lines) => `<div class="lg-foot">${lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("")}</div>`;

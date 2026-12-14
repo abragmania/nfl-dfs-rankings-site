@@ -39,6 +39,7 @@ import { renderGameStrip, getGamestripCollapsed, setGamestripCollapsed } from ".
 import { renderFilterBar, updateFilterSummary, showButtonError, hasAnyOverride } from "./js/filterbar.js";
 import { renderTabs, isSourcesTab, sourcesTabToOpen, shownTab, renderProjectionsPanel, renderOwnershipPanel, renderLineupPanel, renderEntriesPanel, INJURIES_TAB } from "./js/tabs.js";
 import { renderInjuriesPanel } from "./js/injuries-tab.js"; // Adam 1:08 PM 11-13: the Injuries tab, where he overrides the D45 hiding
+import { syncLogPanel } from "./js/log-wire.js"; // Adam 12-14: the Log tab's panel
 import { renderSourcesPage, APPLIED_ALL_EVENT } from "./js/sources-page.js"; // the one Sources page (Adam 2026-10-18), shared with the Showdown view
 import { initExpand, syncExpandUi } from "./js/expand.js";
 import { makeFilterDebounce } from "./js/filter-debounce.js";
@@ -384,7 +385,7 @@ function syncPageLook() {
   paintThemeSwitch(); // the one Dark | Light switch is in the shared top bar
   if (showdownKeyFromHash()) return; // a Showdown draws its own page look (showdown/view.js render): its Optimizer tab is in the approved look too
   const tab = shownTab(store.get().activeTab);
-  document.body.classList.toggle("nl-page", tab === "lineup" || tab === "lineups" || tab === "showdown"); // the Showdown landing is in the classic look too (2026-11-13)
+  document.body.classList.toggle("nl-page", tab === "lineup" || tab === "lineups" || tab === "showdown" || tab === "log"); // the Log tab is in the approved look too (12-14); the Showdown landing is in the classic look too (2026-11-13)
 }
 
 function renderEmptyState({ loading, boardError }) {
@@ -443,6 +444,7 @@ function renderDynamic() {
   paintSourcesLink(el.sourcesBtn, isSourcesTab(activeTab));
   paintSourcesLink(el.injuriesBtn, activeTab === INJURIES_TAB);
   syncPageLook();
+  syncLogPanel(activeTab, board); // the Log tab's panel: shown with the tab and a board, read when it comes on
 
   if (!board) {
     // #empty-state lives as a sibling of the tab panels (not nested inside #lineup-panel), so a

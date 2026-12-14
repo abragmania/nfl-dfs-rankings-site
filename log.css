@@ -1,0 +1,56 @@
+/* The Log tab (public/js/log-tab.js, log-view.js; Adam 12-14, the approved mock-up). G71: every size in rem off the root, which grows with the width (style.css); the 1920 page is the design.
+   Every colour is a theme variable or mixed from one, so Dark, Navy and Light all read (R9). Everything sits under #log-panel. */
+#log-panel{margin:1rem 0 0}
+#log-panel .lg-panel{background:var(--p);border:1px solid var(--ln)}
+#log-panel .lg-bar{display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.9rem;border-bottom:1px solid var(--ln);white-space:nowrap}
+#log-panel .lg-search{width:17rem;flex:none;background:var(--p2);border:1px solid var(--ln);color:var(--tx);padding:0.3rem 0.55rem;font:inherit;font-size:0.8125rem}
+#log-panel .lg-search:focus{outline:0;border-color:var(--am)}
+#log-panel .lg-teams{display:flex;flex-wrap:nowrap;gap:0.125rem;min-width:0;overflow-x:auto;flex:1 1 auto;scrollbar-width:thin}
+#log-panel .lg-teams .tchip{flex:none}
+#log-panel .lg-k{color:var(--mu);font-size:0.75rem;letter-spacing:0.03em}
+#log-panel .lg-bys{display:inline-flex;border:1px solid var(--ln);flex:none}
+#log-panel .lg-by{background:none;border:0;border-right:1px solid var(--ln);color:var(--mu);padding:0.25rem 0.6rem;font:inherit;font-size:0.75rem;font-weight:600;cursor:pointer}
+#log-panel .lg-by:last-child{border-right:0}
+#log-panel .lg-by.on{background:var(--am);color:#000}
+#log-panel .lg-t{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+#log-panel .lg-t .c-at{width:7.75rem}#log-panel .lg-t .c-tm{width:5.25rem}#log-panel .lg-t .c-nm{width:13rem}#log-panel .lg-t .c-ps{width:3.5rem}#log-panel .lg-t .c-wh{width:12rem}#log-panel .lg-t .c-ft{width:10rem}#log-panel .lg-t .c-mv{width:4.5rem}#log-panel .lg-t .c-bw{width:7.5rem}
+#log-panel .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;background:var(--p)}
+#log-panel .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
+#log-panel .lg-t .lg-n{text-align:right}
+#log-panel .lg-mv{font-weight:600}
+/* A change's size (log-view.js changeSize): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
+#log-panel .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}
+#log-panel .lg-t tbody tr.lg-big td:first-child{box-shadow:inset 0.25rem 0 0 var(--am)}
+#log-panel .lg-t tbody tr.lg-small td{opacity:0.58}
+#log-panel .lg-t tbody tr:hover td{background:var(--p2)}
+#log-panel .lg-t tbody tr.lg-big:hover td{background:color-mix(in srgb,var(--am) 18%,var(--p2))}
+#log-panel .lg-at,#log-panel .lg-ps,#log-panel .lg-why,#log-panel .lg-f,#log-panel .lg-foot,#log-panel .lg-empty{color:var(--mu)}
+#log-panel .lg-tm .logo{display:inline-block;vertical-align:-0.2rem;margin-right:0.35rem;width:1.1rem;height:1.1rem}
+#log-panel .tchip .logo{width:1rem;height:1rem}
+#log-panel .lg-tm b{font-weight:600}
+#log-panel .lg-nm .player-name{cursor:pointer;font-weight:600;color:var(--tx)}
+#log-panel .lg-nm .player-name:hover{color:var(--am);text-decoration:underline}
+#log-panel .lg-ar{margin:0 0.4rem;color:var(--dim)}
+#log-panel .up{color:var(--gr)}
+#log-panel .dn{color:var(--rd)}
+#log-panel .lg-tag{display:inline-block;padding:0.05rem 0.45rem;border:1px solid var(--ln);font-size:0.6875rem;font-weight:600;letter-spacing:0.02em}
+#log-panel .b-you{color:var(--am);border-color:color-mix(in srgb,var(--am) 55%,transparent)}
+#log-panel .b-news{color:var(--bl);border-color:color-mix(in srgb,var(--bl) 55%,transparent)}
+#log-panel .b-pull{color:var(--gr);border-color:color-mix(in srgb,var(--gr) 55%,transparent)}
+#log-panel .b-paste{color:var(--or);border-color:color-mix(in srgb,var(--or) 55%,transparent)}
+#log-panel .b-upload{color:var(--mu)}
+#log-panel .lg-foot{font-size:0.6875rem;padding:0.5rem 0.9rem;line-height:1.55;border-top:1px solid var(--ln)}
+#log-panel .lg-empty{padding:1.25rem 0.9rem}
+/* Phone width: Pos, What changed, By and Why are hidden, the team shows its logo only, and no row is cut off, so a name gets the room. */
+@media (max-width:700px){
+  #log-panel{margin:0.5rem 0 0}
+  #log-panel .lg-bar{flex-wrap:wrap;white-space:normal}
+  #log-panel .lg-search{width:100%}
+  #log-panel .lg-teams{flex:1 1 100%}
+  #log-panel .c-ps,#log-panel .c-wh,#log-panel .c-bw,#log-panel .c-why,#log-panel .lg-ps,#log-panel .lg-wh,#log-panel .lg-bw,#log-panel .lg-why,#log-panel th.h-ps,#log-panel th.h-wh,#log-panel th.h-bw,#log-panel th.h-why{display:none}
+  #log-panel .lg-tm b{display:none}#log-panel .lg-tm .logo{margin:0}
+  #log-panel .lg-t .c-at{width:4.5rem}#log-panel .lg-t .c-tm{width:2.25rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-ft{width:6.5rem}#log-panel .lg-t .c-mv{width:3rem}
+  #log-panel .lg-t td,#log-panel .lg-t th{padding:0.3rem 0.3rem}
+  #log-panel .lg-t td{font-size:0.75rem}
+  #log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-ft{white-space:normal;overflow:visible;text-overflow:clip} /* a name or a from-to wraps, never cut */
+}
