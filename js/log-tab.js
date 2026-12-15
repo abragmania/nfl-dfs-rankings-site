@@ -24,7 +24,7 @@ async function fetchLog() {
 function drawBody(c) {
   const all = c.data?.rows ?? [],
     rows = filterRows(all, { q: c.q, teams: c.on, by: c.by });
-  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, all[0]?.at ?? null);
+  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows);
   c.el.querySelector(".lg-foot").outerHTML = footHtml(footLines({ shown: rows.length, data: c.data ?? {} }));
   for (const b of c.el.querySelectorAll("[data-lgteam]"))
     b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));

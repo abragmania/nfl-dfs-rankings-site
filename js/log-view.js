@@ -11,8 +11,9 @@ export const BY_FILTERS = Object.freeze([
   ["news", "News"],
   ["pull", "Pull"],
   ["paste", "Paste"],
+  ["sync", "Sync"],
 ]);
-const BY_LABEL = Object.freeze({ you: "You", news: "News", pull: "Pull", paste: "Paste" });
+const BY_LABEL = Object.freeze({ you: "You", news: "News", pull: "Pull", paste: "Paste", sync: "Sync" });
 const KIND_WORD = Object.freeze({ out_in: "In / Out", status: "Status", projection: "Projection" });
 const MODE_WORD = Object.freeze({ GPP: "GPP", Cash: "Cash", Both: "GPP+Cash" });
 /** The most rows drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
@@ -39,15 +40,22 @@ export function valueText(v) {
 export const byWord = (by) => BY_LABEL[by] ?? String(by ?? "");
 
 const ET_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+const ET_TIME_S = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+});
 const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
-const ET_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
-/** A line's time in Eastern: "6:12 PM", with the weekday when it is not the day of `refIso` (the newest line). Pure. */
-export function timeText(iso, refIso = null) {
+/**
+ * A line's time in Eastern. A table row's: the weekday and the seconds ("Mon 8:10:42 PM", the week spans days and several lines land inside one minute, so the order reads true); the foot's
+ * (`row` false): "6:12 PM". Pure.
+ */
+export function timeText(iso, row = false) {
   const ms = Date.parse(iso ?? "");
   if (!Number.isFinite(ms)) return "—";
-  const t = ET_TIME.format(ms).replace(/[  ]/g, " ");
-  const ref = Date.parse(refIso ?? "");
-  return Number.isFinite(ref) && ET_DATE.format(ms) !== ET_DATE.format(ref) ? `${ET_DAY.format(ms)} ${t}` : t;
+  const t = (row ? ET_TIME_S : ET_TIME).format(ms).replace(/[  ]/g, " ");
+  return row ? `${ET_DAY.format(ms)} ${t}` : t;
 }
 
 /** The line's own move, to one decimal with its sign ("+0.5", "−1.8"); "—" for anything but a projection, or a missing figure. Pure. */
@@ -140,13 +148,13 @@ export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
   );
 }
 
-/** One line's table row. ref: the newest line's time, so an older day's line carries its weekday. Pure. */
-export function rowHtml(r, ref = null) {
+/** One line's table row. Pure. */
+export function rowHtml(r) {
   const d = dirOf(r),
     mv = moveText(r);
   const name = escapeHtml(r.name ?? r.dk_id);
   return (
-    `<tr class="lg-${changeSize(r)}" data-id="${escapeHtml(r.dk_id)}"><td class="lg-at">${escapeHtml(timeText(r.at, ref))}</td>` +
+    `<tr class="lg-${changeSize(r)}" data-id="${escapeHtml(r.dk_id)}"><td class="lg-at">${escapeHtml(timeText(r.at, true))}</td>` +
     `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
     `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
     `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>` +
@@ -157,14 +165,14 @@ export function rowHtml(r, ref = null) {
 }
 
 /** The table of change lines (at most ROW_CAP). Pure. */
-export function tableHtml(rows, ref = null) {
+export function tableHtml(rows) {
   if (!rows.length) return `<div class="lg-empty">No change matches.</div>`;
   return (
     `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-ft"><col class="c-mv"><col class="c-bw"><col class="c-why"></colgroup>` +
     `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From → To</th><th class="lg-n">Move</th><th class="h-bw">By</th><th class="h-why">Why</th></tr></thead>` +
     `<tbody>${rows
       .slice(0, ROW_CAP)
-      .map((r) => rowHtml(r, ref))
+      .map((r) => rowHtml(r))
       .join("")}</tbody></table>`
   );
 }
@@ -209,8 +217,12 @@ export function footLines({ shown, data = {} }) {
       `Logging began ${timeText(data.since)} ET (${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}): the figures as they stood then are the base.`,
     );
   if (data.problem) lines.push(`${timeText(data.problem.at)} ET: ${cap(data.problem.why)}.`);
+  if (Number.isInteger(data.week))
+    lines.push(
+      `This is the log for ${Number.isInteger(data.season) ? `the ${data.season} season, ` : ""}week ${data.week} only; each week keeps its own.`,
+    );
   lines.push(
-    "Logged: each change to a player's projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out and every injury status change, by the step that made it (You, News, Pull or Paste).",
+    "Logged: each change to a player's projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out and every injury status change, by the step that made it (You, News, Pull or Paste; Sync is what changed outside the app's own writes, such as a sync or rebuild).",
   );
   lines.push(
     `Highlighted: a big change (In or Out, or the projection moved ${n1(BIG_POINTS)} points or more, or ${n1(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more of what it was). Muted: a small one (the projection moved under ${n1(SMALL_MOVE)} point).`,
