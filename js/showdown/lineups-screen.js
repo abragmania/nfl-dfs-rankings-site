@@ -11,16 +11,42 @@ import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js";
 import { optimizerState } from "./optimizer.js";
 import { saveExp } from "./view-memory.js";
 import { lineupsHands, setLineupsRedraw } from "./lineup.js";
-import { keptBuilds, keptNote, keptBlocking, findKept, removeKeptBuild, discardKeptLineup, onKeptChange, savedKeySet, isSaved, saveBodyFor, SORT_KEYS } from "./lineups-store.js";
+import {
+  keptBuilds,
+  keptNote,
+  keptBlocking,
+  findKept,
+  removeKeptBuild,
+  discardKeptLineup,
+  onKeptChange,
+  savedKeySet,
+  isSaved,
+  saveBodyFor,
+  SORT_KEYS,
+} from "./lineups-store.js";
 import { takeWantedView } from "./lineups-nav.js";
-import { freshUi, controlBarHtml, bodyHtml as viewBodyHtml, viewOf, savedShown, shownRecentUids } from "./lineups-view.js";
+import {
+  freshUi,
+  controlBarHtml,
+  bodyHtml as viewBodyHtml,
+  viewOf,
+  savedShown,
+  shownRecentUids,
+} from "./lineups-view.js";
 import { statusLineHtml } from "../row-message.js";
 import { fitNames } from "../look-row.js"; // NBA parity batch 7
 import { nextSort } from "../lineup-sort.js"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
 import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js";
-import { sdCompareOn, syncSdCompare, sdCompareSwitchHtml, sdCompareBodyHtml, wireSdCompare } from "./lineups-compare.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import {
+  sdCompareOn,
+  syncSdCompare,
+  sdCompareSwitchHtml,
+  sdCompareBodyHtml,
+  wireSdCompare,
+} from "./lineups-compare.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 import { onPullFacts } from "../pull-known.js";
-import { wireSpots } from "../saved-spots.js"; import { showdownSpots } from "./sd-spots.js"; // NBA parity batch 12: Spots on Saved
+import { wireSpots } from "../saved-spots.js";
+import { showdownSpots } from "./sd-spots.js"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -30,24 +56,56 @@ let saving = false;
 let textTimer = null; // the player box's pause before the lists redraw
 export const TEXT_PAUSE_MS = 150;
 
-const redraw = () => { if (last && !last.container.hidden) draw(); };
+const redraw = () => {
+  if (last && !last.container.hidden) draw();
+};
 setLineupsRedraw(redraw); // a saved card's rename, delete or load in lineup.js redraws this tab too
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
-onPullFacts((kind) => { if (kind === "showdown") redraw(); }); // NBA parity batch 8: a build header's "Built on the earlier pull" follows the last pull status
+onPullFacts((kind) => {
+  if (kind === "showdown") redraw();
+}); // NBA parity batch 8: a build header's "Built on the earlier pull" follows the last pull status
 /** NBA parity batch 12: the spots adapter of game `key`; a spot answer that lands after another game came on screen is dropped and that game's list read again (🔵 finding 3). */
-const spotsOf = (hands, key) => showdownSpots(hands, key, () => paintBody(), () => last?.key, () => { if (last) Promise.resolve(lineupsHands(last.board, last.key).reread()).then(() => paintBody(), (e) => console.warn("spots: the saved lineups could not be read again", e?.message)); });
+const spotsOf = (hands, key) =>
+  showdownSpots(
+    hands,
+    key,
+    () => paintBody(),
+    () => last?.key,
+    () => {
+      if (last)
+        Promise.resolve(lineupsHands(last.board, last.key).reread()).then(
+          () => paintBody(),
+          (e) => console.warn("spots: the saved lineups could not be read again", e?.message),
+        );
+    },
+  );
 
 /** NBA parity batch 11: while the builds kept on the server are being read, or could not be read, Recently generated shows that sentence alone, never "no lineups". */
-const bodyHtml = (v) => (keptBlocking(last.key) && !v.builds.length && viewOf(v.ui, v.builds) === "recent" ? statusLineHtml(v.note, "warn") : viewBodyHtml(v));
+const bodyHtml = (v) =>
+  keptBlocking(last.key) && !v.builds.length && viewOf(v.ui, v.builds) === "recent"
+    ? statusLineHtml(v.note, "warn")
+    : viewBodyHtml(v);
 
 function viewData(hands) {
   const { board, key } = last;
   const index = boardIndex(board);
   const saved = hands.saved;
   return {
-    board, ui, builds: keptBuilds(key), note: keptNote(key), saved, personOf: index.personOf,
-    savedKeys: { cash: savedKeySet(saved.lineups, "cash", index.personOf), gpp: savedKeySet(saved.lineups, "gpp", index.personOf) },
-    exp: optimizerState().exp, confirm: hands.confirm, busy: saving || hands.busy, cardOf: hands.cardOf, dk: hands.dk,
+    board,
+    ui,
+    builds: keptBuilds(key),
+    note: keptNote(key),
+    saved,
+    personOf: index.personOf,
+    savedKeys: {
+      cash: savedKeySet(saved.lineups, "cash", index.personOf),
+      gpp: savedKeySet(saved.lineups, "gpp", index.personOf),
+    },
+    exp: optimizerState().exp,
+    confirm: hands.confirm,
+    busy: saving || hands.busy,
+    cardOf: hands.cardOf,
+    dk: hands.dk,
     spots: spotsOf(hands, key), // NBA parity batch 12: Spots on Saved (sd-spots.js)
     compare: sdCompareOn(key) ? (v, view, input) => sdCompareBodyHtml(key, v, view, input) : null, // NBA parity batch 10: Compare in place of the cards while it is on
   };
@@ -64,7 +122,8 @@ let drawnScrollKey = null; // the list and mode the tab last drew
 const scrollKey = () => `${ui.view ?? ""}:${ui.mode ?? ""}`;
 function keepScroll(container) {
   keptScroll = null;
-  if (typeof window === "undefined" || !container.querySelector?.("#sdl-body") || drawnScrollKey !== scrollKey()) return; // nothing on screen yet, or another list
+  if (typeof window === "undefined" || !container.querySelector?.("#sdl-body") || drawnScrollKey !== scrollKey())
+    return; // nothing on screen yet, or another list
   keptScroll = { page: window.scrollY, ex: container.querySelector(".sdl-exposure")?.scrollTop ?? 0 };
 }
 function restoreScroll(container) {
@@ -83,7 +142,10 @@ function draw() {
   keepScroll(container);
   clearTimeout(textTimer); // a draw shows the typed text itself
   const box = container.querySelector("#sdl-text");
-  const typing = box && typeof document !== "undefined" && document.activeElement === box ? { start: box.selectionStart, end: box.selectionEnd } : null; // the player box keeps the keyboard and its caret across the redraw
+  const typing =
+    box && typeof document !== "undefined" && document.activeElement === box
+      ? { start: box.selectionStart, end: box.selectionEnd }
+      : null; // the player box keeps the keyboard and its caret across the redraw
   const hands = lineupsHands(board, key);
   syncSdCompare(key, keptBuilds(key)); // NBA parity batch 10: a new Build resets Compare (Adam 12:36 PM)
   container.innerHTML = `${controlBarHtml(ui, keptBuilds(key), hands.saved.lineups.length, { switchHtml: sdCompareSwitchHtml(key), on: sdCompareOn(key) })}<div id="sdl-body">${bodyHtml(viewData(hands))}</div>`;
@@ -115,68 +177,144 @@ function paintBody() {
 }
 
 function wireBar(container, hands) {
-  container.querySelectorAll("[data-sdl-view]").forEach((btn) => btn.addEventListener("click", () => {
-    ui.view = btn.dataset.sdlView;
-    ui.chosen = [];
-    ui.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): a view change clears both sides
-    ui.names = {};
-    ui.confirmRemove = null;
-    setMsg("");
-    draw();
-  }));
-  container.querySelectorAll("[data-sdl-sort]").forEach((btn) => btn.addEventListener("click", () => { ui.sort = nextSort(ui.sort, btn.dataset.sdlSort, SORT_KEYS); draw(); })); // a second click on the lit sort reverses it (classic's nextSort)
-  container.querySelectorAll("[data-sdl-mode]").forEach((btn) => btn.addEventListener("click", () => { ui.mode = btn.dataset.sdlMode; draw(); }));
-  container.querySelector("#sdl-text")?.addEventListener("input", (e) => { // the lists redraw once typing pauses (the same 150 ms as the filter bars), not on every key
+  container.querySelectorAll("[data-sdl-view]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.view = btn.dataset.sdlView;
+      ui.chosen = [];
+      ui.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): a view change clears both sides
+      ui.names = {};
+      ui.confirmRemove = null;
+      setMsg("");
+      draw();
+    }),
+  );
+  container.querySelectorAll("[data-sdl-sort]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.sort = nextSort(ui.sort, btn.dataset.sdlSort, SORT_KEYS);
+      draw();
+    }),
+  ); // a second click on the lit sort reverses it (classic's nextSort)
+  container.querySelectorAll("[data-sdl-mode]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.mode = btn.dataset.sdlMode;
+      draw();
+    }),
+  );
+  container.querySelector("#sdl-text")?.addEventListener("input", (e) => {
+    // the lists redraw once typing pauses (the same 150 ms as the filter bars), not on every key
     ui.text = e.target.value;
     clearTimeout(textTimer);
     textTimer = setTimeout(paintBody, TEXT_PAUSE_MS);
   });
 }
 
-function wireBody(body, hands) { // `body`: the tab's box (the body's controls are found by their own attributes)
+function wireBody(body, hands) {
+  // `body`: the tab's box (the body's controls are found by their own attributes)
   const { board, key } = last;
-  body.querySelectorAll("[data-sd-opt-save]").forEach((btn) => btn.addEventListener("click", () => saveBuilt([btn.dataset.sdOptSave])));
-  body.querySelector("[data-sdl-save-all]")?.addEventListener("click", () => saveBuilt(shownRecentUids(viewData(lineupsHands(board, key))))); // Save all unsaved: every shown card, the saved ones skipped and counted
-  body.querySelectorAll("[data-sd-opt-load]").forEach((btn) => btn.addEventListener("click", () => hands.requestLoad(btn.dataset.sdOptLoad)));
-  body.querySelectorAll("[data-sd-opt-discard]").forEach((btn) => btn.addEventListener("click", () => discardKeptLineup(key, btn.dataset.sdOptDiscard)));
-  body.querySelectorAll("[data-sdl-exposure]").forEach((btn) => btn.addEventListener("click", () => { ui.exposureBuild = btn.dataset.sdlExposure; paintBody(); }));
-  body.querySelectorAll("[data-sdl-download]").forEach((btn) => btn.addEventListener("click", () => downloadBuild(btn.dataset.sdlDownload)));
-  body.querySelectorAll("[data-sdl-remove]").forEach((btn) => btn.addEventListener("click", () => { ui.confirmRemove = btn.dataset.sdlRemove; paintBody(); }));
-  body.querySelectorAll("[data-sdl-remove-no]").forEach((btn) => btn.addEventListener("click", () => { ui.confirmRemove = null; paintBody(); }));
-  body.querySelectorAll("[data-sdl-remove-yes]").forEach((btn) => btn.addEventListener("click", () => { ui.confirmRemove = null; removeKeptBuild(key, btn.dataset.sdlRemoveYes); }));
+  body
+    .querySelectorAll("[data-sd-opt-save]")
+    .forEach((btn) => btn.addEventListener("click", () => saveBuilt([btn.dataset.sdOptSave])));
+  body
+    .querySelector("[data-sdl-save-all]")
+    ?.addEventListener("click", () => saveBuilt(shownRecentUids(viewData(lineupsHands(board, key))))); // Save all unsaved: every shown card, the saved ones skipped and counted
+  body
+    .querySelectorAll("[data-sd-opt-load]")
+    .forEach((btn) => btn.addEventListener("click", () => hands.requestLoad(btn.dataset.sdOptLoad)));
+  body
+    .querySelectorAll("[data-sd-opt-discard]")
+    .forEach((btn) => btn.addEventListener("click", () => discardKeptLineup(key, btn.dataset.sdOptDiscard)));
+  body.querySelectorAll("[data-sdl-exposure]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.exposureBuild = btn.dataset.sdlExposure;
+      paintBody();
+    }),
+  );
+  body
+    .querySelectorAll("[data-sdl-download]")
+    .forEach((btn) => btn.addEventListener("click", () => downloadBuild(btn.dataset.sdlDownload)));
+  body.querySelectorAll("[data-sdl-remove]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.confirmRemove = btn.dataset.sdlRemove;
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-sdl-remove-no]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.confirmRemove = null;
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-sdl-remove-yes]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.confirmRemove = null;
+      removeKeptBuild(key, btn.dataset.sdlRemoveYes);
+    }),
+  );
   // The exposure table: a header sorts it, a Seat chip filters it (one state with the Optimizer's, kept per game), a Filter button picks a man in a seat (D77).
-  body.querySelectorAll("[data-action='opt-exp-sort']").forEach((th) => th.addEventListener("click", () => {
-    const o = optimizerState();
-    o.exp = nextExpSort(o.exp, th.dataset.col, "seats");
-    saveExp(o.key, o.exp);
-    paintBody();
-  }));
-  body.querySelectorAll("[data-action='opt-exp-filter']").forEach((chip) => chip.addEventListener("click", () => {
-    const o = optimizerState();
-    o.exp = { ...o.exp, filter: chip.dataset.filter };
-    saveExp(o.key, o.exp);
-    paintBody();
-  }));
-  body.querySelectorAll("[data-action='opt-pick']").forEach((btn) => btn.addEventListener("click", () => {
-    const k = btn.dataset.pickId;
-    if (!k) return;
-    if (!ui.chosen.includes(k)) ui.names[k] = pickChipName(k, btn.dataset.pickName);
-    Object.assign(ui, sidesToUi(nextSides({ ids: ui.chosen, without: ui.without }, "held", k, sdSameMan))); // a man is never on both sides
-    paintBody();
-  }));
+  body.querySelectorAll("[data-action='opt-exp-sort']").forEach((th) =>
+    th.addEventListener("click", () => {
+      const o = optimizerState();
+      o.exp = nextExpSort(o.exp, th.dataset.col, "seats");
+      saveExp(o.key, o.exp);
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-action='opt-exp-filter']").forEach((chip) =>
+    chip.addEventListener("click", () => {
+      const o = optimizerState();
+      o.exp = { ...o.exp, filter: chip.dataset.filter };
+      saveExp(o.key, o.exp);
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-action='opt-pick']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.pickId;
+      if (!k) return;
+      if (!ui.chosen.includes(k)) ui.names[k] = pickChipName(k, btn.dataset.pickName);
+      Object.assign(ui, sidesToUi(nextSides({ ids: ui.chosen, without: ui.without }, "held", k, sdSameMan))); // a man is never on both sides
+      paintBody();
+    }),
+  );
   // NBA parity batch 1 (rules repo 1:17 PM 11-29): `w/o` is by person (any seat); its chip carries his plain name.
-  body.querySelectorAll("[data-action='opt-without']").forEach((btn) => btn.addEventListener("click", () => {
-    const k = btn.dataset.pickId;
-    if (!k) return;
-    if (!ui.without.includes(k)) ui.names[k] = btn.dataset.pickName || k;
-    Object.assign(ui, sidesToUi(nextSides({ ids: ui.chosen, without: ui.without }, "without", k, sdSameMan)));
+  body.querySelectorAll("[data-action='opt-without']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.pickId;
+      if (!k) return;
+      if (!ui.without.includes(k)) ui.names[k] = btn.dataset.pickName || k;
+      Object.assign(ui, sidesToUi(nextSides({ ids: ui.chosen, without: ui.without }, "without", k, sdSameMan)));
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-action='opt-pick-remove']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.chosen = toggleMustHave(ui.chosen, btn.dataset.pickKey);
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-action='opt-without-remove']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.without = toggleMustHave(ui.without, btn.dataset.pickKey);
+      paintBody();
+    }),
+  );
+  body.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ui.chosen = [];
+      ui.without = [];
+      paintBody();
+    }),
+  );
+  body.querySelector("[data-action='opt-compare']")?.addEventListener("click", () => {
+    ui.compare = ui.compare !== true;
     paintBody();
-  }));
-  body.querySelectorAll("[data-action='opt-pick-remove']").forEach((btn) => btn.addEventListener("click", () => { ui.chosen = toggleMustHave(ui.chosen, btn.dataset.pickKey); paintBody(); }));
-  body.querySelectorAll("[data-action='opt-without-remove']").forEach((btn) => btn.addEventListener("click", () => { ui.without = toggleMustHave(ui.without, btn.dataset.pickKey); paintBody(); }));
-  body.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => btn.addEventListener("click", () => { ui.chosen = []; ui.without = []; paintBody(); }));
-  body.querySelector("[data-action='opt-compare']")?.addEventListener("click", () => { ui.compare = ui.compare !== true; paintBody(); });
-  applyCompare(body, ui.compare === true, ui.chosen, (el) => `${el.classList.contains("sd-cpt-slot") ? "cpt" : "flex"}:${el.dataset.cardId}`); // Compare: the held men's rows grey (page state, off on reload)
+  });
+  applyCompare(
+    body,
+    ui.compare === true,
+    ui.chosen,
+    (el) => `${el.classList.contains("sd-cpt-slot") ? "cpt" : "flex"}:${el.dataset.cardId}`,
+  ); // Compare: the held men's rows grey (page state, off on reload)
   hands.wireSaved(body, () => savedShown(hands.saved.lineups, ui, board, spotsOf(hands, key)));
   if (viewOf(ui, keptBuilds(key)) === "saved") wireSpots(spotsOf(hands, key), body); // NBA parity batch 12
 }
@@ -203,20 +341,44 @@ async function saveBuilt(uids) {
     for (const uid of uids) {
       if (last?.key !== key) break; // another game on screen now: nothing of this run is shown there
       const found = findKept(key, uid);
-      if (!found) { failed.push({ name: "a lineup", reason: "it is no longer on the list" }); continue; }
+      if (!found) {
+        failed.push({ name: "a lineup", reason: "it is no longer on the list" });
+        continue;
+      }
       const { build, lineup } = found;
       const stem = build.mode === "cash" ? "Cash" : "Lineup";
       const cardName = `${stem} ${lineup.index + 1}`;
       const hands = lineupsHands(board, key); // read each time: the list grows as the run saves
       // Already saved is checked before a stop, so a saved card is never listed as "Not saved".
-      if (isSaved(lineup, savedKeySet(hands.saved.lineups, build.mode, index.personOf), index.personOf) || ui.knownSaved.has(uid)) { skipped.push(cardName); continue; }
-      if (stopped) { failed.push({ name: cardName, reason: stopped }); continue; }
+      if (
+        isSaved(lineup, savedKeySet(hands.saved.lineups, build.mode, index.personOf), index.personOf) ||
+        ui.knownSaved.has(uid)
+      ) {
+        skipped.push(cardName);
+        continue;
+      }
+      if (stopped) {
+        failed.push({ name: cardName, reason: stopped });
+        continue;
+      }
       try {
-        const name = uniqueSavedName(cardName, hands.saved.lineups.map((l) => l.name), stem);
+        const name = uniqueSavedName(
+          cardName,
+          hands.saved.lineups.map((l) => l.name),
+          stem,
+        );
         const data = await postShowdownLineup(key, saveBodyFor(build, lineup, name));
         if (last?.key !== key) break;
-        if (isAlreadySavedAnswer(data)) { skipped.push(cardName); answeredSaved.push({ uid, build, lineup }); continue; }
-        if (!data || data.ok === false) { stopped = data?.error?.message ?? "Could not save the lineup."; failed.push({ name: cardName, reason: stopped }); continue; }
+        if (isAlreadySavedAnswer(data)) {
+          skipped.push(cardName);
+          answeredSaved.push({ uid, build, lineup });
+          continue;
+        }
+        if (!data || data.ok === false) {
+          stopped = data?.error?.message ?? "Could not save the lineup.";
+          failed.push({ name: cardName, reason: stopped });
+          continue;
+        }
         if (Array.isArray(data.lineups)) hands.setSaved(data.lineups);
         if (data.lineup?.id) justSaved.push(data.lineup.id);
         saved++;
@@ -227,10 +389,13 @@ async function saveBuilt(uids) {
     }
     if (last?.key === key) {
       const hands = lineupsHands(board, key);
-      if (answeredSaved.length) { // saved from another tab or device since this list was read: read it again; a card it still cannot show reads Saved ✓ all the same
+      if (answeredSaved.length) {
+        // saved from another tab or device since this list was read: read it again; a card it still cannot show reads Saved ✓ all the same
         await hands.reread();
         const now = lineupsHands(board, key).saved.lineups;
-        for (const a of answeredSaved) if (!isSaved(a.lineup, savedKeySet(now, a.build.mode, index.personOf), index.personOf)) ui.knownSaved.add(a.uid);
+        for (const a of answeredSaved)
+          if (!isSaved(a.lineup, savedKeySet(now, a.build.mode, index.personOf), index.personOf))
+            ui.knownSaved.add(a.uid);
       }
       hands.markJustSaved(justSaved);
       const said = saveOutcome({ asked: uids.length, saved, skipped, failed });
@@ -248,9 +413,17 @@ function downloadBuild(id) {
   const build = keptBuilds(key).find((b) => b.id === id);
   if (!build) return;
   const stem = build.mode === "cash" ? "Cash" : "Lineup";
-  const made = dkLineupCsv({ kind: "showdown", lineups: build.lineups.map((l) => ({ ...l, name: `${stem} ${l.index + 1}` })), board, slateKey: key });
+  const made = dkLineupCsv({
+    kind: "showdown",
+    lineups: build.lineups.map((l) => ({ ...l, name: `${stem} ${l.index + 1}` })),
+    board,
+    slateKey: key,
+  });
   if (made.text) downloadText(dkCsvFileName(`${key}-${build.mode}`), made.text);
-  setMsg(made.text ? dkCsvStatus(made) : `Nothing was downloaded. ${dkCsvStatus(made)}`, made.text && !made.skipped.length ? "notice" : "warn");
+  setMsg(
+    made.text ? dkCsvStatus(made) : `Nothing was downloaded. ${dkCsvStatus(made)}`,
+    made.text && !made.skipped.length ? "notice" : "warn",
+  );
   paintBody();
 }
 

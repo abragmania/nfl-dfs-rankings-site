@@ -65,7 +65,15 @@ function manAt(row, index, ctx) {
   const proj = num(ctx.figures(row, isCpt).proj);
   const median = ctx.basis === "median" ? medianOf(row) : null;
   const value = ctx.basis === "median" ? (median === null ? null : isCpt ? median * 1.5 : median) : proj;
-  return { id: String(row.id), name: row.name, team: row.team, index, proj, value, salary: num(isCpt ? row.cptSalary : row.salary) };
+  return {
+    id: String(row.id),
+    name: row.name,
+    team: row.team,
+    index,
+    proj,
+    value,
+    salary: num(isCpt ? row.cptSalary : row.salary),
+  };
 }
 
 /** May this man come into this seat? Not sidelined, not excluded, a row for the seat, a price and a projection above 0 (server/lineup/showdown.js rosterable, showdownCandidates). */
@@ -110,7 +118,15 @@ function brokenRule(after, ctx) {
 
 const tenths = (values) => Math.round((shownTotal(values) ?? 0) * 10); // the lineup total's one copy (totals.js): each seat rounded as it is shown, then summed
 
-const manOut = (m) => ({ id: m.id, name: m.name, seat: seatWord(m.index), seatIndex: m.index, proj: m.proj, value: m.value, salary: m.salary });
+const manOut = (m) => ({
+  id: m.id,
+  name: m.name,
+  seat: seatWord(m.index),
+  seatIndex: m.index,
+  proj: m.proj,
+  value: m.value,
+  salary: m.salary,
+});
 
 /** The lineup after `placements` ([{index, row}]), as a move, or as the rule it breaks. */
 function tryMove(kind, base, placements, ctx) {
@@ -129,7 +145,10 @@ function tryMove(kind, base, placements, ctx) {
       change: (tenths(inn.map((m) => m.value)) - tenths(out.map((m) => m.value))) / 10, // on the Cash build's basis, which ranks the ways in
       basis: ctx.basis,
       salaryChange: inn.reduce((s, m) => s + m.salary, 0) - out.reduce((s, m) => s + m.salary, 0),
-      seats: { cpt: after[CPT_INDEX] ? { id: after[CPT_INDEX].id } : null, flex: after.slice(1).map((m) => (m ? { id: m.id } : null)) },
+      seats: {
+        cpt: after[CPT_INDEX] ? { id: after[CPT_INDEX].id } : null,
+        flex: after.slice(1).map((m) => (m ? { id: m.id } : null)),
+      },
     },
   };
 }
@@ -151,7 +170,9 @@ function cheapestOf(tries, problems) {
 /** The open seats he could take: the Captain's, and the first open FLEX (the FLEX seats are alike). */
 function addTries(row, base, ctx) {
   const firstFlex = base.findIndex((m, i) => i !== CPT_INDEX && !m);
-  return [CPT_INDEX, firstFlex].filter((i) => i >= 0 && !base[i] && canTake(row, i, ctx)).map((index) => tryMove("add", base, [{ index, row }], ctx));
+  return [CPT_INDEX, firstFlex]
+    .filter((i) => i >= 0 && !base[i] && canTake(row, i, ctx))
+    .map((index) => tryMove("add", base, [{ index, row }], ctx));
 }
 
 /** He takes a seat in that seat's role and the man there leaves; a locked man never leaves. */
@@ -166,7 +187,18 @@ function twoForTwoTries(row, free, base, ctx) {
   const tries = [];
   for (const index of free.filter((i) => canTake(row, i, ctx))) {
     for (const second of free.filter((i) => i !== index)) {
-      for (const other of others.filter((r) => canTake(r, second, ctx))) tries.push(tryMove("two-for-two", base, [{ index, row }, { index: second, row: other }], ctx));
+      for (const other of others.filter((r) => canTake(r, second, ctx)))
+        tries.push(
+          tryMove(
+            "two-for-two",
+            base,
+            [
+              { index, row },
+              { index: second, row: other },
+            ],
+            ctx,
+          ),
+        );
     }
   }
   return tries;
@@ -176,10 +208,12 @@ function twoForTwoTries(row, free, base, ctx) {
 function noWayText(name, problems, ctx) {
   const rules = new Set(problems.map((p) => p.rule));
   if (rules.size === 0) return `Every seat ${name} can take holds a locked man, so he cannot come in.`;
-  if (rules.size > 1) return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap and the team rules.`;
+  if (rules.size > 1)
+    return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap and the team rules.`;
   const { rule, team } = problems[0];
   if (rule === "both") return `Leaves no ${team} player.`; // item 7 (Adam 2:59 PM 11-11): a few words, no rule reminder
-  if (rule === "team") return `Getting ${name} in would put more than ${ctx.maxPerTeam} men from ${team} in your lineup, over your Max per team.`;
+  if (rule === "team")
+    return `Getting ${name} in would put more than ${ctx.maxPerTeam} men from ${team} in your lineup, over your Max per team.`;
   return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap.`;
 }
 
@@ -189,11 +223,19 @@ function wayInFor(row, base, ctx) {
   const seats = Array.from({ length: SEAT_COUNT }, (_, i) => i);
   if (!seats.some((i) => canTake(row, i, ctx))) {
     const noMedian = ctx.basis === "median" && medianOf(row) === null;
-    return { wayIn: null, reason: noMedian ? `${name} has no TwoGun median, which the Cash build ranks by, so his way in cannot be worked out.` : `${name} has no usable projection or salary for a seat he can take, so he cannot come in.` };
+    return {
+      wayIn: null,
+      reason: noMedian
+        ? `${name} has no TwoGun median, which the Cash build ranks by, so his way in cannot be worked out.`
+        : `${name} has no usable projection or salary for a seat he can take, so he cannot come in.`,
+    };
   }
   const problems = [];
   const free = seats.filter((i) => base[i] && !ctx.locked.has(base[i].id));
-  const wayIn = cheapestOf(addTries(row, base, ctx), problems) ?? cheapestOf(oneForOneTries(row, free, base, ctx), problems) ?? cheapestOf(twoForTwoTries(row, free, base, ctx), problems);
+  const wayIn =
+    cheapestOf(addTries(row, base, ctx), problems) ??
+    cheapestOf(oneForOneTries(row, free, base, ctx), problems) ??
+    cheapestOf(twoForTwoTries(row, free, base, ctx), problems);
   return wayIn ? { wayIn, reason: null } : { wayIn: null, reason: noWayText(name, problems, ctx) };
 }
 
@@ -207,11 +249,23 @@ function readBase(seats, ctx) {
       continue;
     }
     const row = ctx.rowOf.get(String(seat.id));
-    if (!row) return { issue: "A man in your lineup is no longer on this board, so the change to your lineup cannot be worked out." };
+    if (!row)
+      return {
+        issue: "A man in your lineup is no longer on this board, so the change to your lineup cannot be worked out.",
+      };
     const man = manAt(row, index, ctx);
-    if (man.proj === null) return { issue: `${man.name} in your lineup has no projection, so the change to your lineup's projection cannot be worked out.` };
-    if (man.salary === null) return { issue: `${man.name} in your lineup has no salary, so the change to your lineup's salary cannot be worked out.` };
-    if (man.value === null) return { issue: `${man.name} in your lineup has no TwoGun median, which the Cash build ranks by, so the change cannot be worked out.` }; // never counted as 0
+    if (man.proj === null)
+      return {
+        issue: `${man.name} in your lineup has no projection, so the change to your lineup's projection cannot be worked out.`,
+      };
+    if (man.salary === null)
+      return {
+        issue: `${man.name} in your lineup has no salary, so the change to your lineup's salary cannot be worked out.`,
+      };
+    if (man.value === null)
+      return {
+        issue: `${man.name} in your lineup has no TwoGun median, which the Cash build ranks by, so the change cannot be worked out.`,
+      }; // never counted as 0
     base.push(man);
   }
   return { base };
@@ -221,7 +275,11 @@ function readBase(seats, ctx) {
 function optimalCounts(optimalLineups, ctx) {
   const counts = new Map();
   for (const lineup of optimalLineups) {
-    const people = new Set((lineup?.slots ?? []).map((s) => ctx.personOf.get(String(s?.personId ?? s?.playerId ?? s?.id))).filter((p) => p !== undefined));
+    const people = new Set(
+      (lineup?.slots ?? [])
+        .map((s) => ctx.personOf.get(String(s?.personId ?? s?.playerId ?? s?.id)))
+        .filter((p) => p !== undefined),
+    );
     for (const p of people) counts.set(p, (counts.get(p) ?? 0) + 1);
   }
   return counts;
@@ -243,7 +301,7 @@ function entryOf(row, inOptimal, ctx) {
     name: row.name,
     team: row.team,
     pos: row.pos,
-    fieldOwn: both ? dropDrift(ownFlex + ownCpt) : ownFlex ?? ownCpt,
+    fieldOwn: both ? dropDrift(ownFlex + ownCpt) : (ownFlex ?? ownCpt),
     missingOwn: both ? null : ownFlex === null && ownCpt === null ? "both" : ownCpt === null ? "CPT" : "FLEX",
     ownFlex,
     ownCpt,
@@ -265,13 +323,28 @@ function entryOf(row, inOptimal, ctx) {
  * "FLEX", seatIndex, proj, value, salary}; null with `reason`, one sentence, when there is no legal way or no figure to work it out by. unjudged: the names of the optimal men off the
  * lineup whose ownership is not posted well enough to say (missing is never read as 0). Never changes its input.
  */
-export function leftOutReport({ rows, seats, lockedIds, excludedIds, optimalLineups, maxPerTeam, figures = playerFigures, basis = "proj" }) {
+export function leftOutReport({
+  rows,
+  seats,
+  lockedIds,
+  excludedIds,
+  optimalLineups,
+  maxPerTeam,
+  figures = playerFigures,
+  basis = "proj",
+}) {
   if (!Array.isArray(optimalLineups) || optimalLineups.length === 0) return { entries: [], unjudged: [] }; // no optimal lineups: an empty list, never a guess
   const ctx = contextOf({ rows, lockedIds, excludedIds, maxPerTeam, figures, basis });
   const seated = new Set([seats?.cpt, ...(seats?.flex ?? [])].filter(Boolean).map((s) => String(s.id)));
   const counts = optimalCounts(optimalLineups, ctx);
   const candidates = ctx.rows
-    .filter((row) => !seated.has(String(row.id)) && counts.has(String(row.id)) && !ctx.excludedWhole.has(String(row.id)) && !rowIsOut(row))
+    .filter(
+      (row) =>
+        !seated.has(String(row.id)) &&
+        counts.has(String(row.id)) &&
+        !ctx.excludedWhole.has(String(row.id)) &&
+        !rowIsOut(row),
+    )
     .map((row) => entryOf(row, counts.get(String(row.id)), ctx));
   const heavy = (e) => e.fieldOwn !== null && e.fieldOwn >= HEAVILY_OWNED_PCT;
   const unjudged = candidates.filter((e) => e.missingOwn !== null && !heavy(e)).map((e) => e.name);
@@ -281,7 +354,11 @@ export function leftOutReport({ rows, seats, lockedIds, excludedIds, optimalLine
     .slice(0, MAX_LISTED);
   if (listed.length === 0) return { entries: [], unjudged };
   const { base, issue } = readBase(seats, ctx);
-  const entries = listed.map((e) => ({ ...e, optimalTotal: optimalLineups.length, ...(issue ? { wayIn: null, reason: issue } : wayInFor(ctx.rowOf.get(e.id), base, ctx)) }));
+  const entries = listed.map((e) => ({
+    ...e,
+    optimalTotal: optimalLineups.length,
+    ...(issue ? { wayIn: null, reason: issue } : wayInFor(ctx.rowOf.get(e.id), base, ctx)),
+  }));
   return { entries, unjudged };
 }
 

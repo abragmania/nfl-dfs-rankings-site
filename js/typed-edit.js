@@ -62,7 +62,12 @@ export function startEdit(cellEl, id, field, currentValue, onCommit, carry = nul
   input.step = "0.1";
   input.className = "cell-edit-input";
   // Prefill rounded to one decimal (Adam, 2026-09-27): the board carries full precision, the box must not.
-  input.value = currentValue == null ? "" : (typeof currentValue === "number" ? String(Math.round(currentValue * 10) / 10) : currentValue);
+  input.value =
+    currentValue == null
+      ? ""
+      : typeof currentValue === "number"
+        ? String(Math.round(currentValue * 10) / 10)
+        : currentValue;
   const start = carry?.start ?? input.value;
   if (carry) input.value = carry.text; // a redraw took the box out: what he had typed comes back
   const errorEl = document.createElement("div");
@@ -119,7 +124,8 @@ export function startEdit(cellEl, id, field, currentValue, onCommit, carry = nul
     if (e.key === "Escape") close("escape");
   });
   input.addEventListener("blur", () => {
-    if (wrap.isConnected === false) { // removed from the page by something other than a redraw of this table: gone, nothing written
+    if (wrap.isConnected === false) {
+      // removed from the page by something other than a redraw of this table: gone, nothing written
       editor.released = true;
       shut();
       return;

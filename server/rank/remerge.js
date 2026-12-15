@@ -41,7 +41,7 @@ export function reconstructGamesById(games) {
       indoor: g.indoor,
       venue: g.venue,
       weather: g.weather,
-      flags: g.flags
+      flags: g.flags,
     });
   }
   return map;
@@ -79,14 +79,20 @@ export function remergeOverrides(previousBoard, full, overrides, generatedAt = n
   const onProjections = new Set(prevTabNotes.projections ?? []);
   const staleOverrideNotes = new Set([
     ...(prevTabNotes.favorites ?? []),
-    ...(prevTabNotes.ownership ?? []).filter((n) => !onProjections.has(n))
+    ...(prevTabNotes.ownership ?? []).filter((n) => !onProjections.has(n)),
   ]);
   const inOutNote = statusNote(baseRows, overrides); // G62: In / Out settings the merge could not use, recomputed from these overrides
-  const notes = [...(previousBoard.notes ?? []).filter((n) => !staleOverrideNotes.has(n)), ...(inOutNote ? [inOutNote] : [])];
+  const notes = [
+    ...(previousBoard.notes ?? []).filter((n) => !staleOverrideNotes.has(n)),
+    ...(inOutNote ? [inOutNote] : []),
+  ];
   const tabNotes = {
     projections: [...(prevTabNotes.projections ?? [])],
-    ownership: [...(prevTabNotes.ownership ?? []).filter((n) => !staleOverrideNotes.has(n)), ...(inOutNote ? [inOutNote] : [])],
-    favorites: inOutNote ? [inOutNote] : []
+    ownership: [
+      ...(prevTabNotes.ownership ?? []).filter((n) => !staleOverrideNotes.has(n)),
+      ...(inOutNote ? [inOutNote] : []),
+    ],
+    favorites: inOutNote ? [inOutNote] : [],
   };
   return withSelfCheck({ ...previousBoard, generatedAt, rows, games, ownership, notes, tabNotes }); // G65: the remerged board checks itself
 }

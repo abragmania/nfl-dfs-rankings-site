@@ -59,7 +59,8 @@ export function prefillOf(row, shown) {
 export function projPrefill(row, seat, shown) {
   const typed = row?.override?.proj;
   if (typed != null && Number.isFinite(Number(typed))) return seat === "cpt" ? Number(typed) * CPT_MULT : Number(typed);
-  if (rowIsOut(row)) { // an out man's figure is 0: the box opens on what he would have without the Out (TwoGun's or the blend, bump removed), never 0
+  if (rowIsOut(row)) {
+    // an out man's figure is 0: the box opens on what he would have without the Out (TwoGun's or the blend, bump removed), never 0
     const base = projWithoutOut(row);
     return base === null ? null : seat === "cpt" ? base * CPT_MULT : base;
   }
@@ -112,21 +113,29 @@ function beginNumber(cell, ctx, carry = null) {
   const original = cell.innerHTML;
   lastOpen = { id, field, seat };
   const shown = ctx.figureOf(row, field, seat === "cpt");
-  startEdit(cell, id, field, field === "proj" ? projPrefill(row, seat, shown) : shown, (savedId, f, value, info) => { // a bump scales a projection only, never ownership (merge.js), so Own opens on what is shown
-    lastOpen = null;
-    cell.innerHTML = original; // the old figure shows while the write is out; the answered board redraws the cell
-    if (savedId == null) {
-      if (info?.notSaved) showNotSaved(cell, info.notSaved); // a refused number on a click away: nothing saved, and it says so (A3)
-      return;
-    }
-    cell.classList?.add(PENDING); // item 15: the figure looks pending until the answer redraws it; a refusal puts it back
-    Promise.resolve(ctx.save(row, field, seat, value)).then((taken) => {
-      if (!taken) {
-        cell.classList?.remove(PENDING);
-        ctx.rowError?.(row.id, "The number was not saved. The message above says why.");
+  startEdit(
+    cell,
+    id,
+    field,
+    field === "proj" ? projPrefill(row, seat, shown) : shown,
+    (savedId, f, value, info) => {
+      // a bump scales a projection only, never ownership (merge.js), so Own opens on what is shown
+      lastOpen = null;
+      cell.innerHTML = original; // the old figure shows while the write is out; the answered board redraws the cell
+      if (savedId == null) {
+        if (info?.notSaved) showNotSaved(cell, info.notSaved); // a refused number on a click away: nothing saved, and it says so (A3)
+        return;
       }
-    });
-  }, carry);
+      cell.classList?.add(PENDING); // item 15: the figure looks pending until the answer redraws it; a refusal puts it back
+      Promise.resolve(ctx.save(row, field, seat, value)).then((taken) => {
+        if (!taken) {
+          cell.classList?.remove(PENDING);
+          ctx.rowError?.(row.id, "The number was not saved. The message above says why.");
+        }
+      });
+    },
+    carry,
+  );
 }
 
 const PENDING = "is-pending"; // style.css: a dimmed, slowly pulsing figure or star while its write is out
@@ -148,13 +157,21 @@ export function wirePoolEdits(root, ctx) {
       });
     });
   });
-  root.querySelectorAll("[data-sd-edit]").forEach((cell) => cell.addEventListener("click", () => beginNumber(cell, ctx)));
+  root
+    .querySelectorAll("[data-sd-edit]")
+    .forEach((cell) => cell.addEventListener("click", () => beginNumber(cell, ctx)));
   // Adam 2026-11-12: the In / Out / Auto switch on the status badge (status-switch.js); a refusal is said beside his row.
   root.querySelectorAll("[data-action='player-status']").forEach((btn) => {
-    btn.addEventListener("click", () => statusSwitchClick(btn, (id, next) => {
-      const row = ctx.rowOf(id);
-      return row && ctx.setStatus ? ctx.setStatus(row, next) : Promise.resolve(false);
-    }, (id) => ctx.rowError?.(id, "The In / Out setting was not saved. The message above says why.")));
+    btn.addEventListener("click", () =>
+      statusSwitchClick(
+        btn,
+        (id, next) => {
+          const row = ctx.rowOf(id);
+          return row && ctx.setStatus ? ctx.setStatus(row, next) : Promise.resolve(false);
+        },
+        (id) => ctx.rowError?.(id, "The In / Out setting was not saved. The message above says why."),
+      ),
+    );
   });
 }
 
@@ -167,6 +184,8 @@ export function takePoolEdit(within) {
 /** After the redraw: the box goes back in the new cell with its text and focus. A man no longer listed (a filter hid him) drops it with no write. */
 export function restorePoolEdit(root, carry, ctx) {
   if (!carry) return;
-  const cell = root.querySelector?.(`[data-sd-edit="${carry.field}"][data-seat="${carry.seat}"][data-id="${cssId(carry.id)}"]`);
+  const cell = root.querySelector?.(
+    `[data-sd-edit="${carry.field}"][data-seat="${carry.seat}"][data-id="${cssId(carry.id)}"]`,
+  );
   if (cell) beginNumber(cell, ctx, carry);
 }

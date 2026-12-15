@@ -10,9 +10,24 @@ import { twoGunOutReason, rowIsOut, untagged, revivedStatusTitle, twogunCallsOut
 // mode never shows them. The Ceil and Ceil/$ columns were removed (optimizer standard A21, 2026-11-03).
 export const TG_COLUMNS = [
   { key: "tgMed", label: "Med", field: "median", title: "TwoGun's median, DraftKings points as he publishes them" },
-  { key: "tgNuke", label: "Nuke", field: "nuke", title: "TwoGun's nuke (top-end) outcome, DraftKings points as he publishes them" },
-  { key: "tgP3x", label: "3x%", field: "p3x", title: "TwoGun's chance (percent) of 3x salary value, as he publishes it" },
-  { key: "tgP4x", label: "4x%", field: "p4x", title: "TwoGun's chance (percent) of 4x salary value, as he publishes it" },
+  {
+    key: "tgNuke",
+    label: "Nuke",
+    field: "nuke",
+    title: "TwoGun's nuke (top-end) outcome, DraftKings points as he publishes them",
+  },
+  {
+    key: "tgP3x",
+    label: "3x%",
+    field: "p3x",
+    title: "TwoGun's chance (percent) of 3x salary value, as he publishes it",
+  },
+  {
+    key: "tgP4x",
+    label: "4x%",
+    field: "p4x",
+    title: "TwoGun's chance (percent) of 4x salary value, as he publishes it",
+  },
 ];
 
 // Adam 2026-10-15 (TwoGun merge, adjustment 1): "put a red 'OUT' tag or something obvious so I can see it". A row ruled out after TwoGun's board stamp (flag "outAfterStamp") or one TwoGun
@@ -32,7 +47,12 @@ export function lineupOutTagHtml(row) {
   if (!rowIsOut(row)) {
     // A feed tag that hides no one still shows, muted, where the red OUT would sit (lineup cards, slots, saved lineups); his own In / Out and a typed number's revive show none.
     const mine = row?.override?.status;
-    return row?.injury?.flagOnly && !mine && !(row?.flags ?? []).includes("revived") && String(row.injury.status ?? "").trim() ? feedFlagHtml(row) : "";
+    return row?.injury?.flagOnly &&
+      !mine &&
+      !(row?.flags ?? []).includes("revived") &&
+      String(row.injury.status ?? "").trim()
+      ? feedFlagHtml(row)
+      : "";
   }
   return `<span class="out-tag" title="${escapeHtml(outReasonText(row))}">OUT</span>`;
 }
@@ -52,7 +72,9 @@ export function outReasonText(row) {
 // (rows there carry no tg or src). A figure TwoGun does not cover is the current sources' and says so (row.src).
 export function markerHtml(texts) {
   const list = texts.filter(Boolean);
-  return list.length ? `<sup class="row-flag-marker tg-marker" title="${escapeHtml(list.join(" "))}">&#8226;</sup>` : "";
+  return list.length
+    ? `<sup class="row-flag-marker tg-marker" title="${escapeHtml(list.join(" "))}">&#8226;</sup>`
+    : "";
 }
 
 /** The hover sentences for one cell ("proj", "own", "salary", "status") of a TwoGun-mode row. The "status"
@@ -68,16 +90,29 @@ export function twoGunMarkerTexts(row, field) {
   const projFallback = Boolean(src?.proj && src.proj !== "twogun");
   const ownFallback = Boolean(src?.own && src.own !== "twogun");
   if (field === "proj") {
-    if (projFallback) texts.push(`TwoGun does not project him; this is the current sources' blend${ownFallback ? ", and so is his Own" : ""}.`);
+    if (projFallback)
+      texts.push(
+        `TwoGun does not project him; this is the current sources' blend${ownFallback ? ", and so is his Own" : ""}.`,
+      );
   } else if (field === "own") {
-    if (ownFallback && !projFallback) texts.push("TwoGun publishes no ownership for him; this is the current sources' Own.");
-    else if (tg?.ownClose && !ownFallback) texts.push(`TwoGun's ownership board lists him as ${tg.ownClose}; joined as a close match.`); // G68: classic's close match moves only ownership
+    if (ownFallback && !projFallback)
+      texts.push("TwoGun publishes no ownership for him; this is the current sources' Own.");
+    else if (tg?.ownClose && !ownFallback)
+      texts.push(`TwoGun's ownership board lists him as ${tg.ownClose}; joined as a close match.`); // G68: classic's close match moves only ownership
   } else if (field === "salary") {
-    if (flags.includes("salaryDiffers")) texts.push(`TwoGun lists ${money(tg?.salary)}; DraftKings' ${money(row.salary)} is used for Val and the Optimizer (D13).`);
+    if (flags.includes("salaryDiffers"))
+      texts.push(
+        `TwoGun lists ${money(tg?.salary)}; DraftKings' ${money(row.salary)} is used for Val and the Optimizer (D13).`,
+      );
   } else if (field === "status") {
     if (flags.includes("statusChangedAfterStamp")) {
-      texts.push(`His status changed after TwoGun's board was made${tg?.official ? ` (TwoGun quoted ${tg.official})` : ""}${rowIsOut(row) ? "." : "; TwoGun's number is kept."}`);
-      if (tg?.call) texts.push(`TwoGun's call: ${tg.call}${tg.tag ? ` [${tg.tag}]` : ""}${untagged(tg.callText) ? `: ${untagged(tg.callText)}` : "."}`);
+      texts.push(
+        `His status changed after TwoGun's board was made${tg?.official ? ` (TwoGun quoted ${tg.official})` : ""}${rowIsOut(row) ? "." : "; TwoGun's number is kept."}`,
+      );
+      if (tg?.call)
+        texts.push(
+          `TwoGun's call: ${tg.call}${tg.tag ? ` [${tg.tag}]` : ""}${untagged(tg.callText) ? `: ${untagged(tg.callText)}` : "."}`,
+        );
     }
   }
   return texts;
@@ -119,11 +154,18 @@ export function statusBadgeHtml(row, word = row?.status) {
   const why = untagged(row?.tg?.callText);
   // A row whose status TwoGun's own call replaced (src.status "twogun") and who is not called OUT: the report's word stays on the badge, with his call beside it.
   const playsOnHisWord = row?.src?.status === "twogun" && !twogunCallsOut(row) ? "TwoGun lists him as playing." : "";
-  const notes = [(row?.injury?.comment ?? "").trim(), why ? `TwoGun${row.tg.tag ? ` [${row.tg.tag}]` : ""}: ${why}` : "", playsOnHisWord].filter(Boolean).join(" ");
+  const notes = [
+    (row?.injury?.comment ?? "").trim(),
+    why ? `TwoGun${row.tg.tag ? ` [${row.tg.tag}]` : ""}: ${why}` : "",
+    playsOnHisWord,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const title = (head) => escapeHtml(notes ? `${head}. ${notes}` : head);
   const revived = revivedStatusTitle(row, info?.label ?? raw);
   if (revived) return ""; // Adam 11-12: a man he typed back in shows no status badge at all; it stood after the injury source order shipped (D45, R82)
-  if (info) return `<span class="status-badge ${info.cls}" title="${title(info.label)}">${escapeHtml(info.short)}</span>`;
+  if (info)
+    return `<span class="status-badge ${info.cls}" title="${title(info.label)}">${escapeHtml(info.short)}</span>`;
   return `<span class="status-badge status-other" title="${title(raw)}">${escapeHtml(raw)}</span>`;
 }
 
@@ -174,7 +216,10 @@ export function sourceFailedTexts(row, sources = store.get().board?.sources) {
   const pos = row?.pos ? String(row.pos) : "his position";
   return (row?.flags ?? [])
     .filter((f) => typeof f === "string" && f.startsWith("sourceFailed:"))
-    .map((f) => `${labelOf(f.slice("sourceFailed:".length))} failed for ${pos} this run and has no cached copy, so Proj is blended without it.`);
+    .map(
+      (f) =>
+        `${labelOf(f.slice("sourceFailed:".length))} failed for ${pos} this run and has no cached copy, so Proj is blended without it.`,
+    );
 }
 
 /** A1: the flag marker (a small dot with the sentences on hover) for the sourceFailed flags alone, or "". */
@@ -186,7 +231,9 @@ export function sourceFailedMarkerHtml(row, sources) {
 /** The Proj cell's flag dot: thin coverage, injured, unknown injury, and a source that failed for his position. */
 export function projFlagMarkerHtml(row) {
   const flags = row.flags ?? [];
-  const present = ["thin", "injured", "injuryUnknown"].filter((f) => flags.includes(f) && !(f === "injured" && (flags.includes("revived") || row.override?.status === "in")));
+  const present = ["thin", "injured", "injuryUnknown"].filter(
+    (f) => flags.includes(f) && !(f === "injured" && (flags.includes("revived") || row.override?.status === "in")),
+  );
   const failedText = sourceFailedTexts(row);
   if (!present.length && !failedText.length) return "";
   const title = [...present.map((f) => PROJ_FLAG_LABELS[f] ?? f), ...failedText].join(" ");
@@ -210,7 +257,9 @@ export function tagsCellHtml(row) {
       // still the hover title on the pill itself, on the reason span, and on the cell as a whole (👁
       // visual-qa fourth pass) since the ellipsis can land mid-word with no other way to read the rest.
       const pill = `<span class="${tagClass(t.tag)}" title="${escapeHtml(reason)} — ${escapeHtml(t.source ?? "")}">${escapeHtml(t.tag)}</span>`;
-      const reasonHtml = reason ? `<span class="tag-reason" title="${escapeHtml(reason)}">${escapeHtml(reason)}</span>` : "";
+      const reasonHtml = reason
+        ? `<span class="tag-reason" title="${escapeHtml(reason)}">${escapeHtml(reason)}</span>`
+        : "";
       return `<span class="tag-item">${pill}${reasonHtml}</span>`;
     })
     .join(" ");
@@ -236,13 +285,18 @@ export function statusTagsHtml(row) {
   // Adam's own In / Out (2026-11-12): In shows no badge at all, Out his own O.
   if (row?.override?.status === "in") return "";
   if ((row?.flags ?? []).includes("revived")) return ""; // a man his typed number brought back shows no badge: not the report's second one, not an unknown word
-  if (row?.override?.status === "out") return `<span class="status-badge status-out" title="${escapeHtml(YOURS_OUT_TITLE)}">O</span>`;
+  if (row?.override?.status === "out")
+    return `<span class="status-badge status-out" title="${escapeHtml(YOURS_OUT_TITLE)}">O</span>`;
   const key = (row.status ?? "").trim().toLowerCase();
   const injuryStatus = row.injury?.status;
-  const same = injuryStatus && (injuryStatus.toLowerCase() === key || (STATUS_INFO[key] && STATUS_INFO[key].label === STATUS_INFO[injuryStatus.toLowerCase()]?.label));
+  const same =
+    injuryStatus &&
+    (injuryStatus.toLowerCase() === key ||
+      (STATUS_INFO[key] && STATUS_INFO[key].label === STATUS_INFO[injuryStatus.toLowerCase()]?.label));
   // The outside feed's word, when it is not what the board carries, is only a flag (source order, step 4): muted, never the coloured badge a hiding or TwoGun status gets.
   // With a board status of its own, its badge carries the comment (R7): the flag does not repeat it.
-  const injuryHtml = injuryStatus && !same ? feedFlagHtml(key ? { ...row, injury: { ...row.injury, comment: "" } } : row) : "";
+  const injuryHtml =
+    injuryStatus && !same ? feedFlagHtml(key ? { ...row, injury: { ...row.injury, comment: "" } } : row) : "";
   return `${statusBadgeHtml(row)}${injuryHtml}${unknownStatusHtml(row)}`;
 }
 

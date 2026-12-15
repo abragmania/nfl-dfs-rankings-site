@@ -6,7 +6,19 @@
 import { escapeHtml, dec1 } from "../format.js";
 import { asOfText, figureLine } from "./figures-label.js";
 import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js";
-import { copiesText, scaleAnchors, scaleEndNotes, calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml, uniqueVerdict, goodVerdict, aloneText } from "./field-explain.js"; // the field model's words (D82) and the verdicts
+import {
+  copiesText,
+  scaleAnchors,
+  scaleEndNotes,
+  calcSentence,
+  modelNote,
+  isEstimate,
+  estimateTitle,
+  estimateLabelHtml,
+  uniqueVerdict,
+  goodVerdict,
+  aloneText,
+} from "./field-explain.js"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -72,8 +84,10 @@ export function gapText(gapPts, gapPct) {
  * a refused file shows the refusal; a lineup with an unprojected player says that.
  */
 export function projectionLineText(d) {
-  if (d?.projection && d.projection.posted === false) return d.projection.error ? String(d.projection.error) : NO_PROJECTIONS;
-  if (!d || typeof d.proj !== "number" || !Number.isFinite(d.proj)) return "Projection unknown (a player has no projection)";
+  if (d?.projection && d.projection.posted === false)
+    return d.projection.error ? String(d.projection.error) : NO_PROJECTIONS;
+  if (!d || typeof d.proj !== "number" || !Number.isFinite(d.proj))
+    return "Projection unknown (a player has no projection)";
   const parts = [`Projection ${dec1(d.proj)}`];
   if (typeof d.bestProj === "number" && Number.isFinite(d.bestProj)) parts.push(`best possible ${dec1(d.bestProj)}`);
   const gap = gapText(d.gapPts, d.gapPct);
@@ -117,7 +131,12 @@ export function meterHover(d) {
 
 // The verdicts' colours, from the scale's own palette (SCALE_STOPS): green, the green-amber midpoint, amber and red.
 const mix = (a, b) => a.map((v, k) => Math.round((v + b[k]) / 2));
-const TONES = { green: SCALE_STOPS[2][1], yellowgreen: mix(SCALE_STOPS[1][1], SCALE_STOPS[2][1]), amber: SCALE_STOPS[1][1], red: SCALE_STOPS[0][1] };
+const TONES = {
+  green: SCALE_STOPS[2][1],
+  yellowgreen: mix(SCALE_STOPS[1][1], SCALE_STOPS[2][1]),
+  amber: SCALE_STOPS[1][1],
+  red: SCALE_STOPS[0][1],
+};
 /** A tone's colour as "rgb(r, g, b)" ("green", "yellowgreen", "amber", "red"); null for none. */
 export function toneColour(tone) {
   const c = TONES[tone];
@@ -128,7 +147,9 @@ export function toneColour(tone) {
 export function verdictHtml(v, kind) {
   if (!v) return "";
   const colour = toneColour(v.tone);
-  const word = v.word ? `<span class="sd-verdict-word"${colour ? ` style="color:${colour}"` : ""}>${escapeHtml(v.word)}:</span> ` : "";
+  const word = v.word
+    ? `<span class="sd-verdict-word"${colour ? ` style="color:${colour}"` : ""}>${escapeHtml(v.word)}:</span> `
+    : "";
   return `<div class="sd-verdict sd-verdict-${kind}">${word}${escapeHtml(v.text)}</div>`;
 }
 
@@ -145,7 +166,9 @@ export function uniqueSubHtml(u) {
   const likely = unique ? usuallyText(u.copies, u.spread) : likelyFactText(u.copies, u.spread);
   const alone = aloneText(u.aloneChance);
   if (!likely && !alone) return "";
-  const likelyHtml = likely ? `<span title="${escapeHtml(likelyBasisText(u.spread))}">${escapeHtml(likely)}</span>` : "";
+  const likelyHtml = likely
+    ? `<span title="${escapeHtml(likelyBasisText(u.spread))}">${escapeHtml(likely)}</span>`
+    : "";
   return `<div class="sd-verdict-sub">${likelyHtml}${likely && alone ? " · " : ""}${alone ? `<span>${escapeHtml(alone)}</span>` : ""}${estimateHtml(u)}</div>`;
 }
 
@@ -165,7 +188,8 @@ function headHtml(u) {
 /** The scale's two end words, each with its small note from the answer's anchors (none: the words alone, as before). */
 function scaleEndsHtml(scale) {
   const notes = scaleEndNotes(scale);
-  const end = (word, note) => `<span>${word}${note ? `<span class="sd-meter-end-note">${escapeHtml(note)}</span>` : ""}</span>`;
+  const end = (word, note) =>
+    `<span>${word}${note ? `<span class="sd-meter-end-note">${escapeHtml(note)}</span>` : ""}</span>`;
   return `<div class="sd-meter-ends">${end("Chalky", notes?.chalky)}${end("Unique", notes?.unique)}</div>`;
 }
 
@@ -189,6 +213,7 @@ export function scaleHtml(u) {
 export function goodHtml(d) {
   const pr = d?.projection;
   const v = pr?.posted === false ? null : goodVerdict(d ?? {});
-  if (v) return `${verdictHtml(v, "good")}${v.word && isNum(d.bestProj) ? `<div class="sd-verdict-sub">Best possible lineup ${escapeHtml(dec1(d.bestProj))}</div>` : ""}`;
+  if (v)
+    return `${verdictHtml(v, "good")}${v.word && isNum(d.bestProj) ? `<div class="sd-verdict-sub">Best possible lineup ${escapeHtml(dec1(d.bestProj))}</div>` : ""}`;
   return `<div class="sd-meter-proj${pr?.posted === false && pr.error ? " sd-meter-error" : ""}">${escapeHtml(projectionLineText(d))}</div>`;
 }

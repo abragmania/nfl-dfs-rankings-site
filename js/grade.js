@@ -51,11 +51,15 @@ export function applyGrades(rows, posFilter = "All") {
   const groupOf = posFilter === "FLEX" ? (r) => (FLEX_POSITIONS.has(r.pos) ? "FLEX" : r.pos) : (r) => r.pos;
   const value = zGrades(pool, (r) => r.value, groupOf);
   const tgPool = pool.filter((r) => r.tg);
-  const tg = Object.fromEntries(Object.entries(TG_GRADED).map(([key, valueOf]) => [key, zGrades(tgPool, valueOf, groupOf)]));
+  const tg = Object.fromEntries(
+    Object.entries(TG_GRADED).map(([key, valueOf]) => [key, zGrades(tgPool, valueOf, groupOf)]),
+  );
   return list.map((r) => ({
     ...r,
     valueGrade: value.get(r) ?? null,
-    ...(r.tg ? { tgGrade: Object.fromEntries(Object.keys(TG_GRADED).map((key) => [key, tg[key].get(r) ?? null])) } : {}),
+    ...(r.tg
+      ? { tgGrade: Object.fromEntries(Object.keys(TG_GRADED).map((key) => [key, tg[key].get(r) ?? null])) }
+      : {}),
   }));
 }
 

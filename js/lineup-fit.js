@@ -106,7 +106,8 @@ export function classicFit({ man, salaryLeft, openSlots, pool }) {
     const cost = classicFillCost(rest, pool, man.id);
     if (best === null || cost < best.cost) best = { cost, others: rest.length };
   }
-  if (man.salary + best.cost > salaryLeft) return { fits: false, why: "salary", left: salaryLeft, fill: best.cost, others: best.others };
+  if (man.salary + best.cost > salaryLeft)
+    return { fits: false, why: "salary", left: salaryLeft, fill: best.cost, others: best.others };
   return { fits: true };
 }
 
@@ -124,8 +125,12 @@ export function showdownFit({ man, seat, salaryLeft, open, others }) {
   if (!Number.isFinite(mine)) return { fits: false, why: "noSalary" };
   if (seat === "cpt" ? !open.cpt : open.flex < 1) return { fits: false, why: "noSeat", seat };
   const rest = { cpt: seat === "cpt" ? false : open.cpt, flex: seat === "flex" ? open.flex - 1 : open.flex };
-  const cost = showdownFillCost(rest, others.filter((o) => String(o.id) !== String(man.id)));
-  if (mine + cost > salaryLeft) return { fits: false, why: "salary", left: salaryLeft, fill: cost, others: rest.flex + (rest.cpt ? 1 : 0) };
+  const cost = showdownFillCost(
+    rest,
+    others.filter((o) => String(o.id) !== String(man.id)),
+  );
+  if (mine + cost > salaryLeft)
+    return { fits: false, why: "salary", left: salaryLeft, fill: cost, others: rest.flex + (rest.cpt ? 1 : 0) };
   return { fits: true };
 }
 
@@ -139,15 +144,22 @@ export function showdownFillCost(rest, men) {
   const byFlex = men.filter((m) => Number.isFinite(m.salary)).sort((a, b) => a.salary - b.salary);
   const byCpt = men.filter((m) => Number.isFinite(m.cptSalary)).sort((a, b) => a.cptSalary - b.cptSalary);
   const seats = rest.flex + (rest.cpt ? 1 : 0);
-  const people = new Set(men.filter((m) => Number.isFinite(m.salary) || Number.isFinite(m.cptSalary)).map((m) => String(m.id))).size;
+  const people = new Set(
+    men.filter((m) => Number.isFinite(m.salary) || Number.isFinite(m.cptSalary)).map((m) => String(m.id)),
+  ).size;
   const k = Math.min(seats, people);
   if (k === 0) return 0;
-  const flexSum = (n, except = null) => byFlex.filter((m) => m !== except && (except === null || String(m.id) !== String(except.id))).slice(0, n).reduce((s, m) => s + m.salary, 0);
+  const flexSum = (n, except = null) =>
+    byFlex
+      .filter((m) => m !== except && (except === null || String(m.id) !== String(except.id)))
+      .slice(0, n)
+      .reduce((s, m) => s + m.salary, 0);
   let best = null;
   const consider = (total) => {
     if (best === null || total < best) best = total;
   };
-  if (!rest.cpt || byCpt.length === 0) consider(flexSum(Math.min(k, rest.flex))); // no Captain seat to fill, or nobody has a Captain price: the FLEX seats alone
+  if (!rest.cpt || byCpt.length === 0)
+    consider(flexSum(Math.min(k, rest.flex))); // no Captain seat to fill, or nobody has a Captain price: the FLEX seats alone
   else for (const c of byCpt.slice(0, rest.flex + 1)) consider(c.cptSalary + flexSum(Math.min(k - 1, rest.flex), c)); // the Captain seat is filled when anyone can: a thin pool leaves a FLEX seat empty
   return best ?? 0;
 }
@@ -161,11 +173,14 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** The hover sentence for a fit result that did not fit (classicFit's or showdownFit's), about `man` ({name, salary}). Plain words, no codes. */
 export function fitReasonText(result, man) {
   if (result.fits) return "";
-  if (result.why === "noSalary") return `${man.name} has no DraftKings salary for this seat, so he cannot be costed against the cap.`;
+  if (result.why === "noSalary")
+    return `${man.name} has no DraftKings salary for this seat, so he cannot be costed against the cap.`;
   if (result.why === "noSeat") {
     if (result.seat === "cpt") return "The Captain seat is taken. Click the Captain to take him out first.";
     if (result.seat === "flex") return "All five FLEX seats are full.";
-    return result.full ? "Your lineup is full." : `No open ${man.pos} seat${FLEX_POSITIONS.includes(man.pos) ? " or FLEX seat" : ""} is left for ${man.name}.`;
+    return result.full
+      ? "Your lineup is full."
+      : `No open ${man.pos} seat${FLEX_POSITIONS.includes(man.pos) ? " or FLEX seat" : ""} is left for ${man.name}.`;
   }
   const left = money(result.left);
   if (result.others === 0) return `${money(man.salary)} is more than the ${left} you have left.`;
@@ -177,6 +192,13 @@ export function fitReasonText(result, man) {
 export function fitShortText(result, man) {
   if (result.fits) return "";
   if (result.why === "noSalary") return "no salary";
-  if (result.why === "noSeat") return result.seat === "cpt" ? "Captain seat taken" : result.seat === "flex" ? "FLEX seats full" : result.full ? "lineup full" : `no ${man.pos} seat left`;
+  if (result.why === "noSeat")
+    return result.seat === "cpt"
+      ? "Captain seat taken"
+      : result.seat === "flex"
+        ? "FLEX seats full"
+        : result.full
+          ? "lineup full"
+          : `no ${man.pos} seat left`;
   return result.others === 0 ? `over your ${money(result.left)} left` : "too dear for the seats left";
 }

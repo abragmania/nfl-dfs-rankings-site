@@ -19,20 +19,26 @@ export function createScreenBindings(d) {
 
   /** Step 2's boxes (NBA pick, pickGroup, pickAll, selectUnmapped): Shift-click selects the run from the last row clicked. */
   function bindSelect(el) {
-    const on = (action, fn) => el.querySelectorAll(`[data-action='${action}']`).forEach((node) => node.addEventListener("click", (ev) => fn(node, ev)));
+    const on = (action, fn) =>
+      el
+        .querySelectorAll(`[data-action='${action}']`)
+        .forEach((node) => node.addEventListener("click", (ev) => fn(node, ev)));
     const setOf = (file) => (ent.sel[file] ??= new Set());
     on("entries-pick-row", (box, ev) => {
       const { file, entry } = box.dataset;
       const t = tabRows(file);
       const sel = setOf(file);
-      if (ev.shiftKey && t && ent.lastSel[file] != null) for (const id of rangeBetween(t.order, ent.lastSel[file], entry)) sel.add(id);
+      if (ev.shiftKey && t && ent.lastSel[file] != null)
+        for (const id of rangeBetween(t.order, ent.lastSel[file], entry)) sel.add(id);
       else if (!sel.delete(entry)) sel.add(entry);
       ent.lastSel[file] = entry;
       d.refresh();
     });
     on("entries-pick-group", (box) => {
       const f = d.fileOf(box.dataset.file);
-      const ids = (f?.entries ?? []).filter((e) => String(e.contestId).trim() === box.dataset.contest).map((e) => String(e.entryId));
+      const ids = (f?.entries ?? [])
+        .filter((e) => String(e.contestId).trim() === box.dataset.contest)
+        .map((e) => String(e.entryId));
       const sel = setOf(box.dataset.file);
       const all = ids.every((id) => sel.has(id));
       for (const id of ids) all ? sel.delete(id) : sel.add(id);
@@ -51,15 +57,21 @@ export function createScreenBindings(d) {
       if (!t) return;
       const m = t.now.model;
       const eff = effectiveAssignments(t.f.entries, t.now.lineups, ent.assign[btn.dataset.file]);
-      ent.sel[btn.dataset.file] = new Set(t.order.filter((id) => rowHolds({ pick: eff[id], kept: m.kept.has(id), proposedId: m.proposals[id] }).state === "none"));
+      ent.sel[btn.dataset.file] = new Set(
+        t.order.filter(
+          (id) => rowHolds({ pick: eff[id], kept: m.kept.has(id), proposedId: m.proposals[id] }).state === "none",
+        ),
+      );
       d.refresh();
     });
     // The boxes are role=checkbox spans with a tab stop: Space and Enter press them like a click.
-    el.querySelectorAll("[role=checkbox][data-action]").forEach((box) => box.addEventListener("keydown", (ev) => {
-      if (ev.key !== " " && ev.key !== "Enter") return;
-      ev.preventDefault();
-      box.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: ev.shiftKey }));
-    }));
+    el.querySelectorAll("[role=checkbox][data-action]").forEach((box) =>
+      box.addEventListener("keydown", (ev) => {
+        if (ev.key !== " " && ev.key !== "Enter") return;
+        ev.preventDefault();
+        box.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: ev.shiftKey }));
+      }),
+    );
   }
 
   /** Fill and Number in order (entries-bulk.js): hand picks for the selected rows; the one-step undo keeps what was there. */
@@ -68,19 +80,38 @@ export function createScreenBindings(d) {
     if (!t) return;
     const list = t.now.model[t.tab] ?? [];
     const chosen = ent.bulkLineup[fileName];
-    const startId = chosen != null && list.some((l) => String(l.id) === String(chosen)) ? String(chosen) : String(list[0]?.id ?? "");
+    const startId =
+      chosen != null && list.some((l) => String(l.id) === String(chosen)) ? String(chosen) : String(list[0]?.id ?? "");
     const ids = t.order.filter((id) => ent.sel[fileName]?.has(id));
     if (!ids.length || !startId) return;
     const s = (ent.fill[fileName] ??= { ...FILL_DEFAULT });
-    const base = { entries: t.f.entries, assigned: ent.assign[fileName], keep: s.keep, ids, slateKey: t.f.slate.key, fileContext: d.getFileContext(), lineups: t.now.lineups };
+    const base = {
+      entries: t.f.entries,
+      assigned: ent.assign[fileName],
+      keep: s.keep,
+      ids,
+      slateKey: t.f.slate.key,
+      fileContext: d.getFileContext(),
+      lineups: t.now.lineups,
+    };
     const lineup = list.find((l) => String(l.id) === startId);
     const r = kind === "number" ? numberRows({ ...base, list, startId }) : fillRows({ ...base, lineup });
     if (r.unknown || r.short) {
-      ent.msg = { kind: "warn", text: r.short ? `There ${r.short === 1 ? "is 1 lineup" : `are ${r.short} lineups`} too few: ${ids.length} rows from that lineup need ${ids.length} lineups and only ${r.have} follow it. Nothing was changed.` : "Pick a lineup from the list first." };
+      ent.msg = {
+        kind: "warn",
+        text: r.short
+          ? `There ${r.short === 1 ? "is 1 lineup" : `are ${r.short} lineups`} too few: ${ids.length} rows from that lineup need ${ids.length} lineups and only ${r.have} follow it. Nothing was changed.`
+          : "Pick a lineup from the list first.",
+      };
       return d.refresh();
     }
-    const label = kind === "number" ? `Numbered ${ids.length} rows in order` : `Filled ${ids.length} rows with one lineup`;
-    const undo = { assign: { ...(ent.assign[fileName] ?? {}) }, keep: s.keep ? new Set(s.keep) : null, text: bulkSentence(label, r, t.f.entries) };
+    const label =
+      kind === "number" ? `Numbered ${ids.length} rows in order` : `Filled ${ids.length} rows with one lineup`;
+    const undo = {
+      assign: { ...(ent.assign[fileName] ?? {}) },
+      keep: s.keep ? new Set(s.keep) : null,
+      text: bulkSentence(label, r, t.f.entries),
+    };
     ent.assign[fileName] = r.assign;
     s.keep = r.keep;
     ent.sel[fileName] = new Set();
@@ -106,10 +137,18 @@ export function createScreenBindings(d) {
       const file = btn.dataset.file;
       // Review finding 7 of 11-23: no confirm box to ask with means no reset, said where Adam looks.
       if (typeof window === "undefined" || typeof window.confirm !== "function") {
-        ent.msg = { kind: "warn", text: "Reset entries needs the browser's confirm box, which is not available here, so nothing was cleared." };
+        ent.msg = {
+          kind: "warn",
+          text: "Reset entries needs the browser's confirm box, which is not available here, so nothing was cleared.",
+        };
         return d.refresh();
       }
-      if (!window.confirm("Take every lineup off every row of this file, GPP and Cash, and open every row to suggestions again? This has no Undo.")) return;
+      if (
+        !window.confirm(
+          "Take every lineup off every row of this file, GPP and Cash, and open every row to suggestions again? This has no Undo.",
+        )
+      )
+        return;
       ent.assign[file] = {};
       ent.fill[file] = { ...FILL_DEFAULT };
       delete ent.undo[file];
@@ -121,7 +160,10 @@ export function createScreenBindings(d) {
 
   /** The steps, the file chooser, the bulk fills, Undo, Reset entries, the message's ✕ and a file dropped on the screen. */
   function bindScreen(el) {
-    const on = (action, fn) => el.querySelectorAll(`[data-action='${action}']`).forEach((node) => node.addEventListener("click", () => fn(node)));
+    const on = (action, fn) =>
+      el
+        .querySelectorAll(`[data-action='${action}']`)
+        .forEach((node) => node.addEventListener("click", () => fn(node)));
     on("entries-go", (btn) => {
       ent.screen = ["upload", "entries", "export"].includes(btn.dataset.screen) ? btn.dataset.screen : "entries";
       d.refresh();
@@ -133,9 +175,11 @@ export function createScreenBindings(d) {
     });
     on("entries-bulk-fill", (btn) => doBulk(btn.dataset.file, "fill"));
     on("entries-bulk-number", (btn) => doBulk(btn.dataset.file, "number"));
-    el.querySelectorAll("select.entries-bulk-lineup").forEach((sel) => sel.addEventListener("change", () => {
-      ent.bulkLineup[sel.dataset.file] = sel.value;
-    }));
+    el.querySelectorAll("select.entries-bulk-lineup").forEach((sel) =>
+      sel.addEventListener("change", () => {
+        ent.bulkLineup[sel.dataset.file] = sel.value;
+      }),
+    );
     bindUndoReset(on);
     on("entries-dismiss", () => {
       ent.msg = null;

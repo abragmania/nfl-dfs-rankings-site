@@ -21,12 +21,18 @@ export function kickoffLookup(board) {
 export function classicFilePool(slots, rows, slateKey, slates, kickoffOf) {
   const ids = classicFileIds(slots, slateKey, slates);
   if (!ids) return null;
-  const record = slateKey && slateKey !== "main" ? (slates ?? []).find((s) => s?.key === slateKey) ?? null : null;
+  const record = slateKey && slateKey !== "main" ? ((slates ?? []).find((s) => s?.key === slateKey) ?? null) : null;
   const pool = new Map();
   const kickoffById = new Map();
   rows.forEach((row, i) => {
     const own = record?.prices ? record.prices[String(row.id)] : undefined;
-    pool.set(ids[i], { name: row.name, pos: row.pos, team: row.team, salary: Number.isFinite(own) ? own : row.salary, gameInfo: row.gameId });
+    pool.set(ids[i], {
+      name: row.name,
+      pos: row.pos,
+      team: row.team,
+      salary: Number.isFinite(own) ? own : row.salary,
+      gameInfo: row.gameId,
+    });
     kickoffById.set(ids[i], kickoffOf(row.gameId));
   });
   return { ids, pool, kickoffById };

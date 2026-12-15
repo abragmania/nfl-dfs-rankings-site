@@ -12,7 +12,12 @@ import { KNOWN_IDS } from "./selection-core.js";
 export const EDIT_KINDS = Object.freeze(["projection", "ownership", "sdOwnFlex", "sdOwnCpt"]);
 export const LOG_CAP = 500;
 const OWNERSHIP_KINDS = new Set(["ownership", "sdOwnFlex", "sdOwnCpt"]);
-const KIND_LABEL = { projection: "A projection", ownership: "Ownership", sdOwnFlex: "Showdown FLEX ownership", sdOwnCpt: "Showdown Captain ownership" };
+const KIND_LABEL = {
+  projection: "A projection",
+  ownership: "Ownership",
+  sdOwnFlex: "Showdown FLEX ownership",
+  sdOwnCpt: "Showdown Captain ownership",
+};
 const SOURCE_ID = /^[A-Za-z0-9._-]+$/;
 const KEY_PART = /^[^/|\s]+$/;
 
@@ -28,8 +33,12 @@ const numOrNull = (v) => v === null || isNum(v);
 
 /** The player part of an edit key: nameKey|TEAM|POS, or TEAM|DST for a defence (DST rows carry a nickname, keyed by team). null when the row lacks a part. */
 export function playerKeyOf(row) {
-  const team = String(row?.team ?? "").trim().toUpperCase();
-  const pos = String(row?.pos ?? "").trim().toUpperCase();
+  const team = String(row?.team ?? "")
+    .trim()
+    .toUpperCase();
+  const pos = String(row?.pos ?? "")
+    .trim()
+    .toUpperCase();
   if (!team || !pos) return null;
   if (pos === "DST") return `${team}|DST`;
   const nk = nameKey(String(row?.name ?? ""));
@@ -52,7 +61,8 @@ function validPlayerKey(pk) {
   if (!p.every((s) => KEY_PART.test(s))) return false;
   return p.length === 3 ? p[2] !== "DST" : p.length === 2 && p[1] === "DST";
 }
-const validParts = (kind, sourceId, playerKey) => EDIT_KINDS.includes(kind) && typeof sourceId === "string" && SOURCE_ID.test(sourceId) && validPlayerKey(playerKey);
+const validParts = (kind, sourceId, playerKey) =>
+  EDIT_KINDS.includes(kind) && typeof sourceId === "string" && SOURCE_ID.test(sourceId) && validPlayerKey(playerKey);
 
 /** True when `sourceId` is a source of `kind`: a classic kind (projection, ownership) takes only selection-core's
  *  KNOWN_IDS for it; a Showdown kind takes any id, because the week's ownership-sources.json files decide those. */
@@ -61,33 +71,46 @@ const knownSource = (kind, sourceId) => !KNOWN_IDS[kind] || KNOWN_IDS[kind].incl
 /** Value check for one kind: ownership 0..100, projection any finite number; null always allowed. Returns a message or null. */
 function valueProblem(kind, value, field) {
   if (value === null) return null;
-  if (!isNum(value)) return `${KIND_LABEL[kind]} ${field} must be a number or blank (got ${value === undefined ? "nothing" : typeof value === "string" ? JSON.stringify(value) : String(value)})`;
-  if (OWNERSHIP_KINDS.has(kind) && (value < 0 || value > 100)) return `${KIND_LABEL[kind]} ${field} must be from 0 to 100 (got ${value})`;
+  if (!isNum(value))
+    return `${KIND_LABEL[kind]} ${field} must be a number or blank (got ${value === undefined ? "nothing" : typeof value === "string" ? JSON.stringify(value) : String(value)})`;
+  if (OWNERSHIP_KINDS.has(kind) && (value < 0 || value > 100))
+    return `${KIND_LABEL[kind]} ${field} must be from 0 to 100 (got ${value})`;
   return null;
 }
 
 /** Throws SOURCE_EDITS_INVALID unless obj is a whole, well-formed edits file for (season, week). */
 export function validateEdits(obj, season, week) {
-  if (typeof obj !== "object" || obj === null || Array.isArray(obj)) throw invalid("The source edits are not an object");
-  if (obj.season !== undefined && obj.season !== season) throw invalid(`The source edits are for season ${obj.season}, not ${season}`);
-  if (obj.week !== undefined && obj.week !== week) throw invalid(`The source edits are for week ${obj.week}, not ${week}`);
+  if (typeof obj !== "object" || obj === null || Array.isArray(obj))
+    throw invalid("The source edits are not an object");
+  if (obj.season !== undefined && obj.season !== season)
+    throw invalid(`The source edits are for season ${obj.season}, not ${season}`);
+  if (obj.week !== undefined && obj.week !== week)
+    throw invalid(`The source edits are for week ${obj.week}, not ${week}`);
   const edits = obj.edits ?? {};
-  if (typeof edits !== "object" || edits === null || Array.isArray(edits)) throw invalid("The source edits list is not an object");
+  if (typeof edits !== "object" || edits === null || Array.isArray(edits))
+    throw invalid("The source edits list is not an object");
   for (const [key, e] of Object.entries(edits)) {
     const k = parseEditKey(key);
     if (!k) throw invalid(`Source edit "${key}" is not kind/source/player`);
     if (typeof e !== "object" || e === null || Array.isArray(e)) throw invalid(`Source edit "${key}" is not an object`);
-    const problem = valueProblem(k.kind, e.value, "value") ?? (numOrNull(e.was) ? null : `Source edit "${key}" has no source number (was)`);
+    const problem =
+      valueProblem(k.kind, e.value, "value") ??
+      (numOrNull(e.was) ? null : `Source edit "${key}" has no source number (was)`);
     if (problem) throw invalid(problem);
-    for (const f of ["name", "team", "pos"]) if (typeof e[f] !== "string") throw invalid(`Source edit "${key}" has no ${f}`);
+    for (const f of ["name", "team", "pos"])
+      if (typeof e[f] !== "string") throw invalid(`Source edit "${key}" has no ${f}`);
   }
-  if (obj.log !== undefined && !(Array.isArray(obj.log) && obj.log.every((l) => typeof l === "object" && l !== null && !Array.isArray(l)))) {
+  if (
+    obj.log !== undefined &&
+    !(Array.isArray(obj.log) && obj.log.every((l) => typeof l === "object" && l !== null && !Array.isArray(l)))
+  ) {
     throw invalid("The source edits log is not a list of entries");
   }
 }
 
 function requireNow(nowIso) {
-  if (typeof nowIso !== "string" || Number.isNaN(Date.parse(nowIso))) throw invalid(`The time of the change is not a date (got ${JSON.stringify(nowIso)})`);
+  if (typeof nowIso !== "string" || Number.isNaN(Date.parse(nowIso)))
+    throw invalid(`The time of the change is not a date (got ${JSON.stringify(nowIso)})`);
 }
 const withLog = (cur, entries) => [...(cur.log ?? []), ...entries].slice(-LOG_CAP);
 
@@ -101,21 +124,35 @@ const withLog = (cur, entries) => [...(cur.log ?? []), ...entries].slice(-LOG_CA
 export function applyEditChange(cur, change, nowIso) {
   requireNow(nowIso);
   const { kind, sourceId, playerKey, value, was, name, team, pos } = change ?? {};
-  if (!EDIT_KINDS.includes(kind)) throw invalid(`"${kind}" is not a kind of number that can be edited (${EDIT_KINDS.join(", ")})`);
+  if (!EDIT_KINDS.includes(kind))
+    throw invalid(`"${kind}" is not a kind of number that can be edited (${EDIT_KINDS.join(", ")})`);
   if (typeof sourceId !== "string" || !SOURCE_ID.test(sourceId)) throw invalid(`"${sourceId}" is not a source id`);
-  if (!knownSource(kind, sourceId)) throw invalid(`"${sourceId}" is not one of the ${kind} sources this app knows (${KNOWN_IDS[kind].join(", ")})`);
-  if (typeof name !== "string" || typeof team !== "string" || typeof pos !== "string") throw invalid("The player's name, team and position are all needed");
-  if (!validPlayerKey(playerKey) || playerKeyOf({ name, team, pos }) !== playerKey) throw invalid(`"${playerKey}" is not the player key of ${name} (${team} ${pos})`);
+  if (!knownSource(kind, sourceId))
+    throw invalid(`"${sourceId}" is not one of the ${kind} sources this app knows (${KNOWN_IDS[kind].join(", ")})`);
+  if (typeof name !== "string" || typeof team !== "string" || typeof pos !== "string")
+    throw invalid("The player's name, team and position are all needed");
+  if (!validPlayerKey(playerKey) || playerKeyOf({ name, team, pos }) !== playerKey)
+    throw invalid(`"${playerKey}" is not the player key of ${name} (${team} ${pos})`);
   const problem = valueProblem(kind, value, "edit") ?? valueProblem(kind, was, "source number");
   if (problem) throw invalid(problem);
   const key = editKey(kind, sourceId, playerKey);
   const prior = cur?.edits?.[key];
-  const entry = { at: nowIso, action: "set", kind, sourceId, playerKey, name, from: prior ? prior.value : was, to: value, by: "app" };
+  const entry = {
+    at: nowIso,
+    action: "set",
+    kind,
+    sourceId,
+    playerKey,
+    name,
+    from: prior ? prior.value : was,
+    to: value,
+    by: "app",
+  };
   return {
     ...cur,
     updatedAt: nowIso,
     edits: { ...(cur?.edits ?? {}), [key]: { value, was, name, team, pos, at: nowIso, by: "app" } },
-    log: withLog(cur ?? {}, [entry])
+    log: withLog(cur ?? {}, [entry]),
   };
 }
 
@@ -128,23 +165,44 @@ export function applyEditChange(cur, change, nowIso) {
 export function resetEdits(cur, filter = {}, nowIso) {
   requireNow(nowIso);
   const { kind, sourceId, playerKey } = filter ?? {};
-  if (kind !== undefined && !EDIT_KINDS.includes(kind)) throw invalid(`"${kind}" is not a kind of number that can be edited`);
-  if (sourceId !== undefined && !(typeof sourceId === "string" && SOURCE_ID.test(sourceId))) throw invalid(`"${sourceId}" is not a source id`);
+  if (kind !== undefined && !EDIT_KINDS.includes(kind))
+    throw invalid(`"${kind}" is not a kind of number that can be edited`);
+  if (sourceId !== undefined && !(typeof sourceId === "string" && SOURCE_ID.test(sourceId)))
+    throw invalid(`"${sourceId}" is not a source id`);
   if (playerKey !== undefined && !validPlayerKey(playerKey)) throw invalid(`"${playerKey}" is not a player key`);
-  const action = playerKey === undefined ? "resetAll" : kind !== undefined && sourceId !== undefined ? "reset" : "resetPlayer";
+  const action =
+    playerKey === undefined ? "resetAll" : kind !== undefined && sourceId !== undefined ? "reset" : "resetPlayer";
   const kept = {};
   const entries = [];
   for (const [key, e] of Object.entries(cur?.edits ?? {})) {
     const k = parseEditKey(key);
-    const hit = k && (kind === undefined || k.kind === kind) && (sourceId === undefined || k.sourceId === sourceId) && (playerKey === undefined || k.playerKey === playerKey);
-    if (!hit) { kept[key] = e; continue; }
-    entries.push({ at: nowIso, action, kind: k.kind, sourceId: k.sourceId, playerKey: k.playerKey, name: e.name ?? null, from: e.value, to: e.was, by: "app" });
+    const hit =
+      k &&
+      (kind === undefined || k.kind === kind) &&
+      (sourceId === undefined || k.sourceId === sourceId) &&
+      (playerKey === undefined || k.playerKey === playerKey);
+    if (!hit) {
+      kept[key] = e;
+      continue;
+    }
+    entries.push({
+      at: nowIso,
+      action,
+      kind: k.kind,
+      sourceId: k.sourceId,
+      playerKey: k.playerKey,
+      name: e.name ?? null,
+      from: e.value,
+      to: e.was,
+      by: "app",
+    });
   }
   if (entries.length === 0) return { ...cur, edits: { ...(cur?.edits ?? {}) }, log: [...(cur?.log ?? [])] };
   return { ...cur, updatedAt: nowIso, edits: kept, log: withLog(cur ?? {}, entries) };
 }
 
-const editMapOf = (edits) => (edits && typeof edits.edits === "object" && edits.edits !== null ? edits.edits : edits ?? {});
+const editMapOf = (edits) =>
+  edits && typeof edits.edits === "object" && edits.edits !== null ? edits.edits : (edits ?? {});
 
 /** playerKey -> [{ id, dkId }] over the given board rows (classic or Showdown; one row per person). */
 function rowsByKey(rows) {
@@ -163,7 +221,9 @@ function rowsByKey(rows) {
 function onePlayer(list) {
   if (list.length === 1) return true;
   const first = list[0].dkId;
-  return first !== null && first !== undefined && String(first) !== "" && list.every((r) => String(r.dkId) === String(first));
+  return (
+    first !== null && first !== undefined && String(first) !== "" && list.every((r) => String(r.dkId) === String(first))
+  );
 }
 
 /**
@@ -181,7 +241,8 @@ export function editsByRow(edits, rows) {
     const list = k ? byKey.get(k.playerKey) : undefined;
     if (!list) continue;
     if (!onePlayer(list)) {
-      if (!collisions.has(k.playerKey)) collisions.set(k.playerKey, { playerKey: k.playerKey, rowIds: list.map((r) => r.id), keys: [] });
+      if (!collisions.has(k.playerKey))
+        collisions.set(k.playerKey, { playerKey: k.playerKey, rowIds: list.map((r) => r.id), keys: [] });
       collisions.get(k.playerKey).keys.push(key);
       continue;
     }
@@ -212,7 +273,12 @@ export function orphanEdits(edits, rows) {
   const out = [];
   for (const [key, e] of Object.entries(editMapOf(edits))) {
     const k = parseEditKey(key);
-    const reason = !k || !byKey.has(k.playerKey) ? ORPHAN_NO_PLAYER : !knownSource(k.kind, k.sourceId) ? ORPHAN_UNKNOWN_SOURCE : null;
+    const reason =
+      !k || !byKey.has(k.playerKey)
+        ? ORPHAN_NO_PLAYER
+        : !knownSource(k.kind, k.sourceId)
+          ? ORPHAN_UNKNOWN_SOURCE
+          : null;
     if (!reason) continue;
     out.push({ key, ...(k ?? { kind: null, sourceId: null, playerKey: null }), ...e, reason });
   }

@@ -6,7 +6,9 @@ import { remPx } from "./rem-scale.js"; // G71: the gap under the sticky layers 
 export const BAND_RECHECK_MS = 700;
 let recheckMs = BAND_RECHECK_MS;
 /** For tests: how long after a Load the band is checked once more. */
-export const setBandRecheckMs = (ms) => { recheckMs = ms; };
+export const setBandRecheckMs = (ms) => {
+  recheckMs = ms;
+};
 
 /** How far the band's top must move to sit just under the sticky layers, or 0 when the whole band is already in the window. Pure: `rect` = {top, bottom}, `under` the sticky layers' height, `viewportH` the window's. */
 export function bandScrollBy(rect, under, viewportH, gap = remPx(8)) {

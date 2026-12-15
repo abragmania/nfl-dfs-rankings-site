@@ -36,10 +36,27 @@ const OUT_NOW = new Set(["OUT", "INACTIVE", "IR", "DOUBTFUL", "SUSPENDED", "PUP"
 const INJURY_SOURCE_LABEL = { "ESPN injuries": "espn", Sleeper: "sleeper" }; // board.js row.injury.source -> row.src.status (R82)
 
 const STATUS_WORDS = {
-  Q: "QUESTIONABLE", QUESTIONABLE: "QUESTIONABLE", D: "DOUBTFUL", DOUBTFUL: "DOUBTFUL", O: "OUT", OUT: "OUT",
-  INACTIVE: "INACTIVE", IR: "IR", "INJURED RESERVE": "IR", SUSP: "SUSPENDED", SUSPENDED: "SUSPENDED",
-  SUSPENSION: "SUSPENDED", PUP: "PUP", "PHYSICALLY UNABLE TO PERFORM": "PUP", NFI: "NFI", "NON-FOOTBALL INJURY": "NFI",
-  P: "PROBABLE", PROBABLE: "PROBABLE", "DAY-TO-DAY": "DAY-TO-DAY", ACTIVE: null, HEALTHY: null
+  Q: "QUESTIONABLE",
+  QUESTIONABLE: "QUESTIONABLE",
+  D: "DOUBTFUL",
+  DOUBTFUL: "DOUBTFUL",
+  O: "OUT",
+  OUT: "OUT",
+  INACTIVE: "INACTIVE",
+  IR: "IR",
+  "INJURED RESERVE": "IR",
+  SUSP: "SUSPENDED",
+  SUSPENDED: "SUSPENDED",
+  SUSPENSION: "SUSPENDED",
+  PUP: "PUP",
+  "PHYSICALLY UNABLE TO PERFORM": "PUP",
+  NFI: "NFI",
+  "NON-FOOTBALL INJURY": "NFI",
+  P: "PROBABLE",
+  PROBABLE: "PROBABLE",
+  "DAY-TO-DAY": "DAY-TO-DAY",
+  ACTIVE: null,
+  HEALTHY: null,
 };
 /** One spelling per official status ("Q" and "Questionable" are the same); healthy or blank is null. */
 export function normStatus(s) {
@@ -49,8 +66,12 @@ export function normStatus(s) {
   return Object.prototype.hasOwnProperty.call(STATUS_WORDS, t) ? STATUS_WORDS[t] : t;
 }
 
-export const addFlag = (flags, f) => { if (!flags.includes(f)) flags.push(f); };
-const removeFlags = (flags, test) => { for (let i = flags.length - 1; i >= 0; i--) if (test(flags[i])) flags.splice(i, 1); };
+export const addFlag = (flags, f) => {
+  if (!flags.includes(f)) flags.push(f);
+};
+const removeFlags = (flags, test) => {
+  for (let i = flags.length - 1; i >= 0; i--) if (test(flags[i])) flags.splice(i, 1);
+};
 
 /** The official status he quoted on his player record ("Questionable — called PLAYING: ..."), or null. */
 function quotedOnRecord(text) {
@@ -60,8 +81,12 @@ function quotedOnRecord(text) {
 
 /** row.tg, the frozen contract shape, from his player record and/or his injury call. */
 export function tgOf(player, call) {
-  const callKind = call?.call === "PLAY" || call?.call === "OUT" ? call.call
-    : player?.status === "PLAY" || player?.status === "OUT" ? player.status : null;
+  const callKind =
+    call?.call === "PLAY" || call?.call === "OUT"
+      ? call.call
+      : player?.status === "PLAY" || player?.status === "OUT"
+        ? player.status
+        : null;
   const tg = {
     salary: toNumber(player?.salary),
     median: toNumber(player?.median),
@@ -77,7 +102,7 @@ export function tgOf(player, call) {
     callText: call?.text ?? player?.injury ?? null,
     official: call?.official ?? quotedOnRecord(player?.injury) ?? null,
     outAfterStamp: false,
-    heldOut: null // the sentence for a man he quoted Out, called PLAY, and the feed still holds out (applyCall)
+    heldOut: null, // the sentence for a man he quoted Out, called PLAY, and the feed still holds out (applyCall)
   };
   // G68: his ownership board's spelling of a man joined to the classic list as a close match; present only then, so the shape is unchanged for every other man.
   if (typeof player?.ownClose === "string" && player.ownClose) tg.ownClose = player.ownClose;
@@ -101,10 +126,24 @@ export function gameLines(currentGames, hisGames, slate) {
     const cur = currentById.get(id) ?? null;
     const espnImplied = { [hg.away]: toNumber(cur?.implied?.[hg.away]), [hg.home]: toNumber(cur?.implied?.[hg.home]) };
     const hasEspn = toNumber(cur?.total) !== null || espnImplied[hg.away] !== null || espnImplied[hg.home] !== null;
-    const differs = [hg.away, hg.home].some((t) => implied[t] !== null && espnImplied[t] !== null && Math.abs(implied[t] - espnImplied[t]) >= LINE_DIFF_MIN - 1e-9);
+    const differs = [hg.away, hg.home].some(
+      (t) =>
+        implied[t] !== null && espnImplied[t] !== null && Math.abs(implied[t] - espnImplied[t]) >= LINE_DIFF_MIN - 1e-9,
+    );
     out.set(id, {
-      total, favorite, spread: spreadRaw === null ? null : favorite && spreadAbs ? -spreadAbs : 0, implied, differs,
-      espn: hasEspn ? { spread: toNumber(cur.spread), total: toNumber(cur.total), favorite: cur.favorite ?? null, implied: espnImplied } : null
+      total,
+      favorite,
+      spread: spreadRaw === null ? null : favorite && spreadAbs ? -spreadAbs : 0,
+      implied,
+      differs,
+      espn: hasEspn
+        ? {
+            spread: toNumber(cur.spread),
+            total: toNumber(cur.total),
+            favorite: cur.favorite ?? null,
+            implied: espnImplied,
+          }
+        : null,
     });
   }
   return out;
@@ -115,9 +154,16 @@ export function patchGame(game, line) {
   const flags = (game.flags ?? []).filter((f) => f !== "noLine" && f !== "lineUnknown");
   if (line.differs) flags.push("lineDiffers");
   return {
-    ...game, total: line.total, spread: line.spread, favorite: line.favorite, implied: { ...line.implied },
-    impliedAway: line.implied[game.away] ?? null, impliedHome: line.implied[game.home] ?? null,
-    lineParsed: true, lineReason: line.favorite ? "line" : line.spread === null ? "noSpread" : "even", flags
+    ...game,
+    total: line.total,
+    spread: line.spread,
+    favorite: line.favorite,
+    implied: { ...line.implied },
+    impliedAway: line.implied[game.away] ?? null,
+    impliedHome: line.implied[game.home] ?? null,
+    lineParsed: true,
+    lineReason: line.favorite ? "line" : line.spread === null ? "noSpread" : "even",
+    flags,
   };
 }
 
@@ -182,7 +228,8 @@ export function statusChanged(tg, { espn }) {
 }
 
 /** The injury report's status on a current-board row (ESPN's, or Sleeper's when ESPN's failed; board.js keeps it in row.injury), or null. */
-export const espnStatusOf = (row) => (Object.hasOwn(INJURY_SOURCE_LABEL, row.injury?.source) ? (row.injury.status ?? null) : null);
+export const espnStatusOf = (row) =>
+  Object.hasOwn(INJURY_SOURCE_LABEL, row.injury?.source) ? (row.injury.status ?? null) : null;
 
 /** The word that hides a man on a row the board builder has ruled (sidelined.js injuryRuling leaves a status only for a game-day inactive or a note ruling
  *  him out of this game; an outside feed's tag alone is a flag and leaves none), else null. For applyCall. */
@@ -190,12 +237,23 @@ export const hideStatusOf = (row) => (isSidelined(row.status) ? row.status : nul
 
 /** row.src for a figure set that is all current: the status is the injury report's where it has a word that counts (R82; a flag-only tag is no status source), else null. */
 export function currentSrc(row) {
-  return { proj: "current", own: "current", salary: "dk", status: espnStatusOf(row) && !row.injury.flagOnly ? INJURY_SOURCE_LABEL[row.injury.source] : null, line: "espn" };
+  return {
+    proj: "current",
+    own: "current",
+    salary: "dk",
+    status: espnStatusOf(row) && !row.injury.flagOnly ? INJURY_SOURCE_LABEL[row.injury.source] : null,
+    line: "espn",
+  };
 }
 
 /** One row in TwoGun mode: a copy, never the input (spec review 5). */
 function patchRow(row, entry, { line }) {
-  const r = { ...row, flags: [...(row.flags ?? [])], projBySource: { ...(row.projBySource ?? {}) }, ownBySource: { ...(row.ownBySource ?? {}) } };
+  const r = {
+    ...row,
+    flags: [...(row.flags ?? [])],
+    projBySource: { ...(row.projBySource ?? {}) },
+    ownBySource: { ...(row.ownBySource ?? {}) },
+  };
   const espn = espnStatusOf(row);
   const src = currentSrc(row);
   if (line) {
@@ -224,11 +282,22 @@ function patchRow(row, entry, { line }) {
   if (tg.ownMilly !== null && tg.call !== "OUT") {
     r.ownBase = tg.ownMilly;
     r.ownKind = "quoted";
-    r.ownAnchor = { own: tg.ownMilly, source: TWOGUN_LABEL, url: null, parts: [{ own: tg.ownMilly, source: TWOGUN_LABEL, url: null }] };
+    r.ownAnchor = {
+      own: tg.ownMilly,
+      source: TWOGUN_LABEL,
+      url: null,
+      parts: [{ own: tg.ownMilly, source: TWOGUN_LABEL, url: null }],
+    };
     src.own = "twogun";
   }
   if (tg.salary !== null && tg.salary !== toNumber(row.salary)) addFlag(r.flags, "salaryDiffers");
-  applyCall(r, src, { tg, projected: proj !== null, espn: hideStatusOf(row), inactive: rowIsInactive(row), ruledOut: rowHideKind(row) === "ruled-out" });
+  applyCall(r, src, {
+    tg,
+    projected: proj !== null,
+    espn: hideStatusOf(row),
+    inactive: rowIsInactive(row),
+    ruledOut: rowHideKind(row) === "ruled-out",
+  });
   if (!tg.outAfterStamp && statusChanged(tg, { espn })) addFlag(r.flags, "statusChangedAfterStamp");
   r.tg = tg;
   r.src = src;
@@ -239,7 +308,8 @@ function patchRow(row, entry, { line }) {
 export function markTeammatesAndStale(rows, stale) {
   const outTeams = new Set(rows.filter((r) => r.tg?.outAfterStamp).map((r) => r.team));
   for (const r of rows) {
-    if (outTeams.has(r.team) && !r.tg?.outAfterStamp && r.src.proj === "twogun") addFlag(r.flags, "teammateOutAfterStamp");
+    if (outTeams.has(r.team) && !r.tg?.outAfterStamp && r.src.proj === "twogun")
+      addFlag(r.flags, "teammateOutAfterStamp");
     if (stale && Object.values(r.src).includes("twogun")) addFlag(r.flags, "twogunStale");
   }
 }
@@ -260,8 +330,10 @@ export function twogunStatus(load) {
 export function ageReason(load) {
   const age = toNumber(load?.ageAtLockH);
   if (age === null) return "TwoGun's board time could not be read, so every TwoGun figure is marked stale.";
-  if (age < 0) return `TwoGun's board is stamped after lock (${Math.abs(age)} hours after the first kickoff), so every TwoGun figure is marked stale.`;
-  if (age > STALE_AFTER_H) return `TwoGun's board is ${age} hours older than the first kickoff (over ${STALE_AFTER_H}), so every TwoGun figure is marked stale.`;
+  if (age < 0)
+    return `TwoGun's board is stamped after lock (${Math.abs(age)} hours after the first kickoff), so every TwoGun figure is marked stale.`;
+  if (age > STALE_AFTER_H)
+    return `TwoGun's board is ${age} hours older than the first kickoff (over ${STALE_AFTER_H}), so every TwoGun figure is marked stale.`;
   return null;
 }
 
@@ -270,14 +342,17 @@ export function ageReason(load) {
  * older snapshot as "stale", its note says why) plus why his board's age makes it stale, if it does.
  */
 export function twogunNote(load, status) {
-  const parts = [load?.note ? noLocalPaths(load.note) : null, status === "stale" ? ageReason(load) : null].filter(Boolean);
+  const parts = [load?.note ? noLocalPaths(load.note) : null, status === "stale" ? ageReason(load) : null].filter(
+    Boolean,
+  );
   return parts.length ? parts.join(" ") : null;
 }
 
 /** His games that are not on the DraftKings slate (D27: listed, never dropped silently). */
 export function unmatchedGames(hisGames, slate) {
   const onSlate = new Set((slate?.games ?? []).map((g) => `${g.away}@${g.home}`));
-  return (hisGames ?? []).filter((hg) => hg && !onSlate.has(`${hg.away}@${hg.home}`))
+  return (hisGames ?? [])
+    .filter((hg) => hg && !onSlate.has(`${hg.away}@${hg.home}`))
     .map((hg) => `${hg.game ?? `${hg.away}@${hg.home}`}, a game not on the DraftKings slate`);
 }
 
@@ -294,20 +369,34 @@ export function slateGamesWithoutHim(hisGames, slate, alreadyNamed = []) {
 /** His two read-only source cards (Projections and Projected Ownership tabs); weight above 0 so neither says "(not used)". */
 export function twogunCards(load, status, joined, rows, players) {
   const card = {
-    id: TWOGUN_ID, label: TWOGUN_LABEL, weight: 1, enabled: true, readOnly: true,
+    id: TWOGUN_ID,
+    label: TWOGUN_LABEL,
+    weight: 1,
+    enabled: true,
+    readOnly: true,
     status: status === "ok" ? "file" : status === "stale" ? "stale" : "failed",
     fetchedAt: toNumber(load?.mtimeMs) !== null ? new Date(load.mtimeMs).toISOString() : null,
     // G62: the snapshot's own warnings (load.js warningsNote) after the loader's note, on both of his cards.
     note: [twogunNote(load, status), load?.warningsNote].filter(Boolean).join(" ") || null,
     missingPositions: [],
-    unmatched: joined ? joined.unmatched.length : null
+    unmatched: joined ? joined.unmatched.length : null,
   };
   return [
-    { ...card, kind: "projection", pageUpdated: load?.boardUpdated ?? null, recordCount: players.length,
-      matched: joined ? joined.matchedPlayers : null },
-    { ...card, kind: "ownership", note: [card.note, load?.ownershipNote].filter(Boolean).join(" ") || null, pageUpdated: load?.ownershipUpdated ?? null,
+    {
+      ...card,
+      kind: "projection",
+      pageUpdated: load?.boardUpdated ?? null,
+      recordCount: players.length,
+      matched: joined ? joined.matchedPlayers : null,
+    },
+    {
+      ...card,
+      kind: "ownership",
+      note: [card.note, load?.ownershipNote].filter(Boolean).join(" ") || null,
+      pageUpdated: load?.ownershipUpdated ?? null,
       recordCount: players.filter((p) => toNumber(p?.ownMilly) !== null).length,
-      matched: rows.filter((r) => r.src?.own === "twogun").length }
+      matched: rows.filter((r) => r.src?.own === "twogun").length,
+    },
   ];
 }
 
@@ -315,25 +404,36 @@ export function recipesFor(board, status, summary, load) {
   const recipes = { ...(board.recipes ?? {}) };
   if (status === "missing" || status === "failed") {
     const why = load?.note ? ` (${noLocalPaths(load.note)})` : "";
-    recipes.projection = `TwoGun mode is on, but TwoGun's board could not be used${why}; every projection below is the current blend. ${recipes.projection ?? ""}`.trim();
-    recipes.ownership = `TwoGun mode is on, but TwoGun's board could not be used; every ownership number below is the current one. ${recipes.ownership ?? ""}`.trim();
+    recipes.projection =
+      `TwoGun mode is on, but TwoGun's board could not be used${why}; every projection below is the current blend. ${recipes.projection ?? ""}`.trim();
+    recipes.ownership =
+      `TwoGun mode is on, but TwoGun's board could not be used; every ownership number below is the current one. ${recipes.ownership ?? ""}`.trim();
     return recipes;
   }
-  const staleText = status === "stale"
-    ? ` ${ageReason(load) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
-    : "";
-  recipes.projection = `TwoGun mode: Proj is TwoGun's own DraftKings projection for the ${summary.covered} players he projects (board updated ${load?.boardUpdated ?? "at an unknown time"}), used exactly as he publishes it; his game lines replace ESPN's where he has one.${staleText} The other ${summary.fallback} players keep the current projection: ${recipes.projection ?? ""}`.trim();
-  recipes.ownership = `TwoGun mode: Own% is TwoGun's projected ownership for a Milly Maker-size field for the ${summary.ownCovered} players he lists one for (ownership updated ${load?.ownershipUpdated ?? "at an unknown time"}); every other player keeps the current number: ${recipes.ownership ?? ""}`.trim();
+  const staleText =
+    status === "stale"
+      ? ` ${ageReason(load) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
+      : "";
+  recipes.projection =
+    `TwoGun mode: Proj is TwoGun's own DraftKings projection for the ${summary.covered} players he projects (board updated ${load?.boardUpdated ?? "at an unknown time"}), used exactly as he publishes it; his game lines replace ESPN's where he has one.${staleText} The other ${summary.fallback} players keep the current projection: ${recipes.projection ?? ""}`.trim();
+  recipes.ownership =
+    `TwoGun mode: Own% is TwoGun's projected ownership for a Milly Maker-size field for the ${summary.ownCovered} players he lists one for (ownership updated ${load?.ownershipUpdated ?? "at an unknown time"}); every other player keeps the current number: ${recipes.ownership ?? ""}`.trim();
   return recipes;
 }
 
 export function summaryOf(rows, status, load) {
   const covered = rows.filter((r) => r.src?.proj === "twogun").length;
   return {
-    status, file: load?.file ?? null, boardUpdated: load?.boardUpdated ?? null, ownershipUpdated: load?.ownershipUpdated ?? null,
-    ageAtLockH: toNumber(load?.ageAtLockH), stale: status === "stale", covered, fallback: rows.length - covered,
+    status,
+    file: load?.file ?? null,
+    boardUpdated: load?.boardUpdated ?? null,
+    ownershipUpdated: load?.ownershipUpdated ?? null,
+    ageAtLockH: toNumber(load?.ageAtLockH),
+    stale: status === "stale",
+    covered,
+    fallback: rows.length - covered,
     ownCovered: rows.filter((r) => r.src?.own === "twogun").length,
-    note: twogunNote(load, status)
+    note: twogunNote(load, status),
   };
 }
 
@@ -345,9 +445,11 @@ function unavailableBoard(currentBoard, load, status) {
   const rows = (currentBoard.rows ?? []).map((row) => ({ ...row, tg: null, src: currentSrc(row) }));
   const summary = summaryOf(rows, status, load);
   const board = {
-    ...currentBoard, rows, stale: staleWithTwoGun(currentBoard),
+    ...currentBoard,
+    rows,
+    stale: staleWithTwoGun(currentBoard),
     sources: [...twogunCards(load, status, null, rows, []), ...(currentBoard.sources ?? [])],
-    recipes: recipesFor(currentBoard, status, summary, load)
+    recipes: recipesFor(currentBoard, status, summary, load),
   };
   return { board, summary };
 }
@@ -362,15 +464,18 @@ function unavailableBoard(currentBoard, load, status) {
  * Returns { board, summary }: the TwoGun-mode board and the facts board.mode.twogun is built from.
  */
 export function applyTwoGun(currentBoard, snapshot, joined, overrides, { slate, load } = {}) {
-  const status = twogunStatus(load ? { ...load, snapshot } : { status: snapshot ? "ok" : "missing", snapshot, ageAtLockH: null });
+  const status = twogunStatus(
+    load ? { ...load, snapshot } : { status: snapshot ? "ok" : "missing", snapshot, ageAtLockH: null },
+  );
   if (status === "missing" || status === "failed" || !joined) {
     return unavailableBoard(currentBoard, load, status === "missing" ? "missing" : "failed");
   }
   const lines = gameLines(currentBoard.games, snapshot.games, slate);
   const patched = (currentBoard.rows ?? []).map((row) =>
     patchRow(row, row.dkId === null || row.dkId === undefined ? null : joined.byDkId.get(String(row.dkId)), {
-      line: lines.get(row.gameId) ?? null
-    }));
+      line: lines.get(row.gameId) ?? null,
+    }),
+  );
   markTeammatesAndStale(patched, status === "stale");
   const games = (currentBoard.games ?? []).map((g) => patchGame(g, lines.get(g.gameId)));
   const typed = overrides ?? EMPTY_OVERRIDES;
@@ -383,9 +488,21 @@ export function applyTwoGun(currentBoard, snapshot, joined, overrides, { slate, 
     if (line) g.espnLine = line.espn; // two sources disagree: keep both (router Data rules)
   }
   const summary = summaryOf(merged.rows, status, load);
-  const without = slateGamesWithoutHim(snapshot.games, slate, Array.isArray(snapshot.meta?.uncoveredGames) ? snapshot.meta.uncoveredGames : []);
+  const without = slateGamesWithoutHim(
+    snapshot.games,
+    slate,
+    Array.isArray(snapshot.meta?.uncoveredGames) ? snapshot.meta.uncoveredGames : [],
+  );
   const cardLoad = without.length
-    ? { ...load, warningsNote: [load?.warningsNote, `TwoGun's copy has no figures for ${without.join(", ")} on the loaded slate; those games keep the current figures.`].filter(Boolean).join(" ") }
+    ? {
+        ...load,
+        warningsNote: [
+          load?.warningsNote,
+          `TwoGun's copy has no figures for ${without.join(", ")} on the loaded slate; those games keep the current figures.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      }
     : load;
   const board = {
     ...merged,
@@ -393,12 +510,18 @@ export function applyTwoGun(currentBoard, snapshot, joined, overrides, { slate, 
     notes: [...(currentBoard.notes ?? [])],
     tabNotes: Object.fromEntries(Object.entries(currentBoard.tabNotes ?? {}).map(([k, v]) => [k, [...(v ?? [])]])),
     stale: status === "stale" ? staleWithTwoGun(currentBoard) : [...(currentBoard.stale ?? [])],
-    sources: [...twogunCards(cardLoad, status, joined, merged.rows, snapshot.players ?? []), ...(currentBoard.sources ?? [])],
+    sources: [
+      ...twogunCards(cardLoad, status, joined, merged.rows, snapshot.players ?? []),
+      ...(currentBoard.sources ?? []),
+    ],
     unmatched: {
       ...(currentBoard.unmatched ?? {}),
-      bySource: { ...(currentBoard.unmatched?.bySource ?? {}), [TWOGUN_ID]: [...joined.unmatched, ...unmatchedGames(snapshot.games, slate)] }
+      bySource: {
+        ...(currentBoard.unmatched?.bySource ?? {}),
+        [TWOGUN_ID]: [...joined.unmatched, ...unmatchedGames(snapshot.games, slate)],
+      },
     },
-    recipes: recipesFor(currentBoard, status, summary, load)
+    recipes: recipesFor(currentBoard, status, summary, load),
   };
   return { board, summary };
 }

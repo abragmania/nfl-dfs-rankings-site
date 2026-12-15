@@ -38,27 +38,45 @@ export function settingsToStore(opt) {
  * Remembered settings made safe, over `defaults` (the page's own starting values): a field that is missing or not the right kind keeps its default, never throws.
  * `ruleKeys`: the rule names that exist; `teamOptions`: the Max per team values offered; `stackOwnMax`, `stackOppMax`: the largest teammate and opponent counts offered.
  */
-export function cleanSettings(raw, defaults, { ruleKeys, teamOptions, stackOwnMax, stackOppMax, cleanQb = (v) => (isObject(v) ? v : {}) }) {
-  const out = { ...defaults, ...(defaults.countRules ? { countRules: [...defaults.countRules] } : {}), maxExp: { ...defaults.maxExp }, ...(defaults.variancePos ? { variancePos: { ...defaults.variancePos } } : {}), rules: { ...defaults.rules }, avoid: [...defaults.avoid], cashAvoid: [...(defaults.cashAvoid ?? [])], exp: { ...defaults.exp }, qb: {} };
+export function cleanSettings(
+  raw,
+  defaults,
+  { ruleKeys, teamOptions, stackOwnMax, stackOppMax, cleanQb = (v) => (isObject(v) ? v : {}) },
+) {
+  const out = {
+    ...defaults,
+    ...(defaults.countRules ? { countRules: [...defaults.countRules] } : {}),
+    maxExp: { ...defaults.maxExp },
+    ...(defaults.variancePos ? { variancePos: { ...defaults.variancePos } } : {}),
+    rules: { ...defaults.rules },
+    avoid: [...defaults.avoid],
+    cashAvoid: [...(defaults.cashAvoid ?? [])],
+    exp: { ...defaults.exp },
+    qb: {},
+  };
   if (!isObject(raw)) return out;
   out.count = text(raw.count, out.count);
   out.minUnique = text(raw.minUnique, out.minUnique);
   if (typeof raw.maxTotalOwn === "string") out.maxTotalOwn = raw.maxTotalOwn; // R88 Max total own, as typed; else the default (blank)
   if (isObject(raw.maxExp)) for (const pos of OPT_POSITIONS) out.maxExp[pos] = text(raw.maxExp[pos], out.maxExp[pos]);
-  if (isObject(raw.rules)) for (const key of ruleKeys) if (typeof raw.rules[key] === "boolean") out.rules[key] = raw.rules[key];
+  if (isObject(raw.rules))
+    for (const key of ruleKeys) if (typeof raw.rules[key] === "boolean") out.rules[key] = raw.rules[key];
   out.maxPerTeam = teamOptions.includes(raw.maxPerTeam) ? raw.maxPerTeam : out.maxPerTeam;
   out.stackOwn = intWithin(raw.stackOwn, 0, stackOwnMax, out.stackOwn);
   out.stackOpp = intWithin(raw.stackOpp, 0, stackOppMax, out.stackOpp);
   if (typeof raw.stackOwnOrMore === "boolean") out.stackOwnOrMore = raw.stackOwnOrMore;
   if (typeof raw.stackOppOrMore === "boolean") out.stackOppOrMore = raw.stackOppOrMore;
   if (typeof raw.spreadDst === "boolean") out.spreadDst = raw.spreadDst;
-  if (out.variancePos && isObject(raw.variancePos)) for (const pos of Object.keys(out.variancePos)) out.variancePos[pos] = text(raw.variancePos[pos], out.variancePos[pos]); // the defaults name the positions
+  if (out.variancePos && isObject(raw.variancePos))
+    for (const pos of Object.keys(out.variancePos))
+      out.variancePos[pos] = text(raw.variancePos[pos], out.variancePos[pos]); // the defaults name the positions
   if (raw.countRules !== undefined) {
     const read = cleanStoredRules(raw.countRules); // a rule the server's check refuses is left out, counted (the closed lines say it) and warned about
     out.countRules = read.rules;
     out.countRulesDropped = read.dropped;
   }
-  const games = (list, fallback) => (Array.isArray(list) ? [...new Set(list.filter((g) => typeof g === "string"))] : fallback);
+  const games = (list, fallback) =>
+    Array.isArray(list) ? [...new Set(list.filter((g) => typeof g === "string"))] : fallback;
   out.avoid = games(raw.avoid, out.avoid);
   out.cashAvoid = games(raw.cashAvoid, out.cashAvoid ?? []);
   if (typeof raw.cashCount === "string" || typeof raw.cashCount === "number") out.cashCount = String(raw.cashCount);

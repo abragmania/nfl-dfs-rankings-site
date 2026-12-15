@@ -13,7 +13,10 @@ export const fmt = (n) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100
  * returned as it is.
  */
 export function showdownRecipe(text) {
-  return String(text ?? "").replace(/ No coverage .*$/s, ' A player no ticked source covers has no projection: it is left blank, flagged "no projection" (0 when the injury report lists him out, on IR, doubtful or suspended); his DraftKings average per game never stands in.');
+  return String(text ?? "").replace(
+    / No coverage .*$/s,
+    ' A player no ticked source covers has no projection: it is left blank, flagged "no projection" (0 when the injury report lists him out, on IR, doubtful or suspended); his DraftKings average per game never stands in.',
+  );
 }
 
 /**
@@ -22,14 +25,27 @@ export function showdownRecipe(text) {
  * reportStatus / injuryReport: his injury-report status and the report's state. opts (select-showdown.js only):
  * fromBackup, his number came from the "Our sources" backups; othersCover, a source outside `weights` lists him.
  */
-export function offenceHow(p, b, sources, weights, labels, flags, game, reportStatus, injuryReport, { fromBackup = false, othersCover = false } = {}) {
+export function offenceHow(
+  p,
+  b,
+  sources,
+  weights,
+  labels,
+  flags,
+  game,
+  reportStatus,
+  injuryReport,
+  { fromBackup = false, othersCover = false } = {},
+) {
   const ids = Object.keys(sources).filter((id) => id in weights);
   const parts = ids.map((id) => `${labels[id] ?? id} ${fmt(sources[id])}`);
   const allOne = ids.every((id) => Number(weights[id]) === 1);
   const recipe = allOne ? "" : ` weighted ${ids.map((id) => `${labels[id] ?? id} x${weights[id]}`).join(", ")},`;
   let text;
   if (!ids.length) {
-    const none = othersCover ?`None of the ticked projection sources covers ${p.name}` : `No projection source covers ${p.name}`;
+    const none = othersCover
+      ? `None of the ticked projection sources covers ${p.name}`
+      : `No projection source covers ${p.name}`;
     // Showdown never stands a man in at his DraftKings average: no source covers him, so he has no projection (null, never 0).
     text = (b.flags || []).includes("sidelined")
       ? `${none}, and the injury report lists him as ${reportStatus}, so his average does not stand in.`
@@ -40,12 +56,16 @@ export function offenceHow(p, b, sources, weights, labels, flags, game, reportSt
   }
   const his = ids.includes(TWOGUN_ID);
   const converted = !his
-    ? (ids.length === 1 ? "converted from its stat line with DraftKings scoring" : "each converted from its stat line with DraftKings scoring")
-    : ids.length === 1 ? "his own DraftKings projection, used as he publishes it"
+    ? ids.length === 1
+      ? "converted from its stat line with DraftKings scoring"
+      : "each converted from its stat line with DraftKings scoring"
+    : ids.length === 1
+      ? "his own DraftKings projection, used as he publishes it"
       : "each stat source converted from its stat line with DraftKings scoring and TwoGun's own DraftKings projection used as he publishes it";
-  text = ids.length === 1
-    ? `${parts[0]} is the only source covering ${p.name},${recipe} ${converted}.`
-    : `Average of ${ids.length} sources (${listInWords(parts)}),${recipe} ${converted}, the same recipe as the classic board (D37).`;
+  text =
+    ids.length === 1
+      ? `${parts[0]} is the only source covering ${p.name},${recipe} ${converted}.`
+      : `Average of ${ids.length} sources (${listInWords(parts)}),${recipe} ${converted}, the same recipe as the classic board (D37).`;
   if (fromBackup) text += ` The ticked sources do not cover ${p.name}, so this comes from the "Our sources" backups.`;
   if (flags.includes("thin")) text += " Coverage is thin: fewer than half the sources list him.";
   if (upper(p.pos) === "DST" && flags.includes("dstPtsAllowedFromLine")) {

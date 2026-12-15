@@ -59,11 +59,18 @@ export function lineupStats(l, top = null) {
   const topKeys = top ? new Set(menOf(top).map(seatKey)) : null;
   const topProj = top ? totalsOf(top).proj : null;
   return {
-    proj: t.proj, gap: gap1(t.proj, topProj), sal: t.salary, left: t.left, own: t.own,
-    lo: lo ? { name: lo.name, v: lo.own, cardId: lo.cardId } : null, hi: hi ? { name: hi.name, v: hi.own, cardId: hi.cardId } : null,
-    u5: owned ? owned.filter((m) => m.own < 5).length : null, u10: owned ? owned.filter((m) => m.own < 10).length : null,
+    proj: t.proj,
+    gap: gap1(t.proj, topProj),
+    sal: t.salary,
+    left: t.left,
+    own: t.own,
+    lo: lo ? { name: lo.name, v: lo.own, cardId: lo.cardId } : null,
+    hi: hi ? { name: hi.name, v: hi.own, cardId: hi.cardId } : null,
+    u5: owned ? owned.filter((m) => m.own < 5).length : null,
+    u10: owned ? owned.filter((m) => m.own < 10).length : null,
     value: num(t.proj) && t.salary ? (t.proj / t.salary) * 1000 : null,
-    stack, teams: full && men.every((m) => m.team != null) ? new Set(men.map((m) => m.team)).size : null,
+    stack,
+    teams: full && men.every((m) => m.team != null) ? new Set(men.map((m) => m.team)).size : null,
     diff: topKeys && full ? men.filter((m) => !topKeys.has(seatKey(m))).length : null,
   };
 }
@@ -83,7 +90,14 @@ export const COLS = Object.freeze([
   { k: "u5", label: "Under 5% own", best: 1, gpp: true, v: (s) => s.u5 },
   { k: "u10", label: "Under 10% own", best: 1, gpp: true, v: (s) => s.u10 },
   { k: "value", label: "Pts per $1K", best: 1, v: (s) => s.value },
-  { k: "stack", label: "Biggest game stack", text: true, gpp: true, classicOnly: true, v: (s) => s.stack?.text ?? null },
+  {
+    k: "stack",
+    label: "Biggest game stack",
+    text: true,
+    gpp: true,
+    classicOnly: true,
+    v: (s) => s.stack?.text ?? null,
+  },
   { k: "teams", label: "Teams", v: (s) => s.teams },
   { k: "diff", label: "Different from top", v: (s) => s.diff },
 ]);
@@ -100,7 +114,9 @@ export function shownCols(lineups, { showdown = false } = {}) {
 export function withStats(lineups) {
   const proj = (lineups ?? []).map((l) => totalsOf(l).proj);
   let ti = -1;
-  proj.forEach((v, i) => { if (v != null && (ti < 0 || v > proj[ti])) ti = i; });
+  proj.forEach((v, i) => {
+    if (v != null && (ti < 0 || v > proj[ti])) ti = i;
+  });
   const top = ti >= 0 ? lineups[ti] : null;
   return (lineups ?? []).map((l) => ({ l, s: lineupStats(l, top), top: l === top }));
 }
@@ -111,7 +127,8 @@ export function sortedRows(lineups, state) {
   const dir = state?.dir === 1 ? 1 : -1;
   const rows = withStats(lineups).map((r, i) => ({ ...r, i, val: col.v(r.s, r.l) }));
   return rows.sort((a, b) => {
-    const x = a.val, y = b.val;
+    const x = a.val,
+      y = b.val;
     if ((x == null) !== (y == null)) return x == null ? 1 : -1;
     if (x == null) return a.i - b.i;
     const c = typeof x === "string" ? x.localeCompare(y, "en", { numeric: true }) : x - y;
@@ -122,11 +139,18 @@ export function sortedRows(lineups, state) {
 /** NBA's shading rule: a column's best figure is shaded only when it tells lineups apart (not when every row ties, nor when half the rows or more share it);
  *  a column of nothing but zeros is dimmed. Returns { best: Map(col key -> value), zero: Set(col key) }. */
 export function bestMarks(rows, cols) {
-  const best = new Map(), zero = new Set();
+  const best = new Map(),
+    zero = new Set();
   for (const c of cols) {
     if (!c.best) continue;
-    const vals = rows.filter((r) => !(c.gpp && r.l.mode === "Cash")).map((r) => c.v(r.s, r.l)).filter(num); // a Cash row has no GPP figure
-    if (vals.length && vals.every((v) => v === 0)) { zero.add(c.k); continue; }
+    const vals = rows
+      .filter((r) => !(c.gpp && r.l.mode === "Cash"))
+      .map((r) => c.v(r.s, r.l))
+      .filter(num); // a Cash row has no GPP figure
+    if (vals.length && vals.every((v) => v === 0)) {
+      zero.add(c.k);
+      continue;
+    }
     if (vals.length < 2) continue;
     const top = c.best > 0 ? Math.max(...vals) : Math.min(...vals);
     if (vals.filter((v) => v === top).length * 2 < vals.length) best.set(c.k, top);
@@ -149,11 +173,15 @@ export function playerGrid(lineups) {
       if (e.seats[i]) continue;
       e.seats[i] = m;
       e.count++;
-      if (m.cpt) e.cpt++; else e.flex++;
+      if (m.cpt) e.cpt++;
+      else e.flex++;
       if (!m.cpt && e.man.cpt) e.man = m; // the row reads his FLEX figures where a lineup has him at FLEX
     }
   });
-  return [...by.values()].sort((a, b) => b.count - a.count || figProj(b.man) - figProj(a.man) || String(a.man.name).localeCompare(String(b.man.name)));
+  return [...by.values()].sort(
+    (a, b) =>
+      b.count - a.count || figProj(b.man) - figProj(a.man) || String(a.man.name).localeCompare(String(b.man.name)),
+  );
 }
 
 /** The lineups for head to head: those ticked (in list order), else the top-projected lineup and the next that holds different men (an exact
@@ -171,27 +199,53 @@ export function h2hLineups(lineups, state) {
  *  totals and, after the first, its difference from the first (salary in dollars; projection and own as shown, to one decimal). */
 export function headToHead(sel) {
   const list = sel ?? [];
-  const rows = playerGrid(list).map((r) => ({ ...r, shared: r.count === list.length && (r.cpt === 0 || r.flex === 0) }));
-  rows.sort((a, b) => (b.shared - a.shared) || b.count - a.count || figProj(b.man) - figProj(a.man) || String(a.man.name).localeCompare(String(b.man.name)));
+  const rows = playerGrid(list).map((r) => ({
+    ...r,
+    shared: r.count === list.length && (r.cpt === 0 || r.flex === 0),
+  }));
+  rows.sort(
+    (a, b) =>
+      b.shared - a.shared ||
+      b.count - a.count ||
+      figProj(b.man) - figProj(a.man) ||
+      String(a.man.name).localeCompare(String(b.man.name)),
+  );
   const tots = list.map(totalsOf);
-  const diffs = tots.map((t) => ({ proj: gap1(t.proj, tots[0]?.proj), salary: num(t.salary) && num(tots[0]?.salary) ? t.salary - tots[0].salary : null, own: gap1(t.own, tots[0]?.own) }));
-  return { rows, tots, diffs, shared: rows.filter((r) => r.shared).length, differ: rows.filter((r) => !r.shared).length };
+  const diffs = tots.map((t) => ({
+    proj: gap1(t.proj, tots[0]?.proj),
+    salary: num(t.salary) && num(tots[0]?.salary) ? t.salary - tots[0].salary : null,
+    own: gap1(t.own, tots[0]?.own),
+  }));
+  return {
+    rows,
+    tots,
+    diffs,
+    shared: rows.filter((r) => r.shared).length,
+    differ: rows.filter((r) => !r.shared).length,
+  };
 }
 
 /** A click on a Compare control (its dataset: cmp = show | sort | pick | col | clear, with v, k or key); the new state, the same object when not ours. */
 export function compareClick(ds, state) {
   const s = state ?? freshCompare();
   switch (ds?.cmp) {
-    case "show": return { ...s, show: ds.v === "compare" ? "compare" : "cards" };
+    case "show":
+      return { ...s, show: ds.v === "compare" ? "compare" : "cards" };
     case "sort": {
       const col = COLS.find((c) => c.k === ds.k);
       if (!col) return s;
       return s.sort === ds.k ? { ...s, dir: -s.dir } : { ...s, sort: ds.k, dir: col.text ? 1 : -1 };
     }
-    case "pick": return ds.key == null ? s : { ...s, picks: s.picks.includes(ds.key) ? s.picks.filter((k) => k !== ds.key) : [...s.picks, ds.key] };
-    case "col": return ds.key == null ? s : { ...s, col: s.col === ds.key ? null : ds.key };
-    case "clear": return { ...s, picks: [] };
-    default: return s;
+    case "pick":
+      return ds.key == null
+        ? s
+        : { ...s, picks: s.picks.includes(ds.key) ? s.picks.filter((k) => k !== ds.key) : [...s.picks, ds.key] };
+    case "col":
+      return ds.key == null ? s : { ...s, col: s.col === ds.key ? null : ds.key };
+    case "clear":
+      return { ...s, picks: [] };
+    default:
+      return s;
   }
 }
 

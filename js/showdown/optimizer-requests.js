@@ -23,14 +23,19 @@ export { putShowdownOverrides, deleteShowdownOverrides };
  *  batch whose answer names none, its reading (board.mode.cashMode) the build record's boardMode when the answer names none (as
  *  classic records it), and its short source names label the batch's source line (figures-label.js halfName). */
 export function resultsFromAnswer(data, sent, seqStart = 0, board = null) {
-  const lineups = (Array.isArray(data.lineups) ? data.lineups : []).map((l, i) => ({ ...l, uid: `s${seqStart + i + 1}`, index: i }));
+  const lineups = (Array.isArray(data.lineups) ? data.lineups : []).map((l, i) => ({
+    ...l,
+    uid: `s${seqStart + i + 1}`,
+    index: i,
+  }));
   const notes = Array.isArray(data.notes) ? [...data.notes] : [];
   if (!lineups.length && !notes.length) notes.push("No lineups could be made from these locks and settings.");
   const cash = sent.settings.mode === "cash";
   return {
     mode: cash ? "cash" : "gpp",
-    basis: cash ? data.basis ?? null : null,
-    boardMode: data.boardMode === "twogun" || data.boardMode === "current" ? data.boardMode : board?.mode?.cashMode ?? null,
+    basis: cash ? (data.basis ?? null) : null,
+    boardMode:
+      data.boardMode === "twogun" || data.boardMode === "current" ? data.boardMode : (board?.mode?.cashMode ?? null),
     objective: cash ? null : sent.settings.objective,
     projection: data.projection ?? null,
     ownership: data.ownership ?? null,
@@ -62,7 +67,12 @@ export function savedKeysOf(saved, mode, board) {
  *  so the page sends none). Pure. */
 export function saveBody(lineup, results, name) {
   const slots = (lineup.slots ?? []).map((s) => ({ slot: s.slot, playerId: String(s.personId ?? s.playerId) }));
-  const build = batchBuild({ buildId: results.buildId, boardMode: results.boardMode, objective: results.objective, no: results.no }); // no: NBA parity batch 3
+  const build = batchBuild({
+    buildId: results.buildId,
+    boardMode: results.boardMode,
+    objective: results.objective,
+    no: results.no,
+  }); // no: NBA parity batch 3
   if (typeof results.figuresKey === "string" && results.figuresKey !== "") build.figuresKey = results.figuresKey;
   return { name, slots, mode: results.mode, build };
 }

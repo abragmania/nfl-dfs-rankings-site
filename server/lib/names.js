@@ -15,7 +15,13 @@ export function aliasedName(folded) {
 
 /** A name folded: accents and punctuation gone, lower case, generational suffix dropped, DraftKings' spelling of the one aliased man, single spaces kept. The one copy (nameKey, close-name.js). */
 export function foldName(name) {
-  const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
+  const toks = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
   while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
   return aliasedName(toks.join(" "));
 }
@@ -23,10 +29,24 @@ export function nameKey(name) {
   return foldName(name).replace(/ /g, "");
 }
 export function lastKey(name) {
-  const toks = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean);
+  const toks = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
   while (toks.length > 1 && SUFFIX.has(toks[toks.length - 1])) toks.pop();
   return toks[toks.length - 1] ?? "";
 }
 export function firstKey(name) {
-  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, "").split(/\s+/).filter(Boolean)[0] ?? "";
+  return (
+    name
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, "")
+      .split(/\s+/)
+      .filter(Boolean)[0] ?? ""
+  );
 }

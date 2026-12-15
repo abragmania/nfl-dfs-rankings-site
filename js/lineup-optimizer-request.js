@@ -10,8 +10,19 @@ import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js"; /
 import { ruleOn } from "./lineup-settings.js";
 import { lineupModeOf } from "./lineup-cash.js";
 import {
-  opt, LINEUP_SLOTS, OBJECTIVES, MAX_TEAM_OPTIONS, OPT_MAX_COUNT, OPT_MAX_UNIQUE, OPT_DEFAULT_COUNT, OPT_DEFAULT_UNIQUE,
-  OPT_STACK_OWN_MAX, OPT_STACK_OPP_MAX, OPT_DEFAULT_STACK, OPT_RULES, dkIdentity,
+  opt,
+  LINEUP_SLOTS,
+  OBJECTIVES,
+  MAX_TEAM_OPTIONS,
+  OPT_MAX_COUNT,
+  OPT_MAX_UNIQUE,
+  OPT_DEFAULT_COUNT,
+  OPT_DEFAULT_UNIQUE,
+  OPT_STACK_OWN_MAX,
+  OPT_STACK_OPP_MAX,
+  OPT_DEFAULT_STACK,
+  OPT_RULES,
+  dkIdentity,
 } from "./lineup.js";
 import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
 
@@ -30,7 +41,10 @@ export function parseWhole(text, min, max, fallback) {
  *  anything else (words, a negative, over 100) is NaN, which blocks Go (exposureProblem) and is never clamped.
  *  `max`: the top, 100 unless given (R88's Max total own box reads 0 to 900 classic, 0 to 600 Showdown). */
 export function parsePct(text, max = 100) {
-  const t = String(text ?? "").trim().replace(/%$/, "").trim();
+  const t = String(text ?? "")
+    .trim()
+    .replace(/%$/, "")
+    .trim();
   if (t === "") return null;
   const n = Number(t);
   if (!Number.isFinite(n) || n < 0 || n > max) return NaN;
@@ -43,7 +57,9 @@ export const parseMaxTotalOwn = (text, slots) => parsePct(text, slots * 100);
 /** The sentence when the Max total own box is not a percent from 0 to the top (it blocks Build, as a bad Variance % box does), else null.
  *  The server's own words (server/lineup/max-own.js maxTotalOwnSentence; tests/max-total-own.test.mjs compares them). */
 export function maxTotalOwnProblem(text, slots) {
-  return Number.isNaN(parseMaxTotalOwn(text, slots)) ? `Max total own must be a percent from 0 to ${slots * 100}, or blank for none.` : null;
+  return Number.isNaN(parseMaxTotalOwn(text, slots))
+    ? `Max total own must be a percent from 0 to ${slots * 100}, or blank for none.`
+    : null;
 }
 
 /** The first maximum-exposure box that is neither blank nor a number from 0 to 100, as a plain sentence naming
@@ -75,7 +91,20 @@ export function exposureOfLineups(lineups) {
       seen.add(key);
       const hit = byKey.get(key);
       if (hit) hit.count++;
-      else byKey.set(key, { pos: p.pos, row: { id: String(p.id), name: p.name ?? String(p.id), team: p.team ?? null, opp: p.opp ?? "", own: p.own ?? null, salary: p.salary ?? null, proj: p.proj ?? null }, count: 1 });
+      else
+        byKey.set(key, {
+          pos: p.pos,
+          row: {
+            id: String(p.id),
+            name: p.name ?? String(p.id),
+            team: p.team ?? null,
+            opp: p.opp ?? "",
+            own: p.own ?? null,
+            salary: p.salary ?? null,
+            proj: p.proj ?? null,
+          },
+          count: 1,
+        });
     }
   }
   for (const { pos, row, count } of byKey.values()) {
@@ -97,7 +126,14 @@ export function lineupSetKey(ids, rowById) {
 
 /** The set keys of saved lineups (their slots' player ids): a new card whose key is here shows "Saved ✓". */
 export function savedSetKeys(savedLineups, rowById) {
-  return new Set((savedLineups ?? []).map((l) => lineupSetKey((l.slots ?? []).map((s) => s.playerId), rowById)));
+  return new Set(
+    (savedLineups ?? []).map((l) =>
+      lineupSetKey(
+        (l.slots ?? []).map((s) => s.playerId),
+        rowById,
+      ),
+    ),
+  );
 }
 
 /** The saved lineups of the slate on screen: those saved with its key; one saved with no slate counts on the main
@@ -109,7 +145,11 @@ export function savedForSlate(saved, slateKey, slateIds, mode = null) {
   return (Array.isArray(saved) ? saved : [])
     .filter((l) => Array.isArray(l?.slots) && l.slots.length > 0)
     .filter((l) => mode === null || lineupModeOf(l) === mode)
-    .filter((l) => (typeof l.slate === "string" && l.slate !== "" ? l.slate === key : key === "main" || l.slots.every((s) => slateIds.has(String(s.playerId)))));
+    .filter((l) =>
+      typeof l.slate === "string" && l.slate !== ""
+        ? l.slate === key
+        : key === "main" || l.slots.every((s) => slateIds.has(String(s.playerId))),
+    );
 }
 
 /** A saved name that is unique on this slate: `wanted` when no name in `taken` equals it, else the lowest free
@@ -163,7 +203,8 @@ export function cleanPlayerMax(raw) {
  *  player (`nameOf(id)`), else null; it blocks Go like exposureProblem. */
 export function playerMaxProblem(map, nameOf = (id) => id) {
   for (const [id, text] of Object.entries(map ?? {})) {
-    if (Number.isNaN(parsePct(text))) return `${nameOf(id)}'s Max % must be a percent from 0 to 100, or blank for no cap.`;
+    if (Number.isNaN(parsePct(text)))
+      return `${nameOf(id)}'s Max % must be a percent from 0 to 100, or blank for no cap.`;
   }
   return null;
 }
@@ -180,7 +221,8 @@ export function playerMinProblem(minMap, maxMap, excluded, nameOf, asked) {
     if (Number.isNaN(minLimit(min, asked))) return MIN_COUNT_PROBLEM;
     if (!(minLimit(min, asked) > 0)) continue;
     const max = parsePct(maxMap?.[id]);
-    if (max !== null && !Number.isNaN(max) && minLimit(min, asked) > exposureLimit(max, asked)) return `${nameOf(id)}'s Min % (${min}) is above his Max % (${max}).`;
+    if (max !== null && !Number.isNaN(max) && minLimit(min, asked) > exposureLimit(max, asked))
+      return `${nameOf(id)}'s Min % (${min}) is above his Max % (${max}).`;
     if (excluded.has(String(id))) return `${nameOf(id)} is excluded and has a Min %.`;
   }
   return null;
@@ -217,8 +259,10 @@ export const upperOf = (v) => (v === null || v === undefined ? "" : String(v).tr
 export function minRowOut(row, id, pool) {
   if (pool.excludes.has(String(id))) return true;
   const raw = upperOf(row?.pos);
-  const listed = (Array.isArray(row?.rosterPositions) ? row.rosterPositions : []).map(upperOf).filter((p) => p && p !== "FLEX");
-  const pos = OPT_POSITIONS.includes(raw) ? raw : listed.find((p) => OPT_POSITIONS.includes(p)) ?? null;
+  const listed = (Array.isArray(row?.rosterPositions) ? row.rosterPositions : [])
+    .map(upperOf)
+    .filter((p) => p && p !== "FLEX");
+  const pos = OPT_POSITIONS.includes(raw) ? raw : (listed.find((p) => OPT_POSITIONS.includes(p)) ?? null);
   const salary = numOrNull(row?.salary);
   if (!pos || salary === null || salary < 0) return true;
   const flags = Array.isArray(row.flags) ? row.flags : [];
@@ -239,7 +283,10 @@ export function pairClash(a, b, rules) {
   }
   const [d, o] = a.pos === "DST" ? [a, b] : [b, a];
   if (rules.noDstVsOwnPlayers && d.pos === "DST" && o.pos !== "DST" && d.opp && o.team === d.opp) return true;
-  return [[a, b], [b, a]].some(([q, p]) => q.pos === "QB" && q.never?.has(p.key));
+  return [
+    [a, b],
+    [b, a],
+  ].some(([q, p]) => q.pos === "QB" && q.never?.has(p.key));
 }
 
 /** multi.js lockedQbRefuses: whether the first locked QB's stack caps (`rule` = {capOwn, capOpp}, Infinity for none) or
@@ -249,16 +296,30 @@ export function lockStackRefuses(cand, locks, rule, maxPerTeam, teamCaps = new M
   const qb = locks.find((c) => c.pos === "QB");
   if (!qb || cand.pos === "QB") return false;
   const offense = locks.filter((c) => c.pos !== "QB" && c.pos !== "DST");
-  if (cand.pos !== "DST" && cand.stackOk && cand.team === qb.team && offense.filter((c) => c.stackOk && c.team === qb.team).length >= rule.capOwn) return true;
-  if (cand.pos !== "DST" && qb.opp && cand.team === qb.opp && offense.filter((c) => c.team === qb.opp).length >= rule.capOpp) return true;
+  if (
+    cand.pos !== "DST" &&
+    cand.stackOk &&
+    cand.team === qb.team &&
+    offense.filter((c) => c.stackOk && c.team === qb.team).length >= rule.capOwn
+  )
+    return true;
+  if (
+    cand.pos !== "DST" &&
+    qb.opp &&
+    cand.team === qb.opp &&
+    offense.filter((c) => c.team === qb.opp).length >= rule.capOpp
+  )
+    return true;
   const outside = cand.team !== qb.team && cand.team !== qb.opp;
-  const cap = maxPerTeam === null ? null : teamCaps.get(cand.team) ?? maxPerTeam;
+  const cap = maxPerTeam === null ? null : (teamCaps.get(cand.team) ?? maxPerTeam);
   return cap !== null && outside && locks.filter((c) => c.team === cand.team).length >= cap;
 }
 
 /** The team at-most rules of a request's countRules as a Map of team code to n (server/lineup/count-rules.js teamAtMostCaps; the browser app cannot import server files). */
 export function teamAtMostCapsOf(countRules) {
-  return new Map((countRules ?? []).filter((r) => r?.kind === "team" && r.op === "atMost").map((r) => [upperOf(r.team), r.n]));
+  return new Map(
+    (countRules ?? []).filter((r) => r?.kind === "team" && r.op === "atMost").map((r) => [upperOf(r.team), r.n]),
+  );
 }
 
 /** The pair-rule and locked-QB-stack skips of the route, for the request `settings` (buildGenerateSettings' output):
@@ -267,26 +328,56 @@ export function teamAtMostCapsOf(countRules) {
 export function minLockSkips(rowOf, settings) {
   const rules = settings.rules ?? {};
   const keyOf = (id) => dkKeyOfRow(rowOf(id), id);
-  const entryOf = (id) => Object.entries(settings.qbStacks ?? {}).filter(([qid]) => keyOf(qid) === keyOf(id)).map(([, e]) => e).pop();
-  const never = (id) => new Set(Object.entries(entryOf(id)?.players ?? {}).filter(([, c]) => c === "no").map(([pid]) => keyOf(pid)));
+  const entryOf = (id) =>
+    Object.entries(settings.qbStacks ?? {})
+      .filter(([qid]) => keyOf(qid) === keyOf(id))
+      .map(([, e]) => e)
+      .pop();
+  const never = (id) =>
+    new Set(
+      Object.entries(entryOf(id)?.players ?? {})
+        .filter(([, c]) => c === "no")
+        .map(([pid]) => keyOf(pid)),
+    );
   const side = (id) => {
     const r = rowOf(id) ?? {};
     const pos = upperOf(r.pos);
-    return { pos, team: upperOf(r.team), opp: upperOf(r.opp), game: upperOf(r.gameId), key: dkKeyOfRow(r, id), never: never(id), stackOk: pos === "RB" || pos === "WR" || pos === "TE" }; // mirrors countsTowardStack in server/lineup/stack-rules.js
+    return {
+      pos,
+      team: upperOf(r.team),
+      opp: upperOf(r.opp),
+      game: upperOf(r.gameId),
+      key: dkKeyOfRow(r, id),
+      never: never(id),
+      stackOk: pos === "RB" || pos === "WR" || pos === "TE",
+    }; // mirrors countsTowardStack in server/lineup/stack-rules.js
   };
-  const locks = [...new Map((settings.locks ?? []).filter((id) => rowOf(id)).map((id) => [keyOf(id), id])).values()].map((id) => ({ id, ...side(id) }));
+  const locks = [
+    ...new Map((settings.locks ?? []).filter((id) => rowOf(id)).map((id) => [keyOf(id), id])).values(),
+  ].map((id) => ({ id, ...side(id) }));
   const qb = locks.find((c) => c.pos === "QB");
   const stack = qb ? entryOf(qb.id) : undefined;
   const set = (a, b) => typeof a === "number" || typeof b === "number";
   const ownOn = !(settings.stackOwn === 0 && settings.stackOwnOrMore);
   const oppOn = !(settings.stackOpp === 0 && settings.stackOppOrMore);
   const rule = {
-    capOwn: stack && set(stack.teammatesMin, stack.teammatesMax) ? stack.teammatesMax ?? Infinity : ownOn && !settings.stackOwnOrMore ? settings.stackOwn : Infinity,
-    capOpp: stack && set(stack.opponentsMin, stack.opponentsMax) ? stack.opponentsMax ?? Infinity : oppOn && !settings.stackOppOrMore ? settings.stackOpp : Infinity,
+    capOwn:
+      stack && set(stack.teammatesMin, stack.teammatesMax)
+        ? (stack.teammatesMax ?? Infinity)
+        : ownOn && !settings.stackOwnOrMore
+          ? settings.stackOwn
+          : Infinity,
+    capOpp:
+      stack && set(stack.opponentsMin, stack.opponentsMax)
+        ? (stack.opponentsMax ?? Infinity)
+        : oppOn && !settings.stackOppOrMore
+          ? settings.stackOpp
+          : Infinity,
   };
   return {
     clashOf: (id) => locks.some((l) => pairClash(side(id), l, rules)),
-    stackOutOf: (id) => lockStackRefuses(side(id), locks, rule, settings.maxPerTeam ?? null, teamAtMostCapsOf(settings.countRules)),
+    stackOutOf: (id) =>
+      lockStackRefuses(side(id), locks, rule, settings.maxPerTeam ?? null, teamAtMostCapsOf(settings.countRules)),
   };
 }
 
@@ -298,7 +389,9 @@ export function minLockSkips(rowOf, settings) {
  *  rows and a locked player's twin row are skipped, the last two after the slot check and before the cap check. */
 export function playerMinPositionProblem(minMap, ctx, nameOf = (id) => id) {
   const keyOf = ctx.keyOf ?? ((id) => `id:${id}`);
-  const locksAt = Object.fromEntries(OPT_POSITIONS.map((p) => [p, [...ctx.locked].filter((id) => ctx.posOf(id) === p).length]));
+  const locksAt = Object.fromEntries(
+    OPT_POSITIONS.map((p) => [p, [...ctx.locked].filter((id) => ctx.posOf(id) === p).length]),
+  );
   const lockedKeys = new Set([...ctx.locked].map(keyOf));
   for (const [id, text] of Object.entries(minMap ?? {})) {
     const min = parsePct(text);
@@ -413,7 +506,8 @@ export function buildGeneratePayload(form, slateKey) {
  *  into FLEX. */
 export function slotsForSave(players) {
   const list = players ?? [];
-  if (list.length === LINEUP_SLOTS.length) return list.map((p, i) => ({ slot: LINEUP_SLOTS[i], playerId: String(p.id) }));
+  if (list.length === LINEUP_SLOTS.length)
+    return list.map((p, i) => ({ slot: LINEUP_SLOTS[i], playerId: String(p.id) }));
   const out = [];
   const used = new Array(LINEUP_SLOTS.length).fill(false);
   const place = (p, name) => {

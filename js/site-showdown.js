@@ -19,17 +19,39 @@
 import { optimizeShowdown } from "../server/lineup/showdown.js";
 import { generateShowdownLineups } from "../server/lineup/showdown-multi.js";
 import { lineupRows } from "../server/showdown/lineup-rows.js";
-import { validateOptimizeBody, validateShowdownSlots, buildShowdownSnapshot, staleModeError, WEEK_UNKNOWN_MESSAGE, BUILD_OPTIONS, PROJECTION_CHANGED_CODE, figuresChangedError, showdownPersonIndex, showdownLineupKey } from "../server/showdown/lineup-checks.js";
+import {
+  validateOptimizeBody,
+  validateShowdownSlots,
+  buildShowdownSnapshot,
+  staleModeError,
+  WEEK_UNKNOWN_MESSAGE,
+  BUILD_OPTIONS,
+  PROJECTION_CHANGED_CODE,
+  figuresChangedError,
+  showdownPersonIndex,
+  showdownLineupKey,
+} from "../server/showdown/lineup-checks.js";
 import { DUPLICATE_CODE, findDuplicate, duplicateMessage } from "../server/lineups/duplicate.js";
 import { meterAnswer, validateMeterBody, halvesOf, zFor } from "../server/showdown/meter-answer.js";
 import { swapsAnswer } from "../server/showdown/swaps.js";
 import { generateBodyCheck, generateAnswer, WEEK_UNKNOWN_SAVED_NOTE } from "../server/showdown/generate-answer.js";
-import { curvesFromText, curvesMissingSentence, curvesUnreadableSentence } from "../server/showdown/field-curves-core.js";
+import {
+  curvesFromText,
+  curvesMissingSentence,
+  curvesUnreadableSentence,
+} from "../server/showdown/field-curves-core.js";
 import { envelope, errorBody } from "./site-generate.js";
 import { createWorkerRunner, endedSiteResult } from "./site-worker.js";
 import { validateLineupName, validateLineupBuild, validateLineupMode } from "../server/lineups/validate.js";
 import {
-  pageStorage, readKey, writeKey, sortedNewestFirst, nextLineupName, makeDeviceId, DEVICE_ID_PREFIX, STORAGE_UNAVAILABLE_MESSAGE
+  pageStorage,
+  readKey,
+  writeKey,
+  sortedNewestFirst,
+  nextLineupName,
+  makeDeviceId,
+  DEVICE_ID_PREFIX,
+  STORAGE_UNAVAILABLE_MESSAGE,
 } from "./site-lineups.js";
 
 export const SHOWDOWN_STORAGE_PREFIX = "nfldfs-site-showdown-lineups:";
@@ -42,10 +64,26 @@ export { showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesW
 // The GPP and Cash tabs' own typed numbers (optimizer standard Part F): the routes' tab reading, handed on for site-src/showdown-api.js.
 export { readTab, tabOfMode, SHOWDOWN_TABS } from "../server/showdown/override-tabs.js";
 // The visitor's source choices for a game (D71, Monday 11-09 orders item 6; site-sd-sources.js): the game's board made again for them, handed on for the same one import.
-export { loadEngine, visitorBoard, modesFor, hasVisitorChoice, statusNeedsEngine, sourcesEpoch, sdSourcesKey, NOT_APPLIED_SENTENCE } from "./site-sd-sources.js";
+export {
+  loadEngine,
+  visitorBoard,
+  modesFor,
+  hasVisitorChoice,
+  statusNeedsEngine,
+  sourcesEpoch,
+  sdSourcesKey,
+  NOT_APPLIED_SENTENCE,
+} from "./site-sd-sources.js";
 // The Showdown Entries tab and a device lineup's letter (D71; site-entries.js), handed on for the same one import.
 export { getJson, FRESH_FETCH, versionedUrl, publishStamp } from "./site-fetch.js"; // Part 4 item 7
-export { showdownSlateOf, hasCashLineup, listShowdownEntries, uploadShowdownEntries, exportShowdownEntries, tagShowdownDeviceLineup } from "./site-entries.js";
+export {
+  showdownSlateOf,
+  hasCashLineup,
+  listShowdownEntries,
+  uploadShowdownEntries,
+  exportShowdownEntries,
+  tagShowdownDeviceLineup,
+} from "./site-entries.js";
 
 /** The storage key for one showdown (its key looks like 2026-w03-ATLGB). */
 export function showdownStorageKey(key) {
@@ -76,7 +114,9 @@ function usableBoard(board) {
 
 /** The answer for a board that cannot be used: its own refusal when it carries one, else the routes' NO_SLATE. */
 function noBoardAnswer(board) {
-  return board && board.ok === false && board.error ? board : errorBody("NO_SLATE", "No showdown slate has been uploaded.");
+  return board && board.ok === false && board.error
+    ? board
+    : errorBody("NO_SLATE", "No showdown slate has been uploaded.");
 }
 
 // ---- The lineup meter, its swaps and the Showdown Optimizer (RULES.md D71, D82) ----------------------------------------
@@ -111,17 +151,22 @@ export function showdownMeterResponse(board, payload, curvesRead) {
 /** POST .../lineup/swaps on the baked board, on the meter's halves and field table; `curvesRead` as the meter's. */
 export function showdownSwapsResponse(board, payload, curvesRead) {
   if (!usableBoard(board)) return noBoardAnswer(board);
-  return routeBody(swapsAnswer(board, payload, { loadCurves: () => curvesRead }, { validateMeterBody, halvesOf, zFor }), board);
+  return routeBody(
+    swapsAnswer(board, payload, { loadCurves: () => curvesRead }, { validateMeterBody, halvesOf, zFor }),
+    board,
+  );
 }
 
 /** The site's one note on every Generate answer that counted saved lineups: the app counts its own saved lineups, the site only
  *  this browser's (D69: lineups saved on the site are never merged with the app's), so the answer says which were counted. */
-export const SITE_SAVED_NOTE = "Minimum-unique counted only the lineups saved in this browser; the app's saved lineups are not counted here.";
+export const SITE_SAVED_NOTE =
+  "Minimum-unique counted only the lineups saved in this browser; the app's saved lineups are not counted here.";
 
 /** The route's own failure answer for a generate that could not run. */
 export const SHOWDOWN_GENERATE_FAILED = () => errorBody("LINEUP_GENERATE_FAILED", "Could not make showdown lineups.");
 // Another build holds the one place (the Cash tab's quiet Left out build, or a second click): the route's own 409 answer, so the page waits for it and asks once more.
-export const SHOWDOWN_GENERATE_BUSY = () => errorBody("GENERATE_BUSY", "Lineups are already being made; try again when that finishes.");
+export const SHOWDOWN_GENERATE_BUSY = () =>
+  errorBody("GENERATE_BUSY", "Lineups are already being made; try again when that finishes.");
 
 /**
  * POST .../lineup/generate on the baked board: { board, body ({settings, field}), saved (this device's saved lineups of this
@@ -133,27 +178,49 @@ export const SHOWDOWN_GENERATE_BUSY = () => errorBody("GENERATE_BUSY", "Lineups 
  * early (site-worker.js endedSiteResult), answered in place of a search.
  * Returns the route's body. Runs in opt-worker.js (runShowdownGenerate) or on the page.
  */
-export function showdownGenerateResponse({ board, body: rawBody, saved = [], curvesRead = null, onLineup, deadline, partial }) {
+export function showdownGenerateResponse({
+  board,
+  body: rawBody,
+  saved = [],
+  curvesRead = null,
+  onLineup,
+  deadline,
+  partial,
+}) {
   const body = rawBody ?? {};
   if (!usableBoard(board)) return noBoardAnswer(board);
   const checked = generateBodyCheck(body);
   if (checked.error) return errorBody("VALIDATION_ERROR", checked.error);
   const week = board.slate?.week;
-  return routeBody(generateAnswer({
-    board, body, field: checked.field, generate: partial ? () => partial : (run) => generateShowdownLineups({ ...run, onLineup, deadline }),
-    // Cash counts no saved lineup (the engine hands Cash no existing lineups), so its answer carries no saved-lineups note.
-    readSaved: () => (Number.isInteger(week)
-      ? { saved: Array.isArray(saved) ? saved : [], ...(body.settings?.mode === "cash" ? {} : { note: SITE_SAVED_NOTE }) }
-      : { saved: [], note: WEEK_UNKNOWN_SAVED_NOTE }),
-    loadCurves: () => curvesRead ?? { error: curvesMissingSentence() }
-  }), board);
+  return routeBody(
+    generateAnswer({
+      board,
+      body,
+      field: checked.field,
+      generate: partial ? () => partial : (run) => generateShowdownLineups({ ...run, onLineup, deadline }),
+      // Cash counts no saved lineup (the engine hands Cash no existing lineups), so its answer carries no saved-lineups note.
+      readSaved: () =>
+        Number.isInteger(week)
+          ? {
+              saved: Array.isArray(saved) ? saved : [],
+              ...(body.settings?.mode === "cash" ? {} : { note: SITE_SAVED_NOTE }),
+            }
+          : { saved: [], note: WEEK_UNKNOWN_SAVED_NOTE },
+      loadCurves: () => curvesRead ?? { error: curvesMissingSentence() },
+    }),
+    board,
+  );
 }
 
 /** showdownGenerateResponse off the page's thread (site-worker.js, opt-worker.js), else on it; .stop() ends a build with what is finished. */
 export const runShowdownGenerate = createWorkerRunner({
-  kind: "showdown", failed: SHOWDOWN_GENERATE_FAILED, busy: SHOWDOWN_GENERATE_BUSY, label: "showdown generate: failed",
-  finish: (args, partial, reason) => showdownGenerateResponse({ ...args, partial: endedSiteResult(partial, reason, args.body?.settings?.count ?? 1) }),
-  onPage: (args, deadline) => showdownGenerateResponse({ ...args, deadline })
+  kind: "showdown",
+  failed: SHOWDOWN_GENERATE_FAILED,
+  busy: SHOWDOWN_GENERATE_BUSY,
+  label: "showdown generate: failed",
+  finish: (args, partial, reason) =>
+    showdownGenerateResponse({ ...args, partial: endedSiteResult(partial, reason, args.body?.settings?.count ?? 1) }),
+  onPage: (args, deadline) => showdownGenerateResponse({ ...args, deadline }),
 });
 
 /**
@@ -169,7 +236,11 @@ export function showdownOptimizeResponse(board, payload) {
   if (stale) return errorBody("VALIDATION_ERROR", stale);
   try {
     // The app's Build rows (server/showdown/lineup-rows.js, one copy): a revive is set aside while TwoGun is the only projection source.
-    const result = optimizeShowdown(lineupRows(board), { objective: checked.objective, locks: checked.locks, excludes: checked.excludes });
+    const result = optimizeShowdown(lineupRows(board), {
+      objective: checked.objective,
+      locks: checked.locks,
+      excludes: checked.excludes,
+    });
     return envelope({ ...result, objectiveNote: checked.objectiveNote }, { stale: board.stale ?? [] });
   } catch (e) {
     console.error("showdown optimize: failed", e);
@@ -203,7 +274,9 @@ export function saveShowdownLineup(storage, key, board, payload, bakedLineups = 
   // One saved copy only, Captain-aware, as the route (server/showdown/lineups-routes.js handleLineupsPost): among the app's
   // baked lineups and this device's; nothing is written and the answer names the twin (duplicateOf).
   const personOf = showdownPersonIndex(board.rows);
-  const dup = findDuplicate(snapshot.slots, modeResult.mode, null, others, { keyOf: (slots) => showdownLineupKey(slots, personOf) });
+  const dup = findDuplicate(snapshot.slots, modeResult.mode, null, others, {
+    keyOf: (slots) => showdownLineupKey(slots, personOf),
+  });
   if (dup) return { ...errorBody(DUPLICATE_CODE, duplicateMessage(dup)), duplicateOf: dup.id };
   const trimmed = (nameResult.name ?? "").trim();
   const entry = {
@@ -228,11 +301,21 @@ export function renameShowdownDeviceLineup(storage, key, id, name, bakedLineups 
   if (nameResult.error) return { error: { code: "VALIDATION_ERROR", message: nameResult.error } };
   const list = storage ? readShowdownDeviceLineups(storage, key) : [];
   if (!list.some((l) => l.id === id)) {
-    return { error: bakedLineups.some((l) => l.id === id) ? { code: "READ_ONLY", message: "App lineups cannot be changed here." } : { code: "NOT_FOUND", message: "No saved lineup with that id." } };
+    return {
+      error: bakedLineups.some((l) => l.id === id)
+        ? { code: "READ_ONLY", message: "App lineups cannot be changed here." }
+        : { code: "NOT_FOUND", message: "No saved lineup with that id." },
+    };
   }
   const trimmed = (nameResult.name ?? "").trim();
   const next = trimmed === "" ? nextLineupName([...bakedLineups, ...list.filter((l) => l.id !== id)]) : trimmed;
-  if (!writeKey(storage, showdownStorageKey(key), list.map((l) => (l.id === id ? { ...l, name: next } : l)))) {
+  if (
+    !writeKey(
+      storage,
+      showdownStorageKey(key),
+      list.map((l) => (l.id === id ? { ...l, name: next } : l)),
+    )
+  ) {
     return { error: { code: "DEVICE_STORAGE_UNAVAILABLE", message: STORAGE_UNAVAILABLE_MESSAGE } };
   }
   return { lineups: sortedNewestFirst([...bakedLineups, ...readShowdownDeviceLineups(storage, key)]) };
@@ -247,5 +330,11 @@ export function deleteShowdownDeviceLineup(storage, key, id) {
   if (typeof id !== "string" || !id.startsWith(DEVICE_ID_PREFIX)) return "missing";
   const list = readShowdownDeviceLineups(storage, key);
   if (!list.some((l) => l.id === id)) return "missing";
-  return writeKey(storage, showdownStorageKey(key), list.filter((l) => l.id !== id)) ? "deleted" : "refused";
+  return writeKey(
+    storage,
+    showdownStorageKey(key),
+    list.filter((l) => l.id !== id),
+  )
+    ? "deleted"
+    : "refused";
 }

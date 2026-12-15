@@ -51,7 +51,10 @@ export function uniqueVerdict(copies) {
  * the projection is known; null when neither is.
  */
 export function goodVerdict({ proj = null, gapPts = null, gapPct = null } = {}) {
-  if (!isNum(gapPct) || !isNum(gapPts)) return isNum(proj) ? { word: null, text: `Projection ${dec1(proj)}; no best-possible figure to compare`, tone: null } : null;
+  if (!isNum(gapPct) || !isNum(gapPts))
+    return isNum(proj)
+      ? { word: null, text: `Projection ${dec1(proj)}; no best-possible figure to compare`, tone: null }
+      : null;
   const under = `${dec1(Math.abs(gapPts))} points under the best possible (${dec1(Math.abs(gapPct))}%)`;
   const shown = Number(gapPct.toFixed(1)); // the percent as the panel shows it
   if (shown >= -5) return { word: "Strong", text: "within 5% of the best possible lineup", tone: "green" };
@@ -113,7 +116,8 @@ export function aboutCopiesWords(n) {
  * figures never read as one. Either figure missing: " the best".
  */
 export function bestWords(fieldBestProj, bestProj) {
-  if (isNum(fieldBestProj) && isNum(bestProj) && Math.abs(fieldBestProj - bestProj) >= 0.005) return ` the slate's best (${dec1(fieldBestProj)}, before your excludes)`;
+  if (isNum(fieldBestProj) && isNum(bestProj) && Math.abs(fieldBestProj - bestProj) >= 0.005)
+    return ` the slate's best (${dec1(fieldBestProj)}, before your excludes)`;
   return " the best";
 }
 
@@ -162,7 +166,9 @@ export function scaleEndNotes(scale) {
 
 /** A band label as the curves file writes it ("under 0.1", "0.1 to 1", "1 to 10", "10 to 100", "100 or more") as { from, to }; null if unreadable. */
 function bandRange(label) {
-  const s = String(label ?? "").trim().toLowerCase();
+  const s = String(label ?? "")
+    .trim()
+    .toLowerCase();
   let m = /^under\s+([\d.]+)$/.exec(s);
   if (m) return { from: 0, to: Number(m[1]) };
   m = /^([\d.]+)\s+to\s+([\d.]+)$/.exec(s);
@@ -237,7 +243,9 @@ const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The model's own one sentence (model.estimateNote: what was fitted, and why the answer is an estimate when it is), or null. */
 export function modelNote(model) {
-  return typeof model?.estimateNote === "string" && model.estimateNote.trim() ? sentence(model.estimateNote.trim()) : null;
+  return typeof model?.estimateNote === "string" && model.estimateNote.trim()
+    ? sentence(model.estimateNote.trim())
+    : null;
 }
 
 /**
@@ -250,7 +258,8 @@ export function estimateTitle(copies, model, field = null) {
   const basis = bandBasis(copies, model, field);
   if (basis) bits.push(sentence(capital(basis)));
   if (model?.estimate === true && modelNote(model)) bits.push(modelNote(model));
-  if (!bits.length) bits.push(`Under ${ESTIMATE_BELOW} copies is an estimate: this answer carried no past-night ratio for this range.`);
+  if (!bits.length)
+    bits.push(`Under ${ESTIMATE_BELOW} copies is an estimate: this answer carried no past-night ratio for this range.`);
   return bits.join(" ");
 }
 
@@ -263,13 +272,20 @@ export function swapEstimateTitle(before, after, model, field = null) {
   const bits = [];
   const b = aboutCopiesWords(before);
   const a = aboutCopiesWords(after);
-  if (b !== null && a !== null) bits.push(`The fold compares the lineup's ${b} now with ${a} after the swap; both are estimates.`);
-  for (const [word, n] of [["before", before], ["after", after]]) {
+  if (b !== null && a !== null)
+    bits.push(`The fold compares the lineup's ${b} now with ${a} after the swap; both are estimates.`);
+  for (const [word, n] of [
+    ["before", before],
+    ["after", after],
+  ]) {
     const basis = bandBasis(n, model, field);
     if (basis) bits.push(`${capital(word)}, ${aboutCopiesWords(n)}: ${basis}.`);
   }
   if (model?.estimate === true && modelNote(model)) bits.push(modelNote(model));
-  if (!bits.length || (bits.length === 1 && b !== null && a !== null)) bits.push(`Figures under ${ESTIMATE_BELOW} copies are the least certain, and this answer carried no past-night ratio for them.`);
+  if (!bits.length || (bits.length === 1 && b !== null && a !== null))
+    bits.push(
+      `Figures under ${ESTIMATE_BELOW} copies are the least certain, and this answer carried no past-night ratio for them.`,
+    );
   return bits.join(" ");
 }
 
@@ -281,7 +297,12 @@ export function swapEstimateTitle(before, after, model, field = null) {
 export function answerBasis(d) {
   const u = d?.uniqueness;
   if (!u || typeof u !== "object" || !u.model) return null;
-  return { model: u.model, field: isNum(u.field) ? u.field : null, fieldBestProj: isNum(u.fieldBestProj) ? u.fieldBestProj : null, bestProj: isNum(d.bestProj) ? d.bestProj : null };
+  return {
+    model: u.model,
+    field: isNum(u.field) ? u.field : null,
+    fieldBestProj: isNum(u.fieldBestProj) ? u.fieldBestProj : null,
+    bestProj: isNum(d.bestProj) ? d.bestProj : null,
+  };
 }
 
 /** The small "estimate" label with its hover (styled .sd-est). */

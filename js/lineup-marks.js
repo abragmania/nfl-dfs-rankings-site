@@ -3,7 +3,10 @@ import { escapeHtml } from "./format.js";
 
 const STACK_POS = new Set(["RB", "WR", "TE"]); // a DST (or K) never takes a tag or counts in a stack
 const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven"];
-const upper = (v) => String(v ?? "").trim().toUpperCase();
+const upper = (v) =>
+  String(v ?? "")
+    .trim()
+    .toUpperCase();
 
 // Mini-stack: RB/WR/TE of both teams of a game that is not the QB's; Mini-pair: 2+ RB/WR/TE of one team outside the QB's game.
 export function miniGroups(players) {
@@ -49,18 +52,34 @@ export function lineupRoles(players) {
     const who = qb.name || "the QB";
     for (const p of all) {
       if (!STACK_POS.has(p.pos)) continue;
-      if (upper(p.team) === team) put(p.id, { kind: "stack", word: "STACK", title: `Stack: on ${who}'s team (${team})` });
-      else if (opp && upper(p.team) === opp && upper(p.gameId) === upper(qb.gameId)) put(p.id, { kind: "runback", word: "RUNBACK", title: `Run-back: from ${who}'s opponent (${opp}) in his game` });
+      if (upper(p.team) === team)
+        put(p.id, { kind: "stack", word: "STACK", title: `Stack: on ${who}'s team (${team})` });
+      else if (opp && upper(p.team) === opp && upper(p.gameId) === upper(qb.gameId))
+        put(p.id, { kind: "runback", word: "RUNBACK", title: `Run-back: from ${who}'s opponent (${opp}) in his game` });
     }
   }
   const { stacks, pairs } = miniGroups(all);
-  stacks.forEach((s, k) => s.ids.forEach((id) => put(id, { kind: "mini", word: "MINI", hue: k % 3, title: `Mini-stack: ${s.label} game` })));
-  for (const s of pairs) s.ids.forEach((id) => put(id, { kind: "pair", word: "PAIR", title: `Mini-pair: ${NUM_WORDS[s.ids.length] ?? s.ids.length} ${s.team} players without the ${s.team} QB` }));
+  stacks.forEach((s, k) =>
+    s.ids.forEach((id) => put(id, { kind: "mini", word: "MINI", hue: k % 3, title: `Mini-stack: ${s.label} game` })),
+  );
+  for (const s of pairs)
+    s.ids.forEach((id) =>
+      put(id, {
+        kind: "pair",
+        word: "PAIR",
+        title: `Mini-pair: ${NUM_WORDS[s.ids.length] ?? s.ids.length} ${s.team} players without the ${s.team} QB`,
+      }),
+    );
   return roles;
 }
 
 export function roleTagsHtml(tags) {
-  return (tags ?? []).map((t) => `<span class="role-tag role-${t.kind}${t.hue != null ? ` role-mini-${t.hue}` : ""}" title="${escapeHtml(t.title)}">${t.word}</span>`).join("");
+  return (tags ?? [])
+    .map(
+      (t) =>
+        `<span class="role-tag role-${t.kind}${t.hue != null ? ` role-mini-${t.hue}` : ""}" title="${escapeHtml(t.title)}">${t.word}</span>`,
+    )
+    .join("");
 }
 
 export function stackLabel(players) {

@@ -10,9 +10,15 @@ export const ALREADY_SAVED_CODE = "DUPLICATE_LINEUP";
 export const isAlreadySavedAnswer = (data) => data?.error?.code === ALREADY_SAVED_CODE;
 
 const NAMES_SHOWN = 6;
-const namesText = (names) => (names.length <= NAMES_SHOWN ? names.join(", ") : `${names.slice(0, NAMES_SHOWN).join(", ")} and ${names.length - NAMES_SHOWN} more`);
+const namesText = (names) =>
+  names.length <= NAMES_SHOWN
+    ? names.join(", ")
+    : `${names.slice(0, NAMES_SHOWN).join(", ")} and ${names.length - NAMES_SHOWN} more`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const noStop = (text) => String(text ?? "").trim().replace(/\.+$/, "");
+const noStop = (text) =>
+  String(text ?? "")
+    .trim()
+    .replace(/\.+$/, "");
 
 /**
  * {text, tone} for one run over `asked` cards: `saved` the number saved now, `skipped` the names of those already saved (never sent again, or answered as already saved),
@@ -27,7 +33,8 @@ export function saveOutcome({ asked, saved = 0, skipped = [], failed = [] }) {
   if (skipped.length) parts.push(`Skipped ${skipped.length} already saved (${namesText(skipped)}).`);
   const byReason = new Map();
   for (const f of failed) byReason.set(f.reason, [...(byReason.get(f.reason) ?? []), f.name]);
-  for (const [reason, names] of byReason) parts.push(`Not saved: ${plural(names.length, "lineup")} (${namesText(names)}): ${noStop(reason)}.`);
+  for (const [reason, names] of byReason)
+    parts.push(`Not saved: ${plural(names.length, "lineup")} (${namesText(names)}): ${noStop(reason)}.`);
   return { text: parts.join(" "), tone: failed.length ? TONE_ERROR : TONE_NOTICE };
 }
 

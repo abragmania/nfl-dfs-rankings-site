@@ -11,7 +11,9 @@ const modeWord = (mode) => (mode === "cash" ? "Cash" : "GPP");
 /** The row's NO button (classic noCellHtml's button and words; `attrs`: the Showdown pool's data attributes, already escaped). */
 export function noButtonHtml(row, on, attrs) {
   const name = escapeHtml(row?.name ?? "");
-  const title = on ? `Clear NO: builds may use ${name} again` : `NO: build lineups without ${name} as Captain or FLEX (his exclude, projection and exposures stay as they are)`;
+  const title = on
+    ? `Clear NO: builds may use ${name} again`
+    : `NO: build lineups without ${name} as Captain or FLEX (his exclude, projection and exposures stay as they are)`;
   return `<button type="button" class="nob${on ? " on" : ""}" ${attrs} aria-pressed="${on}" title="${title}" aria-label="${title}">NO</button>`;
 }
 
@@ -22,11 +24,13 @@ export function noButtonHtml(row, on, attrs) {
 export function sdNoChipHtml({ mode, men }) {
   if (!men.length) return "";
   const word = modeWord(mode);
-  const each = men.map((r) => {
-    const id = escapeHtml(String(r.id));
-    const name = escapeHtml(r.name ?? String(r.id));
-    return `<span class="nonm">${name}<button type="button" class="nox" data-sd-opt="no" data-kind="flex" data-id="${id}" title="Clear NO on ${name}" aria-label="Clear NO on ${name}">✕</button></span>`;
-  }).join("");
+  const each = men
+    .map((r) => {
+      const id = escapeHtml(String(r.id));
+      const name = escapeHtml(r.name ?? String(r.id));
+      return `<span class="nonm">${name}<button type="button" class="nox" data-sd-opt="no" data-kind="flex" data-id="${id}" title="Clear NO on ${name}" aria-label="Clear NO on ${name}">✕</button></span>`;
+    })
+    .join("");
   const clear = `<button type="button" class="noclr" data-sd-opt="no-clear" data-kind="flex" data-id="${escapeHtml(String(men[0].id))}">clear all</button>`;
   return `<div class="nobar"><span class="nochip" role="group" aria-label="NO list, ${word}" title="Builds in ${word} leave these men out as Captain and at FLEX, unless locked or included, or held to his Min % share. Their excludes, projections and exposures are untouched."><span class="nolbl">🚫 NO · ${word}</span>${each}${clear}</span></div>`;
 }

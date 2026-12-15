@@ -23,9 +23,19 @@ export function lineupFigures(players, read) {
 export const SORT_KEYS = [
   { key: "built", label: "As built", dir: "asc", title: "The order the lineups were made or saved" },
   { key: "proj", label: "Proj", dir: "desc", title: "Projected total" },
-  { key: "own", label: "Own", dir: "asc", title: "Total ownership of the nine players; lowest first is the least-owned lineup" },
+  {
+    key: "own",
+    label: "Own",
+    dir: "asc",
+    title: "Total ownership of the nine players; lowest first is the least-owned lineup",
+  },
   { key: "median", label: "Median", dir: "desc", title: "TwoGun's median total" },
-  { key: "geo", label: "Own vs field", dir: "asc", title: "Where the lineup sits on the Own vs field bar (its Stack and Rest against the field); most unique first" },
+  {
+    key: "geo",
+    label: "Own vs field",
+    dir: "asc",
+    title: "Where the lineup sits on the Own vs field bar (its Stack and Rest against the field); most unique first",
+  },
 ];
 
 /** The keys offered: cash gets As built, Proj, Own and (when `hasMedian`) Median; GPP the same plus Own vs field. */
@@ -37,15 +47,27 @@ export function sortKeysFor(mode, hasMedian) {
 export const LOOK_SORT_KEYS = Object.freeze([
   { key: "proj", label: "Projection", dir: "desc", title: "Projected total" },
   { key: "salary", label: "Salary", dir: "desc", title: "Salary used" },
-  { key: "own", label: "Ownership", dir: "asc", title: "Total ownership of the nine players; lowest first is the least-owned lineup" },
+  {
+    key: "own",
+    label: "Ownership",
+    dir: "asc",
+    title: "Total ownership of the nine players; lowest first is the least-owned lineup",
+  },
   { key: "built", label: "Newest", dir: "asc", title: "The order the lineups were made or saved" },
   { key: "median", label: "Median", dir: "desc", title: "TwoGun's median total" },
-  { key: "geo", label: "Own vs field", dir: "asc", title: "Where the lineup sits on the Own vs field bar; most unique first" },
+  {
+    key: "geo",
+    label: "Own vs field",
+    dir: "asc",
+    title: "Where the lineup sits on the Own vs field bar; most unique first",
+  },
 ]);
 
 /** The Lineups tab's keys on offer: Median on a board with medians, Own vs field where GPP lineups are shown (cash has none). */
 export function lookSortKeysFor(hasMedian, hasGeo) {
-  return LOOK_SORT_KEYS.filter((k) => (k.key === "median" ? Boolean(hasMedian) : k.key === "geo" ? Boolean(hasGeo) : true));
+  return LOOK_SORT_KEYS.filter((k) =>
+    k.key === "median" ? Boolean(hasMedian) : k.key === "geo" ? Boolean(hasGeo) : true,
+  );
 }
 
 /** A stable copy of `items` ordered by figure `key`; `figuresOf(item)` gives the figures. A null figure goes last either way. */
@@ -70,7 +92,9 @@ export function nextSort(current, key, keys = SORT_KEYS) {
 // `keys` (Showdown, optional): the caller's own sort keys, with their own titles (the nine-player titles above are classic's); default SORT_KEYS.
 const cleanOne = (raw, keys) => {
   const k = keys.find((s) => s.key === raw?.key);
-  return k ? { key: k.key, dir: raw.dir === "asc" || raw.dir === "desc" ? raw.dir : k.dir } : { key: "built", dir: "asc" };
+  return k
+    ? { key: k.key, dir: raw.dir === "asc" || raw.dir === "desc" ? raw.dir : k.dir }
+    : { key: "built", dir: "asc" };
 };
 
 /** The persisted `{new, saved}` sort state as storage gives it back; anything unreadable is "As built". */

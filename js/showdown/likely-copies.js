@@ -78,7 +78,11 @@ export function negBinRange(mean, size) {
 }
 
 /** Whether a spread setting asks for the negative binomial: { kind: "negative-binomial", size } with a finite size above 0. */
-const isWider = (spread) => spread?.kind === "negative-binomial" && typeof spread.size === "number" && Number.isFinite(spread.size) && spread.size > 0;
+const isWider = (spread) =>
+  spread?.kind === "negative-binomial" &&
+  typeof spread.size === "number" &&
+  Number.isFinite(spread.size) &&
+  spread.size > 0;
 
 /**
  * likelyCopies with the answer's spread (Poisson when `spread` is missing, "poisson" or unreadable): { mostLikely, low, high },
@@ -89,7 +93,11 @@ export function likelyCopiesSpread(copies, spread = null) {
   if (!base || !isWider(spread) || copies === 0) return base;
   const wide = negBinRange(copies, spread.size);
   if (!wide) return base;
-  return { mostLikely: base.mostLikely, low: Math.min(wide.low, base.mostLikely), high: Math.max(wide.high, base.mostLikely) };
+  return {
+    mostLikely: base.mostLikely,
+    low: Math.min(wide.low, base.mostLikely),
+    high: Math.max(wide.high, base.mostLikely),
+  };
 }
 
 /** The hover on the most-likely fact line: what it is computed from. Poisson unless the answer carries a wider spread. */
@@ -100,7 +108,8 @@ export function likelyBasisText(spread = null) {
 }
 
 /** The Poisson hover text (lineup-meter.js re-exports it as LIKELY_BASIS). */
-export const POISSON_BASIS = "From the expected copies, as a Poisson count: the most likely number of other entries with this exact lineup, and the range between its 10% and 90% points.";
+export const POISSON_BASIS =
+  "From the expected copies, as a Poisson count: the most likely number of other entries with this exact lineup, and the range between its 10% and 90% points.";
 
 const count = (n) => n.toLocaleString("en-US");
 
@@ -130,8 +139,11 @@ export function usuallyText(copies, spread = null) {
 export function likelyFactText(copies, spread = null) {
   const l = likelyCopiesSpread(copies, spread);
   if (!l) return null;
-  const head = l.mostLikely === 0 ? "Most likely no other entry has this exact lineup"
-    : l.mostLikely === 1 ? "Most likely 1 other entry has this exact lineup"
-      : `Most likely ${count(l.mostLikely)} other entries have this exact lineup`;
+  const head =
+    l.mostLikely === 0
+      ? "Most likely no other entry has this exact lineup"
+      : l.mostLikely === 1
+        ? "Most likely 1 other entry has this exact lineup"
+        : `Most likely ${count(l.mostLikely)} other entries have this exact lineup`;
   return l.low === l.high ? head : `${head} (usually ${rangeWords(l)})`;
 }

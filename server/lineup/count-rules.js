@@ -14,13 +14,18 @@ export const MAX_TEAM_GAME_RULES = 12;
 export const LINEUP_SIZE = 9;
 const OPS = Object.freeze(["atLeast", "atMost"]);
 const SIDES = Object.freeze(["under", "over"]);
-const FIELDS = Object.freeze({ team: ["kind", "team", "op", "n"], game: ["kind", "game", "op", "n"], own: ["kind", "side", "pct", "op", "n"] });
+const FIELDS = Object.freeze({
+  team: ["kind", "team", "op", "n"],
+  game: ["kind", "game", "op", "n"],
+  own: ["kind", "side", "pct", "op", "n"],
+});
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const upper = (v) => (v === null || v === undefined ? "" : String(v).trim().toUpperCase());
 const fail = (error) => ({ error });
 const plural = (n, one, many) => (n === 1 ? one : many);
-const joinAnd = (items) => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+const joinAnd = (items) =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 const pctText = (pct) => `${pct}%`;
 
 /** True when the man (`{team, game, own}`) is in the rule's set. A man with no ownership figure is in no ownership set. */
@@ -55,7 +60,10 @@ function setWords(rule) {
   return `${rule.side} ${pctText(rule.pct)} owned`;
 }
 
-const keyOf = (r) => (r.kind === "own" ? `own|${r.side}|${r.pct}|${r.op}|${r.n}` : `${r.kind}|${r.kind === "team" ? r.team : r.game}|${r.op}`);
+const keyOf = (r) =>
+  r.kind === "own"
+    ? `own|${r.side}|${r.pct}|${r.op}|${r.n}`
+    : `${r.kind}|${r.kind === "team" ? r.team : r.game}|${r.op}`;
 
 /** One raw rule checked: { rule } (canonical) or { error }. `N` is its place in the list, for the sentence. */
 function readRule(raw, N, ctx) {
@@ -67,18 +75,23 @@ function readRule(raw, N, ctx) {
   if (!OPS.includes(raw.op)) return fail(`Rule ${N} must say at least or at most.`);
   const lo = raw.op === "atLeast" ? 1 : kind === "own" ? 1 : 0;
   const hi = raw.op === "atLeast" || kind === "own" ? LINEUP_SIZE : LINEUP_SIZE - 1;
-  if (!Number.isInteger(raw.n) || raw.n < lo || raw.n > hi) return fail(`Rule ${N}'s count is a whole number from ${lo} to ${hi}.`);
+  if (!Number.isInteger(raw.n) || raw.n < lo || raw.n > hi)
+    return fail(`Rule ${N}'s count is a whole number from ${lo} to ${hi}.`);
   const base = { kind, op: raw.op, n: raw.n };
   if (kind === "own") {
     if (!SIDES.includes(raw.side)) return fail(`Rule ${N} must say under or over.`);
-    if (typeof raw.pct !== "number" || !Number.isFinite(raw.pct) || raw.pct < 0 || raw.pct > 100) return fail(`Rule ${N}'s ownership line is a percentage from 0 to 100.`);
+    if (typeof raw.pct !== "number" || !Number.isFinite(raw.pct) || raw.pct < 0 || raw.pct > 100)
+      return fail(`Rule ${N}'s ownership line is a percentage from 0 to 100.`);
     return { rule: { kind, side: raw.side, pct: raw.pct, op: raw.op, n: raw.n } };
   }
   const subject = upper(raw[kind]);
-  if (kind === "team" && !/^[A-Z0-9]{2,4}$/.test(subject)) return fail(`Rule ${N} names a team that is not a team code: ${String(raw.team)}.`);
-  if (kind === "game" && !/^[A-Z0-9]{2,4}@[A-Z0-9]{2,4}$/.test(subject)) return fail(`Rule ${N} names a game that is not a game such as "DET@ARI": ${String(raw.game)}.`);
+  if (kind === "team" && !/^[A-Z0-9]{2,4}$/.test(subject))
+    return fail(`Rule ${N} names a team that is not a team code: ${String(raw.team)}.`);
+  if (kind === "game" && !/^[A-Z0-9]{2,4}@[A-Z0-9]{2,4}$/.test(subject))
+    return fail(`Rule ${N} names a game that is not a game such as "DET@ARI": ${String(raw.game)}.`);
   const known = kind === "team" ? ctx.teams : ctx.games;
-  if (known && !known.has(subject)) return fail(`Rule ${N} names ${kind === "team" ? "a team" : "a game"} that is not on this slate: ${subject}.`);
+  if (known && !known.has(subject))
+    return fail(`Rule ${N} names ${kind === "team" ? "a team" : "a game"} that is not on this slate: ${subject}.`);
   return { rule: { ...base, [kind]: subject } };
 }
 
@@ -87,7 +100,8 @@ function contained(a, b) {
   if (a.kind === "team" && b.kind === "team") return a.team === b.team;
   if (a.kind === "game" && b.kind === "game") return a.game === b.game;
   if (a.kind === "team" && b.kind === "game") return b.game.split("@").includes(a.team);
-  if (a.kind === "own" && b.kind === "own" && a.side === b.side) return a.side === "under" ? a.pct <= b.pct : a.pct >= b.pct;
+  if (a.kind === "own" && b.kind === "own" && a.side === b.side)
+    return a.side === "under" ? a.pct <= b.pct : a.pct >= b.pct;
   return false;
 }
 
@@ -126,11 +140,13 @@ function overbooked(rules) {
 export function contradiction(rules) {
   for (const a of rules) {
     for (const b of rules) {
-      if (a.op === "atLeast" && b.op === "atMost" && a.n > b.n && contained(a, b)) return `"${ruleWords(a)}" and "${ruleWords(b)}" cannot both be met.`;
+      if (a.op === "atLeast" && b.op === "atMost" && a.n > b.n && contained(a, b))
+        return `"${ruleWords(a)}" and "${ruleWords(b)}" cannot both be met.`;
     }
   }
   const group = overbooked(rules);
-  if (group) return `${joinAnd(group.map((r) => `"${ruleWords(r)}"`))} ask for ${group.reduce((s, r) => s + r.n, 0)} players between them from sets that cannot overlap, and a lineup has ${LINEUP_SIZE}.`;
+  if (group)
+    return `${joinAnd(group.map((r) => `"${ruleWords(r)}"`))} ask for ${group.reduce((s, r) => s + r.n, 0)} players between them from sets that cannot overlap, and a lineup has ${LINEUP_SIZE}.`;
   return null;
 }
 
@@ -142,20 +158,31 @@ export function contradiction(rules) {
 export function validateCountRules(raw, ctx = {}) {
   if (raw === undefined || raw === null) return { rules: [] };
   if (!Array.isArray(raw)) return fail("countRules must be a list of rules.");
-  if (raw.length > MAX_OWN_RULES + MAX_TEAM_GAME_RULES) return fail(`At most ${MAX_OWN_RULES + MAX_TEAM_GAME_RULES} team, game and ownership rules work together; this list has ${raw.length}.`);
+  if (raw.length > MAX_OWN_RULES + MAX_TEAM_GAME_RULES)
+    return fail(
+      `At most ${MAX_OWN_RULES + MAX_TEAM_GAME_RULES} team, game and ownership rules work together; this list has ${raw.length}.`,
+    );
   const rules = [];
   const seen = new Set();
   for (let i = 0; i < raw.length; i++) {
     const read = readRule(raw[i], i + 1, ctx);
     if (read.error) return read;
     const key = keyOf(read.rule);
-    if (seen.has(key)) return fail(read.rule.kind === "own" ? `The rule ${ruleChip(read.rule)} is already on.` : `${read.rule.kind === "team" ? read.rule.team : read.rule.game} already has ${read.rule.op === "atLeast" ? "a minimum" : "a maximum"}; remove it first.`);
+    if (seen.has(key))
+      return fail(
+        read.rule.kind === "own"
+          ? `The rule ${ruleChip(read.rule)} is already on.`
+          : `${read.rule.kind === "team" ? read.rule.team : read.rule.game} already has ${read.rule.op === "atLeast" ? "a minimum" : "a maximum"}; remove it first.`,
+      );
     seen.add(key);
     rules.push(read.rule);
   }
   const own = rules.filter((r) => r.kind === "own").length;
   if (own > MAX_OWN_RULES) return fail(`At most ${MAX_OWN_RULES} ownership rules work together; this list has ${own}.`);
-  if (rules.length - own > MAX_TEAM_GAME_RULES) return fail(`At most ${MAX_TEAM_GAME_RULES} team and game rules work together; this list has ${rules.length - own}.`);
+  if (rules.length - own > MAX_TEAM_GAME_RULES)
+    return fail(
+      `At most ${MAX_TEAM_GAME_RULES} team and game rules work together; this list has ${rules.length - own}.`,
+    );
   const clash = contradiction(rules);
   if (clash) return fail(clash);
   return { rules };
@@ -166,7 +193,8 @@ export const countIn = (rule, men) => men.reduce((n, m) => n + (inSet(rule, m) ?
 
 /** The rules a made lineup breaks, each with how many men it has in the rule's set (the independent re-check, and the tests'). */
 export function rulesBroken(rules, men) {
-  return rules.map((rule) => ({ rule, have: countIn(rule, men) }))
+  return rules
+    .map((rule) => ({ rule, have: countIn(rule, men) }))
     .filter(({ rule, have }) => (rule.op === "atLeast" ? have < rule.n : have > rule.n));
 }
 
@@ -196,11 +224,20 @@ export function poolShortfalls(rules, pool, locked = [], where = "can be used", 
   for (const rule of rules) {
     if (rule.op === "atLeast") {
       const have = countIn(rule, pool);
-      const missing = rule.kind === "own" && unfigured > 0 ? ` (${unfigured} ${plural(unfigured, "has", "have")} no ownership figure, so ${plural(unfigured, "he is", "they are")} not counted)` : "";
-      if (have < rule.n) out.push(`"${ruleWords(rule)}" cannot be met: only ${have} ${plural(have, "player", "players")} ${setWords(rule)} ${where}${missing}`);
+      const missing =
+        rule.kind === "own" && unfigured > 0
+          ? ` (${unfigured} ${plural(unfigured, "has", "have")} no ownership figure, so ${plural(unfigured, "he is", "they are")} not counted)`
+          : "";
+      if (have < rule.n)
+        out.push(
+          `"${ruleWords(rule)}" cannot be met: only ${have} ${plural(have, "player", "players")} ${setWords(rule)} ${where}${missing}`,
+        );
     } else {
       const held = countIn(rule, locked);
-      if (held > rule.n) out.push(`"${ruleWords(rule)}" cannot be met: ${held} ${heldWord} ${plural(held, "player is", "players are")} already ${setWords(rule)}`);
+      if (held > rule.n)
+        out.push(
+          `"${ruleWords(rule)}" cannot be met: ${held} ${heldWord} ${plural(held, "player is", "players are")} already ${setWords(rule)}`,
+        );
     }
   }
   return out;
@@ -217,7 +254,9 @@ export function explainRules(rules, { pool, locked, probe }) {
   const alone = rules.filter((r) => probe(rules.filter((x) => x !== r)) === true);
   const quote = (list) => joinAnd(list.map((r) => `"${ruleWords(r)}"`));
   if (alone.length === 1) return `the rule ${quote(alone)} cannot be met with your other settings`;
-  if (alone.length > 1) return `the rules ${quote(alone)} cannot be met with your other settings (dropping either lets a lineup through)`;
-  if (rules.length > 1 && probe([]) === true) return `the rules ${quote(rules)} cannot all be met together with your other settings`;
+  if (alone.length > 1)
+    return `the rules ${quote(alone)} cannot be met with your other settings (dropping either lets a lineup through)`;
+  if (rules.length > 1 && probe([]) === true)
+    return `the rules ${quote(rules)} cannot all be met together with your other settings`;
   return null;
 }

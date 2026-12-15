@@ -18,7 +18,17 @@ import { projectionLineText, verdictHtml, uniqueSubHtml, goodHtml, scaleHtml, me
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
-export { markerPosition, scaleColour, scaleGradientCss, gapText, projectionLineText, sourceLineText, sourceTitle, toneColour, meterHover } from "./meter-face.js";
+export {
+  markerPosition,
+  scaleColour,
+  scaleGradientCss,
+  gapText,
+  projectionLineText,
+  sourceLineText,
+  sourceTitle,
+  toneColour,
+  meterHover,
+} from "./meter-face.js";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";
@@ -58,9 +68,11 @@ export function noUniquenessText(d) {
   if (own && own.posted === false && own.error) return String(own.error);
   if (!own || own.posted === false) return NO_OWNERSHIP;
   const names = Array.isArray(own.unposted) ? own.unposted.filter(Boolean) : [];
-  if (names.length) return `No ownership from this game's ticked sources for ${names.join(", ")}, so uniqueness can't be measured for this lineup.`;
+  if (names.length)
+    return `No ownership from this game's ticked sources for ${names.join(", ")}, so uniqueness can't be measured for this lineup.`;
   const u = d.uniqueness;
-  const measured = u && typeof u.aloneChance === "number" && Number.isFinite(u.aloneChance) && copiesText(u.copies) !== null;
+  const measured =
+    u && typeof u.aloneChance === "number" && Number.isFinite(u.aloneChance) && copiesText(u.copies) !== null;
   if (!measured && typeof u?.reason === "string" && u.reason.trim()) return u.reason.trim();
   if (!measured) return "Uniqueness is not available for this lineup.";
   return null;
@@ -134,7 +146,10 @@ export function notOnBoardText(d) {
 function notPostedHtml(modesInfo) {
   const e = modesInfo?.modes?.current;
   const d = { ownership: e?.ownership, projection: e?.projection };
-  const line = (half, text) => (half?.posted === false ? `<div class="${half.error ? "sd-meter-error" : "sd-meter-none"}">${escapeHtml(text())}</div>` : "");
+  const line = (half, text) =>
+    half?.posted === false
+      ? `<div class="${half.error ? "sd-meter-error" : "sd-meter-none"}">${escapeHtml(text())}</div>`
+      : "";
   return line(d.ownership, () => noUniquenessText(d)) + line(d.projection, () => projectionLineText(d));
 }
 
@@ -149,13 +164,17 @@ function notPostedHtml(modesInfo) {
  */
 export function meterHtml(m, v = {}) {
   const { modesInfo = null, modesNote = null, notes = [], live = false } = v;
-  const note = (modesNote ? `<div class="sd-meter-error">${escapeHtml(modesNote)}</div>` : "") + notes.map((t) => `<div class="sd-meter-none">${reasonHtml(t, 120)}</div>`).join("");
+  const note =
+    (modesNote ? `<div class="sd-meter-error">${escapeHtml(modesNote)}</div>` : "") +
+    notes.map((t) => `<div class="sd-meter-none">${reasonHtml(t, 120)}</div>`).join("");
   if (!m || !m.status) {
     const idle = live ? note + notPostedHtml(modesInfo) : note; // nothing to say draws no empty box
     return idle ? `<div class="sd-meter" aria-live="polite">${idle}</div>` : "";
   }
-  if (m.status === "loading") return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-none">Measuring uniqueness…</div></div>`;
-  if (m.status === "error") return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-error">${escapeHtml(m.message || "Could not measure this lineup.")}</div></div>`;
+  if (m.status === "loading")
+    return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-none">Measuring uniqueness…</div></div>`;
+  if (m.status === "error")
+    return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-error">${escapeHtml(m.message || "Could not measure this lineup.")}</div></div>`;
   const d = m.data;
   const offBoard = notOnBoardText(d);
   const none = noUniquenessText(d);
@@ -225,7 +244,9 @@ export function meterState() {
  *  yet in or failed) gives its notes but not its projections: the row's are newer (🔵 2026-10-22). */
 export function playerFigures(row, isCpt) {
   if (!isLive()) return figuresFor(row, isCpt, null);
-  return figuresFor(row, isCpt, modesInfo?.modes?.current?.players, { rowProj: modesReadFor !== modesAskedOf(last.key, last.board, last.tab) });
+  return figuresFor(row, isCpt, modesInfo?.modes?.current?.players, {
+    rowProj: modesReadFor !== modesAskedOf(last.key, last.board, last.tab),
+  });
 }
 
 /** What a modes read is for: the showdown and its board's figures key (board-view.js figuresKeyOf). */
@@ -236,7 +257,9 @@ function modesNoteText() {
   if (!isLive() || !modesError) return null;
   const why = modesError.replace(/[.\s]+$/, "");
   // A failed re-read keeps the earlier answer's notes on the slots, so the line says that (never silently stale).
-  return modesInfo ? `This game's player notes could not be re-read: ${why}; the slots show the earlier read` : `This game's player notes (why a figure is blank, who is not on TwoGun's board) could not be read: ${why}`;
+  return modesInfo
+    ? `This game's player notes could not be re-read: ${why}; the slots show the earlier read`
+    : `This game's player notes (why a figure is blank, who is not on TwoGun's board) could not be read: ${why}`;
 }
 
 /** The server's reasons: TwoGun's list looks incomplete (while he is a ticked ownership source), and why each placed man's blank ownership stays blank. */
@@ -244,7 +267,9 @@ function reasonNotes() {
   if (!isLive()) return [];
   const notes = [];
   const board = last.board;
-  const incomplete = modesInfo?.modes?.current?.ownership?.incompleteReason ?? (twogunTicked(board, "ownership") ? modesInfo?.modes?.twogun?.ownership?.incompleteReason : null);
+  const incomplete =
+    modesInfo?.modes?.current?.ownership?.incompleteReason ??
+    (twogunTicked(board, "ownership") ? modesInfo?.modes?.twogun?.ownership?.incompleteReason : null);
   if (typeof incomplete === "string" && incomplete) notes.push(incomplete);
   for (const [s, isCpt] of [[last.cpt, true], ...(last.flex ?? []).map((f) => [f, false])]) {
     const row = s ? findRow(board, s.id) : null;
@@ -343,7 +368,13 @@ function readModes(key, asked, getModes, tab = undefined) {
       modesError = null;
       repaint();
     })
-    .catch((e) => fail(e?.code === NOT_JSON ? lowerFirst(notJsonText(e.status)) : `the server could not be reached (${e?.message ?? e}).`)); // it follows a colon, as the other reasons do
+    .catch((e) =>
+      fail(
+        e?.code === NOT_JSON
+          ? lowerFirst(notJsonText(e.status))
+          : `the server could not be reached (${e?.message ?? e}).`,
+      ),
+    ); // it follows a colon, as the other reasons do
 }
 
 /**
@@ -356,7 +387,21 @@ function readModes(key, asked, getModes, tab = undefined) {
  * `onModes`: lineup.js's repaint of the slots' figure lines when the modes answer lands. (The strip draws no Sources link: the Showdown
  * header's Sources button opens the Sources page.)
  */
-export function syncMeter({ board, key, cpt, flex, container = null, post = postLineupMeter, getModes = getLineupModes, delayMs = DELAY_MS, enabled = liveMeterAllowed(), excludes = [], readModes: wantRead = true, onModes = null, tab = undefined }) {
+export function syncMeter({
+  board,
+  key,
+  cpt,
+  flex,
+  container = null,
+  post = postLineupMeter,
+  getModes = getLineupModes,
+  delayMs = DELAY_MS,
+  enabled = liveMeterAllowed(),
+  excludes = [],
+  readModes: wantRead = true,
+  onModes = null,
+  tab = undefined,
+}) {
   last = { board, key, cpt, flex, container, post, getModes, delayMs, enabled, excludes, onModes, tab }; // `tab` (Part F): the Optimizer tab on screen, whose board the meter and the modes read
   const live = Boolean(enabled && key);
   if (live && key !== modesKey) {
@@ -394,9 +439,11 @@ export function syncMeter({ board, key, cpt, flex, container = null, post = post
     let next;
     try {
       const data = await (tab === undefined ? post(key, body) : post(key, body, undefined, tab));
-      if (!data || typeof data !== "object") next = { status: "error", message: "The server's answer could not be read." };
+      if (!data || typeof data !== "object")
+        next = { status: "error", message: "The server's answer could not be read." };
       else if (data.error) next = { status: "error", message: data.error.message || "Could not measure this lineup." };
-      else if (!data.ownership || typeof data.ownership !== "object") next = { status: "error", message: "The server's answer was missing its ownership section." };
+      else if (!data.ownership || typeof data.ownership !== "object")
+        next = { status: "error", message: "The server's answer was missing its ownership section." };
       else next = { status: "ok", data };
     } catch (e) {
       next = { status: "error", message: requestFailureText(e) };

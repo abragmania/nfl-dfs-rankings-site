@@ -13,21 +13,83 @@
 // Lineup Builder panel), so picking a lineup does not move the page.
 import { escapeHtml } from "./format.js";
 import {
-  lineupUsedElsewhere, cellId, lineupFileKey, heldLineupKeys, lineupBlockedFor, contestKey, groupByContest, effectiveAssignments,
-  classifyContest, rowHolds, ENTRIES_STORAGE_NS,
+  lineupUsedElsewhere,
+  cellId,
+  lineupFileKey,
+  heldLineupKeys,
+  lineupBlockedFor,
+  contestKey,
+  groupByContest,
+  effectiveAssignments,
+  classifyContest,
+  rowHolds,
+  ENTRIES_STORAGE_NS,
 } from "./entries-plan.js";
 import { lineupLabel } from "./lineup-tags.js";
 import {
-  lineupOptionLabel, assignedInContest, contestHeadHtml, handPick, reproposeFill, reopenLabel, clearContestFill, fillListsOf,
-  fillModelOf, fillStripHtml, fillTopHtml, classProposals, tickClassContests, fillClassPreset, keepStorageKey, restoreKeep, confirmFill, keptOpenCount,
+  lineupOptionLabel,
+  assignedInContest,
+  contestHeadHtml,
+  handPick,
+  reproposeFill,
+  reopenLabel,
+  clearContestFill,
+  fillListsOf,
+  fillModelOf,
+  fillStripHtml,
+  fillTopHtml,
+  classProposals,
+  tickClassContests,
+  fillClassPreset,
+  keepStorageKey,
+  restoreKeep,
+  confirmFill,
+  keptOpenCount,
 } from "./entries-fill.js";
 import { decodeEntriesBytes } from "./dk-csv-kind.js";
-import { barHtml, stepsNavHtml, stepStatus, uploadScreenHtml, exportScreenHtml, CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS } from "./entries-screen.js";
+import {
+  barHtml,
+  stepsNavHtml,
+  stepStatus,
+  uploadScreenHtml,
+  exportScreenHtml,
+  CLASSIC_ROSTER_COLUMNS,
+  SHOWDOWN_ROSTER_COLUMNS,
+} from "./entries-screen.js";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
-export { lineupUsedElsewhere, cellId, lineupFileKey, heldLineupKeys, lineupBlockedFor, contestKey, groupByContest, effectiveAssignments, rowHolds };
-export { lineupOptionLabel, assignedInContest, contestHeadHtml, handPick, reproposeFill, reopenLabel, clearContestFill, fillListsOf, fillModelOf, fillStripHtml, fillTopHtml, classProposals, tickClassContests, fillClassPreset, keepStorageKey, restoreKeep, confirmFill, keptOpenCount };
+export {
+  lineupUsedElsewhere,
+  cellId,
+  lineupFileKey,
+  heldLineupKeys,
+  lineupBlockedFor,
+  contestKey,
+  groupByContest,
+  effectiveAssignments,
+  rowHolds,
+};
+export {
+  lineupOptionLabel,
+  assignedInContest,
+  contestHeadHtml,
+  handPick,
+  reproposeFill,
+  reopenLabel,
+  clearContestFill,
+  fillListsOf,
+  fillModelOf,
+  fillStripHtml,
+  fillTopHtml,
+  classProposals,
+  tickClassContests,
+  fillClassPreset,
+  keepStorageKey,
+  restoreKeep,
+  confirmFill,
+  keptOpenCount,
+};
 export { decodeEntriesBytes }; // moved to dk-csv-kind.js with the file-kind routing (Adam 2026-10-18)
 
 // ---- Pure helpers ------------------------------------------------------------------------------------------------
@@ -62,12 +124,15 @@ export const ENTRIES_TAB_DEFAULTS = Object.freeze({
 
 /** A DraftKings roster cell `Name (44312211)` as the plain name. */
 export function cellName(cell) {
-  return String(cell ?? "").replace(/\s*\(\d+\)\s*$/, "").trim();
+  return String(cell ?? "")
+    .replace(/\s*\(\d+\)\s*$/, "")
+    .trim();
 }
 
 /** What an entry holds in the file right now: { text, title }. `current` is null (blank) or the nine cells. */
 export function currentSummary(current) {
-  if (!Array.isArray(current) || current.every((c) => String(c ?? "").trim() === "")) return { text: "Blank", title: "" };
+  if (!Array.isArray(current) || current.every((c) => String(c ?? "").trim() === ""))
+    return { text: "Blank", title: "" };
   const names = current.map(cellName).filter(Boolean);
   const first = names[0] ?? "";
   const text = names.length > 1 ? `${first} + ${names.length - 1} more` : first;
@@ -77,7 +142,9 @@ export function currentSummary(current) {
 /** The export request body: only the rows Adam assigned, in file order. Null when none is assigned. */
 export function buildExportPayload(file, entries, lineups, assigned) {
   const eff = effectiveAssignments(entries, lineups, assigned);
-  const assignments = (entries ?? []).filter((e) => eff[e.entryId]).map((e) => ({ entryId: e.entryId, lineupId: eff[e.entryId] }));
+  const assignments = (entries ?? [])
+    .filter((e) => eff[e.entryId])
+    .map((e) => ({ entryId: e.entryId, lineupId: eff[e.entryId] }));
   return assignments.length ? { file, assignments } : null;
 }
 
@@ -206,18 +273,36 @@ export function exportResultOf(res, count) {
 
 // `extra` (from fileBlockHtml): { proposedId, numbers, proposals, kept }. A proposed lineup shows pre-selected in the picker
 // until Adam confirms it or picks by hand (D75 as amended 2026-10-17, entries fill plan item 6).
-function pickerHtml(file, entry, lineups, assigned, entries, slateKey, fileContext, extra = null, nameOf = lineupLabel) {
-  if (!lineups.length) return `<select class="spsel entries-pick" disabled aria-label="Lineup for entry ${escapeHtml(entry.entryId)}"><option>No saved lineups</option></select>`;
-  const cur = rowHolds({ pick: assigned?.[entry.entryId], kept: extra?.kept, proposedId: extra?.proposedId }).lineupId ?? ""; // Adam 2026-10-18: a hand pick is never shown under a proposal
+function pickerHtml(
+  file,
+  entry,
+  lineups,
+  assigned,
+  entries,
+  slateKey,
+  fileContext,
+  extra = null,
+  nameOf = lineupLabel,
+) {
+  if (!lineups.length)
+    return `<select class="spsel entries-pick" disabled aria-label="Lineup for entry ${escapeHtml(entry.entryId)}"><option>No saved lineups</option></select>`;
+  const cur =
+    rowHolds({ pick: assigned?.[entry.entryId], kept: extra?.kept, proposedId: extra?.proposedId }).lineupId ?? ""; // Adam 2026-10-18: a hand pick is never shown under a proposal
   // 🔵 2026-10-17: a lineup proposed for another row of the contest is marked (still selectable), so no silent reshuffle.
   const c = contestKey(entry);
   const elsewhere = new Set(
-    (entries ?? []).filter((e) => e.entryId !== entry.entryId && contestKey(e) === c && extra?.proposals?.[e.entryId] != null).map((e) => String(extra.proposals[e.entryId]))
+    (entries ?? [])
+      .filter((e) => e.entryId !== entry.entryId && contestKey(e) === c && extra?.proposals?.[e.entryId] != null)
+      .map((e) => String(extra.proposals[e.entryId])),
   );
   const opts = lineups
     .map((l) => {
       const taken = l.id !== cur && lineupBlockedFor(entries, assigned, entry, l, slateKey, fileContext);
-      const mark = taken ? " (already in this contest)" : l.id !== cur && elsewhere.has(String(l.id)) ? " (proposed for another entry)" : "";
+      const mark = taken
+        ? " (already in this contest)"
+        : l.id !== cur && elsewhere.has(String(l.id))
+          ? " (proposed for another entry)"
+          : "";
       return `<option value="${escapeHtml(l.id)}"${l.id === cur ? " selected" : ""}${taken ? " disabled" : ""}>${escapeHtml(lineupOptionLabel(l, extra?.numbers, nameOf))}${mark}</option>`;
     })
     .join("");
@@ -229,7 +314,17 @@ export const LEAVE_TEXT = "Leave as in the file";
 
 /** `labels` (the Showdown tab; classic passes none): { summaryOf(current) -> { text, title } for "In the file now", lineupLabelOf(lineup, numbers) for
  *  the lineup's name in the picker and the held tag }, ENTRIES_TAB_DEFAULTS' classic functions when absent. */
-export function entryRowHtml(file, entry, lineups, assigned, entries, slateKey = "main", fileContext = [], extra = null, labels = null) {
+export function entryRowHtml(
+  file,
+  entry,
+  lineups,
+  assigned,
+  entries,
+  slateKey = "main",
+  fileContext = [],
+  extra = null,
+  labels = null,
+) {
   const sum = (labels?.summaryOf ?? currentSummary)(entry.current);
   const nameOf = labels?.lineupLabelOf ?? lineupLabel;
   const picked = assigned?.[entry.entryId];
@@ -270,11 +365,16 @@ export function resultHtml(result) {
   if (!result) return "";
   const parts = [];
   if (result.errors?.length) {
-    parts.push(...result.errors.map((m) => `<div class="msg err lineup-status-error entries-error">${escapeHtml(m)}</div>`));
+    parts.push(
+      ...result.errors.map((m) => `<div class="msg err lineup-status-error entries-error">${escapeHtml(m)}</div>`),
+    );
   }
   if (result.done) parts.push(`<div class="msg ok entries-quiet">${escapeHtml(result.done)}</div>`);
   for (const w of result.warnings ?? []) parts.push(`<div class="msg warn entries-quiet">${escapeHtml(w)}</div>`);
-  if (result.stale?.length) parts.push(`<div class="msg warn entries-quiet">Served from a saved copy: ${escapeHtml(result.stale.join(", "))}.</div>`);
+  if (result.stale?.length)
+    parts.push(
+      `<div class="msg warn entries-quiet">Served from a saved copy: ${escapeHtml(result.stale.join(", "))}.</div>`,
+    );
   return parts.join("");
 }
 
@@ -289,11 +389,35 @@ function rowsHtml(groups, s) {
   const sel = view?.sel ?? new Set();
   const head = `<div class="er hd${m ? "" : " plain"}"><span></span><span>Entry</span><span class="fe">Fee</span><span>Entry ID</span><span>In the file now</span>${m ? "<span>Lineup</span><span>Note</span>" : ""}</div>`;
   const groupOf = (g) => {
-    const ctx = m && { cls: m.classes[g.contestId], auto: classifyContest(g.contestName), ticked: ticked === null || ticked.has(g.contestId), sel: g.entries.filter((e) => sel.has(String(e.entryId))).length, adjust: Boolean(view?.adjust) };
+    const ctx = m && {
+      cls: m.classes[g.contestId],
+      auto: classifyContest(g.contestName),
+      ticked: ticked === null || ticked.has(g.contestId),
+      sel: g.entries.filter((e) => sel.has(String(e.entryId))).length,
+      adjust: Boolean(view?.adjust),
+    };
     // 🔵 2026-10-17: the kept tag's title names the control that reopens it (reopenLabel).
-    const extraOf = (e, i) => ({ k: i + 1, n: g.entries.length, sel: sel.has(String(e.entryId)), ...(m ? { proposedId: m.proposals[e.entryId], numbers: m.numbers, proposals: m.proposals, kept: m.kept.has(String(e.entryId)), reopen: reopenLabel(m.fill, m.keptOpen), dismissed: m.fill.dismissed } : {}) });
+    const extraOf = (e, i) => ({
+      k: i + 1,
+      n: g.entries.length,
+      sel: sel.has(String(e.entryId)),
+      ...(m
+        ? {
+            proposedId: m.proposals[e.entryId],
+            numbers: m.numbers,
+            proposals: m.proposals,
+            kept: m.kept.has(String(e.entryId)),
+            reopen: reopenLabel(m.fill, m.keptOpen),
+            dismissed: m.fill.dismissed,
+          }
+        : {}),
+    });
     const folded = Boolean(view?.fold?.has(g.contestId));
-    const body = folded ? "" : g.entries.map((e, i) => entryRowHtml(f.file, e, lineups, eff, entries, slateKey, fileContext, extraOf(e, i), labels)).join("");
+    const body = folded
+      ? ""
+      : g.entries
+          .map((e, i) => entryRowHtml(f.file, e, lineups, eff, entries, slateKey, fileContext, extraOf(e, i), labels))
+          .join("");
     return `<div class="entries-contest-group${folded ? " folded" : ""}">${contestHeadHtml(f.file, g, eff, ctx, m?.proposals, folded, !m)}${body}</div>`;
   };
   return `<div class="entries-table">${head}${groups.map(groupOf).join("")}</div>`;
@@ -308,12 +432,27 @@ function selectBarHtml(s, tab, mine) {
   const ids = mine.flatMap((g) => g.entries.map((e) => String(e.entryId)));
   const nSel = ids.filter((id) => sel.has(id)).length;
   const all = ids.length > 0 && nSel === ids.length;
-  const empty = mine.flatMap((g) => g.entries).filter((e) => rowHolds({ pick: s.eff[e.entryId], kept: m.kept.has(String(e.entryId)), proposedId: m.proposals[e.entryId] }).state === "none").length;
+  const empty = mine
+    .flatMap((g) => g.entries)
+    .filter(
+      (e) =>
+        rowHolds({ pick: s.eff[e.entryId], kept: m.kept.has(String(e.entryId)), proposedId: m.proposals[e.entryId] })
+          .state === "none",
+    ).length;
   const list = m[tab] ?? [];
-  const pick = list.some((l) => String(l.id) === String(view?.bulkLineup)) ? String(view.bulkLineup) : String(list[0]?.id ?? "");
-  const opts = list.map((l) => `<option value="${escapeHtml(l.id)}"${String(l.id) === pick ? " selected" : ""}>${escapeHtml(lineupOptionLabel(l, m.numbers, m.lineupLabelOf ?? lineupLabel))}</option>`).join("");
+  const pick = list.some((l) => String(l.id) === String(view?.bulkLineup))
+    ? String(view.bulkLineup)
+    : String(list[0]?.id ?? "");
+  const opts = list
+    .map(
+      (l) =>
+        `<option value="${escapeHtml(l.id)}"${String(l.id) === pick ? " selected" : ""}>${escapeHtml(lineupOptionLabel(l, m.numbers, m.lineupLabelOf ?? lineupLabel))}</option>`,
+    )
+    .join("");
   const none = nSel && list.length ? "" : " disabled";
-  const undo = view?.undo ? `<div class="fillnote"><span>${escapeHtml(view.undo)}</span><button type="button" class="ol" data-action="entries-undo" data-file="${file}">Undo</button></div>` : "";
+  const undo = view?.undo
+    ? `<div class="fillnote"><span>${escapeHtml(view.undo)}</span><button type="button" class="ol" data-action="entries-undo" data-file="${file}">Undo</button></div>`
+    : "";
   return `<div class="bulk entries-select">
 <span class="cb${all ? " on" : nSel ? " part" : ""}" data-action="entries-pick-all" data-file="${file}" role="checkbox" aria-checked="${all}" tabindex="0" title="Select every row of this tab"></span><span class="muted">${nSel} selected</span>
 <button type="button" class="ol" data-action="entries-select-empty" data-file="${file}"${empty ? "" : " disabled"}>Select rows with no lineup (${empty})</button><span class="grow"></span>
@@ -336,13 +475,22 @@ function stepTwoHtml(s) {
   const tab = view?.tab === "cash" ? "cash" : "gpp";
   const inClass = (cls) => m.groups.filter((g) => m.classes[g.contestId] === cls);
   const countOf = (cls) => inClass(cls).reduce((n, g) => n + g.entries.length, 0);
-  const tabBtn = (cls, text) => `<button type="button" role="tab" class="${tab === cls ? "on" : ""}" data-action="entries-tab" data-file="${file}" data-tab="${cls}" aria-selected="${tab === cls}">${text} <span class="opt-tab-n">${countOf(cls)}</span></button>`;
+  const tabBtn = (cls, text) =>
+    `<button type="button" role="tab" class="${tab === cls ? "on" : ""}" data-action="entries-tab" data-file="${file}" data-tab="${cls}" aria-selected="${tab === cls}">${text} <span class="opt-tab-n">${countOf(cls)}</span></button>`;
   const mine = inClass(tab);
   const open = Boolean(view?.adjust);
   const adjust = `<div class="entries-adjust"><button type="button" class="lnk" data-action="entries-adjust" data-file="${file}" aria-expanded="${open}">${open ? "▾" : "▸"} Suggestion options: which lineups and contests, Replace, Sort</button>${open ? fillStripHtml(f.file, m, tab) : ""}</div>`;
   const empty = `<div class="rs dim entries-empty">No ${tab === "cash" ? "Cash" : "GPP"} contests in this file. A contest's GPP | Cash buttons, in the other tab, move it here.</div>`;
-  const unset = mine.flatMap((g) => g.entries).filter((e) => rowHolds({ pick: s.eff[e.entryId], kept: m.kept.has(String(e.entryId)), proposedId: m.proposals[e.entryId] }).state === "none").length;
-  const red = unset ? `<div class="newbar red"><b>${unset}</b> ${unset === 1 ? "entry has" : "entries have"} no lineup. ${unset === 1 ? "It is" : "They are"} written back exactly as in your file; give ${unset === 1 ? "it" : "them"} a lineup above or leave ${unset === 1 ? "it" : "them"} as DraftKings has ${unset === 1 ? "it" : "them"}.</div>` : "";
+  const unset = mine
+    .flatMap((g) => g.entries)
+    .filter(
+      (e) =>
+        rowHolds({ pick: s.eff[e.entryId], kept: m.kept.has(String(e.entryId)), proposedId: m.proposals[e.entryId] })
+          .state === "none",
+    ).length;
+  const red = unset
+    ? `<div class="newbar red"><b>${unset}</b> ${unset === 1 ? "entry has" : "entries have"} no lineup. ${unset === 1 ? "It is" : "They are"} written back exactly as in your file; give ${unset === 1 ? "it" : "them"} a lineup above or leave ${unset === 1 ? "it" : "them"} as DraftKings has ${unset === 1 ? "it" : "them"}.</div>`
+    : "";
   return `<section class="mapcol">${intro}
 <div class="subtabs entries-tabs" role="tablist">${tabBtn("gpp", "GPP")}${tabBtn("cash", "Cash")}</div>
 <div class="entries-tab-panel" data-tab="${tab}">${fillTopHtml(f.file, m, tab)}${selectBarHtml(s, tab, mine)}${adjust}${mine.length ? rowsHtml(mine, s) : empty}${red}</div></section>`;
@@ -364,19 +512,67 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
   const notRead = f.notRead ? `<div class="msg warn entries-not-read" role="note">${escapeHtml(f.notRead)}</div>` : "";
   const numberOver = view?.numberOverFor && slateKey ? view.numberOverFor(saved, f) : null; // Showdown: numbers over all the game's lineups, the pickers list the complete ones
   const labels = { summaryOf: view?.summaryOf, lineupLabelOf: view?.lineupLabelOf }; // each absent one is classic's (entryRowHtml)
-  const m = slateKey && !f.error && lineups.length ? fillModelOf(entries, slateKey, lineups, eff, fileContext, numberOver ? { ...view, numberOver } : view) : null;
+  const m =
+    slateKey && !f.error && lineups.length
+      ? fillModelOf(entries, slateKey, lineups, eff, fileContext, numberOver ? { ...view, numberOver } : view)
+      : null;
   const waiting = m ? Object.keys(m.proposals).length : 0;
-  const locked = slateKey ? view?.lockedTextFor?.(f) ?? null : null; // once the slate has locked, Download is greyed and says why (walkthrough friction, PROJECT.md Part 4 item 5)
-  const dlTitle = locked ?? (n === 0 ? "Give at least one entry a lineup first; nothing is written until a row has one" : "Writes your entries file with every confirmed lineup, GPP and Cash");
+  const locked = slateKey ? (view?.lockedTextFor?.(f) ?? null) : null; // once the slate has locked, Download is greyed and says why (walkthrough friction, PROJECT.md Part 4 item 5)
+  const dlTitle =
+    locked ??
+    (n === 0
+      ? "Give at least one entry a lineup first; nothing is written until a row has one"
+      : "Writes your entries file with every confirmed lineup, GPP and Cash");
   const classOf = (e) => (m ? m.classes[contestKey(e)] : classifyContest(e.contestName));
   const gpp = entries.filter((e) => classOf(e) !== "cash").length;
-  const bar = barHtml({ f, label, entries: entries.length, contests: nContests, gpp, cash: entries.length - gpp, n, waiting, locked, busy, dlTitle, files: view?.files });
+  const bar = barHtml({
+    f,
+    label,
+    entries: entries.length,
+    contests: nContests,
+    gpp,
+    cash: entries.length - gpp,
+    n,
+    waiting,
+    locked,
+    busy,
+    dlTitle,
+    files: view?.files,
+  });
   const screen = view?.screen === "export" || view?.screen === "upload" ? view.screen : "entries";
-  const nav = stepsNavHtml(screen, stepStatus({ file: f.file, entries: entries.length, contests: nContests, n, waiting, locked, downloaded: result?.name ?? null, noLineups: !m }));
+  const nav = stepsNavHtml(
+    screen,
+    stepStatus({
+      file: f.file,
+      entries: entries.length,
+      contests: nContests,
+      n,
+      waiting,
+      locked,
+      downloaded: result?.name ?? null,
+      noLineups: !m,
+    }),
+  );
   let body;
   if (screen === "upload") body = view?.uploadBody ?? "";
-  else if (f.error || !slateKey) body = `<div class="msg err lineup-status-error">${escapeHtml(f.error ?? "This file's slate could not be told; upload it again.")}</div>`;
-  else if (screen === "export") body = exportScreenHtml({ f, entries, eff, lineups, numbers: m?.numbers ?? null, waiting, locked, busy, dlTitle, resultHtml: resultHtml(result), summaryOf: view?.summaryOf ?? currentSummary, nameOf: view?.lineupLabelOf ?? lineupLabel, classOf });
+  else if (f.error || !slateKey)
+    body = `<div class="msg err lineup-status-error">${escapeHtml(f.error ?? "This file's slate could not be told; upload it again.")}</div>`;
+  else if (screen === "export")
+    body = exportScreenHtml({
+      f,
+      entries,
+      eff,
+      lineups,
+      numbers: m?.numbers ?? null,
+      waiting,
+      locked,
+      busy,
+      dlTitle,
+      resultHtml: resultHtml(result),
+      summaryOf: view?.summaryOf ?? currentSummary,
+      nameOf: view?.lineupLabelOf ?? lineupLabel,
+      classOf,
+    });
   else body = `${resultHtml(result)}${stepTwoHtml({ f, m, eff, entries, slateKey, fileContext, view, labels })}`;
   return `
     <div class="entries-file" data-file="${escapeHtml(f.file)}">${bar}${nav}${notRead}${body}</div>`;
@@ -389,25 +585,48 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
 export function entriesInnerHtml(m) {
   // 🔵 2026-10-17: blocked browser storage is said once, quietly, at the top (never a silent catch).
   const storage = m.storageWarning ? `<div class="msg warn entries-quiet">${escapeHtml(m.storageWarning)}</div>` : "";
-  if (m.noWeek) return `${storage}<div class="rs dim entries-empty">No week is loaded yet. Upload the week's salary file first, then the entries file.</div>`;
+  if (m.noWeek)
+    return `${storage}<div class="rs dim entries-empty">No week is loaded yet. Upload the week's salary file first, then the entries file.</div>`;
   const input = `<input type="file" id="${escapeHtml(m.fileInputId ?? ENTRIES_TAB_DEFAULTS.fileInputId)}" accept=".csv,text/csv" hidden />`;
-  const upErr = m.uploadError ? `<div class="msg err lineup-status-error entries-error">${escapeHtml(m.uploadError)}</div>` : "";
-  const note = m.msg ? `<div class="msg ${m.msg.kind === "ok" ? "ok" : "warn"}">${escapeHtml(m.msg.text)}<button type="button" data-action="entries-dismiss" aria-label="Dismiss">✕</button></div>` : "";
+  const upErr = m.uploadError
+    ? `<div class="msg err lineup-status-error entries-error">${escapeHtml(m.uploadError)}</div>`
+    : "";
+  const note = m.msg
+    ? `<div class="msg ${m.msg.kind === "ok" ? "ok" : "warn"}">${escapeHtml(m.msg.text)}<button type="button" data-action="entries-dismiss" aria-label="Dismiss">✕</button></div>`
+    : "";
   let body;
   if (!m.loaded) body = `<div class="rs dim entries-empty">Loading…</div>`;
   else if (m.loadError) body = `<div class="msg err lineup-status-error">${escapeHtml(m.loadError)}</div>`;
   else {
     const files = m.files ?? [];
-    const upload = uploadScreenHtml({ ...m, emptyText: m.emptyText ?? ENTRIES_TAB_DEFAULTS.emptyText, rosterColumns: m.rosterColumns ?? ENTRIES_TAB_DEFAULTS.rosterColumns });
+    const upload = uploadScreenHtml({
+      ...m,
+      emptyText: m.emptyText ?? ENTRIES_TAB_DEFAULTS.emptyText,
+      rosterColumns: m.rosterColumns ?? ENTRIES_TAB_DEFAULTS.rosterColumns,
+    });
     const f = files.find((x) => x.file === m.active) ?? files[0];
     body = !f
       ? upload
       : fileBlockHtml(f, m.saved, m.assign?.[f.file], m.results?.[f.file], m.busyFile === f.file, m.fileContext, {
-        fill: m.fill?.[f.file], classes: m.classes?.[f.file], sortBy: m.sortBy, fold: m.fold?.[f.file], tab: m.tab?.[f.file], adjust: m.adjust?.[f.file],
-        sel: m.sel?.[f.file], undo: m.undo?.[f.file]?.text ?? null, bulkLineup: m.bulkLineup?.[f.file], screen: m.screen, uploadBody: upload,
-        files: files.map((x) => ({ file: x.file, label: x.slate?.label ?? "Unknown slate" })),
-        lineupsFor: m.lineupsFor, noLineupsText: m.noLineupsText, numberOverFor: m.numberOverFor, summaryOf: m.summaryOf, lineupLabelOf: m.lineupLabelOf, lockedTextFor: m.lockedTextFor,
-      });
+          fill: m.fill?.[f.file],
+          classes: m.classes?.[f.file],
+          sortBy: m.sortBy,
+          fold: m.fold?.[f.file],
+          tab: m.tab?.[f.file],
+          adjust: m.adjust?.[f.file],
+          sel: m.sel?.[f.file],
+          undo: m.undo?.[f.file]?.text ?? null,
+          bulkLineup: m.bulkLineup?.[f.file],
+          screen: m.screen,
+          uploadBody: upload,
+          files: files.map((x) => ({ file: x.file, label: x.slate?.label ?? "Unknown slate" })),
+          lineupsFor: m.lineupsFor,
+          noLineupsText: m.noLineupsText,
+          numberOverFor: m.numberOverFor,
+          summaryOf: m.summaryOf,
+          lineupLabelOf: m.lineupLabelOf,
+          lockedTextFor: m.lockedTextFor,
+        });
   }
   return `${storage}${upErr}${note}<div class="entries-screen${m.uploading ? " busy" : ""}" data-drop-zone>${body}</div>${input}`;
 }

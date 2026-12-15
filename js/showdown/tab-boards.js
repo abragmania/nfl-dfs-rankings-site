@@ -37,7 +37,17 @@ export function makeTabBoards({ read, shape = (b) => b, shownTab, show, fail }) 
     const g = ++gen;
     boards = { gpp: null, cash: null };
     seqs = { gpp: makeWriteSeq(), cash: makeWriteSeq() };
-    flows = Object.fromEntries(BOARD_TABS.map((tab) => [tab, makeBoardFlow({ seq: seqs[tab], getBoard: () => read(k, tab), paint: (raw, n) => (land(k, tab, raw, g, n) ? drew : false), fail })]));
+    flows = Object.fromEntries(
+      BOARD_TABS.map((tab) => [
+        tab,
+        makeBoardFlow({
+          seq: seqs[tab],
+          getBoard: () => read(k, tab),
+          paint: (raw, n) => (land(k, tab, raw, g, n) ? drew : false),
+          fail,
+        }),
+      ]),
+    );
   }
   start(null);
 

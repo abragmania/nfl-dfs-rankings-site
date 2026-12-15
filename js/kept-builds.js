@@ -13,27 +13,60 @@ import { getKeptBuilds, postKeptBuilds } from "./api.js";
 import { mergeRead, applyDiscard, applyRemove, droppedWords, NO_BUILD, GONE_BUILD } from "./kept-builds-core.js";
 
 export const READING_WORDS = "Reading the recently generated lineups kept on the server.";
-export const readFailedWords = (why) => `Could not read the recently generated lineups kept on the server (${why}); builds made earlier may be missing here. The page tries again.`;
-export const notKeptWords = (why) => `Not kept on the server: ${why} The build stays on this page until the page is closed.`;
-export const replacedWords = (copy) => `The recently generated lineups kept for this slate could not be read, so a new file was started; the old file is kept at ${copy}.`;
+export const readFailedWords = (why) =>
+  `Could not read the recently generated lineups kept on the server (${why}); builds made earlier may be missing here. The page tries again.`;
+export const notKeptWords = (why) =>
+  `Not kept on the server: ${why} The build stays on this page until the page is closed.`;
+export const replacedWords = (copy) =>
+  `The recently generated lineups kept for this slate could not be read, so a new file was started; the old file is kept at ${copy}.`;
 const REREAD = new Set([NO_BUILD, GONE_BUILD]); // a discard or remove of a build another window removed or replaced: read what is kept
 const RETRY_MS = 5000;
 
-const messageOf = (answer, fallback) => String(answer?.error?.message ?? fallback).replace(/\s+/g, " ").slice(0, 300);
+const messageOf = (answer, fallback) =>
+  String(answer?.error?.message ?? fallback)
+    .replace(/\s+/g, " ")
+    .slice(0, 300);
 const sentence = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
-const networkAnswer = (e) => ({ ok: false, error: { code: "NETWORK", message: `could not reach the server: ${e.message}` } });
+const networkAnswer = (e) => ({
+  ok: false,
+  error: { code: "NETWORK", message: `could not reach the server: ${e.message}` },
+});
 
 // `ctx` is one client's state: {get, post, retryMs, slates: Map(id -> slot), listeners: Set}.
 function slotOf(ctx, id) {
-  if (!ctx.slates.has(id)) ctx.slates.set(id, { backend: "unknown", error: null, note: "", list: [], pending: new Set(), notKept: new Set(), waiting: [], queue: Promise.resolve(), queued: 0, reading: null, readAfter: false, retries: 0, dropped: 0, droppedWhy: [], keptAside: null });
+  if (!ctx.slates.has(id))
+    ctx.slates.set(id, {
+      backend: "unknown",
+      error: null,
+      note: "",
+      list: [],
+      pending: new Set(),
+      notKept: new Set(),
+      waiting: [],
+      queue: Promise.resolve(),
+      queued: 0,
+      reading: null,
+      readAfter: false,
+      retries: 0,
+      dropped: 0,
+      droppedWhy: [],
+      keptAside: null,
+    });
   return ctx.slates.get(id);
 }
-const notify = (ctx, id) => { for (const fn of [...ctx.listeners]) fn(id); };
+const notify = (ctx, id) => {
+  for (const fn of [...ctx.listeners]) fn(id);
+};
 /** The server's list taken, with this page's builds still on their way or not kept laid in front. */
-const take = (s, builds) => { s.list = mergeRead(s.list, builds, new Set([...s.pending, ...s.notKept])); };
+const take = (s, builds) => {
+  s.list = mergeRead(s.list, builds, new Set([...s.pending, ...s.notKept]));
+};
 /** What the server's answer says of builds its file could not use. */
 function takeDropped(s, answer) {
-  if (Number.isInteger(answer?.dropped)) { s.dropped = answer.dropped; s.droppedWhy = Array.isArray(answer.droppedWhy) ? answer.droppedWhy : []; }
+  if (Number.isInteger(answer?.dropped)) {
+    s.dropped = answer.dropped;
+    s.droppedWhy = Array.isArray(answer.droppedWhy) ? answer.droppedWhy : [];
+  }
   if (answer?.keptAside) s.keptAside = answer.keptAside;
 }
 
@@ -55,7 +88,11 @@ function takeAnswer(ctx, id, s, putId, answer) {
   } else {
     s.note = `A change to the recently generated lineups was not kept on the server (${messageOf(answer, "no answer")}).`;
   }
-  if (s.queued === 0 && s.readAfter) { s.readAfter = false; s.reading = null; read(ctx, id); } // finding 4: read again once nothing of this page is on its way
+  if (s.queued === 0 && s.readAfter) {
+    s.readAfter = false;
+    s.reading = null;
+    read(ctx, id);
+  } // finding 4: read again once nothing of this page is on its way
   notify(ctx, id);
   return answer;
 }
@@ -87,7 +124,8 @@ function takeRead(ctx, id, s, answer) {
     s.error = null;
     s.retries = 0;
     takeDropped(s, answer);
-    if (s.queued > 0) s.readAfter = true; // finding 4: this list may be from before a write of this page; read again after the last one answers
+    if (s.queued > 0)
+      s.readAfter = true; // finding 4: this list may be from before a write of this page; read again after the last one answers
     else take(s, answer.builds);
   } else {
     if (s.backend !== "server") s.backend = "failed"; // a re-read that fails after a good one keeps the list it has
@@ -104,7 +142,10 @@ function takeRead(ctx, id, s, answer) {
 function read(ctx, id) {
   const s = slotOf(ctx, id);
   if (s.reading) return s.reading;
-  s.reading = Promise.resolve().then(() => ctx.get(id)).then((answer) => answer, networkAnswer).then((answer) => takeRead(ctx, id, s, answer));
+  s.reading = Promise.resolve()
+    .then(() => ctx.get(id))
+    .then((answer) => answer, networkAnswer)
+    .then((answer) => takeRead(ctx, id, s, answer));
   return s.reading;
 }
 
@@ -112,9 +153,14 @@ function read(ctx, id) {
 function change(ctx, id, body, extra = {}) {
   const s = slotOf(ctx, id);
   const store = { builds: s.list, gone: [] };
-  if (body.put) s.list = [body.put, ...s.list.filter((b) => b.mode !== body.put.mode && b.id !== body.put.id)]; // the page's build replaces its mode's on screen, whatever the clocks
+  if (body.put)
+    s.list = [body.put, ...s.list.filter((b) => b.mode !== body.put.mode && b.id !== body.put.id)]; // the page's build replaces its mode's on screen, whatever the clocks
   else {
-    const done = body.discard ? applyDiscard(store, body.discard.id, body.discard.index) : body.remove ? applyRemove(store, body.remove) : null;
+    const done = body.discard
+      ? applyDiscard(store, body.discard.id, body.discard.index)
+      : body.remove
+        ? applyRemove(store, body.remove)
+        : null;
     if (done?.store) s.list = done.store.builds;
   }
   if (s.backend === "browser") return s;
@@ -132,7 +178,10 @@ async function copyUp(ctx, id, builds) {
   let ok = true;
   for (const b of builds) {
     const answer = await sendNow(ctx, id, { copyUp: [b] });
-    if (answer?.ok === false) { ok = false; continue; }
+    if (answer?.ok === false) {
+      ok = false;
+      continue;
+    }
     for (const k of Object.keys(report)) report[k].push(...(answer?.report?.[k] ?? []));
   }
   return { ok, report };
@@ -159,13 +208,19 @@ export function createKeptBuilds({ get = getKeptBuilds, post = postKeptBuilds, r
     slot: (id) => slotOf(ctx, id),
     change: (id, body, extra) => change(ctx, id, body, extra),
     copyUp: (id, builds) => copyUp(ctx, id, builds),
-    onChange(fn) { ctx.listeners.add(fn); return () => ctx.listeners.delete(fn); },
+    onChange(fn) {
+      ctx.listeners.add(fn);
+      return () => ctx.listeners.delete(fn);
+    },
     blocking: (id) => blocking(ctx, id),
     words: (id) => words(ctx, id),
     /** Whether the build is on the page but not kept on the server (finding 1: its header says so). */
     notKept: (id, buildId) => slotOf(ctx, id).notKept.has(buildId),
     /** Only what is said of builds the server's file could not use (finding 2), or "". */
-    droppedText: (id) => { const s = slotOf(ctx, id); return droppedWords(s.dropped, s.droppedWhy, s.keptAside); },
+    droppedText: (id) => {
+      const s = slotOf(ctx, id);
+      return droppedWords(s.dropped, s.droppedWhy, s.keptAside);
+    },
     /** Test hook: forget every slate. */
     reset: () => ctx.slates.clear(),
   };

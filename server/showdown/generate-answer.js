@@ -33,7 +33,8 @@ export function notOnBoardOwnNote(board, rows, lineups, limit) {
 export const CASH_METER_NOTE = "The uniqueness meter is for GPP lineups; Cash lineups show projection only.";
 
 /** The note when this showdown's week is unknown, so there is no saved-lineups file to count for minimum unique. */
-export const WEEK_UNKNOWN_SAVED_NOTE = "This showdown's week is not known, so its saved lineups were not counted for minimum unique.";
+export const WEEK_UNKNOWN_SAVED_NOTE =
+  "This showdown's week is not known, so its saved lineups were not counted for minimum unique.";
 
 /**
  * Whose wording and Cash basis a Build or Generate on `board` uses (the engine's boardMode, showdown-pool.js keptNotes and
@@ -67,13 +68,21 @@ function attachMeter({ board, enriched, settings, field, extraNotes, loadCurves 
     return { lineups: enriched.lineups.map((l) => ({ ...l, meter: null })), meter: null };
   }
   const loaded = loadCurves();
-  if (loaded.error) return { failed: true, reason: loaded.error, log: { message: "showdown generate: the field curves could not be loaded", extra: { error: loaded.error } } };
+  if (loaded.error)
+    return {
+      failed: true,
+      reason: loaded.error,
+      log: { message: "showdown generate: the field curves could not be loaded", extra: { error: loaded.error } },
+    };
   try {
     const batch = measureBatch(board, enriched.lineups, { excludes: settings.excludes, field, curves: loaded.curves });
     return { lineups: enriched.lineups.map((l, i) => ({ ...l, meter: batch.results[i] })), meter: batch.meter };
   } catch (e) {
     const reason = refusalSentence(e); // a field-model refusal's plain sentence; a bug keeps the generic text
-    const log = { message: "showdown generate: the uniqueness meter failed", extra: { error: e.message, stack: e.stack } };
+    const log = {
+      message: "showdown generate: the uniqueness meter failed",
+      extra: { error: e.message, stack: e.stack },
+    };
     return reason ? { failed: true, reason, log } : { failed: true, log };
   }
 }
@@ -86,9 +95,13 @@ export function generateRun({ board, body, readSaved }) {
   const checked = validateShowdownGenerateSettings(body.settings, rows);
   if (checked.error) return { failed: fail(400, "VALIDATION_ERROR", checked.error) };
   const savedRead = readSaved();
-  if (savedRead.error) return { failed: fail(500, savedRead.error.code ?? "LINEUPS_UNREADABLE", savedRead.error.message) };
+  if (savedRead.error)
+    return { failed: fail(500, savedRead.error.code ?? "LINEUPS_UNREADABLE", savedRead.error.message) };
   // Whose wording and Cash basis the engine reads: the board's own reading (noteModeOf).
-  return { run: { rows, settings: checked.settings, existing: savedRead.saved, boardMode: noteModeOf(board) }, note: savedRead.note };
+  return {
+    run: { rows, settings: checked.settings, existing: savedRead.saved, boardMode: noteModeOf(board) },
+    note: savedRead.note,
+  };
 }
 
 /**
@@ -115,12 +128,21 @@ export function generateAnswer({ board, body, field, readSaved, loadCurves, gene
     const result = generate(asked.run);
     // An engine crash is a 500 with its note, never a 200 with zero lineups (code review of 5500554, 2026-10-18).
     if (result.failed) {
-      return fail(500, "LINEUP_GENERATE_FAILED", result.notes[result.notes.length - 1] ?? "Could not make showdown lineups.", { message: "showdown generate: the engine failed", extra: { notes: result.notes } });
+      return fail(
+        500,
+        "LINEUP_GENERATE_FAILED",
+        result.notes[result.notes.length - 1] ?? "Could not make showdown lineups.",
+        { message: "showdown generate: the engine failed", extra: { notes: result.notes } },
+      );
     }
     // The hard rules were re-proved on every lineup inside the engine; an illegal one is never served (Adam 2026-10-18).
     if (result.problems?.length) {
-      return fail(500, "SHOWDOWN_ILLEGAL_LINEUP", `Lineup ${result.problems[0].lineup} broke a showdown rule (${result.problems[0].problems.join("; ")}), so nothing was served.`,
-        { message: "showdown generate: an illegal lineup was made", extra: { problems: result.problems } });
+      return fail(
+        500,
+        "SHOWDOWN_ILLEGAL_LINEUP",
+        `Lineup ${result.problems[0].lineup} broke a showdown rule (${result.problems[0].problems.join("; ")}), so nothing was served.`,
+        { message: "showdown generate: an illegal lineup was made", extra: { problems: result.problems } },
+      );
     }
     const enriched = enrichShowdownResult(result, rows);
     const zeroSeats = notOnBoardOwnNote(board, rows, result.lineups, settings.maxTotalOwn); // R88 and Q8
@@ -128,11 +150,31 @@ export function generateAnswer({ board, body, field, readSaved, loadCurves, gene
     const metered = attachMeter({ board, enriched, settings: checked.settings, field, extraNotes, loadCurves });
     if (metered.failed) {
       const why = metered.reason ? `: ${metered.reason}` : "; the log has the detail.";
-      return fail(500, "LINEUP_METER_FAILED", `The lineups were made but the uniqueness meter could not measure them, so nothing was served${why}`, metered.log);
+      return fail(
+        500,
+        "LINEUP_METER_FAILED",
+        `The lineups were made but the uniqueness meter could not measure them, so nothing was served${why}`,
+        metered.log,
+      );
     }
     const { lineups, meter } = metered;
-    return { ok: true, result: { ...enriched, lineups, notes: [...enriched.notes, ...extraNotes], boardMode, projection, ownership, figuresKey, meter } };
+    return {
+      ok: true,
+      result: {
+        ...enriched,
+        lineups,
+        notes: [...enriched.notes, ...extraNotes],
+        boardMode,
+        projection,
+        ownership,
+        figuresKey,
+        meter,
+      },
+    };
   } catch (e) {
-    return fail(500, "LINEUP_GENERATE_FAILED", "Could not make showdown lineups.", { message: "showdown generate: failed", extra: { error: e.message, stack: e.stack } });
+    return fail(500, "LINEUP_GENERATE_FAILED", "Could not make showdown lineups.", {
+      message: "showdown generate: failed",
+      extra: { error: e.message, stack: e.stack },
+    });
   }
 }

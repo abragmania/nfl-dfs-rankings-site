@@ -1,9 +1,19 @@
-import { rowIsOut as serverRowIsOut, statusSetting, twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION, unusedTypedProj, adamTouched, projWithoutOut, rowHideKind } from "../server/rank/sidelined.js";
+import {
+  rowIsOut as serverRowIsOut,
+  statusSetting,
+  twogunCallsOut,
+  inNeedsNumber,
+  TYPE_A_PROJECTION,
+  unusedTypedProj,
+  adamTouched,
+  projWithoutOut,
+  rowHideKind,
+} from "../server/rank/sidelined.js";
 
 export { twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION, unusedTypedProj, adamTouched, projWithoutOut, rowHideKind }; // the page reads the server's pure tests through this one module (it is the page module the site build rewrites)
 
 // TwoGun's callText already starts with its own "[lean] " tag; the tag is printed once, so that prefix is dropped.
-export const untagged =(text) => (text ? String(text).replace(/^\[[^\]]*\]\s*/, "") : "");
+export const untagged = (text) => (text ? String(text).replace(/^\[[^\]]*\]\s*/, "") : "");
 
 export function twoGunOutReason(row) {
   const flags = Array.isArray(row?.flags) ? row.flags : [];

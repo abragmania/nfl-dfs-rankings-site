@@ -12,10 +12,12 @@ self.onmessage = (event) => {
   let response;
   const onLineup = (partial) => self.postMessage({ id, partial });
   try {
-    response = kind === "showdown" ? showdownGenerateResponse({ ...args, onLineup }) : generateResponse({ ...args, onLineup });
+    response =
+      kind === "showdown" ? showdownGenerateResponse({ ...args, onLineup }) : generateResponse({ ...args, onLineup });
   } catch (e) {
     console.error("lineup generate: failed", e);
-    response = kind === "showdown" ? SHOWDOWN_GENERATE_FAILED() : errorBody("LINEUP_GENERATE_FAILED", "Could not make lineups.");
+    response =
+      kind === "showdown" ? SHOWDOWN_GENERATE_FAILED() : errorBody("LINEUP_GENERATE_FAILED", "Could not make lineups.");
   }
   self.postMessage({ id, response });
 };

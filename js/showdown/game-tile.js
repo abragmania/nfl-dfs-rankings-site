@@ -8,10 +8,14 @@ import { kickoffDateAndClock } from "../header.js";
 export function gameTileHtml(game) {
   if (!game) return "";
   const lineMissing = game.total == null;
-  const tiers = [game.implied?.[game.away], game.implied?.[game.home]].filter((v) => v != null && Number.isFinite(v)).sort((a, b) => b - a);
+  const tiers = [game.implied?.[game.away], game.implied?.[game.home]]
+    .filter((v) => v != null && Number.isFinite(v))
+    .sort((a, b) => b - a);
   const side = (abbr) => sideHtml(abbr, game.implied?.[abbr] ?? null, lineMissing, spreadLabel(game, abbr), tiers);
   const clock = kickoffClockPart(game.kickoffEt).replace(/ [AP]M$/, "");
-  const total = lineMissing ? `<span class="tot line-unknown">line n/a</span>` : `<span class="tot">O/U<b class="${tierOf(game.total / 2, tiers.length ? tiers : [game.total / 2])}" style="--tc:var(--am)">${escapeHtml(dec1(game.total))}</b></span>`;
+  const total = lineMissing
+    ? `<span class="tot line-unknown">line n/a</span>`
+    : `<span class="tot">O/U<b class="${tierOf(game.total / 2, tiers.length ? tiers : [game.total / 2])}" style="--tc:var(--am)">${escapeHtml(dec1(game.total))}</b></span>`;
   const date = kickoffDateAndClock(game.kickoffEt).split(" ")[0] ?? "";
   const wx = weatherText(game);
   return `<div class="games sd-games"><div class="game game-box sel sd-game" id="sd-game-tile"><div class="gh">${clock ? `<span class="tip">${escapeHtml(clock)}</span>` : ""}${total}<span class="sd-game-tag">SHOWDOWN</span></div>${side(game.away)}${side(game.home)}<div class="gh gh2"><span class="pop">${escapeHtml(date)}</span><span class="wx">${escapeHtml(wx)}</span></div></div></div>`;

@@ -6,8 +6,17 @@
 // Pure and browser-safe: no node modules, no network, no storage, no logging. tools/publish.mjs copies it, unchanged,
 // to out/server/lineup/ beside the engine and privacy-scans it.
 import {
-  RULE_KEYS, LEGACY_RULE_KEYS, STACK_OWN_MAX, STACK_OPP_MAX, pctToLineups, minLineups, dkKeyOf, minOutReason, pairBreak,
-  lockedQbBlocksRow, qbEntryByKey
+  RULE_KEYS,
+  LEGACY_RULE_KEYS,
+  STACK_OWN_MAX,
+  STACK_OPP_MAX,
+  pctToLineups,
+  minLineups,
+  dkKeyOf,
+  minOutReason,
+  pairBreak,
+  lockedQbBlocksRow,
+  qbEntryByKey,
 } from "./multi.js";
 import { retiredObjectiveNote } from "./optimize.js";
 import { OBJECTIVES } from "./objectives.js";
@@ -17,7 +26,12 @@ import { validateQbStacks, heldStackLocks } from "./qb-stacks.js";
 import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js";
 import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE } from "./cash.js";
 import { lineupModeOf } from "../lineups/validate.js";
-import { varianceRequestError, resolveVariance, VARIANCE_CASH_SENTENCE, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js";
+import {
+  varianceRequestError,
+  resolveVariance,
+  VARIANCE_CASH_SENTENCE,
+  CLASSIC_VARIANCE_POSITIONS,
+} from "./sd-variance.js";
 import { validateCountRules, poolShortfalls } from "./count-rules.js";
 import { applyNo } from "./no-list.js";
 import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js"; // R88 Max total own
@@ -26,12 +40,31 @@ import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js"; // R88 M
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];
 const GENERATE_BODY_KEYS = new Set(["slate", "settings"]);
 export const GENERATE_SETTING_KEYS = new Set([
-  "count", "minUnique", "locks", "excludes", "catchers", "maxExposure", "rules", "maxPerTeam", "allowRbGames", "avoidGames",
-  "objective", "stackOwn", "stackOwnOrMore", "stackOpp", "stackOppOrMore", "playerMaxExposure", "playerMinExposure", "qbStacks", "spreadDst", "mode",
-  "variancePos", "variance", // GPP variance per position, or the older one percent at every position (sd-variance.js)
+  "count",
+  "minUnique",
+  "locks",
+  "excludes",
+  "catchers",
+  "maxExposure",
+  "rules",
+  "maxPerTeam",
+  "allowRbGames",
+  "avoidGames",
+  "objective",
+  "stackOwn",
+  "stackOwnOrMore",
+  "stackOpp",
+  "stackOppOrMore",
+  "playerMaxExposure",
+  "playerMinExposure",
+  "qbStacks",
+  "spreadDst",
+  "mode",
+  "variancePos",
+  "variance", // GPP variance per position, or the older one percent at every position (sd-variance.js)
   "countRules", // GPP team, game and ownership rules (count-rules.js, items 8 and 9, Adam 2026-11-16)
   "no", // the open mode's NO men (no-list.js applyNo, Monday 11-23 item 4), GPP and Cash
-  "maxTotalOwn" // R88 Max total own (max-own.js), GPP only
+  "maxTotalOwn", // R88 Max total own (max-own.js), GPP only
 ]);
 // Cash mode job 2b, 2026-10-17: what a cash request may not send, each with the engine's own sentence (cash.js CASH_NOTES).
 const CASH_REFUSED = [
@@ -41,12 +74,12 @@ const CASH_REFUSED = [
   { keys: ["maxExposure", "playerMaxExposure", "playerMinExposure", "spreadDst"], error: CASH_NOTES.exposure },
   { keys: ["minUnique"], error: CASH_NOTES.unique }, // Cash: no minimum unique, Adam 2026-10-17
   { keys: ["countRules"], error: COUNT_RULES_CASH_SENTENCE }, // team, game and ownership rules are GPP only
-  { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE } // R88: GPP only
+  { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE }, // R88: GPP only
 ];
 // D73: the QB stack's two numbers, in Adam's words for the refusal sentence.
 const GENERATE_STACK_NUMBERS = [
   { key: "stackOwn", max: STACK_OWN_MAX, words: "teammates to stack with the quarterback" },
-  { key: "stackOpp", max: STACK_OPP_MAX, words: "opponents to stack with the quarterback" }
+  { key: "stackOpp", max: STACK_OPP_MAX, words: "opponents to stack with the quarterback" },
 ];
 const GENERATE_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 const GENERATE_MAX_COUNT = 150;
@@ -64,10 +97,13 @@ export function exposureValueError(pos, value) {
   if (value === null || value === undefined) return null;
   if (isPlainObject(value)) {
     const keys = Object.keys(value);
-    if (keys.length !== 1 || (keys[0] !== "pct" && keys[0] !== "count")) return `maxExposure.${pos} must be {pct} or {count}`;
+    if (keys.length !== 1 || (keys[0] !== "pct" && keys[0] !== "count"))
+      return `maxExposure.${pos} must be {pct} or {count}`;
     const n = value[keys[0]];
-    if (keys[0] === "pct" && (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 100)) return `maxExposure.${pos}.pct must be a number from 0 to 100`;
-    if (keys[0] === "count" && (!Number.isInteger(n) || n < 0)) return `maxExposure.${pos}.count must be a whole number of 0 or more`;
+    if (keys[0] === "pct" && (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 100))
+      return `maxExposure.${pos}.pct must be a number from 0 to 100`;
+    if (keys[0] === "count" && (!Number.isInteger(n) || n < 0))
+      return `maxExposure.${pos}.count must be a whole number of 0 or more`;
     return null;
   }
   return `maxExposure.${pos} must be {pct: 0-100} or {count: whole number}`;
@@ -85,7 +121,8 @@ function playerPctsChecked(value, name, ctx) {
     const keys = isPlainObject(entry) ? Object.keys(entry) : [];
     if (keys.length !== 1 || keys[0] !== "pct") return { error: `${name} for ${ctx.nameOf(id)} must be {pct: 0-100}` };
     const n = entry.pct;
-    if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 100) return { error: `${name} for ${ctx.nameOf(id)} must be a percent from 0 to 100` };
+    if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 100)
+      return { error: `${name} for ${ctx.nameOf(id)} must be a percent from 0 to 100` };
     pcts[id] = { pct: n };
   }
   return { pcts };
@@ -97,7 +134,8 @@ function minPctError(out, ctx) {
   const mins = Object.entries(out.playerMinExposure ?? {}).filter(([, { pct }]) => minLineups(pct, count) > 0); // under one lineup: a note, never a refusal
   for (const [id, { pct }] of mins) {
     const max = out.playerMaxExposure?.[id]?.pct;
-    if (max !== undefined && minLineups(pct, count) > pctToLineups(max, count)) return `${ctx.nameOf(id)}'s Min % (${pct}) is above his Max % (${max})`;
+    if (max !== undefined && minLineups(pct, count) > pctToLineups(max, count))
+      return `${ctx.nameOf(id)}'s Min % (${pct}) is above his Max % (${max})`;
     if (out.excludes.includes(id)) return `${ctx.nameOf(id)} is excluded and has a Min %`;
   }
   const outside = ctx.slateName ? mins.filter(([id]) => !ctx.slateIds.has(id)).map(([id]) => ctx.nameOf(id)) : [];
@@ -113,12 +151,31 @@ function minPctError(out, ctx) {
   // Rows the pool drops, or the locks keep out (a pair rule, the locked QB's stack, the per-team limit), take no slot:
   // the engine builds without them and says so. Twin rows of one man are counted once.
   const rules = Object.fromEntries(RULE_KEYS.map((k) => [k, out.rules?.[k] ?? true]));
-  const pool = { excludes: new Set(out.excludes), avoidGames: new Set(out.avoidGames ?? []), rules, objective: out.objective, maxTotalOwn: out.maxTotalOwn ?? null };
+  const pool = {
+    excludes: new Set(out.excludes),
+    avoidGames: new Set(out.avoidGames ?? []),
+    rules,
+    objective: out.objective,
+    maxTotalOwn: out.maxTotalOwn ?? null,
+  };
   const keyOf = (id) => dkKeyOf(ctx.rowOf(id) ?? {}, id);
-  const never = (id) => new Set(Object.entries(qbEntryByKey(Object.entries(out.qbStacks ?? {}), keyOf, id)?.players ?? {}).filter(([, c]) => c === "no").map(([pid]) => keyOf(pid)));
+  const never = (id) =>
+    new Set(
+      Object.entries(qbEntryByKey(Object.entries(out.qbStacks ?? {}), keyOf, id)?.players ?? {})
+        .filter(([, c]) => c === "no")
+        .map(([pid]) => keyOf(pid)),
+    );
   const side = (id) => {
     const r = ctx.rowOf(id);
-    return { pos: posOf(id), team: String(r.team ?? "").toUpperCase(), opp: String(r.opp ?? "").toUpperCase(), game: String(r.gameId ?? "").toUpperCase(), key: dkKeyOf(r, id), name: ctx.nameOf(id), never: never(id) };
+    return {
+      pos: posOf(id),
+      team: String(r.team ?? "").toUpperCase(),
+      opp: String(r.opp ?? "").toUpperCase(),
+      game: String(r.gameId ?? "").toUpperCase(),
+      key: dkKeyOf(r, id),
+      name: ctx.nameOf(id),
+      never: never(id),
+    };
   };
   const allowRb = new Set(out.allowRbGames ?? []);
   const lockClash = (id) => out.locks.some((l) => ctx.rowOf(l) && pairBreak(side(id), side(l), rules, allowRb));
@@ -133,7 +190,8 @@ function minPctError(out, ctx) {
     const n = minLineups(pct, count);
     const cap = out.maxExposure?.[pos];
     const capN = !cap ? null : cap.pct !== undefined ? pctToLineups(cap.pct, count) : cap.count;
-    if (capN !== null && n > capN) return `${ctx.nameOf(id)}'s Min % (${pct}) is above the ${pos} maximum exposure (${cap.pct !== undefined ? cap.pct : `${cap.count} lineups`})`;
+    if (capN !== null && n > capN)
+      return `${ctx.nameOf(id)}'s Min % (${pct}) is above the ${pos} maximum exposure (${cap.pct !== undefined ? cap.pct : `${cap.count} lineups`})`;
     byKey.set(key, { pos, n: Math.max(n, byKey.get(key)?.n ?? 0) });
   }
   const needs = {};
@@ -166,8 +224,16 @@ export function validateGenerateSettings(raw, ctx) {
 // The checks after the mode, in the order a request's first error is reported. Each is (raw, out, ctx, state) and returns an error
 // sentence or null, writing what it accepts into `out` (global rule: functions over 80 lines are split; R87).
 const SETTING_STEPS = [
-  countsChecked, idListsChecked, exposuresChecked, noListChecked, switchesChecked, stackNumbersChecked, spreadDstChecked,
-  qbStacksStep, gamesChecked, countRulesStep
+  countsChecked,
+  idListsChecked,
+  exposuresChecked,
+  noListChecked,
+  switchesChecked,
+  stackNumbersChecked,
+  spreadDstChecked,
+  qbStacksStep,
+  gamesChecked,
+  countRulesStep,
 ];
 
 /** Unknown keys, the mode, variance and what Cash refuses: { out } (mode and variance set) or { error }. */
@@ -187,7 +253,8 @@ function modeChecked(raw) {
   }
   const out = { mode };
   // Set only when on, so a request without it (or with every percent blank or 0) is unchanged; the older single percent passes as sent.
-  if (variance) Object.assign(out, raw.variancePos !== undefined ? { variancePos: variance } : { variance: raw.variance });
+  if (variance)
+    Object.assign(out, raw.variancePos !== undefined ? { variancePos: variance } : { variance: raw.variance });
   return { out };
 }
 
@@ -235,7 +302,8 @@ function exposuresChecked(raw, out, ctx) {
   if (raw.maxExposure !== undefined && raw.maxExposure !== null) {
     if (!isPlainObject(raw.maxExposure)) return "maxExposure must be an object keyed by position";
     for (const [pos, value] of Object.entries(raw.maxExposure)) {
-      if (!GENERATE_POSITIONS.includes(pos)) return `Unknown setting ${JSON.stringify(`maxExposure.${pos}`)}; positions are ${GENERATE_POSITIONS.join(", ")}.`;
+      if (!GENERATE_POSITIONS.includes(pos))
+        return `Unknown setting ${JSON.stringify(`maxExposure.${pos}`)}; positions are ${GENERATE_POSITIONS.join(", ")}.`;
       const err = exposureValueError(pos, value);
       if (err) return err;
     }
@@ -262,13 +330,21 @@ function noListChecked(raw, out, ctx, state) {
     const noUnknown = noIds.filter((id) => !ctx.boardIds.has(id));
     if (noUnknown.length) state.notes.push(noUnknownNote(noUnknown));
     const args = {
-      noIds: noIds.filter((id) => ctx.boardIds.has(id)), locks: out.locks, excludes: out.excludes,
-      playerMinExposure: out.playerMinExposure, playerMaxExposure: out.playerMaxExposure, count: out.count ?? 1
+      noIds: noIds.filter((id) => ctx.boardIds.has(id)),
+      locks: out.locks,
+      excludes: out.excludes,
+      playerMinExposure: out.playerMinExposure,
+      playerMaxExposure: out.playerMaxExposure,
+      count: out.count ?? 1,
     };
     const stackHeld = heldStackLocks(raw.qbStacks, ctx, { excludes: out.excludes, noOut: applyNo(args).applied });
-    const noOut = stackHeld.length ? applyNo({ ...args, locks: [...out.locks, ...stackHeld.map((h) => h.id)] }) : applyNo(args);
+    const noOut = stackHeld.length
+      ? applyNo({ ...args, locks: [...out.locks, ...stackHeld.map((h) => h.id)] })
+      : applyNo(args);
     for (const h of stackHeld) {
-      state.notes.push(`${ctx.nameOf(h.id)} is on the NO list but kept for his Lock under ${h.qbs.map((qb) => ctx.nameOf(qb)).join(" and ")}; he may appear with other quarterbacks.`);
+      state.notes.push(
+        `${ctx.nameOf(h.id)} is on the NO list but kept for his Lock under ${h.qbs.map((qb) => ctx.nameOf(qb)).join(" and ")}; he may appear with other quarterbacks.`,
+      );
     }
     out.excludes = noOut.excludes;
     state.noApplied = noOut.applied;
@@ -297,7 +373,8 @@ function switchesChecked(raw, out) {
     // Follows multi.js OBJECTIVES; a retired objective ("lev", "projMinusOwn") passes through and multi.js builds it
     // on projection with a note, so a saved setting never fails. "ceil" was removed (optimizer standard A21): refused, plainly.
     if (raw.objective === "ceil") return CEILING_REMOVED_SENTENCE;
-    if (!OBJECTIVES.includes(raw.objective) && retiredObjectiveNote(raw.objective) === null) return `objective must be one of ${OBJECTIVES.join(", ")}`;
+    if (!OBJECTIVES.includes(raw.objective) && retiredObjectiveNote(raw.objective) === null)
+      return `objective must be one of ${OBJECTIVES.join(", ")}`;
     out.objective = raw.objective;
   }
   return null;
@@ -325,7 +402,11 @@ function spreadDstChecked(raw, out, ctx) {
   // Spread defenses (Adam 2026-10-16): classic only; a locked defense can't be spread.
   if (raw.spreadDst !== undefined && raw.spreadDst !== null) {
     if (typeof raw.spreadDst !== "boolean") return "spreadDst must be true or false";
-    if (raw.spreadDst && ctx.rowOf && out.locks.some((id) => String(ctx.rowOf(id)?.pos ?? "").toUpperCase() === "DST")) {
+    if (
+      raw.spreadDst &&
+      ctx.rowOf &&
+      out.locks.some((id) => String(ctx.rowOf(id)?.pos ?? "").toUpperCase() === "DST")
+    ) {
       return "A locked defense can't be spread; unlock it or turn off Spread defenses.";
     }
     if (raw.spreadDst) out.spreadDst = true;
@@ -334,7 +415,11 @@ function spreadDstChecked(raw, out, ctx) {
 }
 
 function qbStacksStep(raw, out, ctx, state) {
-  const qbChecked = validateQbStacks(raw.qbStacks, ctx, STACK_OWN_MAX, STACK_OPP_MAX, { locks: out.locks, excludes: state.excludesBeforeNo, no: state.noApplied });
+  const qbChecked = validateQbStacks(raw.qbStacks, ctx, STACK_OWN_MAX, STACK_OPP_MAX, {
+    locks: out.locks,
+    excludes: state.excludesBeforeNo,
+    no: state.noApplied,
+  });
   if (qbChecked.error) return qbChecked.error;
   if (Object.keys(qbChecked.qbStacks).length) out.qbStacks = qbChecked.qbStacks;
   return null;
@@ -344,7 +429,8 @@ function gamesChecked(raw, out, ctx) {
   for (const name of ["allowRbGames", "avoidGames"]) {
     const value = raw[name];
     if (value === undefined || value === null) continue;
-    if (!Array.isArray(value) || value.some((g) => typeof g !== "string")) return `${name} must be an array of games such as "DET@ARI"`;
+    if (!Array.isArray(value) || value.some((g) => typeof g !== "string"))
+      return `${name} must be an array of games such as "DET@ARI"`;
     const games = [...new Set(value.map((g) => g.trim().toUpperCase()))];
     const unknown = games.filter((g) => !ctx.gameIds.has(g));
     if (unknown.length) return `${name} names a game that is not on this slate: ${unknown.join(", ")}`;
@@ -371,16 +457,31 @@ function noUnknownNote(ids) {
 /** Team, game and ownership rules (count-rules.js) held to the chosen slate: { rules } (canonical), or { error } with the plain reason a rule is wrong or can never be met on this slate. */
 function countRulesChecked(value, ctx) {
   const rows = ctx.slateRows ?? null;
-  const code = (v) => String(v ?? "").trim().toUpperCase();
+  const code = (v) =>
+    String(v ?? "")
+      .trim()
+      .toUpperCase();
   const teams = rows ? new Set(rows.map((r) => code(r.team)).filter(Boolean)) : undefined;
   const checked = validateCountRules(value, { teams, games: ctx.gameIds });
   if (checked.error) return checked;
   const men = rows ? rows.map((r) => ({ team: r.team, game: r.gameId, own: r.own, pos: r.pos })) : [];
   // An ownership rule with no figure anywhere on the slate would count nobody: refused, never quietly idle (G62).
-  if (rows && checked.rules.some((r) => r.kind === "own") && !men.some((m) => typeof m.own === "number" && Number.isFinite(m.own))) {
+  if (
+    rows &&
+    checked.rules.some((r) => r.kind === "own") &&
+    !men.some((m) => typeof m.own === "number" && Number.isFinite(m.own))
+  ) {
     return { error: "Ownership rules need ownership figures, and no player on this slate has one yet." };
   }
-  const short = rows ? poolShortfalls(checked.rules.filter((r) => r.op === "atLeast"), men, [], "are on this slate") : [];  return short.length ? { error: `${short[0]}.` } : checked;
+  const short = rows
+    ? poolShortfalls(
+        checked.rules.filter((r) => r.op === "atLeast"),
+        men,
+        [],
+        "are on this slate",
+      )
+    : [];
+  return short.length ? { error: `${short[0]}.` } : checked;
 }
 
 // D43 (public/js/lineup.js matchupOf): "vs DAL" at home, "@ DET" away, from the board's "AWAY@HOME" game id; the
@@ -408,7 +509,7 @@ export function generateBodyError(body) {
 export function findGenerateSlate(slate, secondSlates) {
   let secondSlate = null;
   if (slate !== undefined && slate !== null && slate !== "main") {
-    secondSlate = typeof slate === "string" ? secondSlates.find((s) => s.key === slate) ?? null : null;
+    secondSlate = typeof slate === "string" ? (secondSlates.find((s) => s.key === slate) ?? null) : null;
     if (!secondSlate) {
       return { error: `There is no second slate called ${JSON.stringify(slate)} for the loaded week.` };
     }
@@ -426,7 +527,11 @@ export function prepareGenerate(boardRows, secondSlate, rawSettings) {
   const rows = slateGames ? boardRows.filter((r) => slateGames.has(r.gameId)) : boardRows;
   const rowById = new Map(boardRows.map((r) => [String(r.id), r]));
   const slateIds = new Set(rows.map((r) => String(r.id)));
-  const slateName = secondSlate ? (/slate$/i.test(secondSlate.label) ? secondSlate.label : `${secondSlate.label} slate`) : null;
+  const slateName = secondSlate
+    ? /slate$/i.test(secondSlate.label)
+      ? secondSlate.label
+      : `${secondSlate.label} slate`
+    : null;
   const checked = validateGenerateSettings(rawSettings, {
     boardIds: new Set(rowById.keys()),
     slateIds,
@@ -434,7 +539,7 @@ export function prepareGenerate(boardRows, secondSlate, rawSettings) {
     slateName,
     nameOf: (id) => rowById.get(id)?.name ?? id,
     rowOf: (id) => rowById.get(id),
-    slateRows: rows
+    slateRows: rows,
   });
   if (checked.error) return { error: checked.error };
   return { rows, rowById, slateIds, settings: checked.settings, notes: checked.notes ?? [] };
@@ -450,9 +555,11 @@ export function existingForSlate(saved, secondSlate, slateIds, mode = "gpp") {
   return (Array.isArray(saved) ? saved : [])
     .filter((l) => Array.isArray(l?.slots) && l.slots.length > 0)
     .filter((l) => lineupModeOf(l) === mode) // Cash mode job 2b, 2026-10-17: a GPP batch counts only GPP lineups (no mode reads as GPP)
-    .filter((l) => (typeof l.slate === "string" && l.slate !== ""
-      ? l.slate === slateKey
-      : !secondSlate || l.slots.every((s) => slateIds.has(String(s.playerId)))));
+    .filter((l) =>
+      typeof l.slate === "string" && l.slate !== ""
+        ? l.slate === slateKey
+        : !secondSlate || l.slots.every((s) => slateIds.has(String(s.playerId))),
+    );
 }
 
 /**
@@ -473,10 +580,19 @@ export function enrichGenerateResult(result, rowById, requestNotes = []) {
     ...(l.bent !== undefined ? { bent: l.bent } : {}),
     players: l.ids.map((id) => {
       const r = rowById.get(String(id)) ?? {};
-      const player = { id, name: r.name ?? id, pos: r.pos ?? null, team: r.team ?? null, opp: matchupString(r), salary: r.salary ?? null, proj: r.proj ?? null, own: r.own ?? null };
+      const player = {
+        id,
+        name: r.name ?? id,
+        pos: r.pos ?? null,
+        team: r.team ?? null,
+        opp: matchupString(r),
+        salary: r.salary ?? null,
+        proj: r.proj ?? null,
+        own: r.own ?? null,
+      };
       if (l.median !== undefined) player.median = medianOf(r);
       return player;
-    })
+    }),
   }));
   const exposure = {};
   for (const [pos, list] of Object.entries(result.exposure ?? {})) {
@@ -486,7 +602,11 @@ export function enrichGenerateResult(result, rowById, requestNotes = []) {
     });
   }
   // Cash mode job 2b, 2026-10-17: mode and basis only when the engine set them (cash), so a GPP answer is unchanged.
-  const cash = { ...(result.mode !== undefined ? { mode: result.mode } : {}), ...(result.basis !== undefined ? { basis: result.basis } : {}) };
-  const notes = Array.isArray(requestNotes) && requestNotes.length ? [...requestNotes, ...(result.notes ?? [])] : result.notes;
+  const cash = {
+    ...(result.mode !== undefined ? { mode: result.mode } : {}),
+    ...(result.basis !== undefined ? { basis: result.basis } : {}),
+  };
+  const notes =
+    Array.isArray(requestNotes) && requestNotes.length ? [...requestNotes, ...(result.notes ?? [])] : result.notes;
   return { lineups, exposure, notes, bends: result.bends, ...cash };
 }

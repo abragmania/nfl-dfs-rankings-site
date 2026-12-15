@@ -23,7 +23,11 @@ export const TAG_TITLE = Object.freeze({
 export function chipTime(iso) {
   const ms = Date.parse(iso ?? "");
   if (!Number.isFinite(ms)) return null;
-  const text = new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  const text = new Date(ms).toLocaleTimeString("en-US", {
+    timeZone: "America/New_York",
+    hour: "numeric",
+    minute: "2-digit",
+  });
   return text.replace(/\s*([AP])M$/i, (_, ap) => ap.toLowerCase() + "m");
 }
 
@@ -33,7 +37,12 @@ export function chipTime(iso) {
  */
 export function gameStamp({ kickoffIso, nowMs }) {
   const time = chipTime(kickoffIso);
-  if (time === null) return { time: null, started: false, why: kickoffIso ? "the kickoff time in this slate file cannot be read" : "no kickoff time in this slate file" };
+  if (time === null)
+    return {
+      time: null,
+      started: false,
+      why: kickoffIso ? "the kickoff time in this slate file cannot be read" : "no kickoff time in this slate file",
+    };
   return { time, started: Date.parse(kickoffIso) <= nowMs, why: "" };
 }
 
@@ -66,6 +75,9 @@ export function bannerHtml(men) {
 export function cardExtras(live, ctx) {
   const tag = goneTag({ boardKnown: ctx.boardKnown, live });
   // An Out man's game time is moot and the row has no room for it beside his name and the red tag (the longest name on the board fills the name cell at 1920), so he gets the tag and no stamp.
-  const stamp = ctx.stamp !== false && live && ctx.kickoffOf && tag !== TAG_NOW_OUT && tag !== TAG_OUT ? gameStamp({ kickoffIso: ctx.kickoffOf(live.gameId), nowMs: ctx.nowMs }) : null;
+  const stamp =
+    ctx.stamp !== false && live && ctx.kickoffOf && tag !== TAG_NOW_OUT && tag !== TAG_OUT
+      ? gameStamp({ kickoffIso: ctx.kickoffOf(live.gameId), nowMs: ctx.nowMs })
+      : null;
   return { tag, stamp };
 }

@@ -6,12 +6,22 @@ export const MAX_AT = Object.freeze({ QB: 1, RB: 3, WR: 4, TE: 2, DST: 1 });
 export const CONFIGS = Object.freeze([
   Object.freeze({ QB: 1, RB: 3, WR: 3, TE: 1, DST: 1 }),
   Object.freeze({ QB: 1, RB: 2, WR: 4, TE: 1, DST: 1 }),
-  Object.freeze({ QB: 1, RB: 2, WR: 3, TE: 2, DST: 1 })
+  Object.freeze({ QB: 1, RB: 2, WR: 3, TE: 2, DST: 1 }),
 ]);
 
 // Least change first; locks, excludes, the cap and the ten minute limit never bend.
 export const BEND_ORDER = Object.freeze([
-  "minForce", "playerMax", "posMax", "spreadDst", "minUnique", "qbStackEntry", "qbStackGlobal", "maxPerTeam", "rule", "starredQbOut", "avoidGames"
+  "minForce",
+  "playerMax",
+  "posMax",
+  "spreadDst",
+  "minUnique",
+  "qbStackEntry",
+  "qbStackGlobal",
+  "maxPerTeam",
+  "rule",
+  "starredQbOut",
+  "avoidGames",
 ]);
 export const RULE_BEND_ORDER = Object.freeze(["noSameTeamRbs", "noSameGameRbs", "noDstVsOwnPlayers", "starredQbOnly"]);
 
@@ -61,7 +71,11 @@ export function fillCost(chosen, room, reserve = []) {
   for (const cfg of CONFIGS) {
     if (!POS.every((p) => (at[p] ?? 0) <= cfg[p])) continue;
     const open = (ps) => [...new Set(ps)].reduce((s, p) => s + cfg[p] - (at[p] ?? 0), 0);
-    if (reserve.some((r) => open(r.at) < r.n) || open(reserve.flatMap((r) => r.at)) < reserve.reduce((s, r) => s + r.n, 0)) continue;
+    if (
+      reserve.some((r) => open(r.at) < r.n) ||
+      open(reserve.flatMap((r) => r.at)) < reserve.reduce((s, r) => s + r.n, 0)
+    )
+      continue;
     let cost = room.lockSalary + chosen.reduce((s, p) => s + p.salary, 0);
     let filled = true;
     for (const pos of POS) {
@@ -81,7 +95,9 @@ export function fillCost(chosen, room, reserve = []) {
 
 /** The free places per position of each mix the locks allow. */
 function freeMixes(locksAt) {
-  return CONFIGS.filter((cfg) => POS.every((p) => (locksAt[p] ?? 0) <= cfg[p])).map((cfg) => POS.map((p) => cfg[p] - (locksAt[p] ?? 0)));
+  return CONFIGS.filter((cfg) => POS.every((p) => (locksAt[p] ?? 0) <= cfg[p])).map((cfg) =>
+    POS.map((p) => cfg[p] - (locksAt[p] ?? 0)),
+  );
 }
 
 /** How far the Min players' remaining needs ({pos: [lineups each still needs]}, each capped at `left`) exceed what
@@ -156,9 +172,16 @@ export function forcedSet(plan, counts, index, count, room, eased = new Set(), b
       // PROJECT.md Part 4 Optimizer: an empty pool, the other Min players or the locks, whichever left his stack no place.
       const mine = p.pos === "QB" ? room.stackNeed([p]) : [];
       const empty = mine.find((r) => !r.at.length && !r.why);
-      const own = empty ? `no running back, receiver or tight end of ${empty.side === "opp" ? "the team he faces" : "his team"} is left in the pool`
-        : fillCost([p], room, mine) !== null ? "his own stack needed places the other Min % players had already taken" : "the locks left no room for the stack his settings need";
-      wait(p, reserve.find((r) => r.why)?.why ?? (p.pos === "QB" ? own : "the stack places a locked or forced quarterback still needs left no room for him"));
+      const own = empty
+        ? `no running back, receiver or tight end of ${empty.side === "opp" ? "the team he faces" : "his team"} is left in the pool`
+        : fillCost([p], room, mine) !== null
+          ? "his own stack needed places the other Min % players had already taken"
+          : "the locks left no room for the stack his settings need";
+      wait(
+        p,
+        reserve.find((r) => r.why)?.why ??
+          (p.pos === "QB" ? own : "the stack places a locked or forced quarterback still needs left no room for him"),
+      );
       return false;
     }
     if (room.tooAlike && room.tooAlike(set.map((q) => q.key))) {
@@ -179,7 +202,8 @@ export function forcedSet(plan, counts, index, count, room, eased = new Set(), b
     }
   }
   const classes = new Map();
-  for (const o of live) for (const c of room.classes ? room.classes(o.p) : []) classes.set(c, [...(classes.get(c) ?? []), o]);
+  for (const o of live)
+    for (const c of room.classes ? room.classes(o.p) : []) classes.set(c, [...(classes.get(c) ?? []), o]);
   for (const members of classes.values()) {
     if (members.length > 1 && members.reduce((s, o) => s + o.need, 0) >= left) for (const o of members) turnDue.add(o);
   }
@@ -201,7 +225,9 @@ export function forcedSet(plan, counts, index, count, room, eased = new Set(), b
     chosen.push(next.p);
   }
   const gap = after(null);
-  for (const o of open) if (o.slack < 0 && may(o) && !chosen.includes(o.p) && after(o.p) <= gap && fits(o.p) && keepsRoom(o.p)) chosen.push(o.p);
+  for (const o of open)
+    if (o.slack < 0 && may(o) && !chosen.includes(o.p) && after(o.p) <= gap && fits(o.p) && keepsRoom(o.p))
+      chosen.push(o.p);
   return { ids: chosen.map((p) => p.id), waits: waits.filter((w) => !chosen.some((p) => p.key === w.key)) };
 }
 
@@ -219,7 +245,10 @@ export function bendRank(trial) {
 }
 
 export function trialOrder(trials) {
-  return trials.map((t, i) => [bendRank(t), i]).sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0])).map(([, i]) => i);
+  return trials
+    .map((t, i) => [bendRank(t), i])
+    .sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]))
+    .map(([, i]) => i);
 }
 
 export function chooseBend(trials) {
@@ -242,17 +271,33 @@ export function bendLabel(pick, trials) {
   return plain ? `${pick.label} (${pick.cause.why}: ${pick.cause.names})` : pick.label;
 }
 
-
 export function bendTrials(s) {
-  const trials = s.forced.map(({ id, name }) => ({ label: `the Min % on ${name}`, kind: "minForce", patch: {}, drop: id }));
-  if (s.forced.length > 1) trials.push({ label: `the Min % players ${listNames(s.forced.map((f) => f.name))}`, kind: "minForce", patch: {}, dropAll: true });
+  const trials = s.forced.map(({ id, name }) => ({
+    label: `the Min % on ${name}`,
+    kind: "minForce",
+    patch: {},
+    drop: id,
+  }));
+  if (s.forced.length > 1)
+    trials.push({
+      label: `the Min % players ${listNames(s.forced.map((f) => f.name))}`,
+      kind: "minForce",
+      patch: {},
+      dropAll: true,
+    });
   for (const r of s.rules) {
-    const t = { label: `the rule "${r.label}"`, kind: r.cause ? "starredQbOut" : "rule", rule: r.key, patch: { rules: { ...s.baseRules, [r.key]: false } } };
+    const t = {
+      label: `the rule "${r.label}"`,
+      kind: r.cause ? "starredQbOut" : "rule",
+      rule: r.key,
+      patch: { rules: { ...s.baseRules, [r.key]: false } },
+    };
     if (r.cause) t.cause = r.cause;
     trials.push(t);
   }
   for (const g of s.stacks) trials.push({ ...g, kind: "qbStackGlobal" });
-  if (s.minUnique > 1) trials.push({ label: `minimum unique players (${s.minUnique})`, kind: "minUnique", patch: { minUnique: 1 } });
+  if (s.minUnique > 1)
+    trials.push({ label: `minimum unique players (${s.minUnique})`, kind: "minUnique", patch: { minUnique: 1 } });
   // Adam 2026-10-18: each position cap is tried alone, so a bend relaxes only the one that blocks and never clears every
   // cap. s.posCaps: [{pos, label}], s.givenMax: the request's maxExposure.
   for (const { pos, label } of Array.isArray(s.posCaps) ? s.posCaps : []) {
@@ -269,7 +314,11 @@ export function bendTrials(s) {
   } else {
     for (const b of blocking) {
       const rest = Object.fromEntries(Object.entries(s.givenCaps).filter(([k]) => String(k).trim() !== b.id));
-      trials.push({ label: `the Max % of ${b.pct}% on ${b.name}`, kind: "playerMax", patch: { playerMaxExposure: rest } });
+      trials.push({
+        label: `the Max % of ${b.pct}% on ${b.name}`,
+        kind: "playerMax",
+        patch: { playerMaxExposure: rest },
+      });
     }
   }
   for (const e of s.entryTrials) trials.push({ ...e, kind: "qbStackEntry" });
@@ -277,7 +326,12 @@ export function bendTrials(s) {
   // s.teamCapWords ("ATL 2, DET 2"): the teams whose own at-most rule replaces the limit (Adam 12:58 PM 12-06); relaxing the limit leaves those rules on.
   const ownCaps = s.teamCapWords ? `${s.teamCapWords} by their own rules` : "";
   const capNotes = [ownCaps, s.capAllTeams ? "" : "outside the quarterback's game"].filter(Boolean).join("; ");
-  if (s.maxPerTeam !== null) trials.push({ label: `the limit of ${s.maxPerTeam} per team${capNotes ? ` (${capNotes})` : ""}`, kind: "maxPerTeam", patch: { maxPerTeam: null } });
+  if (s.maxPerTeam !== null)
+    trials.push({
+      label: `the limit of ${s.maxPerTeam} per team${capNotes ? ` (${capNotes})` : ""}`,
+      kind: "maxPerTeam",
+      patch: { maxPerTeam: null },
+    });
   if (s.avoidGames) trials.push({ label: "the games to avoid", kind: "avoidGames", patch: { avoidGames: [] } });
   if (s.locks) trials.push({ label: "the locks", kind: "locks", patch: { locks: s.pin ? [s.pin] : [] } });
   return trials;
@@ -292,7 +346,8 @@ export function diagnosisSentence(trials, { n, existingCount, perQb, capText }) 
   if (found.length) {
     return `no lineup keeps every setting; relaxing ${found.length === 1 ? "this one alone" : "any one of these alone"} would allow one: ${found.join("; ")}${uncheckedText}`;
   }
-  if (unchecked.length) return `no lineup keeps every setting; no single setting was found to be the cause${uncheckedText}`;
+  if (unchecked.length)
+    return `no lineup keeps every setting; no single setting was found to be the cause${uncheckedText}`;
   return `no lineup keeps every setting, and no single setting is the cause (the rules together, ${perQb ? "the per-quarterback stack settings, " : ""}the locks${n > 0 || existingCount > 0 ? ", the earlier lineups" : ""} and the ${capText} cap leave nothing legal)`;
 }
 
@@ -301,7 +356,9 @@ export function percentNote(posPct, maxes, mins, asked, made) {
   const players = [...maxes.map((p) => `${p.name} ${p.pct}%`), ...mins.map((p) => `${p.name} Min ${p.pct}%`)];
   const shown = players.length > 5 ? [...players.slice(0, 5), `${players.length - 5} more players`] : players;
   const all = [...Object.entries(posPct).map(([pos, p]) => `${pos} ${p}%`), ...shown];
-  return all.length ? `The percentage caps (${all.join(", ")}) were sized for the ${asked} ${asked === 1 ? "lineup" : "lineups"} asked for, not the ${made} made.` : null;
+  return all.length
+    ? `The percentage caps (${all.join(", ")}) were sized for the ${asked} ${asked === 1 ? "lineup" : "lineups"} asked for, not the ${made} made.`
+    : null;
 }
 
 /** One closing note per Min % player short of his Min: a pool reason (`out`) always, the rest after a full batch. */
@@ -312,9 +369,13 @@ export function unmetMinNotes(plan, counts, { complete, bentKeys, waits }) {
     if (p.out) out.push(`${p.name}'s Min % was not met: ${p.out}.`);
     else if (!complete) continue;
     else if (p.why) out.push(`${p.name}'s Min % of ${p.pct} was not met: ${p.why}.`);
-    else if (bentKeys.has(p.key)) out.push(`${p.name}'s Min % of ${p.pct} was not met: it was bent where a lineup could not hold him.`);
+    else if (bentKeys.has(p.key))
+      out.push(`${p.name}'s Min % of ${p.pct} was not met: it was bent where a lineup could not hold him.`);
     else if (waits.has(p.key)) out.push(`${p.name}'s Min % of ${p.pct} was not met: ${waits.get(p.key)}.`);
-    else out.push(`${p.name}'s Min % of ${p.pct} was not met: the locks, the salary cap and the other Min % players left no room for him.`);
+    else
+      out.push(
+        `${p.name}'s Min % of ${p.pct} was not met: the locks, the salary cap and the other Min % players left no room for him.`,
+      );
   }
   return out;
 }
@@ -326,15 +387,25 @@ export function minSlotProblem(needsByPos, locksAt, count) {
   const total = (pos) => (needsByPos[pos] ?? []).reduce((s, n) => s + n, 0);
   const places = (group) => count * Math.max(0, ...mixes.map((m) => group.reduce((s, p) => s + m[POS.indexOf(p)], 0)));
   for (const pos of POS) {
-    if (total(pos) > places([pos])) return `The Min % settings at ${pos} need ${total(pos)} lineup slots but only ${places([pos])} fit`;
+    if (total(pos) > places([pos]))
+      return `The Min % settings at ${pos} need ${total(pos)} lineup slots but only ${places([pos])} fit`;
   }
   const flex = FLEX.filter((p) => total(p) > 0);
-  const subsets = [[0, 1], [0, 2], [1, 2], [0, 1, 2]].map((ix) => ix.map((i) => flex[i])).filter((g) => g.every(Boolean));
+  const subsets = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+    [0, 1, 2],
+  ]
+    .map((ix) => ix.map((i) => flex[i]))
+    .filter((g) => g.every(Boolean));
   for (const group of subsets.reverse()) {
     const need = group.reduce((s, p) => s + total(p), 0);
-    if (need > places(group)) return `The Min % settings at ${listNames(group)} (sharing the FLEX) need ${need} lineup slots but only ${places(group)} fit`;
+    if (need > places(group))
+      return `The Min % settings at ${listNames(group)} (sharing the FLEX) need ${need} lineup slots but only ${places(group)} fit`;
   }
   const withMins = POS.filter((p) => total(p) > 0);
-  if (slotShortfall(needsByPos, count, locksAt) > 0) return `The Min % settings at ${listNames(withMins)} cannot all fit in ${count} lineups beside the locks`;
+  if (slotShortfall(needsByPos, count, locksAt) > 0)
+    return `The Min % settings at ${listNames(withMins)} cannot all fit in ${count} lineups beside the locks`;
   return null;
 }

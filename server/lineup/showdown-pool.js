@@ -12,7 +12,8 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 /** Why a candidate is not in the pool (showdown.js rosterable), in a few words for a note. */
 export function outReason(c, row, objective) {
   if (rosterReason(c, row, objective) === "figure") return `he has no TwoGun ${FIGURE_BUILDS[objective]}`;
-  if (!(num(c.proj) > 0) || (num(c.override?.proj) === null && (c.flags ?? []).includes("no projection"))) return inNeedsNumber(row) ? `he has no projection above 0. ${TYPE_A_PROJECTION}` : "he has no projection above 0"; // Adam's In with no number: type one
+  if (!(num(c.proj) > 0) || (num(c.override?.proj) === null && (c.flags ?? []).includes("no projection")))
+    return inNeedsNumber(row) ? `he has no projection above 0. ${TYPE_A_PROJECTION}` : "he has no projection above 0"; // Adam's In with no number: type one
   return "he has no price in the salary file";
 }
 
@@ -24,10 +25,13 @@ export function rosterTest(board, objective) {
 
 /** D81: a locked (or, with `word` "Included", an included) man with no TwoGun projection in a TwoGun projection build,
  *  said alike by Generate and Build. */
-export const noTwoGunProjectionNote = (name, word = "Locked") => `${word} ${name} has no TwoGun projection and counts as 0 in this build.`;
+export const noTwoGunProjectionNote = (name, word = "Locked") =>
+  `${word} ${name} has no TwoGun projection and counts as 0 in this build.`;
 
 // Classic's projMissing (multi.js rowFlags): no projection, or the board's "no projection" flag with no typed one.
-const noOwnProjection = (row) => num(row?.proj) === null || (num(row?.override?.proj) === null && (Array.isArray(row?.flags) ? row.flags : []).includes("no projection"));
+const noOwnProjection = (row) =>
+  num(row?.proj) === null ||
+  (num(row?.override?.proj) === null && (Array.isArray(row?.flags) ? row.flags : []).includes("no projection"));
 
 /**
  * What a man kept in the pool only because he is locked or included is told, one copy for both (Adam 2026-10-19: the
@@ -41,8 +45,10 @@ export function keptNotes(word, c, row, { why = null, objective = "proj", boardM
   const out = [];
   const figure = Object.hasOwn(FIGURE_BUILDS, objective) ? FIGURE_BUILDS[objective] : null;
   if (rowIsOut(row)) out.push(keptSidelinedNote(c.name, statusWordOf(row), word, statusSetting(row) === "out"));
-  if (objective === "proj" && boardMode === "twogun" && num(c.proj) === null) out.push(noTwoGunProjectionNote(c.name, word));
-  if (objective === "proj" && boardMode !== "twogun" && noOwnProjection(row)) out.push(noSourceProjectionNote(c.name, word));
+  if (objective === "proj" && boardMode === "twogun" && num(c.proj) === null)
+    out.push(noTwoGunProjectionNote(c.name, word));
+  if (objective === "proj" && boardMode !== "twogun" && noOwnProjection(row))
+    out.push(noSourceProjectionNote(c.name, word));
   if (why === "figure") out.push(`${word} ${c.name} has no TwoGun ${figure} and counts as 0 in this ${figure} build.`);
   return out;
 }
@@ -67,7 +73,9 @@ export function lockedOutBuildNotes(board, lockIds) {
 export function includedBuildNotes(board, people, boardMode) {
   const out = [];
   for (const p of people ?? []) {
-    const c = board.candidates.find((x) => x.personId === p && x.pos !== "CPT") ?? board.candidates.find((x) => x.personId === p);
+    const c =
+      board.candidates.find((x) => x.personId === p && x.pos !== "CPT") ??
+      board.candidates.find((x) => x.personId === p);
     if (c) out.push(...keptNotes("Included", c, board.rowOfPerson.get(p), { objective: "proj", boardMode }));
   }
   return out;
@@ -102,6 +110,13 @@ export function buildPool(board, lockSet, objective, notes, boardMode, includeSe
     if (word && num(row.override?.proj) !== null) typed.add(c.personId);
     pool.push({ ...c, salary: num(c.salary) ?? 0, score: scoreFor(c, row, objective) });
   }
-  if (word) ceilingNotes(noFigure.size, typed.size, notes, word, new Set(pool.filter((c) => board.rowOfPerson.get(c.personId)?.override?.bump).map((c) => c.personId)).size);
+  if (word)
+    ceilingNotes(
+      noFigure.size,
+      typed.size,
+      notes,
+      word,
+      new Set(pool.filter((c) => board.rowOfPerson.get(c.personId)?.override?.bump).map((c) => c.personId)).size,
+    );
   return pool;
 }

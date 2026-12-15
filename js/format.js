@@ -5,13 +5,17 @@
 import { isDarkTheme } from "./theme-choice.js"; // NBA parity batch 13: Navy is a dark page too
 
 export function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  }[c]));
+  return String(value).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
 }
 
 export function money(n) {
@@ -55,7 +59,13 @@ export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "
 // when the stamp is unreadable. The one helper for those times; the server stamps them in UTC, so slicing the string
 // (clockPart) shows the UTC clock. Never for kickoffs: those are read as written (kickoffClockPart, D30).
 const ET_STAMP_PARTS = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  timeZone: "America/New_York",
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
 });
 export function localStamp(ts) {
   if (typeof ts !== "string" || ts.trim() === "") return null;
@@ -96,7 +106,10 @@ export function kickoffClockPart(kickoffEt) {
 // Team rows fix, 2026-10-17: the one contrast helper (team-palette.js uses it too); a colour is "#rrggbb" or [r, g, b] (0 to 255,
 // fractions allowed), and 0.04045 is the sRGB threshold (the old 0.03928 differs for no whole 0-255 channel value).
 function luminance(colour) {
-  const rgb = typeof colour === "string" ? [0, 2, 4].map((i) => parseInt(colour.replace("#", "").substring(i, i + 2), 16)) : colour;
+  const rgb =
+    typeof colour === "string"
+      ? [0, 2, 4].map((i) => parseInt(colour.replace("#", "").substring(i, i + 2), 16))
+      : colour;
   const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -122,7 +135,9 @@ export function logoFor(team) {
   if (!team) return "";
   // The app theme (data-theme on <html>, dark by default since 2026-09-27) wins over the OS preference.
   const themeAttr = typeof document !== "undefined" ? document.documentElement?.dataset?.theme : undefined;
-  const isDark = themeAttr ? isDarkTheme(themeAttr) : (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const isDark = themeAttr
+    ? isDarkTheme(themeAttr)
+    : typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   return (isDark && team.logoDark) || team.logo || "";
 }
 

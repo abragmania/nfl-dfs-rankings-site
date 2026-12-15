@@ -42,7 +42,8 @@ export function dropGoneFromTabs(key, board) {
   }
   const other = onTab === "gpp" ? "cash" : "gpp";
   const kept = dropMenGoneFromBoard(key, board, held[other].cpt, held[other].flex);
-  if (kept.note) held[other] = { cpt: kept.cpt, flex: kept.flex, note: [held[other].note, kept.note].filter(Boolean).join(" ") };
+  if (kept.note)
+    held[other] = { cpt: kept.cpt, flex: kept.flex, note: [held[other].note, kept.note].filter(Boolean).join(" ") };
   return note;
 }
 

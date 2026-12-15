@@ -5,7 +5,12 @@
 // `cancelAll` drops them (Clear filters). The timer functions are injectable for tests.
 export const FILTER_DEBOUNCE_MS = 150;
 
-export function makeFilterDebounce({ apply, wait = FILTER_DEBOUNCE_MS, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function makeFilterDebounce({
+  apply,
+  wait = FILTER_DEBOUNCE_MS,
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+}) {
   const pending = new Map(); // key -> { timer, patch }
   const drop = (key) => {
     const p = pending.get(key);

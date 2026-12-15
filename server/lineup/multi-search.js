@@ -3,7 +3,13 @@
 import { MAX_AT, CONFIGS } from "./soft.js"; // pure; Min % and soft rules
 import { mustPlan, withReachable } from "./qb-stacks.js"; // pure; per-QB stack settings
 import {
-  POSITIONS, SLOT_COUNT, GROUP_ORDER, SCORE_SCALE, LAG_WEIGHTS, MAX_REBUILD_SALARY_STEPS, cmpId
+  POSITIONS,
+  SLOT_COUNT,
+  GROUP_ORDER,
+  SCORE_SCALE,
+  LAG_WEIGHTS,
+  MAX_REBUILD_SALARY_STEPS,
+  cmpId,
 } from "./multi-settings.js";
 import { playerCapsByKey, availableLists } from "./multi-lists.js"; // moved there under R87 (R88 pushed this file past 600 lines)
 import { teamAtMostCaps } from "./count-rules.js"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
@@ -14,19 +20,26 @@ function configTables(lists, st) {
   for (const pos of POSITIONS) knap[pos] = knapsack(lists[pos], MAX_AT[pos], st.S);
   // Rule-aware bounds (team, game and ownership at-least rules): for each tight rule r and weight L, the same tables on scores raised by L for a man in the rule's set. A completion that must
   // hold d more men of the set scores at most (the raised table) minus L * d, for any L >= 0, so each is an upper bound; searchOne takes the lowest of them and the plain one.
-  const lagKnap = (st.lagRules ?? []).flatMap((r) => LAG_WEIGHTS.map((points) => {
-    const weight = points * SCORE_SCALE;
-    const raised = {};
-    for (const pos of POSITIONS) raised[pos] = knapsack(lists[pos], MAX_AT[pos], st.S, (c) => c.score + weight * c.inRule[r]);
-    return { r, weight, raised };
-  }));
+  const lagKnap = (st.lagRules ?? []).flatMap((r) =>
+    LAG_WEIGHTS.map((points) => {
+      const weight = points * SCORE_SCALE;
+      const raised = {};
+      for (const pos of POSITIONS)
+        raised[pos] = knapsack(lists[pos], MAX_AT[pos], st.S, (c) => c.score + weight * c.inRule[r]);
+      return { r, weight, raised };
+    }),
+  );
   // R88 Max total own: for each price L (points per percent owned) the same tables on scores lowered by L times each man's ownership. A completion
   // owning at most `room` scores at most (the lowered table) plus L * room, for any L >= 0, so each is an upper bound; searchOne takes the lowest.
-  const ownKnap = st.maxOwnU === null || st.maxOwnU === undefined ? [] : OWN_PRICES.map((price) => {
-    const lowered = {};
-    for (const pos of POSITIONS) lowered[pos] = knapsack(lists[pos], MAX_AT[pos], st.S, (c) => c.score - price * c.ownU);
-    return { price, lowered };
-  });
+  const ownKnap =
+    st.maxOwnU === null || st.maxOwnU === undefined
+      ? []
+      : OWN_PRICES.map((price) => {
+          const lowered = {};
+          for (const pos of POSITIONS)
+            lowered[pos] = knapsack(lists[pos], MAX_AT[pos], st.S, (c) => c.score - price * c.ownU);
+          return { price, lowered };
+        });
   // R88, the price taken to its limit (code review item 1): tables of the LEAST ownership k men can carry within each budget (scores of minus each
   // man's ownership), so a branch whose cheapest-owned completion that fits the money is past the limit is cut before any lineup is in hand.
   let least = null;
@@ -41,7 +54,14 @@ function configTables(lists, st) {
     const groups = GROUP_ORDER.map((pos) => ({ pos, need: cfg[pos] - st.locksAt[pos] })).filter((g) => g.need > 0);
     const lag = lagKnap.map(({ r, weight, raised }) => ({ r, weight, ...boundTables(groups, raised, st.S) }));
     const own = ownKnap.map(({ price, lowered }) => ({ price, ...boundTables(groups, lowered, st.S) }));
-    out.push({ index: ci, groups, lag, own, ownLeast: least && boundTables(groups, least, st.S), ...boundTables(groups, knap, st.S) });
+    out.push({
+      index: ci,
+      groups,
+      lag,
+      own,
+      ownLeast: least && boundTables(groups, least, st.S),
+      ...boundTables(groups, knap, st.S),
+    });
   }
   return out;
 }
@@ -55,11 +75,17 @@ const OWN_SLACK = 1; // one score unit (a millionth of a point) above each price
  *  usable QB can take him (QB faces him, or is his team's and needs an opponent) — rules-repo review 2026-10-17 finding 2. */
 export function usableDsts(dsts, qbs, lockCands, rules, playerCapN, globalNeedOpp, candByKey) {
   const qbOk = qbs.filter((q) => playerCapN.get(q.key) !== 0);
-  const needsOpp = (q) => (q.rule ? q.rule.needOpp > 0 || q.rule.withKeys.some((k) => candByKey.get(k)?.teamIx === q.oppIx) : globalNeedOpp > 0);
+  const needsOpp = (q) =>
+    q.rule
+      ? q.rule.needOpp > 0 || q.rule.withKeys.some((k) => candByKey.get(k)?.teamIx === q.oppIx)
+      : globalNeedOpp > 0;
   return dsts.filter((d) => {
     if ((playerCapN.get(d.key) ?? Infinity) <= 0) return false;
     if (!rules.noDstVsOwnPlayers || d.oppIx < 0) return true;
-    return !lockCands.some((c) => c.teamIx === d.oppIx) && qbOk.some((q) => q.teamIx !== d.oppIx && !(d.teamIx === q.teamIx && needsOpp(q)));
+    return (
+      !lockCands.some((c) => c.teamIx === d.oppIx) &&
+      qbOk.some((q) => q.teamIx !== d.oppIx && !(d.teamIx === q.teamIx && needsOpp(q)))
+    );
   });
 }
 
@@ -175,7 +201,10 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
   // by countReachable and checked at the leaf, so every lineup served keeps every rule.
   const CR = st.countRules ?? [];
   return {
-    st, avail, nodeLimit, rules: st.rules,
+    st,
+    avail,
+    nodeLimit,
+    rules: st.rules,
     teamN: new Int16Array(T),
     offN: new Int16Array(T),
     rbTeamN: new Int16Array(T),
@@ -213,8 +242,19 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
     best: null,
     canAddFn: null, // set below: canAdd bound to this state, made once for withReachable
     // The per-position-mix fields, set by setupConfig for each mix in turn.
-    groups: null, lists: null, R: null, suffix: null, cfgLag: null, cfgOwn: null, mateSuf: null, oppSuf: null,
-    stackBinds: false, idxOf: null, mustCnt: null, crSuf: null, least: null
+    groups: null,
+    lists: null,
+    R: null,
+    suffix: null,
+    cfgLag: null,
+    cfgOwn: null,
+    mateSuf: null,
+    oppSuf: null,
+    stackBinds: false,
+    idxOf: null,
+    mustCnt: null,
+    crSuf: null,
+    least: null,
   };
 }
 
@@ -226,7 +266,11 @@ function teamCapsOf(st, T) {
   const own = teamAtMostCaps(st.countRules);
   if (own.size) {
     for (const c of st.candByKey.values()) {
-      const n = own.get(String(c.team ?? "").trim().toUpperCase());
+      const n = own.get(
+        String(c.team ?? "")
+          .trim()
+          .toUpperCase(),
+      );
       if (n !== undefined) caps[c.teamIx] = n;
     }
   }
@@ -265,7 +309,7 @@ function setupConfig(s, cfg) {
   s.R = cfg.R;
   s.suffix = cfg.suffix;
   s.cfgLag = cfg.lag ?? [];
-  s.cfgOwn = s.ownCap === null ? [] : cfg.own ?? []; // R88: the ownership-aware bound tables (configTables)
+  s.cfgOwn = s.ownCap === null ? [] : (cfg.own ?? []); // R88: the ownership-aware bound tables (configTables)
   // D73 pruning: for the quarterback in place, mateSuf[h][j] / oppSuf[h][j] count the players of group h from
   // index j on who would count as a teammate / an opponent, so a branch that cannot reach N and O is cut.
   s.mateSuf = lists.map((list) => new Int32Array(list.length + 1));
@@ -274,11 +318,13 @@ function setupConfig(s, cfg) {
   s.idxOf = s.st.perQb ? lists.map((list) => new Map(list.map((c, i) => [c.key, i]))) : null;
   s.mustCnt = new Int32Array(groups.length);
   // At-least rules: crSuf[q][h][j] counts the men of group h from index j on who are in the q-th at-least rule's set.
-  s.crSuf = s.crLeast.map((r) => lists.map((list) => {
-    const out = new Int32Array(list.length + 1);
-    for (let j = list.length - 1; j >= 0; j--) out[j] = out[j + 1] + list[j].inRule[r];
-    return out;
-  }));
+  s.crSuf = s.crLeast.map((r) =>
+    lists.map((list) => {
+      const out = new Int32Array(list.length + 1);
+      for (let j = list.length - 1; j >= 0; j--) out[j] = out[j + 1] + list[j].inRule[r];
+      return out;
+    }),
+  );
   // R88: least.R / least.suffix hold minus the least ownership the slots left can carry within a budget (configTables), or -Infinity when nothing
   // fits it. Its lists hold every man a completion could pick, so the least it shows is never more than a real completion's: a lower bound.
   s.least = s.ownCap === null ? null : cfg.ownLeast;
@@ -289,13 +335,20 @@ function setupConfig(s, cfg) {
 function canAdd(s, c) {
   const { rules, CR, teamCap, rule, qbTeam, placed, teamN } = s;
   if (s.ownCap !== null && s.ownSum + c.ownU > s.ownCap) return false;
-  if (c.inRule) for (let r = 0; r < CR.length; r++) if (c.inRule[r] === 1 && CR[r].op === "atMost" && s.crN[r] >= CR[r].n) return false;
+  if (c.inRule)
+    for (let r = 0; r < CR.length; r++)
+      if (c.inRule[r] === 1 && CR[r].op === "atMost" && s.crN[r] >= CR[r].n) return false;
   // D76: Max per team skips the quarterback's team and the team he faces. Before he is placed (only locks: the QB
   // group is searched first) a team is not refused, since it may turn out to be his game; his own placement
   // below then checks every placed team outside his game, so the limit holds whatever the order.
   // Cash mode job 1, 2026-10-17: with capAllTeams every team is capped, the quarterback's and his opponent's included.
   // teamCap (teamCapsOf): a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06); the rule itself is held by the count-rule check above.
-  if (teamCap !== null && (s.capAllTeams || (c.pos !== "QB" && qbTeam !== -1 && c.teamIx !== qbTeam && c.teamIx !== s.qbOpp)) && teamN[c.teamIx] >= teamCap[c.teamIx]) return false;
+  if (
+    teamCap !== null &&
+    (s.capAllTeams || (c.pos !== "QB" && qbTeam !== -1 && c.teamIx !== qbTeam && c.teamIx !== s.qbOpp)) &&
+    teamN[c.teamIx] >= teamCap[c.teamIx]
+  )
+    return false;
   if (c.pos !== "QB" && qbTeam !== -1 && rule.neverKeys.has(c.key)) return false;
   // A must player past his position's cap (availableLists) is in only the lineups of a quarterback whose rule names him.
   if (s.avail.overCap.has(c.key) && !(qbTeam !== -1 && rule.withKeys.includes(c.key))) return false;
@@ -308,7 +361,8 @@ function canAdd(s, c) {
     let o = 0;
     const r = c.rule ?? s.global;
     for (const p of placed) {
-      if (teamCap !== null && p.teamIx !== c.teamIx && p.teamIx !== c.oppIx && teamN[p.teamIx] > teamCap[p.teamIx]) return false;
+      if (teamCap !== null && p.teamIx !== c.teamIx && p.teamIx !== c.oppIx && teamN[p.teamIx] > teamCap[p.teamIx])
+        return false;
       if (r.neverKeys.has(p.key)) return false;
       if (p.pos === "DST") {
         if (rules.noDstVsOwnPlayers && p.oppIx === c.teamIx) return false;
@@ -406,7 +460,8 @@ function countReachable(s, gi, kRem, start) {
     const want = CR[crLeast[q]].n - crN[crLeast[q]];
     if (want <= 0) continue;
     let can = 0;
-    for (let h = gi; h < groups.length && can < want; h++) can += Math.min(h === gi ? kRem : groups[h].need, crSuf[q][h][h === gi ? start : 0]);
+    for (let h = gi; h < groups.length && can < want; h++)
+      can += Math.min(h === gi ? kRem : groups[h].need, crSuf[q][h][h === gi ? start : 0]);
     if (can < want) return false;
   }
   return true;
@@ -437,7 +492,8 @@ function setMates(s) {
  *  teammates and opponents still needed. */
 function stackReachable(s, gi, kRem, start) {
   const { rule, groups } = s;
-  if (rule.withKeys.length && !withReachable(s.must, s.placed, groups, gi, kRem, start, s.mustCnt, s.canAddFn)) return false;
+  if (rule.withKeys.length && !withReachable(s.must, s.placed, groups, gi, kRem, start, s.mustCnt, s.canAddFn))
+    return false;
   const wantOwn = rule.needOwn - s.mates;
   const wantOpp = rule.needOpp - s.opps;
   if (wantOwn <= 0 && wantOpp <= 0) return true;
@@ -464,7 +520,10 @@ function leaf(s, score, rem) {
   if (rule.withKeys.length && !rule.withKeys.every((k) => placed.some((p) => p.key === k))) return;
   for (const r of s.crLeast) if (s.crN[r] < CR[r].n) return;
   const salary = s.st.cap - rem;
-  if (score > s.bestScore || (score === s.bestScore && (salary < s.bestSalary || (salary === s.bestSalary && keyLess(placed, s.best))))) {
+  if (
+    score > s.bestScore ||
+    (score === s.bestScore && (salary < s.bestSalary || (salary === s.bestSalary && keyLess(placed, s.best))))
+  ) {
     s.bestScore = score;
     s.bestSalary = salary;
     s.best = placed.slice();
@@ -489,7 +548,8 @@ function lagChild(s, gi, kRem, last, r2, c, lim) {
     const l = s.cfgLag[q];
     const want = s.CR[l.r].n - s.crN[l.r];
     if (want <= 0) continue;
-    const b = (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[s.st.units(r2)] - l.weight * Math.max(0, want - c.inRule[l.r]);
+    const b =
+      (last ? l.suffix[gi + 1] : l.R[gi][kRem - 1])[s.st.units(r2)] - l.weight * Math.max(0, want - c.inRule[l.r]);
     if (b < lim) lim = b;
   }
   return lim;
@@ -521,7 +581,8 @@ function dfs(s, gi, kRem, start, rem, score) {
     s.aborted = true; // only a quarterback pre-check's limit or a test's reaches this; the lineups' searches pass Infinity
     return;
   }
-  if ((s.nodes & 4095) === 0 && Date.now() >= s.deadline) { // the clock is read every 4,096 nodes, never a step count
+  if ((s.nodes & 4095) === 0 && Date.now() >= s.deadline) {
+    // the clock is read every 4,096 nodes, never a step count
     s.aborted = true;
     s.timedOut = true;
     return;

@@ -14,8 +14,11 @@ import { parseEntriesCsv, buildUpload, describe, salaryNotes, injuryNotes } from
 /** The Showdown roster columns, in the file's column order. */
 export const DK_SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 
-const hasId = v => v !== undefined && v !== null && String(v).trim() !== "";
-const rosterPosOf = (pool, id) => String(pool.get(id).rosterPos ?? "").trim().toUpperCase();
+const hasId = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+const rosterPosOf = (pool, id) =>
+  String(pool.get(id).rosterPos ?? "")
+    .trim()
+    .toUpperCase();
 /** One man across his two rows: Name, TeamAbbrev and Position from the file's player list. */
 const manOf = (pool, id) => {
   const p = pool.get(id);
@@ -30,7 +33,9 @@ const manOf = (pool, id) => {
 function showdownStructureErrors(slots, pool) {
   const errors = [];
   if (!Array.isArray(slots) || slots.length !== DK_SHOWDOWN_SLOTS.length) {
-    errors.push(`The lineup has ${Array.isArray(slots) ? slots.length : 0} players; a DraftKings Showdown lineup needs exactly six (one CPT and five FLEX).`);
+    errors.push(
+      `The lineup has ${Array.isArray(slots) ? slots.length : 0} players; a DraftKings Showdown lineup needs exactly six (one CPT and five FLEX).`,
+    );
     if (!Array.isArray(slots)) return errors;
   }
   const seen = new Set();
@@ -40,7 +45,7 @@ function showdownStructureErrors(slots, pool) {
     seen.add(id);
   }
   for (const id of repeated) errors.push(`${describe(pool, id)} is in the lineup more than once.`);
-  const unknown = [...seen].filter(id => !pool.has(id));
+  const unknown = [...seen].filter((id) => !pool.has(id));
   for (const id of unknown) errors.push(`The id ${id} is not in the entries file's player list.`);
   if (unknown.length > 0) return errors;
 
@@ -48,7 +53,8 @@ function showdownStructureErrors(slots, pool) {
     slots.forEach((id, i) => {
       const slot = DK_SHOWDOWN_SLOTS[i];
       const rowKind = rosterPosOf(pool, id);
-      if (rowKind !== slot) errors.push(`${describe(pool, id)} is the ${rowKind || "unmarked"} row and cannot go in the ${slot} slot.`);
+      if (rowKind !== slot)
+        errors.push(`${describe(pool, id)} is the ${rowKind || "unmarked"} row and cannot go in the ${slot} slot.`);
     });
   }
   const idsOfMan = new Map();
@@ -58,7 +64,10 @@ function showdownStructureErrors(slots, pool) {
     idsOfMan.get(man).push(id);
   }
   for (const ids of idsOfMan.values()) {
-    if (ids.length > 1) errors.push(`${pool.get(ids[0]).name} is in the lineup twice (${ids.map(id => describe(pool, id)).join(" and ")}); a player can fill only one spot.`);
+    if (ids.length > 1)
+      errors.push(
+        `${pool.get(ids[0]).name} is in the lineup twice (${ids.map((id) => describe(pool, id)).join(" and ")}); a player can fill only one spot.`,
+      );
   }
   return errors;
 }
@@ -71,7 +80,7 @@ export const SHOWDOWN_LAYOUT = Object.freeze({
   countWord: "six",
   structureErrors: showdownStructureErrors,
   wrongFile:
-    "This is not a DraftKings Showdown entries file: the first line must start with Entry ID and carry the roster columns CPT, FLEX, FLEX, FLEX, FLEX, FLEX."
+    "This is not a DraftKings Showdown entries file: the first line must start with Entry ID and carry the roster columns CPT, FLEX, FLEX, FLEX, FLEX, FLEX.",
 });
 
 /** Parses a DraftKings Showdown entries file: parseEntriesCsv's answer, read with the Showdown layout. */
@@ -90,10 +99,15 @@ export function parseShowdownEntriesCsv(text) {
  */
 export function showdownSlotsFor(savedLineup, slatePlayers) {
   const slots = Array.isArray(savedLineup?.slots) ? savedLineup.slots : [];
-  const slotOf = s => String(s?.slot ?? "").trim().toUpperCase();
-  const count = slot => slots.filter(s => slotOf(s) === slot).length;
+  const slotOf = (s) =>
+    String(s?.slot ?? "")
+      .trim()
+      .toUpperCase();
+  const count = (slot) => slots.filter((s) => slotOf(s) === slot).length;
   if (slots.length !== 6 || count("CPT") !== 1 || count("FLEX") !== 5) {
-    return { error: `This lineup has ${count("CPT")} Captain and ${count("FLEX")} FLEX; only a complete lineup (one Captain and five FLEX) can go into an entry.` };
+    return {
+      error: `This lineup has ${count("CPT")} Captain and ${count("FLEX")} FLEX; only a complete lineup (one Captain and five FLEX) can go into an entry.`,
+    };
   }
   const byAnyId = new Map();
   for (const p of slatePlayers ?? []) {
@@ -102,7 +116,7 @@ export function showdownSlotsFor(savedLineup, slatePlayers) {
   }
   const ids = [];
   const used = new Set();
-  for (const s of [...slots.filter(x => slotOf(x) === "CPT"), ...slots.filter(x => slotOf(x) === "FLEX")]) {
+  for (const s of [...slots.filter((x) => slotOf(x) === "CPT"), ...slots.filter((x) => slotOf(x) === "FLEX")]) {
     const sent = String(s.playerId ?? "").trim();
     const p = byAnyId.get(sent);
     const label = s.name ? `${s.name} (${sent})` : `The player id ${sent}`;
@@ -113,7 +127,11 @@ export function showdownSlotsFor(savedLineup, slatePlayers) {
     const flexRow = hasId(p.cptId) && String(p.id) === String(p.cptId) ? null : p.id;
     const fileId = isCpt ? p.cptId : flexRow;
     if (!hasId(fileId)) {
-      return { error: isCpt ? `${p.name} has no Captain row in this game's salary file, so he cannot be the Captain.` : `${p.name} has no FLEX row in this game's salary file, so he cannot fill a FLEX spot.` };
+      return {
+        error: isCpt
+          ? `${p.name} has no Captain row in this game's salary file, so he cannot be the Captain.`
+          : `${p.name} has no FLEX row in this game's salary file, so he cannot fill a FLEX spot.`,
+      };
     }
     ids.push(String(fileId).trim());
   }
@@ -131,8 +149,8 @@ export function overBothIds(byPerson, slatePlayers) {
   const out = isSet ? new Set() : new Map();
   if (!byPerson || typeof byPerson.has !== "function") return out;
   for (const p of slatePlayers ?? []) {
-    const ids = [p?.id, p?.cptId].filter(hasId).map(v => String(v).trim());
-    const named = ids.find(id => byPerson.has(id));
+    const ids = [p?.id, p?.cptId].filter(hasId).map((v) => String(v).trim());
+    const named = ids.find((id) => byPerson.has(id));
     if (named === undefined) continue;
     for (const id of ids) {
       if (isSet) out.add(id);
@@ -148,20 +166,26 @@ export function overBothIds(byPerson, slatePlayers) {
  * file's ids: a caller enters both of a man's ids; `salaryCap` default 50000). Returns { errors, warnings, salary,
  * teams }; every error and warning is one plain sentence (classic's for the salary and injuries).
  */
-export function validateShowdownEntry(slots, pool, { statusById, sidelinedIds, revived, flagged, salaryCap = 50000 } = {}) {
+export function validateShowdownEntry(
+  slots,
+  pool,
+  { statusById, sidelinedIds, revived, flagged, salaryCap = 50000 } = {},
+) {
   const errors = showdownStructureErrors(slots, pool);
   const warnings = [];
-  const known = Array.isArray(slots) ? [...new Set(slots)].filter(id => pool.has(id)) : [];
+  const known = Array.isArray(slots) ? [...new Set(slots)].filter((id) => pool.has(id)) : [];
   const salary = known.reduce((sum, id) => sum + pool.get(id).salary, 0);
   if (errors.length === 0) {
     const notes = salaryNotes(salary, salaryCap);
     errors.push(...notes.errors);
     warnings.push(...notes.warnings);
   }
-  const teams = new Set(known.map(id => pool.get(id).team).filter(Boolean));
+  const teams = new Set(known.map((id) => pool.get(id).team).filter(Boolean));
   if (known.length > 0) {
-    if (known.some(id => !pool.get(id).team)) {
-      warnings.push("The both-teams rule could not be checked because a player's TeamAbbrev in the entries file is blank.");
+    if (known.some((id) => !pool.get(id).team)) {
+      warnings.push(
+        "The both-teams rule could not be checked because a player's TeamAbbrev in the entries file is blank.",
+      );
     } else if (teams.size < 2) {
       errors.push(`Every player is from one team (${[...teams][0]}); DraftKings needs a player from each team.`);
     }
@@ -179,6 +203,7 @@ export function validateShowdownEntry(slots, pool, { statusById, sidelinedIds, r
  * runs. Throws on a classic parse, and with classic's sentences on everything buildUpload refuses.
  */
 export function buildShowdownUpload(parsed, byEntry) {
-  if (parsed?.layout !== SHOWDOWN_LAYOUT) throw new Error("buildShowdownUpload needs a Showdown entries file read by parseShowdownEntriesCsv.");
+  if (parsed?.layout !== SHOWDOWN_LAYOUT)
+    throw new Error("buildShowdownUpload needs a Showdown entries file read by parseShowdownEntriesCsv.");
   return buildUpload(parsed, null, null, { byEntry });
 }

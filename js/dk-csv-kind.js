@@ -45,7 +45,9 @@ function splitLine(line) {
 /** { kind: "showdownEntries" | "entries" | "showdown" | "classic" | "unknown", firstLine } for a file's text (a leading byte
  *  order mark is ignored). */
 export function dkCsvKind(text) {
-  const lines = String(text ?? "").replace(/^﻿/, "").split(/\r\n|\n|\r/);
+  const lines = String(text ?? "")
+    .replace(/^﻿/, "")
+    .split(/\r\n|\n|\r/);
   const firstLine = lines[0] ?? "";
   const header = splitLine(firstLine).map((c) => c.trim());
   if (header[0] === "Entry ID") {
@@ -54,14 +56,17 @@ export function dkCsvKind(text) {
   }
   const rp = header.indexOf("Roster Position");
   if (rp >= 0) {
-    const captain = lines.slice(1).some((l) => l && (splitLine(l)[rp] ?? "").split("/").some((p) => p.trim().toUpperCase() === "CPT"));
+    const captain = lines
+      .slice(1)
+      .some((l) => l && (splitLine(l)[rp] ?? "").split("/").some((p) => p.trim().toUpperCase() === "CPT"));
     if (captain) return { kind: "showdown", firstLine };
     if (REQUIRED_SALARY_HEADERS.every((h) => header.includes(h))) return { kind: "classic", firstLine };
   }
   return { kind: "unknown", firstLine };
 }
 
-export const NOT_UTF8_MESSAGE = "That file is not plain UTF-8 text, so it was not uploaded. Use the entries file exactly as DraftKings exported it.";
+export const NOT_UTF8_MESSAGE =
+  "That file is not plain UTF-8 text, so it was not uploaded. Use the entries file exactly as DraftKings exported it.";
 
 /** A file's bytes as { kind, firstLine, text }: `text` keeps the byte order mark for an entries file, classic or Showdown
  *  (read strictly, so invalid UTF-8 throws NOT_UTF8_MESSAGE) and drops it for a salary file (what File.text() gives). */
@@ -82,7 +87,8 @@ export function readDkBytes(buffer) {
  *  keeps its byte order mark. A kind with no handler throws a plain sentence (never handed to another kind's handler). */
 export async function routeDkUpload(file, deps) {
   const { kind, firstLine, text } = readDkBytes(await file.arrayBuffer());
-  if (typeof deps?.[kind] !== "function") throw new Error(`The page has no upload for this kind of DraftKings file (${kind}), so it was not uploaded.`);
+  if (typeof deps?.[kind] !== "function")
+    throw new Error(`The page has no upload for this kind of DraftKings file (${kind}), so it was not uploaded.`);
   if (kind === "unknown") return deps.unknown(firstLine);
   return deps[kind](text);
 }

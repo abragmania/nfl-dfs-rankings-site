@@ -35,7 +35,8 @@ function availableLists(st, opts, counts, prev) {
         return true;
       });
     }
-    if (playerCapN.size) list = list.filter((c) => !playerCapN.has(c.key) || (counts.get(c.key) ?? 0) < playerCapN.get(c.key));
+    if (playerCapN.size)
+      list = list.filter((c) => !playerCapN.has(c.key) || (counts.get(c.key) ?? 0) < playerCapN.get(c.key));
     if (!opts.noTrim) {
       const kept = trimPosition(list, pos, st, opts, prev);
       out.trimmed += list.length - kept.length;
@@ -125,8 +126,10 @@ function trimPosition(list, pos, st, opts, prev) {
     if (sameTeam >= need) continue; // same-team replacement: always safe
     // A player who may count toward the stack (a back, receiver or tight end of a possible quarterback's team, or any offensive
     // player of a team a possible quarterback faces) is only ever replaced from his own team.
-    const stackCounted = (p.stackOk && ((globalOwn && st.qbTeams.has(p.teamIx)) || entryOwn))
-      || (globalOpp && st.qbOppTeams.has(p.teamIx)) || st.entryOppTeams.has(p.teamIx);
+    const stackCounted =
+      (p.stackOk && ((globalOwn && st.qbTeams.has(p.teamIx)) || entryOwn)) ||
+      (globalOpp && st.qbOppTeams.has(p.teamIx)) ||
+      st.entryOppTeams.has(p.teamIx);
     if (b !== Infinity && !stackCounted && total >= need) {
       const counts = [...byTeam.values()].sort((x, y) => y - x);
       let blocked = 0;

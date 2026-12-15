@@ -10,7 +10,15 @@
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
 import { escapeHtml, money, dec1, ownLabel } from "../format.js";
 import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis, isEstimate, swapEstimateTitle, estimateLabelHtml } from "./field-explain.js"; // the field model's words (D82)
+import {
+  aboutCopies,
+  aboutCopiesWords,
+  bestWords,
+  answerBasis,
+  isEstimate,
+  swapEstimateTitle,
+  estimateLabelHtml,
+} from "./field-explain.js"; // the field model's words (D82)
 import { posPillHtml } from "./table.js";
 import { teamChipHtml } from "../player-row.js"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
 import { requestFailureText } from "./read-json.js"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
@@ -21,7 +29,8 @@ const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks a
 // A fold with no estimate label keeps the label's place: an invisible copy of the same word (visibility hidden, hidden from
 // screen readers, no hover) so the fold figures of a seat end at one x whether or not the row is labelled.
 const LABEL_SLOT = `<span class="sd-est sd-est-slot" aria-hidden="true">estimate</span>`;
-const SUBTITLE_HOVER = "Each seat lists its trades that no other swap beats on both uniqueness and projection (a swap is dropped when another for the same seat is at least as unique and at least as high projected, one strictly), highest projection first.";
+const SUBTITLE_HOVER =
+  "Each seat lists its trades that no other swap beats on both uniqueness and projection (a swap is dropped when another for the same seat is at least as unique and at least as high projected, one strictly), highest projection first.";
 
 // ---------- pure helpers ----------
 
@@ -73,8 +82,10 @@ export function swapSides(w) {
 export function swapSidesText(w, best = " the best") {
   const { before, after } = swapSides(w);
   const bits = [];
-  if (before.left !== null && after.left !== null) bits.push(`salary left ${money(before.left)} → ${money(after.left)}`);
-  if (before.gap !== null && after.gap !== null) bits.push(`${dec1(before.gap)} → ${dec1(after.gap)} points under${best}`);
+  if (before.left !== null && after.left !== null)
+    bits.push(`salary left ${money(before.left)} → ${money(after.left)}`);
+  if (before.gap !== null && after.gap !== null)
+    bits.push(`${dec1(before.gap)} → ${dec1(after.gap)} points under${best}`);
   return bits.join("; ");
 }
 
@@ -99,7 +110,8 @@ const slotLabel = (seat) => (seat === "CPT" ? "CPT" : "FLEX"); // the six slots'
 export function scriptText(script) {
   if (!script) return null;
   const n = Array.isArray(script.partners) ? script.partners.length : 0;
-  if (script.rule === "qb") return script.broken || n === 0 ? "QB Captain with none of his receivers" : `QB Captain with ${n} of his receivers`;
+  if (script.rule === "qb")
+    return script.broken || n === 0 ? "QB Captain with none of his receivers" : `QB Captain with ${n} of his receivers`;
   return script.broken ? "Receiver Captain without his QB" : "Receiver Captain with his QB";
 }
 
@@ -107,8 +119,13 @@ export function scriptText(script) {
 export function scriptTitle(script) {
   if (!script) return null;
   const names = Array.isArray(script.partners) ? script.partners.join(", ") : "";
-  if (script.rule === "qb") return script.broken || !names ? "A QB Captain's story needs one of his own WR or TE in the lineup; none is placed" : `His receivers in the lineup: ${names}`;
-  return script.broken ? "A WR or TE Captain's story needs his own QB in the lineup; he is not placed" : `His QB in the lineup: ${names}`;
+  if (script.rule === "qb")
+    return script.broken || !names
+      ? "A QB Captain's story needs one of his own WR or TE in the lineup; none is placed"
+      : `His receivers in the lineup: ${names}`;
+  return script.broken
+    ? "A WR or TE Captain's story needs his own QB in the lineup; he is not placed"
+    : `His QB in the lineup: ${names}`;
 }
 
 /** A man as the panel shows him: position chip, name, team chip, and his injury status when he has one. This row draws no logo, so it keeps its chip (Adam 2026-10-25: the chip goes only where a logo names the team). */
@@ -129,7 +146,9 @@ export function ownWords(m, tail = "") {
 
 /** A tag's chip text: the server's sentence without its bracketed reason and the Captain's name for it ("breaks story"); the whole sentence is the chip's hover. */
 export function tagChipText(tag) {
-  return String(tag).replace(/\s*\([^)]*\)\s*$/, "").replace(" the Captain's", "");
+  return String(tag)
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(" the Captain's", "");
 }
 
 /**
@@ -151,18 +170,26 @@ function swapRowHtml(w, basis = null) {
   const sides = swapSidesText(w, bestWords(basis?.fieldBestProj, basis?.bestProj));
   const title = `${inn.name}: ${money(inn.salary)}, ${dec1(inn.proj)} proj, ${ownWords(inn, " in this seat")}; ${w.out.name}: ${money(w.out.salary)}, ${dec1(w.out.proj)} proj, ${ownWords(w.out)}${sides ? `; ${sides}` : ""}`;
   const gain = typeof w.projChange === "number" && w.projChange >= 0.05 ? " sd-swaps-gain" : "";
-  const chips = (w.tag ? `<span class="sd-swaps-tag" title="${escapeHtml(w.tag)}">${escapeHtml(tagChipText(w.tag))}</span>` : "")
-    + (inn.notOnBoard ? `<span class="sd-swaps-tag sd-swaps-off" title="${escapeHtml(`${inn.name}: ${NOT_ON_BOARD_WORDS}`)}">${escapeHtml(NOT_ON_BOARD_WORDS)}</span>` : "");
+  const chips =
+    (w.tag ? `<span class="sd-swaps-tag" title="${escapeHtml(w.tag)}">${escapeHtml(tagChipText(w.tag))}</span>` : "") +
+    (inn.notOnBoard
+      ? `<span class="sd-swaps-tag sd-swaps-off" title="${escapeHtml(`${inn.name}: ${NOT_ON_BOARD_WORDS}`)}">${escapeHtml(NOT_ON_BOARD_WORDS)}</span>`
+      : "");
   // The label is drawn only when a figure on the row is itself under 10 copies, as on the headline and the card strip; its hover wording is unchanged.
-  const label = isEstimate(w.copiesBefore) || isEstimate(w.copiesAfter) ? estimateLabelHtml(swapEstimateTitle(w.copiesBefore, w.copiesAfter, basis?.model, basis?.field)) : "";
+  const label =
+    isEstimate(w.copiesBefore) || isEstimate(w.copiesAfter)
+      ? estimateLabelHtml(swapEstimateTitle(w.copiesBefore, w.copiesAfter, basis?.model, basis?.field))
+      : "";
   // C22 (round 5): a click on the row makes the swap in the builder's seats (wireSwaps); his name keeps opening his card.
   const pick = `data-swap-seat="${escapeHtml(String(w.seat ?? ""))}" data-swap-slot="${w.slot == null ? "" : escapeHtml(String(w.slot))}" data-swap-in="${escapeHtml(String(inn.id ?? ""))}" tabindex="0" role="button"`;
-  return `<div class="sd-swaps-row sd-swaps-pick" ${pick} title="${escapeHtml(`Click to make this swap. ${title}`)}"><span class="sd-swaps-in"><span class="sd-swaps-arrow" aria-hidden="true">→</span>${manHtml(inn)}</span>`
-    + `<span class="sd-swaps-sal">${sal ? escapeHtml(sal) : ""}</span>`
-    + `<span class="sd-swaps-pts${gain}">${pts ? escapeHtml(pts) : ""}</span>`
-    + `<span class="sd-swaps-copies">${copies ? escapeHtml(copies) + (fold ? "" : label) : ""}</span>`
-    + `<span class="sd-swaps-fold">${fold ? escapeHtml(fold) + (label || LABEL_SLOT) : ""}</span>`
-    + `<span class="sd-swaps-tags">${chips}</span></div>`;
+  return (
+    `<div class="sd-swaps-row sd-swaps-pick" ${pick} title="${escapeHtml(`Click to make this swap. ${title}`)}"><span class="sd-swaps-in"><span class="sd-swaps-arrow" aria-hidden="true">→</span>${manHtml(inn)}</span>` +
+    `<span class="sd-swaps-sal">${sal ? escapeHtml(sal) : ""}</span>` +
+    `<span class="sd-swaps-pts${gain}">${pts ? escapeHtml(pts) : ""}</span>` +
+    `<span class="sd-swaps-copies">${copies ? escapeHtml(copies) + (fold ? "" : label) : ""}</span>` +
+    `<span class="sd-swaps-fold">${fold ? escapeHtml(fold) + (label || LABEL_SLOT) : ""}</span>` +
+    `<span class="sd-swaps-tags">${chips}</span></div>`
+  );
 }
 
 /** A seat's head: its slot (CPT in gold), the man being replaced with his chips, and his projection and ownership in this seat. */
@@ -172,16 +199,21 @@ function seatHeadHtml(s, locked = false) {
   const proj = typeof m.proj === "number" ? `${dec1(m.proj)} proj` : "";
   const figs = [proj, own].filter(Boolean).join(" · ");
   const title = `${m.name}: ${money(m.salary)} in this seat${s.legal !== undefined ? `; ${s.legal} legal swaps for this seat` : ""}`;
-  const lock = locked ? `<span class="sd-swaps-locked" title="${escapeHtml(`${m.name} is locked in this seat: a swap here is refused until you unlock him`)}">Locked</span>` : ""; // C22: a swap does not go round a lock
-  return `<div class="sd-swaps-seat-head${locked ? " sd-swaps-seat-locked" : ""}" title="${escapeHtml(title)}"><span class="sd-swaps-slot${s.seat === "CPT" ? " sd-swaps-slot-cpt" : ""}">${slotLabel(s.seat)}</span>`
-    + `<span class="sd-swaps-in">${manHtml(m)}</span>${lock}<span class="sd-swaps-seat-figs">${escapeHtml(figs)}</span></div>`;
+  const lock = locked
+    ? `<span class="sd-swaps-locked" title="${escapeHtml(`${m.name} is locked in this seat: a swap here is refused until you unlock him`)}">Locked</span>`
+    : ""; // C22: a swap does not go round a lock
+  return (
+    `<div class="sd-swaps-seat-head${locked ? " sd-swaps-seat-locked" : ""}" title="${escapeHtml(title)}"><span class="sd-swaps-slot${s.seat === "CPT" ? " sd-swaps-slot-cpt" : ""}">${slotLabel(s.seat)}</span>` +
+    `<span class="sd-swaps-in">${manHtml(m)}</span>${lock}<span class="sd-swaps-seat-figs">${escapeHtml(figs)}</span></div>`
+  );
 }
 
 /** What was left out and why, in one line (the names are on hover); "" when nothing was. */
 function skippedHtml(skipped) {
   const parts = [];
   const add = (list, text) => {
-    if (Array.isArray(list) && list.length) parts.push(`<span title="${escapeHtml(list.join(", "))}">${list.length} ${text}</span>`);
+    if (Array.isArray(list) && list.length)
+      parts.push(`<span title="${escapeHtml(list.join(", "))}">${list.length} ${text}</span>`);
   };
   add(skipped?.noCaptainOwnership, "with no Captain ownership"); // a man's Captain and FLEX ownership are separate figures (D29), listed apart
   add(skipped?.noFlexOwnership, "with no FLEX ownership");
@@ -194,19 +226,22 @@ function skippedHtml(skipped) {
  * set of seat positions (0 to 5) whose whole frontier is shown; any other seat shows its first few and a "Show all N" button.
  */
 export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new Set() } = {}) {
-  if (d.available === false) return `<div class="sd-meter-none">${escapeHtml(d.message || "Swaps are not available for this lineup.")}</div>`;
-  const seats = (d.seats ?? []).map((s, i) => {
-    const more = Array.isArray(s.more) ? s.more : [];
-    const expanded = open.has(i);
-    const shown = expanded ? [...s.swaps, ...more] : s.swaps;
-    const rows = s.swaps.length
-      ? shown.map((w) => swapRowHtml(w, basis)).join("")
-      : `<div class="sd-meter-none sd-swaps-empty">${s.legal === 0 ? "No legal swap for this seat." : "No legal swap here makes the lineup more unique."}</div>`;
-    const toggle = more.length
-      ? `<button type="button" class="sd-swaps-more" data-swaps-toggle="${i}" aria-expanded="${expanded}">${expanded ? `Show top ${s.swaps.length}` : `Show all ${s.swaps.length + more.length}`}</button>`
-      : "";
-    return `<div class="sd-swaps-seat">${seatHeadHtml(s, locked.has(i))}${rows}${toggle}</div>`;
-  }).join("");
+  if (d.available === false)
+    return `<div class="sd-meter-none">${escapeHtml(d.message || "Swaps are not available for this lineup.")}</div>`;
+  const seats = (d.seats ?? [])
+    .map((s, i) => {
+      const more = Array.isArray(s.more) ? s.more : [];
+      const expanded = open.has(i);
+      const shown = expanded ? [...s.swaps, ...more] : s.swaps;
+      const rows = s.swaps.length
+        ? shown.map((w) => swapRowHtml(w, basis)).join("")
+        : `<div class="sd-meter-none sd-swaps-empty">${s.legal === 0 ? "No legal swap for this seat." : "No legal swap here makes the lineup more unique."}</div>`;
+      const toggle = more.length
+        ? `<button type="button" class="sd-swaps-more" data-swaps-toggle="${i}" aria-expanded="${expanded}">${expanded ? `Show top ${s.swaps.length}` : `Show all ${s.swaps.length + more.length}`}</button>`
+        : "";
+      return `<div class="sd-swaps-seat">${seatHeadHtml(s, locked.has(i))}${rows}${toggle}</div>`;
+    })
+    .join("");
   const b = d.bestProjection;
   const best = b
     ? `<div class="sd-swaps-seat"><div class="sd-swaps-seat-head"><b class="sd-swaps-best">Most projection gained</b><span class="sd-swaps-seat-figs">replaces ${slotLabel(b.seat)} ${escapeHtml(b.out.name)}</span></div>${swapRowHtml(b, basis)}</div>`
@@ -222,10 +257,18 @@ export function swapsHtml(st, opts = {}) {
   const head = `<div class="sd-swaps-title" title="${escapeHtml(SUBTITLE_HOVER)}"><b>Swaps</b> <span class="sd-swaps-sub">Best trades per seat, highest projection first</span></div>`;
   let body;
   if (st.status === "loading") body = `<div class="sd-meter-none">Working out swaps…</div>`;
-  else if (st.status === "error") body = `<div class="sd-meter-error">${escapeHtml(st.message || "Could not work out the swaps.")}</div>`;
-  else body = swapsBodyHtml(st.data, { open: opts.open ?? st.open ?? new Set(), basis: opts.basis ?? null, locked: st.locked ?? new Set() });
+  else if (st.status === "error")
+    body = `<div class="sd-meter-error">${escapeHtml(st.message || "Could not work out the swaps.")}</div>`;
+  else
+    body = swapsBodyHtml(st.data, {
+      open: opts.open ?? st.open ?? new Set(),
+      basis: opts.basis ?? null,
+      locked: st.locked ?? new Set(),
+    });
   const hold = st.status === "loading" && st.holdH ? ` style="min-height:${st.holdH}px"` : ""; // a swap just made: the panel keeps its height while the new answer is out (holdSwapsHeight)
-  const refusal = st.refusal ? `<div class="row-msg row-msg-warn sd-swaps-refusal" role="alert">${escapeHtml(st.refusal)}</div>` : ""; // C22: a swap that would take out a locked man says so beside the panel's head
+  const refusal = st.refusal
+    ? `<div class="row-msg row-msg-warn sd-swaps-refusal" role="alert">${escapeHtml(st.refusal)}</div>`
+    : ""; // C22: a swap that would take out a locked man says so beside the panel's head
   return `<div class="sd-swaps" aria-live="polite"${hold}>${head}${refusal}${body}</div>`; // not .sd-meter: the meter's repaint looks that class up, and the box look is shared in the stylesheet
 }
 
@@ -245,7 +288,17 @@ export async function postLineupSwaps(key, body, fetchImpl = fetch, tab = undefi
 
 // ---------- state and trigger ----------
 
-const st = { sig: null, status: null, data: null, message: null, timer: null, open: new Set(), holdH: null, locked: new Set(), refusal: "" }; // open: the seats (0 to 5) showing their whole frontier; holdH: the height to keep while an answer is out (C22); locked: the seats whose man is locked; refusal: the sentence a refused swap leaves
+const st = {
+  sig: null,
+  status: null,
+  data: null,
+  message: null,
+  timer: null,
+  open: new Set(),
+  holdH: null,
+  locked: new Set(),
+  refusal: "",
+}; // open: the seats (0 to 5) showing their whole frontier; holdH: the height to keep while an answer is out (C22); locked: the seats whose man is locked; refusal: the sentence a refused swap leaves
 let last = null; // the last syncSwaps arguments, so an exclude toggle asks again without a panel draw
 const wired = new WeakSet();
 
@@ -268,7 +321,15 @@ export function setSwapsRefusal(text) {
 
 /** Test hook: the current state. */
 export function swapsState() {
-  return { sig: st.sig, status: st.status, data: st.data, message: st.message, open: [...st.open], refusal: st.refusal, locked: [...st.locked] };
+  return {
+    sig: st.sig,
+    status: st.status,
+    data: st.data,
+    message: st.message,
+    open: [...st.open],
+    refusal: st.refusal,
+    locked: [...st.locked],
+  };
 }
 
 /** The panel's current html (call inside the panel draw, right after the meter strip and after syncSwaps). */
@@ -295,7 +356,19 @@ onMeterAnswer(() => {
  * an answer for a lineup that has since changed is dropped. `excludes`: the Optimizer's for the mode on screen, as the meter
  * gets them (optimizer.js optimizerExcludes); none by default.
  */
-export function syncSwaps({ board, key, cpt, flex, container = null, post = postLineupSwaps, delayMs = DELAY_MS, enabled = meterState().sig !== null, excludes = [], locked = new Set(), tab = undefined }) {
+export function syncSwaps({
+  board,
+  key,
+  cpt,
+  flex,
+  container = null,
+  post = postLineupSwaps,
+  delayMs = DELAY_MS,
+  enabled = meterState().sig !== null,
+  excludes = [],
+  locked = new Set(),
+  tab = undefined,
+}) {
   last = { board, key, cpt, flex, container, post, delayMs, enabled, excludes, locked, tab };
   st.locked = locked; // the seats whose man is locked, marked on the panel (C22)
   const body = enabled && key ? swapsRequestBody(board, cpt, flex, excludes) : null;
@@ -314,7 +387,8 @@ export function syncSwaps({ board, key, cpt, flex, container = null, post = post
     let next;
     try {
       const data = await (tab === undefined ? post(key, body) : post(key, body, undefined, tab)); // `tab` (Part F): the Cash tab's lineup on the Cash board
-      if (!data || typeof data !== "object") next = { status: "error", message: "The server's answer could not be read." };
+      if (!data || typeof data !== "object")
+        next = { status: "error", message: "The server's answer could not be read." };
       else if (data.error) next = { status: "error", message: data.error.message || "Could not work out the swaps." };
       else next = { status: "ok", data };
     } catch (e) {
@@ -364,7 +438,11 @@ export function swapOfClick(target) {
   if (target?.closest?.(".player-name, a, button")) return null;
   const row = target?.closest?.("[data-swap-in]");
   if (!row) return null;
-  return { seat: row.dataset.swapSeat, slot: row.dataset.swapSlot === "" ? null : Number(row.dataset.swapSlot), inId: row.dataset.swapIn };
+  return {
+    seat: row.dataset.swapSeat,
+    slot: row.dataset.swapSlot === "" ? null : Number(row.dataset.swapSlot),
+    inId: row.dataset.swapIn,
+  };
 }
 
 /** Keeps the panel as tall as it was while its next answer is out (`px`), so a swap made from it does not pull the page up under the pointer; the answer ends the hold. */

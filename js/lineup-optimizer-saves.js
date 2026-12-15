@@ -59,18 +59,34 @@ export async function saveGenerated(uids) {
   let stopped = null; // the reason the run stopped: every card after it is listed as not saved with it (G62)
   for (const uid of uids) {
     const lineup = results.lineups.find((l) => l.uid === uid);
-    if (!lineup) { failed.push({ name: "a lineup", reason: "it is no longer on the list" }); continue; }
+    if (!lineup) {
+      failed.push({ name: "a lineup", reason: "it is no longer on the list" });
+      continue;
+    }
     // Already saved is checked before a stop, so a saved card is never listed as "Not saved": never sent again, never refused (Adam 6:30 PM 11-09)
-    if (cardIsSaved(lineup, savedSetKeys(savedOfActiveSlate(mode), rowById), rowById)) { skipped.push(cardNameOf(lineup)); continue; }
-    if (stopped) { failed.push({ name: cardNameOf(lineup), reason: stopped }); continue; }
+    if (cardIsSaved(lineup, savedSetKeys(savedOfActiveSlate(mode), rowById), rowById)) {
+      skipped.push(cardNameOf(lineup));
+      continue;
+    }
+    if (stopped) {
+      failed.push({ name: cardNameOf(lineup), reason: stopped });
+      continue;
+    }
     try {
       // The card's own name ("Lineup 2", "Cash 2") is kept as the saved name unless this slate already has it (Entries
       // picks lineups by name, so names stay unique per slate, across both modes).
       const taken = savedOfActiveSlate(null).map((l) => l.name);
       const cardName = cardNameOf(lineup);
       const name = uniqueSavedName(cardName, taken, stem);
-      const data = await postLineup({ name, slots: slotsForSave(lineup.players), slate: slateKey, ...(mode === "cash" ? { mode } : {}), build: batchBuild(results) }); // Cash 3b fix round, 2026-10-17: GPP sends no mode
-      if (isAlreadySavedAnswer(data)) { // saved elsewhere since this list was read: the list is read again after the run
+      const data = await postLineup({
+        name,
+        slots: slotsForSave(lineup.players),
+        slate: slateKey,
+        ...(mode === "cash" ? { mode } : {}),
+        build: batchBuild(results),
+      }); // Cash 3b fix round, 2026-10-17: GPP sends no mode
+      if (isAlreadySavedAnswer(data)) {
+        // saved elsewhere since this list was read: the list is read again after the run
         answeredSaved.push(lineup);
         skipped.push(cardName);
         continue;
@@ -110,7 +126,11 @@ export async function rereadSavedLineups() {
   try {
     const fresh = await getLineups();
     if (fresh && fresh.ok !== false && Array.isArray(fresh.lineups)) state.savedLineups = fresh.lineups;
-    else console.warn("Saved lineups: the list could not be read again after an already-saved answer", fresh?.error?.message ?? "");
+    else
+      console.warn(
+        "Saved lineups: the list could not be read again after an already-saved answer",
+        fresh?.error?.message ?? "",
+      );
   } catch (e) {
     console.warn("Saved lineups: the list could not be read again after an already-saved answer", e);
   }

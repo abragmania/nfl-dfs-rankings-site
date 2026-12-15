@@ -50,10 +50,23 @@ export function safeErrorText(e, fallback = "failed") {
  */
 export function skipCounter() {
   const counts = {};
-  return { counts, skip: (reason) => { counts[reason] = (counts[reason] ?? 0) + 1; } };
+  return {
+    counts,
+    skip: (reason) => {
+      counts[reason] = (counts[reason] ?? 0) + 1;
+    },
+  };
 }
 
-const SAVED_STAMP = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+const SAVED_STAMP = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
 
 /** G68: when a saved copy was made, from its OWN fetchedAt, for a source card or the injury note: "saved Thu 11/12 3:05 PM ET", or "saved copy of unknown age"
  *  when it carries no readable stamp (never the time of this run). Absolute only: a cached or baked note is read later, so a relative age would freeze. Pure. */
@@ -73,16 +86,31 @@ export function buildFailedNote(e, builtAt) {
  *  card note's sentence, or null when there are none. `labels`: each record as the page names it. */
 export function secondRecordsText(labels) {
   const n = (labels ?? []).length;
-  return n ? `${n} second record${n === 1 ? "" : "s"} for a player already matched, not used: ${labels.join(", ")}` : null;
+  return n
+    ? `${n} second record${n === 1 ? "" : "s"} for a player already matched, not used: ${labels.join(", ")}`
+    : null;
 }
 
 // The nouns `what` leads with, singular for a total of one ("1 entry not read"); "of N rows" keeps its plural.
-const SINGULAR = Object.freeze({ entries: "entry", rows: "row", "row(s)": "row", records: "record", cells: "cell", games: "game", players: "player" });
+const SINGULAR = Object.freeze({
+  entries: "entry",
+  rows: "row",
+  "row(s)": "row",
+  records: "record",
+  cells: "cell",
+  games: "game",
+  players: "player",
+});
 
 export function droppedText(counts, what = "rows not used") {
-  const parts = Object.entries(counts ?? {}).filter(([, n]) => Number(n) > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const parts = Object.entries(counts ?? {})
+    .filter(([, n]) => Number(n) > 0)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   if (!parts.length) return null;
   const total = parts.reduce((s, [, n]) => s + n, 0);
-  const words = total === 1 && !/^of /.test(what) ? what.replace(/\b(entries|rows|row\(s\)|records|cells|games|players)(?=\s|$)/, (w) => SINGULAR[w]) : what;
+  const words =
+    total === 1 && !/^of /.test(what)
+      ? what.replace(/\b(entries|rows|row\(s\)|records|cells|games|players)(?=\s|$)/, (w) => SINGULAR[w])
+      : what;
   return `${total} ${words} (${parts.map(([why, n]) => `${n} ${why}`).join(", ")})`;
 }

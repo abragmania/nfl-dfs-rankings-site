@@ -38,9 +38,7 @@ function getEntry(source, id) {
 
 function weightEntries(weights) {
   const pairs = weights instanceof Map ? [...weights] : Object.entries(weights ?? {});
-  return pairs
-    .map(([id, w]) => [id, Number(w?.weight ?? w)])
-    .filter(([, w]) => Number.isFinite(w) && w > 0);
+  return pairs.map(([id, w]) => [id, Number(w?.weight ?? w)]).filter(([, w]) => Number.isFinite(w) && w > 0);
 }
 
 /**
@@ -59,7 +57,12 @@ function weightEntries(weights) {
  * Returns { byPlayerId, recipe, totalWeight } where byPlayerId maps id -> { proj, blend, coverage, flags, sources }
  * (blend is the covering sources' weighted mean, null when nothing covered the player).
  */
-export function blendProjections(players, projBySource, weights, { labels = {}, injuryStatus = null, injuryReport = "ok" } = {}) {
+export function blendProjections(
+  players,
+  projBySource,
+  weights,
+  { labels = {}, injuryStatus = null, injuryReport = "ok" } = {},
+) {
   const enabled = weightEntries(weights);
   const totalWeight = enabled.reduce((s, [, w]) => s + w, 0);
 
@@ -143,9 +146,10 @@ export function blendStats(statsBySource, weights, keys = ["rec", "rushYd"]) {
  * The plain-English recipe line the Projections tab shows (PROJECT.md Part 4 "Screens").
  */
 export function recipeText(enabled, labels = {}, injuryReport = "ok") {
-  const noCoverage = injuryReport === "missing"
-    ? 'No coverage leaves the projection blank, flagged "no projection": the injury report is missing, so nobody can be confirmed healthy.'
-    : 'No coverage leaves the projection blank, flagged "no projection", unless the injury report lists the player as out, on IR, doubtful or suspended, in which case the projection is 0.';
+  const noCoverage =
+    injuryReport === "missing"
+      ? 'No coverage leaves the projection blank, flagged "no projection": the injury report is missing, so nobody can be confirmed healthy.'
+      : 'No coverage leaves the projection blank, flagged "no projection", unless the injury report lists the player as out, on IR, doubtful or suspended, in which case the projection is 0.';
   const parts = enabled.map(([id, w]) => `${labels[id] ?? id} x${w}`);
   return [
     parts.length
@@ -153,7 +157,7 @@ export function recipeText(enabled, labels = {}, injuryReport = "ok") {
       : "Blended projection: no projection source is enabled and returning data.",
     "Weights renormalise over the sources that cover each player; coverage is the covering weight as a share of the total enabled weight.",
     'Coverage under 50% keeps the number from the sources that do cover the player and is flagged "thin"; it is never pulled toward a typical score for the salary.',
-    noCoverage
+    noCoverage,
   ].join(" ");
 }
 
@@ -165,14 +169,21 @@ export function projRecipe(weights, labels, state) {
   const w = weights ?? {};
   const text = recipeText(Object.entries(w), labels, state);
   if (!(TWOGUN_ID in w)) return text;
-  const his = Object.keys(w).length === 1
-    ? ", TwoGun's own DraftKings projection, used as he publishes it."
-    : ", DraftKings points converted from each stat source's own stat lines; TwoGun's number is his own DraftKings projection, used as he publishes it.";
-  return text.includes(STAT_LINES) ? text.replace(STAT_LINES, his) : `${text} TwoGun's number is his own DraftKings projection, used as he publishes it.`;
+  const his =
+    Object.keys(w).length === 1
+      ? ", TwoGun's own DraftKings projection, used as he publishes it."
+      : ", DraftKings points converted from each stat source's own stat lines; TwoGun's number is his own DraftKings projection, used as he publishes it.";
+  return text.includes(STAT_LINES)
+    ? text.replace(STAT_LINES, his)
+    : `${text} TwoGun's number is his own DraftKings projection, used as he publishes it.`;
 }
 
-const sameWeights = (a, b) => Object.keys(a ?? {}).length === Object.keys(b ?? {}).length && Object.entries(a ?? {}).every(([id, w]) => b?.[id] === w);
+const sameWeights = (a, b) =>
+  Object.keys(a ?? {}).length === Object.keys(b ?? {}).length &&
+  Object.entries(a ?? {}).every(([id, w]) => b?.[id] === w);
 
 /** The sentence a recipe gains when players the ticked sources miss are filled from the backups. */
 export const filledText = (ticked, backup, text) =>
-  (backup && !sameWeights(ticked, backup) ? ` Players these sources do not cover are filled from the "Our sources" choices: ${text}` : "");
+  backup && !sameWeights(ticked, backup)
+    ? ` Players these sources do not cover are filled from the "Our sources" choices: ${text}`
+    : "";

@@ -16,9 +16,12 @@ const pctFraction = (pct) => (pct === null ? null : pct / 100);
 
 /** The plain sentences of a blank answer (section 8, "No figure, and why"). */
 export const NO_CURVES_SENTENCE = "The field curves were not given, so uniqueness was not measured.";
-export const NO_PROJECTIONS_SENTENCE = "No projections are posted from this game's ticked sources, so uniqueness can't be measured (the field model needs the projection gap).";
-export const NO_BEST_SENTENCE = "The best possible lineup could not be worked out from this game's projections, so uniqueness can't be measured (the field model needs the projection gap).";
-export const noProjectionSentence = (names) => `No projection from this game's ticked sources for ${names.join(", ")}, so uniqueness can't be measured for this lineup (the field model needs the projection gap).`;
+export const NO_PROJECTIONS_SENTENCE =
+  "No projections are posted from this game's ticked sources, so uniqueness can't be measured (the field model needs the projection gap).";
+export const NO_BEST_SENTENCE =
+  "The best possible lineup could not be worked out from this game's projections, so uniqueness can't be measured (the field model needs the projection gap).";
+export const noProjectionSentence = (names) =>
+  `No projection from this game's ticked sources for ${names.join(", ")}, so uniqueness can't be measured for this lineup (the field model needs the projection gap).`;
 
 /**
  * The field table's pool (../lineup/sd-field-dp.js fieldTable): the ownership half's candidates (own a fraction or null,
@@ -29,16 +32,23 @@ export const noProjectionSentence = (names) => `No projection from this game's t
 export function fieldPool(rows, own, proj, exponents) {
   const projById = new Map(rows.map((r) => [String(r.id), proj.projOf(r)]));
   return own.pool.map((c) => ({
-    personId: String(c.personId), team: c.team, slot: c.slot, salary: c.salary,
-    own: seatOwnership(c.own, c.slot === "CPT" ? exponents.captain : exponents.flex), proj: projById.has(String(c.personId)) ? projById.get(String(c.personId)) : null
+    personId: String(c.personId),
+    team: c.team,
+    slot: c.slot,
+    salary: c.salary,
+    own: seatOwnership(c.own, c.slot === "CPT" ? exponents.captain : exponents.flex),
+    proj: projById.has(String(c.personId)) ? projById.get(String(c.personId)) : null,
   }));
 }
 
 /** One seat for lineupFigures from a board row: his posted ownership in that seat (raised to that seat's exponent), FLEX projection and price. */
 function seatOf(row, slot, own, proj, exponent) {
   return {
-    personId: String(row.id), name: row.name, own: seatOwnership(pctFraction(own.ownOf(row, slot)), exponent),
-    proj: proj.projOf(row), salary: slot === "CPT" ? row.cptSalary : row.salary
+    personId: String(row.id),
+    name: row.name,
+    own: seatOwnership(pctFraction(own.ownOf(row, slot)), exponent),
+    proj: proj.projOf(row),
+    salary: slot === "CPT" ? row.cptSalary : row.salary,
   };
 }
 
@@ -58,13 +68,21 @@ const blank = (unposted, unprojected, reason) => ({ unposted, unprojected, reaso
  */
 export function modelFacts(curves, { board, field }) {
   const two = boardTwoGun(board);
-  const nights = curves.provenance.map((p) => ({ key: p.key, game: p.game ?? null, date: p.date ?? null, entries: p.entriesCounted }));
+  const nights = curves.provenance.map((p) => ({
+    key: p.key,
+    game: p.game ?? null,
+    date: p.date ?? null,
+    entries: p.entriesCounted,
+  }));
   const sizes = nights.map((n) => n.entries);
   const lo = Math.min(...sizes);
   const hi = Math.max(...sizes);
-  const fittedOnTwoGun = curves.provenance.every((p) => /TwoGun/.test(String(p.projection?.source ?? "")) && /TwoGun/.test(String(p.ownership?.source ?? "")));
+  const fittedOnTwoGun = curves.provenance.every(
+    (p) => /TwoGun/.test(String(p.projection?.source ?? "")) && /TwoGun/.test(String(p.ownership?.source ?? "")),
+  );
   const reasons = [];
-  if (field < lo || field > hi) reasons.push(`the field of ${count(field)} is outside the fitted sizes, so copies are scaled in proportion`);
+  if (field < lo || field > hi)
+    reasons.push(`the field of ${count(field)} is outside the fitted sizes, so copies are scaled in proportion`);
   if (!fittedOnTwoGun) reasons.push("the fitted nights did not all use TwoGun's projections and ownership");
   else {
     if (!two.projOnly) reasons.push("this board's projections are not TwoGun's alone");
@@ -72,18 +90,36 @@ export function modelFacts(curves, { board, field }) {
   }
   const sizesText = lo === hi ? `${count(lo)} entries` : `${count(lo)} to ${count(hi)} entries`;
   const basis = `Fitted on ${nights.length} ${nights.length === 1 ? "night" : "nights"} of ${sizesText}${fittedOnTwoGun ? " with TwoGun's projections and ownership" : ""}`;
-  const estimateNote = reasons.length ? `An estimate: ${basis}; ${reasons.join("; ")}.` : `${basis}, as this board and field are.`;
-  const spread = curves.spread.kind === "negative-binomial" ? { kind: "negative-binomial", size: curves.spread.size } : { kind: "poisson" };
+  const estimateNote = reasons.length
+    ? `An estimate: ${basis}; ${reasons.join("; ")}.`
+    : `${basis}, as this board and field are.`;
+  const spread =
+    curves.spread.kind === "negative-binomial"
+      ? { kind: "negative-binomial", size: curves.spread.size }
+      : { kind: "poisson" };
   return {
     model: {
-      fitDate: curves.fitDate, fitClock: curves.fitClock ?? null, nights, fieldsFitted: sizes,
-      projectionBasis: two.projOnly ? "twogun" : "other", ownershipBasis: two.ownOnly ? "twogun" : "other",
-      estimate: reasons.length > 0, estimateNote,
-      bands: curves.heldOut.swaps.map((s) => ({ train: s.train ?? null, test: s.test, bands: s.bands.map((b) => ({ band: b.band, share: b.share, ratio: b.ratio, judged: b.judged })) })),
-      ownershipExponents: seatExponents(curves)
+      fitDate: curves.fitDate,
+      fitClock: curves.fitClock ?? null,
+      nights,
+      fieldsFitted: sizes,
+      projectionBasis: two.projOnly ? "twogun" : "other",
+      ownershipBasis: two.ownOnly ? "twogun" : "other",
+      estimate: reasons.length > 0,
+      estimateNote,
+      bands: curves.heldOut.swaps.map((s) => ({
+        train: s.train ?? null,
+        test: s.test,
+        bands: s.bands.map((b) => ({ band: b.band, share: b.share, ratio: b.ratio, judged: b.judged })),
+      })),
+      ownershipExponents: seatExponents(curves),
     },
-    scale: { uniqueEnd: curves.scale.uniqueEnd, chalkyEnd: curves.scale.chalkyEnd, field: Number.isInteger(curves.scale.field) ? curves.scale.field : null },
-    spread
+    scale: {
+      uniqueEnd: curves.scale.uniqueEnd,
+      chalkyEnd: curves.scale.chalkyEnd,
+      field: Number.isInteger(curves.scale.field) ? curves.scale.field : null,
+    },
+    spread,
   };
 }
 
@@ -101,22 +137,49 @@ export function modelFacts(curves, { board, field }) {
 export function fieldUniqueness({ board, own, proj, curves, field, cpt, flex, fieldFor }) {
   if (!curves) return blank([], [], NO_CURVES_SENTENCE);
   const ex = seatExponents(curves);
-  const lineup = { cpt: seatOf(cpt, "CPT", own, proj, ex.captain), flex: flex.map((r) => seatOf(r, "FLEX", own, proj, ex.flex)) };
+  const lineup = {
+    cpt: seatOf(cpt, "CPT", own, proj, ex.captain),
+    flex: flex.map((r) => seatOf(r, "FLEX", own, proj, ex.flex)),
+  };
   const men = [lineup.cpt, ...lineup.flex];
-  if (!proj.posted) return blank([], men.map((m) => m.name), NO_PROJECTIONS_SENTENCE);
+  if (!proj.posted)
+    return blank(
+      [],
+      men.map((m) => m.name),
+      NO_PROJECTIONS_SENTENCE,
+    );
   const unprojected = men.filter((m) => m.proj === null).map((m) => m.name);
   if (unprojected.length) return blank([], unprojected, noProjectionSentence(unprojected));
   const f = fieldFor();
   if (f.best === null) return blank([], [], NO_BEST_SENTENCE);
   const u = lineupFigures(lineup, { table: f.table, curves, best: f.best, field, z: f.z });
-  if (!("w" in u)) return blank(u.unposted, u.unprojected, u.unprojected.length ? noProjectionSentence(u.unprojected) : "A player has no ownership in his seat, so uniqueness can't be measured for this lineup.");
+  if (!("w" in u))
+    return blank(
+      u.unposted,
+      u.unprojected,
+      u.unprojected.length
+        ? noProjectionSentence(u.unprojected)
+        : "A player has no ownership in his seat, so uniqueness can't be measured for this lineup.",
+    );
   return {
-    w: u.w, Z: u.Z, p: u.p, copies: u.copies, aloneChance: u.aloneChance, oneIn: u.oneIn, field: u.field,
-    zMs: round2(f.ms), zCached: f.cached,
-    parts: u.parts, left: u.left,
-    gap: { belowPts: round2(u.gap.belowPts), belowPct: u.gap.belowPct === null ? null : round2(u.gap.belowPct), factor: u.gap.factor },
+    w: u.w,
+    Z: u.Z,
+    p: u.p,
+    copies: u.copies,
+    aloneChance: u.aloneChance,
+    oneIn: u.oneIn,
+    field: u.field,
+    zMs: round2(f.ms),
+    zCached: f.cached,
+    parts: u.parts,
+    left: u.left,
+    gap: {
+      belowPts: round2(u.gap.belowPts),
+      belowPct: u.gap.belowPct === null ? null : round2(u.gap.belowPct),
+      factor: u.gap.factor,
+    },
     fieldBestProj: round2(f.best),
-    ...modelFacts(curves, { board, field: u.field })
+    ...modelFacts(curves, { board, field: u.field }),
   };
 }
 
@@ -130,10 +193,22 @@ export function fieldUniqueness({ board, own, proj, curves, field, cpt, flex, fi
  */
 export function swapMeasurer({ table, z, best, curves, field }) {
   const ex = seatExponents(curves);
-  const seat = (m, b) => ({ personId: String(m.id), name: m.name, own: seatOwnership(m.own, b), proj: m.flexProj, salary: m.salary });
+  const seat = (m, b) => ({
+    personId: String(m.id),
+    name: m.name,
+    own: seatOwnership(m.own, b),
+    proj: m.flexProj,
+    salary: m.salary,
+  });
   return (men) => {
-    const u = lineupFigures({ cpt: seat(men[0], ex.captain), flex: men.slice(1).map((m) => seat(m, ex.flex)) }, { table, curves, best, field, z });
-    if (!("w" in u)) throw new Error(`swapMeasurer: ${[...u.unposted, ...u.unprojected].join(", ")} has no figure, so the lineup cannot be measured.`);
+    const u = lineupFigures(
+      { cpt: seat(men[0], ex.captain), flex: men.slice(1).map((m) => seat(m, ex.flex)) },
+      { table, curves, best, field, z },
+    );
+    if (!("w" in u))
+      throw new Error(
+        `swapMeasurer: ${[...u.unposted, ...u.unprojected].join(", ")} has no figure, so the lineup cannot be measured.`,
+      );
     return { copies: u.copies, left: u.left.dollars, gapPts: round2(-u.gap.belowPts) };
   };
 }

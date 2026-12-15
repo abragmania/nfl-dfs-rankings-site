@@ -14,7 +14,10 @@ const statusFor = (key) => (key ? getShowdownPullStatus(key) : Promise.resolve(N
  * Wires the button. els: { btn, infoEl }; o: { key() (the game on screen), board() (its board, for the kickoff), onPulled() }. Returns wirePullNow's { refresh, stop }:
  * view.js calls refresh when another game comes on screen. A run this page started that ends with "ok" calls onPulled once.
  */
-export function wireShowdownPullNow({ btn, infoEl }, { key, board, onPulled, getStatus = statusFor, post = postShowdownPullNow, ...timers } = {}) {
+export function wireShowdownPullNow(
+  { btn, infoEl },
+  { key, board, onPulled, getStatus = statusFor, post = postShowdownPullNow, ...timers } = {},
+) {
   let pressedFor = null; // the game whose press is still running
   const status = async () => {
     const k = key();
@@ -31,5 +34,14 @@ export function wireShowdownPullNow({ btn, infoEl }, { key, board, onPulled, get
     if (answer?.ok) pressedFor = k;
     return answer;
   };
-  return wirePullNow({ btn, infoEl }, { getStatus: status, post: press, firstKickoffMs: () => firstKickoffMsOf(board()?.game ? [board().game] : []), panel: { kind: "showdown", key }, ...timers }); // NBA parity batch 9: the same tag and panel as classic's
+  return wirePullNow(
+    { btn, infoEl },
+    {
+      getStatus: status,
+      post: press,
+      firstKickoffMs: () => firstKickoffMsOf(board()?.game ? [board().game] : []),
+      panel: { kind: "showdown", key },
+      ...timers,
+    },
+  ); // NBA parity batch 9: the same tag and panel as classic's
 }

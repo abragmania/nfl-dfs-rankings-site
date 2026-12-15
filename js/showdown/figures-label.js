@@ -13,14 +13,16 @@ const NO_FIGURES = " (no figures for this game)"; // board-view.js namesText's o
 const MAX_NAMED = 2; // on the head-line label only, a half with more sources than this reads "N sources" so the line never wraps (every name on the hover); the source lines name them all (D40)
 const AS_OF_WORD = { "file time": "saved ", "board built": "board built ", fetched: "fetched " };
 
-const isDateText = (raw) => typeof raw === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw) && !Number.isNaN(new Date(raw).getTime());
+const isDateText = (raw) =>
+  typeof raw === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw) && !Number.isNaN(new Date(raw).getTime());
 const reEscape = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** An as-of as the page writes it: a date as Eastern "Oct 18, 2:30 PM", anything else as written without a trailing "(...)" (TwoGun's
  *  stamps arrive from the server already in Eastern text, server/lib/et.js centralStampToEasternText); null when missing. */
 export function whenText(raw) {
   if (raw === null || raw === undefined || raw === "") return null;
-  if (isDateText(raw)) return `${new Date(raw).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+  if (isDateText(raw))
+    return `${new Date(raw).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
   return String(raw).replace(/\s*\([^()]*\)\s*$/, "");
 }
 
@@ -30,7 +32,8 @@ export function asOfText(half) {
   return when === null ? null : `${AS_OF_WORD[half.asOfFrom] ?? ""}${when}`;
 }
 
-const tickedList = (board, kind) => (Array.isArray(board?.mode?.ticked?.[kind]?.sources) ? board.mode.ticked[kind].sources : []);
+const tickedList = (board, kind) =>
+  Array.isArray(board?.mode?.ticked?.[kind]?.sources) ? board.mode.ticked[kind].sources : [];
 const sameList = (a, b) => a.length === b.length && a.every((s, i) => s.id === b[i].id && s.weight === b[i].weight);
 const hasFigures = (board) => Boolean(board?.figures && board?.mode?.ticked);
 
@@ -57,7 +60,9 @@ function namesText(list, short) {
 function listText(board, half, list, short) {
   if (!list.length) return { text: "none ticked", missing: 0 };
   const live = list.filter((s) => !saysNone(board, half, s));
-  return live.length ? { text: namesText(live, short), missing: list.length - live.length } : { text: "none for this game", missing: 0 };
+  return live.length
+    ? { text: namesText(live, short), missing: list.length - live.length }
+    : { text: "none for this game", missing: 0 };
 }
 
 /** One half's sources on this board by name ("TwoGun", "Sleeper app, FantasyPros, CBS Sports, ESPN fantasy"; ownership "FLEX A; CPT B"
@@ -77,7 +82,15 @@ function halfParts(board, half, short = true) {
   return { text: `FLEX ${f.text}; CPT ${c.text}`, missing: f.missing + c.missing };
 }
 
-const sameText = (a, b) => a.replace(/[,\s]+/g, " ").trim().toLowerCase() === b.replace(/[,\s]+/g, " ").trim().toLowerCase();
+const sameText = (a, b) =>
+  a
+    .replace(/[,\s]+/g, " ")
+    .trim()
+    .toLowerCase() ===
+  b
+    .replace(/[,\s]+/g, " ")
+    .trim()
+    .toLowerCase();
 
 /**
  * The label's stamp from board.figures' own as-of per half (the server already picks each half's oldest, board-view.js boardFigures).
@@ -122,7 +135,9 @@ export function figureLine(h, what) {
 /** The hover behind the pill: board.figures' projection and ownership source lines in full, each with its as-of, and any refusal. */
 export function figuresTitle(board) {
   if (!hasFigures(board)) return "";
-  return [figureLine(board.figures.projection, "Projections"), figureLine(board.figures.ownership, "Ownership")].join("\n");
+  return [figureLine(board.figures.projection, "Projections"), figureLine(board.figures.ownership, "Ownership")].join(
+    "\n",
+  );
 }
 
 /**

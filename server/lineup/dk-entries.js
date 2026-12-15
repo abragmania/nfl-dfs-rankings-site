@@ -21,8 +21,15 @@ const BOM = "﻿";
 /** A roster layout (parseEntriesCsv's default; Showdown's is in ./dk-showdown-entries.js): the slot names in file order,
  *  the roster's `start` and `end` (one past the last) columns, the sentences' count word, the structure check of ids in
  *  slot order and the sentence refusing a file of another layout. */
-export const CLASSIC_LAYOUT = Object.freeze({ slots: DK_CLASSIC_SLOTS, start: ROSTER_START, end: ROSTER_END, countWord: "nine", structureErrors,
-  wrongFile: "This is not a DraftKings classic entries file: the first line must start with Entry ID and carry the roster columns QB, RB, RB, WR, WR, WR, TE, FLEX, DST." });
+export const CLASSIC_LAYOUT = Object.freeze({
+  slots: DK_CLASSIC_SLOTS,
+  start: ROSTER_START,
+  end: ROSTER_END,
+  countWord: "nine",
+  structureErrors,
+  wrongFile:
+    "This is not a DraftKings classic entries file: the first line must start with Entry ID and carry the roster columns QB, RB, RB, WR, WR, WR, TE, FLEX, DST.",
+});
 
 /**
  * Splits CSV text into records. Each record keeps its raw text, its line ending, its decoded cells and the raw
@@ -147,8 +154,9 @@ export function parseEntriesCsv(text, layout = CLASSIC_LAYOUT) {
 
   const header = records[0].cells;
   const { start, end } = layout;
-  const headerSlots = header.slice(start, end).map(c => c.trim().toUpperCase());
-  if (header[0]?.trim() !== "Entry ID" || headerSlots.join(",") !== layout.slots.join(",")) throw new Error(layout.wrongFile);
+  const headerSlots = header.slice(start, end).map((c) => c.trim().toUpperCase());
+  if (header[0]?.trim() !== "Entry ID" || headerSlots.join(",") !== layout.slots.join(","))
+    throw new Error(layout.wrongFile);
 
   const entries = [];
   const notRead = []; // G62: rows that look like data but are not read, { line, why } (notReadText words them)
@@ -158,23 +166,34 @@ export function parseEntriesCsv(text, layout = CLASSIC_LAYOUT) {
     if (!/^\d+$/.test(first)) {
       // A blank first cell is a player-list row; anything else in the entry columns is a row not read.
       if (first) notRead.push({ line: i + 1, why: `its first cell "${first}" is not an entry id` });
-      else if (cells.slice(1, end).some(c => c.trim())) notRead.push({ line: i + 1, why: "entry cells are filled but the Entry ID is blank" });
+      else if (cells.slice(1, end).some((c) => c.trim()))
+        notRead.push({ line: i + 1, why: "entry cells are filled but the Entry ID is blank" });
       continue;
     }
-    if (cells.length < end) throw new Error(`Line ${i + 1} looks like an entry (${cells[0]}) but has fewer than ${end} cells.`);
-    entries.push({ lineIndex: i, entryId: cells[0], contestName: cells[1], contestId: cells[2], entryFee: cells[3], roster: cells.slice(start, end), rest: cells.slice(end) });
+    if (cells.length < end)
+      throw new Error(`Line ${i + 1} looks like an entry (${cells[0]}) but has fewer than ${end} cells.`);
+    entries.push({
+      lineIndex: i,
+      entryId: cells[0],
+      contestName: cells[1],
+      contestId: cells[2],
+      entryFee: cells[3],
+      roster: cells.slice(start, end),
+      rest: cells.slice(end),
+    });
   }
 
   return {
     header,
-    lines: records.map(r => r.raw),
+    lines: records.map((r) => r.raw),
     entries,
     notRead,
     pool: readPlayerList(records, end, notRead),
     bom,
-    eols: records.map(r => r.eol),
-    rawCells: records.map(r => r.rawCells),
-    layout, rosterEnd: end
+    eols: records.map((r) => r.eol),
+    rawCells: records.map((r) => r.rawCells),
+    layout,
+    rosterEnd: end,
   };
 }
 
@@ -195,8 +214,8 @@ function readPlayerList(records, rosterEnd, notRead = []) {
     }
   }
   if (listLine >= 0) {
-    const names = records[listLine].cells.slice(listCol).map(c => c.trim());
-    const col = name => {
+    const names = records[listLine].cells.slice(listCol).map((c) => c.trim());
+    const col = (name) => {
       const k = names.indexOf(name);
       if (k < 0) throw new Error(`The player list in the entries file has no "${name}" column.`);
       return listCol + k;
@@ -218,11 +237,15 @@ function readPlayerList(records, rosterEnd, notRead = []) {
       }
       const nameId = cells[cNameId] ?? "";
       if (idOfCell(nameId) !== id) {
-        throw new Error(`Line ${i + 1} of the entries file: the Name + ID cell "${nameId}" does not carry the ID ${id}.`);
+        throw new Error(
+          `Line ${i + 1} of the entries file: the Name + ID cell "${nameId}" does not carry the ID ${id}.`,
+        );
       }
       const salary = Number((cells[cSalary] ?? "").trim());
       if (!Number.isFinite(salary) || (cells[cSalary] ?? "").trim() === "") {
-        throw new Error(`Line ${i + 1} of the entries file: the salary "${cells[cSalary]}" for ${nameId} is not a number.`);
+        throw new Error(
+          `Line ${i + 1} of the entries file: the salary "${cells[cSalary]}" for ${nameId} is not a number.`,
+        );
       }
       if (pool.has(id)) {
         notRead.push({ line: i + 1, why: `player id ${id} is listed a second time; the first row is kept` });
@@ -236,7 +259,7 @@ function readPlayerList(records, rosterEnd, notRead = []) {
         rosterPos: (cells[cRosterPos] ?? "").trim(),
         salary,
         gameInfo: cells[cGame] ?? "",
-        team: (cells[cTeam] ?? "").trim()
+        team: (cells[cTeam] ?? "").trim(),
       });
     }
   }
@@ -271,7 +294,9 @@ export function groupPlaceholders(entries) {
 function structureErrors(slots, pool) {
   const errors = [];
   if (!Array.isArray(slots) || slots.length !== DK_CLASSIC_SLOTS.length) {
-    errors.push(`The lineup has ${Array.isArray(slots) ? slots.length : 0} players; a DraftKings classic lineup needs exactly nine.`);
+    errors.push(
+      `The lineup has ${Array.isArray(slots) ? slots.length : 0} players; a DraftKings classic lineup needs exactly nine.`,
+    );
     if (!Array.isArray(slots)) return errors;
   }
   const seen = new Set();
@@ -281,7 +306,7 @@ function structureErrors(slots, pool) {
     seen.add(id);
   }
   for (const id of repeated) errors.push(`${describe(pool, id)} is in the lineup more than once.`);
-  const unknown = [...seen].filter(id => !pool.has(id));
+  const unknown = [...seen].filter((id) => !pool.has(id));
   for (const id of unknown) errors.push(`The id ${id} is not in the entries file's player list.`);
   if (unknown.length > 0) return errors;
 
@@ -294,11 +319,15 @@ function structureErrors(slots, pool) {
   }
   errors.push(...strange);
   const countsOk =
-    counts.QB === 1 && counts.DST === 1 && counts.RB >= 2 && counts.WR >= 3 && counts.TE >= 1 &&
+    counts.QB === 1 &&
+    counts.DST === 1 &&
+    counts.RB >= 2 &&
+    counts.WR >= 3 &&
+    counts.TE >= 1 &&
     counts.QB + counts.RB + counts.WR + counts.TE + counts.DST === DK_CLASSIC_SLOTS.length;
   if (!countsOk && repeated.size === 0 && slots.length === DK_CLASSIC_SLOTS.length) {
     errors.push(
-      `The position counts are wrong: ${counts.QB} QB, ${counts.RB} RB, ${counts.WR} WR, ${counts.TE} TE, ${counts.DST} DST (a classic lineup needs exactly one QB and one DST, at least two RB, three WR and one TE, nine players in all).`
+      `The position counts are wrong: ${counts.QB} QB, ${counts.RB} RB, ${counts.WR} WR, ${counts.TE} TE, ${counts.DST} DST (a classic lineup needs exactly one QB and one DST, at least two RB, three WR and one TE, nine players in all).`,
     );
   }
   if (slots.length === DK_CLASSIC_SLOTS.length) {
@@ -323,9 +352,11 @@ function structureErrors(slots, pool) {
  */
 export function assignSlots(playerIds, pool, kickoffById) {
   if (!Array.isArray(playerIds) || playerIds.length !== DK_CLASSIC_SLOTS.length) {
-    throw new Error(`The lineup has ${Array.isArray(playerIds) ? playerIds.length : 0} players; a DraftKings classic lineup needs exactly nine.`);
+    throw new Error(
+      `The lineup has ${Array.isArray(playerIds) ? playerIds.length : 0} players; a DraftKings classic lineup needs exactly nine.`,
+    );
   }
-  const ids = playerIds.map(id => String(id).trim());
+  const ids = playerIds.map((id) => String(id).trim());
   const seen = new Set();
   for (const id of ids) {
     if (!pool.has(id)) throw new Error(`The id ${id} is not in the entries file's player list.`);
@@ -335,32 +366,38 @@ export function assignSlots(playerIds, pool, kickoffById) {
   const byPos = { QB: [], RB: [], WR: [], TE: [], DST: [] };
   for (const id of ids) {
     const pos = pool.get(id).pos;
-    if (!(pos in byPos)) throw new Error(`${describe(pool, id)} has the position "${pos}", which a classic lineup cannot use.`);
+    if (!(pos in byPos))
+      throw new Error(`${describe(pool, id)} has the position "${pos}", which a classic lineup cannot use.`);
     byPos[pos].push(id);
   }
   const countsOk =
-    byPos.QB.length === 1 && byPos.DST.length === 1 && byPos.RB.length >= 2 && byPos.WR.length >= 3 && byPos.TE.length >= 1;
+    byPos.QB.length === 1 &&
+    byPos.DST.length === 1 &&
+    byPos.RB.length >= 2 &&
+    byPos.WR.length >= 3 &&
+    byPos.TE.length >= 1;
   if (!countsOk) {
     throw new Error(
-      `The position counts are wrong: ${byPos.QB.length} QB, ${byPos.RB.length} RB, ${byPos.WR.length} WR, ${byPos.TE.length} TE, ${byPos.DST.length} DST (a classic lineup needs exactly one QB and one DST, at least two RB, three WR and one TE, nine players in all).`
+      `The position counts are wrong: ${byPos.QB.length} QB, ${byPos.RB.length} RB, ${byPos.WR.length} WR, ${byPos.TE.length} TE, ${byPos.DST.length} DST (a classic lineup needs exactly one QB and one DST, at least two RB, three WR and one TE, nine players in all).`,
     );
   }
 
   // Nine players with one QB, one DST and the minimums met leave exactly one spare, at exactly one position.
-  const sparePos = ["RB", "WR", "TE"].find(pos => byPos[pos].length > POSITION_MINIMUMS[pos]);
-  const kickoffOf = id => {
+  const sparePos = ["RB", "WR", "TE"].find((pos) => byPos[pos].length > POSITION_MINIMUMS[pos]);
+  const kickoffOf = (id) => {
     const v = lookup(kickoffById, id);
     const t = typeof v === "number" ? v : v instanceof Date ? v.getTime() : Date.parse(v);
-    if (!Number.isFinite(t)) throw new Error(`There is no kickoff time for ${describe(pool, id)}, so the FLEX slot cannot be chosen.`);
+    if (!Number.isFinite(t))
+      throw new Error(`There is no kickoff time for ${describe(pool, id)}, so the FLEX slot cannot be chosen.`);
     return t;
   };
-  const salaryOf = id => pool.get(id).salary;
-  const candidates = byPos[sparePos].map(id => ({ id, kickoff: kickoffOf(id) }));
+  const salaryOf = (id) => pool.get(id).salary;
+  const candidates = byPos[sparePos].map((id) => ({ id, kickoff: kickoffOf(id) }));
   candidates.sort((a, b) => b.kickoff - a.kickoff || salaryOf(a.id) - salaryOf(b.id) || compareIds(a.id, b.id));
   const flex = candidates[0].id;
 
   const bySalaryDesc = (a, b) => salaryOf(b) - salaryOf(a) || compareIds(a, b);
-  const rest = pos => byPos[pos].filter(id => id !== flex).sort(bySalaryDesc);
+  const rest = (pos) => byPos[pos].filter((id) => id !== flex).sort(bySalaryDesc);
   const slots = [byPos.QB[0], ...rest("RB"), ...rest("WR"), ...rest("TE"), flex, byPos.DST[0]];
   const problems = structureErrors(slots, pool);
   if (problems.length > 0) throw new Error(problems.join(" "));
@@ -377,7 +414,7 @@ export function validateLineup(slots, pool, { statusById, sidelinedIds, revived,
   const errors = structureErrors(slots, pool);
   const warnings = [];
   const ids = Array.isArray(slots) ? [...new Set(slots)] : [];
-  const known = ids.filter(id => pool.has(id));
+  const known = ids.filter((id) => pool.has(id));
   const complete = errors.length === 0;
 
   const salary = known.reduce((sum, id) => sum + pool.get(id).salary, 0);
@@ -392,7 +429,9 @@ export function validateLineup(slots, pool, { statusById, sidelinedIds, revived,
   }
   if (known.length > 0) {
     if (gameUnknown) {
-      warnings.push("The two-games rule could not be checked because a player's Game Info in the entries file names no game.");
+      warnings.push(
+        "The two-games rule could not be checked because a player's Game Info in the entries file names no game.",
+      );
     } else if (games.size < 2) {
       errors.push(oneGameSentence([...games][0]));
     }
@@ -421,12 +460,17 @@ export function oneGameSentence(game) {
 }
 
 const addNotes = (errors, warnings, notes) => (errors.push(...notes.errors), warnings.push(...notes.warnings));
-const dollars = n => `$${n.toLocaleString("en-US")}`;
+const dollars = (n) => `$${n.toLocaleString("en-US")}`;
 
 /** A complete lineup's salary sentences (validateLineup's, shared with Showdown): over the cap an error, under $49,000 a warning. */
 export function salaryNotes(salary, salaryCap = 50000) {
-  if (salary > salaryCap) return { errors: [`The salary is ${dollars(salary)}, over the ${dollars(salaryCap)} cap.`], warnings: [] };
-  return { errors: [], warnings: salary < 49000 ? [`The salary is ${dollars(salary)}, which leaves ${dollars(salaryCap - salary)} unspent.`] : [] };
+  if (salary > salaryCap)
+    return { errors: [`The salary is ${dollars(salary)}, over the ${dollars(salaryCap)} cap.`], warnings: [] };
+  return {
+    errors: [],
+    warnings:
+      salary < 49000 ? [`The salary is ${dollars(salary)}, which leaves ${dollars(salaryCap - salary)} unspent.`] : [],
+  };
 }
 
 /** The injury sentences for `ids` (validateLineup's, shared with Showdown; options as validateLineup's, keyed by the
@@ -440,16 +484,22 @@ export function injuryNotes(ids, pool, { statusById, sidelinedIds, revived, flag
     const statusText = status === null || status === undefined ? "" : String(status).trim();
     const typed = lookup(revived, id);
     if (typed !== undefined && typed !== null) {
-      warnings.push(`${describe(pool, id)} is listed ${statusText || "injured"}; kept because you typed ${typed} after he was ruled out.`);
+      warnings.push(
+        `${describe(pool, id)} is listed ${statusText || "injured"}; kept because you typed ${typed} after he was ruled out.`,
+      );
     } else if (isSidelined(statusText) || inSet(sidelinedIds, id)) {
-      errors.push(`${describe(pool, id)} is sidelined${statusText ? ` (status ${statusText})` : " (flagged injured on the board)"}.`);
+      errors.push(
+        `${describe(pool, id)} is sidelined${statusText ? ` (status ${statusText})` : " (flagged injured on the board)"}.`,
+      );
     } else if (["Q", "QUESTIONABLE"].includes(statusText.toUpperCase())) {
       warnings.push(`${describe(pool, id)} is listed questionable.`);
     }
     // Not else-if: a DraftKings Q man whom the feed lists Out gets both sentences. Both exports (classic, Showdown) call this one function.
     if (typed === undefined || typed === null) {
       if (!(isSidelined(statusText) || inSet(sidelinedIds, id)) && lookup(flagged, id)) {
-        warnings.push(`${describe(pool, id)} is listed ${String(lookup(flagged, id)).trim()} by an outside injury feed, which is only a flag (it does not rule him out); check his status before you submit.`);
+        warnings.push(
+          `${describe(pool, id)} is listed ${String(lookup(flagged, id)).trim()} by an outside injury feed, which is only a flag (it does not rule him out); check his status before you submit.`,
+        );
       }
     }
   }
@@ -474,12 +524,14 @@ export function buildUpload(parsed, groups, lineups, { byEntry } = {}) {
   const { start, end } = layout;
   // slotsOfLine: entry row line index -> the ids it takes. Rows not in it are written as their original text.
   const slotsOfLine =
-    byEntry !== undefined && byEntry !== null ? slotsByEntry(parsed, groups, lineups, byEntry) : slotsByGroup(parsed, groups, lineups);
+    byEntry !== undefined && byEntry !== null
+      ? slotsByEntry(parsed, groups, lineups, byEntry)
+      : slotsByGroup(parsed, groups, lineups);
 
   const outLines = parsed.lines.map((line, i) => {
     if (!slotsOfLine.has(i)) return line;
     const rawCells = parsed.rawCells[i];
-    const roster = slotsOfLine.get(i).map(id => quoteCell(pool.get(id).nameId));
+    const roster = slotsOfLine.get(i).map((id) => quoteCell(pool.get(id).nameId));
     return [...rawCells.slice(0, start), ...roster, ...rawCells.slice(end)].join(",");
   });
   const text = (parsed.bom ? BOM : "") + outLines.map((line, i) => line + parsed.eols[i]).join("");
@@ -491,12 +543,15 @@ export function buildUpload(parsed, groups, lineups, { byEntry } = {}) {
 function slotsByEntry(parsed, groups, lineups, byEntry) {
   const { pool, layout = CLASSIC_LAYOUT } = parsed;
   const slotsOfLine = new Map();
-  if (groups != null || lineups != null) throw new Error("buildUpload takes either placeholder groups and lineups or byEntry, not both.");
-  const pairs = typeof byEntry.entries === "function" && !Array.isArray(byEntry) ? [...byEntry.entries()] : Object.entries(byEntry);
+  if (groups != null || lineups != null)
+    throw new Error("buildUpload takes either placeholder groups and lineups or byEntry, not both.");
+  const pairs =
+    typeof byEntry.entries === "function" && !Array.isArray(byEntry) ? [...byEntry.entries()] : Object.entries(byEntry);
   if (pairs.length === 0) throw new Error("No entry was given a lineup, so there is nothing to write.");
   const entryById = new Map();
   for (const entry of parsed.entries) {
-    if (entryById.has(entry.entryId)) throw new Error(`Entry ${entry.entryId} appears on more than one line of the entries file.`);
+    if (entryById.has(entry.entryId))
+      throw new Error(`Entry ${entry.entryId} appears on more than one line of the entries file.`);
     entryById.set(entry.entryId, entry);
   }
   const seenInContest = new Map(); // contest id + sorted ids -> entry id
@@ -506,21 +561,27 @@ function slotsByEntry(parsed, groups, lineups, byEntry) {
   for (const entry of parsed.entries) {
     if (assigned.has(entry.entryId)) continue;
     const ids = entry.roster.map(idOfCell);
-    if (ids.some(id => id === "" || !pool.has(id))) continue;
-    seenInContest.set(`${entry.contestId.trim()}|${ids.slice().sort(compareIds).join(",")}`, `${entry.entryId} (not given a new lineup)`);
+    if (ids.some((id) => id === "" || !pool.has(id))) continue;
+    seenInContest.set(
+      `${entry.contestId.trim()}|${ids.slice().sort(compareIds).join(",")}`,
+      `${entry.entryId} (not given a new lineup)`,
+    );
   }
   for (const [rawEntryId, lineup] of pairs) {
     const entryId = String(rawEntryId).trim();
     const entry = entryById.get(entryId);
     if (!entry) throw new Error(`Entry ${entryId} is not in the entries file.`);
     const raw = Array.isArray(lineup) ? lineup : lineup?.slots;
-    if (!Array.isArray(raw)) throw new Error(`The lineup for entry ${entryId} is not a list of ${layout.countWord} player ids.`);
-    const slots = raw.map(id => String(id).trim());
+    if (!Array.isArray(raw))
+      throw new Error(`The lineup for entry ${entryId} is not a list of ${layout.countWord} player ids.`);
+    const slots = raw.map((id) => String(id).trim());
     const problems = layout.structureErrors(slots, pool);
     if (problems.length > 0) throw new Error(`Entry ${entryId}: ${problems.join(" ")}`);
     const key = `${entry.contestId.trim()}|${slots.slice().sort(compareIds).join(",")}`;
     if (seenInContest.has(key)) {
-      throw new Error(`Entry ${entryId} has the same ${layout.countWord} players as entry ${seenInContest.get(key)} in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`);
+      throw new Error(
+        `Entry ${entryId} has the same ${layout.countWord} players as entry ${seenInContest.get(key)} in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`,
+      );
     }
     seenInContest.set(key, entryId);
     slotsOfLine.set(entry.lineIndex, slots);
@@ -532,14 +593,17 @@ function slotsByEntry(parsed, groups, lineups, byEntry) {
 function slotsByGroup(parsed, groups, lineups) {
   const { pool, layout = CLASSIC_LAYOUT } = parsed;
   const slotsOfLine = new Map();
-  if (!Array.isArray(groups) || !Array.isArray(lineups)) throw new Error("buildUpload needs the placeholder groups and the new lineups.");
+  if (!Array.isArray(groups) || !Array.isArray(lineups))
+    throw new Error("buildUpload needs the placeholder groups and the new lineups.");
   if (lineups.length !== groups.length) {
-    throw new Error(`The entries file holds ${groups.length} different placeholder lineups but ${lineups.length} new lineups were given; the two counts must match.`);
+    throw new Error(
+      `The entries file holds ${groups.length} different placeholder lineups but ${lineups.length} new lineups were given; the two counts must match.`,
+    );
   }
   const slotsList = lineups.map((lineup, i) => {
     const raw = Array.isArray(lineup) ? lineup : lineup?.slots;
     if (!Array.isArray(raw)) throw new Error(`Lineup ${i + 1} is not a list of ${layout.countWord} player ids.`);
-    const slots = raw.map(id => String(id).trim());
+    const slots = raw.map((id) => String(id).trim());
     const problems = layout.structureErrors(slots, pool);
     if (problems.length > 0) throw new Error(`Lineup ${i + 1}: ${problems.join(" ")}`);
     return slots;
@@ -547,53 +611,70 @@ function slotsByGroup(parsed, groups, lineups) {
   const seenSets = new Map();
   slotsList.forEach((slots, i) => {
     const key = slots.slice().sort(compareIds).join(",");
-    if (seenSets.has(key)) throw new Error(`Lineup ${i + 1} has the same ${layout.countWord} players as lineup ${seenSets.get(key) + 1}; every lineup must be different.`);
+    if (seenSets.has(key))
+      throw new Error(
+        `Lineup ${i + 1} has the same ${layout.countWord} players as lineup ${seenSets.get(key) + 1}; every lineup must be different.`,
+      );
     seenSets.set(key, i);
   });
 
   // Which lineup each entry row takes. Every entry row must belong to exactly one group.
   groups.forEach((group, g) => {
     for (const entry of group.entries) {
-      if (slotsOfLine.has(entry.lineIndex)) throw new Error(`Entry ${entry.entryId} is in more than one placeholder group.`);
+      if (slotsOfLine.has(entry.lineIndex))
+        throw new Error(`Entry ${entry.entryId} is in more than one placeholder group.`);
       slotsOfLine.set(entry.lineIndex, slotsList[g]);
     }
   });
   for (const entry of parsed.entries) {
     if (!slotsOfLine.has(entry.lineIndex)) throw new Error(`Entry ${entry.entryId} is in no placeholder group.`);
   }
-  if (slotsOfLine.size !== parsed.entries.length) throw new Error("The placeholder groups do not match the entry rows of this file.");
+  if (slotsOfLine.size !== parsed.entries.length)
+    throw new Error("The placeholder groups do not match the entry rows of this file.");
   return slotsOfLine;
 }
 
 /** buildUpload's self-check: re-parse what was built and prove it is the original file with only the roster cells changed. */
 function checkUpload(parsed, text, slotsOfLine, byEntry) {
   const { pool, layout = CLASSIC_LAYOUT } = parsed;
-  const fail = why => {
+  const fail = (why) => {
     throw new Error(`The upload file failed its own check and was not produced: ${why}`);
   };
   const check = parseEntriesCsv(text, layout);
   if (check.bom !== parsed.bom) fail("the byte order mark changed.");
-  if (check.lines.length !== parsed.lines.length) fail(`it has ${check.lines.length} lines, the original has ${parsed.lines.length}.`);
-  if (check.entries.length !== parsed.entries.length) fail(`it has ${check.entries.length} entry rows, the original has ${parsed.entries.length}.`);
+  if (check.lines.length !== parsed.lines.length)
+    fail(`it has ${check.lines.length} lines, the original has ${parsed.lines.length}.`);
+  if (check.entries.length !== parsed.entries.length)
+    fail(`it has ${check.entries.length} entry rows, the original has ${parsed.entries.length}.`);
   for (let i = 0; i < parsed.lines.length; i++) {
     if (check.eols[i] !== parsed.eols[i]) fail(`the line ending of line ${i + 1} changed.`);
     if (!slotsOfLine.has(i) && check.lines[i] !== parsed.lines[i]) {
-      fail(byEntry != null && parsed.entries.some(e => e.lineIndex === i) ? `line ${i + 1} is an entry row with no lineup given but changed.` : `line ${i + 1} is not an entry row but changed.`);
+      fail(
+        byEntry != null && parsed.entries.some((e) => e.lineIndex === i)
+          ? `line ${i + 1} is an entry row with no lineup given but changed.`
+          : `line ${i + 1} is not an entry row but changed.`,
+      );
     }
   }
   parsed.entries.forEach((before, k) => {
     const after = check.entries[k];
     const line = before.lineIndex;
-    if (after.lineIndex !== line || after.entryId !== before.entryId) fail(`entry ${before.entryId} moved or changed its id.`);
+    if (after.lineIndex !== line || after.entryId !== before.entryId)
+      fail(`entry ${before.entryId} moved or changed its id.`);
     if (parsed.rawCells[line][0] !== check.rawCells[line][0]) fail(`the entry id text on line ${line + 1} changed.`);
-    if (after.contestName !== before.contestName || after.contestId !== before.contestId || after.entryFee !== before.entryFee) {
+    if (
+      after.contestName !== before.contestName ||
+      after.contestId !== before.contestId ||
+      after.entryFee !== before.entryFee
+    ) {
       fail(`the contest cells of entry ${before.entryId} changed.`);
     }
     const rawBefore = parsed.rawCells[line];
     const rawAfter = check.rawCells[line];
     if (rawAfter.length !== rawBefore.length) fail(`line ${line + 1} has a different number of cells.`);
     for (let c = 0; c < rawBefore.length; c++) {
-      if ((c < layout.start || c >= layout.end) && rawAfter[c] !== rawBefore[c]) fail(`cell ${c + 1} of line ${line + 1} is not a roster cell but changed.`);
+      if ((c < layout.start || c >= layout.end) && rawAfter[c] !== rawBefore[c])
+        fail(`cell ${c + 1} of line ${line + 1} is not a roster cell but changed.`);
     }
     const want = slotsOfLine.get(line);
     if (!want) return; // an entry row with no lineup given (byEntry only): its whole line was checked unchanged above

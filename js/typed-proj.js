@@ -8,7 +8,15 @@ import { rowResetHtml } from "./row-reset.js";
 /** Why an out man counts 0, in a few words: his own Out (2026-11-12), else the word he is listed with. */
 export function outWhy(row) {
   if (row.override?.status === "out") return "you marked him Out";
-  return `listed ${STATUS_INFO[String(row.status ?? "").trim().toLowerCase()]?.label || row.status || "injured"}`;
+  return `listed ${
+    STATUS_INFO[
+      String(row.status ?? "")
+        .trim()
+        .toLowerCase()
+    ]?.label ||
+    row.status ||
+    "injured"
+  }`;
 }
 
 const isOutProj = (row, field) => field === "proj" && (rowIsOut(row) || (row.flags ?? []).includes("revived"));
@@ -16,7 +24,9 @@ const isOutProj = (row, field) => field === "proj" && (rowIsOut(row) || (row.fla
 /** What a Proj or Own reset puts back, in words: a listed-out man goes back to 0 (R82: out = 0), the rest to the blend's or the published number. */
 export function backWords(row, field) {
   const base = field === "proj" ? row.projBase : row.ownBase;
-  return isOutProj(row, field) ? `Back to 0 (${outWhy(row)})` : `Back to the original (${base == null ? "none" : dec1(base)})`;
+  return isOutProj(row, field)
+    ? `Back to 0 (${outWhy(row)})`
+    : `Back to the original (${base == null ? "none" : dec1(base)})`;
 }
 
 /** The hover on a typed number: his own number, and what it replaces. */
@@ -32,5 +42,8 @@ export function typedFigureHtml(row, field, figureHtml, typed = row.override?.[f
 
 /** The small x after a figure, with the words of what it puts back; "" when the man has nothing to clear. `canReset` false: no write is wired. */
 export function resetXHtml(row, field, { canReset = true } = {}) {
-  return rowResetHtml(row, { disabled: !canReset, title: `${backWords(row, field)}. Clears his typed numbers and bump.` }); // B12: the x clears his typed numbers and bump
+  return rowResetHtml(row, {
+    disabled: !canReset,
+    title: `${backWords(row, field)}. Clears his typed numbers and bump.`,
+  }); // B12: the x clears his typed numbers and bump
 }

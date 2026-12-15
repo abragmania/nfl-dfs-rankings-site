@@ -9,7 +9,8 @@ import { escapeHtml, dec1 } from "./format.js";
 import { unusedTypedProj } from "./out.js";
 
 /** The hover on a typed number that Adam's Out is not using (D45). */
-export const UNUSED_TITLE = "Your number, kept but not used while you have him marked Out (he counts 0). Mark him In or Auto to use it.";
+export const UNUSED_TITLE =
+  "Your number, kept but not used while you have him marked Out (he counts 0). Mark him In or Auto to use it.";
 
 export const BUMP_STEP_PCT = 5;
 
@@ -19,7 +20,8 @@ export const bumpScaled = (v, steps) => (v * (100 + BUMP_STEP_PCT * (steps || 0)
 export const bumpUnscaled = (v, steps) => (v * 100) / (100 + BUMP_STEP_PCT * (steps || 0));
 export const BUMP_MAX_STEPS = 10;
 const MINUS = "−"; // a real minus sign, never a hyphen
-const THUMB_PATH = "M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"; // Material thumb_up, 24x24
+const THUMB_PATH =
+  "M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"; // Material thumb_up, 24x24
 const THUMB_SVG = `<svg class="thumb" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${THUMB_PATH}"/></svg>`;
 
 /** The row's bump in steps: row.override.bump, 0 when it has none (the server sends no key then, never null). */
@@ -55,8 +57,11 @@ export const CPT_MULT = 1.5;
  */
 function thumbsHtml(count) {
   const n = Math.max(1, count);
-  const fan = n <= 1 ? 0 : n <= 3 ? 6 : (12 / (n - 1));
-  return { svgs: THUMB_SVG.repeat(n), style: n <= 1 ? "" : ` style="--fan:${+(Math.floor(fan * 100) / 100 / 16).toFixed(4)}rem"` }; // G71: a design size, so rem (px / 16)
+  const fan = n <= 1 ? 0 : n <= 3 ? 6 : 12 / (n - 1);
+  return {
+    svgs: THUMB_SVG.repeat(n),
+    style: n <= 1 ? "" : ` style="--fan:${+(Math.floor(fan * 100) / 100 / 16).toFixed(4)}rem"`,
+  }; // G71: a design size, so rem (px / 16)
 }
 
 /**
@@ -81,8 +86,10 @@ export function bumpControlHtml(row, { enabled = true, kind = null, title = null
   // The thumb opposite the active side clears the adjustment (Adam 2026-10-22 3:20 PM): its title and label say so.
   const clearTitle = `Clear the ${bumpPctText(steps)} adjustment`;
   const clearLabel = `Clear ${name}'s adjustment`;
-  const downTitle = steps > 0 ? clearTitle : `${MINUS}${BUMP_STEP_PCT}% a press${steps < 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
-  const upTitle = steps < 0 ? clearTitle : `+${BUMP_STEP_PCT}% a press${steps > 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
+  const downTitle =
+    steps > 0 ? clearTitle : `${MINUS}${BUMP_STEP_PCT}% a press${steps < 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
+  const upTitle =
+    steps < 0 ? clearTitle : `+${BUMP_STEP_PCT}% a press${steps > 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
   const downLabel = steps > 0 ? clearLabel : `Lower ${name}'s projection ${BUMP_STEP_PCT}%`;
   const upLabel = steps < 0 ? clearLabel : `Raise ${name}'s projection ${BUMP_STEP_PCT}%`;
   return `<span class="bump-ctl"><button type="button" class="bump-btn${down.cls}" data-action="bump-down" data-id="${id}" data-count="${down.count}"${down.style} aria-label="${downLabel}" title="${title == null ? downTitle : escapeHtml(title)}"${off(steps <= -BUMP_MAX_STEPS)}>${down.svgs}</button><button type="button" class="bump-btn${up.cls}" data-action="bump-up" data-id="${id}" data-count="${up.count}"${up.style} aria-label="${upLabel}" title="${title == null ? upTitle : escapeHtml(title)}"${off(steps >= BUMP_MAX_STEPS)}>${up.svgs}</button></span>`;
@@ -98,7 +105,8 @@ export function bumpFigureOnlyHtml(row, figure, { kind = null, none = "no proj" 
   const isCpt = kind === "cpt";
   // Adam's Out on a man with a typed projection (D45): the number he typed stays in the cell, struck through and marked as not used, so he can see it and edit it; the row counts 0.
   const unused = unusedTypedProj(row);
-  if (unused !== null) { // the figure that will play when he is In: his number with his ± bump, x1.5 on the Captain list
+  if (unused !== null) {
+    // the figure that will play when he is In: his number with his ± bump, x1.5 on the Captain list
     const played = bumpScaled(unused, bumpStepsOf(row));
     return `<span class="bump-fig proj-unused" title="${escapeHtml(UNUSED_TITLE)}">${dec1(isCpt ? played * CPT_MULT : played)}</span>`;
   }
@@ -153,13 +161,17 @@ export async function bumpPress(btn, { rowOf, onBump }) {
     console.error("The projection bump could not be sent:", e); // the pool's write shows its own sentence; this only keeps the pair usable
   } finally {
     inFlight.delete(id);
-    if (!taken) for (const b of buttons) b.disabled = b.dataset.action === "bump-up" ? current >= BUMP_MAX_STEPS : current <= -BUMP_MAX_STEPS;
+    if (!taken)
+      for (const b of buttons)
+        b.disabled = b.dataset.action === "bump-up" ? current >= BUMP_MAX_STEPS : current <= -BUMP_MAX_STEPS;
   }
 }
 
 /** Wires every pair drawn under `root` (a list whose rows are redrawn with their own new buttons). */
 export function wireBumpButtons(root, opts) {
-  root.querySelectorAll(".bump-ctl .bump-btn").forEach((btn) => btn.addEventListener("click", () => bumpPress(btn, opts)));
+  root
+    .querySelectorAll(".bump-ctl .bump-btn")
+    .forEach((btn) => btn.addEventListener("click", () => bumpPress(btn, opts)));
 }
 
 /** One click listener on a mount whose inside is redrawn by innerHTML (the classic Optimizer's): set once, it serves every redraw. */

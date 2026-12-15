@@ -62,10 +62,13 @@ export function wirePickButtons(container) {
       commit();
     });
   });
-  container.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => btn.addEventListener("click", () => { // the bar's Clear all and the empty line's: both sides
-    clearMustHave();
-    commit();
-  }));
+  container.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      // the bar's Clear all and the empty line's: both sides
+      clearMustHave();
+      commit();
+    }),
+  );
 }
 
 const sidesToOpt = (s) => ({ mustHave: s.ids, without: s.without });

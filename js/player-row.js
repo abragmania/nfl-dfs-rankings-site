@@ -6,8 +6,23 @@ import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./t
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
 export function showPos(listFilter) {
-  if (Array.isArray(listFilter)) return new Set(listFilter.map((p) => String(p ?? "").trim().toUpperCase()).filter(Boolean)).size !== 1;
-  return !SINGLE_POSITIONS.has(String(listFilter ?? "").trim().toUpperCase());
+  if (Array.isArray(listFilter))
+    return (
+      new Set(
+        listFilter
+          .map((p) =>
+            String(p ?? "")
+              .trim()
+              .toUpperCase(),
+          )
+          .filter(Boolean),
+      ).size !== 1
+    );
+  return !SINGLE_POSITIONS.has(
+    String(listFilter ?? "")
+      .trim()
+      .toUpperCase(),
+  );
 }
 
 // A logo whose dark-background art (logoDark) is extreme in tone carries logo-tone-light or logo-tone-dark, so the CSS lifts it (a light mark on a lineup card's plate, a dark one on a dark pool row);
@@ -53,8 +68,15 @@ export function playerIdentityHtml(row, opts = {}) {
   const logo = opts.logo === false ? "" : teamLogoHtml(r.team, "player-logo", 20);
   const name = `<span class="player-name${opts.nameCls ? ` ${opts.nameCls}` : ""}"${opts.titled ? ` title="${escapeHtml(r.name ?? "")}"` : ""}>${opts.nameHtml ?? escapeHtml(r.name ?? "")}</span>`;
   const chip = logo || opts.logoShown ? "" : teamChipHtml(r.team, { plain: opts.chipPlain }); // D80, Adam 2026-10-25 7:12 PM: "we have the logo ... so I can see people's names"; only a row with no logo draws the chip
-  const tagDrawn = opts.tag === false ? "" : opts.tag === "out" ? lineupOutTagHtml(r) : opts.tag === "main" ? outTagHtml(r) || statusTagsHtml(r) : playerTagHtml(r);
-  const tagInner = typeof opts.tagWrap === "function" ? opts.tagWrap(tagDrawn) ?? tagDrawn : tagDrawn; // a pool wraps the tag in its In / Out switch (status-switch.js, Adam 2026-11-12)
+  const tagDrawn =
+    opts.tag === false
+      ? ""
+      : opts.tag === "out"
+        ? lineupOutTagHtml(r)
+        : opts.tag === "main"
+          ? outTagHtml(r) || statusTagsHtml(r)
+          : playerTagHtml(r);
+  const tagInner = typeof opts.tagWrap === "function" ? (opts.tagWrap(tagDrawn) ?? tagDrawn) : tagDrawn; // a pool wraps the tag in its In / Out switch (status-switch.js, Adam 2026-11-12)
   const tag = tagInner && opts.tagCls ? `<span class="${opts.tagCls}">${tagInner}</span>` : tagInner;
   const pos = opts.pos ? posChipHtml(r.pos, opts.posHtml) : "";
   return `${logo}${name}${tag}${chip}${pos}`; // Adam 2026-10-18 Q3: the tag's place is this one line, right after the name
@@ -70,7 +92,8 @@ export function matchupPillText(row) {
   const game = num1(row?.total);
   const nums = [];
   if (team !== null && game !== null) nums.push(`${team}tm / ${game}tot`);
-  if (Number.isFinite(row?.spread)) nums.push(row.spread < 0 ? num1(row.spread) : row.spread > 0 ? `+${num1(row.spread)}` : "pk");
+  if (Number.isFinite(row?.spread))
+    nums.push(row.spread < 0 ? num1(row.spread) : row.spread > 0 ? `+${num1(row.spread)}` : "pk");
   return [opp, nums.join(" / ")].filter(Boolean).join(" · ");
 }
 

@@ -4,7 +4,13 @@
 // reaches the other's: every key is `${ns}.<kind>.v1:<file>` or `${ns}.sort.v1`, and the classic namespace "nfldfs.entries"
 // gives today's keys byte for byte. Imported by entries-wire.js only; imports only the pure Entries modules.
 import { picksStorageKey, restorePicks, sortStorageKey, restoreSort } from "./entries.js";
-import { classesStorageKey, restoreClasses, groupByContest, effectiveAssignments, ENTRIES_STORAGE_NS } from "./entries-plan.js";
+import {
+  classesStorageKey,
+  restoreClasses,
+  groupByContest,
+  effectiveAssignments,
+  ENTRIES_STORAGE_NS,
+} from "./entries-plan.js";
 import { keepStorageKey, restoreKeep } from "./entries-fill.js";
 import { noteUnreadable, clearUnreadable } from "./storage-damage.js";
 
@@ -76,7 +82,8 @@ export function createEntriesStorage({ ns = ENTRIES_STORAGE_NS, getSaved, lineup
 
   function storeKeep(fileName, keep) {
     try {
-      if (keep && keep.size) window.localStorage.setItem(keepStorageKey(fileName, ns), JSON.stringify([...keep].map(String)));
+      if (keep && keep.size)
+        window.localStorage.setItem(keepStorageKey(fileName, ns), JSON.stringify([...keep].map(String)));
       else window.localStorage.removeItem(keepStorageKey(fileName, ns));
       clearUnreadable(keepStorageKey(fileName, ns));
     } catch {
@@ -147,5 +154,15 @@ export function createEntriesStorage({ ns = ENTRIES_STORAGE_NS, getSaved, lineup
     }
   }
 
-  return { readStoredPicks, storePicks, readStoredKeep, storeKeep, readStoredClasses, storeClasses, readSort, storeSort, pruneStoredPicks };
+  return {
+    readStoredPicks,
+    storePicks,
+    readStoredKeep,
+    storeKeep,
+    readStoredClasses,
+    storeClasses,
+    readSort,
+    storeSort,
+    pruneStoredPicks,
+  };
 }

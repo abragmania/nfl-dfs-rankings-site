@@ -5,15 +5,41 @@
 // replaced; a loaded saved lineup, an open confirm and the Undo of Cash's Make them Must belong to the slate they were made on and go with it. Storage that is blocked or damaged only loses the convenience.
 // This module reads and writes lineup.js's `state` and `opt` (lineup.js imports it back: the two are one cycle, used only at call time).
 import { store, activeSlateRows, activeSlateGames } from "./state.js";
-import { readMemory, updateMemory, slateEntry, classicMemoryKey, goneSentence, restoreClassicLineup, storableClassicLineup, setOnScreen } from "./memory.js";
+import {
+  readMemory,
+  updateMemory,
+  slateEntry,
+  classicMemoryKey,
+  goneSentence,
+  restoreClassicLineup,
+  storableClassicLineup,
+  setOnScreen,
+} from "./memory.js";
 import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js";
-import { COUNT_DEFAULTS_VERSION, CASH_DEFAULTS_BROWSER, countAfterDefaultsChange, cleanCashState } from "./lineup-cash.js";
+import {
+  COUNT_DEFAULTS_VERSION,
+  CASH_DEFAULTS_BROWSER,
+  countAfterDefaultsChange,
+  cleanCashState,
+} from "./lineup-cash.js";
 import { cleanSavedEntries } from "./lineup-qb-stacks.js";
 import { defaultExpState } from "./lineup-exposure.js";
 import { ruleOn } from "./lineup-settings.js";
 import { rowIsOut } from "./table.js";
 import { slateKeyOf } from "./lineup-optimizer.js";
-import { state, opt, LINEUP_SLOTS, OPT_RULES, OPT_DEFAULT_COUNT, OPT_DEFAULT_UNIQUE, OPT_DEFAULT_STACK, MAX_TEAM_OPTIONS, OPT_STACK_OWN_MAX, OPT_STACK_OPP_MAX, clearLoaded } from "./lineup.js";
+import {
+  state,
+  opt,
+  LINEUP_SLOTS,
+  OPT_RULES,
+  OPT_DEFAULT_COUNT,
+  OPT_DEFAULT_UNIQUE,
+  OPT_DEFAULT_STACK,
+  MAX_TEAM_OPTIONS,
+  OPT_STACK_OWN_MAX,
+  OPT_STACK_OPP_MAX,
+  clearLoaded,
+} from "./lineup.js";
 
 let memoryKey = null; // the slate the working lineup and the settings on screen belong to (memory.js classicMemoryKey)
 let legacyPending = null; // the lineups an older browser kept in lineup.js's own storage key, {gpp, cash}: waiting for the main slate (see migrateLegacyLineups)
@@ -43,7 +69,13 @@ export function defaultSettings() {
   };
 }
 
-const limits = () => ({ ruleKeys: OPT_RULES.map((r) => r.key), teamOptions: MAX_TEAM_OPTIONS, stackOwnMax: OPT_STACK_OWN_MAX, stackOppMax: OPT_STACK_OPP_MAX, cleanQb: cleanSavedEntries });
+const limits = () => ({
+  ruleKeys: OPT_RULES.map((r) => r.key),
+  teamOptions: MAX_TEAM_OPTIONS,
+  stackOwnMax: OPT_STACK_OWN_MAX,
+  stackOppMax: OPT_STACK_OPP_MAX,
+  cleanQb: cleanSavedEntries,
+});
 
 /** The settings on screen, as stored. */
 export const currentSettings = () => ({ ...settingsToStore(opt), countsV: COUNT_DEFAULTS_VERSION });
@@ -97,7 +129,10 @@ export function saveClassicMemory() {
   return updateMemory((m) => {
     const entry = slateEntry(m, "classic", key);
     const nameOf = namer(board, entry);
-    entry.lineups = { ...(entry.lineups ?? {}), [mode]: storableClassicLineup(state.slots, state.locks, state.excludes, nameOf) };
+    entry.lineups = {
+      ...(entry.lineups ?? {}),
+      [mode]: storableClassicLineup(state.slots, state.locks, state.excludes, nameOf),
+    };
     entry.settings = currentSettings();
   });
 }
@@ -106,14 +141,22 @@ export function saveClassicMemory() {
 export function restoreModeLineup(board, entry, mode) {
   const rows = activeSlateRows(board);
   const byId = new Map(rows.map((r) => [String(r.id), r]));
-  const got = restoreClassicLineup(entry?.lineups?.[mode], (id) => byId.has(id), LINEUP_SLOTS.length, { slotlessLocks: mode === "cash" });
+  const got = restoreClassicLineup(entry?.lineups?.[mode], (id) => byId.has(id), LINEUP_SLOTS.length, {
+    slotlessLocks: mode === "cash",
+  });
   state.slots = got.slots.map((id, i) => (id ? { id, slot: LINEUP_SLOTS[i] } : null));
   state.locks = new Set(got.locks);
   state.excludes = new Set(got.excludes);
-  const out = [...new Set([...got.slots, ...got.locks])].filter((id) => id && rowIsOut(byId.get(id))).map((id) => byId.get(id).name);
-  const outText = out.length ? `${out.join(", ")} ${out.length === 1 ? "is" : "are"} listed out but ${out.length === 1 ? "is" : "are"} still in your remembered lineup; Build holds ${out.length === 1 ? "him" : "them"} only as the rules already do.` : "";
+  const out = [...new Set([...got.slots, ...got.locks])]
+    .filter((id) => id && rowIsOut(byId.get(id)))
+    .map((id) => byId.get(id).name);
+  const outText = out.length
+    ? `${out.join(", ")} ${out.length === 1 ? "is" : "are"} listed out but ${out.length === 1 ? "is" : "are"} still in your remembered lineup; Build holds ${out.length === 1 ? "him" : "them"} only as the rules already do.`
+    : "";
   const unlocked = got.unlocked.map((n) => n ?? "a man");
-  const unlockedText = unlocked.length ? `${unlocked.join(", ")} had a lock but no slot in your remembered lineup, so the lock was dropped.` : "";
+  const unlockedText = unlocked.length
+    ? `${unlocked.join(", ")} had a lock but no slot in your remembered lineup, so the lock was dropped.`
+    : "";
   return [goneSentence(got.gone, "this slate"), unlockedText, outText].filter(Boolean).join(" ");
 }
 
@@ -138,7 +181,14 @@ export function migrateLegacyLineups(persisted) {
   if (!persisted || typeof persisted !== "object") return;
   const mode = persisted.mode === "cash" ? "cash" : "gpp";
   const other = mode === "cash" ? "gpp" : "cash";
-  const pack = (src) => (Array.isArray(src?.slots) && src.slots.some(Boolean) ? { slots: src.slots.map((s) => (s && s.id != null ? { id: String(s.id), name: "" } : null)), locks: Array.isArray(src.locks) ? src.locks.map(String) : [], excludes: Array.isArray(src.excludes) ? src.excludes.map(String) : [] } : null);
+  const pack = (src) =>
+    Array.isArray(src?.slots) && src.slots.some(Boolean)
+      ? {
+          slots: src.slots.map((s) => (s && s.id != null ? { id: String(s.id), name: "" } : null)),
+          locks: Array.isArray(src.locks) ? src.locks.map(String) : [],
+          excludes: Array.isArray(src.excludes) ? src.excludes.map(String) : [],
+        }
+      : null;
   const lineups = {};
   const active = pack(persisted);
   const stashed = pack(persisted.stash?.[other]);
@@ -157,7 +207,9 @@ export function migrateLegacyLineups(persisted) {
   if (Object.keys(settings).length) legacy.settings = { ...settings, countsV: COUNT_DEFAULTS_VERSION }; // the count above is already read through the count-defaults change
   if (!Object.keys(legacy).length) return;
   legacyPending = legacy;
-  updateMemory((m) => { m.classic.legacy ??= legacy; });
+  updateMemory((m) => {
+    m.classic.legacy ??= legacy;
+  });
 }
 
 /** The legacy lineups and settings still waiting (the memory's, else this page's own copy), or null. */
@@ -178,7 +230,12 @@ export function syncLineupMemory(board) {
   setOnScreen("classic", key); // a full quota never drops the slate he is on
   let entry = readMemory().classic?.slates?.[key];
   const legacy = slateKeyOf(board) === "main" && !entry?.lineups && !entry?.settings ? legacyData() : null;
-  if (legacy) entry = { ...(entry ?? {}), ...(legacy.lineups ? { lineups: legacy.lineups } : {}), ...(legacy.settings ? { settings: legacy.settings } : {}) };
+  if (legacy)
+    entry = {
+      ...(entry ?? {}),
+      ...(legacy.lineups ? { lineups: legacy.lineups } : {}),
+      ...(legacy.settings ? { settings: legacy.settings } : {}),
+    };
   applySettings(entry?.settings, board);
   state.memoryNote = restoreModeLineup(board, entry, opt.mode);
   clearLoaded();
@@ -202,5 +259,8 @@ export function droppedMenSentence(ids, before) {
   if (!ids.length) return "";
   const entry = memoryKey ? readMemory().classic?.slates?.[memoryKey] : null;
   const nameOf = namer(before, entry);
-  return goneSentence(ids.map((id) => nameOf(id) || null), "this board");
+  return goneSentence(
+    ids.map((id) => nameOf(id) || null),
+    "this board",
+  );
 }

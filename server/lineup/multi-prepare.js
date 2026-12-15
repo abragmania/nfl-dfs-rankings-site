@@ -9,8 +9,26 @@ import { medianOf } from "./cash.js"; // pure; entered only when settings.mode i
 import { membership, poolShortfalls } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js"; // pure; R88 Max total own
 import {
-  POSITIONS, SLOT_COUNT, SCORE_SCALE, LAG_RULES, MAX_UNITS, RULE_LABELS, num, upper, money, gcd, rowPos, anyStarredQb, rowFlags, stackRuleOf,
-  REVIVED_OUT_WORDS, oppStackActive, dkKeyOf, keptSidelinedNote, noSourceProjectionNote, pctToLineups
+  POSITIONS,
+  SLOT_COUNT,
+  SCORE_SCALE,
+  LAG_RULES,
+  MAX_UNITS,
+  RULE_LABELS,
+  num,
+  upper,
+  money,
+  gcd,
+  rowPos,
+  anyStarredQb,
+  rowFlags,
+  stackRuleOf,
+  REVIVED_OUT_WORDS,
+  oppStackActive,
+  dkKeyOf,
+  keptSidelinedNote,
+  noSourceProjectionNote,
+  pctToLineups,
 } from "./multi-settings.js";
 import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js";
 
@@ -42,10 +60,13 @@ function indexRows(rows) {
 /** The sentence that stops a build before any player is read (a lock also excluded, unknown or too many; no starred quarterback), or null. */
 function lockProblem(rows, opts, byId, heldAre) {
   const clash = opts.locks.filter((id) => opts.excludes.has(id));
-  if (clash.length) return `${listNames(clash.map((id) => byId.get(id)?.name ?? id))} ${clash.length > 1 ? "are" : "is"} both locked and excluded.`;
+  if (clash.length)
+    return `${listNames(clash.map((id) => byId.get(id)?.name ?? id))} ${clash.length > 1 ? "are" : "is"} both locked and excluded.`;
   const missing = opts.locks.filter((id) => !byId.has(id));
-  if (missing.length) return `Locked player${missing.length > 1 ? "s" : ""} ${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} not on this slate.`;
-  if (opts.locks.length > SLOT_COUNT) return `${opts.locks.length} players are ${heldAre} but a lineup has only nine slots.`;
+  if (missing.length)
+    return `Locked player${missing.length > 1 ? "s" : ""} ${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} not on this slate.`;
+  if (opts.locks.length > SLOT_COUNT)
+    return `${opts.locks.length} players are ${heldAre} but a lineup has only nine slots.`;
   // D55 "only starred quarterbacks": lineups start with a starred QB or a locked one. With the rule on, no QB
   // starred and none locked, nothing is built and Adam is told to star or lock one (no diagnosis trials).
   if (opts.rules.starredQbOnly && !anyStarredQb(rows) && !opts.locks.some((id) => rowPos(byId.get(id)) === "QB")) {
@@ -68,7 +89,7 @@ function newPoolScan(opts) {
     // named (by DraftKings key, so a twin row with a figure keeps him), a locked one stops the build.
     ownLimit: opts.maxTotalOwn ?? null,
     noOwnOut: new Map(),
-    lockedNoOwn: []
+    lockedNoOwn: [],
   };
 }
 
@@ -86,10 +107,12 @@ function ixOf(map, key) {
 /** The notes for a locked man the board would otherwise keep out (kept because he is locked). */
 function lockedRowNotes(name, row, f, figureWord, notes) {
   // A late-out row also carries "injured", so the late-out note is checked first.
-  if (f.lateOut) notes.push(`Locked ${name} was ruled out after TwoGun's board was made; he is kept because he is locked.`);
+  if (f.lateOut)
+    notes.push(`Locked ${name} was ruled out after TwoGun's board was made; he is kept because he is locked.`);
   else if (f.sidelined) notes.push(keptSidelinedNote(name, statusWordOf(row), "Locked", statusSetting(row) === "out"));
   if (f.noProjection) notes.push(noSourceProjectionNote(name));
-  if (f.noCeiling) notes.push(`Locked ${name} has no TwoGun ${figureWord} and counts as 0 in this ${figureWord} build.`);
+  if (f.noCeiling)
+    notes.push(`Locked ${name} has no TwoGun ${figureWord} and counts as 0 in this ${figureWord} build.`);
   if (f.avoided) notes.push(`Locked ${name} plays in ${f.game}, a game set to avoid; he is kept because he is locked.`);
   if (f.unstarredQb) notes.push(`Locked ${name} is not starred; he is used because he is locked.`);
 }
@@ -119,7 +142,7 @@ function makeCand(st, pool, opts, id, row, name, pos, salary, f, locked) {
     locked,
     kickoff: row.kickoffUtc ?? null,
     prevList: null,
-    sUnits: 0
+    sUnits: 0,
   };
 }
 
@@ -150,7 +173,8 @@ function scanRows(st, pool, opts, lockSet, figureWord, notes) {
       else keepOut(pool, keptOutReason(flagsOf));
       continue;
     }
-    if (pool.ownLimit !== null && ownFigure(num(row.own)) === null) { // below 0 or above 100 is no figure too (code review of batch 6, item 3)
+    if (pool.ownLimit !== null && ownFigure(num(row.own)) === null) {
+      // below 0 or above 100 is no figure too (code review of batch 6, item 3)
       if (locked) pool.lockedNoOwn.push(name);
       else pool.noOwnOut.set(st.keyOfId.get(id), name);
       continue;
@@ -162,7 +186,8 @@ function scanRows(st, pool, opts, lockSet, figureWord, notes) {
     // Two rows of one DraftKings player: keep the locked one, else the better one.
     const twin = pool.byKey.get(cand.key);
     if (twin) {
-      if (twin.locked && cand.locked) return `${twin.name} and ${cand.name} are the same DraftKings player, so both cannot be locked.`;
+      if (twin.locked && cand.locked)
+        return `${twin.name} and ${cand.name} are the same DraftKings player, so both cannot be locked.`;
       const better = cand.locked || (!twin.locked && cmpCand(cand, twin) < 0);
       if (!better) continue;
     }
@@ -181,8 +206,16 @@ function poolNotes(st, pool, opts, figureWord, held, notes) {
   const noOwnLine = ownLimit === null ? null : noOwnLeftOutNote(noOwnNames, byKey.size + noOwnNames.length, ownLimit);
   if (noOwnLine) notes.push(noOwnLine);
   st.maxOwnU = ownLimit === null ? null : ownUnits(ownLimit); // R88: searchOne and trimPosition read it; null is no limit
-  if (figureWord) ceilingNotes(pool.noCeilingLeftOut, pool.typedIgnored, notes, figureWord, [...byKey.values()].filter((c) => st.byId.get(c.id)?.override?.bump).length);
-  for (const [name, reason] of pool.revivedLeftOut) notes.push(`${name} ${REVIVED_OUT_WORDS[reason](figureWord).replace(/^he /, "")}; include him by locking him.`);
+  if (figureWord)
+    ceilingNotes(
+      pool.noCeilingLeftOut,
+      pool.typedIgnored,
+      notes,
+      figureWord,
+      [...byKey.values()].filter((c) => st.byId.get(c.id)?.override?.bump).length,
+    );
+  for (const [name, reason] of pool.revivedLeftOut)
+    notes.push(`${name} ${REVIVED_OUT_WORDS[reason](figureWord).replace(/^he /, "")}; include him by locking him.`);
   return null;
 }
 
@@ -204,13 +237,26 @@ function applyCountRules(st, opts, all, lockCands, forcedIds, notes) {
     c.inRule = membership(opts.countRules, c);
     c.crSig = c.inRule.join("");
   }
-  st.lagRules = opts.countRules.map((r, i) => ({ i, n: r.op === "atLeast" ? r.n : 0 })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n || a.i - b.i).slice(0, LAG_RULES).map((x) => x.i);
-  const lockedPast = poolShortfalls(opts.countRules.filter((r) => r.op === "atMost"), [], lockCands, "can be used", forcedIds.size ? "locked or Min %" : "locked");
+  st.lagRules = opts.countRules
+    .map((r, i) => ({ i, n: r.op === "atLeast" ? r.n : 0 }))
+    .filter((x) => x.n >= 3)
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .slice(0, LAG_RULES)
+    .map((x) => x.i);
+  const lockedPast = poolShortfalls(
+    opts.countRules.filter((r) => r.op === "atMost"),
+    [],
+    lockCands,
+    "can be used",
+    forcedIds.size ? "locked or Min %" : "locked",
+  );
   if (lockedPast.length) return `The rule ${lockedPast[0]}.`;
   // Ownership rules count only men with a figure: say how many have none (G62), once per build (prepare's own notes, not a probe's scratch list).
   const unfigured = all.filter((c) => c.own === null).length;
   if (unfigured > 0 && opts.countRules.some((r) => r.kind === "own")) {
-    notes.push(`Ownership rules: ${unfigured} of ${all.length} players have no ownership figure and count as neither under nor over.`);
+    notes.push(
+      `Ownership rules: ${unfigured} of ${all.length} players have no ownership figure and count as neither under nor over.`,
+    );
   }
   return null;
 }
@@ -221,16 +267,22 @@ function checkLocks(st, opts, lockCands, held, heldAre) {
   for (const c of lockCands) locksAt[c.pos]++;
   st.locksAt = locksAt;
   for (const pos of POSITIONS) {
-    if (locksAt[pos] > MAX_AT[pos]) return `${locksAt[pos]} ${pos}s are ${heldAre} but a lineup holds at most ${MAX_AT[pos]}.`;
+    if (locksAt[pos] > MAX_AT[pos])
+      return `${locksAt[pos]} ${pos}s are ${heldAre} but a lineup holds at most ${MAX_AT[pos]}.`;
   }
-  if (locksAt.RB + locksAt.WR + locksAt.TE > 7 || !CONFIGS.some((cfg) => POSITIONS.every((p) => locksAt[p] <= cfg[p]))) {
+  if (
+    locksAt.RB + locksAt.WR + locksAt.TE > 7 ||
+    !CONFIGS.some((cfg) => POSITIONS.every((p) => locksAt[p] <= cfg[p]))
+  ) {
     return `The ${held} running backs, receivers and tight ends (${locksAt.RB} RB, ${locksAt.WR} WR, ${locksAt.TE} TE) do not fit the RB, RB, WR, WR, WR, TE and FLEX slots.`;
   }
   const lockSalary = lockCands.reduce((s, c) => s + c.salary, 0);
-  if (lockSalary > opts.cap) return `The ${held} players cost ${money(lockSalary)}, which is already over the ${money(opts.cap)} cap.`;
+  if (lockSalary > opts.cap)
+    return `The ${held} players cost ${money(lockSalary)}, which is already over the ${money(opts.cap)} cap.`;
   st.lockSalary = lockSalary;
   const lockOwnU = lockCands.reduce((s, c) => s + c.ownU, 0);
-  if (st.maxOwnU !== null && lockOwnU > st.maxOwnU) return heldOverSentence(lockCands.length, held, lockOwnU / OWN_SCALE, opts.maxTotalOwn ?? null);
+  if (st.maxOwnU !== null && lockOwnU > st.maxOwnU)
+    return heldOverSentence(lockCands.length, held, lockOwnU / OWN_SCALE, opts.maxTotalOwn ?? null);
   return null;
 }
 
@@ -239,8 +291,14 @@ function resolveStacks(st, opts, all, lockCands, notes) {
   // D73 stack, resolved once: exactly N (O) unless "or more" (global rule, D73 amended 2026-10-17).
   st.global = stackRuleOf(opts);
   const qs = qbStackPrepare(opts.qbStacks, {
-    byId: st.byId, keyOfId: st.keyOfId, candByKey: st.candByKey, lockCands, rules: opts.rules, ruleLabel: (key) => RULE_LABELS[key], allowRbGame: st.allowRbGame,
-    global: st.global
+    byId: st.byId,
+    keyOfId: st.keyOfId,
+    candByKey: st.candByKey,
+    lockCands,
+    rules: opts.rules,
+    ruleLabel: (key) => RULE_LABELS[key],
+    allowRbGame: st.allowRbGame,
+    global: st.global,
   });
   if (qs.fatal) return qs.fatal;
   notes.push(...qs.notes);
@@ -254,7 +312,8 @@ function resolveStacks(st, opts, all, lockCands, notes) {
   st.mustKeys = new Set();
   const lockedQbCand = lockCands.find((c) => c.pos === "QB");
   for (const c of all) {
-    if (c.pos === "QB" && c.rule && (!lockedQbCand || lockedQbCand.key === c.key)) for (const k of c.rule.withKeys) st.mustKeys.add(k);
+    if (c.pos === "QB" && c.rule && (!lockedQbCand || lockedQbCand.key === c.key))
+      for (const k of c.rule.withKeys) st.mustKeys.add(k);
   }
   return null;
 }
@@ -283,9 +342,18 @@ function applySpread(st, opts, lockCands, forcedIds, qbs, byPos, notes) {
   // Spread defenses: cap = max(ceil(20% of count), ceil(count / usable DSTs)), folded into the DST exposure cap.
   st.spreadCap = null;
   if (!opts.spreadDst) return null;
-  if (lockCands.some((c) => c.pos === "DST" && !forcedIds.has(c.id))) return "A locked defense can't be spread; unlock it or turn off Spread defenses.";
+  if (lockCands.some((c) => c.pos === "DST" && !forcedIds.has(c.id)))
+    return "A locked defense can't be spread; unlock it or turn off Spread defenses.";
   const live = qbs.filter((q) => !st.qbNoted.has(q.key));
-  const room = usableDsts(byPos.DST, live, lockCands, opts.rules, st.playerCapN, oppStackActive(opts) ? opts.stackOpp : 0, st.candByKey).map((d) => st.playerCapN.get(d.key) ?? Infinity);
+  const room = usableDsts(
+    byPos.DST,
+    live,
+    lockCands,
+    opts.rules,
+    st.playerCapN,
+    oppStackActive(opts) ? opts.stackOpp : 0,
+    st.candByKey,
+  ).map((d) => st.playerCapN.get(d.key) ?? Infinity);
   let share = 1;
   while (share < opts.count && room.reduce((t, n) => t + Math.min(n, share), 0) < opts.count) share++;
   const spread = Math.max(pctToLineups(20, opts.count), room.length ? share : 0);
@@ -322,7 +390,15 @@ function setSalaryUnits(st, opts, all) {
  */
 function prepare(rows, opts, notes) {
   const { byId, keyOfId } = indexRows(rows);
-  const st = { keyOfId, byId, fatal: null, cap: opts.cap, rules: opts.rules, maxPerTeam: opts.maxPerTeam, minUnique: opts.minUnique };
+  const st = {
+    keyOfId,
+    byId,
+    fatal: null,
+    cap: opts.cap,
+    rules: opts.rules,
+    maxPerTeam: opts.maxPerTeam,
+    minUnique: opts.minUnique,
+  };
   st.capAllTeams = opts.capAllTeams;
   st.medianBuild = opts.objective === "median";
   const figureWord = Object.hasOwn(FIGURE_BUILDS, opts.objective) ? FIGURE_BUILDS[opts.objective] : null;
@@ -338,7 +414,9 @@ function prepare(rows, opts, notes) {
   if (early) return stop(early);
 
   const pool = newPoolScan(opts);
-  const scanFatal = scanRows(st, pool, opts, new Set(opts.locks), figureWord, notes) ?? poolNotes(st, pool, opts, figureWord, held, notes);
+  const scanFatal =
+    scanRows(st, pool, opts, new Set(opts.locks), figureWord, notes) ??
+    poolNotes(st, pool, opts, figureWord, held, notes);
   if (scanFatal) return stop(scanFatal);
 
   const all = [...pool.byKey.values()];
@@ -347,7 +425,10 @@ function prepare(rows, opts, notes) {
   // The other row of a locked man's twin pair was locked instead; resolved above, so this cannot happen.
   if (lockCands.length !== opts.locks.length) return stop("A locked player could not be placed in the pool.");
   st.lockCands = lockCands;
-  const ruleFatal = applyCountRules(st, opts, all, lockCands, forcedIds, notes) ?? checkLocks(st, opts, lockCands, held, heldAre) ?? resolveStacks(st, opts, all, lockCands, notes);
+  const ruleFatal =
+    applyCountRules(st, opts, all, lockCands, forcedIds, notes) ??
+    checkLocks(st, opts, lockCands, held, heldAre) ??
+    resolveStacks(st, opts, all, lockCands, notes);
   if (ruleFatal) return stop(ruleFatal);
 
   const { qbs, byPos } = buildPositionLists(st, opts, all, lockCands);

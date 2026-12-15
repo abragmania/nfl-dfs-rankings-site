@@ -26,7 +26,10 @@ export const VALUE_MIN_PROJ = 3;
  * spelled the ignored tag "sleeper", "sleeper play" and "sleeper plays"; "sleeper-play" and "sleepers" count too.
  */
 export function normaliseTag(tag) {
-  const t = String(tag ?? "").trim().toLowerCase().replace(/[\s_-]+/g, " ");
+  const t = String(tag ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, " ");
   if (!t) return "";
   if (/^sleepers?( plays?)?$/.test(t)) return SLEEPER_PLAY;
   return t;
@@ -51,7 +54,10 @@ export function computeTags(rows, { findingsTags = new Map() } = {}) {
       if (name === "value" && projForLabel !== null && projForLabel < VALUE_MIN_PROJ) return false;
       return true;
     });
-    out.set(row.id, kept.map((t) => ({ ...t })));
+    out.set(
+      row.id,
+      kept.map((t) => ({ ...t })),
+    );
   }
   return out;
 }

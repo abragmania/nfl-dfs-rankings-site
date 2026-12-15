@@ -16,7 +16,7 @@ const ESPN_FEED = "ESPN injuries"; // the feed name the boards write on row.inju
 /** A status word in the board's own label ("O" -> "Out", "Injured Reserve" -> "IR"); an unread word as written; "" for none. */
 function label(raw) {
   const s = String(raw ?? "").trim();
-  return s ? STATUS_INFO[s.toLowerCase()]?.label ?? s : "";
+  return s ? (STATUS_INFO[s.toLowerCase()]?.label ?? s) : "";
 }
 
 /** One short cell per source: { text, title } each, text "" when that source says nothing about him. */
@@ -29,18 +29,46 @@ export function sourceCells(row) {
   const flag = (i) => (i?.flagOnly ? " (flag)" : "");
   const espn = fromEspn && feedWord(inj) ? `${feedWord(inj)}${flag(inj)}` : "";
   const other = inj?.otherFeed?.source === "Sleeper" ? label(inj.otherFeed.status) : "";
-  const sleeper = fromSleeper && feedWord(inj) ? `${feedWord(inj)}${flag(inj)}` : other ? `${other} (differs from ESPN)` : "";
+  const sleeper =
+    fromSleeper && feedWord(inj) ? `${feedWord(inj)}${flag(inj)}` : other ? `${other} (differs from ESPN)` : "";
   const tg = row?.tg ?? null;
   const tgInUse = twogunCallsOut(row);
-  const twogun = tg?.call === "OUT" ? (tgInUse ? "OUT" : "OUT (his calls not in use)") : tgInUse ? "OUT" : tg?.call === "PLAY" ? "PLAY" : ""; // his calls are made only on men an injury report lists
+  const twogun =
+    tg?.call === "OUT"
+      ? tgInUse
+        ? "OUT"
+        : "OUT (his calls not in use)"
+      : tgInUse
+        ? "OUT"
+        : tg?.call === "PLAY"
+          ? "PLAY"
+          : ""; // his calls are made only on men an injury report lists
   const kind = rowHideKind(row);
   const flags = row?.flags ?? [];
-  const rule = flags.includes("outAfterStamp") ? "Ruled out after TwoGun's board" : kind === "inactive" ? "Game-day inactive" : kind === "ruled-out" ? "Ruled out (ESPN note)" : flags.includes("heldOut") ? "Held out (ESPN note)" : "";
+  const rule = flags.includes("outAfterStamp")
+    ? "Ruled out after TwoGun's board"
+    : kind === "inactive"
+      ? "Game-day inactive"
+      : kind === "ruled-out"
+        ? "Ruled out (ESPN note)"
+        : flags.includes("heldOut")
+          ? "Held out (ESPN note)"
+          : "";
   return {
     espn: { text: espn, title: fromEspn ? note(inj) : "" },
-    sleeper: { text: sleeper, title: fromSleeper ? note(inj) : other ? "Sleeper's word differs from ESPN's; ESPN's stands and Sleeper's is a flag only." : "" },
-    twogun: { text: twogun, title: untagged(tg?.callText ?? "") || (tgInUse && !tg ? "TwoGun's board lists him out." : "") },
-    rule: { text: rule, title: rule ? (tg?.heldOut || note(inj)) : "" },
+    sleeper: {
+      text: sleeper,
+      title: fromSleeper
+        ? note(inj)
+        : other
+          ? "Sleeper's word differs from ESPN's; ESPN's stands and Sleeper's is a flag only."
+          : "",
+    },
+    twogun: {
+      text: twogun,
+      title: untagged(tg?.callText ?? "") || (tgInUse && !tg ? "TwoGun's board lists him out." : ""),
+    },
+    rule: { text: rule, title: rule ? tg?.heldOut || note(inj) : "" },
   };
 }
 
@@ -56,17 +84,34 @@ export function hiddenCell(row) {
   if (rowIsOut(row)) {
     const kind = rowHideKind(row);
     const flags = row?.flags ?? [];
-    const short = statusSettingOf(row) === "out" ? "You marked him Out"
-      : flags.includes("outAfterStamp") ? "Ruled out after TwoGun's board"
-        : twogunCallsOut(row) ? "TwoGun: OUT"
-          : kind === "inactive" ? "Game-day inactive"
-            : kind === "ruled-out" ? "Ruled out (ESPN note)"
-              : `Listed ${label(row?.status) || "injured"}`;
+    const short =
+      statusSettingOf(row) === "out"
+        ? "You marked him Out"
+        : flags.includes("outAfterStamp")
+          ? "Ruled out after TwoGun's board"
+          : twogunCallsOut(row)
+            ? "TwoGun: OUT"
+            : kind === "inactive"
+              ? "Game-day inactive"
+              : kind === "ruled-out"
+                ? "Ruled out (ESPN note)"
+                : `Listed ${label(row?.status) || "injured"}`;
     return { hidden: true, short, why: outReasonText(row) };
   }
-  if (statusSettingOf(row) === "in" && listedOut(row)) return { hidden: false, short: "Shown: your In", why: "You marked him In: the sources' out reading is set aside and he is projected as normal." };
-  if ((row?.flags ?? []).includes("revived")) return { hidden: false, short: "Shown: your typed number", why: "A projection you typed above 0 puts him back in (D45)." };
-  if (row?.injury?.flagOnly) return { hidden: false, short: "Shown: a flag only", why: "An outside feed's tag alone hides no one (D45)." };
+  if (statusSettingOf(row) === "in" && listedOut(row))
+    return {
+      hidden: false,
+      short: "Shown: your In",
+      why: "You marked him In: the sources' out reading is set aside and he is projected as normal.",
+    };
+  if ((row?.flags ?? []).includes("revived"))
+    return {
+      hidden: false,
+      short: "Shown: your typed number",
+      why: "A projection you typed above 0 puts him back in (D45).",
+    };
+  if (row?.injury?.flagOnly)
+    return { hidden: false, short: "Shown: a flag only", why: "An outside feed's tag alone hides no one (D45)." };
   return { hidden: false, short: "Shown", why: "" };
 }
 
@@ -76,14 +121,29 @@ export function projCell(row) {
   const hasTyped = typeof typed === "number" && Number.isFinite(typed);
   const proj = row?.proj;
   if (rowIsOut(row)) return { text: "0", title: "Hidden, so he counts 0.", missing: false };
-  const noNumber = proj == null || !Number.isFinite(Number(proj)) || (!hasTyped && (row?.flags ?? []).includes("no projection"));
-  if (noNumber || inNeedsNumber(row)) return { text: "missing", title: "No source has a number for him: type one in Proj on the Optimizer (he stays listed there).", missing: true };
+  const noNumber =
+    proj == null || !Number.isFinite(Number(proj)) || (!hasTyped && (row?.flags ?? []).includes("no projection"));
+  if (noNumber || inNeedsNumber(row))
+    return {
+      text: "missing",
+      title: "No source has a number for him: type one in Proj on the Optimizer (he stays listed there).",
+      missing: true,
+    };
   const from = hasTyped ? "yours" : row?.src?.proj === "twogun" ? "TwoGun" : "blend";
-  return { text: dec1(Number(proj)), from, title: hasTyped ? "Your typed number." : from === "TwoGun" ? "TwoGun's projection." : "The sources' blend.", missing: false };
+  return {
+    text: dec1(Number(proj)),
+    from,
+    title: hasTyped ? "Your typed number." : from === "TwoGun" ? "TwoGun's projection." : "The sources' blend.",
+    missing: false,
+  };
 }
 
 const weight = (row) => (rowIsOut(row) ? 0 : isTagged(row) ? 1 : 2);
-const plain = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const plain = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
 
 /** The rows the tab lists: every tagged or set man, or with `search` every man whose name (or team code) matches. One row per man; hidden first, then tagged, then the rest, each by salary high to low. */
 export function injuryRows(rows, { search = "" } = {}) {
@@ -97,10 +157,16 @@ export function injuryRows(rows, { search = "" } = {}) {
     seen.add(String(r.id));
     out.push(r);
   }
-  return out.sort((a, b) => weight(a) - weight(b) || (Number(b.salary) || 0) - (Number(a.salary) || 0) || String(a.name ?? "").localeCompare(String(b.name ?? "")));
+  return out.sort(
+    (a, b) =>
+      weight(a) - weight(b) ||
+      (Number(b.salary) || 0) - (Number(a.salary) || 0) ||
+      String(a.name ?? "").localeCompare(String(b.name ?? "")),
+  );
 }
 
-const cellHtml = (cls, { text, title }) => `<td class="${cls}"${title ? ` title="${attr(title)}"` : ""}>${text ? escapeHtml(text) : `<span class="sp-quiet">${DASH}</span>`}</td>`;
+const cellHtml = (cls, { text, title }) =>
+  `<td class="${cls}"${title ? ` title="${attr(title)}"` : ""}>${text ? escapeHtml(text) : `<span class="sp-quiet">${DASH}</span>`}</td>`;
 
 function rowHtml(r, canWrite) {
   const s = sourceCells(r);
@@ -108,12 +174,26 @@ function rowHtml(r, canWrite) {
   const p = projCell(r);
   const hidden = `<td class="inj-c-hid"${h.why ? ` title="${attr(h.why)}"` : ""}><span class="st-counts ${h.hidden ? "st-counts-out" : "st-counts-in"}">${h.hidden ? "Hidden" : "Shown"}</span>${h.hidden || h.short !== "Shown" ? ` <span class="sp-quiet">${escapeHtml(h.hidden ? h.short : h.short.replace(/^Shown:\s*/, ""))}</span>` : ""}</td>`;
   const proj = `<td class="inj-c-proj${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">${escapeHtml(p.text)}${p.from ? ` <span class="sp-quiet">${escapeHtml(p.from)}</span>` : p.missing ? ` <span class="sp-quiet">type one on the Optimizer</span>` : ""}</td>`;
-  return `<tr data-id="${attr(r.id)}"><td class="st-c-name">${escapeHtml(r.name ?? "")}</td><td>${escapeHtml(r.team ?? "")}</td><td>${escapeHtml(r.pos ?? "")}</td><td class="inj-c-num">${r.salary == null ? DASH : escapeHtml(money(r.salary))}</td>`
-    + `${cellHtml("inj-c-src", s.espn)}${cellHtml("inj-c-src", s.sleeper)}${cellHtml("inj-c-src", s.twogun)}${cellHtml("inj-c-src", s.rule)}`
-    + `${hidden}${proj}<td class="st-c-set">${statusSegHtml(r, canWrite)}</td></tr>`;
+  return (
+    `<tr data-id="${attr(r.id)}"><td class="st-c-name">${escapeHtml(r.name ?? "")}</td><td>${escapeHtml(r.team ?? "")}</td><td>${escapeHtml(r.pos ?? "")}</td><td class="inj-c-num">${r.salary == null ? DASH : escapeHtml(money(r.salary))}</td>` +
+    `${cellHtml("inj-c-src", s.espn)}${cellHtml("inj-c-src", s.sleeper)}${cellHtml("inj-c-src", s.twogun)}${cellHtml("inj-c-src", s.rule)}` +
+    `${hidden}${proj}<td class="st-c-set">${statusSegHtml(r, canWrite)}</td></tr>`
+  );
 }
 
-const HEAD = ["Player", "Team", "Pos", "Salary", "ESPN", "Sleeper", "TwoGun", "Inactive / ruled out", "Board now", "Proj", "In / Out"];
+const HEAD = [
+  "Player",
+  "Team",
+  "Pos",
+  "Salary",
+  "ESPN",
+  "Sleeper",
+  "TwoGun",
+  "Inactive / ruled out",
+  "Board now",
+  "Proj",
+  "In / Out",
+];
 
 /** The table and its count line for `rows` (the slate on screen's board rows). */
 export function injuriesTableHtml(rows, { search = "", canWrite = true } = {}) {
@@ -122,8 +202,12 @@ export function injuriesTableHtml(rows, { search = "", canWrite = true } = {}) {
   const mine = list.filter((r) => statusSettingOf(r)).length;
   const q = String(search ?? "").trim();
   const count = `${list.length} ${q ? `found for "${escapeHtml(q)}"` : "listed"}${hidden ? `, ${hidden} hidden` : ""}${mine ? `, ${mine} set by you` : ""}`;
-  const empty = q ? "No player on this slate matches." : "No source tags anyone on this slate, and you have set no one. Search to mark a player Out.";
-  const body = list.length ? list.map((r) => rowHtml(r, canWrite)).join("") : `<tr><td colspan="${HEAD.length}" class="sp-quiet">${escapeHtml(empty)}</td></tr>`;
+  const empty = q
+    ? "No player on this slate matches."
+    : "No source tags anyone on this slate, and you have set no one. Search to mark a player Out.";
+  const body = list.length
+    ? list.map((r) => rowHtml(r, canWrite)).join("")
+    : `<tr><td colspan="${HEAD.length}" class="sp-quiet">${escapeHtml(empty)}</td></tr>`;
   return `<span class="inj-count" data-inj-count>${count}</span><table class="st-table inj-table"><thead><tr>${HEAD.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
 }
 

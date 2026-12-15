@@ -15,7 +15,8 @@ let lastNote = "";
 const nextUid = () => `k${++uidSeq}`; // a restored card's page id (a fresh build's are lineup-optimizer.js's n1, n2, ...): never the same
 
 /** The slate id of the board's season and week and `slateKey` (main or a second slate), or null. */
-export const classicSlateIdOf = (board, slateKey) => classicSlateId(board?.slate?.season, board?.slate?.week, slateKey || "main");
+export const classicSlateIdOf = (board, slateKey) =>
+  classicSlateId(board?.slate?.season, board?.slate?.week, slateKey || "main");
 
 /** A tab's `results` as the server keeps it: the build's id, mode and time named as every kept build is (kept-builds-core.js), each lineup with its place in the build; the page-only card id and Saved flag left out. Pure. */
 export function toRecord(results) {
@@ -36,7 +37,13 @@ export function toRecord(results) {
  *  has one (batch 11 review: a fast browser clock never shows in a kept build's header), else the browser's. Pure. */
 export function fromRecord(r, uid) {
   const { id, at, mode, lineups, ...rest } = r;
-  return { ...rest, buildId: id, builtAt: shownTime(r), ...(mode === "cash" ? { mode: "cash" } : {}), lineups: lineups.map((l) => ({ ...l, uid: uid() })) };
+  return {
+    ...rest,
+    buildId: id,
+    builtAt: shownTime(r),
+    ...(mode === "cash" ? { mode: "cash" } : {}),
+    lineups: lineups.map((l) => ({ ...l, uid: uid() })),
+  };
 }
 
 /**
@@ -54,8 +61,14 @@ export function tabsFromList(tabs, list, uid) {
     if (rec && r && r.buildId === rec.id) {
       const held = new Set(rec.lineups.map((l) => l.index));
       const lineups = r.lineups.filter((l) => !Number.isInteger(l.index) || held.has(l.index));
-      if (lineups.length !== r.lineups.length) { r.lineups = lineups; changed = true; }
-      if (rec.keptAt && r.builtAt !== rec.keptAt) { r.builtAt = rec.keptAt; changed = true; } // this page's build, now kept: its header shows the server's stamp
+      if (lineups.length !== r.lineups.length) {
+        r.lineups = lineups;
+        changed = true;
+      }
+      if (rec.keptAt && r.builtAt !== rec.keptAt) {
+        r.builtAt = rec.keptAt;
+        changed = true;
+      } // this page's build, now kept: its header shows the server's stamp
       continue;
     }
     if (!rec && !r) continue;
@@ -80,7 +93,9 @@ function apply(id) {
   lastNote = drawn;
   hooks.redraw?.();
 }
-client.onChange((id) => { if (id === shownId) apply(id); });
+client.onChange((id) => {
+  if (id === shownId) apply(id);
+});
 
 /** Every draw of the classic Optimizer and Lineups tab (lineup.js renderLineupPanel): when the slate on screen changed, its kept builds are read and shown. */
 export function syncKeptBuilds(board, slateKey, tabs, redraw) {
@@ -88,14 +103,20 @@ export function syncKeptBuilds(board, slateKey, tabs, redraw) {
   const id = classicSlateIdOf(board, slateKey);
   if (id === shownId) return;
   shownId = id;
-  if (id) client.read(id).then(() => { if (shownId === id) apply(id); });
+  if (id)
+    client.read(id).then(() => {
+      if (shownId === id) apply(id);
+    });
 }
 
 /** A finished build (lineup-optimizer.js doGenerate) kept on the server; each card gets its place in the build first. One that made no lineups keeps nothing. */
 export function keepClassicBuild(results, board) {
   if (!results?.buildId || !(results.lineups ?? []).length) return;
-  results.lineups.forEach((l, i) => { if (!Number.isInteger(l.index)) l.index = i; });
-  if (results.boardAt === undefined) results.boardAt = typeof board?.generatedAt === "string" ? board.generatedAt : null; // finding 7: the board it was built on, kept with it
+  results.lineups.forEach((l, i) => {
+    if (!Number.isInteger(l.index)) l.index = i;
+  });
+  if (results.boardAt === undefined)
+    results.boardAt = typeof board?.generatedAt === "string" ? board.generatedAt : null; // finding 7: the board it was built on, kept with it
   const id = classicSlateIdOf(board, results.slateKey);
   if (!id) return;
   client.read(id);
@@ -114,7 +135,8 @@ export function discardClassicLineups(results, gone, board, emptied) {
 
 /** What Recently generated says instead of "No new lineups" when it has no build: the kept builds being read or a failed read (tried again), else builds the
  *  server's file could not use (finding 2); "" when there is nothing to say. */
-export const keptBuildsWords = () => (!shownId ? "" : client.blocking(shownId) ? client.words(shownId) : client.droppedText(shownId));
+export const keptBuildsWords = () =>
+  !shownId ? "" : client.blocking(shownId) ? client.words(shownId) : client.droppedText(shownId);
 
 /**
  * Finding 7 (lead's call 11-30): a kept classic build made on an earlier board than the one served now is NOT refused (classic saves never were), but its
@@ -122,9 +144,12 @@ export const keptBuildsWords = () => (!shownId ? "" : client.blocking(shownId) ?
  */
 export function earlierBoardText(results, board) {
   const then = results?.boardAt;
-  if (typeof then !== "string" || !then || typeof board?.generatedAt !== "string" || board.generatedAt === then) return "";
+  if (typeof then !== "string" || !then || typeof board?.generatedAt !== "string" || board.generatedAt === then)
+    return "";
   const d = new Date(then);
-  const clock = Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  const clock = Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
   return clock ? `made on an earlier board, ${clock} ET` : "made on an earlier board";
 }
 

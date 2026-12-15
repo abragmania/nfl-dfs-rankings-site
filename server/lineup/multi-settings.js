@@ -29,12 +29,7 @@ const DIAG_NODE_LIMIT = 3000000;
 const CHECK_TOTAL_LIMIT = 300000000;
 
 /** Adam's D55 rules, each a toggle, all on unless he switches one off (the QB stack is stackOwn / stackOpp, D73). */
-export const RULE_KEYS = Object.freeze([
-  "starredQbOnly",
-  "noSameTeamRbs",
-  "noSameGameRbs",
-  "noDstVsOwnPlayers"
-]);
+export const RULE_KEYS = Object.freeze(["starredQbOnly", "noSameTeamRbs", "noSameGameRbs", "noDstVsOwnPlayers"]);
 
 /** Rule keys an older saved request may still carry (D73): qbStack means "1 or more teammates" (true) or "0 or more"
  *  (false) unless stackOwn is given; oneOffensivePerOtherTeam and rbWithOwnQbOnlyIfCatcher (D55 amended 2026-10-17) are ignored. */
@@ -55,7 +50,7 @@ const RULE_LABELS = Object.freeze({
   starredQbOnly: "only starred quarterbacks",
   noSameTeamRbs: "no two running backs from the same team",
   noSameGameRbs: "no two running backs from the same game",
-  noDstVsOwnPlayers: "no defense facing a player in the same lineup"
+  noDstVsOwnPlayers: "no defense facing a player in the same lineup",
 });
 
 /** D73 in plain words: "exactly 2 teammates" / "1 or more opponents". */
@@ -80,7 +75,7 @@ function idList(value) {
   const out = [];
   for (const item of arr) {
     if (item === null || item === undefined) continue;
-    const id = typeof item === "object" ? item.id ?? item.playerId : item;
+    const id = typeof item === "object" ? (item.id ?? item.playerId) : item;
     if (id === null || id === undefined) continue;
     const key = String(id).trim();
     if (key !== "" && !out.includes(key)) out.push(key);
@@ -128,7 +123,9 @@ export function dkKeyOf(row, id) {
 function rowPos(row) {
   const pos = upper(row.pos);
   if (POSITIONS.includes(pos)) return pos;
-  const list = Array.isArray(row.rosterPositions) ? row.rosterPositions.map(upper).filter((p) => p && p !== "FLEX") : [];
+  const list = Array.isArray(row.rosterPositions)
+    ? row.rosterPositions.map(upper).filter((p) => p && p !== "FLEX")
+    : [];
   return list.find((p) => POSITIONS.includes(p)) ?? null;
 }
 
@@ -146,7 +143,9 @@ function readCountAndUnique(s, notes) {
   let count = num(s.count) === null ? 1 : Math.trunc(s.count);
   if (count < 1 || count > MAX_LINEUPS) {
     const clamped = Math.min(MAX_LINEUPS, Math.max(1, count));
-    notes.push(`${count} lineups were asked for; the Optimizer makes between 1 and ${MAX_LINEUPS}, so it made up to ${clamped}.`);
+    notes.push(
+      `${count} lineups were asked for; the Optimizer makes between 1 and ${MAX_LINEUPS}, so it made up to ${clamped}.`,
+    );
     count = clamped;
   }
 
@@ -165,7 +164,11 @@ function readStack(s, given, notes) {
   // request's rules.qbStack, without stackOwn, becomes "1 or more" (true) or "0 or more" (false) teammates.
   const legacyStack = given.qbStack !== undefined && num(s.stackOwn) === null;
   const orMore = (v) => (v === undefined || v === null ? true : Boolean(v));
-  const stackOwn = legacyStack ? (given.qbStack ? 1 : 0) : stackNumber(s.stackOwn, STACK_OWN_DEFAULT, STACK_OWN_MAX, "teammates", notes);
+  const stackOwn = legacyStack
+    ? given.qbStack
+      ? 1
+      : 0
+    : stackNumber(s.stackOwn, STACK_OWN_DEFAULT, STACK_OWN_MAX, "teammates", notes);
   const stackOpp = stackNumber(s.stackOpp, STACK_OPP_DEFAULT, STACK_OPP_MAX, "opponents", notes);
   const stackOwnOrMore = legacyStack ? true : orMore(s.stackOwnOrMore);
   const stackOppOrMore = orMore(s.stackOppOrMore);
@@ -186,7 +189,8 @@ function readObjectiveAndLimits(s, notes) {
   }
   // Team, game and ownership rules (count-rules.js): hard, never bent. The route checks them first; a list that still fails here is refused whole, never partly used.
   const countChecked = validateCountRules(s.countRules);
-  if (countChecked.error && fatal === null) fatal = `The team, game and ownership rules were refused: ${countChecked.error}`;
+  if (countChecked.error && fatal === null)
+    fatal = `The team, game and ownership rules were refused: ${countChecked.error}`;
   // R88 Max total own: GPP only, hard; cash reads none (cash.js drops it and says so). A value the route would refuse builds nothing.
   const maxOwn = cash ? { limit: null } : readMaxTotalOwn(s.maxTotalOwn, SLOT_COUNT);
   if (maxOwn.fatal && fatal === null) fatal = maxOwn.fatal;
@@ -215,7 +219,9 @@ function readPositionCaps(s, totalLineups, notes) {
       label = `${raw.pct}%`;
       capPct[pos] = raw.pct;
     } else {
-      notes.push(`The ${pos} maximum exposure must be given as {pct} or {count}; ${JSON.stringify(raw)} was ignored, so ${pos} has no cap.`);
+      notes.push(
+        `The ${pos} maximum exposure must be given as {pct} or {count}; ${JSON.stringify(raw)} was ignored, so ${pos} has no cap.`,
+      );
       continue;
     }
     capCount[pos] = n;
@@ -287,7 +293,7 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     checkUsed: 0, // nodes the quarterback checks and their diagnoses have used, against checkTotalLimit
     deadline: num(s._deadline) ?? undefined, // epoch ms: the page-thread fallback's ten minute limit (site-src/site-worker.js); none in the app's worker
     bendNodeLimit: num(s._bendNodeLimit) ?? Infinity, // tests only; a bend's trials have no limit in use
-    stats: s._stats && typeof s._stats === "object" ? s._stats : null
+    stats: s._stats && typeof s._stats === "object" ? s._stats : null,
   };
 }
 
@@ -310,7 +316,9 @@ function playerPcts(given, count, word, notes, toLineups = pctToLineups) {
     const id = String(rawId).trim();
     const pct = typeof raw === "object" ? num(raw.pct) : null;
     if (!id || pct === null || pct < 0 || pct > 100) {
-      notes.push(`The ${word} exposure for player ${id} must be given as {pct} from 0 to 100; ${JSON.stringify(raw)} was ignored.`);
+      notes.push(
+        `The ${word} exposure for player ${id} must be given as {pct} from 0 to 100; ${JSON.stringify(raw)} was ignored.`,
+      );
       continue;
     }
     out.set(id, { n: toLineups(pct, count), pct });
@@ -335,7 +343,10 @@ function stackNumber(value, fallback, max, what, notes) {
     return fallback;
   }
   const clamped = Math.min(max, Math.max(0, Math.trunc(n)));
-  if (clamped !== n) notes.push(`The number of ${what} to stack with the quarterback must be a whole number from 0 to ${max}; ${clamped} was used.`);
+  if (clamped !== n)
+    notes.push(
+      `The number of ${what} to stack with the quarterback must be a whole number from 0 to ${max}; ${clamped} was used.`,
+    );
   return clamped;
 }
 
@@ -349,8 +360,10 @@ function stackRuleOf(opts) {
   const ownOn = ownStackActive(opts);
   const oppOn = oppStackActive(opts);
   return globalRule(
-    ownOn ? opts.stackOwn : 0, ownOn && !opts.stackOwnOrMore ? opts.stackOwn : Infinity,
-    oppOn ? opts.stackOpp : 0, oppOn && !opts.stackOppOrMore ? opts.stackOpp : Infinity
+    ownOn ? opts.stackOwn : 0,
+    ownOn && !opts.stackOwnOrMore ? opts.stackOwn : Infinity,
+    oppOn ? opts.stackOpp : 0,
+    oppOn && !opts.stackOppOrMore ? opts.stackOpp : Infinity,
   );
 }
 
@@ -364,7 +377,10 @@ function rowFlags(row, pos, opts) {
   // Cash 2b fix, 2026-10-17: projMissing (none, or flagged "no projection" with no typed one) makes a median lineup's proj null, never a partial sum.
   const projMissing = proj === null || (!overridden && flags.includes("no projection"));
   return {
-    proj, overridden, game, projMissing,
+    proj,
+    overridden,
+    game,
+    projMissing,
     // Cash mode job 2b, 2026-10-17: in a median build medianOf alone decides (noCeiling below: no figure), never the projection.
     noProjection: opts.objective !== "median" && projMissing,
     needsNumber: inNeedsNumber(row), // Adam's In with no number from any source: the skip reason says to type one
@@ -375,16 +391,20 @@ function rowFlags(row, pos, opts) {
     // ChatGPT wish r, Adam 2026-10-17 (D25, D27): a listed-out player brought back by a typed projection stays in a median
     // build on his own published median; he is left out (unless locked) only when he has none or TwoGun calls him OUT.
     // revivedOut is the reason ("noCeiling", meaning no figure, or "calledOut") or false.
-    revivedOut: figureBuild && flags.includes("revived") && (figure === null || twogunCallsOut(row))
-      ? (figure === null ? "noCeiling" : "calledOut") : false,
-    lateOut: outAfterStamp(flags) && statusSetting(row) !== "in" // Adam's own In clears it (2026-11-12)
+    revivedOut:
+      figureBuild && flags.includes("revived") && (figure === null || twogunCallsOut(row))
+        ? figure === null
+          ? "noCeiling"
+          : "calledOut"
+        : false,
+    lateOut: outAfterStamp(flags) && statusSetting(row) !== "in", // Adam's own In clears it (2026-11-12)
   };
 }
 
 /** Why a revived (listed-out, typed projection) player is out of a median build, by rowFlags' revivedOut reason. */
 const REVIVED_OUT_WORDS = Object.freeze({
   noCeiling: (word) => `he is listed out with no TwoGun ${word} to build on`,
-  calledOut: () => "he is listed out and TwoGun calls him OUT"
+  calledOut: () => "he is listed out and TwoGun calls him OUT",
 });
 
 /** D73: the stack constraints that bind at all ("0 or more" binds nothing). */
@@ -392,7 +412,30 @@ const ownStackActive = (opts) => !(opts.stackOwn === 0 && opts.stackOwnOrMore);
 const oppStackActive = (opts) => !(opts.stackOpp === 0 && opts.stackOppOrMore);
 
 export {
-  POSITIONS, SLOT_COUNT, GROUP_ORDER, SCORE_SCALE, LAG_WEIGHTS, LAG_RULES, MAX_UNITS, MAX_REBUILD_SALARY_STEPS, RULE_LABELS, stackWords,
-  num, round2, round1, cmpId, money, upper, gcd, idsOfExisting, rowPos, anyStarredQb, normaliseSettings, stackRuleOf, rowFlags,
-  REVIVED_OUT_WORDS, ownStackActive, oppStackActive
+  POSITIONS,
+  SLOT_COUNT,
+  GROUP_ORDER,
+  SCORE_SCALE,
+  LAG_WEIGHTS,
+  LAG_RULES,
+  MAX_UNITS,
+  MAX_REBUILD_SALARY_STEPS,
+  RULE_LABELS,
+  stackWords,
+  num,
+  round2,
+  round1,
+  cmpId,
+  money,
+  upper,
+  gcd,
+  idsOfExisting,
+  rowPos,
+  anyStarredQb,
+  normaliseSettings,
+  stackRuleOf,
+  rowFlags,
+  REVIVED_OUT_WORDS,
+  ownStackActive,
+  oppStackActive,
 };

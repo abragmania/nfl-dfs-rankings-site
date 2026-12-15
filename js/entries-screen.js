@@ -15,37 +15,63 @@ export const CLASSIC_ROSTER_COLUMNS = Object.freeze(["QB", "RB", "RB", "WR", "WR
 export const SHOWDOWN_ROSTER_COLUMNS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 
 const STEPS = [
-  ["Upload", "Drop the entries CSV from DraftKings (Lineups, Edit Entries, Download CSV). Every entry row is read with its contest."],
-  ["Give lineups", "Each contest is offered your saved lineups 1, 2, 3 in number order, one per entry. Double ups, 50/50s and head-to-heads are Cash and take your Cash lineups; everything else is GPP."],
-  ["Confirm", "Suggestions are not written until you confirm them, per GPP and Cash tab. A row you set by hand stays as you set it."],
-  ["Download", "Your file comes back byte for byte except the player cells of the rows with a lineup. Upload it on DraftKings' Upload Lineups page. Refused after the first kickoff."],
+  [
+    "Upload",
+    "Drop the entries CSV from DraftKings (Lineups, Edit Entries, Download CSV). Every entry row is read with its contest.",
+  ],
+  [
+    "Give lineups",
+    "Each contest is offered your saved lineups 1, 2, 3 in number order, one per entry. Double ups, 50/50s and head-to-heads are Cash and take your Cash lineups; everything else is GPP.",
+  ],
+  [
+    "Confirm",
+    "Suggestions are not written until you confirm them, per GPP and Cash tab. A row you set by hand stays as you set it.",
+  ],
+  [
+    "Download",
+    "Your file comes back byte for byte except the player cells of the rows with a lineup. Upload it on DraftKings' Upload Lineups page. Refused after the first kickoff.",
+  ],
 ];
 
 /** The one-line status of each numbered step, { text, bad }: red when something still needs doing (NBA tabStatus). `s`: { file, entries,
  *  contests, n, waiting, locked, downloaded, noLineups }. */
 export function stepStatus(s) {
   return {
-    upload: s.file ? { text: `${plural(s.entries, "entry", "entries")} in ${plural(s.contests, "contest", "contests")}`, bad: false } : { text: "No file yet", bad: true },
+    upload: s.file
+      ? { text: `${plural(s.entries, "entry", "entries")} in ${plural(s.contests, "contest", "contests")}`, bad: false }
+      : { text: "No file yet", bad: true },
     entries: s.noLineups
       ? { text: "No saved lineups for this slate yet", bad: true }
-      : { text: `${s.n} of ${s.entries} have a lineup${s.waiting ? `, ${s.waiting} suggested and not confirmed` : ""}`, bad: s.waiting > 0 || s.n === 0 },
-    export: s.locked ? { text: "Locked: the first game has kicked off", bad: true } : s.downloaded ? { text: `Downloaded ${s.downloaded}`, bad: false } : s.n ? { text: `${plural(s.n, "entry", "entries")} ready to write`, bad: false } : { text: "Nothing to write yet", bad: true },
+      : {
+          text: `${s.n} of ${s.entries} have a lineup${s.waiting ? `, ${s.waiting} suggested and not confirmed` : ""}`,
+          bad: s.waiting > 0 || s.n === 0,
+        },
+    export: s.locked
+      ? { text: "Locked: the first game has kicked off", bad: true }
+      : s.downloaded
+        ? { text: `Downloaded ${s.downloaded}`, bad: false }
+        : s.n
+          ? { text: `${plural(s.n, "entry", "entries")} ready to write`, bad: false }
+          : { text: "Nothing to write yet", bad: true },
   };
 }
 
 /** The three numbered steps (NBA's tabs3). `screen`: "upload" | "entries" | "export". */
 export function stepsNavHtml(screen, st) {
-  const tab = (k, n, title) => `<button type="button" class="tab3${screen === k ? " on" : ""}${st[k].bad ? " bad" : ""}" data-action="entries-go" data-screen="${k}"${screen === k ? ' aria-current="step"' : ""}><b>${n}</b><span class="tt">${title}</span><small>${esc(st[k].text)}</small></button>`;
+  const tab = (k, n, title) =>
+    `<button type="button" class="tab3${screen === k ? " on" : ""}${st[k].bad ? " bad" : ""}" data-action="entries-go" data-screen="${k}"${screen === k ? ' aria-current="step"' : ""}><b>${n}</b><span class="tt">${title}</span><small>${esc(st[k].text)}</small></button>`;
   return `<nav class="tabs3" aria-label="Entries steps">${tab("upload", 1, "Upload file")}${tab("entries", 2, "Entries → Lineups")}${tab("export", 3, "Download")}</nav>`;
 }
 
 /** The top bar (NBA barHtml): the slate, the figures, the file chooser when the week has two slates' files, New DK file and Download.
  *  `b`: { f, label, entries, contests, gpp, cash, n, waiting, locked, busy, dlTitle, files: [{ file, label }] }. */
 export function barHtml(b) {
-  const chips = (b.files ?? []).length > 1
-    ? `<div class="gms"><span class="gl">FILES</span>${b.files.map((x) => `<button type="button" class="fc${x.file === b.f.file ? " on" : ""}" data-action="entries-open-file" data-file="${esc(x.file)}" title="${esc(x.file)}">${esc(x.label)}</button>`).join("")}</div>`
-    : "";
-  const stat = (small, big, sub, cls = "", title = "") => `<div class="bst${cls === "red" ? " entries-locked" : ""}"${title ? ` title="${esc(title)}"` : ""}><small>${small}</small><b class="${cls}">${big}</b><span>${sub}</span></div>`;
+  const chips =
+    (b.files ?? []).length > 1
+      ? `<div class="gms"><span class="gl">FILES</span>${b.files.map((x) => `<button type="button" class="fc${x.file === b.f.file ? " on" : ""}" data-action="entries-open-file" data-file="${esc(x.file)}" title="${esc(x.file)}">${esc(x.label)}</button>`).join("")}</div>`
+      : "";
+  const stat = (small, big, sub, cls = "", title = "") =>
+    `<div class="bst${cls === "red" ? " entries-locked" : ""}"${title ? ` title="${esc(title)}"` : ""}><small>${small}</small><b class="${cls}">${big}</b><span>${sub}</span></div>`;
   const off = b.n === 0 || b.busy || Boolean(b.locked);
   return `<div class="bar"><div class="barl"><div class="barr">
 ${stat("SLATE", esc(b.label), "your DraftKings entries file", "", `Entries file: ${b.f.file}`)}
@@ -63,7 +89,8 @@ ${b.locked ? stat("LOCK", "Locked", "the first game has kicked off", "red", b.lo
 export function uploadScreenHtml(m) {
   const cols = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", ...(m.rosterColumns ?? [])];
   const roster = m.rosterColumns ? "" : `<span class="wide">then the roster columns</span>`;
-  const kept = "the file is kept (the app: on this computer; the website: in this browser only), so your picks are still here after a reload";
+  const kept =
+    "the file is kept (the app: on this computer; the website: in this browser only), so your picks are still here after a reload";
   const files = m.files ?? [];
   return `<div class="up-grid">
 <section class="drop" data-drop tabindex="0">
@@ -100,12 +127,14 @@ export function exportScreenHtml(x) {
     const known = p.filter((v) => typeof v === "number" && Number.isFinite(v)).length;
     return known > 0 && known < p.length ? null : dec1(shownTotal(p) ?? l?.totalProj); // G62: as lineupOptionLabel, one slot without a projection makes the total missing
   };
-  const rows = changing.map((e) => {
-    const l = byId.get(String(x.eff[e.entryId]));
-    const now = x.summaryOf(e.current);
-    const proj = projOf(l);
-    return `<div class="et"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span class="cls">${x.classOf(e) === "cash" ? "Cash" : "GPP"}</span><span class="out"${now.title ? ` title="${esc(now.title)}"` : ""}>${esc(now.text)}</span><span>→</span><span class="in">${esc(l ? nameOf(l, x.numbers) : "")}</span><span class="r">${proj ?? "—"}</span></div>`;
-  }).join("");
+  const rows = changing
+    .map((e) => {
+      const l = byId.get(String(x.eff[e.entryId]));
+      const now = x.summaryOf(e.current);
+      const proj = projOf(l);
+      return `<div class="et"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span class="cls">${x.classOf(e) === "cash" ? "Cash" : "GPP"}</span><span class="out"${now.title ? ` title="${esc(now.title)}"` : ""}>${esc(now.text)}</span><span>→</span><span class="in">${esc(l ? nameOf(l, x.numbers) : "")}</span><span class="r">${proj ?? "—"}</span></div>`;
+    })
+    .join("");
   return `<div class="tiles">
 <button type="button" class="tile am" data-action="entries-download" data-file="${esc(x.f.file)}" title="${esc(x.dlTitle)}"${off ? " disabled" : ""}><h2>${x.busy ? "Preparing…" : `Download for DraftKings (${n})`}</h2><p>${n ? `Your uploaded file with the lineups of ${plural(n, "entry", "entries")} written in; the other ${total - n} ${total - n === 1 ? "row stays" : "rows stay"} byte for byte as uploaded.` : "Give at least one entry a lineup in step 2 first."}</p></button>
 <div class="checks">

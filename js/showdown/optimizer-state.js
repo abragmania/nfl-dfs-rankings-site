@@ -13,7 +13,14 @@ import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../l
 import { noteUnreadable, clearUnreadable } from "../storage-damage.js";
 import { limitsCrossed, crossedSentence } from "../limit-cross.js"; // item 18: Min % above Max % is refused by name
 import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js";
-import { SHOWDOWN_VARIANCE_POSITIONS, blankVariancePos, cleanVariancePos, variancePosSettings, variancePosProblem, varianceSummary } from "../variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
+import {
+  SHOWDOWN_VARIANCE_POSITIONS,
+  blankVariancePos,
+  cleanVariancePos,
+  variancePosSettings,
+  variancePosProblem,
+  varianceSummary,
+} from "../variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -32,16 +39,41 @@ const CAP_FIELDS = Object.freeze(["cptMax", "cptMin", "flexMax", "flexMin"]);
 
 /** A fresh mode state. */
 export function defaultModeState(mode) {
-  const base = { count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount, maxPerTeam: DEFAULT_MAX_PER_TEAM, locks: [], includes: [], excludes: [], no: [] }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
-  return mode === "cash" ? base : { ...base, minUnique: DEFAULTS.minUnique, maxTotalOwn: "", objective: "proj", cptMax: {}, cptMin: {}, flexMax: {}, flexMin: {} }; // maxTotalOwn: R88, GPP only, as typed (blank none)
+  const base = {
+    count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount,
+    maxPerTeam: DEFAULT_MAX_PER_TEAM,
+    locks: [],
+    includes: [],
+    excludes: [],
+    no: [],
+  }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
+  return mode === "cash"
+    ? base
+    : {
+        ...base,
+        minUnique: DEFAULTS.minUnique,
+        maxTotalOwn: "",
+        objective: "proj",
+        cptMax: {},
+        cptMin: {},
+        flexMax: {},
+        flexMin: {},
+      }; // maxTotalOwn: R88, GPP only, as typed (blank none)
 }
 
 /** A fresh state for one showdown: GPP on screen, both modes at their defaults, every Variance % box blank (GPP builds only; one setting for the showdown, not per mode; ../variance-pos.js). */
 export function defaultKeyState() {
-  return { mode: "gpp", countsV: COUNT_DEFAULTS_VERSION, variancePos: blankVariancePos(SHOWDOWN_VARIANCE_POSITIONS), gpp: defaultModeState("gpp"), cash: defaultModeState("cash") };
+  return {
+    mode: "gpp",
+    countsV: COUNT_DEFAULTS_VERSION,
+    variancePos: blankVariancePos(SHOWDOWN_VARIANCE_POSITIONS),
+    gpp: defaultModeState("gpp"),
+    cash: defaultModeState("cash"),
+  };
 }
 
-const strList = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" || typeof x === "number").map(String))] : []);
+const strList = (v) =>
+  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" || typeof x === "number").map(String))] : [];
 const textOr = (v, fallback) => (typeof v === "string" ? v : fallback);
 
 function cleanTextMap(raw) {
@@ -77,7 +109,13 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
 /** A showdown's state as storage gives it back. Variance % (cleanVariancePos): a state stored before it existed reads blank; one stored with the older one-percent switch On fills every box with that percent. */
 export function cleanKeyState(raw) {
   if (!raw || typeof raw !== "object") return defaultKeyState();
-  return { mode: raw.mode === "cash" ? "cash" : "gpp", countsV: COUNT_DEFAULTS_VERSION, variancePos: cleanVariancePos(raw.variancePos, SHOWDOWN_VARIANCE_POSITIONS, raw.variance), gpp: cleanModeState(raw.gpp, "gpp", raw.countsV ?? null), cash: cleanModeState(raw.cash, "cash", raw.countsV ?? null) }; // null: stored before the count defaults changed (D9)
+  return {
+    mode: raw.mode === "cash" ? "cash" : "gpp",
+    countsV: COUNT_DEFAULTS_VERSION,
+    variancePos: cleanVariancePos(raw.variancePos, SHOWDOWN_VARIANCE_POSITIONS, raw.variance),
+    gpp: cleanModeState(raw.gpp, "gpp", raw.countsV ?? null),
+    cash: cleanModeState(raw.cash, "cash", raw.countsV ?? null),
+  }; // null: stored before the count defaults changed (D9)
 }
 
 /** Every showdown's saved state, {key: state}; {} when storage is empty, blocked or unreadable. */
@@ -103,7 +141,8 @@ export function readAll(getStorage) {
 /** One showdown's state from storage. A showdown's entry that is there but not an object is named (not a missing one). */
 export function readKeyState(getStorage, key) {
   const entry = readAll(getStorage)[key];
-  if (entry !== undefined && (entry === null || typeof entry !== "object" || Array.isArray(entry))) noteUnreadable("Showdown optimizer settings", STORAGE_KEY);
+  if (entry !== undefined && (entry === null || typeof entry !== "object" || Array.isArray(entry)))
+    noteUnreadable("Showdown optimizer settings", STORAGE_KEY);
   return cleanKeyState(entry);
 }
 
@@ -186,8 +225,16 @@ export function boardIndex(board) {
 export function pruneToBoard(ms, board, mode) {
   const { candOf, rowOf } = boardIndex(board);
   if (!rowOf.size) return ms;
-  const out = { ...ms, locks: ms.locks.filter((id) => candOf.has(id)), excludes: ms.excludes.filter((id) => candOf.has(id)), includes: ms.includes.filter((id) => rowOf.has(id)), no: (ms.no ?? []).filter((id) => rowOf.has(id)) };
-  if (mode === "gpp") for (const f of CAP_FIELDS) out[f] = Object.fromEntries(Object.entries(ms[f] ?? {}).filter(([id]) => rowOf.has(id)));
+  const out = {
+    ...ms,
+    locks: ms.locks.filter((id) => candOf.has(id)),
+    excludes: ms.excludes.filter((id) => candOf.has(id)),
+    includes: ms.includes.filter((id) => rowOf.has(id)),
+    no: (ms.no ?? []).filter((id) => rowOf.has(id)),
+  };
+  if (mode === "gpp")
+    for (const f of CAP_FIELDS)
+      out[f] = Object.fromEntries(Object.entries(ms[f] ?? {}).filter(([id]) => rowOf.has(id)));
   return out;
 }
 
@@ -224,7 +271,11 @@ export function toggleLock(ms, row, kind, board) {
   let locks = ms.locks.filter((x) => x !== other);
   if (kind === "cpt") locks = locks.filter((x) => candOf.get(x)?.role !== "CPT");
   const cpt = cptIdOf(row);
-  return { ...ms, locks: [...locks, id], excludes: kind === "cpt" ? ms.excludes.filter((x) => x !== cpt) : ms.excludes };
+  return {
+    ...ms,
+    locks: [...locks, id],
+    excludes: kind === "cpt" ? ms.excludes.filter((x) => x !== cpt) : ms.excludes,
+  };
 }
 
 /** Include or drop him (any role); a man out of every lineup cannot be included. */
@@ -246,7 +297,12 @@ export function toggleExclude(ms, row, kind) {
     return { ...ms, excludes: [...ms.excludes, cpt], locks: ms.locks.filter((x) => x !== cpt) };
   }
   if (ms.excludes.includes(id)) return { ...ms, excludes: ms.excludes.filter((x) => x !== id) };
-  return { ...ms, excludes: [...ms.excludes.filter((x) => x !== cpt), id], locks: ms.locks.filter((x) => x !== id && x !== cpt), includes: ms.includes.filter((x) => x !== id) };
+  return {
+    ...ms,
+    excludes: [...ms.excludes.filter((x) => x !== cpt), id],
+    locks: ms.locks.filter((x) => x !== id && x !== cpt),
+    includes: ms.includes.filter((x) => x !== id),
+  };
 }
 
 /** NBA parity batch 2 item 1 (classic no-picks.js): whether the man is on this mode's NO list. NO is per man (his FLEX id), so a Captain NO is a FLEX NO. */
@@ -273,7 +329,10 @@ export function poolOptNext(action, ms, row, kind, board) {
 export function statusLineText(ms, board, seated = []) {
   const { candOf, rowOf } = boardIndex(board);
   const nameOf = (person) => rowOf.get(person)?.name ?? person;
-  const label = (id) => { const c = candOf.get(id); return `${nameOf(c.person)}${c.role === "CPT" ? " (CPT)" : ""}`; };
+  const label = (id) => {
+    const c = candOf.get(id);
+    return `${nameOf(c.person)}${c.role === "CPT" ? " (CPT)" : ""}`;
+  };
   const parts = [];
   const inc = ms.includes.filter((id) => rowOf.has(id));
   if (inc.length) parts.push(`${inc.length} included: ${inc.map(nameOf).join(", ")}`);
@@ -333,14 +392,19 @@ export function capProblem(ms, mode, board) {
   const { rowOf } = boardIndex(board);
   for (const c of CAP_KEYS) {
     for (const [id, text] of Object.entries(ms[c.field] ?? {})) {
-      if (Number.isNaN(parsePct(text))) return `${rowOf.get(id)?.name ?? id}'s ${c.role} ${c.word} must be a percent from 0 to 100, or blank for ${c.none}.`;
+      if (Number.isNaN(parsePct(text)))
+        return `${rowOf.get(id)?.name ?? id}'s ${c.role} ${c.word} must be a percent from 0 to 100, or blank for ${c.none}.`;
     }
   }
   // Item 18: a man whose Min % is above his Max % for one seat is refused by name, as the row already says.
-  for (const [role, min, max] of [["FLEX", "flexMin", "flexMax"], ["Captain", "cptMin", "cptMax"]]) {
+  for (const [role, min, max] of [
+    ["FLEX", "flexMin", "flexMax"],
+    ["Captain", "cptMin", "cptMax"],
+  ]) {
     for (const [id, minText] of Object.entries(ms[min] ?? {})) {
       const maxText = ms[max]?.[id];
-      if (maxText !== undefined && limitsCrossed(minText, maxText, parsePct)) return crossedSentence(rowOf.get(id)?.name ?? id, minText, maxText, role);
+      if (maxText !== undefined && limitsCrossed(minText, maxText, parsePct))
+        return crossedSentence(rowOf.get(id)?.name ?? id, minText, maxText, role);
     }
   }
   return null;
@@ -410,8 +474,11 @@ export function cashBasisText(cashMode) {
  *  per team · caps on 3 players"; cash "1 lineup by TwoGun's median · max 5 per team". `board`: the served board. */
 export function summaryText(ms, mode, board, variancePos = null) {
   const s = buildSettings(ms, mode, board, [], variancePos);
-  if (mode === "cash") return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · max ${s.maxPerTeam} per team`;
-  const parts = [`${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`];
+  if (mode === "cash")
+    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · max ${s.maxPerTeam} per team`;
+  const parts = [
+    `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
+  ];
   if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
   parts.push(`max ${s.maxPerTeam} per team`);
   const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
@@ -427,7 +494,10 @@ export function summaryText(ms, mode, board, variancePos = null) {
 export function sdSetKey(slots, personOf) {
   const person = (id) => personOf?.get(String(id)) ?? String(id);
   const cpt = (slots ?? []).filter((s) => String(s?.slot ?? "").toUpperCase() === "CPT").map((s) => person(s.playerId));
-  const flex = (slots ?? []).filter((s) => String(s?.slot ?? "").toUpperCase() !== "CPT").map((s) => person(s.playerId)).sort();
+  const flex = (slots ?? [])
+    .filter((s) => String(s?.slot ?? "").toUpperCase() !== "CPT")
+    .map((s) => person(s.playerId))
+    .sort();
   return `${cpt.join(",")}|${flex.join(",")}`;
 }
 
@@ -482,7 +552,9 @@ export function pickChipName(key, name) {
 /** The Min / Max marks of a batch in role-aware keys ("cpt:<id>", "flex:<id>"), from the settings it was made with (lineup-exposure.js exposureMark). */
 export function exposureMarks(settings) {
   const marks = { asked: settings?.count ?? 0, min: {}, max: {} };
-  const put = (map, role, into) => { for (const [id, v] of Object.entries(map ?? {})) into[`${role}:${id}`] = v.pct; };
+  const put = (map, role, into) => {
+    for (const [id, v] of Object.entries(map ?? {})) into[`${role}:${id}`] = v.pct;
+  };
   put(settings?.captainMinExposure, "cpt", marks.min);
   put(settings?.flexMinExposure, "flex", marks.min);
   put(settings?.captainMaxExposure, "cpt", marks.max);

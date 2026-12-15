@@ -28,23 +28,39 @@ export const KNOWN_IDS = Object.freeze({
   projection: Object.freeze(["sleeper", "fantasypros", "cbs", "espn", TWOGUN_ID]),
   ownership: Object.freeze(["footballguys", "rotowire", "findings", STOKASTIC_ID, "oneweekseason", TWOGUN_ID]),
   sdOwnFlex: null,
-  sdOwnCpt: null
+  sdOwnCpt: null,
 });
 
-const deepFreeze = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v); return Object.freeze(o); };
+const deepFreeze = (o) => {
+  for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
+  return Object.freeze(o);
+};
 
 /** The pre-selection defaults of server/sources/index.js (each module's defaultEnabled and defaultWeight; D35, D37),
  *  used by migrateLegacy when sources.json is silent about a source. tests/source-selection.test.mjs checks them
  *  against the registry. */
 export const LEGACY_DEFAULTS = deepFreeze({
-  sleeper: { enabled: true, weight: 1 }, fantasypros: { enabled: true, weight: 1 }, cbs: { enabled: true, weight: 1 },
-  espn: { enabled: true, weight: 1 }, findings: { enabled: true, weight: 1 }, stokastic: { enabled: true, weight: 0 },
-  oneweekseason: { enabled: false, weight: 0 }, footballguys: { enabled: true, weight: 1 }, rotowire: { enabled: true, weight: 1 }
+  sleeper: { enabled: true, weight: 1 },
+  fantasypros: { enabled: true, weight: 1 },
+  cbs: { enabled: true, weight: 1 },
+  espn: { enabled: true, weight: 1 },
+  findings: { enabled: true, weight: 1 },
+  stokastic: { enabled: true, weight: 0 },
+  oneweekseason: { enabled: false, weight: 0 },
+  footballguys: { enabled: true, weight: 1 },
+  rotowire: { enabled: true, weight: 1 },
 });
 
 /** What the page and its refusals call each section. The one copy. */
-export const KIND_LABELS = Object.freeze({ projection: "Projections", ownership: "Ownership", sdOwnFlex: "Showdown FLEX ownership",
-  sdOwnCpt: "Showdown Captain ownership", lines: "Lines", injuries: "Injuries", extras: "TwoGun extras" });
+export const KIND_LABELS = Object.freeze({
+  projection: "Projections",
+  ownership: "Ownership",
+  sdOwnFlex: "Showdown FLEX ownership",
+  sdOwnCpt: "Showdown Captain ownership",
+  lines: "Lines",
+  injuries: "Injuries",
+  extras: "TwoGun extras",
+});
 /** What one scope's saved choices apply to (the board's mode.appliesTo and the page's head; Adam 2026-10-20, every game keeps its
  *  own choices): the classic scope covers the main slate and its second slates (D57), a Showdown scope its one game. The one copy. */
 export const APPLIES_TO_CLASSIC = "classic slates";
@@ -58,18 +74,30 @@ export const CLASSIC_SCOPE = "classic";
  *  projection section is the one both kinds share. */
 export const SHOWN_KINDS = Object.freeze({
   classic: Object.freeze(["projection", "ownership", "lines", "injuries", "extras"]),
-  showdown: Object.freeze(["projection", "sdOwnFlex", "sdOwnCpt"])
+  showdown: Object.freeze(["projection", "sdOwnFlex", "sdOwnCpt"]),
 });
 /** The refusal of a slate that is neither the main slate nor a Showdown key (/api/source-selection and /api/mode). The one copy. */
 export const BAD_SLATE_MESSAGE = 'slate must be "main" or a Showdown key such as 2026-w06-SEADEN.';
-export const scopeKindOf =(scope) => (scope === undefined || scope === null || scope === CLASSIC_SCOPE ? "classic" : "showdown");
+export const scopeKindOf = (scope) =>
+  scope === undefined || scope === null || scope === CLASSIC_SCOPE ? "classic" : "showdown";
 /** WEIGHT_MIN (the smallest weight a change may set) and WEIGHT_MAX (the largest a source can carry): the server's copy.
  *  The browser's copy is public/js/weight-limits.js; tests/source-selection-fixes.test.mjs compares the two. */
 export const WEIGHT_MIN = 0.25;
 export const WEIGHT_MAX = 10;
-const SOURCE_LABELS = Object.freeze({ sleeper: "Sleeper", fantasypros: "FantasyPros", cbs: "CBS", espn: "ESPN", twogun: "TwoGun",
-  footballguys: "Footballguys", rotowire: "RotoWire", findings: "the Fantasy Footballers findings", stokastic: "Stokastic",
-  oneweekseason: "One Week Season", "*": "any other Showdown file source", "espn-scoreboard": "the ESPN scoreboard" });
+const SOURCE_LABELS = Object.freeze({
+  sleeper: "Sleeper",
+  fantasypros: "FantasyPros",
+  cbs: "CBS",
+  espn: "ESPN",
+  twogun: "TwoGun",
+  footballguys: "Footballguys",
+  rotowire: "RotoWire",
+  findings: "the Fantasy Footballers findings",
+  stokastic: "Stokastic",
+  oneweekseason: "One Week Season",
+  "*": "any other Showdown file source",
+  "espn-scoreboard": "the ESPN scoreboard",
+});
 const sourceLabel = (id) => SOURCE_LABELS[id] ?? id;
 export const PRESET_LABELS = Object.freeze({ twogun: "TwoGun only", ours: "Our sources" });
 
@@ -83,22 +111,54 @@ const off = (weight = 1) => ({ use: false, weight });
  *  D29) and "backup" in the projection section: his number when he has one, else the backups (Adam 2026-11-02, classic only; a Showdown
  *  game's stays "blank", presetGaps). "Our sources" gaps "backup". */
 export const PRESETS = deepFreeze({
-  ours: { projection: { gaps: "backup", sources: { sleeper: on(), fantasypros: on(), cbs: on(), espn: on(), twogun: off() } },
-    ownership: { gaps: "backup", sources: { footballguys: on(), rotowire: on(), findings: on(), stokastic: off(), oneweekseason: off(), twogun: off() } },
+  ours: {
+    projection: { gaps: "backup", sources: { sleeper: on(), fantasypros: on(), cbs: on(), espn: on(), twogun: off() } },
+    ownership: {
+      gaps: "backup",
+      sources: {
+        footballguys: on(),
+        rotowire: on(),
+        findings: on(),
+        stokastic: off(),
+        oneweekseason: off(),
+        twogun: off(),
+      },
+    },
     sdOwnFlex: { method: "d41", gaps: "backup", sources: { [ANY]: on(), twogun: off() } },
     sdOwnCpt: { gaps: "backup", sources: { [ANY]: on(), twogun: off() } },
-    lines: { primary: "espn-scoreboard" }, injuries: { twogunCalls: false }, extras: { twogun: false } },
-  twogun: { projection: { gaps: "backup", sources: { sleeper: off(), fantasypros: off(), cbs: off(), espn: off(), twogun: on() } },
-    ownership: { gaps: "blank", sources: { footballguys: off(), rotowire: off(), findings: off(), stokastic: off(), oneweekseason: off(), twogun: on() } },
+    lines: { primary: "espn-scoreboard" },
+    injuries: { twogunCalls: false },
+    extras: { twogun: false },
+  },
+  twogun: {
+    projection: {
+      gaps: "backup",
+      sources: { sleeper: off(), fantasypros: off(), cbs: off(), espn: off(), twogun: on() },
+    },
+    ownership: {
+      gaps: "blank",
+      sources: {
+        footballguys: off(),
+        rotowire: off(),
+        findings: off(),
+        stokastic: off(),
+        oneweekseason: off(),
+        twogun: on(),
+      },
+    },
     sdOwnFlex: { method: "d41", gaps: "blank", sources: { [ANY]: off(), twogun: on() } },
     sdOwnCpt: { gaps: "blank", sources: { [ANY]: off(), twogun: on() } },
-    lines: { primary: TWOGUN_ID }, injuries: { twogunCalls: true }, extras: { twogun: true } }
+    lines: { primary: TWOGUN_ID },
+    injuries: { twogunCalls: true },
+    extras: { twogun: true },
+  },
 });
 
 /** The gaps preset `name` writes in section `kind` for a scope of `scopeKind` ("classic" | "showdown", scopeKindOf): PRESETS' own, except
  *  that a Showdown game's "TwoGun only" leaves a man he lacks blank in the projection section too (Adam 2026-11-02: his classic order
  *  does not change Showdown). */
-const presetGaps = (name, kind, scopeKind) => (scopeKind === "showdown" && name === "twogun" && kind === "projection" ? "blank" : PRESETS[name][kind].gaps);
+const presetGaps = (name, kind, scopeKind) =>
+  scopeKind === "showdown" && name === "twogun" && kind === "projection" ? "blank" : PRESETS[name][kind].gaps;
 
 /** `kinds` as the classic board reads them (Adam 2026-11-02): with TwoGun ticked for projections a stored "leave blank" reads as "backup",
  *  so the backups fill a man no ticked source covers. TwoGun ticked alone, his number stands; in a custom mix his number is blended with the
@@ -125,8 +185,10 @@ export function defaultShowdownSelection() {
  *  game gets the game's rule, presetGaps: no backup numbers on a Showdown TwoGun board. Pure; the caller validates and writes. */
 export function withShownSections(target, from, fromKind, toKind) {
   const next = structuredClone(target);
-  for (const k of SHOWN_KINDS[fromKind]) if (SHOWN_KINDS[toKind].includes(k)) next.kinds[k] = structuredClone(from.kinds[k]);
-  if (fromKind === "classic" && toKind === "showdown" && ticksOnlyTwoGunProjection(from)) next.kinds.projection.gaps = presetGaps("twogun", "projection", toKind);
+  for (const k of SHOWN_KINDS[fromKind])
+    if (SHOWN_KINDS[toKind].includes(k)) next.kinds[k] = structuredClone(from.kinds[k]);
+  if (fromKind === "classic" && toKind === "showdown" && ticksOnlyTwoGunProjection(from))
+    next.kinds.projection.gaps = presetGaps("twogun", "projection", toKind);
   return next;
 }
 
@@ -154,34 +216,71 @@ export function weightProblem(w, { allowZero = false, stored = false } = {}) {
 export function validateSelection(obj, knownIds = {}) {
   const problems = [];
   if (!isObj(obj)) return ["The source choices are not a settings object."];
-  if (obj.version !== SELECTION_VERSION) problems.push(`The source choices have version ${JSON.stringify(obj.version)}; this app reads version ${SELECTION_VERSION}.`);
-  if (obj.updatedAt !== undefined && obj.updatedAt !== null && typeof obj.updatedAt !== "string") problems.push("The last-changed time is not a date.");
-  if (obj.log !== undefined && (!Array.isArray(obj.log) || obj.log.some((e) => !isObj(e) || typeof e.at !== "string" || typeof e.change !== "string"))) {
+  if (obj.version !== SELECTION_VERSION)
+    problems.push(
+      `The source choices have version ${JSON.stringify(obj.version)}; this app reads version ${SELECTION_VERSION}.`,
+    );
+  if (obj.updatedAt !== undefined && obj.updatedAt !== null && typeof obj.updatedAt !== "string")
+    problems.push("The last-changed time is not a date.");
+  if (
+    obj.log !== undefined &&
+    (!Array.isArray(obj.log) ||
+      obj.log.some((e) => !isObj(e) || typeof e.at !== "string" || typeof e.change !== "string"))
+  ) {
     problems.push("The change log is not a list of dated changes.");
   }
   if (!isObj(obj.kinds)) return [...problems, "The source choices have no sections."];
-  for (const k of Object.keys(obj.kinds)) if (!KINDS.includes(k)) problems.push(`"${k}" is not a section this app knows.`);
+  for (const k of Object.keys(obj.kinds))
+    if (!KINDS.includes(k)) problems.push(`"${k}" is not a section this app knows.`);
   for (const k of KINDS) {
     const sec = obj.kinds[k];
     const label = KIND_LABELS[k];
-    if (!isObj(sec)) { problems.push(`The ${label} section is missing.`); continue; }
-    if (k === "lines" && !LINE_PRIMARIES.includes(sec.primary)) problems.push(`${label}: the main source must be the ESPN scoreboard or TwoGun, not ${JSON.stringify(sec.primary)}.`);
-    if (k === "injuries" && typeof sec.twogunCalls !== "boolean") problems.push(`${label}: the TwoGun calls tick must be on or off.`);
-    if (k === "extras" && typeof sec.twogun !== "boolean") problems.push(`${label}: the TwoGun extras tick must be on or off.`);
+    if (!isObj(sec)) {
+      problems.push(`The ${label} section is missing.`);
+      continue;
+    }
+    if (k === "lines" && !LINE_PRIMARIES.includes(sec.primary))
+      problems.push(
+        `${label}: the main source must be the ESPN scoreboard or TwoGun, not ${JSON.stringify(sec.primary)}.`,
+      );
+    if (k === "injuries" && typeof sec.twogunCalls !== "boolean")
+      problems.push(`${label}: the TwoGun calls tick must be on or off.`);
+    if (k === "extras" && typeof sec.twogun !== "boolean")
+      problems.push(`${label}: the TwoGun extras tick must be on or off.`);
     if (!SOURCE_KINDS.includes(k)) continue;
-    if (!GAPS.includes(sec.gaps)) problems.push(`${label}: missing players must be filled from the backup sources or left blank, not ${JSON.stringify(sec.gaps)}.`);
-    if (k === "sdOwnFlex" && !METHODS.includes(sec.method)) problems.push(`${label}: the method must be the Stokastic rule or a weighted average, not ${JSON.stringify(sec.method)}.`);
-    if (!isObj(sec.sources)) { problems.push(`${label}: the source list is missing.`); continue; }
+    if (!GAPS.includes(sec.gaps))
+      problems.push(
+        `${label}: missing players must be filled from the backup sources or left blank, not ${JSON.stringify(sec.gaps)}.`,
+      );
+    if (k === "sdOwnFlex" && !METHODS.includes(sec.method))
+      problems.push(
+        `${label}: the method must be the Stokastic rule or a weighted average, not ${JSON.stringify(sec.method)}.`,
+      );
+    if (!isObj(sec.sources)) {
+      problems.push(`${label}: the source list is missing.`);
+      continue;
+    }
     const list = has(knownIds ?? {}, k) ? knownIds[k] : KNOWN_IDS[k];
     const known = list ? new Set(list) : null;
     for (const [id, e] of Object.entries(sec.sources)) {
-      if (id === ANY && !SHOWDOWN_KINDS.has(k)) { problems.push(`${label}: "*" (any other source) is only for the Showdown sections.`); continue; }
-      if (id !== ANY && (!id.trim() || (known && !known.has(id)))) { problems.push(`${label}: "${id}" is not a source this app knows.`); continue; }
+      if (id === ANY && !SHOWDOWN_KINDS.has(k)) {
+        problems.push(`${label}: "*" (any other source) is only for the Showdown sections.`);
+        continue;
+      }
+      if (id !== ANY && (!id.trim() || (known && !known.has(id)))) {
+        problems.push(`${label}: "${id}" is not a source this app knows.`);
+        continue;
+      }
       const name = sourceLabel(id);
-      if (!isObj(e) || typeof e.use !== "boolean") { problems.push(`${label}: ${name} needs a tick that is on or off.`); continue; }
-      if (typeof e.weight !== "number" || !Number.isFinite(e.weight)) problems.push(`${label}: ${name} has a weight that is not a number.`);
+      if (!isObj(e) || typeof e.use !== "boolean") {
+        problems.push(`${label}: ${name} needs a tick that is on or off.`);
+        continue;
+      }
+      if (typeof e.weight !== "number" || !Number.isFinite(e.weight))
+        problems.push(`${label}: ${name} has a weight that is not a number.`);
       else if (e.weight < 0) problems.push(`${label}: ${name} has a weight below 0.`);
-      else if (e.use && e.weight <= 0) problems.push(`${label}: ${name} is ticked with weight 0; untick it to leave it out.`);
+      else if (e.use && e.weight <= 0)
+        problems.push(`${label}: ${name} is ticked with weight 0; untick it to leave it out.`);
       else {
         // Above WEIGHT_MAX or more than two decimals: refused on every write path, and a hand-edited file reads as unreadable.
         const bad = weightProblem(e.weight, { allowZero: true, stored: true });
@@ -189,9 +288,15 @@ export function validateSelection(obj, knownIds = {}) {
       }
     }
     // A classic section with nothing ticked and no backups would leave every player blank.
-    if ((k === "projection" || k === "ownership") && sec.gaps === "blank" && !Object.values(sec.sources).some((e) => isObj(e) && e.use === true)) {
+    if (
+      (k === "projection" || k === "ownership") &&
+      sec.gaps === "blank" &&
+      !Object.values(sec.sources).some((e) => isObj(e) && e.use === true)
+    ) {
       // The Sources page's own words: its "Players these sources miss" toggle reads "fill from Our sources" | "leave blank".
-      problems.push(`${label}: Tick at least one source, or set "Players these sources miss" to "fill from Our sources".`);
+      problems.push(
+        `${label}: Tick at least one source, or set "Players these sources miss" to "fill from Our sources".`,
+      );
     }
   }
   return problems;
@@ -217,8 +322,12 @@ function sameChoices(a, b) {
       if (ux && x.weight !== y.weight) return false;
     }
   }
-  return a.sdOwnFlex?.method === b.sdOwnFlex?.method && a.lines?.primary === b.lines?.primary &&
-    a.injuries?.twogunCalls === b.injuries?.twogunCalls && a.extras?.twogun === b.extras?.twogun;
+  return (
+    a.sdOwnFlex?.method === b.sdOwnFlex?.method &&
+    a.lines?.primary === b.lines?.primary &&
+    a.injuries?.twogunCalls === b.injuries?.twogunCalls &&
+    a.extras?.twogun === b.extras?.twogun
+  );
 }
 
 /** "twogun" | "ours" | null: the preset `sel` matches on its ticks, ticked weights, FLEX method, line source, TwoGun
@@ -254,15 +363,22 @@ export function applyPreset(name, sel, scopeKind = "classic") {
       else kinds[k].sources[id] = { use: false, weight: keptWeight ?? chosen?.weight ?? 1 };
     }
   }
-  return { version: SELECTION_VERSION, updatedAt: sel?.updatedAt ?? null, kinds, log: Array.isArray(sel?.log) ? [...sel.log] : [] };
+  return {
+    version: SELECTION_VERSION,
+    updatedAt: sel?.updatedAt ?? null,
+    kinds,
+    log: Array.isArray(sel?.log) ? [...sel.log] : [],
+  };
 }
 
 /** The log line when a save on a Showdown game still reading its default changes nothing: written anyway, so the game keeps that
  *  choice as its own instead of following a default that flips when TwoGun's files land (`defaulted`: { preset }). */
-export const keptDefaultLine = (defaulted) => `Kept the ${PRESET_LABELS[defaulted?.preset] ?? PRESET_LABELS.ours} default as this game's own choice.`;
+export const keptDefaultLine = (defaulted) =>
+  `Kept the ${PRESET_LABELS[defaulted?.preset] ?? PRESET_LABELS.ours} default as this game's own choice.`;
 
 /** The log line for a selection made by migrateLegacy. */
-export const MIGRATION_CHANGE = "Made from the earlier source weights (sources.json) and the TwoGun or current mode switch (mode.json).";
+export const MIGRATION_CHANGE =
+  "Made from the earlier source weights (sources.json) and the TwoGun or current mode switch (mode.json).";
 
 /** A selection reproducing the pre-selection choices: sources.json's enabled and weight for each projection and
  *  ownership source (used = enabled with a weight above 0; the weight is kept either way), and mode.json's mode
@@ -312,7 +428,9 @@ export const backupFor = (selection) => Object.fromEntries(SOURCE_KINDS.map((k) 
 export function ticksOnlyTwoGunProjection(sel) {
   const sources = (sel?.kinds ?? sel)?.projection?.sources;
   if (!isObj(sources)) return false;
-  const ticked = Object.entries(sources).filter(([, e]) => isObj(e) && e.use === true).map(([id]) => id);
+  const ticked = Object.entries(sources)
+    .filter(([, e]) => isObj(e) && e.use === true)
+    .map(([id]) => id);
   return ticked.length === 1 && ticked[0] === TWOGUN_ID;
 }
 
@@ -321,23 +439,30 @@ export function ticksOnlyTwoGunProjection(sel) {
 export function describeChange(before, after, scopeKind = "classic") {
   const bits = [];
   // A classic "blank" under TwoGun reads as "backup" (classicProjectionGaps), so its move onto "backup" changes no choice.
-  const read = (kinds) => (scopeKind === "classic" ? classicProjectionGaps(kinds ?? {}) : kinds ?? {});
+  const read = (kinds) => (scopeKind === "classic" ? classicProjectionGaps(kinds ?? {}) : (kinds ?? {}));
   const b = read(before?.kinds);
   const a = read(after?.kinds);
   for (const k of SOURCE_KINDS) {
     const label = KIND_LABELS[k];
-    if (b[k]?.gaps !== a[k]?.gaps) bits.push(`${label}: missing players now ${a[k]?.gaps === "blank" ? "left blank" : "filled from the backup sources"}`);
-    if (k === "sdOwnFlex" && b[k]?.method !== a[k]?.method) bits.push(`${label}: method now ${a[k]?.method === "d41" ? "the Stokastic rule" : "a weighted average"}`);
+    if (b[k]?.gaps !== a[k]?.gaps)
+      bits.push(
+        `${label}: missing players now ${a[k]?.gaps === "blank" ? "left blank" : "filled from the backup sources"}`,
+      );
+    if (k === "sdOwnFlex" && b[k]?.method !== a[k]?.method)
+      bits.push(`${label}: method now ${a[k]?.method === "d41" ? "the Stokastic rule" : "a weighted average"}`);
     const ids = new Set([...Object.keys(b[k]?.sources ?? {}), ...Object.keys(a[k]?.sources ?? {})]);
     for (const id of ids) {
       const x = decide(b, k, id);
       const y = decide(a, k, id);
-      if (Boolean(x?.use) !== Boolean(y?.use)) bits.push(`${label}: ${sourceLabel(id)} ${y?.use ? "ticked" : "unticked"}`);
-      if (y && x?.weight !== y.weight) bits.push(`${label}: ${sourceLabel(id)} weight ${x?.weight ?? "none"} to ${y.weight}`);
+      if (Boolean(x?.use) !== Boolean(y?.use))
+        bits.push(`${label}: ${sourceLabel(id)} ${y?.use ? "ticked" : "unticked"}`);
+      if (y && x?.weight !== y.weight)
+        bits.push(`${label}: ${sourceLabel(id)} weight ${x?.weight ?? "none"} to ${y.weight}`);
     }
   }
   if (b.lines?.primary !== a.lines?.primary) bits.push(`Lines now from ${sourceLabel(a.lines?.primary)}`);
-  if (b.injuries?.twogunCalls !== a.injuries?.twogunCalls) bits.push(`TwoGun injury calls ${a.injuries?.twogunCalls ? "on" : "off"}`);
+  if (b.injuries?.twogunCalls !== a.injuries?.twogunCalls)
+    bits.push(`TwoGun injury calls ${a.injuries?.twogunCalls ? "on" : "off"}`);
   if (b.extras?.twogun !== a.extras?.twogun) bits.push(`TwoGun extras ${a.extras?.twogun ? "on" : "off"}`);
   if (!bits.length) return "";
   const p = presetOf({ kinds: a }, scopeKind);

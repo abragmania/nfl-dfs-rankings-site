@@ -26,7 +26,9 @@ function readPublish() {
       const timedOut = Symbol("timed out");
       let timer;
       const read = (async () => (await fetch(`baked/meta.json?t=${Date.now()}`, FRESH_FETCH)).json())();
-      const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(timedOut), metaTimeoutMs); });
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(timedOut), metaTimeoutMs);
+      });
       let meta;
       try {
         meta = await Promise.race([read, timeout]);
@@ -37,11 +39,14 @@ function readPublish() {
         clearTimeout(timer);
       }
       if (meta === timedOut) {
-        console.warn(`site: baked/meta.json did not answer within ${metaTimeoutMs} ms, so baked files are read with a per-load address`);
+        console.warn(
+          `site: baked/meta.json did not answer within ${metaTimeoutMs} ms, so baked files are read with a per-load address`,
+        );
         return { meta: null, stamp: fallback };
       }
       const usable = meta && typeof meta === "object" && !Array.isArray(meta) ? meta : null;
-      if (typeof usable?.publishedAt === "string" && usable.publishedAt) return { meta: usable, stamp: usable.publishedAt };
+      if (typeof usable?.publishedAt === "string" && usable.publishedAt)
+        return { meta: usable, stamp: usable.publishedAt };
       console.warn("site: baked/meta.json has no publishedAt, so baked files are read with a per-load address");
       return { meta: usable, stamp: fallback };
     })();

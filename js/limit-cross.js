@@ -12,7 +12,9 @@ export function limitsCrossed(minText, maxText, parse) {
 
 /** The small amber line under the Max box of a crossed man (a hint that hangs under its cell, flipping up on the last row, style.css .limit-cross); "" when not crossed. */
 export function crossedNoteHtml(minText, maxText, parse) {
-  return limitsCrossed(minText, maxText, parse) ? `<span class="limit-hint limit-cross cell-edit-hint" role="status">${CROSSED_TEXT}</span>` : "";
+  return limitsCrossed(minText, maxText, parse)
+    ? `<span class="limit-hint limit-cross cell-edit-hint" role="status">${CROSSED_TEXT}</span>`
+    : "";
 }
 
 /** Build's refusal sentence for a crossed man (`role`: "Captain" or "FLEX" in Showdown, "" in classic), naming him and both numbers, as classic's own. */

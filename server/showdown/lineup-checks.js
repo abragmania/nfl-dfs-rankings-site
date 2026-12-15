@@ -12,7 +12,8 @@ export const WEEK_UNKNOWN_MESSAGE = "This showdown's week is not known yet; re-u
 
 /** The code and sentence of a batch save whose figures changed since the batch was made (the app's 409 and the public site's refusal say the same). */
 export const PROJECTION_CHANGED_CODE = "TWOGUN_PROJECTIONS_CHANGED";
-export const SOURCES_CHANGED_SENTENCE = "This game's sources changed since this batch was made (its ticked sources, TwoGun's files, the week's edits, a typed number or a ± adjustment); make it again.";
+export const SOURCES_CHANGED_SENTENCE =
+  "This game's sources changed since this batch was made (its ticked sources, TwoGun's files, the week's edits, a typed number or a ± adjustment); make it again.";
 
 /** Pure: the refusal sentence when the batch's figures key (`sent`, build.figuresKey) is not the served board's (`served`,
  *  board.figures.key), else null: nothing sent (an older page) or a board with no key (no ticked list) is accepted. */
@@ -25,8 +26,8 @@ export const LINEUP_OBJECTIVES = new Set(["proj"]);
 // carries this note, never an error: "projection minus ownership" was removed (Adam, 2026-10-15), and Lev has no
 // measure (Adam 2026-10-15, Lev measure to be redesigned).
 export const RETIRED_OBJECTIVES = Object.freeze({
-  projMinusOwn: "\"Projection minus ownership\" has been removed, so this lineup was built by projection.",
-  lev: "Leverage has no measure yet, so this lineup was built by projection."
+  projMinusOwn: '"Projection minus ownership" has been removed, so this lineup was built by projection.',
+  lev: "Leverage has no measure yet, so this lineup was built by projection.",
 });
 // The build record a Showdown lineup may carry (server/lineups/validate.js validateLineupBuild): classic's, with the Showdown
 // engine's objectives (Projection plus the median figure build, the list generate-request.js accepts; a stored "ceil" is still accepted by validate.js); `projection`
@@ -37,7 +38,8 @@ export const BUILD_OPTIONS = Object.freeze({ objectives: Object.freeze(["proj", 
 
 /** What a Lineup request that names a figures mode gets (Adam 2026-10-20: every game reads its ticked sources, with no mode):
  *  only a page opened before the board became the only source of Lineup figures sends one, "twogun" or "current" alike. */
-export const RELOAD_PAGE_SENTENCE = "This page is older than the server: its Lineup request named a figures mode, and the Lineup tab now follows the game's ticked sources with no mode; reload the page.";
+export const RELOAD_PAGE_SENTENCE =
+  "This page is older than the server: its Lineup request named a figures mode, and the Lineup tab now follows the game's ticked sources with no mode; reload the page.";
 
 /** The old mode field of a meter, swaps or Build body (or Generate's boardMode): absent (undefined or null) is the one
  *  accepted shape and reads null; any value, "current" included, is an old open tab and reads RELOAD_PAGE_SENTENCE. Pure. */
@@ -72,7 +74,13 @@ export function validateOptimizeBody(body) {
   if (excludes.error) return { error: excludes.error };
   const includes = validateIdArray(body.includes, "includes");
   if (includes.error) return { error: includes.error };
-  return { objective, locks: locks.ids, excludes: excludes.ids, objectiveNote, ...(includes.ids.length ? { includes: includes.ids } : {}) };
+  return {
+    objective,
+    locks: locks.ids,
+    excludes: excludes.ids,
+    objectiveNote,
+    ...(includes.ids.length ? { includes: includes.ids } : {}),
+  };
 }
 
 /** {slots}: a non-empty array of {slot: CPT|FLEX, playerId}, at most one Captain and five FLEX, no player twice. */
@@ -83,10 +91,14 @@ export function validateShowdownSlots(value) {
   let cpt = 0;
   let flex = 0;
   for (const item of value) {
-    if (typeof item !== "object" || item === null || Array.isArray(item)) return { error: "each slot entry must be an object" };
-    const slot = String(item.slot ?? "").trim().toUpperCase();
+    if (typeof item !== "object" || item === null || Array.isArray(item))
+      return { error: "each slot entry must be an object" };
+    const slot = String(item.slot ?? "")
+      .trim()
+      .toUpperCase();
     if (!SHOWDOWN_SLOT_NAMES.has(slot)) return { error: "slot must be one of CPT, FLEX" };
-    if (typeof item.playerId !== "string" && typeof item.playerId !== "number") return { error: "each slot entry needs a playerId" };
+    if (typeof item.playerId !== "string" && typeof item.playerId !== "number")
+      return { error: "each slot entry needs a playerId" };
     const playerId = String(item.playerId);
     if (seen.has(playerId)) return { error: `duplicate player ${playerId}` };
     seen.add(playerId);
@@ -117,13 +129,22 @@ export function buildShowdownSnapshot(slots, rows) {
     const row = rowById.get(item.playerId);
     if (!row) return { error: `unknown playerId ${item.playerId}` };
     // One man cannot fill two spots: his FLEX id and his Captain id name the same row.
-    if (usedPeople.has(String(row.id))) return { error: `${row.name} is in the lineup twice (Captain and FLEX); a player can fill only one spot` };
+    if (usedPeople.has(String(row.id)))
+      return { error: `${row.name} is in the lineup twice (Captain and FLEX); a player can fill only one spot` };
     usedPeople.add(String(row.id));
     const cpt = item.slot === "CPT";
     if (cpt ? !isNum(row.cptSalary) : !isNum(row.salary)) {
       return { error: `${row.name} has no ${cpt ? "Captain" : "FLEX"} price in the salary file` };
     }
-    const proj = cpt ? (isNum(row.cptProj) ? row.cptProj : isNum(row.proj) ? row.proj * 1.5 : null) : (isNum(row.proj) ? row.proj : null);
+    const proj = cpt
+      ? isNum(row.cptProj)
+        ? row.cptProj
+        : isNum(row.proj)
+          ? row.proj * 1.5
+          : null
+      : isNum(row.proj)
+        ? row.proj
+        : null;
     snapshotSlots.push({
       slot: item.slot,
       playerId: item.playerId,
@@ -132,13 +153,15 @@ export function buildShowdownSnapshot(slots, rows) {
       pos: row.pos ?? null,
       salary: cpt ? row.cptSalary : row.salary,
       proj,
-      own: cpt ? (row.ownCpt ?? null) : (row.ownFlex ?? null)
+      own: cpt ? (row.ownCpt ?? null) : (row.ownFlex ?? null),
     });
   }
   const salaryUsed = snapshotSlots.reduce((sum, s) => sum + (s.salary ?? 0), 0);
   // Missing is missing (D29 spirit, router Data rules): one slot with no projection makes the total unknown, never a
   // sum that quietly counts him as 0.
-  const totalProj = snapshotSlots.every((s) => isNum(s.proj)) ? snapshotSlots.reduce((sum, s) => sum + s.proj, 0) : null;
+  const totalProj = snapshotSlots.every((s) => isNum(s.proj))
+    ? snapshotSlots.reduce((sum, s) => sum + s.proj, 0)
+    : null;
   return { slots: snapshotSlots, salaryUsed, totalProj };
 }
 
@@ -165,8 +188,14 @@ export function showdownLineupKey(slots, personOf) {
     const id = String(s?.playerId);
     return personOf?.get(id) ?? id;
   };
-  const isCpt = (s) => String(s?.slot ?? "").trim().toUpperCase() === "CPT";
+  const isCpt = (s) =>
+    String(s?.slot ?? "")
+      .trim()
+      .toUpperCase() === "CPT";
   const cpt = list.filter(isCpt).map(person);
-  const flex = list.filter((s) => !isCpt(s)).map(person).sort();
+  const flex = list
+    .filter((s) => !isCpt(s))
+    .map(person)
+    .sort();
   return `CPT:${cpt.join(",")}|FLEX:${flex.join("|")}`;
 }

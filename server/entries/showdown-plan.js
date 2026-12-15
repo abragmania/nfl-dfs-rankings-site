@@ -24,14 +24,19 @@ export const downloadFileName = (key, stamp) => `DKEntries-showdown-${AWAYHOME(k
 
 /** "ATL @ GB (2026 week 3)" from a game's slate. */
 function gameLabel(slate) {
-  const g = Array.isArray(slate?.games) ? slate.games[0] ?? {} : {};
+  const g = Array.isArray(slate?.games) ? (slate.games[0] ?? {}) : {};
   const week = Number.isInteger(slate?.week) ? `week ${slate.week}` : "week unknown";
   return `${g.away ?? "?"} @ ${g.home ?? "?"} (${slate?.season ?? "season unknown"} ${week})`;
 }
 
 /** A game as a match candidate: its key, label, slate and every id of its salary file (FLEX and Captain rows). */
 function candidateOf(key, slate) {
-  const ids = new Set((slate?.players ?? []).flatMap((p) => [p?.id, p?.cptId]).filter((id) => id !== null && id !== undefined && String(id).trim() !== "").map((id) => String(id).trim()));
+  const ids = new Set(
+    (slate?.players ?? [])
+      .flatMap((p) => [p?.id, p?.cptId])
+      .filter((id) => id !== null && id !== undefined && String(id).trim() !== "")
+      .map((id) => String(id).trim()),
+  );
   return { key, label: gameLabel(slate), slate, ids };
 }
 
@@ -41,14 +46,27 @@ function candidateOf(key, slate) {
  * are refused). Returns { error } or { key, label, slate, matched, total }.
  */
 export function matchShowdownGame(pool, games) {
-  const { why, best, other, total } = rankIdMatch([...pool.keys()], (games ?? []).map((g) => candidateOf(g.key, g.slate)));
-  if (why === "none") return { error: `None of the ${total} players in this Showdown entries file is in a loaded Showdown game; upload that game's Showdown salary file first.` };
-  if (why === "tie") return { error: `This Showdown entries file's players split evenly between ${best.label} and ${other.label} (${best.matched} each), so its game cannot be told.` };
-  if (why === "few") return { error: `Only ${best.matched} of the ${total} players in this Showdown entries file are in ${best.label}; it does not match any loaded Showdown game closely enough.` };
+  const { why, best, other, total } = rankIdMatch(
+    [...pool.keys()],
+    (games ?? []).map((g) => candidateOf(g.key, g.slate)),
+  );
+  if (why === "none")
+    return {
+      error: `None of the ${total} players in this Showdown entries file is in a loaded Showdown game; upload that game's Showdown salary file first.`,
+    };
+  if (why === "tie")
+    return {
+      error: `This Showdown entries file's players split evenly between ${best.label} and ${other.label} (${best.matched} each), so its game cannot be told.`,
+    };
+  if (why === "few")
+    return {
+      error: `Only ${best.matched} of the ${total} players in this Showdown entries file are in ${best.label}; it does not match any loaded Showdown game closely enough.`,
+    };
   return { key: best.key, label: best.label, slate: best.slate, matched: best.matched, total };
 }
 
-export const gameSummary = (m) => (m && !m.error ? { key: m.key, label: m.label, matched: m.matched, total: m.total } : null);
+export const gameSummary = (m) =>
+  m && !m.error ? { key: m.key, label: m.label, matched: m.matched, total: m.total } : null;
 
 /** The injury options validateShowdownEntry reads, keyed by both of each man's file ids (overBothIds), and the ids on the board. */
 function injuryMaps(boardRows, slatePlayers) {
@@ -65,7 +83,12 @@ function injuryMaps(boardRows, slatePlayers) {
   }
   return {
     onBoard: overBothIds(new Set(statusById.keys()), slatePlayers),
-    options: { statusById: overBothIds(statusById, slatePlayers), sidelinedIds: overBothIds(sidelined, slatePlayers), revived: overBothIds(revived, slatePlayers), flagged: overBothIds(flagged, slatePlayers) }
+    options: {
+      statusById: overBothIds(statusById, slatePlayers),
+      sidelinedIds: overBothIds(sidelined, slatePlayers),
+      revived: overBothIds(revived, slatePlayers),
+      flagged: overBothIds(flagged, slatePlayers),
+    },
   };
 }
 
@@ -83,10 +106,29 @@ function injuryMaps(boardRows, slatePlayers) {
  *   nowMs         the clock, read once for the after-lock refusal (D55 amendment)
  * Returns { locked: true, error } once the game has kicked off, else { errors, warnings, byEntry }.
  */
-export function planShowdownExport({ parsed, slate, label, savedLineups, boardRows, cashBoardRows = null, injuryReport, assignments, nowMs }) {
+export function planShowdownExport({
+  parsed,
+  slate,
+  label,
+  savedLineups,
+  boardRows,
+  cashBoardRows = null,
+  injuryReport,
+  assignments,
+  nowMs,
+}) {
   const lockMs = earliestKickoffMs({ games: (slate?.games ?? []).slice(0, 1) }, null); // the one game's kickoff (D30: no new date logic)
-  if (lockMs === null) return { locked: true, error: "The kickoff of this Showdown game could not be read from its salary file, so the upload file is not written." };
-  if (nowMs >= lockMs) return { locked: true, error: `The ${label} Showdown has locked (its game has kicked off); DraftKings would refuse these lineups, so no upload file is written.` };
+  if (lockMs === null)
+    return {
+      locked: true,
+      error:
+        "The kickoff of this Showdown game could not be read from its salary file, so the upload file is not written.",
+    };
+  if (nowMs >= lockMs)
+    return {
+      locked: true,
+      error: `The ${label} Showdown has locked (its game has kicked off); DraftKings would refuse these lineups, so no upload file is written.`,
+    };
 
   const errors = [];
   const warnings = [];
@@ -107,44 +149,67 @@ export function planShowdownExport({ parsed, slate, label, savedLineups, boardRo
   const inContest = new Map(); // contest id | sorted file ids -> who holds it
 
   // Entries left as they are keep their current lineup in their contest (plan.js seedLeftAsIs; a row it cannot check is a warning).
-  const assigned = new Set(assignments.filter((a) => isPlainObject(a) && typeof a.entryId === "string").map((a) => a.entryId.trim()));
+  const assigned = new Set(
+    assignments.filter((a) => isPlainObject(a) && typeof a.entryId === "string").map((a) => a.entryId.trim()),
+  );
   seedLeftAsIs(parsed, assigned, inContest, warnings);
 
   assignments.forEach((a, i) => {
     const n = i + 1;
     if (!isPlainObject(a)) return errors.push(`Assignment ${n} is not an object of { entryId, lineupId }.`);
     const unknown = Object.keys(a).find((k) => !ASSIGNMENT_KEYS.has(k));
-    if (unknown !== undefined) return errors.push(`Assignment ${n} has the unknown field ${JSON.stringify(unknown)}; send { entryId, lineupId }.`);
-    if (typeof a.entryId !== "string" || a.entryId.trim() === "") return errors.push(`Assignment ${n}: entryId must be the entry id as text.`);
-    if (typeof a.lineupId !== "string" || a.lineupId.trim() === "") return errors.push(`Assignment ${n}: lineupId must be a saved lineup's id.`);
+    if (unknown !== undefined)
+      return errors.push(
+        `Assignment ${n} has the unknown field ${JSON.stringify(unknown)}; send { entryId, lineupId }.`,
+      );
+    if (typeof a.entryId !== "string" || a.entryId.trim() === "")
+      return errors.push(`Assignment ${n}: entryId must be the entry id as text.`);
+    if (typeof a.lineupId !== "string" || a.lineupId.trim() === "")
+      return errors.push(`Assignment ${n}: lineupId must be a saved lineup's id.`);
     const entryId = a.entryId.trim();
     const entry = entryById.get(entryId);
     if (!entry) return errors.push(`Entry ${entryId} is not in the uploaded entries file.`);
     if (seenEntries.has(entryId)) return errors.push(`Entry ${entryId} is given a lineup more than once.`);
     seenEntries.add(entryId);
     const lineup = lineupById.get(a.lineupId.trim());
-    if (!lineup) return errors.push(`Entry ${entryId}: there is no saved lineup with the id ${a.lineupId.trim()}; only saved lineups can be uploaded.`);
+    if (!lineup)
+      return errors.push(
+        `Entry ${entryId}: there is no saved lineup with the id ${a.lineupId.trim()}; only saved lineups can be uploaded.`,
+      );
     const tag = `Entry ${entryId} (${lineup.name ?? lineup.id})`;
     const resolved = showdownSlotsFor(lineup, players); // a Captain saved by his FLEX id or his Captain id; six file ids, Captain first
     if (resolved.error) return errors.push(`${tag}: ${resolved.error}`);
     const missing = resolved.ids.filter((id) => !pool.has(id));
     if (missing.length) {
       // Each named from the slate as "Name (id)", the id being the file id (his Captain row's for the Captain).
-      const nameOf = (id) => players.find((p) => [p?.id, p?.cptId].some((x) => x !== null && x !== undefined && String(x).trim() === id))?.name;
+      const nameOf = (id) =>
+        players.find((p) => [p?.id, p?.cptId].some((x) => x !== null && x !== undefined && String(x).trim() === id))
+          ?.name;
       const named = missing.map((id) => (nameOf(id) ? `${nameOf(id)} (${id})` : `id ${id}`));
-      return errors.push(`${tag}: ${named.join(", ")} ${missing.length === 1 ? "is" : "are"} not in this entries file's player list (${label}); the lineup belongs to another game.`);
+      return errors.push(
+        `${tag}: ${named.join(", ")} ${missing.length === 1 ? "is" : "are"} not in this entries file's player list (${label}); the lineup belongs to another game.`,
+      );
     }
     const offBoard = resolved.ids.filter((id) => !onBoard.has(id)).map((id) => pool.get(id).name);
-    if (offBoard.length) return errors.push(`${tag}: ${offBoard.join(", ")} ${offBoard.length === 1 ? "is" : "are"} not on the board, so the injury status cannot be checked.`);
+    if (offBoard.length)
+      return errors.push(
+        `${tag}: ${offBoard.join(", ")} ${offBoard.length === 1 ? "is" : "are"} not on the board, so the injury status cannot be checked.`,
+      );
 
-    const verdict = validateShowdownEntry(resolved.ids, pool, tabOfMode(lineup.mode) === "cash" ? cashOptions : options); // the file's own prices; a lineup's revives are its own tab's
+    const verdict = validateShowdownEntry(
+      resolved.ids,
+      pool,
+      tabOfMode(lineup.mode) === "cash" ? cashOptions : options,
+    ); // the file's own prices; a lineup's revives are its own tab's
     for (const e of verdict.errors) errors.push(`${tag}: ${e}`);
     for (const w of verdict.warnings) warnings.push(`${tag}: ${w}`);
     if (verdict.errors.length) return undefined;
 
     const key = `${entry.contestId.trim()}|${[...resolved.ids].sort().join(",")}`;
     if (inContest.has(key)) {
-      return errors.push(`${tag} is the same lineup as entry ${inContest.get(key)} in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`);
+      return errors.push(
+        `${tag} is the same lineup as entry ${inContest.get(key)} in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`,
+      );
     }
     inContest.set(key, entryId);
     byEntry.set(entryId, resolved.ids);

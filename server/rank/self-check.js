@@ -55,11 +55,14 @@ function hiddenByLowerSource(row) {
   if (his === null || legitHide(row) !== null) return null;
   const feed = feedLabel(row);
   const word = String(row.injury?.status ?? row.status ?? "out").trim() || "out";
-  const late = Array.isArray(row.flags) && row.flags.includes("outAfterStamp") ? " (ruled out after his stamp, and not an inactive)" : "";
+  const late =
+    Array.isArray(row.flags) && row.flags.includes("outAfterStamp")
+      ? " (ruled out after his stamp, and not an inactive)"
+      : "";
   return {
     rule: "hidden-by-lower-source",
     line: `Self-check: ${row.name} hidden only by ${feed}'s ${word} while TwoGun projects ${fmt(his)}${late}`,
-    figures: { feed, status: word, twogun: his, shown: num(row.proj), outAfterStamp: late !== "" }
+    figures: { feed, status: word, twogun: his, shown: num(row.proj), outAfterStamp: late !== "" },
   };
 }
 
@@ -68,7 +71,11 @@ function projectionFollows(row, board) {
   const shown = num(row.proj);
   if (rowIsOut(row)) {
     if (shown === 0) return null;
-    return { rule: "projection-follows-inputs", line: `Self-check: ${row.name} is listed out but shows ${shown === null ? "no projection" : fmt(shown)}, not 0`, figures: { shown } };
+    return {
+      rule: "projection-follows-inputs",
+      line: `Self-check: ${row.name} is listed out but shows ${shown === null ? "no projection" : fmt(shown)}, not 0`,
+      figures: { shown },
+    };
   }
   const typed = num(row.override?.proj);
   if (typed === null && !("projBase" in row)) return shown === null ? null : "unchecked";
@@ -82,16 +89,22 @@ function projectionFollows(row, board) {
     return {
       rule: "projection-follows-inputs",
       line: `Self-check: ${row.name} shows ${shown === null ? "no projection" : fmt(shown)} but ${what}${expected === null ? " is missing" : bumpText ? ` ${fmt(base)}${bumpText} is ${fmt(expected)}` : ` is ${fmt(expected)}`}`,
-      figures: { shown, base, steps, expected }
+      figures: { shown, base, steps, expected },
     };
   }
   // With only TwoGun ticked for projections, a number that came from him is his published one (edits are already in projBySource).
   const his = num(row.projBySource?.[TWOGUN]);
-  if (typed === null && board?.mode?.cashMode === TWOGUN && row.src?.proj === TWOGUN && his !== null && differs(base, his)) {
+  if (
+    typed === null &&
+    board?.mode?.cashMode === TWOGUN &&
+    row.src?.proj === TWOGUN &&
+    his !== null &&
+    differs(base, his)
+  ) {
     return {
       rule: "projection-follows-inputs",
       line: `Self-check: ${row.name} has ${fmt(base)} from TwoGun but his own number is ${fmt(his)}`,
-      figures: { shown, base, twogun: his }
+      figures: { shown, base, twogun: his },
     };
   }
   return null;
@@ -101,14 +114,22 @@ function pastCeiling(row) {
   const shown = num(row.proj);
   if (shown === null || num(row.override?.proj) !== null) return null; // Adam's typed number is his own, not a source's
   // A ceiling of 0 or less is a source's blank for a man it gives no range (TwoGun files 0 for his scrubs), so it is missing, not a limit.
-  const ceilings = [["the ceiling", num(row.ceiling)], [row.src?.proj === TWOGUN ? "TwoGun's own ceiling" : null, num(row.tg?.ceil)]];
+  const ceilings = [
+    ["the ceiling", num(row.ceiling)],
+    [row.src?.proj === TWOGUN ? "TwoGun's own ceiling" : null, num(row.tg?.ceil)],
+  ];
   for (const [label, ceil] of ceilings) {
     if (label && ceil !== null && ceil > 0 && shown > ceil + TOLERANCE) {
       // His file puts a man's ceiling below his own projection: the source disagrees with itself, the board shows his number as published (counted in notes, not a board failure).
       const hisRaw = num(row.projBySource?.[TWOGUN]);
       const hisCeil = num(row.tg?.bumpBase?.ceil) ?? ceil;
-      if (label === "TwoGun's own ceiling" && hisRaw !== null && hisRaw > hisCeil + TOLERANCE) return "source-inconsistent";
-      return { rule: "past-ceiling", line: `Self-check: ${row.name} shows ${fmt(shown)}, past ${label} ${fmt(ceil)}`, figures: { shown, ceiling: ceil } };
+      if (label === "TwoGun's own ceiling" && hisRaw !== null && hisRaw > hisCeil + TOLERANCE)
+        return "source-inconsistent";
+      return {
+        rule: "past-ceiling",
+        line: `Self-check: ${row.name} shows ${fmt(shown)}, past ${label} ${fmt(ceil)}`,
+        figures: { shown, ceiling: ceil },
+      };
     }
   }
   return null;
@@ -131,15 +152,27 @@ export function selfCheck(board) {
     else found.push(ceiling);
     for (const f of found) if (f) failures.push({ id: row.id, name: row.name, ...f });
   }
-  const notes = inconsistent ? [`Self-check: TwoGun's own file puts the ceiling below the projection for ${inconsistent} player${inconsistent === 1 ? "" : "s"}; the board shows his projection as published`] : [];
+  const notes = inconsistent
+    ? [
+        `Self-check: TwoGun's own file puts the ceiling below the projection for ${inconsistent} player${inconsistent === 1 ? "" : "s"}; the board shows his projection as published`,
+      ]
+    : [];
   // Nothing is dropped silently (G62): rows with a shown projection and no source number to hold it against are counted.
   if (unchecked.length) {
-    failures.push({ id: null, name: null, rule: "unchecked", line: `Self-check: ${unchecked.length} player${unchecked.length === 1 ? "" : "s"} could not be checked (the row carries no source number for the projection)`, figures: { count: unchecked.length } });
+    failures.push({
+      id: null,
+      name: null,
+      rule: "unchecked",
+      line: `Self-check: ${unchecked.length} player${unchecked.length === 1 ? "" : "s"} could not be checked (the row carries no source number for the projection)`,
+      figures: { count: unchecked.length },
+    });
   }
   return { ok: failures.length === 0, failures, notes, rowsChecked: rows.length - unchecked.length };
 }
 
 /** The board with its self-check attached as board.selfCheck (a new object). */
 export function withSelfCheck(board) {
-  return board && typeof board === "object" && Array.isArray(board.rows) ? { ...board, selfCheck: selfCheck(board) } : board;
+  return board && typeof board === "object" && Array.isArray(board.rows)
+    ? { ...board, selfCheck: selfCheck(board) }
+    : board;
 }

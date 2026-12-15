@@ -30,7 +30,9 @@ export function editCtxFor({ board, state, commit, boardWrite }) {
   // Part F: the write goes to the tab on screen (view.js passes it as `tab`); a star is kept once for both tabs (`shared`), so the other tab's board is read again.
   const write = (patch, label, shared = false) => {
     const writer = boardWrite();
-    return patch && writer ? writer((key, tab) => putShowdownOverrides(key, patch, undefined, tab), label, { shared }) : Promise.resolve(false);
+    return patch && writer
+      ? writer((key, tab) => putShowdownOverrides(key, patch, undefined, tab), label, { shared })
+      : Promise.resolve(false);
   };
   return {
     rowOf: (id) => findRow(board, id),
@@ -38,7 +40,8 @@ export function editCtxFor({ board, state, commit, boardWrite }) {
       const f = playerFigures(row, isCpt);
       return field === "proj" ? f.proj : f.own;
     },
-    save: (row, field, seat, value) => write(field === "proj" ? projPatch(row, seat, value) : ownPatch(row, seat, value), "the typed number"), // a typed number always wins (Adam 2026-11-12)
+    save: (row, field, seat, value) =>
+      write(field === "proj" ? projPatch(row, seat, value) : ownPatch(row, seat, value), "the typed number"), // a typed number always wins (Adam 2026-11-12)
     toggleStar: (row) => write(starPatch(row), "the star", true),
     setStatus: (row, next) => write(statusPatch(row.id, next), "the In / Out setting", true), // kept once for both tabs, as a star
     rowError,

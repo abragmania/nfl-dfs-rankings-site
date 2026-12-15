@@ -34,7 +34,9 @@ export const CLASSIC_GPP_COLUMNS = Object.freeze([
 export const CLASSIC_TG_KEYS = Object.freeze(["tgMed", "tgNuke", "tgP3x", "tgP4x"]);
 
 /** Classic Cash: NBA's row set, Lock, NO and Exclude, as GPP (Monday 11-23 item 4: the Lock / Want / Fine chips retired); no Min % or Max %, which a Cash build refuses. */
-export const CLASSIC_CASH_COLUMNS = Object.freeze(CLASSIC_GPP_COLUMNS.filter((c) => !["min_pct", "max_pct"].includes(c.key)));
+export const CLASSIC_CASH_COLUMNS = Object.freeze(
+  CLASSIC_GPP_COLUMNS.filter((c) => !["min_pct", "max_pct"].includes(c.key)),
+);
 
 /** Showdown: the same standard order (star first, B2); In sits beside Lock (D4, where a seat choice exists), Captain holds the Captain's lock and exclude on the FLEX list (C21). */
 export const SHOWDOWN_COLUMNS = Object.freeze([
@@ -75,7 +77,9 @@ export function cleanColumns(defs, saved) {
     order.splice(prev + 1, 0, k);
     if (map.get(k).off) added.push(k); // a column the list gained since it was remembered comes back in its default state: an `off` one stays off
   });
-  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden)].filter((k) => map.has(k) && !map.get(k).required) : [];
+  const hidden = Array.isArray(saved.hidden)
+    ? [...new Set(saved.hidden)].filter((k) => map.has(k) && !map.get(k).required)
+    : [];
   return { order, hidden: [...new Set([...hidden, ...added])] };
 }
 
@@ -90,12 +94,15 @@ export function parseColumns(defs, text) {
 }
 
 /** The keys the table draws, in order: ticked ones, and only those `available` (a Set, when given) at this moment. */
-export const shownKeys = (st, available = null) => st.order.filter((k) => !st.hidden.includes(k) && (!available || available.has(k)));
+export const shownKeys = (st, available = null) =>
+  st.order.filter((k) => !st.hidden.includes(k) && (!available || available.has(k)));
 
 /** The Columns list's entries, in order; only those `available` (a Set, when given) at this moment are offered: a column the board cannot show is not listed, and a tick remembered for it stays harmless in the state. */
 export const listedColumns = (defs, st, available = null) => {
   const map = byKey(defs);
-  return st.order.filter((k) => !available || available.has(k)).map((k) => ({ ...map.get(k), on: !st.hidden.includes(k) }));
+  return st.order
+    .filter((k) => !available || available.has(k))
+    .map((k) => ({ ...map.get(k), on: !st.hidden.includes(k) }));
 };
 
 /** Ticks or unticks a column; a required one stays on. */
@@ -125,8 +132,13 @@ export function dropEdge(st, key, over) {
 
 /** The list's markup: a row per column (drag handle, tick box; the name column's box is disabled), then Reset columns. */
 export function columnsListHtml(defs, st, available = null) {
-  const rows = listedColumns(defs, st, available).map((c) => `<li class="colrow" data-col="${escapeHtml(c.key)}"><span class="hnd" draggable="true" tabindex="0" role="button" data-col-handle="${escapeHtml(c.key)}" title="Drag to move ${escapeHtml(c.label)}; the up and down arrow keys move it too" aria-label="Move ${escapeHtml(c.label)}">⠿</span>`
-    + `<label><input type="checkbox" data-col-tick="${escapeHtml(c.key)}"${c.on ? " checked" : ""}${c.required ? ` disabled title="The name column stays on"` : ""}> ${escapeHtml(c.label)}</label></li>`).join("");
+  const rows = listedColumns(defs, st, available)
+    .map(
+      (c) =>
+        `<li class="colrow" data-col="${escapeHtml(c.key)}"><span class="hnd" draggable="true" tabindex="0" role="button" data-col-handle="${escapeHtml(c.key)}" title="Drag to move ${escapeHtml(c.label)}; the up and down arrow keys move it too" aria-label="Move ${escapeHtml(c.label)}">⠿</span>` +
+        `<label><input type="checkbox" data-col-tick="${escapeHtml(c.key)}"${c.on ? " checked" : ""}${c.required ? ` disabled title="The name column stays on"` : ""}> ${escapeHtml(c.label)}</label></li>`,
+    )
+    .join("");
   return `<ul class="collist">${rows}</ul><button type="button" class="colreset" data-col-reset>Reset columns</button>`;
 }
 
@@ -187,18 +199,41 @@ const openScopes = new Set(); // a redraw of the panel keeps an open list open
 export function wireColumns(root, { defs, scope, onChange, storage = browserStorage(), available = null }) {
   const btn = root.querySelector?.("[data-columns-btn]");
   const pop = root.querySelector?.("[data-columns-pop]");
-  if (!btn || !pop || typeof document === "undefined" || typeof document.addEventListener !== "function" || typeof btn.closest !== "function") return; // no page behind it (a test's stand-in container)
+  if (
+    !btn ||
+    !pop ||
+    typeof document === "undefined" ||
+    typeof document.addEventListener !== "function" ||
+    typeof btn.closest !== "function"
+  )
+    return; // no page behind it (a test's stand-in container)
   let st = loadColumns(defs, scope, storage);
   let dragging = null;
-  const draw = () => { pop.innerHTML = columnsListHtml(defs, st, available?.() ?? null); }; // `available()`: the columns the board can show now (classic: no TwoGun columns on a board with no TwoGun figures)
-  const fit = () => { // the list never runs past the window's bottom: it is capped to the room below its top and scrolls inside
+  const draw = () => {
+    pop.innerHTML = columnsListHtml(defs, st, available?.() ?? null);
+  }; // `available()`: the columns the board can show now (classic: no TwoGun columns on a board with no TwoGun figures)
+  const fit = () => {
+    // the list never runs past the window's bottom: it is capped to the room below its top and scrolls inside
     if (!pop.style || typeof pop.getBoundingClientRect !== "function") return; // a test's stand-in list has no layout
     pop.style.maxHeight = "";
     const room = Math.floor(window.innerHeight - pop.getBoundingClientRect().top - remPx(8));
-    if (room > 0) { pop.style.maxHeight = `${Math.max(room, remPx(120))}px`; pop.style.overflowY = "auto"; }
+    if (room > 0) {
+      pop.style.maxHeight = `${Math.max(room, remPx(120))}px`;
+      pop.style.overflowY = "auto";
+    }
   };
-  const open = () => { draw(); pop.hidden = false; btn.setAttribute("aria-expanded", "true"); openScopes.add(scope); fit(); };
-  const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); openScopes.delete(scope); };
+  const open = () => {
+    draw();
+    pop.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    openScopes.add(scope);
+    fit();
+  };
+  const close = () => {
+    pop.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    openScopes.delete(scope);
+  };
   const set = (next, saved = next) => {
     st = next;
     saveColumns(scope, saved, storage);
@@ -245,7 +280,10 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
     clearOver();
     set(moveColumn(st, k, row.dataset.col));
   });
-  pop.addEventListener("dragend", () => { dragging = null; clearOver(); });
+  pop.addEventListener("dragend", () => {
+    dragging = null;
+    clearOver();
+  });
   pop.addEventListener("keydown", (e) => {
     const k = e.target.dataset?.colHandle;
     if (!k || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
@@ -256,11 +294,18 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
     if (next) {
       set(moveColumn(st, k, next));
       // The redraw may have replaced this whole panel (classic's), so `pop` can be the detached old list: the handle is found again in the document.
-      const handle = (typeof document.querySelector === "function" ? document.querySelector(`[data-columns-pop]:not([hidden]) [data-col-handle="${k}"]`) : null) ?? pop.querySelector(`[data-col-handle="${k}"]`);
+      const handle =
+        (typeof document.querySelector === "function"
+          ? document.querySelector(`[data-columns-pop]:not([hidden]) [data-col-handle="${k}"]`)
+          : null) ?? pop.querySelector(`[data-col-handle="${k}"]`);
       handle?.focus({ preventScroll: true });
     }
   });
   btn.closest(".colsw")?.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !pop.hidden) { e.stopPropagation(); close(); btn.focus(); }
+    if (e.key === "Escape" && !pop.hidden) {
+      e.stopPropagation();
+      close();
+      btn.focus();
+    }
   });
 }

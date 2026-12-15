@@ -11,7 +11,11 @@ import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-a
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
 const LOOK_FIGURE_KEYS = ["salary", "proj", "value"];
-const FIG_TITLE = Object.freeze({ salary: "Salary", proj: "Projected DraftKings points", value: "Projected points per $1,000 of salary" }); // classic's heads' hovers (look-lineups.js)
+const FIG_TITLE = Object.freeze({
+  salary: "Salary",
+  proj: "Projected DraftKings points",
+  value: "Projected points per $1,000 of salary",
+}); // classic's heads' hovers (look-lineups.js)
 
 let lookupBoard = null;
 let lookup = new Map();
@@ -60,7 +64,15 @@ export function zeroMinRows(exposure, marks, playerOf, inBatch) {
   for (const [id, pct] of Object.entries(marks?.min ?? {})) {
     const p = playerOf(id);
     if (!(minLimit(pct, marks.asked) > 0) || !p || !out[p.pos] || inBatch(id)) continue;
-    out[p.pos].push({ id: String(id), name: p.name, team: p.team ?? null, opp: p.opp ?? "", own: p.own ?? null, count: 0, pct: 0 });
+    out[p.pos].push({
+      id: String(id),
+      name: p.name,
+      team: p.team ?? null,
+      opp: p.opp ?? "",
+      own: p.own ?? null,
+      count: 0,
+      pct: 0,
+    });
   }
   return out;
 }
@@ -81,7 +93,14 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 export function expColumns(kind) {
   if (kind === "seats") {
     return [
-      { key: "cpt", label: "CPT", dir: "desc", gold: true, sort: (e) => num(e.cpt?.pct), then: (e) => num(e.flex?.pct) },
+      {
+        key: "cpt",
+        label: "CPT",
+        dir: "desc",
+        gold: true,
+        sort: (e) => num(e.cpt?.pct),
+        then: (e) => num(e.flex?.pct),
+      },
       { key: "flex", label: "FLEX", dir: "desc", sort: (e) => num(e.flex?.pct), then: (e) => num(e.cpt?.pct) },
       { key: "player", label: "Player", dir: "asc", sort: (e) => String(e.name ?? "") },
       { key: "pos", label: "Pos", dir: "asc", sort: (e) => posRank(e.pos) },
@@ -164,7 +183,8 @@ export function shownExposureEntries(entries, state, kind, isChosen = null) {
   const sorted = sortExposureEntries(entries ?? [], state, kind);
   const chosen = (e) => {
     if (typeof isChosen !== "function") return false;
-    if (kind === "seats") return (e.cpt?.key != null && isChosen(e.cpt.key)) || (e.flex?.key != null && isChosen(e.flex.key));
+    if (kind === "seats")
+      return (e.cpt?.key != null && isChosen(e.cpt.key)) || (e.flex?.key != null && isChosen(e.flex.key));
     return e.id != null && isChosen(e.id);
   };
   const kept = new Set(filterExposure(entries ?? [], state.filter, kind));
@@ -174,7 +194,9 @@ export function shownExposureEntries(entries, state, kind, isChosen = null) {
 
 /** Classic's entries: the per-position lists of exposureOfLineups, one flat list, each carrying his position. */
 export function classicEntries(exposure) {
-  return OPT_POSITIONS.flatMap((pos) => (Array.isArray(exposure?.[pos]) ? exposure[pos] : []).map((e) => ({ ...e, pos })));
+  return OPT_POSITIONS.flatMap((pos) =>
+    (Array.isArray(exposure?.[pos]) ? exposure[pos] : []).map((e) => ({ ...e, pos })),
+  );
 }
 
 /** Showdown's entries: one per man, with his CPT and FLEX figures (from exposureTables' two lists {person, name, count, pct, own}; `rowOf(person)` gives his board row for position and team). */
@@ -183,7 +205,15 @@ export function seatEntries(tables, rowOf = () => null) {
   const at = (e, seat) => {
     // Ownership is the board row's published figure (FLEX and Captain), whichever seat he is in in the lineups, unless the lineups' own figure (e.own) says better: a man in only one seat still has both.
     const row = rowOf(e.person) ?? {};
-    const hit = byPerson.get(e.person) ?? { ...row, id: e.person, name: e.name, own: row.ownFlex ?? null, ownCpt: row.ownCpt ?? null, cpt: null, flex: null };
+    const hit = byPerson.get(e.person) ?? {
+      ...row,
+      id: e.person,
+      name: e.name,
+      own: row.ownFlex ?? null,
+      ownCpt: row.ownCpt ?? null,
+      cpt: null,
+      flex: null,
+    };
     hit.name = e.name ?? hit.name;
     hit[seat === "cpt" ? "cpt" : "flex"] = { count: e.count, pct: e.pct, key: `${seat}:${e.person}` };
     if (e.own != null) hit[seat === "cpt" ? "ownCpt" : "own"] = e.own;
@@ -196,7 +226,8 @@ export function seatEntries(tables, rowOf = () => null) {
 
 // ---------- the markup ----------
 
-const pctText = (pct, count) => `${escapeHtml(String(Math.round(pct ?? 0)))}% <span class="opt-exp-count">(${escapeHtml(String(count ?? 0))})</span>`;
+const pctText = (pct, count) =>
+  `${escapeHtml(String(Math.round(pct ?? 0)))}% <span class="opt-exp-count">(${escapeHtml(String(count ?? 0))})</span>`;
 
 /**
  * The one exposure table. `entries`: classicEntries(...) or seatEntries(...) (`kind` "classic" or "seats"); `state`: {col, dir, filter}; `pick` = {isChosen(key), isWithout(key)?} gives each man a Filter button (the
@@ -205,7 +236,9 @@ const pctText = (pct, count) => `${escapeHtml(String(Math.round(pct ?? 0)))}% <s
  */
 export function optExposureHtml(entries, state, kind, pick = null, marks = null, opts = {}) {
   const st = cleanExpState(state, kind);
-  const cols = expColumns(kind).filter((c) => !(opts.hideCols ?? []).includes(c.key) && !(kind === "classic" && LOOK_FIGURE_KEYS.includes(c.key))); // classic: Salary, Proj and Value are the classic Lineups look's columns (look-lineups.js), not this table's; Showdown's table carries them (batch 2 item 2)
+  const cols = expColumns(kind).filter(
+    (c) => !(opts.hideCols ?? []).includes(c.key) && !(kind === "classic" && LOOK_FIGURE_KEYS.includes(c.key)),
+  ); // classic: Salary, Proj and Value are the classic Lineups look's columns (look-lineups.js), not this table's; Showdown's table carries them (batch 2 item 2)
   const shown = shownExposureEntries(entries, st, kind, pick ? (key) => pick.isChosen(key) : null);
   const head = cols
     .map((c) => {
@@ -215,9 +248,15 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
       return `<th class="sortable${active ? " sorted" : ""} opt-exp-${c.key}${c.gold ? " sd-cpt-col" : ""}${fig}" data-action="opt-exp-sort" data-col="${c.key}" aria-sort="${active ? (st.dir === "asc" ? "ascending" : "descending") : "none"}">${escapeHtml(c.label)}${arrow}</th>`;
     })
     .join("");
-  const filterBtn = (key, name) => (pick && key != null ? pickButtonHtml({ id: key, name, chosen: pick.isChosen(key), cls: "opt-filter-btn", innerHtml: "Filter" }) : "");
+  const filterBtn = (key, name) =>
+    pick && key != null
+      ? pickButtonHtml({ id: key, name, chosen: pick.isChosen(key), cls: "opt-filter-btn", innerHtml: "Filter" })
+      : "";
   // NBA parity batch 1 (rules repo 1:17 PM 11-29): `w/o` after Filter on every row; `pick.isWithout(key)` lights it. Showdown's key is the person (one button per row, whichever seat he holds).
-  const withoutBtn = (key, name) => (pick && typeof pick.isWithout === "function" && key != null ? withoutButtonHtml({ id: key, name, on: pick.isWithout(key), cls: "opt-wo-btn" }) : "");
+  const withoutBtn = (key, name) =>
+    pick && typeof pick.isWithout === "function" && key != null
+      ? withoutButtonHtml({ id: key, name, on: pick.isWithout(key), cls: "opt-wo-btn" })
+      : "";
   const cell = {
     pct: (e) => {
       const mark = exposureMark(e, marks, null);
@@ -240,7 +279,10 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
     value: (e) => figCell(e, e.value, valueText, MISSING_WHY.value),
   };
   function figCell(e, v, text, why) {
-    const shown = typeof v === "number" && Number.isFinite(v) ? escapeHtml(text(v)) : `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
+    const shown =
+      typeof v === "number" && Number.isFinite(v)
+        ? escapeHtml(text(v))
+        : `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
     return `<td class="opt-exp-fig ex-fig${e.figSeat === "cpt" ? " sd-cpt-col" : ""}">${shown}</td>`;
   }
   // A seat's cell: his exposure there, a Min / Max mark on it, and that seat's Filter button; a dash where he never sits.
@@ -259,7 +301,8 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
         .join("")}</tbody></table>`
     : `<div class="opt-exp-empty">None</div>`;
   const options = kind === "seats" ? SEAT_FILTERS : OPT_POSITIONS;
-  const chip = (value) => `<button type="button" class="chip pos-chip opt-exp-chip${st.filter === value ? " active" : ""}" data-action="opt-exp-filter" data-filter="${value}" aria-pressed="${st.filter === value}">${value}</button>`;
+  const chip = (value) =>
+    `<button type="button" class="chip pos-chip opt-exp-chip${st.filter === value ? " active" : ""}" data-action="opt-exp-filter" data-filter="${value}" aria-pressed="${st.filter === value}">${value}</button>`;
   const filter = `<span class="opt-exp-filter" role="group" aria-label="${kind === "seats" ? "Seat" : "Pos"} filter"><span class="opt-exp-filter-label">${kind === "seats" ? "Seat" : "Pos"}</span>${["All", ...options].map(chip).join("")}</span>`;
   const sub = opts.subtitle ? ` <span class="opt-sub">${escapeHtml(String(opts.subtitle))}</span>` : "";
   return `

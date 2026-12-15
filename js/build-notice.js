@@ -36,7 +36,15 @@ export function resultsInView(rect, { barBottom = 0, viewportH }) {
  * finished one left only while it is, and `Build finished.` only until the results are in view.
  */
 export function noticeView({ building = null, latched = null, buildRowOff, resultsVisible = false }) {
-  if (building) return buildRowOff ? { kind: "building", canStop: Boolean(building.canStop), stopping: Boolean(building.stopping), stopError: building.stopError || "" } : null;
+  if (building)
+    return buildRowOff
+      ? {
+          kind: "building",
+          canStop: Boolean(building.canStop),
+          stopping: Boolean(building.stopping),
+          stopError: building.stopError || "",
+        }
+      : null;
   if (!latched || !buildRowOff) return null;
   if (latched.kind === "done" && resultsVisible) return null;
   return latched;
@@ -53,16 +61,22 @@ export function stickyHeights({ sticky, barHeight, noticeShown, noticeHeight }) 
 export function noticeHtml(view) {
   const close = `<button type="button" class="link-btn" data-notice="close" aria-label="Dismiss">&times;</button>`;
   if (view.kind === "building") {
-    const stop = view.canStop ? `<button type="button" class="link-btn build-notice-stop" data-notice="stop"${view.stopping ? " disabled" : ""}>${view.stopping ? STOPPING_LABEL : STOP_LABEL}</button>` : "";
-    const error = view.stopError ? `<span class="build-notice-error" role="alert">${escapeHtml(view.stopError)}</span>` : "";
+    const stop = view.canStop
+      ? `<button type="button" class="link-btn build-notice-stop" data-notice="stop"${view.stopping ? " disabled" : ""}>${view.stopping ? STOPPING_LABEL : STOP_LABEL}</button>`
+      : "";
+    const error = view.stopError
+      ? `<span class="build-notice-error" role="alert">${escapeHtml(view.stopError)}</span>`
+      : "";
     return `<span>${BUILDING_LABEL}</span> <span class="build-notice-sub">${BUILDING_MESSAGE}</span> ${stop}${error}`;
   }
-  if (view.kind === "error") return `<span class="build-notice-text" role="alert">${escapeHtml(view.text)}</span> <button type="button" class="link-btn" data-notice="jump">${SHOW_BUILD_ROW}</button> ${close}`;
+  if (view.kind === "error")
+    return `<span class="build-notice-text" role="alert">${escapeHtml(view.text)}</span> <button type="button" class="link-btn" data-notice="jump">${SHOW_BUILD_ROW}</button> ${close}`;
   return `<span>${BUILD_FINISHED}</span> <button type="button" class="link-btn" data-notice="jump">${SHOW_RESULTS}</button> ${close}`;
 }
 
 /** The class the notice element carries for a view: its kind, and for a failure the tone (a refusal is amber, a failure red). */
-export const noticeClass = (view) => `build-notice is-${view.kind}${view.kind === "error" ? (view.tone === "warn" ? " is-warn" : " is-failed") : ""}`;
+export const noticeClass = (view) =>
+  `build-notice is-${view.kind}${view.kind === "error" ? (view.tone === "warn" ? " is-warn" : " is-failed") : ""}`;
 
 const rectOf = (el) => {
   const r = el?.getBoundingClientRect?.();
@@ -74,7 +88,16 @@ const rectOf = (el) => {
  * looked up when needed (the panel is redrawn); `building()`: the Optimizer's running state for noticeView; `jumpResults()` and `jumpBuild()`: take him there; `stop()`: the same Stop the Build row's button does.
  * `refresh()` is called after every draw of the panel and on scroll; `finish({built, error, tone})` when a build ends; `reset()` when a build starts or the slate changes.
  */
-export function createNoticeController({ noticeEl, barBottom, buildButton, resultsEl, building, jumpResults, jumpBuild, stop }) {
+export function createNoticeController({
+  noticeEl,
+  barBottom,
+  buildButton,
+  resultsEl,
+  building,
+  jumpResults,
+  jumpBuild,
+  stop,
+}) {
   let latched = null;
   let shown = "";
   let frame = 0;
@@ -82,7 +105,10 @@ export function createNoticeController({ noticeEl, barBottom, buildButton, resul
 
   function measure() {
     const view = { barBottom: barBottom(), viewportH: window.innerHeight };
-    return { buildRowOff: buttonOffScreen(rectOf(buildButton()), view), resultsVisible: resultsInView(rectOf(resultsEl()), view) };
+    return {
+      buildRowOff: buttonOffScreen(rectOf(buildButton()), view),
+      resultsVisible: resultsInView(rectOf(resultsEl()), view),
+    };
   }
 
   function refresh() {
@@ -116,9 +142,17 @@ export function createNoticeController({ noticeEl, barBottom, buildButton, resul
     wire("stop", () => stop());
     if (!listening) {
       listening = true;
-      window.addEventListener("scroll", () => {
-        if (!frame) frame = requestAnimationFrame(() => { frame = 0; refresh(); });
-      }, { passive: true });
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!frame)
+            frame = requestAnimationFrame(() => {
+              frame = 0;
+              refresh();
+            });
+        },
+        { passive: true },
+      );
     }
   }
 

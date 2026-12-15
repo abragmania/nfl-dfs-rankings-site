@@ -68,14 +68,29 @@ export function easternDateStamp(kickoffUtc) {
 // time is Eastern minus one hour on the same DST dates (on the changeover Sunday the hour decides, centralIsDst below);
 // the weekday is not checked. Returns the hours from `fromStamp` to `toStamp` (negative when the stamp is after the
 // kickoff), or null when either text is not in that shape or the season is not a whole number.
-const MONTH_INDEX = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+const MONTH_INDEX = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
+};
 const CENTRAL_STAMP = /^[A-Z][a-z]{2},? ([A-Z][a-z]{2}) (\d{1,2}),? (\d{1,2}):(\d{2}) (AM|PM) CT$/;
 
 function centralStampUtcMs(text, season) {
   const m = CENTRAL_STAMP.exec(String(text ?? "").trim());
   if (!m || !Object.hasOwn(MONTH_INDEX, m[1])) return null;
   const monthIndex0 = MONTH_INDEX[m[1]];
-  const day = Number(m[2]), hour12 = Number(m[3]), minute = Number(m[4]);
+  const day = Number(m[2]),
+    hour12 = Number(m[3]),
+    minute = Number(m[4]);
   if (day < 1 || day > 31 || hour12 < 1 || hour12 > 12 || minute > 59) return null;
   const year = monthIndex0 <= 1 ? season + 1 : season;
   const hour = (hour12 % 12) + (m[5] === "PM" ? 12 : 0);
@@ -103,7 +118,8 @@ function centralClockUtcMs(year, monthIndex0, day, hour, minute) {
 // "MON OCT 19 6:08 PM CT (...)", "THU OCT 15 · 8:39 AM CT", "2026-10-29 6:07 PM CT (...)", "2026-10-18 14:17 CT (...)".
 // A year written in the text wins over the season rule (January and February of season + 1); a stamp with no year needs
 // the season. Only CT is read (an ET or other zone is not guessed at). Returns the UTC instant or null.
-const NAMED_STAMP = /^(?:[A-Za-z]{3},?\s+)?([A-Za-z]{3})\s+(\d{1,2}),?(?:\s+(\d{4}))?\s*(?:[,·]\s*)?(\d{1,2}):(\d{2})\s*(AM|PM)?\s+CT\b/i;
+const NAMED_STAMP =
+  /^(?:[A-Za-z]{3},?\s+)?([A-Za-z]{3})\s+(\d{1,2}),?(?:\s+(\d{4}))?\s*(?:[,·]\s*)?(\d{1,2}):(\d{2})\s*(AM|PM)?\s+CT\b/i;
 const ISO_STAMP = /^(\d{4})-(\d{2})-(\d{2})[ T]\s*(\d{1,2}):(\d{2})\s*(AM|PM)?\s+CT\b/i;
 
 // { ms, tail } of a stamp's leading CT time: its UTC instant and the text after the "CT" (the stamp's own trailing note); null when unreadable.
@@ -113,13 +129,22 @@ function readShowdownStamp(text, season) {
   const iso = ISO_STAMP.exec(s);
   if (iso) {
     matched = iso[0];
-    year = Number(iso[1]); monthIndex0 = Number(iso[2]) - 1; day = Number(iso[3]); hourText = iso[4]; minute = Number(iso[5]); meridiem = iso[6];
+    year = Number(iso[1]);
+    monthIndex0 = Number(iso[2]) - 1;
+    day = Number(iso[3]);
+    hourText = iso[4];
+    minute = Number(iso[5]);
+    meridiem = iso[6];
   } else {
     const m = NAMED_STAMP.exec(s);
     const name = m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
     if (!m || !Object.hasOwn(MONTH_INDEX, name)) return null;
     matched = m[0];
-    monthIndex0 = MONTH_INDEX[name]; day = Number(m[2]); hourText = m[4]; minute = Number(m[5]); meridiem = m[6];
+    monthIndex0 = MONTH_INDEX[name];
+    day = Number(m[2]);
+    hourText = m[4];
+    minute = Number(m[5]);
+    meridiem = m[6];
     if (m[3]) year = Number(m[3]);
     else if (Number.isInteger(season)) year = monthIndex0 <= 1 ? season + 1 : season;
     else return null;
@@ -201,7 +226,10 @@ export function centralStampToEasternText(text, season) {
 // unreadable (a stamp with no year also needs a whole-number season).
 export function centralStampToKickoffHours(stampText, kickoffEt, season) {
   const from = showdownStampUtcMs(stampText, season);
-  const to = typeof kickoffEt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(kickoffEt) ? Date.parse(kickoffEt) : NaN;
+  const to =
+    typeof kickoffEt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(kickoffEt)
+      ? Date.parse(kickoffEt)
+      : NaN;
   if (from === null || !Number.isFinite(to)) return null;
   return (to - from) / 3600000;
 }
@@ -214,7 +242,7 @@ export function centralHoursBetween(fromStamp, toStamp, season) {
   return (to - from) / 3600000;
 }
 
-export const ZONED_INSTANT =/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+export const ZONED_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /**
  * RULES.md D30: an ISO instant carrying its zone, as TwoGun's database writes them, as the Central stamp his snapshots carry:
@@ -225,7 +253,9 @@ export function instantToCentralStamp(instant) {
   const ms = typeof instant === "string" && ZONED_INSTANT.test(instant) ? Date.parse(instant) : NaN;
   if (!Number.isFinite(ms)) return null;
   const year = new Date(ms).getUTCFullYear();
-  const daylight = ms >= Date.UTC(year, 2, secondSundayOfMonth(year, 2), 8) && ms < Date.UTC(year, 10, firstSundayOfMonth(year, 10), 7);
+  const daylight =
+    ms >= Date.UTC(year, 2, secondSundayOfMonth(year, 2), 8) &&
+    ms < Date.UTC(year, 10, firstSundayOfMonth(year, 10), 7);
   const ct = new Date(ms - (daylight ? 5 : 6) * 3600000);
   const h = ct.getUTCHours();
   return `${DAY_NAMES[ct.getUTCDay()]}, ${MONTH_NAMES[ct.getUTCMonth()]} ${ct.getUTCDate()}, ${h % 12 === 0 ? 12 : h % 12}:${String(ct.getUTCMinutes()).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"} CT`;

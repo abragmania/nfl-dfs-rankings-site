@@ -28,7 +28,7 @@ export function entriesSummary(parsed) {
     contestName: e.contestName,
     contestId: e.contestId,
     fee: e.entryFee,
-    current: e.roster.every((c) => String(c).trim() === "") ? null : e.roster.slice()
+    current: e.roster.every((c) => String(c).trim() === "") ? null : e.roster.slice(),
   }));
 }
 
@@ -36,7 +36,9 @@ export function entriesSummary(parsed) {
  *  row was read. Classic and Showdown uploads both carry it (the Entries tab shows it on the file's block). */
 export function notReadText(parsed) {
   const list = parsed?.notRead ?? [];
-  return list.length ? `${list.length} row${list.length === 1 ? "" : "s"} not read: ${list.map((r) => `line ${r.line} (${r.why})`).join("; ")}.` : null;
+  return list.length
+    ? `${list.length} row${list.length === 1 ? "" : "s"} not read: ${list.map((r) => `line ${r.line} (${r.why})`).join("; ")}.`
+    : null;
 }
 
 /**
@@ -56,7 +58,10 @@ export function seedLeftAsIs(parsed, assigned, inContest, warnings) {
     inContest.set(`${e.contestId.trim()}|${[...ids].sort().join(",")}`, `${e.entryId} (left as it is)`);
   }
   const n = unchecked.length;
-  if (n) warnings.push(`${n} entr${n === 1 ? "y" : "ies"} left as ${n === 1 ? "it is holds" : "they are hold"} players not in the file's player list, so no new lineup was checked against ${n === 1 ? "it" : "them"} for a repeat in the same contest: ${unchecked.join(", ")}.`);
+  if (n)
+    warnings.push(
+      `${n} entr${n === 1 ? "y" : "ies"} left as ${n === 1 ? "it is holds" : "they are hold"} players not in the file's player list, so no new lineup was checked against ${n === 1 ? "it" : "them"} for a repeat in the same contest: ${unchecked.join(", ")}.`,
+    );
 }
 
 /**
@@ -66,7 +71,9 @@ export function seedLeftAsIs(parsed, assigned, inContest, warnings) {
  * (the winner holds under MIN_MATCH_RATIO of the file's players). Each scored candidate carries `matched`.
  */
 export function rankIdMatch(fileIds, candidates) {
-  const scored = candidates.map((c) => ({ ...c, matched: fileIds.filter((id) => c.ids.has(id)).length })).sort((a, b) => b.matched - a.matched);
+  const scored = candidates
+    .map((c) => ({ ...c, matched: fileIds.filter((id) => c.ids.has(id)).length }))
+    .sort((a, b) => b.matched - a.matched);
   const best = scored[0];
   const total = fileIds.length;
   if (!best || best.matched === 0) return { why: "none", best, total };
@@ -101,7 +108,13 @@ export function detectSlate(pool, full, secondSlates = []) {
   const fileIds = [...pool.keys()];
   const candidates = [];
   const mainIds = new Set((full?.players ?? []).map((p) => String(p.id)));
-  candidates.push({ key: "main", label: "Main slate", gameIds: null, ids: mainIds, fileIdOf: (id) => (mainIds.has(String(id)) ? String(id) : undefined) });
+  candidates.push({
+    key: "main",
+    label: "Main slate",
+    gameIds: null,
+    ids: mainIds,
+    fileIdOf: (id) => (mainIds.has(String(id)) ? String(id) : undefined),
+  });
   for (const s of secondSlates ?? []) {
     const map = s?.dkIds ?? {};
     candidates.push({
@@ -109,20 +122,33 @@ export function detectSlate(pool, full, secondSlates = []) {
       label: s.label,
       gameIds: Array.isArray(s.gameIds) ? [...s.gameIds] : [],
       ids: new Set(Object.values(map).map(String)),
-      fileIdOf: (id) => (Object.prototype.hasOwnProperty.call(map, String(id)) ? String(map[String(id)]) : undefined)
+      fileIdOf: (id) => (Object.prototype.hasOwnProperty.call(map, String(id)) ? String(map[String(id)]) : undefined),
     });
   }
   const { why, best, other, total } = rankIdMatch(fileIds, candidates);
   if (why === "none") {
-    return { error: `None of the ${total} players in this entries file is on the loaded week's main slate or its second slates; load that slate's salary file first.` };
+    return {
+      error: `None of the ${total} players in this entries file is on the loaded week's main slate or its second slates; load that slate's salary file first.`,
+    };
   }
   if (why === "tie") {
-    return { error: `This entries file's players split evenly between the ${best.label} and the ${other.label} (${best.matched} each), so its slate cannot be told.` };
+    return {
+      error: `This entries file's players split evenly between the ${best.label} and the ${other.label} (${best.matched} each), so its slate cannot be told.`,
+    };
   }
   if (why === "few") {
-    return { error: `Only ${best.matched} of the ${total} players in this entries file are on the ${best.label}; it does not match any loaded slate closely enough.` };
+    return {
+      error: `Only ${best.matched} of the ${total} players in this entries file are on the ${best.label}; it does not match any loaded slate closely enough.`,
+    };
   }
-  return { key: best.key, label: best.label, gameIds: best.gameIds, matched: best.matched, total, fileIdOf: best.fileIdOf };
+  return {
+    key: best.key,
+    label: best.label,
+    gameIds: best.gameIds,
+    matched: best.matched,
+    total,
+    fileIdOf: best.fileIdOf,
+  };
 }
 
 export function isPlainObject(v) {
@@ -141,12 +167,30 @@ export function isPlainObject(v) {
  *   nowMs         the clock, read once for the after-lock refusal (D55 amendment)
  * Returns { locked: true, error } when past the earliest kickoff, else { errors, warnings, byEntry }.
  */
-export function planExport({ parsed, full, slate, savedLineups, boardRows, cashBoardRows = null, injuryReport, assignments, nowMs }) {
+export function planExport({
+  parsed,
+  full,
+  slate,
+  savedLineups,
+  boardRows,
+  cashBoardRows = null,
+  injuryReport,
+  assignments,
+  nowMs,
+}) {
   const lockMs = earliestKickoffMs(full, slate);
-  if (lockMs === null) return { locked: true, error: "The earliest kickoff of this slate could not be read from the salary file, so the upload file is not written." };
+  if (lockMs === null)
+    return {
+      locked: true,
+      error:
+        "The earliest kickoff of this slate could not be read from the salary file, so the upload file is not written.",
+    };
   if (nowMs >= lockMs) {
     const name = /slate$/i.test(slate.label) ? slate.label : `${slate.label} slate`;
-    return { locked: true, error: `The ${name} has locked (its first game has kicked off); DraftKings would refuse these lineups, so no upload file is written.` };
+    return {
+      locked: true,
+      error: `The ${name} has locked (its first game has kicked off); DraftKings would refuse these lineups, so no upload file is written.`,
+    };
   }
 
   const errors = [];
@@ -168,26 +212,39 @@ export function planExport({ parsed, full, slate, savedLineups, boardRows, cashB
   const inContest = new Map(); // contest id | sorted file ids -> who holds it
 
   // Entries left as they are keep their current lineup in their contest: seed them first (seedLeftAsIs above).
-  const assigned = new Set(assignments.filter((a) => isPlainObject(a) && typeof a.entryId === "string").map((a) => a.entryId.trim()));
+  const assigned = new Set(
+    assignments.filter((a) => isPlainObject(a) && typeof a.entryId === "string").map((a) => a.entryId.trim()),
+  );
   seedLeftAsIs(parsed, assigned, inContest, warnings);
 
   assignments.forEach((a, i) => {
     const n = i + 1;
     if (!isPlainObject(a)) return errors.push(`Assignment ${n} is not an object of { entryId, lineupId }.`);
     const unknown = Object.keys(a).find((k) => !ASSIGNMENT_KEYS.has(k));
-    if (unknown !== undefined) return errors.push(`Assignment ${n} has the unknown field ${JSON.stringify(unknown)}; send { entryId, lineupId }.`);
-    if (typeof a.entryId !== "string" || a.entryId.trim() === "") return errors.push(`Assignment ${n}: entryId must be the entry id as text.`);
-    if (typeof a.lineupId !== "string" || a.lineupId.trim() === "") return errors.push(`Assignment ${n}: lineupId must be a saved lineup's id.`);
+    if (unknown !== undefined)
+      return errors.push(
+        `Assignment ${n} has the unknown field ${JSON.stringify(unknown)}; send { entryId, lineupId }.`,
+      );
+    if (typeof a.entryId !== "string" || a.entryId.trim() === "")
+      return errors.push(`Assignment ${n}: entryId must be the entry id as text.`);
+    if (typeof a.lineupId !== "string" || a.lineupId.trim() === "")
+      return errors.push(`Assignment ${n}: lineupId must be a saved lineup's id.`);
     const entryId = a.entryId.trim();
     const entry = entryById.get(entryId);
     if (!entry) return errors.push(`Entry ${entryId} is not in the uploaded entries file.`);
     if (seenEntries.has(entryId)) return errors.push(`Entry ${entryId} is given a lineup more than once.`);
     seenEntries.add(entryId);
     const lineup = lineupById.get(a.lineupId.trim());
-    if (!lineup) return errors.push(`Entry ${entryId}: there is no saved lineup with the id ${a.lineupId.trim()}; only saved lineups can be uploaded.`);
+    if (!lineup)
+      return errors.push(
+        `Entry ${entryId}: there is no saved lineup with the id ${a.lineupId.trim()}; only saved lineups can be uploaded.`,
+      );
     const label = `Entry ${entryId} (${lineup.name ?? lineup.id})`;
     const mainIds = (Array.isArray(lineup.slots) ? lineup.slots : []).map((s) => String(s?.playerId ?? ""));
-    if (mainIds.length !== 9) return errors.push(`${label}: the saved lineup has ${mainIds.length} players; a DraftKings classic lineup needs exactly nine.`);
+    if (mainIds.length !== 9)
+      return errors.push(
+        `${label}: the saved lineup has ${mainIds.length} players; a DraftKings classic lineup needs exactly nine.`,
+      );
 
     // Wrong slate: every player must be in the entries file's own player list.
     const fileIds = [];
@@ -198,7 +255,9 @@ export function planExport({ parsed, full, slate, savedLineups, boardRows, cashB
       else fileIds.push(fileId);
     }
     if (missing.length) {
-      return errors.push(`${label}: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not in this entries file's player list (${slate.label}); the lineup belongs to another slate.`);
+      return errors.push(
+        `${label}: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not in this entries file's player list (${slate.label}); the lineup belongs to another slate.`,
+      );
     }
 
     const kickoffById = new Map();
@@ -216,7 +275,10 @@ export function planExport({ parsed, full, slate, savedLineups, boardRows, cashB
       if (isRevived(row)) revived.set(fileIds[k], row.override.proj);
       else if (rowIsSidelined(row)) sidelinedIds.add(fileIds[k]);
     });
-    if (offBoard.length) return errors.push(`${label}: ${offBoard.join(", ")} ${offBoard.length === 1 ? "is" : "are"} not on the board, so the injury status cannot be checked.`);
+    if (offBoard.length)
+      return errors.push(
+        `${label}: ${offBoard.join(", ")} ${offBoard.length === 1 ? "is" : "are"} not on the board, so the injury status cannot be checked.`,
+      );
 
     let slots;
     try {
@@ -231,7 +293,9 @@ export function planExport({ parsed, full, slate, savedLineups, boardRows, cashB
 
     const key = `${entry.contestId.trim()}|${[...fileIds].sort().join(",")}`;
     if (inContest.has(key)) {
-      return errors.push(`${label} is the same lineup as entry ${inContest.get(key)} in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`);
+      return errors.push(
+        `${label} is the same lineup as entry ${inContest.get(key)} in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`,
+      );
     }
     inContest.set(key, entryId);
     byEntry.set(entryId, slots);

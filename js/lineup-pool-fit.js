@@ -18,7 +18,7 @@ const hasFigures = (r) => Number.isFinite(r.salary) && r.proj != null;
  * Returns pickOf(row) -> {action: "add" | "remove" | null, reason: string} (reason "" when the row is clickable).
  */
 export function poolPicker({ rows, rowById, slotNames, slots, locks, excludes, cap, identityOf, base }) {
-  const placedRows = slots.map((s) => (s ? rowById.get(String(s.id)) ?? null : null));
+  const placedRows = slots.map((s) => (s ? (rowById.get(String(s.id)) ?? null) : null));
   const placedIds = new Set(placedRows.filter(Boolean).map(identityOf));
   const lockedPlaced = new Set(slots.filter((s) => s && locks.has(String(s.id))).map((s) => String(s.id)));
   const lockedIdentities = new Set(placedRows.filter((r) => r && lockedPlaced.has(String(r.id))).map(identityOf));
@@ -26,7 +26,11 @@ export function poolPicker({ rows, rowById, slotNames, slots, locks, excludes, c
   const openSlots = slotNames.filter((_, i) => !slots[i]);
   // A pool-only lock (a man the Build holds who has no seat: an older saved state, or Make them Must when no seat was open) costs his salary and takes a seat like a placed man.
   const slotIds = new Set(slots.filter(Boolean).map((s) => String(s.id)));
-  const heldOnly = [...locks].map(String).filter((id) => !slotIds.has(id)).map((id) => rowById.get(id)).filter((r) => r && !placedIds.has(identityOf(r)) && Number.isFinite(r.salary));
+  const heldOnly = [...locks]
+    .map(String)
+    .filter((id) => !slotIds.has(id))
+    .map((id) => rowById.get(id))
+    .filter((r) => r && !placedIds.has(identityOf(r)) && Number.isFinite(r.salary));
   const heldIdentities = new Set(heldOnly.map(identityOf));
   const seatsAfter = (men) => {
     const left = [...openSlots];
@@ -39,24 +43,58 @@ export function poolPicker({ rows, rowById, slotNames, slots, locks, excludes, c
   };
   // The men who could fill an open seat: not in the lineup or held, not excluded, and not greyed for a missing figure (a man the pool greys is not counted as a way to fill a seat).
   const pool = fillPool(
-    (rows ?? []).filter((r) => !placedIds.has(identityOf(r)) && !heldIdentities.has(identityOf(r)) && !excludes.has(String(r.id)) && hasFigures(r)).map((r) => ({ id: r.id, pos: r.pos, salary: r.salary })),
+    (rows ?? [])
+      .filter(
+        (r) =>
+          !placedIds.has(identityOf(r)) &&
+          !heldIdentities.has(identityOf(r)) &&
+          !excludes.has(String(r.id)) &&
+          hasFigures(r),
+      )
+      .map((r) => ({ id: r.id, pos: r.pos, salary: r.salary })),
   );
   return function pickOf(row) {
     const action = base(row);
     const name = row.name ?? "He";
     if (action === "remove") {
       return lockedIdentities.has(identityOf(row))
-        ? { action: null, reason: `${name} is locked into your lineup. Unlock him first, or click his slot.`, short: "locked in your lineup" }
+        ? {
+            action: null,
+            reason: `${name} is locked into your lineup. Unlock him first, or click his slot.`,
+            short: "locked in your lineup",
+          }
         : { action: "remove", reason: "" };
     }
-    if (action === null) return { action: null, reason: `${name} is excluded from every lineup. Take the exclude off to use him.`, short: "excluded" };
+    if (action === null)
+      return {
+        action: null,
+        reason: `${name} is excluded from every lineup. Take the exclude off to use him.`,
+        short: "excluded",
+      };
     // A18 (round 3 fixes): a missing figure greys a row. No salary: he cannot be costed against the cap. No projection (proj == null; an out man's 0 is a figure): he cannot be
     // weighed. Never ownership. Typing a projection for him (his Proj in the ranked list) brings him back. `short`: the few words the greyed row shows under his name.
-    if (!Number.isFinite(row.salary)) return { action: null, reason: `${name} has no DraftKings salary, so he cannot be costed against the cap.`, short: "no salary" };
-    if (row.proj == null) return { action: null, reason: `${name} has no projection, so he cannot be added. Type one in his Proj in the ranked list to bring him in.`, short: "no projection" };
+    if (!Number.isFinite(row.salary))
+      return {
+        action: null,
+        reason: `${name} has no DraftKings salary, so he cannot be costed against the cap.`,
+        short: "no salary",
+      };
+    if (row.proj == null)
+      return {
+        action: null,
+        reason: `${name} has no projection, so he cannot be added. Type one in his Proj in the ranked list to bring him in.`,
+        short: "no projection",
+      };
     const others = heldOnly.filter((r) => identityOf(r) !== identityOf(row)); // the held men other than the one asking
     const salaryLeft = cap - used - others.reduce((s, r) => s + r.salary, 0);
-    const fit = classicFit({ man: { id: row.id, pos: row.pos, salary: row.salary }, salaryLeft, openSlots: seatsAfter(others), pool });
-    return fit.fits ? { action: "add", reason: "" } : { action: null, reason: fitReasonText(fit, row), short: fitShortText(fit, row) };
+    const fit = classicFit({
+      man: { id: row.id, pos: row.pos, salary: row.salary },
+      salaryLeft,
+      openSlots: seatsAfter(others),
+      pool,
+    });
+    return fit.fits
+      ? { action: "add", reason: "" }
+      : { action: null, reason: fitReasonText(fit, row), short: fitShortText(fit, row) };
   };
 }

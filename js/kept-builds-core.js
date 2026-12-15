@@ -14,7 +14,15 @@
 //   never brought back by a late write or a copy-up (GONE_BUILD).
 // Caps: one build per mode per slate, 300 lineups a build, 20 men a lineup, 1.5 MB a build as JSON, 10 builds a copy-up, the last 200 gone ids.
 
-export const KEPT_CAPS = Object.freeze({ perMode: 1, lineups: 300, slots: 20, recordBytes: 1_500_000, idChars: 40, copyUp: 10, gone: 200 });
+export const KEPT_CAPS = Object.freeze({
+  perMode: 1,
+  lineups: 300,
+  slots: 20,
+  recordBytes: 1_500_000,
+  idChars: 40,
+  copyUp: 10,
+  gone: 200,
+});
 export const BUILD_MODES = Object.freeze(["gpp", "cash"]);
 
 export const NEWER_BUILD = "NEWER_BUILD";
@@ -29,18 +37,26 @@ export function goneFromText(text) {
   try {
     const whole = JSON.parse(text);
     if (whole && typeof whole === "object" && !Array.isArray(whole)) return strings(whole.gone);
-  } catch { /* damaged: try the list alone below */ }
+  } catch {
+    /* damaged: try the list alone below */
+  }
   const m = /"gone"\s*:\s*(\[[^\][]*\])/.exec(String(text));
   if (!m) return [];
-  try { return strings(JSON.parse(m[1])); } catch { return []; }
+  try {
+    return strings(JSON.parse(m[1]));
+  } catch {
+    return [];
+  }
 }
 export const BUILDS_UNREADABLE = "BUILDS_UNREADABLE";
 
 const modeWord = (mode) => (mode === "cash" ? "Cash" : "GPP");
 /** The refusal words, one copy (the server's 409 and the page's note say the same). */
 export const REFUSAL_WORDS = Object.freeze({
-  [NEWER_BUILD]: (mode) => `A newer ${modeWord(mode)} build is already kept for this slate (made in another window), so this one was not kept; the page now shows the newer one.`,
-  [NO_BUILD]: () => "That build is no longer kept on the server (removed or replaced in another window); the page now shows what is kept.",
+  [NEWER_BUILD]: (mode) =>
+    `A newer ${modeWord(mode)} build is already kept for this slate (made in another window), so this one was not kept; the page now shows the newer one.`,
+  [NO_BUILD]: () =>
+    "That build is no longer kept on the server (removed or replaced in another window); the page now shows what is kept.",
   [GONE_BUILD]: () => "That build was removed or replaced earlier, so it is not kept again.",
 });
 
@@ -53,7 +69,14 @@ const CLASSIC_ID_RE = /^c-(\d{4})-w(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 /** The slate id of a classic slate: "c-2026-w12-main", "c-2026-w12-<second slate key>"; null when the season, week or key cannot make one. */
 export function classicSlateId(season, week, slateKey = "main") {
   const key = slateKey || "main";
-  if (!/^\d{4}$/.test(String(season)) || !/^\d{1,2}$/.test(String(week)) || Number(week) < 1 || !SLATE_KEY_RE.test(key) || key.length > 40) return null;
+  if (
+    !/^\d{4}$/.test(String(season)) ||
+    !/^\d{1,2}$/.test(String(week)) ||
+    Number(week) < 1 ||
+    !SLATE_KEY_RE.test(key) ||
+    key.length > 40
+  )
+    return null;
   return `c-${season}-w${String(Number(week)).padStart(2, "0")}-${key}`;
 }
 /** The slate id of a Showdown game: "sd-2026-w11-PHIWAS"; null for a key that is not a Showdown key. */
@@ -61,32 +84,50 @@ export const showdownSlateId = (key) => (SHOWDOWN_KEY_RE.test(String(key ?? ""))
 
 /** What a slate id names: {kind: "classic", season, week, slateKey} or {kind: "showdown", key}, or {error}. */
 export function readSlateId(id) {
-  if (typeof id !== "string") return { error: "slate must be a slate id such as c-2026-w12-main or sd-2026-w11-PHIWAS" };
+  if (typeof id !== "string")
+    return { error: "slate must be a slate id such as c-2026-w12-main or sd-2026-w11-PHIWAS" };
   const c = CLASSIC_ID_RE.exec(id);
   if (c && c[3].length <= 40) return { kind: "classic", season: Number(c[1]), week: Number(c[2]), slateKey: c[3] };
   if (id.startsWith("sd-") && SHOWDOWN_KEY_RE.test(id.slice(3))) return { kind: "showdown", key: id.slice(3) };
-  return { error: `slate ${JSON.stringify(id.slice(0, 60))} is not a slate id such as c-2026-w12-main or sd-2026-w11-PHIWAS` };
+  return {
+    error: `slate ${JSON.stringify(id.slice(0, 60))} is not a slate id such as c-2026-w12-main or sd-2026-w11-PHIWAS`,
+  };
 }
 
-const timeOf = (b) => { const t = Date.parse(b?.at); return Number.isFinite(t) ? t : -Infinity; }; // the browser's time: only to order one browser's own old builds (a copy-up)
-const keptOf = (b) => { const t = Date.parse(b?.keptAt); return Number.isFinite(t) ? t : -Infinity; }; // the server's arrival stamp: the one order between builds
+const timeOf = (b) => {
+  const t = Date.parse(b?.at);
+  return Number.isFinite(t) ? t : -Infinity;
+}; // the browser's time: only to order one browser's own old builds (a copy-up)
+const keptOf = (b) => {
+  const t = Date.parse(b?.keptAt);
+  return Number.isFinite(t) ? t : -Infinity;
+}; // the server's arrival stamp: the one order between builds
 
 /** One build checked at the boundary: {build} or {error}. `sizeOf` (the JSON length) is passed so a caller that has the text need not stringify twice. */
 export function checkBuild(b, sizeOf = (v) => JSON.stringify(v).length) {
   if (!isObject(b)) return { error: "a build must be an object" };
-  if (typeof b.id !== "string" || !ID_RE.test(b.id)) return { error: `build id must be 1 to ${KEPT_CAPS.idChars} letters, digits, dots, dashes or underscores` };
+  if (typeof b.id !== "string" || !ID_RE.test(b.id))
+    return { error: `build id must be 1 to ${KEPT_CAPS.idChars} letters, digits, dots, dashes or underscores` };
   if (!BUILD_MODES.includes(b.mode)) return { error: "build mode must be gpp or cash" };
-  if (typeof b.at !== "string" || !Number.isFinite(Date.parse(b.at))) return { error: "build at must be the time it was made (an ISO time)" };
-  if (!Array.isArray(b.lineups) || b.lineups.length < 1 || b.lineups.length > KEPT_CAPS.lineups) return { error: `a build holds 1 to ${KEPT_CAPS.lineups} lineups` };
+  if (typeof b.at !== "string" || !Number.isFinite(Date.parse(b.at)))
+    return { error: "build at must be the time it was made (an ISO time)" };
+  if (!Array.isArray(b.lineups) || b.lineups.length < 1 || b.lineups.length > KEPT_CAPS.lineups)
+    return { error: `a build holds 1 to ${KEPT_CAPS.lineups} lineups` };
   const seen = new Set();
   for (const l of b.lineups) {
-    if (!isObject(l) || !Number.isInteger(l.index) || l.index < 0 || seen.has(l.index)) return { error: "every lineup of a build needs its own whole-number index" };
+    if (!isObject(l) || !Number.isInteger(l.index) || l.index < 0 || seen.has(l.index))
+      return { error: "every lineup of a build needs its own whole-number index" };
     seen.add(l.index);
     const men = Array.isArray(l.slots) ? l.slots : l.ids;
-    if (!Array.isArray(men) || men.length < 1 || men.length > KEPT_CAPS.slots) return { error: `every lineup of a build holds 1 to ${KEPT_CAPS.slots} men` };
+    if (!Array.isArray(men) || men.length < 1 || men.length > KEPT_CAPS.slots)
+      return { error: `every lineup of a build holds 1 to ${KEPT_CAPS.slots} men` };
   }
   let size;
-  try { size = sizeOf(b); } catch { return { error: "a build must be plain JSON" }; }
+  try {
+    size = sizeOf(b);
+  } catch {
+    return { error: "a build must be plain JSON" };
+  }
   if (size > KEPT_CAPS.recordBytes) return { error: `a build is at most ${KEPT_CAPS.recordBytes} characters as JSON` };
   return { build: b };
 }
@@ -106,7 +147,11 @@ export const emptyStore = () => ({ builds: [], gone: [] });
 export function cleanStore(raw) {
   const builds = Array.isArray(raw?.builds) ? raw.builds : [];
   const why = [];
-  const good = builds.filter((b) => { const e = checkBuild(b).error; if (e) why.push(e); return !e; });
+  const good = builds.filter((b) => {
+    const e = checkBuild(b).error;
+    if (e) why.push(e);
+    return !e;
+  });
   const kept = newestPerMode(good);
   if (good.length > kept.length) why.push("more than one build of a mode");
   const gone = Array.isArray(raw?.gone) ? raw.gone.filter((g) => typeof g === "string").slice(-KEPT_CAPS.gone) : [];
@@ -130,7 +175,11 @@ const withGone = (gone, ids) => [...gone.filter((g) => !ids.includes(g)), ...ids
 export function applyPut(store, b, nowIso) {
   if (store.gone.includes(b.id)) return { code: GONE_BUILD, message: REFUSAL_WORDS[GONE_BUILD]() };
   const held = store.builds.find((x) => x.mode === b.mode);
-  if (held && held.id === b.id) return { store: { ...store, builds: store.builds.map((x) => (x.id === b.id ? { ...b, keptAt: held.keptAt } : x)) }, outcome: "updated" };
+  if (held && held.id === b.id)
+    return {
+      store: { ...store, builds: store.builds.map((x) => (x.id === b.id ? { ...b, keptAt: held.keptAt } : x)) },
+      outcome: "updated",
+    };
   const stamped = { ...b, keptAt: nowIso };
   if (held && keptOf(stamped) < keptOf(held)) return { code: NEWER_BUILD, message: REFUSAL_WORDS[NEWER_BUILD](b.mode) }; // the server's clock went back
   const builds = newestPerMode([stamped, ...store.builds.filter((x) => x.mode !== b.mode)]);
@@ -145,14 +194,26 @@ export function applyDiscard(store, id, indexes) {
   const out = new Set(indexes);
   const lineups = held.lineups.filter((l) => !out.has(l.index));
   const missing = indexes.length - (held.lineups.length - lineups.length);
-  if (!lineups.length) return { store: { builds: store.builds.filter((x) => x.id !== id), gone: withGone(store.gone, [id]) }, outcome: "emptied", missing };
-  return { store: { ...store, builds: store.builds.map((x) => (x.id === id ? { ...held, lineups } : x)) }, outcome: "discarded", missing };
+  if (!lineups.length)
+    return {
+      store: { builds: store.builds.filter((x) => x.id !== id), gone: withGone(store.gone, [id]) },
+      outcome: "emptied",
+      missing,
+    };
+  return {
+    store: { ...store, builds: store.builds.map((x) => (x.id === id ? { ...held, lineups } : x)) },
+    outcome: "discarded",
+    missing,
+  };
 }
 
 /** Removes a kept build: {store, outcome: "removed" | "already"}; a build not kept is "already" (another window removed it), its id remembered as gone either way. */
 export function applyRemove(store, id) {
   const had = store.builds.some((x) => x.id === id);
-  return { store: { builds: store.builds.filter((x) => x.id !== id), gone: withGone(store.gone, [id]) }, outcome: had ? "removed" : "already" };
+  return {
+    store: { builds: store.builds.filter((x) => x.id !== id), gone: withGone(store.gone, [id]) },
+    outcome: had ? "removed" : "already",
+  };
 }
 
 /**
@@ -167,10 +228,22 @@ export function applyCopyUp(store, list, nowIso) {
   const items = (Array.isArray(list) ? list : []).map((b) => ({ b, checked: checkBuild(b) }));
   items.sort((x, y) => timeOf(y.b) - timeOf(x.b));
   for (const { b, checked } of items) {
-    if (checked.error) { report.unusable.push({ id: typeof b?.id === "string" ? b.id.slice(0, 40) : null, why: checked.error }); continue; }
-    if (work.builds.some((x) => x.id === b.id)) { report.already.push(b.id); continue; }
-    if (work.gone.includes(b.id)) { report.gone.push(b.id); continue; }
-    if (work.builds.some((x) => x.mode === b.mode)) { report.older.push(b.id); continue; }
+    if (checked.error) {
+      report.unusable.push({ id: typeof b?.id === "string" ? b.id.slice(0, 40) : null, why: checked.error });
+      continue;
+    }
+    if (work.builds.some((x) => x.id === b.id)) {
+      report.already.push(b.id);
+      continue;
+    }
+    if (work.gone.includes(b.id)) {
+      report.gone.push(b.id);
+      continue;
+    }
+    if (work.builds.some((x) => x.mode === b.mode)) {
+      report.older.push(b.id);
+      continue;
+    }
     work = applyPut(work, b, nowIso).store;
     report.kept.push(b.id);
   }
@@ -191,14 +264,24 @@ export function checkBuildsBody(body) {
     const c = checkBuild(body.put);
     return c.error ? { error: c.error } : { slate: body.slate, op, build: c.build };
   }
-  if (op === "remove") return typeof body.remove === "string" && ID_RE.test(body.remove) ? { slate: body.slate, op, id: body.remove } : { error: "remove names a build id" };
+  if (op === "remove")
+    return typeof body.remove === "string" && ID_RE.test(body.remove)
+      ? { slate: body.slate, op, id: body.remove }
+      : { error: "remove names a build id" };
   if (op === "discard") {
     const d = body.discard;
     if (!isObject(d) || typeof d.id !== "string" || !ID_RE.test(d.id)) return { error: "discard names a build id" };
-    if (!Array.isArray(d.index) || d.index.length < 1 || d.index.length > KEPT_CAPS.lineups || !d.index.every((i) => Number.isInteger(i) && i >= 0)) return { error: `discard names 1 to ${KEPT_CAPS.lineups} lineup indexes` };
+    if (
+      !Array.isArray(d.index) ||
+      d.index.length < 1 ||
+      d.index.length > KEPT_CAPS.lineups ||
+      !d.index.every((i) => Number.isInteger(i) && i >= 0)
+    )
+      return { error: `discard names 1 to ${KEPT_CAPS.lineups} lineup indexes` };
     return { slate: body.slate, op, id: d.id, indexes: [...new Set(d.index)] };
   }
-  if (!Array.isArray(body.copyUp) || body.copyUp.length < 1 || body.copyUp.length > KEPT_CAPS.copyUp) return { error: `copyUp is a list of 1 to ${KEPT_CAPS.copyUp} builds` };
+  if (!Array.isArray(body.copyUp) || body.copyUp.length < 1 || body.copyUp.length > KEPT_CAPS.copyUp)
+    return { error: `copyUp is a list of 1 to ${KEPT_CAPS.copyUp} builds` };
   return { slate: body.slate, op, builds: body.copyUp };
 }
 
@@ -214,15 +297,25 @@ export function mergeRead(local, server, keepIds) {
 
 /** The builds of a browser's old store that the server does not hold: what a copy-up sends (none when the server holds them all), the browser's newest first
  *  (sent one a request, so of two of one mode the newer arrives first and is the one kept). */
-export const copyUpList = (local, serverIds, goneIds = []) => (Array.isArray(local) ? local : []).filter((b) => isObject(b) && !serverIds.has(b.id) && !goneIds.includes(b.id)).sort((a, b) => timeOf(b) - timeOf(a)).slice(0, KEPT_CAPS.copyUp);
+export const copyUpList = (local, serverIds, goneIds = []) =>
+  (Array.isArray(local) ? local : [])
+    .filter((b) => isObject(b) && !serverIds.has(b.id) && !goneIds.includes(b.id))
+    .sort((a, b) => timeOf(b) - timeOf(a))
+    .slice(0, KEPT_CAPS.copyUp);
 
 /** The page's words for a copy-up's report: what was not taken, counted with why (G62); "" when everything was taken or was already there. */
 export function copyUpWords(report) {
   const builds = (n) => `${n} build${n === 1 ? "" : "s"}`;
   const parts = [];
-  const bad = report?.unusable?.length ?? 0, older = report?.older?.length ?? 0, gone = report?.gone?.length ?? 0;
-  if (bad) parts.push(`${builds(bad)} could not be used (${[...new Set(report.unusable.map((u) => u.why))].join("; ")})`);
-  if (older) parts.push(`${builds(older)} older than the build kept for ${older === 1 ? "its" : "their"} mode ${older === 1 ? "was" : "were"} not copied (one build a mode)`);
+  const bad = report?.unusable?.length ?? 0,
+    older = report?.older?.length ?? 0,
+    gone = report?.gone?.length ?? 0;
+  if (bad)
+    parts.push(`${builds(bad)} could not be used (${[...new Set(report.unusable.map((u) => u.why))].join("; ")})`);
+  if (older)
+    parts.push(
+      `${builds(older)} older than the build kept for ${older === 1 ? "its" : "their"} mode ${older === 1 ? "was" : "were"} not copied (one build a mode)`,
+    );
   if (gone) parts.push(`${builds(gone)} removed or replaced earlier ${gone === 1 ? "was" : "were"} not copied again`);
   if (!parts.length) return "";
   return `Of the builds this browser kept before they moved to the server, ${parts.join("; ")}; this browser's own copy is left as it was.`;

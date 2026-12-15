@@ -14,10 +14,28 @@ import { requestTab } from "./lineup-tabs.js"; // Part F: GPP and Cash each keep
 import { savedOfActiveSlate } from "./lineup-view.js";
 import { clearLineupHasContent, clearedLineup } from "./lineup-clear.js"; // B6: Clear lineup empties the slots and their locks, never the excludes
 import { notDeletedText } from "./delete-words.js"; // A12: the one sentence a failed delete leaves
-import { boardModeOf, slateKeyOf, uniqueSavedName, savedSetKeys, lineupSetKey, rereadSavedLineups } from "./lineup-optimizer.js";
+import {
+  boardModeOf,
+  slateKeyOf,
+  uniqueSavedName,
+  savedSetKeys,
+  lineupSetKey,
+  rereadSavedLineups,
+} from "./lineup-optimizer.js";
 import { alreadySavedText, loadedText } from "./save-outcome.js"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
 import { placeBySlotName } from "./lineup-slots.js";
-import { state, opt, LINEUP_SLOTS, commit, clearLoaded, afterSave, setMode, boardRowMap, lastSavedKey, lastContainer } from "./lineup.js";
+import {
+  state,
+  opt,
+  LINEUP_SLOTS,
+  commit,
+  clearLoaded,
+  afterSave,
+  setMode,
+  boardRowMap,
+  lastSavedKey,
+  lastContainer,
+} from "./lineup.js";
 
 // --------------------------------------------------------------------------------------------------------
 // Saved lineups
@@ -36,7 +54,13 @@ export async function doSaveLineup(name, { asNew = false } = {}) {
   if (slotsPayload.length === LINEUP_SLOTS.length) {
     // A complete hand-built lineup is seated as the DraftKings download seats it (the latest kickoff in FLEX), in the saved record and on the screen (classic-seat.js); a partly filled one is never moved.
     const board = store.get().board;
-    const seated = reseatClassic(slotsPayload, boardRowMap(board), kickoffLookup(board), slateKeyOf(board), board?.slates);
+    const seated = reseatClassic(
+      slotsPayload,
+      boardRowMap(board),
+      kickoffLookup(board),
+      slateKeyOf(board),
+      board?.slates,
+    );
     if (seated !== slotsPayload) {
       slotsPayload = seated.map((s) => ({ slot: s.slot, playerId: s.playerId }));
       state.slots = placeBySlotName(seated.map((s) => ({ slot: s.slot, id: s.playerId })));
@@ -68,14 +92,36 @@ export async function doSaveLineup(name, { asNew = false } = {}) {
   try {
     data = editId
       ? await putLineup(editId, { name, slots: slotsPayload, slate })
-      : await postLineup({ name: asNew ? uniqueSavedName(name, savedOfActiveSlate(null).map((l) => l.name)) : name, slots: slotsPayload, slate, ...(opt.mode === "cash" ? { mode: "cash" } : {}), build: handBuild(handMode) }); // Cash mode job 3b: names stay unique across both modes; a new lineup carries the mode on screen (Cash 3b fix round: only "cash" is sent, so GPP files keep their old shape)
+      : await postLineup({
+          name: asNew
+            ? uniqueSavedName(
+                name,
+                savedOfActiveSlate(null).map((l) => l.name),
+              )
+            : name,
+          slots: slotsPayload,
+          slate,
+          ...(opt.mode === "cash" ? { mode: "cash" } : {}),
+          build: handBuild(handMode),
+        }); // Cash mode job 3b: names stay unique across both modes; a new lineup carries the mode on screen (Cash 3b fix round: only "cash" is sent, so GPP files keep their old shape)
   } catch (e) {
     failure = `Could not reach the server: ${e.message}`;
   }
   const savedNameOf = (id) => state.savedLineups.find((l) => l.id === id)?.name ?? null;
-  const after = afterSave({ data, name, editId, weekChanged: lastSavedKey !== keyAtStart, loadedAtStart, loadedNow: state.loadedId, slateChanged: currentMemoryKey() !== slateAtStart, modeChanged: opt.mode !== modeAtStart, savedNameOf });
+  const after = afterSave({
+    data,
+    name,
+    editId,
+    weekChanged: lastSavedKey !== keyAtStart,
+    loadedAtStart,
+    loadedNow: state.loadedId,
+    slateChanged: currentMemoryKey() !== slateAtStart,
+    modeChanged: opt.mode !== modeAtStart,
+    savedNameOf,
+  });
   if (!after.discard) {
-    if (after.alreadySavedId && !savedNameOf(after.alreadySavedId)) { // saved from another tab or device: read the list again so the Saved tab shows it, and name it
+    if (after.alreadySavedId && !savedNameOf(after.alreadySavedId)) {
+      // saved from another tab or device: read the list again so the Saved tab shows it, and name it
       await rereadSavedLineups();
       if (savedNameOf(after.alreadySavedId)) after.saveConfirm = alreadySavedText(savedNameOf(after.alreadySavedId));
     }
@@ -165,8 +211,12 @@ export function doLoadLineup(id) {
   if (!lineup) return;
   state.confirm = null;
   const mode = lineupModeOf(lineup);
-  if (mode !== opt.mode) { // Part F: a lineup loads into its own mode's working lineup, on its own board; a Save then writes back to it
-    requestTab(mode, () => { setMode(mode); placeLoadedLineup(lineup); });
+  if (mode !== opt.mode) {
+    // Part F: a lineup loads into its own mode's working lineup, on its own board; a Save then writes back to it
+    requestTab(mode, () => {
+      setMode(mode);
+      placeLoadedLineup(lineup);
+    });
     return;
   }
   placeLoadedLineup(lineup);
@@ -174,7 +224,13 @@ export function doLoadLineup(id) {
 
 function placeLoadedLineup(lineup) {
   const board = store.get().board;
-  const seated = reseatClassic(lineup.slots ?? [], boardRowMap(board), kickoffLookup(board), slateKeyOf(board), board?.slates); // an older record is seated as DraftKings seats it, here and wherever it is drawn (classic-seat.js)
+  const seated = reseatClassic(
+    lineup.slots ?? [],
+    boardRowMap(board),
+    kickoffLookup(board),
+    slateKeyOf(board),
+    board?.slates,
+  ); // an older record is seated as DraftKings seats it, here and wherever it is drawn (classic-seat.js)
   state.slots = placeBySlotName(seated.map((s) => ({ slot: s.slot, id: s.playerId })));
   state.locks = new Set();
   state.loadedId = lineup.id;

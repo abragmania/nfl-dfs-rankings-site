@@ -9,7 +9,7 @@ export const KICKER_SOURCE_LABELS = Object.freeze({
   sleeper: "Sleeper app",
   espn: "ESPN",
   cbs: "CBS Sports",
-  fantasypros: "FantasyPros"
+  fantasypros: "FantasyPros",
 });
 
 /** The field-goal distance split used when no source with a split covers a kicker (league-wide rough shares). */
@@ -19,7 +19,7 @@ export const LEAGUE_DEFAULT_SPLIT = Object.freeze({ under40: 0.55, from40to49: 0
 const OUTLIER_FRACTION = 0.25;
 
 const n0 = (v) => parseCell(v) ?? 0;
-const r2 = (v) =>(Math.round(v * 100) / 100).toFixed(2);
+const r2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
 const pct = (v) => `${Math.round(v * 100)}%`;
 const labelOf = (id) => KICKER_SOURCE_LABELS[id] ?? (id === TWOGUN_ID ? TWOGUN_LABEL : id);
 
@@ -39,19 +39,25 @@ function ownSplit(rec) {
 // `lendFrom` names others, so an unticked source never shapes another's split (Sources page plan). A caller scoring
 // extra display columns passes the ids its projection used as `lendFrom`, so the columns share that projection's split.
 export function scoreKickers(perSource, ids = null, lendFrom = ids) {
-  const all = (Array.isArray(perSource)
-    ? perSource.map((e) => ({ id: e?.id, record: e?.record }))
-    : Object.entries(perSource ?? {}).map(([id, record]) => ({ id, record }))
+  const all = (
+    Array.isArray(perSource)
+      ? perSource.map((e) => ({ id: e?.id, record: e?.record }))
+      : Object.entries(perSource ?? {}).map(([id, record]) => ({ id, record }))
   ).filter((e) => e.id && e.record && typeof e.record === "object");
-  const within = (list) => { const keep = list ? new Set(list) : null; return all.filter((e) => !keep || keep.has(e.id)); };
+  const within = (list) => {
+    const keep = list ? new Set(list) : null;
+    return all.filter((e) => !keep || keep.has(e.id));
+  };
   const entries = within(ids);
 
-  const splitters = within(lendFrom).map((e) => ({ id: e.id, split: ownSplit(e.record) })).filter((e) => e.split);
+  const splitters = within(lendFrom)
+    .map((e) => ({ id: e.id, split: ownSplit(e.record) }))
+    .filter((e) => e.split);
   const split = splitters.length
     ? {
         under40: splitters.reduce((s, e) => s + e.split.under40, 0) / splitters.length,
         from40to49: splitters.reduce((s, e) => s + e.split.from40to49, 0) / splitters.length,
-        from50: splitters.reduce((s, e) => s + e.split.from50, 0) / splitters.length
+        from50: splitters.reduce((s, e) => s + e.split.from50, 0) / splitters.length,
       }
     : { ...LEAGUE_DEFAULT_SPLIT };
 
@@ -76,16 +82,20 @@ function median(values) {
 
 export function combineKickerPoints(scored, { weights = null, split = null } = {}) {
   const weightOf = (id) => (weights ? Number(weights[id]) : 1);
-  const entries = (scored ?? []).filter((s) => s && s.id && Number.isFinite(s.points) && weightOf(s.id) > 0).map(({ id, points }) => ({ id, points }));
+  const entries = (scored ?? [])
+    .filter((s) => s && s.id && Number.isFinite(s.points) && weightOf(s.id) > 0)
+    .map(({ id, points }) => ({ id, points }));
   if (!entries.length) return { proj: null, how: "No kicker source projects this player.", used: [], dropped: [] };
 
   const med = median(entries.map((s) => s.points));
   const isOut = (p) => med > 0 && Math.abs(p - med) > OUTLIER_FRACTION * med;
   let used = entries.filter((s) => !isOut(s.points));
-  let dropped = entries.filter((s) => isOut(s.points)).map((s) => ({
-    ...s,
-    why: `${pct(Math.abs(s.points - med) / med)} ${s.points > med ? "above" : "below"} the median ${r2(med)}, more than 25% off`
-  }));
+  let dropped = entries
+    .filter((s) => isOut(s.points))
+    .map((s) => ({
+      ...s,
+      why: `${pct(Math.abs(s.points - med) / med)} ${s.points > med ? "above" : "below"} the median ${r2(med)}, more than 25% off`,
+    }));
   let allKept = false;
   if (!used.length) {
     used = entries;
@@ -107,10 +117,12 @@ export function combineKickerPoints(scored, { weights = null, split = null } = {
   sentences.push(
     used.length === 1
       ? `Kicker projection ${r2(proj)} from ${usedText} alone.`
-      : `Kicker projection ${r2(proj)} is the ${equal ? "" : "weighted "}average of ${usedText}${weightText}.`
+      : `Kicker projection ${r2(proj)} is the ${equal ? "" : "weighted "}average of ${usedText}${weightText}.`,
   );
   if (dropped.length) {
-    sentences.push(`Left out as more than 25% off the median of ${r2(med)}: ${listJoin(dropped.map((d) => `${labelOf(d.id)} ${r2(d.points)}`))}.`);
+    sentences.push(
+      `Left out as more than 25% off the median of ${r2(med)}: ${listJoin(dropped.map((d) => `${labelOf(d.id)} ${r2(d.points)}`))}.`,
+    );
   }
   if (allKept) sentences.push(`Every source is more than 25% off the median of ${r2(med)}, so none was left out.`);
   const counted = new Set(entries.map((e) => e.id));
@@ -122,7 +134,7 @@ export function combineKickerPoints(scored, { weights = null, split = null } = {
       : "a league-wide default split, since no source gave distances for this kicker";
     const sp = split.split;
     sentences.push(
-      `${listJoin(borrowed.map((b) => labelOf(b.id)))} ${borrowed.length === 1 ? "gives" : "give"} only total field goals, split ${pct(sp.under40)} under 40 yards, ${pct(sp.from40to49)} 40-49 and ${pct(sp.from50)} 50+ using ${from}.`
+      `${listJoin(borrowed.map((b) => labelOf(b.id)))} ${borrowed.length === 1 ? "gives" : "give"} only total field goals, split ${pct(sp.under40)} under 40 yards, ${pct(sp.from40to49)} 40-49 and ${pct(sp.from50)} 50+ using ${from}.`,
     );
   }
   sentences.push("DraftKings scoring: 3 per field goal under 40 yards, 4 for 40-49, 5 for 50+, 1 per extra point.");

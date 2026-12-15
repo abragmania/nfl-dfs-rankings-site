@@ -36,10 +36,12 @@ export const statusPatch = (id, next) => ({ status: { [String(id)]: next === "in
 /** The sources' word for him, in a few words ("Out", "Questionable", "TwoGun: OUT", "Ruled out after TwoGun's board"), or "" when no source lists him. */
 export function sourceStatusWord(row) {
   const words = [];
-  const add = (w) => { if (w && !words.includes(w)) words.push(w); };
+  const add = (w) => {
+    if (w && !words.includes(w)) words.push(w);
+  };
   const label = (raw) => {
     const s = String(raw ?? "").trim();
-    return s ? STATUS_INFO[s.toLowerCase()]?.label ?? s : "";
+    return s ? (STATUS_INFO[s.toLowerCase()]?.label ?? s) : "";
   };
   add(label(row?.status));
   // An outside feed's word that is not what the board carries is only a flag (source order, step 4); it is said so.
@@ -58,7 +60,11 @@ function switchTitle(row, next) {
   const now = statusSettingOf(row);
   const said = sourceStatusWord(row);
   const why = untagged(row?.injury?.comment ?? "").replace(/[.\s]+$/, ""); // the sentence's own period is added below
-  const head = now ? `You marked him ${WORD[now]}${said ? ` (sources: ${said})` : ""}.` : said ? `Listed ${said}${why ? `. ${why}` : ""}. Auto: the sources decide.` : "Auto: no source lists him.";
+  const head = now
+    ? `You marked him ${WORD[now]}${said ? ` (sources: ${said})` : ""}.`
+    : said
+      ? `Listed ${said}${why ? `. ${why}` : ""}. Auto: the sources decide.`
+      : "Auto: no source lists him.";
   const click = next === null ? "Click: back to Auto." : `Click: mark him ${WORD[next]}.`;
   return `${head}${inNeedsNumber(row) ? ` ${TYPE_A_PROJECTION}.` : ""} ${click}`; // In with no number from any source (his In on a TwoGun-OUT man with no figure)
 }
@@ -75,7 +81,9 @@ export function settingPillHtml(row) {
  */
 export function statusSwitchHtml(row, autoTagHtml = "", { canWrite = true } = {}) {
   const now = statusSettingOf(row);
-  const inner = now ? settingPillHtml(row) : autoTagHtml || (canWrite ? `<span class="st-ghost" aria-hidden="true">&#9675;</span>` : "");
+  const inner = now
+    ? settingPillHtml(row)
+    : autoTagHtml || (canWrite ? `<span class="st-ghost" aria-hidden="true">&#9675;</span>` : "");
   if (!canWrite) return inner;
   const next = nextStatus(row);
   const title = switchTitle(row, next);
@@ -123,7 +131,13 @@ const RANK = { out: 0, ir: 0, suspended: 0, doubtful: 1, questionable: 2 };
 function weightOf(row) {
   if (statusSettingOf(row)) return -1;
   if (listedOut(row)) return 0;
-  const label = String(STATUS_INFO[String(row?.status ?? row?.injury?.status ?? "").trim().toLowerCase()]?.label ?? "").toLowerCase();
+  const label = String(
+    STATUS_INFO[
+      String(row?.status ?? row?.injury?.status ?? "")
+        .trim()
+        .toLowerCase()
+    ]?.label ?? "",
+  ).toLowerCase();
   return RANK[label] ?? 3;
 }
 
@@ -143,12 +157,18 @@ export function playerStatusRows(rows) {
 /** Auto | In | Out as a segmented control (the Sources page's own look), the active one his setting. Plain text when nothing can be written. */
 export function statusSegHtml(row, canWrite = true) {
   const now = statusSettingOf(row);
-  const opts = [["auto", "Auto"], ["in", "In"], ["out", "Out"]];
+  const opts = [
+    ["auto", "Auto"],
+    ["in", "In"],
+    ["out", "Out"],
+  ];
   if (!canWrite) return escapeHtml(now ? WORD[now] : "Auto");
-  return `<span class="sp-seg st-seg" role="group" aria-label="${attr(`In or out for ${row?.name ?? "this player"}`)}">${opts.map(([v, label]) => {
-    const active = (now ?? "auto") === v;
-    return `<button type="button" class="sp-seg-btn${active ? " active" : ""}" data-action="player-status" data-id="${attr(row.id)}" data-next="${v}" aria-pressed="${active}"${active ? " disabled" : ""}>${label}</button>`;
-  }).join("")}</span>`;
+  return `<span class="sp-seg st-seg" role="group" aria-label="${attr(`In or out for ${row?.name ?? "this player"}`)}">${opts
+    .map(([v, label]) => {
+      const active = (now ?? "auto") === v;
+      return `<button type="button" class="sp-seg-btn${active ? " active" : ""}" data-action="player-status" data-id="${attr(row.id)}" data-next="${v}" aria-pressed="${active}"${active ? " disabled" : ""}>${label}</button>`;
+    })
+    .join("")}</span>`;
 }
 
 /** The "Player status" card: Player, what the sources say, his setting (the switch) and what the board does with him. `canWrite` false: read only. */
@@ -156,11 +176,16 @@ export function playerStatusTableHtml(rows, { canWrite = true } = {}) {
   const list = playerStatusRows(rows);
   const mine = list.filter((r) => statusSettingOf(r)).length;
   const head = `<div class="sp-ch"><h3 class="sp-h">Player status</h3><div class="sp-ch-r">${list.length} listed${mine ? `, ${mine} set by you` : ""}</div></div>`;
-  if (!list.length) return `<div class="sp-panel sp-status">${head}<p class="sp-note st-none">No source lists anyone out, doubtful, questionable or on IR, and you have set no one.</p></div>`;
-  const body = list.map((r) => {
-    const counts = rowIsOut(r) ? `<span class="st-counts st-counts-out">Out</span>` : `<span class="st-counts st-counts-in">In</span>`;
-    const who = `${escapeHtml(r.name ?? "")} <span class="sp-quiet">${escapeHtml([r.team, r.pos].filter(Boolean).join(" "))}</span>`;
-    return `<tr data-id="${attr(r.id)}"><td class="st-c-name">${who}</td><td class="st-c-src">${escapeHtml(sourceStatusWord(r) || "—")}</td><td class="st-c-set">${statusSegHtml(r, canWrite)}</td><td class="st-c-counts">${counts}</td></tr>`;
-  }).join("");
+  if (!list.length)
+    return `<div class="sp-panel sp-status">${head}<p class="sp-note st-none">No source lists anyone out, doubtful, questionable or on IR, and you have set no one.</p></div>`;
+  const body = list
+    .map((r) => {
+      const counts = rowIsOut(r)
+        ? `<span class="st-counts st-counts-out">Out</span>`
+        : `<span class="st-counts st-counts-in">In</span>`;
+      const who = `${escapeHtml(r.name ?? "")} <span class="sp-quiet">${escapeHtml([r.team, r.pos].filter(Boolean).join(" "))}</span>`;
+      return `<tr data-id="${attr(r.id)}"><td class="st-c-name">${who}</td><td class="st-c-src">${escapeHtml(sourceStatusWord(r) || "—")}</td><td class="st-c-set">${statusSegHtml(r, canWrite)}</td><td class="st-c-counts">${counts}</td></tr>`;
+    })
+    .join("");
   return `<div class="sp-panel sp-status">${head}<div class="st-scroll"><table class="st-table"><thead><tr><th>Player</th><th>Sources say</th><th>Yours</th><th>Counts as</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }

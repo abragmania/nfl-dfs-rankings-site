@@ -13,7 +13,9 @@ export function wireSavedActions(root, board, key, shown, d) {
     kind: "showdown",
     board: () => board,
     slateLabel: () => key ?? "",
-    setStatus: (text) => { state.dkStatus = text; },
+    setStatus: (text) => {
+      state.dkStatus = text;
+    },
     redraw: commit,
   });
   wireSavedCards(root, {
@@ -26,7 +28,10 @@ export function wireSavedActions(root, board, key, shown, d) {
       state.renamingId = null;
       commit();
     },
-    renameSave: (id, name) => { state.renamingId = null; d.putCard(key, id, () => putShowdownLineupName(key, id, name)); },
+    renameSave: (id, name) => {
+      state.renamingId = null;
+      d.putCard(key, id, () => putShowdownLineupName(key, id, name));
+    },
     tag: (id, tag) => d.putCard(key, id, () => putShowdownLineupTag(key, id, tag)),
     deleteStart: (id) => {
       state.deleteConfirmId = id;

@@ -46,7 +46,10 @@ export function spreadLabel(game, abbr) {
  * Returns copies in the same order; the input is untouched.
  */
 export function rankGames(games) {
-  const valued = games.map((g) => g.popularity?.value).filter((v) => v != null && Number.isFinite(v)).sort((a, b) => b - a);
+  const valued = games
+    .map((g) => g.popularity?.value)
+    .filter((v) => v != null && Number.isFinite(v))
+    .sort((a, b) => b - a);
   return games.map((g) => {
     const v = g.popularity?.value;
     const has = v != null && Number.isFinite(v);
@@ -66,7 +69,8 @@ export function tierOf(value, sortedDesc) {
   return value >= sortedDesc[Math.min(5, sortedDesc.length - 1)] ? "t-lit" : "t-soft";
 }
 
-export function weatherText(game) { // the Showdown's game tile (showdown/game-tile.js) reads it too
+export function weatherText(game) {
+  // the Showdown's game tile (showdown/game-tile.js) reads it too
   if (game.roof === "indoor") return "indoor";
   if (game.roof === "unknown") return "roof unknown";
   const w = game.weather;
@@ -78,7 +82,8 @@ export function weatherText(game) { // the Showdown's game tile (showdown/game-t
   return parts.join(" · ");
 }
 
-export function sideHtml(abbr, implied, lineMissing, spread, tiers) { // one copy of a team's line in a game tile; the Showdown's tile draws it too
+export function sideHtml(abbr, implied, lineMissing, spread, tiers) {
+  // one copy of a team's line in a game tile; the Showdown's tile draws it too
   const t = TEAM_BY_ABBR[abbr];
   const logo = logoFor(t);
   const text = lineMissing || implied == null ? "—" : implied.toFixed(1);
@@ -93,7 +98,9 @@ function gameBoxHtml(game, activeGameId, maxPopValue, collapsed, tiers) {
   const pop = game.popularity ?? {};
   const hasPop = pop.value != null && pop.rank != null;
   const pct = hasPop && maxPopValue > 0 ? Math.max(4, Math.round((100 * pop.value) / maxPopValue)) : 0;
-  const total = lineMissing ? `<span class="tot line-unknown">line n/a</span>` : `<span class="tot">O/U<b class="${tierOf(game.total / 2, tiers)}" style="--tc:var(--am)">${escapeHtml(game.total.toFixed(1))}</b></span>`;
+  const total = lineMissing
+    ? `<span class="tot line-unknown">line n/a</span>`
+    : `<span class="tot">O/U<b class="${tierOf(game.total / 2, tiers)}" style="--tc:var(--am)">${escapeHtml(game.total.toFixed(1))}</b></span>`;
   const bottom = collapsed
     ? ""
     : `${hasPop ? `<span class="popbar" title="${POP_TITLE}"><i style="width:${pct}%"></i></span>` : ""}<div class="gh gh2">${hasPop ? `<span class="pop" title="${POP_TITLE}">${escapeHtml(popularityLabel(pop))}</span>` : `<span class="pop"></span>`}<span class="wx">${escapeHtml(weatherText(game))}</span></div>`;
@@ -101,10 +108,19 @@ function gameBoxHtml(game, activeGameId, maxPopValue, collapsed, tiers) {
 }
 
 /** `collapsed`, `onToggleCollapse`: the bottom line of each tile on or off; the toggle's words say which. */
-export function renderGameStrip(container, shownGames, activeGameId, onGameClick, { collapsed = false, onToggleCollapse } = {}) {
+export function renderGameStrip(
+  container,
+  shownGames,
+  activeGameId,
+  onGameClick,
+  { collapsed = false, onToggleCollapse } = {},
+) {
   const games = rankGames(shownGames); // rank among the games actually shown, so a second slate's three games read #1-#3 (D57)
   const maxPopValue = Math.max(0, ...games.map((g) => g.popularity?.value ?? 0));
-  const tiers = games.flatMap((g) => [g.impliedTotal?.away, g.impliedTotal?.home]).filter((v) => v != null).sort((a, b) => b - a);
+  const tiers = games
+    .flatMap((g) => [g.impliedTotal?.away, g.impliedTotal?.home])
+    .filter((v) => v != null)
+    .sort((a, b) => b - a);
   const boxes = games.map((g) => gameBoxHtml(g, activeGameId, maxPopValue, collapsed, tiers)).join("");
   container.innerHTML = `<div class="games">${boxes}</div><button type="button" id="gamestrip-toggle" class="gs-toggle">${collapsed ? "Show game details" : "Hide game details"}</button>`;
   container.querySelectorAll(".game-box").forEach((el) => {

@@ -9,9 +9,11 @@ import { playerFigures, reasonHtml, NOT_ON_BOARD_WORDS } from "./lineup-meter.js
 // A slot's note (beside his name) carries what the old "$ · proj · own" line carried after the figures (D29: a missing figure reads missing, never zero): a man not on
 // TwoGun's board reads "(not on TwoGun's board, 0%)" (Q8), a blank ownership its reason, a listed-Out projection TwoGun's own figure on hover.
 export function notesHtml({ notOnBoard, missingReason, projNote }) {
-  return (notOnBoard ? `<span>${escapeHtml(`(${NOT_ON_BOARD_WORDS})`)}</span>` : "")
-    + (missingReason ? reasonHtml(missingReason) : "")
-    + (projNote ? `<span title="${escapeHtml(projNote)}">note</span>` : "");
+  return (
+    (notOnBoard ? `<span>${escapeHtml(`(${NOT_ON_BOARD_WORDS})`)}</span>` : "") +
+    (missingReason ? reasonHtml(missingReason) : "") +
+    (projNote ? `<span title="${escapeHtml(projNote)}">note</span>` : "")
+  );
 }
 
 /** The board row with its game's key when it has none, so the row can name the man's opponent (a Showdown row is one game's; the slot reads `v WAS` / `@NYG`). */
@@ -26,9 +28,23 @@ const REMOVE = `tabindex="0" title="${REMOVE_TITLE}" aria-label="${REMOVE_TITLE}
 /** One filled slot's row: salary, projection and ownership are the board row's own (playerFigures, the Captain's included); a missing figure stays null so the row prints a dash, never 0. `attrs`: the row's own hooks (data-action, the seat). */
 export function slotPlayerHtml(row, isCpt, palette = null, attrs = "", game = null) {
   const figs = playerFigures(row, isCpt);
-  const p = { ...row, salary: isCpt ? row.cptSalary : row.salary, proj: figs.proj, own: figs.notOnBoard ? null : figs.own, value: row.value ?? null }; // Value: the board row's own Val figure (one for Captain and FLEX); a row with none shows a dash
+  const p = {
+    ...row,
+    salary: isCpt ? row.cptSalary : row.salary,
+    proj: figs.proj,
+    own: figs.notOnBoard ? null : figs.own,
+    value: row.value ?? null,
+  }; // Value: the board row's own Val figure (one for Captain and FLEX); a row with none shows a dash
   const live = rowWithGame(row, game);
-  return lookRowHtml(lookMan(p, live), { slot: isCpt ? "CPT" : "FLEX", kind: "work", palette, attrs, cls: `sd-slot${isCpt ? " sd-cpt-slot" : ""}`, noteHtml: notesHtml(figs), showPos: true }); // every Showdown seat is CPT or FLEX, so the row names his position
+  return lookRowHtml(lookMan(p, live), {
+    slot: isCpt ? "CPT" : "FLEX",
+    kind: "work",
+    palette,
+    attrs,
+    cls: `sd-slot${isCpt ? " sd-cpt-slot" : ""}`,
+    noteHtml: notesHtml(figs),
+    showPos: true,
+  }); // every Showdown seat is CPT or FLEX, so the row names his position
 }
 
 /** Repaints only the placed slots' rows (the panel is not redrawn, so a typed lineup name survives); lineup.js's repaintSlotFigures calls it when the meter's modes answer (each man's notes) lands.
@@ -56,9 +72,29 @@ function slotHtml({ label, placed, row, palette, cls, data, clearAttrs, game }) 
 export function slotsHtml(board, { cpt, flex }) {
   const palette = showdownPalette(board);
   const game = board?.game ?? null;
-  const cptHtml = slotHtml({ label: "CPT", placed: cpt, row: cpt ? findRow(board, cpt.id) : null, palette, cls: "sd-cpt-slot sd-slot", data: "", clearAttrs: `data-action="clear-cpt"`, game });
+  const cptHtml = slotHtml({
+    label: "CPT",
+    placed: cpt,
+    row: cpt ? findRow(board, cpt.id) : null,
+    palette,
+    cls: "sd-cpt-slot sd-slot",
+    data: "",
+    clearAttrs: `data-action="clear-cpt"`,
+    game,
+  });
   const flexHtml = flex
-    .map((s, i) => slotHtml({ label: "FLEX", placed: s, row: s ? findRow(board, s.id) : null, palette, cls: "sd-slot", data: `data-flex-index="${i}"`, clearAttrs: `data-action="clear-flex" data-flex="${i}"`, game }))
+    .map((s, i) =>
+      slotHtml({
+        label: "FLEX",
+        placed: s,
+        row: s ? findRow(board, s.id) : null,
+        palette,
+        cls: "sd-slot",
+        data: `data-flex-index="${i}"`,
+        clearAttrs: `data-action="clear-flex" data-flex="${i}"`,
+        game,
+      }),
+    )
     .join("");
   return cptHtml + flexHtml;
 }

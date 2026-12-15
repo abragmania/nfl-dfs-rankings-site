@@ -7,10 +7,23 @@
 // the page (Adam 2026-10-18; tabs.js SOURCE_TABS keys). The Optimizer tab (Adam 2026-10-26 3:22 PM, D81, as classic's step 4): the game
 // line and the filter bar (sticky at the window's top) are drawn here, outside #sd-lineup-mount, which lineup.js redraws; the filter bar
 // filters the pool (pool.js poolState), so a keystroke in its boxes never destroys a box.
-import { getShowdownBoard, postShowdownRefresh, postShowdownProjectionsPaste, supports, isShowdownSampleMode } from "./api.js";
+import {
+  getShowdownBoard,
+  postShowdownRefresh,
+  postShowdownProjectionsPaste,
+  supports,
+  isShowdownSampleMode,
+} from "./api.js";
 import { resetAllEnabled } from "../row-reset.js";
 import { stickyHeights } from "../build-notice.js"; // A15: the sticky stack's heights, the notice a layer of it
-import { deleteShowdownOverrides, putShowdownOverrides, optimizerLive, optimizerTabFor, setTabSwitchGate, setBuildFinishedHook } from "./optimizer.js";
+import {
+  deleteShowdownOverrides,
+  putShowdownOverrides,
+  optimizerLive,
+  optimizerTabFor,
+  setTabSwitchGate,
+  setBuildFinishedHook,
+} from "./optimizer.js";
 import { delegateStatusClicks, statusPatch } from "../status-switch.js"; // Adam 2026-11-12: the Sources page's Player status card
 import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js"; // Part F: the GPP and Cash tabs' own boards
 import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js";
@@ -26,13 +39,37 @@ import { makeFilterDebounce } from "../filter-debounce.js"; // the typed boxes w
 import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js"; // Adam 11-27 (NBA parity batch 4)
 import { syncExpandUi } from "../expand.js";
 import { adjustScrollPanels } from "../scroll-panels.js";
-import { renderShowdownTabs, renderShowdownProjectionsPanel, renderShowdownOwnershipPanel, renderShowdownLineupPanel, renderShowdownEntriesPanel, renderShowdownLineupsPanel, shownShowdownTab } from "./tabs.js";
+import {
+  renderShowdownTabs,
+  renderShowdownProjectionsPanel,
+  renderShowdownOwnershipPanel,
+  renderShowdownLineupPanel,
+  renderShowdownEntriesPanel,
+  renderShowdownLineupsPanel,
+  shownShowdownTab,
+} from "./tabs.js";
 import { keptCount, onKeptChange } from "./lineups-store.js"; // the Lineups tab's count and its redraw when a build is kept
 import { setTabOpener } from "./lineups-nav.js";
 import { repaintShowdownPool } from "./lineup.js";
-import { poolState, poolCountText, poolNoteText, ownTotalsLine, poolMarkCounts, poolMarksLive, poolOnlyView } from "./pool.js";
+import {
+  poolState,
+  poolCountText,
+  poolNoteText,
+  ownTotalsLine,
+  poolMarkCounts,
+  poolMarksLive,
+  poolOnlyView,
+} from "./pool.js";
 import { restoreView } from "./view-memory.js"; // A9: the pool's filters and sort per game
-import { filterBarHtml, wireFilterBar, clearShowdownFilters, takeBarFocus, restoreBarFocus, tabResetQuestion, paintMarkChips } from "./filter-bar.js"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
+import {
+  filterBarHtml,
+  wireFilterBar,
+  clearShowdownFilters,
+  takeBarFocus,
+  restoreBarFocus,
+  tabResetQuestion,
+  paintMarkChips,
+} from "./filter-bar.js"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
 import { figuresPillHtml } from "./figures-label.js"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
 import { normalizeBoard } from "./board-shape.js"; // the board's pure shaping (moved for the 600-line cap)
 import { wireShowdownPullNow } from "./pull-now.js"; // NBA parity batch 2 item 4
@@ -78,7 +115,9 @@ export function showdownKeyFromHash() {
 
 // The player card's two reads of the loaded showdown board: a row (given the game's key when the row has none, so the card can say vs or @) and its time.
 export function showdownRowById(id) {
-  const found = state.board?.rows?.find((r) => String(r.id) === String(id) || (r.cptId != null && String(r.cptId) === String(id)));
+  const found = state.board?.rows?.find(
+    (r) => String(r.id) === String(id) || (r.cptId != null && String(r.cptId) === String(id)),
+  );
   const g = state.board?.game;
   if (!found) return null;
   const row = found; // the board's row, as Build counts him (a typed number always wins, Adam 2026-11-12)
@@ -127,7 +166,8 @@ const MISSING_ON_SITE = "This game's board is not on the site.";
 /** The site has no copy of this game's board: a hash for a game that was never published reads a baked file that is not there (status 404). The app's own errors are never this. */
 const boardMissingOnSite = (message) => onSitePage() && /\(status 404\)/.test(String(message ?? ""));
 const footLines = [];
-function setFoot(text) { // "" clears; a sentence is added once (the GPP read and the Cash read of one game can both fail)
+function setFoot(text) {
+  // "" clears; a sentence is added once (the GPP read and the Cash read of one game can both fail)
   if (!els.foot) return;
   if (!text) footLines.length = 0;
   else if (!footLines.includes(text)) footLines.push(text);
@@ -141,13 +181,37 @@ function setFoot(text) { // "" clears; a sentence is added once (the GPP read an
 
 // The typed boxes (search, Min and Max salary, Min Proj) reach the pool once typing pauses (classic's filter-debounce.js, 150 ms): one
 // waiting change per box, the last value wins; Clear filters cancels them and a filter bar rebuild flushes them first.
-const typedFilters = makeFilterDebounce({ apply: (patch) => { Object.assign(poolState.filters, patch); repaintShowdownPool(); } });
+const typedFilters = makeFilterDebounce({
+  apply: (patch) => {
+    Object.assign(poolState.filters, patch);
+    repaintShowdownPool();
+  },
+});
 // Adam 11-27 (NBA parity batch 4): a finished Make takes the view filters off as the bar's Clear filters does; a click outside the search box empties it (search-clear.js), the box looked up at
 // click time inside the bar on screen (the bar is rebuilt on tab switches and board answers).
-const barDeps = () => ({ typed: typedFilters, rebuild: renderFilterBar, repaint: repaintShowdownPool, clearShowAll: () => setSdShowAll(false) });
+const barDeps = () => ({
+  typed: typedFilters,
+  rebuild: renderFilterBar,
+  repaint: repaintShowdownPool,
+  clearShowAll: () => setSdShowAll(false),
+});
 setBuildFinishedHook(afterBuildClear(() => clearShowdownFilters(barDeps())));
-const sdSearchBox = () => (document.getElementById("showdown-main")?.hidden === false ? els.filterbar?.querySelector?.("#sd-search") ?? null : null);
-installSearchClear({ doc: document, ...searchClearParts({ input: sdSearchBox, typed: typedFilters, applied: () => poolState.filters.search, writeEmpty: () => { poolState.filters.search = ""; repaintShowdownPool(); } }) });
+const sdSearchBox = () =>
+  document.getElementById("showdown-main")?.hidden === false
+    ? (els.filterbar?.querySelector?.("#sd-search") ?? null)
+    : null;
+installSearchClear({
+  doc: document,
+  ...searchClearParts({
+    input: sdSearchBox,
+    typed: typedFilters,
+    applied: () => poolState.filters.search,
+    writeEmpty: () => {
+      poolState.filters.search = "";
+      repaintShowdownPool();
+    },
+  }),
+});
 
 // The filter bar's count, written by the pool after every draw from the same rows it shows (pool.js poolVisibleRows).
 function setPoolCount(shown, total) {
@@ -169,11 +233,23 @@ function renderGameLine() {
 
 function renderEmpty() {
   els.emptyState.hidden = false;
-  for (const p of [els.sourcesPanel, els.projectionsPanel, els.ownershipPanel, els.lineupPanel, els.lineupsPanel, els.entriesPanel]) if (p) p.hidden = true;
+  for (const p of [
+    els.sourcesPanel,
+    els.projectionsPanel,
+    els.ownershipPanel,
+    els.lineupPanel,
+    els.lineupsPanel,
+    els.entriesPanel,
+  ])
+    if (p) p.hidden = true;
   if (els.stamps) els.stamps.innerHTML = "";
   if (els.slateLine) els.slateLine.textContent = "";
   const missing = !state.loading && boardMissingOnSite(state.error);
-  els.emptyState.textContent = state.loading ? "Loading the showdown board…" : missing ? MISSING_ON_SITE : state.error ?? "Could not load this showdown.";
+  els.emptyState.textContent = state.loading
+    ? "Loading the showdown board…"
+    : missing
+      ? MISSING_ON_SITE
+      : (state.error ?? "Could not load this showdown.");
   if (missing) setFoot(state.error);
 }
 
@@ -185,7 +261,14 @@ function renderFilterBar() {
   const focused = takeBarFocus(els.filterbar); // item 9: a board answer redraws the bar while he is typing in a box; the box keeps the keyboard and its caret
   const starred = (state.board?.rows ?? []).filter((r) => r.starred).length; // every starred man of the game, unfiltered (D53)
   const marks = poolMarksLive() ? { ...poolMarkCounts(state.board), only: poolOnlyView() } : null; // the Locked chip and the In / Out / All switch: only where a lock or an exclude can be set
-  els.filterbar.innerHTML = filterBarHtml(poolState.filters, state.board?.game, sdShowAll(), resetButton(), starred, marks);
+  els.filterbar.innerHTML = filterBarHtml(
+    poolState.filters,
+    state.board?.game,
+    sdShowAll(),
+    resetButton(),
+    starred,
+    marks,
+  );
   wireFilterBar(els.filterbar, {
     typed: typedFilters,
     rebuild: renderFilterBar,
@@ -204,9 +287,16 @@ function renderStamps() {
   const b = state.board;
   // A failed source is broken: it keeps its few words here (the header's pills row is gone, lead 3:10 PM 11-11). Counted from the board's
   // sources as header.js counts one failed: status failed or error, or whole positions missing (A1); the injury report is staleLineText's.
-  const failed = b ? (b.sources ?? []).filter((s) => ["failed", "error"].includes(String(s?.status ?? "").toLowerCase()) || (s?.missingPositions?.length ?? 0) > 0).length : 0;
+  const failed = b
+    ? (b.sources ?? []).filter(
+        (s) =>
+          ["failed", "error"].includes(String(s?.status ?? "").toLowerCase()) || (s?.missingPositions?.length ?? 0) > 0,
+      ).length
+    : 0;
   const stale = b ? [staleLineText(b), failed ? `Sources: ${failed} failed` : ""].filter(Boolean).join(" · ") : "";
-  els.stamps.innerHTML = stale ? `<div class="stamps-line stale-line" role="status">${escapeHtml(stale)} <button type="button" class="link-btn sd-figures-link" title="Open the Sources page: when each source was pulled">Sources</button></div>` : "";
+  els.stamps.innerHTML = stale
+    ? `<div class="stamps-line stale-line" role="status">${escapeHtml(stale)} <button type="button" class="link-btn sd-figures-link" title="Open the Sources page: when each source was pulled">Sources</button></div>`
+    : "";
   els.stamps.querySelectorAll(".sd-figures-link").forEach((btn) => btn.addEventListener("click", () => openSources()));
 }
 
@@ -227,7 +317,12 @@ function syncFilterbarHeight() {
   if (!els.lineupPanel || !els.filterbar) return;
   const sticky = !els.lineupPanel.hidden && getComputedStyle(els.filterbar).position === "sticky";
   const notice = document.getElementById("sd-build-notice");
-  const { bar, total } = stickyHeights({ sticky, barHeight: els.filterbar.getBoundingClientRect().height, noticeShown: Boolean(notice) && !notice.hidden, noticeHeight: notice?.getBoundingClientRect().height }); // A15: the build notice is a layer of the stack, so the head and the band sit under it too
+  const { bar, total } = stickyHeights({
+    sticky,
+    barHeight: els.filterbar.getBoundingClientRect().height,
+    noticeShown: Boolean(notice) && !notice.hidden,
+    noticeHeight: notice?.getBoundingClientRect().height,
+  }); // A15: the build notice is a layer of the stack, so the head and the band sit under it too
   // The shared top bar (#classic-header: brand, stamps, tabs, the slate switch) is sticky at the top of the window, so every layer under it starts at its height (--tabs-h), as on the classic page.
   const sticks = Boolean(els.header) && getComputedStyle(els.header).position === "sticky"; // a phone's bar scrolls away with the page
   const tabsH = sticks ? els.header.getBoundingClientRect().height : 0;
@@ -289,7 +384,8 @@ const tabBoards = makeTabBoards({
     if (first) boardShownHook?.(key); // a game's first board: the shared top bar's switch names it (app-showdown.js)
   },
   fail: (text) => {
-    if (!state.board && onSitePage()) { // no board on screen on the site (a game never published): the read errors go to the foot, never the main view
+    if (!state.board && onSitePage()) {
+      // no board on screen on the site (a game never published): the read errors go to the foot, never the main view
       setFoot(text);
       return;
     }
@@ -302,14 +398,18 @@ const tabBoards = makeTabBoards({
 // tab on screen (Part F: each tab has its own typed numbers; `shared` for a star or a note, which both tabs show). Resolves true when the server took the write, false when it did not.
 async function writeBoard(send, label, opts = {}) {
   const data = await tabBoards.write(shownTab(), send, label, opts);
-  if (data !== null && els.status.textContent.startsWith(`Could not save ${label}: `)) { // this write's earlier refusal is over; any other line stays
+  if (data !== null && els.status.textContent.startsWith(`Could not save ${label}: `)) {
+    // this write's earlier refusal is over; any other line stays
     els.status.textContent = "";
     els.status.className = "status";
   }
   return data !== null;
 }
 // Adam 2026-11-12: a switch in the Sources page's Player status card writes his In / Out / Auto, kept once for both tabs (as a star).
-const writeStatus = (id, next) => writeBoard((key, tab) => putShowdownOverrides(key, statusPatch(id, next), undefined, tab), "the In / Out setting", { shared: true });
+const writeStatus = (id, next) =>
+  writeBoard((key, tab) => putShowdownOverrides(key, statusPatch(id, next), undefined, tab), "the In / Out setting", {
+    shared: true,
+  });
 delegateStatusClicks(els.sourcesPanel, writeStatus);
 delegateStatusClicks(els.injuriesPanel, writeStatus); // the Injuries tab: the same control and the same write
 const canSetStatus = () => supports("overrides") && !isShowdownSampleMode();
@@ -332,7 +432,8 @@ setTabSwitchGate((next, apply, switched = false) => {
   els.status.textContent = loading;
   els.status.className = "status";
   tabBoards.reread(next).then((raw) => {
-    if (state.boardKey !== key || tabBoards.visit() !== visit) { // another game, or another visit, is on screen now: its status line is not this click's
+    if (state.boardKey !== key || tabBoards.visit() !== visit) {
+      // another game, or another visit, is on screen now: its status line is not this click's
       if (els.status.textContent === loading) els.status.textContent = "";
       return;
     }
@@ -409,8 +510,11 @@ function onTabClick(tab) {
   render();
   if (typeof window.scrollTo === "function") window.scrollTo(0, tabScroll[tab] ?? 0);
 }
-setTabOpener((tab) => { if (state.board) onTabClick(tab); }); // the Optimizer's "open Lineups" button and a Load come back through here (lineups-nav.js)
-onKeptChange(() => { // a build kept, discarded or removed: the tab's count follows (the tab's own redraw is lineups-screen.js's)
+setTabOpener((tab) => {
+  if (state.board) onTabClick(tab);
+}); // the Optimizer's "open Lineups" button and a Load come back through here (lineups-nav.js)
+onKeptChange(() => {
+  // a build kept, discarded or removed: the tab's count follows (the tab's own redraw is lineups-screen.js's)
   if (state.board) renderShowdownTabs(els.tabs, state.activeTab, onTabClick, tabCounts());
 });
 const tabCounts = () => ({ lineups: keptCount(state.boardKey) });
@@ -422,7 +526,8 @@ function render() {
   renderShowdownTabs(els.tabs, state.activeTab, onTabClick, tabCounts());
   paintSourcesLink(els.sourcesBtn, isSourcesTab(state.activeTab));
   paintSourcesLink(els.injuriesBtn, state.activeTab === INJURIES_TAB);
-  if (els.figuresPill) els.figuresPill.hidden = !(els.figuresPill.innerHTML = figuresPillHtml(state.board, modePillHtml)); // none for no board or one with no figures
+  if (els.figuresPill)
+    els.figuresPill.hidden = !(els.figuresPill.innerHTML = figuresPillHtml(state.board, modePillHtml)); // none for no board or one with no figures
   if (!state.board) {
     renderEmpty();
     syncExpandUi(); // the pool's panel is hidden: an expanded pool closes
@@ -439,7 +544,12 @@ function render() {
 
   // The header's stamps are this game's slate; the stale/failed source pills are source state (the Sources page's Data as of shows them).
   if (els.slateLine) renderSlateLine(els.slateLine, state.board.slate, { file: false });
-  renderPills(els.pillsRow, { staleIds: state.board.stale ?? [], sources: state.board.sources ?? null, warnings: [], injuryReport: state.board.injuryReport });
+  renderPills(els.pillsRow, {
+    staleIds: state.board.stale ?? [],
+    sources: state.board.sources ?? null,
+    warnings: [],
+    injuryReport: state.board.injuryReport,
+  });
 
   if (state.activeTab === "lineup") {
     // One screen (Adam 2026-10-26, D81): the game line and the filter bar, then the Optimizer's own part, with the pool, in its mount.
@@ -447,11 +557,19 @@ function render() {
     renderStamps();
     restoreView(state.boardKey, state.board); // A9: a game not drawn last gets its remembered filters and sort before the filter bar is drawn from them
     renderFilterBar();
-    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, { onBoardWrite: writeBoard, onPoolCount: setPoolCount, onDrawn: afterLineupDraw });
+    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, {
+      onBoardWrite: writeBoard,
+      onPoolCount: setPoolCount,
+      onDrawn: afterLineupDraw,
+    });
   } else if (state.activeTab === "lineups") {
     // The Optimizer's own part is brought up to this game and board first (its saved list, seats and settings are what the Lineups tab's Saved, Load and Save act through), drawn into its hidden panel.
     restoreView(state.boardKey, state.board);
-    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, { onBoardWrite: writeBoard, onPoolCount: setPoolCount, onDrawn: afterLineupDraw });
+    renderShowdownLineupPanel(els.lineupMount, state.board, state.boardKey, {
+      onBoardWrite: writeBoard,
+      onPoolCount: setPoolCount,
+      onDrawn: afterLineupDraw,
+    });
     renderShowdownLineupsPanel(els.lineupsPanel, state.board, state.boardKey); // full width, no player list: Recently generated and Saved
   } else if (isSourcesTab(state.activeTab)) {
     renderSourcesView();
@@ -471,13 +589,25 @@ function renderSourcesView() {
     showdown: true,
     activeKey: state.activeTab,
     onPlayersTab: onTabClick,
-    onChanged: async () => { // a plain board read: the saved choices rebuild the board, nothing is re-downloaded
+    onChanged: async () => {
+      // a plain board read: the saved choices rebuild the board, nothing is re-downloaded
       const why = await loadBoard(state.boardKey);
       if (why) throw new Error(why); // loadBoard never rejects: the page says "Saved, but the board could not be refreshed" from this
     },
-    onSelection: () => { if (isSourcesTab(state.activeTab) && state.board) render(); }, // the ticks arrived after the first draw: the Projections table's columns follow them
+    onSelection: () => {
+      if (isSourcesTab(state.activeTab) && state.board) render();
+    }, // the ticks arrived after the first draw: the Projections table's columns follow them
     canSetStatus: canSetStatus(), // the Player status card's switches (Adam 2026-11-12)
-    asOf: { lines: [poolNoteText(state.board), savedCopiesLine(state.board), uploadStaleLine(), state.board ? ownTotalsLine(state.board.rows) : "", state.board?.injuryNote, ...selfCheckLines(state.board)].filter(Boolean) }, // item 7: the game's stamps, its figures reading and saved copies (the header's chips) and the injury report's counts, moved here
+    asOf: {
+      lines: [
+        poolNoteText(state.board),
+        savedCopiesLine(state.board),
+        uploadStaleLine(),
+        state.board ? ownTotalsLine(state.board.rows) : "",
+        state.board?.injuryNote,
+        ...selfCheckLines(state.board),
+      ].filter(Boolean),
+    }, // item 7: the game's stamps, its figures reading and saved copies (the header's chips) and the injury report's counts, moved here
   });
   if (state.activeTab === "projections") {
     renderShowdownProjectionsPanel(els.projectionsPanel, state.board, {
@@ -495,7 +625,10 @@ function renderSourcesView() {
       },
     });
   } else {
-    renderShowdownOwnershipPanel(els.ownershipPanel, state.board, { flex: sectionSources(state.boardKey, "sdOwnFlex"), cpt: sectionSources(state.boardKey, "sdOwnCpt") });
+    renderShowdownOwnershipPanel(els.ownershipPanel, state.board, {
+      flex: sectionSources(state.boardKey, "sdOwnFlex"),
+      cpt: sectionSources(state.boardKey, "sdOwnCpt"),
+    });
   }
 }
 
@@ -511,7 +644,9 @@ function openSources() {
 }
 wireSourcesLink(els.sourcesBtn, { onOpen: openSources });
 wireSourcesLink(els.injuriesBtn, { onOpen: () => onTabClick(INJURIES_TAB) });
-els.figuresPill?.addEventListener("click", (e) => { if (e.target?.closest?.("[data-sd-open-sources]")) openSources(); });
+els.figuresPill?.addEventListener("click", (e) => {
+  if (e.target?.closest?.("[data-sd-open-sources]")) openSources();
+});
 
 // The Salary used button opens the contest salary-used page, naming the Showdown on screen so its Back button returns here.
 // The address is relative (the page sits beside index.html), so it works on localhost and under the public site's sub-path.
@@ -543,7 +678,14 @@ els.refreshBtn?.addEventListener("click", async () => {
 });
 
 // NBA parity batch 2 item 4: the header's Pull now for the game on screen (pull-now.js); a pull that ends well re-reads the board through the Refresh above.
-const sdPull = wireShowdownPullNow({ btn: document.getElementById("sd-pull-now-btn"), infoEl: document.getElementById("sd-pull-info") }, { key: () => state.boardKey ?? state.requestedKey, board: () => state.board, onPulled: () => els.refreshBtn?.click() });
+const sdPull = wireShowdownPullNow(
+  { btn: document.getElementById("sd-pull-now-btn"), infoEl: document.getElementById("sd-pull-info") },
+  {
+    key: () => state.boardKey ?? state.requestedKey,
+    board: () => state.board,
+    onPulled: () => els.refreshBtn?.click(),
+  },
+);
 
 // Called by app.js whenever the mode row or a hash change points at a given showdown key. Reloads the
 // board only when the key actually changed (a tab click or sort re-renders through render() directly,

@@ -13,9 +13,11 @@ import { slateLockedText } from "../dk-lineup-csv.js";
 
 export const SHOWDOWN_ENTRIES_NS = "nfldfs.sdentries";
 /** No file yet for the game on screen; it names no Build step. */
-export const SHOWDOWN_ENTRIES_EMPTY_TEXT = "No entries file uploaded yet for this game. Upload your DraftKings Showdown entries file with the button above, or from any Upload button.";
+export const SHOWDOWN_ENTRIES_EMPTY_TEXT =
+  "No entries file uploaded yet for this game. Upload your DraftKings Showdown entries file with the button above, or from any Upload button.";
 /** A file is loaded but the game has no saved lineup: the Optimizer's one button is "Build" (A13, round 3: it was "Make"). */
-export const SHOWDOWN_ENTRIES_NO_LINEUPS_TEXT = "Save lineups in the Optimizer first (Build, then Save all); the entries fill themselves after that.";
+export const SHOWDOWN_ENTRIES_NO_LINEUPS_TEXT =
+  "Save lineups in the Optimizer first (Build, then Save all); the entries fill themselves after that.";
 
 // The game on screen and what the tab shows for it. `lineups` are that game's saved lineups (all of them, so the numbers are the game's own
 // numberLineups; only the complete ones are proposed, entries-plan.js orderedFillLineups); `sig` is the last list drawn.
@@ -29,14 +31,24 @@ export function showdownSummary(current) {
   const cpt = Array.isArray(current) ? cellName(current[0]) : "";
   if (base.text === "Blank" || cpt === "") return base;
   const flex = current.slice(1).map(cellName).filter(Boolean);
-  return { text: flex.length ? `${cpt} (CPT) + ${flex.length} more` : `${cpt} (CPT)`, title: `CPT ${cpt}${flex.length ? ` · FLEX ${flex.join(", ")}` : ""}` };
+  return {
+    text: flex.length ? `${cpt} (CPT) + ${flex.length} more` : `${cpt} (CPT)`,
+    title: `CPT ${cpt}${flex.length ? ` · FLEX ${flex.join(", ")}` : ""}`,
+  };
 }
 
 /** The saved Showdown lineup's Captain by his slot's name (the board's row when the slot carries none); "" when it has no Captain slot. */
 function captainNameOf(lineup) {
-  const slot = (Array.isArray(lineup?.slots) ? lineup.slots : []).find((s) => String(s?.slot ?? "").trim().toUpperCase() === "CPT");
+  const slot = (Array.isArray(lineup?.slots) ? lineup.slots : []).find(
+    (s) =>
+      String(s?.slot ?? "")
+        .trim()
+        .toUpperCase() === "CPT",
+  );
   if (!slot) return "";
-  const row = (current.board?.rows ?? []).find((r) => String(r.id) === String(slot.playerId) || (r.cptId != null && String(r.cptId) === String(slot.playerId)));
+  const row = (current.board?.rows ?? []).find(
+    (r) => String(r.id) === String(slot.playerId) || (r.cptId != null && String(r.cptId) === String(slot.playerId)),
+  );
   return String(slot.name ?? row?.name ?? "").trim();
 }
 
@@ -89,12 +101,18 @@ export async function uploadShowdownEntries(text) {
 /** Binds the wire to the game on screen: a new key resets its state and starts its list read, so an answer for a game left behind is
  *  ignored by the wire's own key check (🔵 step 4 review). `current.lineups` is empty until the lineup read lands; stored picks cope. */
 function wireTo(container) {
-  wire.wireEntries(container, { weekKey: current.key, getSaved: () => current.lineups, getFileContext: () => showdownFileKeyOf(current.board?.rows) });
+  wire.wireEntries(container, {
+    weekKey: current.key,
+    getSaved: () => current.lineups,
+    getFileContext: () => showdownFileKeyOf(current.board?.rows),
+  });
 }
 
 function draw(container) {
   const fileIds = showdownFileKeyOf(current.board?.rows);
-  const notice = current.error ? `<div class="lineup-status lineup-status-error">${escapeHtml(current.error)}</div>` : "";
+  const notice = current.error
+    ? `<div class="lineup-status lineup-status-error">${escapeHtml(current.error)}</div>`
+    : "";
   container.innerHTML = notice + wire.renderEntriesSection(current.lineups, fileIds, current.key);
   wireTo(container);
 }
@@ -141,6 +159,7 @@ export function renderShowdownEntriesPanel(container, board, key) {
   if (newGame) wireTo(container); // the wire leaves the old game now (its section, if any, is replaced just below)
   // The placeholder is not the wire's section (no sd-entries-section id), so a list that lands before the lineups draws nothing here.
   if (current.loaded) draw(container);
-  else container.innerHTML = `<div class="entries-section" id="sd-entries-loading"><div class="entries-empty">Loading the saved lineups…</div></div>`;
+  else
+    container.innerHTML = `<div class="entries-section" id="sd-entries-loading"><div class="entries-empty">Loading the saved lineups…</div></div>`;
   loadLineups(container, key);
 }

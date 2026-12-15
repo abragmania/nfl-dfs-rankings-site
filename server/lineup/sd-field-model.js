@@ -46,10 +46,13 @@ function knotsError(knots, name, label = CURVE_NAMES[name]) {
     if (!k || typeof k !== "object") return `The ${label} curve's knot ${i + 1} is not an {x, logFactor} pair.`;
     if (!isNum(k.x)) return `The ${label} curve's knot ${i + 1} has an x that is not a finite number.`;
     if (!isNum(k.logFactor)) return `The ${label} curve's knot ${i + 1} has a log factor that is not a finite number.`;
-    if (Math.abs(k.logFactor) > MAX_LOG_FACTOR) return `The ${label} curve's knot ${i + 1} has a log factor beyond plus or minus ${MAX_LOG_FACTOR}, which no fitted curve needs.`;
-    if (i > 0 && !(k.x > knots[i - 1].x)) return `The ${label} curve's knots are not in ascending order of x (knot ${i + 1}).`;
+    if (Math.abs(k.logFactor) > MAX_LOG_FACTOR)
+      return `The ${label} curve's knot ${i + 1} has a log factor beyond plus or minus ${MAX_LOG_FACTOR}, which no fitted curve needs.`;
+    if (i > 0 && !(k.x > knots[i - 1].x))
+      return `The ${label} curve's knots are not in ascending order of x (knot ${i + 1}).`;
   }
-  if (knots[0].logFactor !== 0) return `The ${label} curve's first knot must have a log factor of 0 (the overall scale cancels).`;
+  if (knots[0].logFactor !== 0)
+    return `The ${label} curve's first knot must have a log factor of 0 (the overall scale cancels).`;
   // Salary left starts at $0; the gap's first x is left free (a rank starts at 1).
   if (name === "left" && knots[0].x !== 0) return `The ${label} curve's first knot must be at $0 left.`;
   return null;
@@ -59,7 +62,8 @@ function knotsError(knots, name, label = CURVE_NAMES[name]) {
  *  sentence, or null. */
 function shapeError(curves) {
   if (!curves || typeof curves !== "object" || Array.isArray(curves)) return "The field curves are not an object.";
-  if (!READ_VERSIONS.includes(curves.schemaVersion)) return `The field curves file is schema version ${String(curves.schemaVersion)}; this app reads versions ${READ_VERSIONS.slice(0, -1).join(", ")} and ${READ_VERSIONS[READ_VERSIONS.length - 1]}.`;
+  if (!READ_VERSIONS.includes(curves.schemaVersion))
+    return `The field curves file is schema version ${String(curves.schemaVersion)}; this app reads versions ${READ_VERSIONS.slice(0, -1).join(", ")} and ${READ_VERSIONS[READ_VERSIONS.length - 1]}.`;
   const tableRead = curves.schemaVersion >= TABLE_FROM_VERSION; // schemas 1 and 2 know only pct, points and rank
   const byTable = tableRead && curves.gapUnit === "table";
   for (const name of ["left", "gap"]) {
@@ -72,9 +76,17 @@ function shapeError(curves) {
   if (byTable) {
     const e = tableShapeError(curves);
     if (e) return e;
-  } else if (!isNum(curves.projStep) || curves.projStep <= 0) return "The field curves' projection step must be a number of points above 0.";
+  } else if (!isNum(curves.projStep) || curves.projStep <= 0)
+    return "The field curves' projection step must be a number of points above 0.";
   const s = curves.scale;
-  if (!s || typeof s !== "object" || !isNum(s.uniqueEnd) || !isNum(s.chalkyEnd) || s.uniqueEnd <= 0 || s.chalkyEnd <= 0) {
+  if (
+    !s ||
+    typeof s !== "object" ||
+    !isNum(s.uniqueEnd) ||
+    !isNum(s.chalkyEnd) ||
+    s.uniqueEnd <= 0 ||
+    s.chalkyEnd <= 0
+  ) {
     return "The field curves' scale anchors (uniqueEnd and chalkyEnd, in copies) must both be numbers above 0.";
   }
   if (!(s.uniqueEnd < s.chalkyEnd)) return "The field curves' unique end must be fewer copies than the chalky end.";
@@ -92,22 +104,33 @@ function shapeError(curves) {
  *  "a rank" and "c") are refused, since the table unit replaces the one and cannot carry the other. */
 function tableShapeError(curves) {
   const step = curves.tableStep;
-  if (!isNum(step) || !(step > 0) || step > 1) return "The field curves' table-points step (tableStep) must be a number of points above 0 and at most 1.";
+  if (!isNum(step) || !(step > 0) || step > 1)
+    return "The field curves' table-points step (tableStep) must be a number of points above 0 and at most 1.";
   const w = curves.tableSeatWeights;
   if (w !== undefined) {
-    if (!w || typeof w !== "object" || Array.isArray(w)) return "The field curves' table seat weights (tableSeatWeights) must be an object { captain, flex }.";
+    if (!w || typeof w !== "object" || Array.isArray(w))
+      return "The field curves' table seat weights (tableSeatWeights) must be an object { captain, flex }.";
     const extra = Object.keys(w).find((k) => k !== "captain" && k !== "flex");
-    if (extra !== undefined) return `The field curves' table seat weights carry the key "${extra}"; they hold only captain and flex.`;
-    for (const [seat, label] of [["captain", "Captain"], ["flex", "FLEX"]]) {
-      if (!isNum(w[seat]) || !(w[seat] > 0)) return `The field curves' ${label} table seat weight must be a finite number above 0.`;
+    if (extra !== undefined)
+      return `The field curves' table seat weights carry the key "${extra}"; they hold only captain and flex.`;
+    for (const [seat, label] of [
+      ["captain", "Captain"],
+      ["flex", "FLEX"],
+    ]) {
+      if (!isNum(w[seat]) || !(w[seat] > 0))
+        return `The field curves' ${label} table seat weight must be a finite number above 0.`;
     }
   }
-  if (isBlank(curves.tableRule)) return "The field curves name no table-points rule (tableRule), so the definition they were fitted under is unknown.";
-  if (curves.tableRule !== TABLE_RULE) return `The field curves were fitted under the table-points rule "${String(curves.tableRule)}"; this code computes "${TABLE_RULE}".`;
+  if (isBlank(curves.tableRule))
+    return "The field curves name no table-points rule (tableRule), so the definition they were fitted under is unknown.";
+  if (curves.tableRule !== TABLE_RULE)
+    return `The field curves were fitted under the table-points rule "${String(curves.tableRule)}"; this code computes "${TABLE_RULE}".`;
   if (curves.gap[0].x !== 0) return `The ${TABLE_CURVE} curve's first knot must be at 0 points left on the table.`;
   const adopted = Array.isArray(curves.experimentsAdopted) ? curves.experimentsAdopted : [];
-  if (adopted.includes("a rank")) return "The field curves adopt the gap as a rank (experiment a), which the table unit replaces and cannot be combined with.";
-  if (adopted.includes("c")) return "The field curves adopt the salary-left x gap interaction cells (experiment c), which the table unit does not carry.";
+  if (adopted.includes("a rank"))
+    return "The field curves adopt the gap as a rank (experiment a), which the table unit replaces and cannot be combined with.";
+  if (adopted.includes("c"))
+    return "The field curves adopt the salary-left x gap interaction cells (experiment c), which the table unit does not carry.";
   return null;
 }
 
@@ -131,8 +154,10 @@ function choiceError(curves) {
 export function spreadError(spread) {
   if (!spread || typeof spread !== "object") return "The field curves carry no spread setting.";
   if (spread.kind === "poisson") return null;
-  if (spread.kind !== "negative-binomial") return `The field curves name the spread "${String(spread.kind)}"; it must be poisson or negative-binomial.`;
-  if (!isNum(spread.size) || spread.size <= 0) return "The field curves' negative-binomial size must be a finite number above 0.";
+  if (spread.kind !== "negative-binomial")
+    return `The field curves name the spread "${String(spread.kind)}"; it must be poisson or negative-binomial.`;
+  if (!isNum(spread.size) || spread.size <= 0)
+    return "The field curves' negative-binomial size must be a finite number above 0.";
   return null;
 }
 
@@ -159,18 +184,27 @@ export function validateCurves(curves) {
 function exponentsError(curves) {
   const one = curves.ownershipExponent !== undefined;
   const pair = curves.ownershipExponents !== undefined;
-  if (one && pair) return "The field curves carry both the single ownershipExponent and the seat pair ownershipExponents; a file carries one or the other.";
-  if (!one && !pair) return "The field curves carry no ownership exponents (ownershipExponents { captain, flex } from schema version 2; ownershipExponent in version 1).";
+  if (one && pair)
+    return "The field curves carry both the single ownershipExponent and the seat pair ownershipExponents; a file carries one or the other.";
+  if (!one && !pair)
+    return "The field curves carry no ownership exponents (ownershipExponents { captain, flex } from schema version 2; ownershipExponent in version 1).";
   if (curves.schemaVersion === 1) {
-    if (pair) return "The field curves file is schema version 1, which carries the single ownershipExponent, not the seat pair ownershipExponents.";
+    if (pair)
+      return "The field curves file is schema version 1, which carries the single ownershipExponent, not the seat pair ownershipExponents.";
     const b = curves.ownershipExponent;
     return isNum(b) && b > 0 ? null : "The field curves' ownership exponent must be a finite number above 0.";
   }
-  if (one) return `The field curves file is schema version ${curves.schemaVersion}, which carries the seat pair ownershipExponents { captain, flex }, not the single ownershipExponent.`;
+  if (one)
+    return `The field curves file is schema version ${curves.schemaVersion}, which carries the seat pair ownershipExponents { captain, flex }, not the single ownershipExponent.`;
   const p = curves.ownershipExponents;
-  if (!p || typeof p !== "object" || Array.isArray(p)) return "The field curves' ownershipExponents must be an object { captain, flex }.";
-  for (const [seat, label] of [["captain", "Captain"], ["flex", "FLEX"]]) {
-    if (!isNum(p[seat]) || !(p[seat] > 0)) return `The field curves' ${label} ownership exponent must be a finite number above 0.`;
+  if (!p || typeof p !== "object" || Array.isArray(p))
+    return "The field curves' ownershipExponents must be an object { captain, flex }.";
+  for (const [seat, label] of [
+    ["captain", "Captain"],
+    ["flex", "FLEX"],
+  ]) {
+    if (!isNum(p[seat]) || !(p[seat] > 0))
+      return `The field curves' ${label} ownership exponent must be a finite number above 0.`;
   }
   return null;
 }
@@ -181,7 +215,8 @@ export function seatExponents(curves) {
   const p = curves.ownershipExponents;
   if (p !== undefined) return { captain: p.captain, flex: p.flex };
   const b = curves.ownershipExponent;
-  if (!isNum(b)) throw new Error("seatExponents: the curves carry no ownership exponent; check them with validateCurves first.");
+  if (!isNum(b))
+    throw new Error("seatExponents: the curves carry no ownership exponent; check them with validateCurves first.");
   return { captain: b, flex: b };
 }
 
@@ -192,7 +227,8 @@ export function seatExponents(curves) {
  *  Captain seat, the FLEX one for each FLEX seat). An exponent that is not a finite number above 0 throws (a caller passing
  *  a missing seat would otherwise turn every figure into NaN). */
 export function seatOwnership(own, exponent) {
-  if (!isNum(exponent) || !(exponent > 0)) throw new Error(`seatOwnership: the ownership exponent ${String(exponent)} is not a finite number above 0.`);
+  if (!isNum(exponent) || !(exponent > 0))
+    throw new Error(`seatOwnership: the ownership exponent ${String(exponent)} is not a finite number above 0.`);
   if (own === null || own === undefined) return null;
   return exponent === 1 ? own : own ** exponent;
 }
@@ -239,7 +275,8 @@ export function curveFactor(knots, x) {
 
 /** Each table column's mid-rank among the table's legal lineups by projection (1 is the best), from the counts pass. */
 export function fieldRanks(table) {
-  if (!table.counts) throw new Error("The curves measure the gap by rank, so the field table must be built with its counts pass.");
+  if (!table.counts)
+    throw new Error("The curves measure the gap by rank, so the field table must be built with its counts pass.");
   const { nLeft, nProj, counts } = table;
   const col = new Float64Array(nProj);
   for (let i = 0; i < nLeft; i++) for (let j = 0; j < nProj; j++) col[j] += counts[i * nProj + j];
@@ -265,7 +302,8 @@ export function gapX(proj, unit, best, table, ranks) {
 function checkBest(best, unit) {
   if (unit === "table" && isBlank(best)) return; // the table unit reads no best (plan section 3); a given one only describes the gap
   if (!isNum(best)) throw new Error("The slate's best projection must be a finite number of points.");
-  if (unit === "pct" && best <= 0) throw new Error("The slate's best projection must be above 0 to measure the gap as a percentage.");
+  if (unit === "pct" && best <= 0)
+    throw new Error("The slate's best projection must be above 0 to measure the gap as a percentage.");
 }
 
 /** The curves checked and matched to the table, or a thrown plain sentence. The table unit reads no projection step. */
@@ -273,7 +311,9 @@ function checkedCurves(table, curves) {
   const e = shapeError(curves);
   if (e) throw new Error(e);
   if (curves.gapUnit !== "table" && curves.projStep !== table.projStep) {
-    throw fieldRefusal(`The field table was built at a projection step of ${table.projStep} points but the curves were fitted at ${curves.projStep}; they must match.`);
+    throw fieldRefusal(
+      `The field table was built at a projection step of ${table.projStep} points but the curves were fitted at ${curves.projStep}; they must match.`,
+    );
   }
   return curves;
 }
@@ -289,7 +329,7 @@ function checkedCurves(table, curves) {
 export function* fieldCells(table, gapUnit, best, ranks = null) {
   if (gapUnit === "table") throw new Error("fieldCells: the table unit reads histogramCells, not the field table.");
   const { nLeft, nProj, weights, moments, leftStep, projOrigin, projStep } = table;
-  const rk = gapUnit === "rank" ? ranks ?? fieldRanks(table) : null;
+  const rk = gapUnit === "rank" ? (ranks ?? fieldRanks(table)) : null;
   const most = ((table.size ?? 6) / 2) * projStep; // each man is rounded by at most half a step; only the classic table carries its size, Showdown's is six
   for (let i = 0; i < nLeft; i++) {
     const r = i * nProj;
@@ -323,23 +363,44 @@ export function* histogramCells(histogram) {
 }
 
 /** Why a histogram passed with pct, points or rank curves is refused (one sentence for fieldZ and lineupFigures). */
-const histogramWithOldUnit = (unit) => `The field curves measure the gap in ${unit}, which reads the field table; a table-points histogram is read only by the table unit.`;
+const histogramWithOldUnit = (unit) =>
+  `The field curves measure the gap in ${unit}, which reads the field table; a table-points histogram is read only by the table unit.`;
 
 /** A table-unit histogram checked against the curves and the field table, or a thrown plain sentence. */
 function checkedHistogram(histogram, table, curves) {
   if (isBlank(histogram)) {
-    throw fieldRefusal("The field curves measure points left on the table, so Z needs this board's table-points histogram; the field table cannot stand in for it.");
+    throw fieldRefusal(
+      "The field curves measure points left on the table, so Z needs this board's table-points histogram; the field table cannot stand in for it.",
+    );
   }
   const h = histogram;
-  if (typeof h !== "object" || !ArrayBuffer.isView(h.weights) || !ArrayBuffer.isView(h.moments) || !Number.isInteger(h.nLeft) || !Number.isInteger(h.nBins) || h.weights.length !== h.nLeft * h.nBins || h.moments.length !== h.weights.length) {
-    throw new Error("The table-points histogram is not a fieldHistogram answer (weights and moments by salary-left row and table-points bin).");
+  if (
+    typeof h !== "object" ||
+    !ArrayBuffer.isView(h.weights) ||
+    !ArrayBuffer.isView(h.moments) ||
+    !Number.isInteger(h.nLeft) ||
+    !Number.isInteger(h.nBins) ||
+    h.weights.length !== h.nLeft * h.nBins ||
+    h.moments.length !== h.weights.length
+  ) {
+    throw new Error(
+      "The table-points histogram is not a fieldHistogram answer (weights and moments by salary-left row and table-points bin).",
+    );
   }
-  if (h.tableRule !== curves.tableRule) throw fieldRefusal(`The table-points histogram was measured under the rule "${String(h.tableRule)}" but the curves were fitted under "${curves.tableRule}"; they must match.`);
-  if (h.tableStep !== curves.tableStep) throw fieldRefusal(`The table-points histogram was built at a step of ${h.tableStep} points but the curves were fitted at ${curves.tableStep}; they must match.`);
+  if (h.tableRule !== curves.tableRule)
+    throw fieldRefusal(
+      `The table-points histogram was measured under the rule "${String(h.tableRule)}" but the curves were fitted under "${curves.tableRule}"; they must match.`,
+    );
+  if (h.tableStep !== curves.tableStep)
+    throw fieldRefusal(
+      `The table-points histogram was built at a step of ${h.tableStep} points but the curves were fitted at ${curves.tableStep}; they must match.`,
+    );
   const w = tableSeatWeights(curves);
   const hw = h.seatWeights ?? {};
   if (hw.captain !== w.captain || hw.flex !== w.flex) {
-    throw fieldRefusal(`The table-points histogram weighs the Captain and FLEX seats ${hw.captain} and ${hw.flex} but the curves were fitted at ${w.captain} and ${w.flex}; they must match.`);
+    throw fieldRefusal(
+      `The table-points histogram weighs the Captain and FLEX seats ${hw.captain} and ${hw.flex} but the curves were fitted at ${w.captain} and ${w.flex}; they must match.`,
+    );
   }
   checkHistogramMatchesTable(h, table);
   return h;
@@ -349,11 +410,16 @@ function checkedHistogram(histogram, table, curves) {
  *  salary-left step and rows, and total weight (to 1e-9 relative) must agree. The one copy: fieldZ and the fit's
  *  prepareNight (./sd-field-curves-fit.js) both call it. */
 export function checkHistogramMatchesTable(histogram, table) {
-  if (!table || typeof table !== "object") throw new Error("The table-points histogram is checked against the field table of the same pool, and none was given.");
+  if (!table || typeof table !== "object")
+    throw new Error(
+      "The table-points histogram is checked against the field table of the same pool, and none was given.",
+    );
   const h = histogram;
   const sameTotal = Math.abs(h.total - table.total) <= 1e-9 * Math.max(Math.abs(h.total), Math.abs(table.total));
   if (h.cap !== table.cap || h.leftStep !== table.leftStep || h.nLeft !== table.nLeft || !sameTotal) {
-    throw fieldRefusal("The table-points histogram and the field table were built from different pools (their cap, salary-left rows or total weight differ); build both from this board's pool.");
+    throw fieldRefusal(
+      "The table-points histogram and the field table were built from different pools (their cap, salary-left rows or total weight differ); build both from this board's pool.",
+    );
   }
 }
 
@@ -366,7 +432,10 @@ function tableZ(table, curves, best, histogram) {
   let row = -1;
   let f = 0;
   for (const c of histogramCells(histogram)) {
-    if (c.i !== row) { row = c.i; f = curveFactor(curves.left, c.left); }
+    if (c.i !== row) {
+      row = c.i;
+      f = curveFactor(curves.left, c.left);
+    }
     Z0 += c.w;
     Z1 += f * c.w;
     Z2 += f * c.w * curveFactor(curves.gap, c.x);
@@ -396,7 +465,10 @@ export function fieldZ(table, curves, { best, histogram }) {
   let row = -1;
   let f = 0;
   for (const c of fieldCells(table, curves.gapUnit, best, ranks)) {
-    if (c.i !== row) { row = c.i; f = curveFactor(curves.left, c.left); }
+    if (c.i !== row) {
+      row = c.i;
+      f = curveFactor(curves.left, c.left);
+    }
     Z0 += c.w;
     Z1 += f * c.w;
     Z2 += f * c.w * curveFactor(curves.gap, c.x);
@@ -413,11 +485,15 @@ function blanksOf(men) {
 
 /** Throws a plain sentence for a man whose figures are not usable, or who is weighted but not in the table. */
 function checkMan(m, slot, table) {
-  if (!isNum(m.own) || m.own < 0 || m.own > 1) throw new Error(`lineupFigures: ownership of ${m.name} is not a fraction from 0 to 1.`);
+  if (!isNum(m.own) || m.own < 0 || m.own > 1)
+    throw new Error(`lineupFigures: ownership of ${m.name} is not a fraction from 0 to 1.`);
   if (!isNum(m.proj)) throw new Error(`lineupFigures: projection of ${m.name} is not a finite number.`);
-  if (!Number.isInteger(m.salary) || m.salary <= 0) throw new Error(`lineupFigures: salary of ${m.name} is not a whole number of dollars above 0.`);
+  if (!Number.isInteger(m.salary) || m.salary <= 0)
+    throw new Error(`lineupFigures: salary of ${m.name} is not a whole number of dollars above 0.`);
   if (m.own > 0 && !table.members[slot].has(String(m.personId))) {
-    throw fieldRefusal(`lineupFigures: ${m.name} (${slot}) is not in the field table, so the table was built from another pool.`);
+    throw fieldRefusal(
+      `lineupFigures: ${m.name} (${slot}) is not in the field table, so the table was built from another pool.`,
+    );
   }
 }
 
@@ -444,35 +520,58 @@ function checkMan(m, slot, table) {
  * table-points curve's own factor at points), seat, slot, outIdx, inIdx, bySeat }, the rest copied from tablePts, whose
  * seatWeights must be the curves' (tableSeatWeights). With pct, points or rank curves a histogram or tablePts is refused.
  */
-export function lineupFigures(lineup, { table, curves, best, field = DEFAULT_FIELD, z = null, histogram = null, tablePts = null }) {
-  if (!lineup || typeof lineup !== "object" || !lineup.cpt || typeof lineup.cpt !== "object") throw new Error("lineupFigures: a Showdown lineup has a Captain.");
-  if (!Array.isArray(lineup.flex) || lineup.flex.length !== 5 || !lineup.flex.every((m) => m && typeof m === "object")) {
+export function lineupFigures(
+  lineup,
+  { table, curves, best, field = DEFAULT_FIELD, z = null, histogram = null, tablePts = null },
+) {
+  if (!lineup || typeof lineup !== "object" || !lineup.cpt || typeof lineup.cpt !== "object")
+    throw new Error("lineupFigures: a Showdown lineup has a Captain.");
+  if (
+    !Array.isArray(lineup.flex) ||
+    lineup.flex.length !== 5 ||
+    !lineup.flex.every((m) => m && typeof m === "object")
+  ) {
     throw new Error("lineupFigures: a Showdown lineup has five FLEX.");
   }
   const men = [lineup.cpt, ...lineup.flex];
   const ids = new Set();
   for (const m of men) {
-    if (ids.has(String(m.personId))) throw new Error(`lineupFigures: ${m.name} is in the lineup twice; a Showdown lineup has six different players.`);
+    if (ids.has(String(m.personId)))
+      throw new Error(`lineupFigures: ${m.name} is in the lineup twice; a Showdown lineup has six different players.`);
     ids.add(String(m.personId));
   }
   const blanks = blanksOf(men);
   if (blanks) return blanks;
-  if (!Number.isInteger(field) || field < 1) throw new Error("lineupFigures: field must be a whole number of lineups, 1 or more.");
+  if (!Number.isInteger(field) || field < 1)
+    throw new Error("lineupFigures: field must be a whole number of lineups, 1 or more.");
   men.forEach((m, i) => checkMan(m, i === 0 ? "CPT" : "FLEX", table));
   checkedCurves(table, curves);
   checkBest(best, curves.gapUnit);
   const byTable = curves.gapUnit === "table";
   checkTableInputs(curves, histogram, tablePts);
-  if (z && (z.table !== table || z.curves !== curves || (byTable ? !isBlank(histogram) && z.histogram !== histogram : !Object.is(z.best, best)))) {
-    throw fieldRefusal(`lineupFigures: the z passed in was computed for another table, other curves or ${byTable ? "another table-points histogram" : "another best projection"}; compute it with fieldZ for this one.`);
+  if (
+    z &&
+    (z.table !== table ||
+      z.curves !== curves ||
+      (byTable ? !isBlank(histogram) && z.histogram !== histogram : !Object.is(z.best, best)))
+  ) {
+    throw fieldRefusal(
+      `lineupFigures: the z passed in was computed for another table, other curves or ${byTable ? "another table-points histogram" : "another best projection"}; compute it with fieldZ for this one.`,
+    );
   }
   const zz = z ?? fieldZ(table, curves, { best, histogram });
-  if (!(zz.Z0 > 0)) throw fieldRefusal("lineupFigures: the field table holds no weighted lineup, so no lineup can be measured against it.");
+  if (!(zz.Z0 > 0))
+    throw fieldRefusal(
+      "lineupFigures: the field table holds no weighted lineup, so no lineup can be measured against it.",
+    );
   const dollars = table.cap - men.reduce((a, m) => a + m.salary, 0);
   if (dollars < 0) throw new Error(`lineupFigures: the lineup is $${-dollars} over the $${table.cap} cap.`);
   const proj = lineup.cpt.proj * CPT_MULTIPLIER + lineup.flex.reduce((a, m) => a + m.proj, 0);
   const own = men.reduce((a, m) => a * m.own, 1);
-  if (own > 0 && own / zz.Z0 > 1 + 1e-9) throw fieldRefusal("lineupFigures: the lineup weighs more than the table's total, so it was not counted in the table.");
+  if (own > 0 && own / zz.Z0 > 1 + 1e-9)
+    throw fieldRefusal(
+      "lineupFigures: the lineup weighs more than the table's total, so it was not counted in the table.",
+    );
   const f = curveFactor(curves.left, dollars);
   const x = byTable ? tablePts.points : gapX(proj, curves.gapUnit, best, table, zz.ranks);
   const g = curveFactor(curves.gap, x);
@@ -483,14 +582,36 @@ export function lineupFigures(lineup, { table, curves, best, field = DEFAULT_FIE
   const ownershipOnly = own === 0 ? 0 : field * Math.min(1, own / zz.Z0);
   const belowPts = isNum(best) ? best - proj : null; // always a number for pct, points and rank (checkBest)
   return {
-    w, Z: zz.Z2, p, copies: field * p,
+    w,
+    Z: zz.Z2,
+    p,
+    copies: field * p,
     aloneChance: p === 0 || field === 1 ? 1 : Math.exp((field - 1) * Math.log1p(-p)),
     oneIn: p === 0 ? null : 1 / p,
-    field, proj,
+    field,
+    proj,
     parts: { ownershipOnly, withLeft: ownershipOnly * leftFactor, withGap: field * p },
     left: { dollars, factor: leftFactor },
-    gap: { belowPts, belowPct: belowPts !== null && best > 0 ? (belowPts / best) * 100 : null, factor: byTable ? null : gapFactor, ...(curves.gapUnit === "rank" ? { rank: x } : {}) },
-    ...(byTable ? { table: { points: tablePts.points, factor: gapFactor, curveFactor: g, seat: tablePts.seat, slot: tablePts.slot, outIdx: tablePts.outIdx, inIdx: tablePts.inIdx, bySeat: [...tablePts.bySeat] } } : {})
+    gap: {
+      belowPts,
+      belowPct: belowPts !== null && best > 0 ? (belowPts / best) * 100 : null,
+      factor: byTable ? null : gapFactor,
+      ...(curves.gapUnit === "rank" ? { rank: x } : {}),
+    },
+    ...(byTable
+      ? {
+          table: {
+            points: tablePts.points,
+            factor: gapFactor,
+            curveFactor: g,
+            seat: tablePts.seat,
+            slot: tablePts.slot,
+            outIdx: tablePts.outIdx,
+            inIdx: tablePts.inIdx,
+            bySeat: [...tablePts.bySeat],
+          },
+        }
+      : {}),
   };
 }
 
@@ -501,20 +622,32 @@ function checkTableInputs(curves, histogram, tablePts) {
   const unit = curves.gapUnit;
   if (unit !== "table") {
     if (!isBlank(histogram)) throw fieldRefusal(histogramWithOldUnit(unit));
-    if (!isBlank(tablePts)) throw fieldRefusal(`lineupFigures: the field curves measure the gap in ${unit}, so no table points are read; tablePts goes only with table-unit curves.`);
+    if (!isBlank(tablePts))
+      throw fieldRefusal(
+        `lineupFigures: the field curves measure the gap in ${unit}, so no table points are read; tablePts goes only with table-unit curves.`,
+      );
     return;
   }
-  if (isBlank(tablePts)) throw fieldRefusal("lineupFigures: the field curves measure points left on the table, so this lineup's table points (tablePoints for it) must be passed in.");
+  if (isBlank(tablePts))
+    throw fieldRefusal(
+      "lineupFigures: the field curves measure points left on the table, so this lineup's table points (tablePoints for it) must be passed in.",
+    );
   const t = tablePts;
   if (typeof t !== "object" || !isNum(t.points) || t.points < 0 || !Array.isArray(t.bySeat) || t.bySeat.length !== 6) {
-    throw new Error("lineupFigures: tablePts is not a tablePoints answer ({ points at least 0, seat, slot, outIdx, inIdx, bySeat of six }).");
+    throw new Error(
+      "lineupFigures: tablePts is not a tablePoints answer ({ points at least 0, seat, slot, outIdx, inIdx, bySeat of six }).",
+    );
   }
   const want = tableSeatWeights(curves);
   const had = t.seatWeights;
   if (!had || typeof had !== "object") {
-    throw fieldRefusal(`lineupFigures: the table points passed in record no seat weights, so they cannot be matched to the curves' Captain and FLEX seat weights ${want.captain} and ${want.flex}.`);
+    throw fieldRefusal(
+      `lineupFigures: the table points passed in record no seat weights, so they cannot be matched to the curves' Captain and FLEX seat weights ${want.captain} and ${want.flex}.`,
+    );
   }
   if (had.captain !== want.captain || had.flex !== want.flex) {
-    throw fieldRefusal(`lineupFigures: the table points passed in were measured at Captain and FLEX seat weights ${had.captain} and ${had.flex}, but the curves were fitted at ${want.captain} and ${want.flex}; they must match.`);
+    throw fieldRefusal(
+      `lineupFigures: the table points passed in were measured at Captain and FLEX seat weights ${had.captain} and ${had.flex}, but the curves were fitted at ${want.captain} and ${want.flex}; they must match.`,
+    );
   }
 }

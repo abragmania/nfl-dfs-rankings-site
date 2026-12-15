@@ -13,7 +13,10 @@ export const compareOn = () => cmpState.show === "compare";
 
 /** The tab's two builds' ids (GPP and Cash); a new Build gives a new one, and the screen goes back to fresh: the cards, no ticks. */
 export function syncClassicCompare(tabs) {
-  const ids = ["gpp", "cash"].map((m) => { const r = tabs?.[m]?.results; return r ? r.buildId ?? r.builtAt ?? null : null; });
+  const ids = ["gpp", "cash"].map((m) => {
+    const r = tabs?.[m]?.results;
+    return r ? (r.buildId ?? r.builtAt ?? null) : null;
+  });
   const out = newBuildSeen(seen, ids);
   seen = out.seen;
   if (out.reset) cmpState = freshCompare();
@@ -29,7 +32,18 @@ const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 function manOf(p, seat, row, identityOf, rowById) {
   if (!p) return null;
   const fig = { salary: num(p.salary), proj: num(p.proj), own: num(p.own) };
-  return { key: String(identityOf(p.id, rowById)), cardId: String(p.id), name: String(p.name ?? ""), team: p.team ?? null, pos: p.pos ?? null, seat, cpt: false, ...fig, fig, game: row?.gameId ?? null };
+  return {
+    key: String(identityOf(p.id, rowById)),
+    cardId: String(p.id),
+    name: String(p.name ?? ""),
+    team: p.team ?? null,
+    pos: p.pos ?? null,
+    seat,
+    cpt: false,
+    ...fig,
+    fig,
+    game: row?.gameId ?? null,
+  };
 }
 
 /**
@@ -43,26 +57,65 @@ export function classicCompareLineups(c) {
     return (c.saved ?? []).map((l) => {
       const cash = l.mode === "cash";
       const n = c.numbers?.get?.(l.id);
-      const men = c.savedPlayers(l, c.rowById).map((p, i) => manOf(p, l.slots?.[i]?.slot ?? null, row(p.id), c.identityOf, c.rowById));
+      const men = c
+        .savedPlayers(l, c.rowById)
+        .map((p, i) => manOf(p, l.slots?.[i]?.slot ?? null, row(p.id), c.identityOf, c.rowById));
       const t = c.titleParts ? c.titleParts(l, c.numbers) : { prefix: "", name: l.name }; // the saved card's own title: "Lineup 24" for a name the app gave it
-      return { key: `s:${l.id}`, name: [t.prefix, t.name].filter(Boolean).join(" ") || "Lineup", tag: n != null ? `${cash ? "C" : "G"}${n}` : undefined, mode: modeOf(cash), men };
+      return {
+        key: `s:${l.id}`,
+        name: [t.prefix, t.name].filter(Boolean).join(" ") || "Lineup",
+        tag: n != null ? `${cash ? "C" : "G"}${n}` : undefined,
+        mode: modeOf(cash),
+        men,
+      };
     });
   }
-  return (c.batches ?? []).flatMap((b) => [...b.shown].sort((x, y) => x.index - y.index).map((e) => {
-    const cash = b.r.mode === "cash";
-    const men = (e.item.players ?? []).map((p, i) => manOf(p, c.slots?.[i] ?? p.pos ?? null, row(p.id), c.identityOf, c.rowById));
-    return { key: `n:${e.item.uid ?? `${b.tab}-${e.index}`}`, name: `Lineup ${e.index + 1}`, tag: `${cash ? "C" : "G"}${e.index + 1}`, mode: modeOf(cash), men };
-  }));
+  return (c.batches ?? []).flatMap((b) =>
+    [...b.shown]
+      .sort((x, y) => x.index - y.index)
+      .map((e) => {
+        const cash = b.r.mode === "cash";
+        const men = (e.item.players ?? []).map((p, i) =>
+          manOf(p, c.slots?.[i] ?? p.pos ?? null, row(p.id), c.identityOf, c.rowById),
+        );
+        return {
+          key: `n:${e.item.uid ?? `${b.tab}-${e.index}`}`,
+          name: `Lineup ${e.index + 1}`,
+          tag: `${cash ? "C" : "G"}${e.index + 1}`,
+          mode: modeOf(cash),
+          men,
+        };
+      }),
+  );
 }
 
 /** The body the tab draws in place of the exposure table and the cards while Compare is on. `empty`: the tab's own words for no lineup shown. */
 export function classicCompareHtml(c, empty) {
-  return compareHtml(classicCompareLineups(c), cmpState, { showdown: false, figures: c.view === "saved" ? "the live board, as the saved cards show them" : "as built, as the cards show them", empty });
+  return compareHtml(classicCompareLineups(c), cmpState, {
+    showdown: false,
+    figures: c.view === "saved" ? "the live board, as the saved cards show them" : "as built, as the cards show them",
+    empty,
+  });
 }
 
 /** Wires the tab's box once: the switch, the Compare controls and Escape. `redraw`: the page's commit. */
 export function wireClassicCompare(container, redraw) {
   sizeCompareBoxes(container); // every draw: the boxes to the room left on screen
-  if (!wireCompare(container, { get: () => cmpState, set: (s) => { cmpState = s; }, redraw })) return;
-  escapeClosesCompare({ isOpen: () => compareOn() && onScreen(container.querySelector?.("[data-cmp-screen]")), close: () => { cmpState = { ...cmpState, show: "cards" }; redraw(); } });
+  if (
+    !wireCompare(container, {
+      get: () => cmpState,
+      set: (s) => {
+        cmpState = s;
+      },
+      redraw,
+    })
+  )
+    return;
+  escapeClosesCompare({
+    isOpen: () => compareOn() && onScreen(container.querySelector?.("[data-cmp-screen]")),
+    close: () => {
+      cmpState = { ...cmpState, show: "cards" };
+      redraw();
+    },
+  });
 }

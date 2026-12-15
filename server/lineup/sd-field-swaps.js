@@ -38,9 +38,14 @@ function gcd(a, b) {
 
 /** Seat weights { captain, flex }, each a finite number above 0, or a thrown plain sentence. The one check of them. */
 export function checkSeatWeights(w) {
-  if (!w || typeof w !== "object" || Array.isArray(w)) throw new Error("tablePoints: the seat weights must be an object { captain, flex }.");
-  for (const [seat, label] of [["captain", "Captain"], ["flex", "FLEX"]]) {
-    if (!isNum(w[seat]) || !(w[seat] > 0)) throw new Error(`tablePoints: the ${label} seat weight must be a finite number above 0.`);
+  if (!w || typeof w !== "object" || Array.isArray(w))
+    throw new Error("tablePoints: the seat weights must be an object { captain, flex }.");
+  for (const [seat, label] of [
+    ["captain", "Captain"],
+    ["flex", "FLEX"],
+  ]) {
+    if (!isNum(w[seat]) || !(w[seat] > 0))
+      throw new Error(`tablePoints: the ${label} seat weight must be a finite number above 0.`);
   }
   return { captain: w.captain, flex: w.flex };
 }
@@ -84,7 +89,8 @@ function shortlists(e, step, nLevels) {
         const budget = level * step;
         const at = ((list * MODES + mode) * nLevels + level) * SHORTLIST;
         let k = 0;
-        for (let j = 0; j < mine.length && k < SHORTLIST; j++) if (e.price[mine[j]] <= budget) lists[at + k++] = mine[j];
+        for (let j = 0; j < mine.length && k < SHORTLIST; j++)
+          if (e.price[mine[j]] <= budget) lists[at + k++] = mine[j];
       }
     }
   }
@@ -105,14 +111,24 @@ export function buildSwapIndex(pool, { cap } = {}) {
   let step = cap;
   for (let i = 0; i < e.cand.length; i++) if (e.cand[i]) step = gcd(step, e.price[i]);
   if (!Number.isInteger(step) || step < MIN_PRICE_STEP) {
-    throw fieldRefusal(`buildSwapIndex: the cap and the candidates' prices share a step of only $${step}, under $${MIN_PRICE_STEP}, so points left on the table cannot be measured on this board.`);
+    throw fieldRefusal(
+      `buildSwapIndex: the cap and the candidates' prices share a step of only $${step}, under $${MIN_PRICE_STEP}, so points left on the table cannot be measured on this board.`,
+    );
   }
   const nLevels = Math.floor(cap / step) + 1;
   return {
-    pool, cap, step, nLevels, teams: prep.teams, ...e,
+    pool,
+    cap,
+    step,
+    nLevels,
+    teams: prep.teams,
+    ...e,
     lists: shortlists(e, step, nLevels),
-    stamp: new Int32Array(e.nPersons), tick: 0,
-    bySeat: new Float64Array(6), inBySeat: new Int32Array(6), seat: -1 // the hot path's scratch: synchronous use only
+    stamp: new Int32Array(e.nPersons),
+    tick: 0,
+    bySeat: new Float64Array(6),
+    inBySeat: new Int32Array(6),
+    seat: -1, // the hot path's scratch: synchronous use only
   };
 }
 
@@ -128,7 +144,7 @@ export function maxTablePoints(ix, seatWeights) {
     hi[ix.slot[i]] = Math.max(hi[ix.slot[i]], ix.proj[i]);
   }
   const span = (s) => (hi[s] >= lo[s] ? hi[s] - lo[s] : 0);
-  return Math.max((CPT_MULTIPLIER * span(CPT_LIST)) * w.captain, (1 * span(FLEX_LIST)) * w.flex, 0);
+  return Math.max(CPT_MULTIPLIER * span(CPT_LIST) * w.captain, 1 * span(FLEX_LIST) * w.flex, 0);
 }
 
 /**
@@ -140,7 +156,10 @@ export function maxTablePoints(ix, seatWeights) {
  */
 export function tablePointsOf(ix, six, wCaptain, wFlex) {
   const { person, team, price, proj, lists, stamp, bySeat, inBySeat, step, nLevels } = ix;
-  if (++ix.tick >= STAMP_RESET) { stamp.fill(0); ix.tick = 1; }
+  if (++ix.tick >= STAMP_RESET) {
+    stamp.fill(0);
+    ix.tick = 1;
+  }
   const tick = ix.tick;
   let total = 0;
   let firstTeam = 0;
@@ -166,30 +185,43 @@ export function tablePointsOf(ix, six, wCaptain, wFlex) {
       if (c < 0 || person[c] === person[r]) break; // nobody left, or the replaced man: nobody after him projects more
       if (stamp[person[c]] === tick) continue; // already in the lineup
       const gain = (s === 0 ? CPT_MULTIPLIER : 1) * (proj[c] - proj[r]);
-      if (gain > ZERO_GAIN) { bySeat[s] = gain * (s === 0 ? wCaptain : wFlex); inBySeat[s] = c; }
+      if (gain > ZERO_GAIN) {
+        bySeat[s] = gain * (s === 0 ? wCaptain : wFlex);
+        inBySeat[s] = c;
+      }
       break;
     }
-    if (bySeat[s] > points) { points = bySeat[s]; ix.seat = s; }
+    if (bySeat[s] > points) {
+      points = bySeat[s];
+      ix.seat = s;
+    }
   }
   return points;
 }
 
 /** A lineup of pool indices checked against the index's pool, or a thrown plain sentence. */
 function checkLineup(lineup, ix) {
-  if (!Array.isArray(lineup) && !ArrayBuffer.isView(lineup)) throw new Error("tablePoints: a lineup is a list of six pool indices, the Captain first.");
+  if (!Array.isArray(lineup) && !ArrayBuffer.isView(lineup))
+    throw new Error("tablePoints: a lineup is a list of six pool indices, the Captain first.");
   if (lineup.length !== 6) throw new Error(`tablePoints: a Showdown lineup has six men, not ${lineup.length}.`);
   const n = ix.pool.length;
   const seen = new Set();
   let total = 0;
   for (let s = 0; s < 6; s++) {
     const i = lineup[s];
-    if (!Number.isInteger(i) || i < 0 || i >= n) throw new Error(`tablePoints: seat ${s + 1} names pool index ${String(i)}, which is not in the pool.`);
+    if (!Number.isInteger(i) || i < 0 || i >= n)
+      throw new Error(`tablePoints: seat ${s + 1} names pool index ${String(i)}, which is not in the pool.`);
     const name = String(ix.pool[i].personId);
-    if ((ix.slot[i] === CPT_LIST) !== (s === 0)) throw new Error(`tablePoints: seat ${s + 1} holds ${name}'s ${s === 0 ? "FLEX" : "Captain"} entry; the first seat is the Captain's and the other five FLEX.`);
-    if (seen.has(ix.person[i])) throw new Error(`tablePoints: ${name} is in the lineup twice; a Showdown lineup has six different players.`);
+    if ((ix.slot[i] === CPT_LIST) !== (s === 0))
+      throw new Error(
+        `tablePoints: seat ${s + 1} holds ${name}'s ${s === 0 ? "FLEX" : "Captain"} entry; the first seat is the Captain's and the other five FLEX.`,
+      );
+    if (seen.has(ix.person[i]))
+      throw new Error(`tablePoints: ${name} is in the lineup twice; a Showdown lineup has six different players.`);
     seen.add(ix.person[i]);
     // Data conditions a live lineup can hit (a blank feed row): plain refusals, not bugs.
-    if (Number.isNaN(ix.proj[i])) throw fieldRefusal(`tablePoints: ${name} has no projection, so no swap can be measured against him.`);
+    if (Number.isNaN(ix.proj[i]))
+      throw fieldRefusal(`tablePoints: ${name} has no projection, so no swap can be measured against him.`);
     if (Number.isNaN(ix.price[i])) throw fieldRefusal(`tablePoints: ${name} has no price in his seat.`);
     total += ix.price[i];
   }
@@ -209,12 +241,23 @@ function checkLineup(lineup, ix) {
  * price (a plain refusal otherwise); his ownership is never read.
  */
 export function tablePoints(lineup, index, pool, seatWeights = { captain: 1, flex: 1 }) {
-  if (!index || index.pool !== pool) throw new Error("tablePoints: the swap index was built from another pool; build it with buildSwapIndex for this one.");
+  if (!index || index.pool !== pool)
+    throw new Error(
+      "tablePoints: the swap index was built from another pool; build it with buildSwapIndex for this one.",
+    );
   const w = checkSeatWeights(seatWeights);
   checkLineup(lineup, index);
   const points = tablePointsOf(index, lineup, w.captain, w.flex);
   const bySeat = Array.from(index.bySeat);
   if (index.seat < 0) return { points: 0, seat: null, slot: null, outIdx: null, inIdx: null, bySeat, seatWeights: w };
   const s = index.seat;
-  return { points, seat: s, slot: s === 0 ? "CPT" : "FLEX", outIdx: lineup[s], inIdx: index.inBySeat[s], bySeat, seatWeights: w };
+  return {
+    points,
+    seat: s,
+    slot: s === 0 ? "CPT" : "FLEX",
+    outIdx: lineup[s],
+    inIdx: index.inBySeat[s],
+    bySeat,
+    seatWeights: w,
+  };
 }

@@ -52,7 +52,10 @@ export function paintStarredQbChip(container, view) {
 
 /** The Locked chip's number and on look and the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29; pool-view.js), after each draw of the pool:
  *  `view` the view on show, `counts` its {in, out, all}, `mode` "GPP" or "Cash" for the hovers. A bar with no such chips is left alone. */
-export function paintPoolOnlyChips(container, { locked = 0, only = null, view = DEFAULT_POOL_VIEW, counts = { in: 0, out: 0, all: 0 }, mode = "" } = {}) {
+export function paintPoolOnlyChips(
+  container,
+  { locked = 0, only = null, view = DEFAULT_POOL_VIEW, counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
+) {
   const chip = container?.querySelector?.("#locked-only-toggle");
   if (chip) {
     chip.classList.toggle("on", only === "locked");
@@ -65,7 +68,10 @@ export function paintPoolOnlyChips(container, { locked = 0, only = null, view = 
 function filterCountText(shown, total, view = DEFAULT_POOL_VIEW) {
   const f = store.get().filters;
   const floorOn = !f.showAllPlayers && !(f.search && f.search.trim()) && view !== "out";
-  return `${shown} of ${total} player${total === 1 ? "" : "s"}` + (floorOn ? ` · proj above ${CLASSIC_PROJ_FLOOR.toFixed(1)}` : ""); // "proj": the column's own name (NBA parity batch 5, the lead 11-29: the first row holds the In / Out / All switch)
+  return (
+    `${shown} of ${total} player${total === 1 ? "" : "s"}` +
+    (floorOn ? ` · proj above ${CLASSIC_PROJ_FLOOR.toFixed(1)}` : "")
+  ); // "proj": the column's own name (NBA parity batch 5, the lead 11-29: the first row holds the In / Out / All switch)
 }
 
 /** The count line from the rows the pool drew (NBA parity batch 5: it follows the view on show), after each draw of the pool. */
@@ -74,7 +80,10 @@ export function paintPoolCount(container, shown, total, view) {
   if (countEl) countEl.textContent = filterCountText(shown, total, view);
 }
 
-export function updateFilterSummary(container, { filteredCount, totalCount, activeGameLabel, onClearGame, starredCount }) {
+export function updateFilterSummary(
+  container,
+  { filteredCount, totalCount, activeGameLabel, onClearGame, starredCount },
+) {
   // The starred count of the slate on screen, unfiltered and unfloored (D53). The label, dim look and hover only: the chip and its active class stay as they are.
   paintStarredChip(container.querySelector("#starred-toggle"), starredCount);
   const countEl = container.querySelector("#filter-count");
@@ -93,7 +102,8 @@ export function updateFilterSummary(container, { filteredCount, totalCount, acti
  *  ranked list alike (the pool's own chip row is gone). */
 export function posChipsHtml(currentPos) {
   return POSITION_CHIPS.map(
-    (pos) => `<button type="button" class="chip pos-chip${pos === currentPos ? " active" : ""}" data-pos="${pos}">${pos}</button>`
+    (pos) =>
+      `<button type="button" class="chip pos-chip${pos === currentPos ? " active" : ""}" data-pos="${pos}">${pos}</button>`,
   ).join("");
 }
 
@@ -193,7 +203,9 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
   });
 
   // Locked narrows the view on show to the locked men; the In / Out / All switch picks the view (lineup-pool.js). Their numbers and look follow each draw of the pool (paintPoolOnlyChips).
-  container.querySelector("#locked-only-toggle").addEventListener("click", () => callbacks.onPoolOnlyToggle?.("locked"));
+  container
+    .querySelector("#locked-only-toggle")
+    .addEventListener("click", () => callbacks.onPoolOnlyToggle?.("locked"));
   container.querySelector("#pool-view-slot").addEventListener("click", (e) => {
     const v = e.target?.closest?.("[data-pview]")?.dataset.pview;
     if (POOL_VIEWS.includes(v)) callbacks.onPoolView?.(v);
@@ -229,13 +241,18 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
 // Optimizer standard A6 (round 3): a ± bump is a number change too, so a board with only bumps enables it (the reset clears them with the typed numbers).
 export function hasAnyOverride(rows, siteTypedNumbers) {
   if (typeof siteTypedNumbers === "boolean") return siteTypedNumbers;
-  return (rows ?? []).some((r) => r.override && (r.override.proj != null || r.override.own != null || bumpStepsOf(r) !== 0));
+  return (rows ?? []).some(
+    (r) => r.override && (r.override.proj != null || r.override.own != null || bumpStepsOf(r) !== 0),
+  );
 }
 
-export const RESET_ALL_QUESTION ="Clear every typed projection, typed ownership and bump? Stars stay.";
+export const RESET_ALL_QUESTION = "Clear every typed projection, typed ownership and bump? Stars stay.";
 
 /** A write that failed beside the button it came from (the project's rule: a failed write is shown beside what was clicked), in red; the next one replaces it. */
 export function showButtonError(btn, text) {
   btn?.parentNode?.querySelectorAll(".button-error").forEach((el) => el.remove());
-  btn?.insertAdjacentHTML("afterend", rowMessageHtml(text, "error").replace('class="row-msg', 'class="button-error row-msg'));
+  btn?.insertAdjacentHTML(
+    "afterend",
+    rowMessageHtml(text, "error").replace('class="row-msg', 'class="button-error row-msg'),
+  );
 }

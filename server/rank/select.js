@@ -22,13 +22,48 @@ import { isSidelined, toNumber } from "./value-core.js";
 import { withSelfCheck } from "./self-check.js";
 import { rowIsInactive, rowHideKind } from "./sidelined.js";
 import {
-  TWOGUN_LABEL, gameLines, patchGame, tgOf, applyCall, statusChanged, espnStatusOf, hideStatusOf, currentSrc, addFlag,
-  markTeammatesAndStale, unmatchedGames, twogunCards, recipesFor, summaryOf, twogunStatus, twogunNote, ageReason
+  TWOGUN_LABEL,
+  gameLines,
+  patchGame,
+  tgOf,
+  applyCall,
+  statusChanged,
+  espnStatusOf,
+  hideStatusOf,
+  currentSrc,
+  addFlag,
+  markTeammatesAndStale,
+  unmatchedGames,
+  twogunCards,
+  recipesFor,
+  summaryOf,
+  twogunStatus,
+  twogunNote,
+  ageReason,
 } from "../twogun/overlay.js";
-import { ANY, TWOGUN_ID, APPLIES_TO_CLASSIC, decide, ticksOnlyTwoGunProjection, backupIds } from "../sources/selection-core.js";
+import {
+  ANY,
+  TWOGUN_ID,
+  APPLIES_TO_CLASSIC,
+  decide,
+  ticksOnlyTwoGunProjection,
+  backupIds,
+} from "../sources/selection-core.js";
 import { applyShowdownSources } from "./select-showdown.js";
 
-const DERIVED_FLAGS = new Set(["injured", "lineDiffers", "salaryDiffers", "outAfterStamp", "statusChangedAfterStamp", "heldOut", "teammateOutAfterStamp", "twogunStale", "revived", "no FLEX row", "no Captain row"]);
+const DERIVED_FLAGS = new Set([
+  "injured",
+  "lineDiffers",
+  "salaryDiffers",
+  "outAfterStamp",
+  "statusChangedAfterStamp",
+  "heldOut",
+  "teammateOutAfterStamp",
+  "twogunStale",
+  "revived",
+  "no FLEX row",
+  "no Captain row",
+]);
 const PRESET_ACTIVE = { twogun: "twogun", ours: "current" };
 export const NOT_LOADED_NOTE = "TwoGun's board was not loaded for this slate.";
 
@@ -56,14 +91,20 @@ export function backupWeights(kinds, kind, list) {
   return (ids) => {
     const out = {};
     for (const { id, weight } of entries) {
-      const fills = id === ANY ? ids.filter((x) => !named.has(x) && x !== TWOGUN_ID && !weightless(x)) : ids.includes(id) ? [id] : [];
+      const fills =
+        id === ANY
+          ? ids.filter((x) => !named.has(x) && x !== TWOGUN_ID && !weightless(x))
+          : ids.includes(id)
+            ? [id]
+            : [];
       for (const x of fills) out[x] = weight;
     }
     return out;
   };
 }
 
-export const editsOf = (edits, rowId, kind) => ((edits?.get?.(rowId) ?? []).filter((e) => e?.kind === kind && typeof e.sourceId === "string"));
+export const editsOf = (edits, rowId, kind) =>
+  (edits?.get?.(rowId) ?? []).filter((e) => e?.kind === kind && typeof e.sourceId === "string");
 
 export function applyEdits(numbers, list) {
   const values = { ...numbers };
@@ -81,16 +122,36 @@ export function applyEdits(numbers, list) {
 /** row.edited entries: `applied` is whether the edited source reached the number shown. */
 export const editedList = (edited, used) => edited.map((e) => ({ ...e, applied: used.includes(e.sourceId) }));
 
-export const sourceFlagsOf = (row) => (row.flags ?? []).filter((f) => !BLEND_FLAGS.has(f) && !DERIVED_FLAGS.has(f) && !String(f).startsWith("sourceFailed:"));
+export const sourceFlagsOf = (row) =>
+  (row.flags ?? []).filter(
+    (f) => !BLEND_FLAGS.has(f) && !DERIVED_FLAGS.has(f) && !String(f).startsWith("sourceFailed:"),
+  );
 
 /** inputs.twogun as one shape for both contest types; absent is failed with NOT_LOADED_NOTE. `needJoin`: classic. */
 export function twogunInput(tg, { needJoin = false } = {}) {
-  if (!tg) return { present: false, load: { status: "failed", snapshot: null, note: NOT_LOADED_NOTE }, snapshot: null, joined: null, status: "failed", usable: false };
+  if (!tg)
+    return {
+      present: false,
+      load: { status: "failed", snapshot: null, note: NOT_LOADED_NOTE },
+      snapshot: null,
+      joined: null,
+      status: "failed",
+      usable: false,
+    };
   const load = tg.load ?? null;
   const snapshot = tg.snapshot ?? null;
-  const status = twogunStatus(load ? { ...load, snapshot } : { status: snapshot ? "ok" : "missing", snapshot, ageAtLockH: null });
+  const status = twogunStatus(
+    load ? { ...load, snapshot } : { status: snapshot ? "ok" : "missing", snapshot, ageAtLockH: null },
+  );
   const usable = (status === "ok" || status === "stale") && Boolean(snapshot) && (!needJoin || Boolean(tg.joined));
-  return { present: true, load, snapshot, joined: usable ? tg.joined ?? null : null, status: usable ? status : status === "missing" ? "missing" : "failed", usable };
+  return {
+    present: true,
+    load,
+    snapshot,
+    joined: usable ? (tg.joined ?? null) : null,
+    status: usable ? status : status === "missing" ? "missing" : "failed",
+    usable,
+  };
 }
 
 /** `kinds`: the selection the board was built from. cashMode is the basis a Cash build reads (server/lineup/cash.js
@@ -115,8 +176,8 @@ export function modeOf(preset, load, status, summary, note = null, kinds, applie
       stale: status === "stale",
       covered: summary ? summary.covered : null,
       fallback: summary ? summary.fallback : null,
-      note: summary ? summary.note : twogunNote(load, status)
-    }
+      note: summary ? summary.note : twogunNote(load, status),
+    },
   };
 }
 
@@ -125,15 +186,20 @@ export { projRecipe, filledText };
 
 /** True when TwoGun feeds this board: ticked in one of `kinds`' sections, or (classic only: Showdown never applies
  *  lines or calls) switched on for lines or calls. */
-export const ticksTwoGun = (kinds, sections, { classic = true } = {}) => sections.some((k) => decide(kinds, k, TWOGUN_ID)?.use === true) ||
+export const ticksTwoGun = (kinds, sections, { classic = true } = {}) =>
+  sections.some((k) => decide(kinds, k, TWOGUN_ID)?.use === true) ||
   (classic && (kinds?.lines?.primary === TWOGUN_ID || kinds?.injuries?.twogunCalls === true));
 
 /** The stale list with "twogun" added when he feeds the board and is not fresh (D30 as amended; absent counts). */
-export const staleWith = (stale, feeds, status) => (feeds && status !== "ok" ? [...new Set([...(stale ?? []), TWOGUN_ID])] : [...(stale ?? [])]);
+export const staleWith = (stale, feeds, status) =>
+  feeds && status !== "ok" ? [...new Set([...(stale ?? []), TWOGUN_ID])] : [...(stale ?? [])];
 
 export function applySources(inputs, options = {}) {
   if (options.slateKind === "showdown") return withSelfCheck(applyShowdownSources(inputs, options));
-  if (options.slateKind !== "classic") throw new Error(`applySources: slateKind must be "classic" or "showdown", not ${JSON.stringify(options.slateKind)}`);
+  if (options.slateKind !== "classic")
+    throw new Error(
+      `applySources: slateKind must be "classic" or "showdown", not ${JSON.stringify(options.slateKind)}`,
+    );
   return withSelfCheck(applyClassic(inputs, options)); // G65: the board checks itself (self-check.js)
 }
 
@@ -155,27 +221,63 @@ function classicPlan(inputs, opts) {
   const liveProj = projCards.filter((c) => (c.recordCount ?? 0) > 0).map((c) => c.id);
   if (tg.usable && (tg.snapshot.players ?? []).length) liveProj.push(TWOGUN_ID);
   const failCards = [...projCards, { id: TWOGUN_ID, missingPositions: [] }];
-  const plan = (weights) => (weights ? { weights, failed: failedPositions(failCards.filter((c) => c.id in weights), (id) => weights[id]) } : null);
+  const plan = (weights) =>
+    weights
+      ? {
+          weights,
+          failed: failedPositions(
+            failCards.filter((c) => c.id in weights),
+            (id) => weights[id],
+          ),
+        }
+      : null;
   const projP = plan(tickedWeights(kinds, "projection", liveProj));
   const projB = plan(backupWeights(kinds, "projection", opts.backup?.projection)?.(liveProj) ?? null);
   const prepared = rowsIn.map((row) => prepareRow(row, tg, opts.edits, labels, adamIn(opts.overrides, row)));
   const status = new Map(rowsIn.map((r) => [r.id, r.status ?? null]));
-  const blendOf = (p) => (p && Object.keys(p.weights).length
-    ? blendProjections(rowsIn, new Map(prepared.map((x) => [x.row.id, x.blendIn])), p.weights, { labels, injuryStatus: status, injuryReport: state })
-    : null);
-  const primary = blendOf(projP) ?? blendProjections(rowsIn, new Map(), {}, { labels, injuryStatus: status, injuryReport: state });
+  const blendOf = (p) =>
+    p && Object.keys(p.weights).length
+      ? blendProjections(rowsIn, new Map(prepared.map((x) => [x.row.id, x.blendIn])), p.weights, {
+          labels,
+          injuryStatus: status,
+          injuryReport: state,
+        })
+      : null;
+  const primary =
+    blendOf(projP) ?? blendProjections(rowsIn, new Map(), {}, { labels, injuryStatus: status, injuryReport: state });
   const ownRan = cards.filter((c) => c.kind === "ownership" && c.status !== "not run" && c.status !== "disabled");
   const ownIds = [...new Set([...ownRan.map((c) => c.id), ...prepared.flatMap((x) => Object.keys(x.own.quotes))])];
   const dkSlate = inputs.dkSlate ?? { games: [] };
   const lines = tg.usable ? gameLines(inputs.games, tg.snapshot.games, dkSlate) : new Map();
   const espnTotal = new Map((inputs.games ?? []).map((g) => [g.gameId, toNumber(g.total)]));
-  const linesUsed = new Map([...lines].filter(([id]) => kinds.lines?.primary === TWOGUN_ID || espnTotal.get(id) === null || espnTotal.get(id) === undefined));
+  const linesUsed = new Map(
+    [...lines].filter(
+      ([id]) => kinds.lines?.primary === TWOGUN_ID || espnTotal.get(id) === null || espnTotal.get(id) === undefined,
+    ),
+  );
   return {
-    kinds, rowsIn, state, tg, cards, labels, liveProj, projP, projB, prepared, primary, backup: blendOf(projB), dkSlate, linesUsed,
-    callsOn: tg.usable && kinds.injuries?.twogunCalls === true, preset: opts.preset ?? null, ownRan,
-    ownP: tickedWeights(kinds, "ownership", ownIds), ownB: backupWeights(kinds, "ownership", opts.backup?.ownership)?.(ownIds) ?? null,
+    kinds,
+    rowsIn,
+    state,
+    tg,
+    cards,
+    labels,
+    liveProj,
+    projP,
+    projB,
+    prepared,
+    primary,
+    backup: blendOf(projB),
+    dkSlate,
+    linesUsed,
+    callsOn: tg.usable && kinds.injuries?.twogunCalls === true,
+    preset: opts.preset ?? null,
+    ownRan,
+    ownP: tickedWeights(kinds, "ownership", ownIds),
+    ownB: backupWeights(kinds, "ownership", opts.backup?.ownership)?.(ownIds) ?? null,
     // What would fill a man whatever the gaps say (as if "backup"), for the public site: its visitor can untick TwoGun or change the gaps rule, and the fill then follows (site-src/site-weights.js).
-    projBAny: plan(anyBackup(kinds, "projection", liveProj)), ownBAny: anyBackup(kinds, "ownership", ownIds)
+    projBAny: plan(anyBackup(kinds, "projection", liveProj)),
+    ownBAny: anyBackup(kinds, "ownership", ownIds),
   };
 }
 
@@ -190,14 +292,16 @@ function anyBackup(kinds, kind, ids) {
  * Whether TwoGun's own OUT call keeps his figure out of a man's blend (D25 as amended, D45): it does, unless Adam marked the man In AND his figure is above 0 (a 0 on his
  * own OUT call is the OUT, not a projection, so the other sources fill him). The one copy; the public site's re-blend uses it too (site-src/site-weights.js).
  */
-export const dropsHisFigure = ({ call, markedIn, hisProj }) => call === "OUT" && !(markedIn && (toNumber(hisProj) ?? 0) > 0);
+export const dropsHisFigure = ({ call, markedIn, hisProj }) =>
+  call === "OUT" && !(markedIn && (toNumber(hisProj) ?? 0) > 0);
 
 /** Adam's own In on this man (overrides.status, 2026-11-12): his word beats TwoGun's OUT call (source order, step 1), so his last figure is kept (D25 as amended). */
 const adamIn = (overrides, row) => overrides?.status?.[row.id] === "in";
 
 /** One row's source numbers after Adam's edits, with TwoGun's figures from the join. `markedIn`: Adam's In. */
 function prepareRow(row, tg, edits, labels, markedIn = false) {
-  const entry = tg.joined && row.dkId !== null && row.dkId !== undefined ? tg.joined.byDkId.get(String(row.dkId)) ?? null : null;
+  const entry =
+    tg.joined && row.dkId !== null && row.dkId !== undefined ? (tg.joined.byDkId.get(String(row.dkId)) ?? null) : null;
   const t = entry && (entry.player || entry.call) ? tgOf(entry.player ?? null, entry.call ?? null) : null;
   const hisProj = toNumber(entry?.player?.projection);
   const nums = { ...(row.projBySource ?? {}) };
@@ -208,7 +312,15 @@ function prepareRow(row, tg, edits, labels, markedIn = false) {
   const blendIn = { ...proj.values };
   // D45: with Adam's In his figure counts only above 0 (dropsHisFigure).
   if (dropsHisFigure({ call: t?.call, markedIn, hisProj: blendIn[TWOGUN_ID] })) delete blendIn[TWOGUN_ID];
-  return { row, t, hisProj, proj, blendIn, markedIn, own: ownQuotesOf(row, t, labels, editsOf(edits, row.id, "ownership")) };
+  return {
+    row,
+    t,
+    hisProj,
+    proj,
+    blendIn,
+    markedIn,
+    own: ownQuotesOf(row, t, labels, editsOf(edits, row.id, "ownership")),
+  };
 }
 
 function classicRow(c, { row, t, hisProj, proj, blendIn, own, markedIn }) {
@@ -217,13 +329,23 @@ function classicRow(c, { row, t, hisProj, proj, blendIn, own, markedIn }) {
   const calledOut = t?.call === "OUT" && !markedIn && TWOGUN_ID in (c.projP?.weights ?? {});
   const fromBackup = Boolean(c.backup) && pb.blend === null && !calledOut;
   const b = fromBackup ? c.backup.byPlayerId.get(row.id) : pb;
-  const failed = ((fromBackup ? c.projB : c.projP)?.failed.get(row.pos) ?? []).filter((id) => blendIn[id] === null || blendIn[id] === undefined);
+  const failed = ((fromBackup ? c.projB : c.projP)?.failed.get(row.pos) ?? []).filter(
+    (id) => blendIn[id] === null || blendIn[id] === undefined,
+  );
   const flags = [...b.flags, ...sourceFlagsOf(row), ...failed.map((id) => `sourceFailed:${id}`)];
   if (isSidelined(row.status) && !flags.includes("injured")) flags.push("injured");
   const hisNumber = b.sources.includes(TWOGUN_ID);
   const { projStatsBySource, ...served } = row; // an input only, never on the served row
   // Coverage is that of the blend the number came from: his own number reads 100%, a backup-filled man the backups' share.
-  const r = { ...served, flags, projBySource: proj.values, ownBySource: own.numbers, proj: b.proj, projBase: b.proj, coverage: b.coverage };
+  const r = {
+    ...served,
+    flags,
+    projBySource: proj.values,
+    ownBySource: own.numbers,
+    proj: b.proj,
+    projBase: b.proj,
+    coverage: b.coverage,
+  };
   const stats = projStatsOf(row, projStatsBySource, fromBackup ? c.projB : c.projP);
   if (stats !== undefined) r.projStats = stats;
   const src = currentSrc(row);
@@ -249,12 +371,24 @@ function classicRow(c, { row, t, hisProj, proj, blendIn, own, markedIn }) {
     const espn = espnStatusOf(row);
     if (used && t.salary !== null && t.salary !== toNumber(row.salary)) addFlag(r.flags, "salaryDiffers");
     // Source order: only a game-day inactive's or a ruled-out note's word may hide him (hideStatusOf); DraftKings' Status column is never read (Adam 12:13 AM 11-26).
-    if (c.callsOn) applyCall(r, src, { tg: t, projected: hisProj !== null, espn: hideStatusOf(row), inactive: rowIsInactive(row), ruledOut: rowHideKind(row) === "ruled-out" });
+    if (c.callsOn)
+      applyCall(r, src, {
+        tg: t,
+        projected: hisProj !== null,
+        espn: hideStatusOf(row),
+        inactive: rowIsInactive(row),
+        ruledOut: rowHideKind(row) === "ruled-out",
+      });
     if (used && !t.outAfterStamp && statusChanged(t, { espn })) addFlag(r.flags, "statusChangedAfterStamp");
   }
   r.tg = t;
   r.src = src;
-  r.edited = { proj: editedList(proj.edited, b.sources), own: editedList(own.edited, ownUsed), ownFlex: [], ownCpt: [] };
+  r.edited = {
+    proj: editedList(proj.edited, b.sources),
+    own: editedList(own.edited, ownUsed),
+    ownFlex: [],
+    ownCpt: [],
+  };
   return r;
 }
 
@@ -283,18 +417,37 @@ function finishClassic(c, inputs, opts, rows) {
     const e = decide(kinds, card.kind, card.id);
     const use = e?.use === true && positive(e.weight) !== null;
     // storedWeight: the weight the choices keep for the source whether or not it is ticked (weight is 0 while unticked), so the public site ticks it back on at that weight (selection-change.js).
-    return { ...card, use, weight: use ? e.weight : 0, storedWeight: Number.isFinite(e?.weight) && e.weight >= 0 ? e.weight : null };
+    return {
+      ...card,
+      use,
+      weight: use ? e.weight : 0,
+      storedWeight: Number.isFinite(e?.weight) && e.weight >= 0 ? e.weight : null,
+    };
   };
-  const tgCards = tg.present || feeds ? twogunCards(tg.load, tg.status, tg.joined, merged.rows, tg.usable ? tg.snapshot.players ?? [] : []).map(weightCard) : [];
+  const tgCards =
+    tg.present || feeds
+      ? twogunCards(tg.load, tg.status, tg.joined, merged.rows, tg.usable ? (tg.snapshot.players ?? []) : []).map(
+          weightCard,
+        )
+      : [];
   return {
     ...merged,
     generatedAt: inputs.generatedAt,
     notes: [...(inputs.notes ?? [])],
     tabNotes: Object.fromEntries(Object.entries(inputs.tabNotes ?? {}).map(([k, v]) => [k, [...(v ?? [])]])),
     stale: staleWith(inputs.stale, feeds, tg.status),
-    sources: [...tgCards, ...c.cards.map((card) => (card.kind === "projection" || card.kind === "ownership" ? weightCard(card) : card))],
+    sources: [
+      ...tgCards,
+      ...c.cards.map((card) => (card.kind === "projection" || card.kind === "ownership" ? weightCard(card) : card)),
+    ],
     unmatched: tg.joined
-      ? { ...(inputs.unmatched ?? {}), bySource: { ...(inputs.unmatched?.bySource ?? {}), [TWOGUN_ID]: [...tg.joined.unmatched, ...unmatchedGames(tg.snapshot.games, c.dkSlate)] } }
+      ? {
+          ...(inputs.unmatched ?? {}),
+          bySource: {
+            ...(inputs.unmatched?.bySource ?? {}),
+            [TWOGUN_ID]: [...tg.joined.unmatched, ...unmatchedGames(tg.snapshot.games, c.dkSlate)],
+          },
+        }
       : inputs.unmatched,
     recipes: classicRecipes(c, inputs, opts, merged, summary),
     // backupWeights / backupOwnWeights: what fills a man no ticked source covers (Proj / Own), baked so the public site's weights re-blend fills him as classicRow does (site-weights.js).
@@ -302,12 +455,25 @@ function finishClassic(c, inputs, opts, rows) {
     // tick of a TwoGun card works out his flags and the stale list as this function does (site-src/site-weights.js).
     // backupAnyWeights / backupAnyOwnWeights / gaps: the same fill whatever the gaps say, and the gaps as the choices store them (opts.storedGaps, else the ones used), so the site's
     // visitor can untick TwoGun or flip a source and the fill and the "blank reads as backup once TwoGun is ticked" rule follow (selection-core.js classicProjectionGaps).
-    mode: { ...modeOf(opts.preset, tg.load, tg.status, summary, opts.note ?? null, kinds), backupWeights: c.projB?.weights ?? null, backupOwnWeights: c.ownB ?? null,
-      backupAnyWeights: c.projBAny?.weights ?? null, backupAnyOwnWeights: c.ownBAny ?? null,
+    mode: {
+      ...modeOf(opts.preset, tg.load, tg.status, summary, opts.note ?? null, kinds),
+      backupWeights: c.projB?.weights ?? null,
+      backupOwnWeights: c.ownB ?? null,
+      backupAnyWeights: c.projBAny?.weights ?? null,
+      backupAnyOwnWeights: c.ownBAny ?? null,
       // choices: the choices the board was made from, as stored (the gaps as stored, not as read), so the site can rebuild them under a visitor's ticks and name the preset they land on (presetOf).
-      choices: { ...kinds, projection: { ...kinds.projection, gaps: opts.storedGaps?.projection ?? kinds.projection?.gaps }, ownership: { ...kinds.ownership, gaps: opts.storedGaps?.ownership ?? kinds.ownership?.gaps } },
-      gaps: { projection: opts.storedGaps?.projection ?? kinds.projection?.gaps ?? null, ownership: opts.storedGaps?.ownership ?? kinds.ownership?.gaps ?? null },
-      twogunCalls: c.callsOn, twogunBesides: ticksTwoGun(kinds, []) || linesUsed.size > 0 }
+      choices: {
+        ...kinds,
+        projection: { ...kinds.projection, gaps: opts.storedGaps?.projection ?? kinds.projection?.gaps },
+        ownership: { ...kinds.ownership, gaps: opts.storedGaps?.ownership ?? kinds.ownership?.gaps },
+      },
+      gaps: {
+        projection: opts.storedGaps?.projection ?? kinds.projection?.gaps ?? null,
+        ownership: opts.storedGaps?.ownership ?? kinds.ownership?.gaps ?? null,
+      },
+      twogunCalls: c.callsOn,
+      twogunBesides: ticksTwoGun(kinds, []) || linesUsed.size > 0,
+    },
   };
 }
 
@@ -315,16 +481,23 @@ function classicRecipes(c, inputs, opts, merged, summary) {
   const { labels, state, projP, projB, ownP, ownB } = c;
   const ownRecipe = ownRecipeOf(c);
   if (opts.preset !== "twogun") {
-    return { ...(inputs.recipes ?? {}),
-      projection: projRecipe(projP?.weights, labels, state) + (c.rowsIn.length ? filledText(projP?.weights, projB?.weights, projRecipe(projB?.weights, labels, state)) : ""),
-      ownership: ownRecipe(ownP) + (c.rowsIn.length ? filledText(ownP, ownB, ownRecipe(ownB)) : "") };
+    return {
+      ...(inputs.recipes ?? {}),
+      projection:
+        projRecipe(projP?.weights, labels, state) +
+        (c.rowsIn.length ? filledText(projP?.weights, projB?.weights, projRecipe(projB?.weights, labels, state)) : ""),
+      ownership: ownRecipe(ownP) + (c.rowsIn.length ? filledText(ownP, ownB, ownRecipe(ownB)) : ""),
+    };
   }
   return twogunPresetRecipes(c, inputs.recipes, merged.rows, summary);
 }
 
 /** The ownership sentence's one builder: each ownership card that ran with its weight in `w`, then TwoGun's quote when he is in it. */
-const ownRecipeOf = (c) => (w) => ownershipRecipe([...c.ownRan.map((card) => ({ label: c.labels[card.id], weight: w?.[card.id] ?? 0 })),
-  ...(w && TWOGUN_ID in w ? [{ label: TWOGUN_LABEL, weight: w[TWOGUN_ID] }] : [])]);
+const ownRecipeOf = (c) => (w) =>
+  ownershipRecipe([
+    ...c.ownRan.map((card) => ({ label: c.labels[card.id], weight: w?.[card.id] ?? 0 })),
+    ...(w && TWOGUN_ID in w ? [{ label: TWOGUN_LABEL, weight: w[TWOGUN_ID] }] : []),
+  ]);
 
 /**
  * The two sentences of a board under the "TwoGun only" preset (his numbers, then the backups or the plain statement that nothing fills a gap). Exported so the public site words a
@@ -335,7 +508,18 @@ export function twogunPresetRecipes(c, baseRecipes, rows, summary = null) {
   const { labels, state, projB, ownB } = c;
   const ownRecipe = ownRecipeOf(c);
   const s = summary ?? summaryOf(rows, c.tg.status, c.tg.load);
-  const out = recipesFor({ recipes: { ...(baseRecipes ?? {}), projection: projRecipe(projB?.weights, labels, state), ownership: ownRecipe(ownB) } }, c.tg.status, s, c.tg.load);
+  const out = recipesFor(
+    {
+      recipes: {
+        ...(baseRecipes ?? {}),
+        projection: projRecipe(projB?.weights, labels, state),
+        ownership: ownRecipe(ownB),
+      },
+    },
+    c.tg.status,
+    s,
+    c.tg.load,
+  );
   const fills = (b) => Boolean(b) && Object.keys(b).length > 0;
   if (!fills(projB?.weights)) out.projection = blankProjection(c, s);
   if (!fills(ownB)) out.ownership = blankOwnership(c, s);
@@ -344,18 +528,30 @@ export function twogunPresetRecipes(c, baseRecipes, rows, summary = null) {
 
 /** "TwoGun only" with nothing to fill his gaps (gaps "blank", or no backup returning data): said as it is (A6). */
 function blankProjection(c, s) {
-  const why = c.kinds.projection?.gaps === "blank" ? "the source choices leave missing players blank" : "no backup source is returning data";
-  const rule = c.state === "missing"
-    ? 'each is left blank, flagged "no projection" (the injury report is missing).'
-    : 'each is left blank, flagged "no projection" (0 when the injury report lists him out, on IR, doubtful or suspended).';
-  if (!c.tg.usable) return `TwoGun only is chosen, but TwoGun's board could not be used, and ${why}, so no player is filled from other sources: ${rule}`;
-  const stale = c.tg.status === "stale" ? ` ${ageReason(c.tg.load) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}` : "";
+  const why =
+    c.kinds.projection?.gaps === "blank"
+      ? "the source choices leave missing players blank"
+      : "no backup source is returning data";
+  const rule =
+    c.state === "missing"
+      ? 'each is left blank, flagged "no projection" (the injury report is missing).'
+      : 'each is left blank, flagged "no projection" (0 when the injury report lists him out, on IR, doubtful or suspended).';
+  if (!c.tg.usable)
+    return `TwoGun only is chosen, but TwoGun's board could not be used, and ${why}, so no player is filled from other sources: ${rule}`;
+  const stale =
+    c.tg.status === "stale"
+      ? ` ${ageReason(c.tg.load) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
+      : "";
   return `TwoGun only: Proj is TwoGun's own DraftKings projection for the ${s.covered} players he projects (board updated ${c.tg.load?.boardUpdated ?? "at an unknown time"}), used exactly as he publishes it.${stale} The other ${s.fallback} players are not filled from other sources (${why}), so ${rule}`;
 }
 
 function blankOwnership(c, s) {
-  const why = c.kinds.ownership?.gaps === "blank" ? "the source choices leave missing players blank" : "no backup source is returning data";
-  if (!c.tg.usable) return `TwoGun only is chosen, but TwoGun's board could not be used, and ${why}, so Own% is blank for every player: the app never estimates ownership.`;
+  const why =
+    c.kinds.ownership?.gaps === "blank"
+      ? "the source choices leave missing players blank"
+      : "no backup source is returning data";
+  if (!c.tg.usable)
+    return `TwoGun only is chosen, but TwoGun's board could not be used, and ${why}, so Own% is blank for every player: the app never estimates ownership.`;
   return `TwoGun only: Own% is TwoGun's projected ownership for a Milly Maker-size field for the ${s.ownCovered} players he lists one for (ownership updated ${c.tg.load?.ownershipUpdated ?? "at an unknown time"}); ${why}, so every other player's Own% is blank: the app never estimates ownership.`;
 }
 
@@ -365,17 +561,20 @@ function ownQuotesOf(row, t, labels, edits) {
     if (id === TWOGUN_ID) continue;
     quotes[id] = row.ownQuotes?.[id] ?? { own, parts: [{ own, source: labels[id] ?? id, url: null }] };
   }
-  if (t && t.ownMilly !== null) quotes[TWOGUN_ID] = { own: t.ownMilly, parts: [{ own: t.ownMilly, source: TWOGUN_LABEL, url: null }] };
+  if (t && t.ownMilly !== null)
+    quotes[TWOGUN_ID] = { own: t.ownMilly, parts: [{ own: t.ownMilly, source: TWOGUN_LABEL, url: null }] };
   const numbers = Object.fromEntries(Object.entries(quotes).map(([id, q]) => [id, q.own]));
   const { values, edited } = applyEdits(numbers, edits);
   for (const e of edited) {
     if (e.to === null) delete quotes[e.sourceId];
-    else quotes[e.sourceId] = { own: e.to, parts: [{ own: e.to, source: labels[e.sourceId] ?? e.sourceId, url: null }] };
+    else
+      quotes[e.sourceId] = { own: e.to, parts: [{ own: e.to, source: labels[e.sourceId] ?? e.sourceId, url: null }] };
   }
   return {
     quotes,
     numbers: values,
     edited,
-    countable: (calledOut) => Object.fromEntries(Object.entries(quotes).filter(([id]) => !(calledOut && id === TWOGUN_ID)))
+    countable: (calledOut) =>
+      Object.fromEntries(Object.entries(quotes).filter(([id]) => !(calledOut && id === TWOGUN_ID))),
   };
 }

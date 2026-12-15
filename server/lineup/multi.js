@@ -34,7 +34,18 @@ import { prepare } from "./multi-prepare.js";
 import { makePrevIndex, availableLists, searchOne } from "./multi-search.js";
 import { entryQbChecks } from "./multi-explain.js";
 import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js";
-export { RULE_KEYS, LEGACY_RULE_KEYS, OBJECTIVES, STACK_OWN_MAX, STACK_OPP_MAX, keptSidelinedNote, noSourceProjectionNote, dkKeyOf, pctToLineups, minLineups } from "./multi-settings.js";
+export {
+  RULE_KEYS,
+  LEGACY_RULE_KEYS,
+  OBJECTIVES,
+  STACK_OWN_MAX,
+  STACK_OPP_MAX,
+  keptSidelinedNote,
+  noSourceProjectionNote,
+  dkKeyOf,
+  pctToLineups,
+  minLineups,
+} from "./multi-settings.js";
 export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js";
 export { usableDsts } from "./multi-search.js";
 
@@ -96,11 +107,16 @@ export function generateLineups(args) {
   try {
     const { rows, slate, existing, boardMode, onLineup, deadline } = args ?? {};
     // `deadline` (epoch ms): the page-thread fallback's ten minute limit; the settings carry it to every search, the bend trials and the checks.
-    const settings = typeof deadline === "number" && args.settings && typeof args.settings === "object" ? { ...args.settings, _deadline: deadline } : args?.settings;
+    const settings =
+      typeof deadline === "number" && args.settings && typeof args.settings === "object"
+        ? { ...args.settings, _deadline: deadline }
+        : args?.settings;
     return runMode(rows, slate, settings, existing, notes, boardMode, onLineup);
   } catch (e) {
     warn("lineup: generate failed", { error: e && e.message });
-    notes.push("Could not make lineups: the engine hit an unexpected error; the detail is in the server log or the browser console."); // detail is in the log line above, never in the note
+    notes.push(
+      "Could not make lineups: the engine hit an unexpected error; the detail is in the server log or the browser console.",
+    ); // detail is in the log line above, never in the note
     const cash = args?.settings?.mode === "cash" ? { mode: "cash", basis: null } : {}; // Cash mode job 2b, 2026-10-17
     return { lineups: [], exposure: emptyExposure(), notes, bends: [], ...cash };
   }
@@ -145,7 +161,16 @@ function run(rows, slate, settings, existing, notes, onLineup) {
   const st = prepare(rows, opts, notes);
   if (st.fatal) {
     notes.push(st.fatal);
-    return { lineups: [], exposure: exposureOf(st, existingList.map((ids) => ids.map((id) => st.keyOfId.get(id) ?? `id:${id}`)), opts), notes, bends: [] };
+    return {
+      lineups: [],
+      exposure: exposureOf(
+        st,
+        existingList.map((ids) => ids.map((id) => st.keyOfId.get(id) ?? `id:${id}`)),
+        opts,
+      ),
+      notes,
+      bends: [],
+    };
   }
   // A locked player is in every lineup, so a Max % allowing fewer than the count is refused, never broken (D74).
   const lockedCapped = opts.locks.filter((id) => opts.playerCap.has(id) && opts.playerCap.get(id).n < opts.count);
@@ -163,7 +188,9 @@ function run(rows, slate, settings, existing, notes, onLineup) {
   const unknown = new Set();
   for (const ids of existingList) for (const id of ids) if (!st.keyOfId.has(id)) unknown.add(id);
   if (unknown.size) {
-    notes.push(`${unknown.size} player${unknown.size === 1 ? "" : "s"} in the saved lineups ${unknown.size === 1 ? "is" : "are"} not on this board; they still count for uniqueness but not for exposure by position.`);
+    notes.push(
+      `${unknown.size} player${unknown.size === 1 ? "" : "s"} in the saved lineups ${unknown.size === 1 ? "is" : "are"} not on this board; they still count for uniqueness but not for exposure by position.`,
+    );
   }
 
   const prev = makePrevIndex(st, prevKeys, opts.count);
@@ -174,7 +201,9 @@ function run(rows, slate, settings, existing, notes, onLineup) {
   for (const c of st.lockCands) {
     const capN = opts.capCount[c.pos];
     if (capN !== undefined && opts.count > capN) {
-      notes.push(`${c.name} is locked, so he is in every new lineup even though that takes him past the ${c.pos} maximum exposure (${opts.capLabel[c.pos]}).`);
+      notes.push(
+        `${c.name} is locked, so he is in every new lineup even though that takes him past the ${c.pos} maximum exposure (${opts.capLabel[c.pos]}).`,
+      );
     }
   }
 
@@ -183,27 +212,58 @@ function run(rows, slate, settings, existing, notes, onLineup) {
   if (opts.stats) opts.stats.exactSalaryUnits = st.exact;
   // D74: a Min under one lineup forces nothing; one note per player on the board (twin rows are one man), and none when
   // another row of his DraftKings key has a Min that reaches a lineup (it forces him).
-  const forcedKeys = new Set([...opts.playerMin.keys()].filter((id) => st.byId.has(id)).map((id) => st.keyOfId.get(id)));
+  const forcedKeys = new Set(
+    [...opts.playerMin.keys()].filter((id) => st.byId.has(id)).map((id) => st.keyOfId.get(id)),
+  );
   const underKeys = new Set(forcedKeys);
   for (const [id, { pct }] of opts.minUnderOne) {
     if (!st.byId.has(id) || underKeys.has(st.keyOfId.get(id))) continue;
     underKeys.add(st.keyOfId.get(id));
-    notes.push(`${st.byId.get(id).name ?? id}'s Min % of ${pct} is under one lineup of ${opts.count}, so it forces nothing.`);
+    notes.push(
+      `${st.byId.get(id).name ?? id}'s Min % of ${pct} is under one lineup of ${opts.count}, so it forces nothing.`,
+    );
   }
   const plan = minPlan(minEntries(opts, st));
   const named = (map) => [...map].map(([id, { pct }]) => ({ name: st.byId.get(id)?.name ?? id, pct }));
   const shortNote = (made) => percentNote(opts.capPct, named(opts.playerCap), named(opts.playerMin), opts.count, made);
   // The answer's order: made order, or best real total first on a varied batch (sd-variance.js byRealTotal; GPP builds by projection).
-  const shown = (lineups, bends) => (opts.variance ? byRealTotal(lineups, bends, [], "proj") : { lineups: [...lineups], bends: [...bends] });
+  const shown = (lineups, bends) =>
+    opts.variance ? byRealTotal(lineups, bends, [], "proj") : { lineups: [...lineups], bends: [...bends] };
   // A build ended early (site-src/site-worker.js, server/lib/app-build.js) is short of the lineups its percents were sized for, and says so.
-  const snapshot = onLineup && ((lineups, bends) => {
-    const short = lineups.length < opts.count ? shortNote(lineups.length) : null;
-    const now = shown(lineups, bends);
-    onLineup({ lineups: now.lineups, exposure: exposureOf(st, prevKeys, opts), notes: short ? [...notes, short] : [...notes], bends: now.bends });
+  const snapshot =
+    onLineup &&
+    ((lineups, bends) => {
+      const short = lineups.length < opts.count ? shortNote(lineups.length) : null;
+      const now = shown(lineups, bends);
+      onLineup({
+        lineups: now.lineups,
+        exposure: exposureOf(st, prevKeys, opts),
+        notes: short ? [...notes, short] : [...notes],
+        bends: now.bends,
+      });
+    });
+  const b = buildBatch({
+    rows,
+    settings,
+    slate,
+    existingCount: existingList.length,
+    prevKeys,
+    prev,
+    counts,
+    opts,
+    st,
+    plan,
+    notes,
+    mustNoted,
+    snapshot,
+    variance: varianceDraws(st, opts),
   });
-  const b = buildBatch({ rows, settings, slate, existingCount: existingList.length, prevKeys, prev, counts, opts, st, plan, notes, mustNoted, snapshot, variance: varianceDraws(st, opts) });
-  notes.push(...unmetMinNotes(plan, counts, { complete: b.lineups.length === opts.count, bentKeys: b.bentKeys, waits: b.waits }));
-  notes.push(...mustAboveCapNotes(mustAboveCapItems(st, opts, counts, prevKeys.slice(existingList.length)), b.lineups.length));
+  notes.push(
+    ...unmetMinNotes(plan, counts, { complete: b.lineups.length === opts.count, bentKeys: b.bentKeys, waits: b.waits }),
+  );
+  notes.push(
+    ...mustAboveCapNotes(mustAboveCapItems(st, opts, counts, prevKeys.slice(existingList.length)), b.lineups.length),
+  );
   const short = shortNote(b.lineups.length);
   if (short) notes.push(short);
   const answer = shown(b.lineups, b.bends);
@@ -218,12 +278,31 @@ function run(rows, slate, settings, existing, notes, onLineup) {
  * default now plus the ten minute BUILD_CEILING_MS) ends it unfinished, read on the clock every 4,096 nodes: { ids: null, timedOut: true }.
  * `oneGameOk`: lift DraftKings' two-games rule, only to say that rule is what left no lineup.
  */
-export function bestClassicExact(rows, { locks, cap, maxPerTeam, stackQbWith, oneGameOk = false, deadline = Date.now() + BUILD_CEILING_MS }) {
+export function bestClassicExact(
+  rows,
+  { locks, cap, maxPerTeam, stackQbWith, oneGameOk = false, deadline = Date.now() + BUILD_CEILING_MS },
+) {
   const notes = [];
-  const opts = normaliseSettings({
-    count: 1, minUnique: 1, locks, cap, maxPerTeam, objective: "proj", stackOpp: 0, stackOppOrMore: true, stackOwn: 0, stackOwnOrMore: true,
-    rules: { starredQbOnly: false, noSameTeamRbs: false, noSameGameRbs: false, noDstVsOwnPlayers: false }, capAllTeams: true, _cash: true
-  }, null, 0, notes);
+  const opts = normaliseSettings(
+    {
+      count: 1,
+      minUnique: 1,
+      locks,
+      cap,
+      maxPerTeam,
+      objective: "proj",
+      stackOpp: 0,
+      stackOppOrMore: true,
+      stackOwn: 0,
+      stackOwnOrMore: true,
+      rules: { starredQbOnly: false, noSameTeamRbs: false, noSameGameRbs: false, noDstVsOwnPlayers: false },
+      capAllTeams: true,
+      _cash: true,
+    },
+    null,
+    0,
+    notes,
+  );
   opts.stackOwn = stackQbWith; // Build's own count: Make N's request limit (STACK_OWN_MAX) has never applied to it
   opts.deadline = deadline;
   const st = prepare(rows, opts, notes);

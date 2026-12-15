@@ -52,7 +52,10 @@ function bioOf(b) {
     college: strOrNull(bio.college),
     collegeNote: strOrNull(bio.collegeNote),
     exp: bio.exp === undefined || bio.exp === null ? null : String(bio.exp),
-    draft: d && numOrNull(d.year) !== null ? { year: numOrNull(d.year), round: numOrNull(d.round), pick: numOrNull(d.pick) } : null,
+    draft:
+      d && numOrNull(d.year) !== null
+        ? { year: numOrNull(d.year), round: numOrNull(d.round), pick: numOrNull(d.pick) }
+        : null,
   };
 }
 
@@ -90,7 +93,10 @@ export function gameEntryOf(entry) {
 /** The game log block for one player: entries newest first, the family, and the totals row's figures. */
 export function gameLogOf(gamelog, playerKey, family, snapShare) {
   const list = Array.isArray(gamelog.players[playerKey]) ? gamelog.players[playerKey] : [];
-  const entries = list.map(gameEntryOf).filter((g) => g.week !== null).sort((a, b) => b.week - a.week);
+  const entries = list
+    .map(gameEntryOf)
+    .filter((g) => g.week !== null)
+    .sort((a, b) => b.week - a.week);
   const played = entries.filter((g) => g.played);
   const withDk = played.filter((g) => g.dk !== null);
   return {
@@ -107,7 +113,13 @@ export function gameLogOf(gamelog, playerKey, family, snapShare) {
   };
 }
 
-const fileMeta = (file, url) => ({ url, asOf: file.data.compiledAt, dataAsOf: strOrNull(file.data.dataAsOf), fetchedAt: file.fetchedAt, stale: Boolean(file.stale) });
+const fileMeta = (file, url) => ({
+  url,
+  asOf: file.data.compiledAt,
+  dataAsOf: strOrNull(file.data.dataAsOf),
+  fetchedAt: file.fetchedAt,
+  stale: Boolean(file.stale),
+});
 
 /**
  * The card for one player. `row` = {id, name, team, pos}; `files` = {team: {data, fetchedAt, stale}, gamelog:
@@ -119,11 +131,20 @@ export function buildCard(row, files) {
   const abbr = ndcAbbr(who.team);
   const early = precheck(who);
   if (early) return early;
-  const source = { name: "NFLDepthCharts", teamFile: files.team ? fileMeta(files.team, teamFileUrl(abbr)) : null, gamelog: files.gamelog ? fileMeta(files.gamelog, gamelogUrl(abbr)) : null };
+  const source = {
+    name: "NFLDepthCharts",
+    teamFile: files.team ? fileMeta(files.team, teamFileUrl(abbr)) : null,
+    gamelog: files.gamelog ? fileMeta(files.gamelog, gamelogUrl(abbr)) : null,
+  };
   // G68: a team file that failed with no saved copy drops only its own part. The game log is keyed by NFL player id and
   // carries no names, so without the team file the man cannot be matched (never guessed): the card says which file is missing.
   if (!files.team) {
-    return { found: false, reason: "TEAM_FILE_MISSING", message: files.teamError ?? "The NFLDepthCharts team file could not be read.", source };
+    return {
+      found: false,
+      reason: "TEAM_FILE_MISSING",
+      message: files.teamError ?? "The NFLDepthCharts team file could not be read.",
+      source,
+    };
   }
   const hit = resolvePlayer(who, files.team.data);
   if (!hit.found) return { ...hit, source };

@@ -19,13 +19,25 @@ import { minLineups, pctToLineups } from "../lineup/multi.js";
 import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS } from "../lineup/showdown.js";
 import { maxTotalOwnError } from "../lineup/max-own.js"; // R88 Max total own
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
-import { MAX_LINEUPS, MAX_UNIQUE, showdownBoard, maxPerTeamOk, MAX_PER_TEAM_SENTENCE, lockedTeamBreak } from "../lineup/showdown-multi.js";
+import {
+  MAX_LINEUPS,
+  MAX_UNIQUE,
+  showdownBoard,
+  maxPerTeamOk,
+  MAX_PER_TEAM_SENTENCE,
+  lockedTeamBreak,
+} from "../lineup/showdown-multi.js";
 import { rosterTest } from "../lineup/showdown-pool.js";
 import { figureOf, CEILING_REMOVED_SENTENCE } from "../lineup/objective.js"; // the engine's figure accessor: whether a median build has a figure to build on
 import { readIncludes, withIncludes } from "../lineup/showdown-includes.js";
 import { readShowdownRules } from "../lineup/showdown-rules.js";
 import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js";
-import { varianceRequestError, resolveVariance, VARIANCE_CASH_SENTENCE, SHOWDOWN_VARIANCE_POSITIONS } from "../lineup/sd-variance.js";
+import {
+  varianceRequestError,
+  resolveVariance,
+  VARIANCE_CASH_SENTENCE,
+  SHOWDOWN_VARIANCE_POSITIONS,
+} from "../lineup/sd-variance.js";
 import { rowIsSidelined } from "../rank/sidelined.js"; // pure: the one copy of who the board lists sidelined (D45)
 import { bumpFigures } from "../overrides/merge.js"; // pure: the ± bump's one copy (Adam 2026-10-22)
 import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js"; // NBA parity batch 2 item 1: NO
@@ -35,10 +47,23 @@ import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js
 // includes: men in every lineup at Captain or FLEX, the search's pick (Adam 2026-10-19; ../lineup/showdown-includes.js),
 // GPP and Cash; an array of FLEX or Captain ids, held as person ids; absent or empty means none.
 export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
-  "count", "minUnique", "locks", "excludes", "objective", "captainMaxExposure", "captainMinExposure", "flexMaxExposure", "flexMinExposure",
-  "lineupRules", "maxPerTeam", "mode", "includes", "variance", "variancePos",
+  "count",
+  "minUnique",
+  "locks",
+  "excludes",
+  "objective",
+  "captainMaxExposure",
+  "captainMinExposure",
+  "flexMaxExposure",
+  "flexMinExposure",
+  "lineupRules",
+  "maxPerTeam",
+  "mode",
+  "includes",
+  "variance",
+  "variancePos",
   "no", // the open mode's NO men (NBA parity batch 2 item 1; ../lineup/showdown-no.js), GPP and Cash
-  "maxTotalOwn" // R88 Max total own (../lineup/max-own.js), GPP only
+  "maxTotalOwn", // R88 Max total own (../lineup/max-own.js), GPP only
 ]);
 // The builds a request may ask for: Projection, TwoGun's median (the Captain at 1.5x of it). The one list,
 // lineup-checks.js BUILD_OPTIONS.objectives, the one the saved lineups' build record accepts, pinned to the engine's figure builds.
@@ -47,7 +72,7 @@ const PCT_SETTINGS = [
   { key: "captainMaxExposure", role: "CPT", word: "Max %" },
   { key: "captainMinExposure", role: "CPT", word: "Min %" },
   { key: "flexMaxExposure", role: "FLEX", word: "Max %" },
-  { key: "flexMinExposure", role: "FLEX", word: "Min %" }
+  { key: "flexMinExposure", role: "FLEX", word: "Min %" },
 ];
 const FLEX_SLOTS = 5;
 const roleName = (role) => (role === "CPT" ? "Captain" : "FLEX");
@@ -126,17 +151,20 @@ export function validateShowdownGenerateSettings(raw, rows) {
   const out = { notes: [] };
   if (raw.mode !== undefined && raw.mode !== null) out.mode = mode;
   // Set only when on, so a request without it (or with every percent blank or 0) is unchanged; the older single percent passes as sent.
-  if (variance) Object.assign(out, raw.variancePos !== undefined ? { variancePos: variance } : { variance: raw.variance });
+  if (variance)
+    Object.assign(out, raw.variancePos !== undefined ? { variancePos: variance } : { variance: raw.variance });
   if (raw.maxPerTeam !== undefined && raw.maxPerTeam !== null) {
     if (!maxPerTeamOk(raw.maxPerTeam)) return { error: MAX_PER_TEAM_SENTENCE };
     out.maxPerTeam = raw.maxPerTeam;
   }
   if (raw.count !== undefined && raw.count !== null) {
-    if (!Number.isInteger(raw.count) || raw.count < 1 || raw.count > MAX_LINEUPS) return { error: `count must be a whole number from 1 to ${MAX_LINEUPS}` };
+    if (!Number.isInteger(raw.count) || raw.count < 1 || raw.count > MAX_LINEUPS)
+      return { error: `count must be a whole number from 1 to ${MAX_LINEUPS}` };
     out.count = raw.count;
   }
   if (raw.minUnique !== undefined && raw.minUnique !== null) {
-    if (!Number.isInteger(raw.minUnique) || raw.minUnique < 1 || raw.minUnique > MAX_UNIQUE) return { error: `minUnique must be a whole number from 1 to ${MAX_UNIQUE}` };
+    if (!Number.isInteger(raw.minUnique) || raw.minUnique < 1 || raw.minUnique > MAX_UNIQUE)
+      return { error: `minUnique must be a whole number from 1 to ${MAX_UNIQUE}` };
     out.minUnique = raw.minUnique;
   }
   // R88 Max total own: a percent from 0 to 600 (six seats at 100%), decimals allowed; null or absent is none; Cash refused it above.
@@ -149,8 +177,10 @@ export function validateShowdownGenerateSettings(raw, rows) {
   if (raw.objective !== undefined && raw.objective !== null) {
     const objective = raw.objective;
     if (objective === "ceil") return { error: CEILING_REMOVED_SENTENCE }; // removed (optimizer standard A21): refused, plainly
-    if (typeof objective === "string" && Object.prototype.hasOwnProperty.call(RETIRED_OBJECTIVES, objective)) out.notes.push(RETIRED_OBJECTIVES[objective]);
-    else if (typeof objective !== "string" || !GENERATE_OBJECTIVES.includes(objective)) return { error: `objective must be one of ${GENERATE_OBJECTIVES.join(", ")}` };
+    if (typeof objective === "string" && Object.prototype.hasOwnProperty.call(RETIRED_OBJECTIVES, objective))
+      out.notes.push(RETIRED_OBJECTIVES[objective]);
+    else if (typeof objective !== "string" || !GENERATE_OBJECTIVES.includes(objective))
+      return { error: `objective must be one of ${GENERATE_OBJECTIVES.join(", ")}` };
     out.objective = GENERATE_OBJECTIVES.includes(objective) ? objective : "proj"; // a retired one builds on projection
   }
 
@@ -176,7 +206,8 @@ export function validateShowdownGenerateSettings(raw, rows) {
       const keys = isPlainObject(entry) ? Object.keys(entry) : [];
       if (keys.length !== 1 || keys[0] !== "pct") return { error: `${key} for ${nameOf(id)} must be {pct: 0-100}` };
       const n = entry.pct;
-      if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 100) return { error: `${key} for ${nameOf(id)} must be a ${word} from 0 to 100` };
+      if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 100)
+        return { error: `${key} for ${nameOf(id)} must be a ${word} from 0 to 100` };
       pcts[personOf.get(id)] = { pct: n };
     }
     out[key] = pcts;
@@ -190,16 +221,25 @@ export function validateShowdownGenerateSettings(raw, rows) {
     lockedAs.set(person, [...(lockedAs.get(person) ?? []), role]);
   }
   for (const [person, roles] of lockedAs) {
-    if (roles.length > 1) return { error: `${personName(person)} is locked as both Captain and FLEX; a man fills only one spot.` };
+    if (roles.length > 1)
+      return { error: `${personName(person)} is locked as both Captain and FLEX; a man fills only one spot.` };
   }
   const roleLocks = [...lockedAs.values()].flat();
-  if (roleLocks.filter((r) => r === "CPT").length > 1) return { error: "Two Captains are locked; a lineup has one Captain." };
-  if (roleLocks.filter((r) => r === "FLEX").length > FLEX_SLOTS) return { error: `More than ${FLEX_SLOTS} FLEX are locked; a lineup has ${FLEX_SLOTS}.` };
+  if (roleLocks.filter((r) => r === "CPT").length > 1)
+    return { error: "Two Captains are locked; a lineup has one Captain." };
+  if (roleLocks.filter((r) => r === "FLEX").length > FLEX_SLOTS)
+    return { error: `More than ${FLEX_SLOTS} FLEX are locked; a lineup has ${FLEX_SLOTS}.` };
   // Checked against DraftKings' five when no Max per team is sent, so {} and {maxPerTeam: 5} answer the same.
-  const teamBreak = lockedTeamBreak((out.locks ?? []).map((id) => rowOf.get(candOf.get(id).person)?.team), out.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM);
+  const teamBreak = lockedTeamBreak(
+    (out.locks ?? []).map((id) => rowOf.get(candOf.get(id).person)?.team),
+    out.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM,
+  );
   if (teamBreak) return { error: teamBreak };
   // An exclude by FLEX id removes the man (both rows); by Captain id only his Captain row.
-  const excludedAs = (person, role) => (out.excludes ?? []).some((id) => candOf.get(id).person === person && (candOf.get(id).role === "FLEX" || candOf.get(id).role === role));
+  const excludedAs = (person, role) =>
+    (out.excludes ?? []).some(
+      (id) => candOf.get(id).person === person && (candOf.get(id).role === "FLEX" || candOf.get(id).role === role),
+    );
   for (const id of out.locks ?? []) {
     const { person, role } = candOf.get(id);
     if (excludedAs(person, role)) return { error: `${personName(person)} is both locked and excluded.` };
@@ -210,10 +250,15 @@ export function validateShowdownGenerateSettings(raw, rows) {
     for (const [person, { pct }] of Object.entries(out[minKey] ?? {})) {
       if (!(pct > 0)) continue;
       const max = out[maxKey]?.[person]?.pct;
-      if (max !== undefined && pct > max) return { error: `${personName(person)}'s ${roleName(role)} Min % (${pct}) is above his ${roleName(role)} Max % (${max})` };
-      if (excludedAs(person, role)) return { error: `${personName(person)} is excluded and has a ${roleName(role)} Min %` };
+      if (max !== undefined && pct > max)
+        return {
+          error: `${personName(person)}'s ${roleName(role)} Min % (${pct}) is above his ${roleName(role)} Max % (${max})`,
+        };
+      if (excludedAs(person, role))
+        return { error: `${personName(person)} is excluded and has a ${roleName(role)} Min %` };
       const other = role === "CPT" ? "FLEX" : "CPT";
-      if (lockedAs.get(person)?.[0] === other) return { error: `${personName(person)} is locked as ${roleName(other)} and has a ${roleName(role)} Min %` };
+      if (lockedAs.get(person)?.[0] === other)
+        return { error: `${personName(person)} is locked as ${roleName(other)} and has a ${roleName(role)} Min %` };
     }
   }
   // A locked Captain fills the one Captain spot of every lineup, so another man's Captain Min that reaches a lineup (rounded
@@ -222,13 +267,19 @@ export function validateShowdownGenerateSettings(raw, rows) {
   const lockedCaptain = [...lockedAs].find(([, roles]) => roles[0] === "CPT")?.[0];
   if (lockedCaptain !== undefined) {
     for (const [person, { pct }] of Object.entries(out.captainMinExposure ?? {})) {
-      if (minLineups(pct, count) > 0 && person !== lockedCaptain) return { error: `${personName(lockedCaptain)} is locked as Captain, so ${personName(person)}'s Captain Min % can never be met` };
+      if (minLineups(pct, count) > 0 && person !== lockedCaptain)
+        return {
+          error: `${personName(lockedCaptain)} is locked as Captain, so ${personName(person)}'s Captain Min % can never be met`,
+        };
     }
   }
   // Each lineup has one Captain, so the Captain Mins (rounded down, as the engine counts them) must fit the count
   // (code review of 5500554, 2026-10-18; the wording follows classic soft.js minSlotProblem).
   const captainNeed = Object.values(out.captainMinExposure ?? {}).reduce((s, { pct }) => s + minLineups(pct, count), 0);
-  if (captainNeed > count) return { error: `The Captain Min % settings need ${captainNeed} Captain spots but only ${count} fit: each lineup has one Captain` };
+  if (captainNeed > count)
+    return {
+      error: `The Captain Min % settings need ${captainNeed} Captain spots but only ${count} fit: each lineup has one Captain`,
+    };
   const noError = noChecked(raw, out, { personOf, rowOf, lockedAs, count }); // NBA parity batch 2 item 1: NO, before the includes and the rules read the excludes
   if (noError) return { error: noError };
   // Includes (Adam 2026-10-19), GPP and Cash: refused with the engine's own sentences (showdown-includes.js readIncludes),
@@ -242,7 +293,12 @@ export function validateShowdownGenerateSettings(raw, rows) {
       const pct = out[role === "CPT" ? "captainMaxExposure" : "flexMaxExposure"]?.[person]?.pct;
       return pct === undefined ? null : { n: pctToLineups(pct, count), pct };
     };
-    const read = readIncludes(includeIds.ids, showdownBoard(rows, out.excludes), { locks: out.locks, maxPerTeam: out.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM, count, maxOf });
+    const read = readIncludes(includeIds.ids, showdownBoard(rows, out.excludes), {
+      locks: out.locks,
+      maxPerTeam: out.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM,
+      count,
+      maxOf,
+    });
     if (read.error) return { error: read.error };
     if (read.people.length) out.includes = read.people;
     includeSet = new Set(read.people);
@@ -260,7 +316,9 @@ export function validateShowdownGenerateSettings(raw, rows) {
     const objective = out.objective ?? "proj";
     const projects = (r) => typeof r.proj === "number" && Number.isFinite(r.proj) && r.proj > 0;
     const judged = objective === "proj" ? rows.some(projects) : rows.some((r) => figureOf(r, objective) !== null);
-    const canRoster = judged ? rosterTest(ruleBoard, objective) : (c) => typeof c.salary === "number" && Number.isFinite(c.salary);
+    const canRoster = judged
+      ? rosterTest(ruleBoard, objective)
+      : (c) => typeof c.salary === "number" && Number.isFinite(c.salary);
     const read = readShowdownRules(raw.lineupRules, ruleBoard, out.locks, withIncludes(canRoster, includeSet));
     if (read.error) return { error: read.error };
     out.lineupRules = read.rules;
@@ -287,8 +345,11 @@ function noChecked(raw, out, { personOf, rowOf, lockedAs, count }) {
     includePersons: (included.ids ?? []).map((id) => personOf.get(String(id).trim())).filter(Boolean),
     cptIdOf: (person) => (hasId(rowOf.get(person)?.cptId) ? String(rowOf.get(person).cptId) : null),
     excludes: out.excludes ?? [],
-    captainMinExposure: out.captainMinExposure, captainMaxExposure: out.captainMaxExposure,
-    flexMinExposure: out.flexMinExposure, flexMaxExposure: out.flexMaxExposure, count
+    captainMinExposure: out.captainMinExposure,
+    captainMaxExposure: out.captainMaxExposure,
+    flexMinExposure: out.flexMinExposure,
+    flexMaxExposure: out.flexMaxExposure,
+    count,
   });
   out.excludes = done.excludes;
   if (done.captainMaxExposure !== undefined) out.captainMaxExposure = done.captainMaxExposure;
@@ -324,15 +385,34 @@ export function enrichShowdownResult(result, rows) {
         opp: r.opp ?? null,
         salary: (cpt ? r.cptSalary : r.salary) ?? null,
         proj: typeof r.proj === "number" ? (cpt ? r.proj * CPT_MULTIPLIER : r.proj) : null,
-        own: (cpt ? r.ownCpt : r.ownFlex) ?? null
+        own: (cpt ? r.ownCpt : r.ownFlex) ?? null,
       };
-    })
+    }),
   }));
   const exposure = result.exposure.map((e) => {
     const r = rowOf.get(personOf.get(e.personId)) ?? {};
-    return { id: e.personId, name: r.name ?? e.personId, pos: r.pos ?? null, team: r.team ?? null, cpt: e.cpt, flex: e.flex, cptPct: pct(e.cpt), flexPct: pct(e.flex) };
+    return {
+      id: e.personId,
+      name: r.name ?? e.personId,
+      pos: r.pos ?? null,
+      team: r.team ?? null,
+      cpt: e.cpt,
+      flex: e.flex,
+      cptPct: pct(e.cpt),
+      flexPct: pct(e.flex),
+    };
   });
   // mode and basis only when the engine set them (cash), so a GPP answer is unchanged (classic's enrichGenerateResult does the same).
-  const cash = { ...(result.mode !== undefined ? { mode: result.mode } : {}), ...(result.basis !== undefined ? { basis: result.basis } : {}) };
-  return { lineups, exposure, notes: result.notes, bends: result.bends, ruleWarnings: result.ruleWarnings ?? [], ...cash };
+  const cash = {
+    ...(result.mode !== undefined ? { mode: result.mode } : {}),
+    ...(result.basis !== undefined ? { basis: result.basis } : {}),
+  };
+  return {
+    lineups,
+    exposure,
+    notes: result.notes,
+    bends: result.bends,
+    ruleWarnings: result.ruleWarnings ?? [],
+    ...cash,
+  };
 }

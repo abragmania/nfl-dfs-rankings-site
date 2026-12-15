@@ -12,7 +12,14 @@ import { minLineups } from "./multi-settings.js";
  * men added, the Max % map without them and with each Min-held NO man capped at his Min (the same object when nothing changed), the ids
  * actually left out, and the Min-held ids. Inputs are never changed.
  */
-export function applyNo({ noIds = [], locks = [], excludes = [], playerMinExposure, playerMaxExposure, count = 1 } = {}) {
+export function applyNo({
+  noIds = [],
+  locks = [],
+  excludes = [],
+  playerMinExposure,
+  playerMaxExposure,
+  count = 1,
+} = {}) {
   const locked = new Set(locks.map(String));
   const ids = [...new Set(noIds.map(String))].filter((id) => !locked.has(id));
   const minN = (id) => minLineups(Number(playerMinExposure?.[id]?.pct), count); // the engine's own rounding (down)

@@ -10,7 +10,9 @@ export const BUILD_STATUS_ID = "sd-build-status"; // the block's id: a pool repa
 
 /** { id, text, tone } when a pool row's click made state.addError, else null: what the pool draws beside that row. */
 export function addMessageOf(state) {
-  return state.addError && state.addErrorId != null ? { id: state.addErrorId, text: state.addError, tone: state.addTone ?? TONE_WARN } : null;
+  return state.addError && state.addErrorId != null
+    ? { id: state.addErrorId, text: state.addError, tone: state.addTone ?? TONE_WARN }
+    : null;
 }
 
 /** Whether a row of `rows` (the pool's rows now shown) carries the click's message, so it is not also said under the slots. */

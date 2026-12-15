@@ -12,7 +12,13 @@ import { showdownFileKeyOf } from "./entries-plan.js";
 import { classicFilePool, kickoffLookup } from "./classic-seat.js";
 import { assignSlots, validateLineup, earliestKickoffMs } from "../server/lineup/dk-entries.js";
 import { validateShowdownEntry } from "../server/lineup/dk-showdown-entries.js";
-import { entriesInjuryProblem, rowIsSidelined, isRevived, statusWordOf, flaggedWordOf } from "../server/rank/sidelined.js";
+import {
+  entriesInjuryProblem,
+  rowIsSidelined,
+  isRevived,
+  statusWordOf,
+  flaggedWordOf,
+} from "../server/rank/sidelined.js";
 
 export const CLASSIC_SEATS = Object.freeze(["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"]);
 export const SHOWDOWN_SEATS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
@@ -36,7 +42,12 @@ export function seatOrder(slots, seats) {
   const left = [...(slots ?? [])];
   const out = [];
   for (const seat of seats) {
-    const i = left.findIndex((s) => String(s?.slot ?? "").trim().toUpperCase() === seat);
+    const i = left.findIndex(
+      (s) =>
+        String(s?.slot ?? "")
+          .trim()
+          .toUpperCase() === seat,
+    );
     if (i < 0) return null;
     out.push(left[i]);
     left.splice(i, 1);
@@ -76,11 +87,15 @@ function classicCells(lineup, ctx) {
   const made = classicFilePool(slots, rows, ctx.slateKey, ctx.slates, ctx.kickoffOf); // the one copy the screen's seating reads too (classic-seat.js)
   if (!made) {
     const map = ctx.record?.dkIds ?? {};
-    const lacking = rows.filter((r) => !Object.prototype.hasOwnProperty.call(map, String(r.id))).map((r) => `${r.name} has no id in this slate's DraftKings file`);
+    const lacking = rows
+      .filter((r) => !Object.prototype.hasOwnProperty.call(map, String(r.id)))
+      .map((r) => `${r.name} has no id in this slate's DraftKings file`);
     return { why: lacking.length ? lacking.join("; ") : "its DraftKings ids could not be read" };
   }
   const { ids, pool, kickoffById } = made;
-  const noSalary = rows.filter((r) => !Number.isFinite(pool.get(ids[rows.indexOf(r)]).salary)).map((r) => `${r.name} has no salary on the board`);
+  const noSalary = rows
+    .filter((r) => !Number.isFinite(pool.get(ids[rows.indexOf(r)]).salary))
+    .map((r) => `${r.name} has no salary on the board`);
   if (noSalary.length) return { why: noSalary.join("; ") };
   let ordered;
   try {
@@ -104,21 +119,34 @@ function showdownCells(lineup, ctx) {
   const why = [];
   rows.forEach((row, i) => {
     const first = rows.findIndex((r) => String(r.id) === String(row.id));
-    if (first !== i) why.push(first === 0 ? `${row.name} is at both Captain and FLEX` : `${row.name} is in the lineup more than once`);
+    if (first !== i)
+      why.push(first === 0 ? `${row.name} is at both Captain and FLEX` : `${row.name} is in the lineup more than once`);
     const cptId = hasText(row.cptId) ? String(row.cptId).trim() : "";
     if (i === 0 && !cptId) why.push(`${row.name} has no Captain id on the board`);
-    if (i > 0 && cptId && cptId === String(row.id).trim()) why.push(`${row.name} can only be Captain; he has no FLEX id`);
+    if (i > 0 && cptId && cptId === String(row.id).trim())
+      why.push(`${row.name} can only be Captain; he has no FLEX id`);
   });
-  const lacking = rows.filter((r, i) => !Number.isFinite(i === 0 ? r.cptSalary : r.salary)).map((r) => `${r.name} has no salary on the board`);
+  const lacking = rows
+    .filter((r, i) => !Number.isFinite(i === 0 ? r.cptSalary : r.salary))
+    .map((r) => `${r.name} has no salary on the board`);
   why.push(...lacking);
   if (why.length) return { why: why.join("; ") };
   const ids = ctx.fileKeyOf(lineup);
   if (!ids) return { why: "its DraftKings ids could not be read" };
   const pool = new Map();
   rows.forEach((row, i) => {
-    pool.set(ids[i], { name: row.name, pos: row.pos, team: row.team, salary: i === 0 ? row.cptSalary : row.salary, rosterPos: i === 0 ? "CPT" : "FLEX" });
+    pool.set(ids[i], {
+      name: row.name,
+      pos: row.pos,
+      team: row.team,
+      salary: i === 0 ? row.cptSalary : row.salary,
+      rosterPos: i === 0 ? "CPT" : "FLEX",
+    });
   });
-  const men = rows.map((row) => ({ row, ids: [String(row.id).trim(), ...(hasText(row.cptId) ? [String(row.cptId).trim()] : [])] }));
+  const men = rows.map((row) => ({
+    row,
+    ids: [String(row.id).trim(), ...(hasText(row.cptId) ? [String(row.cptId).trim()] : [])],
+  }));
   const verdict = validateShowdownEntry(ids, pool, injuryOptions(men));
   if (verdict.errors.length) return { why: verdict.errors.join(" ") };
   return { cells: ids.map((id) => dkCell(pool.get(id).name, id)), warnings: verdict.warnings };
@@ -130,16 +158,31 @@ function lockOf({ showdown, board, record, nowMs }) {
   if (showdown) {
     const g = board?.game ?? {};
     const lockMs = earliestKickoffMs({ games: [{ id: g.gameId, kickoffUtc: g.kickoffUtc }] }, null);
-    return { lockMs, text: lockMs !== null && nowMs >= lockMs ? `The ${g.away ?? "?"}@${g.home ?? "?"} Showdown has locked (its game has kicked off); DraftKings would refuse these lineups, so no file is written.` : null };
+    return {
+      lockMs,
+      text:
+        lockMs !== null && nowMs >= lockMs
+          ? `The ${g.away ?? "?"}@${g.home ?? "?"} Showdown has locked (its game has kicked off); DraftKings would refuse these lineups, so no file is written.`
+          : null,
+    };
   }
   const lockMs = earliestKickoffMs({ games: board?.slate?.games ?? [] }, record ? { gameIds: record.gameIds } : null);
-  return { lockMs, text: lockMs !== null && nowMs >= lockMs ? `The ${lockName(record ? record.label : "Main slate")} has locked (its first game has kicked off); DraftKings would refuse these lineups, so no file is written.` : null };
+  return {
+    lockMs,
+    text:
+      lockMs !== null && nowMs >= lockMs
+        ? `The ${lockName(record ? record.label : "Main slate")} has locked (its first game has kicked off); DraftKings would refuse these lineups, so no file is written.`
+        : null,
+  };
 }
 
 /** The sentence saying the slate `slateKey` ("main" or a second slate's key) or the Showdown game on `board` has locked, or null while it is open (or its kickoff or slate cannot be read: the download says that itself). */
 export function slateLockedText({ kind, board, slateKey, nowMs = Date.now() }) {
   const showdown = kind === "showdown";
-  const record = !showdown && hasText(slateKey) && slateKey !== "main" ? (board?.slates ?? []).find((s) => s?.key === slateKey) ?? null : null;
+  const record =
+    !showdown && hasText(slateKey) && slateKey !== "main"
+      ? ((board?.slates ?? []).find((s) => s?.key === slateKey) ?? null)
+      : null;
   if (!showdown && (!hasText(slateKey) || (slateKey !== "main" && !record))) return null;
   return lockOf({ showdown, board, record, nowMs }).text;
 }
@@ -150,14 +193,26 @@ function gate({ showdown, board, record, slateKey, nowMs }) {
   if (problem?.error) return { error: problem.error };
   if (showdown) {
     const lock = lockOf({ showdown, board, record: null, nowMs });
-    if (lock.lockMs === null) return { error: "The kickoff of this Showdown game could not be read from its salary file, so no file is written." };
+    if (lock.lockMs === null)
+      return {
+        error: "The kickoff of this Showdown game could not be read from its salary file, so no file is written.",
+      };
     if (lock.text) return { error: lock.text };
     return { warning: problem?.warning ?? null };
   }
-  if (!hasText(slateKey)) return { error: "The slate on screen is not known, so the file's DraftKings ids cannot be chosen; nothing is written." };
-  if (slateKey !== "main" && !record) return { error: `The slate on screen (${slateKey}) is not on this board, so its DraftKings ids are not known; nothing is written.` };
+  if (!hasText(slateKey))
+    return {
+      error: "The slate on screen is not known, so the file's DraftKings ids cannot be chosen; nothing is written.",
+    };
+  if (slateKey !== "main" && !record)
+    return {
+      error: `The slate on screen (${slateKey}) is not on this board, so its DraftKings ids are not known; nothing is written.`,
+    };
   const lock = lockOf({ showdown, board, record, nowMs });
-  if (lock.lockMs === null) return { error: "The earliest kickoff of this slate could not be read from the salary file, so no file is written." };
+  if (lock.lockMs === null)
+    return {
+      error: "The earliest kickoff of this slate could not be read from the salary file, so no file is written.",
+    };
   if (lock.text) return { error: lock.text };
   return { warning: problem?.warning ?? null };
 }
@@ -172,11 +227,17 @@ export function dkLineupCsv({ kind, lineups, board, slateKey, nowMs = Date.now()
   const seats = showdown ? SHOWDOWN_SEATS : CLASSIC_SEATS;
   const boardRows = Array.isArray(board?.rows) ? board.rows : [];
   const slates = board?.slates ?? [];
-  const record = !showdown && hasText(slateKey) && slateKey !== "main" ? slates.find((s) => s?.key === slateKey) ?? null : null;
+  const record =
+    !showdown && hasText(slateKey) && slateKey !== "main" ? (slates.find((s) => s?.key === slateKey) ?? null) : null;
   const ctx = { slateKey, slates, record };
   const skipped = [];
   const notes = [];
-  const refuseAll = (why) => ({ text: "", written: 0, skipped: (lineups ?? []).map((l) => ({ name: l?.name ?? "A lineup", why })), notes });
+  const refuseAll = (why) => ({
+    text: "",
+    written: 0,
+    skipped: (lineups ?? []).map((l) => ({ name: l?.name ?? "A lineup", why })),
+    notes,
+  });
   const gated = gate({ showdown, board, record, slateKey, nowMs });
   if (gated.error) return refuseAll(gated.error);
   if (gated.warning) notes.push(gated.warning);
@@ -191,7 +252,10 @@ export function dkLineupCsv({ kind, lineups, board, slateKey, nowMs = Date.now()
   } else {
     ctx.rowById = new Map(boardRows.filter((r) => r?.id != null).map((r) => [String(r.id), r]));
     ctx.kickoffOf = kickoffLookup(board);
-    if (record && !record.prices) notes.push(`The salary check used the main slate's prices: ${record.label ?? record.key} was loaded before its own prices were kept, so upload its salary file again for the exact check.`);
+    if (record && !record.prices)
+      notes.push(
+        `The salary check used the main slate's prices: ${record.label ?? record.key} was loaded before its own prices were kept, so upload its salary file again for the exact check.`,
+      );
   }
   const lines = [];
   for (const lineup of lineups ?? []) {
@@ -210,7 +274,9 @@ export function dkLineupCsv({ kind, lineups, board, slateKey, nowMs = Date.now()
 
 /** The download's name: DK-lineups-<slate>.csv, the slate label made safe for a file name. */
 export function dkCsvFileName(slateLabel) {
-  const safe = String(slateLabel ?? "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  const safe = String(slateLabel ?? "")
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   return `DK-lineups${safe ? `-${safe}` : ""}.csv`;
 }
 
@@ -221,7 +287,11 @@ export function dkCsvStatus({ written, skipped, notes = [] }) {
   if (skipped.length) {
     const reasons = new Set(skipped.map((s) => s.why));
     // One reason for every lineup (the file was refused whole): said once.
-    parts.push(reasons.size === 1 && skipped.length > 1 ? `Left out: all ${skipped.length} lineups (${[...reasons][0]}).` : `Left out: ${skipped.map((s) => `${s.name} (${s.why})`).join("; ")}.`);
+    parts.push(
+      reasons.size === 1 && skipped.length > 1
+        ? `Left out: all ${skipped.length} lineups (${[...reasons][0]}).`
+        : `Left out: ${skipped.map((s) => `${s.name} (${s.why})`).join("; ")}.`,
+    );
   }
   if (notes.length) parts.push(`Check: ${notes.join(" ")}`);
   return parts.join("\n");

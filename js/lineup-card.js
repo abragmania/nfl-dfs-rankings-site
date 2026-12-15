@@ -8,8 +8,14 @@ import { lineupRoles, roleTagsHtml, stackLabel } from "./lineup-marks.js";
 const NAME_SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 
 export function initials(name, pos, team) {
-  if (pos === "DST") return String(team ?? name ?? "").toUpperCase().slice(0, 3);
-  const parts = String(name ?? "").trim().split(/\s+/).filter((w) => w && !NAME_SUFFIX.test(w));
+  if (pos === "DST")
+    return String(team ?? name ?? "")
+      .toUpperCase()
+      .slice(0, 3);
+  const parts = String(name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w && !NAME_SUFFIX.test(w));
   if (!parts.length) return "";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -32,7 +38,10 @@ export function shortName(name, pos) {
 export function cardNameHtml(p) {
   const name = String(p.name ?? "");
   const short = shortName(name, p.pos);
-  const inner = short === name ? null : `<span class="nm-full">${escapeHtml(name)}</span><span class="nm-short" aria-hidden="true">${escapeHtml(short)}</span>`;
+  const inner =
+    short === name
+      ? null
+      : `<span class="nm-full">${escapeHtml(name)}</span><span class="nm-short" aria-hidden="true">${escapeHtml(short)}</span>`;
   return inner ? `<span title="${escapeHtml(name)}">${inner}</span>` : escapeHtml(name);
 }
 
@@ -47,8 +56,16 @@ export function teamColours(palette, team) {
   const fillLight = e?.fillLight ?? fillForLight(colour);
   const rowLight = e?.rowLight ?? solidRow(fillLight, "light");
   const rowDark = e?.rowDark ?? solidRow(fillDark, "dark");
-  return { colour, alt, fillDark, fillLight, rowLight, rowDark,
-    barLight: e?.barLight ?? barColour(fillLight, alt, "light", rowLight.alpha), barDark: e?.barDark ?? barColour(fillDark, alt, "dark", rowDark.alpha) };
+  return {
+    colour,
+    alt,
+    fillDark,
+    fillLight,
+    rowLight,
+    rowDark,
+    barLight: e?.barLight ?? barColour(fillLight, alt, "light", rowLight.alpha),
+    barDark: e?.barDark ?? barColour(fillDark, alt, "dark", rowDark.alpha),
+  };
 }
 // The style that every row wearing a team's tint carries (A20): --tc the team's colour, --tc2 its alt, --tcd the colour the dark theme draws the stripe and tint in
 // (team-palette.js liftForDark: lifted only where the colour would not read on the dark card). The solid-row variables of the retired flat fill are no longer emitted.
@@ -59,11 +76,19 @@ export { teamLogoHtml };
 
 export function cardDecor(lineup, rowById, palette = null) {
   const rowOf = (p) => rowById?.get(String(p.id)) ?? null;
-  const players = (lineup.players ?? []).map((p) => ({ id: String(p.id), name: p.name, pos: p.pos, team: p.team, gameId: rowOf(p)?.gameId }));
+  const players = (lineup.players ?? []).map((p) => ({
+    id: String(p.id),
+    name: p.name,
+    pos: p.pos,
+    team: p.team,
+    gameId: rowOf(p)?.gameId,
+  }));
   const roles = lineupRoles(players);
   const stack = stackLabel(players);
   return {
-    stack: stack ? `<span class="opt-card-stack" title="${escapeHtml(stack.title)}">${escapeHtml(stack.text)}</span>` : "",
+    stack: stack
+      ? `<span class="opt-card-stack" title="${escapeHtml(stack.title)}">${escapeHtml(stack.text)}</span>`
+      : "",
     rowFor: (p) => (rowOf(p) ? { ...p, ...rowOf(p) } : p),
     rolesFor: () => "",
     nameTagsFor: (p) => roleTagsHtml(roles.get(String(p.id))), // STACK / PAIR on the name line, so line 2 keeps its room for the whole matchup pill (spread included)
@@ -92,7 +117,16 @@ export function bigNameNeedsShort(name, tagged) {
 export function cardPlayerRowHtml(p, slotName, decor, opts = null) {
   const big = opts?.big === true;
   const row = decor?.rowFor ? decor.rowFor(p) : p;
-  const line1 = playerIdentityHtml(row, { logo: false, logoShown: Boolean(teamLogoHtml(p.team, "opt-p-logo", 38)), nameCls: "opt-p-name", nameHtml: cardNameHtml(p), chipPlain: true, tagCls: "opt-p-tags", pos: opts?.pos !== false, posHtml: opts?.posHtml }); // tag left to the shared default: OUT for a man ruled out, else his injury letter
+  const line1 = playerIdentityHtml(row, {
+    logo: false,
+    logoShown: Boolean(teamLogoHtml(p.team, "opt-p-logo", 38)),
+    nameCls: "opt-p-name",
+    nameHtml: cardNameHtml(p),
+    chipPlain: true,
+    tagCls: "opt-p-tags",
+    pos: opts?.pos !== false,
+    posHtml: opts?.posHtml,
+  }); // tag left to the shared default: OUT for a man ruled out, else his injury letter
   const nameTags = decor?.nameTagsFor ? decor.nameTagsFor(p) : ""; // the builder slot's STACK / PAIR tags sit on the name line, so line 2 keeps its room for the matchup pill
   const shorten = big && bigNameNeedsShort(p.name, line1.includes('class="opt-p-tags"') || nameTags !== "");
   const fig = (cls, label, value) => `<span class="opt-p-fig ${cls}"><i>${label}</i><b>${value}</b></span>`;

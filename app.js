@@ -22,22 +22,67 @@ import {
   postProjectionsPaste,
   postMode,
 } from "./js/api.js";
-import { modeStampText, twoGunCoverageText, renderPills, renderSlateLine, wireUpload, wireRefresh, wireThemeSwitch, secondSlateSavedText, renderModeBox, uploadStatusSetter, entriesUploadedHandler, paintSourcesLink, wireSourcesLink, wireTrackedLink } from "./js/header.js";
+import {
+  modeStampText,
+  twoGunCoverageText,
+  renderPills,
+  renderSlateLine,
+  wireUpload,
+  wireRefresh,
+  wireThemeSwitch,
+  secondSlateSavedText,
+  renderModeBox,
+  uploadStatusSetter,
+  entriesUploadedHandler,
+  paintSourcesLink,
+  wireSourcesLink,
+  wireTrackedLink,
+} from "./js/header.js";
 import { wirePullNow } from "./js/pull-now.js";
 import { uploadEntriesText, setUploadRouter } from "./js/entries-wire.js"; // Adam 2026-10-18: one upload for every DraftKings export
 import { showdownKeyFromHash, showdownRowById, showdownBoardAsOf, showdownBoardNow } from "./js/showdown/view.js";
-import { configureShowdown, setRouteDkFile, uploadShowdownText, uploadShowdownEntriesText, renderModeRowNow, renderShowdownTabNow, loadShowdownList, applyMode } from "./js/app-showdown.js";
+import {
+  configureShowdown,
+  setRouteDkFile,
+  uploadShowdownText,
+  uploadShowdownEntriesText,
+  renderModeRowNow,
+  renderShowdownTabNow,
+  loadShowdownList,
+  applyMode,
+} from "./js/app-showdown.js";
 import { adjustScrollPanels } from "./js/scroll-panels.js";
 import { normalizeBoard } from "./js/normalize.js";
 import { applyGrades, rowsGradedForView } from "./js/grade.js";
 import { favoriteRows } from "./js/favorites.js";
-import { toggleStarredQbOnly, starredQbViewNow, togglePoolOnly, clearPoolOnly, choosePoolView, poolViewNow, setPoolRowError, hydrateOptimizer, lineupsCountNow as optimizerLineupsCount, opt as optimizerState } from "./js/lineup.js";
+import {
+  toggleStarredQbOnly,
+  starredQbViewNow,
+  togglePoolOnly,
+  clearPoolOnly,
+  choosePoolView,
+  poolViewNow,
+  setPoolRowError,
+  hydrateOptimizer,
+  lineupsCountNow as optimizerLineupsCount,
+  opt as optimizerState,
+} from "./js/lineup.js";
 import { setTabSwitchGate } from "./js/lineup-tabs.js"; // Part F: a GPP | Cash click waits for that tab's board
 import { makeTabBoards, otherTab, tabWord } from "./js/showdown/tab-boards.js"; // Part F: the Showdown's per-tab boards and numbered flows
 import { tabResetQuestion } from "./js/showdown/filter-bar.js"; // Part F: Reset all's question names the tab it clears, the same words as Showdown's
 import { renderGameStrip, getGamestripCollapsed, setGamestripCollapsed } from "./js/gamestrip.js";
 import { renderFilterBar, updateFilterSummary, showButtonError, hasAnyOverride } from "./js/filterbar.js";
-import { renderTabs, isSourcesTab, sourcesTabToOpen, shownTab, renderProjectionsPanel, renderOwnershipPanel, renderLineupPanel, renderEntriesPanel, INJURIES_TAB } from "./js/tabs.js";
+import {
+  renderTabs,
+  isSourcesTab,
+  sourcesTabToOpen,
+  shownTab,
+  renderProjectionsPanel,
+  renderOwnershipPanel,
+  renderLineupPanel,
+  renderEntriesPanel,
+  INJURIES_TAB,
+} from "./js/tabs.js";
 import { renderInjuriesPanel } from "./js/injuries-tab.js"; // Adam 1:08 PM 11-13: the Injuries tab, where he overrides the D45 hiding
 import { syncLogPanel } from "./js/log-wire.js"; // Adam 12-14: the Log tab's panel
 import { renderSourcesPage, APPLIED_ALL_EVENT } from "./js/sources-page.js"; // the one Sources page (Adam 2026-10-18), shared with the Showdown view
@@ -93,10 +138,17 @@ function setStatusMessage(text, isError) {
   el.status.className = isError ? "status error" : "status";
 }
 
-const setUploadStatus = uploadStatusSetter({ statusEl: el.status, sdStatusEl: () => document.getElementById("sd-status"), showdownOn: () => Boolean(showdownKeyFromHash()) });
+const setUploadStatus = uploadStatusSetter({
+  statusEl: el.status,
+  sdStatusEl: () => document.getElementById("sd-status"),
+  showdownOn: () => Boolean(showdownKeyFromHash()),
+});
 
 // Part F: the tab whose board is on screen: Cash only while the Optimizer or Lineups tab is up with the Cash tab chosen; every other screen (Sources, Projections, Ownership, Entries) reads GPP's, the board published and ranked.
-const shownBoardTab = () => ((store.get().activeTab === "lineup" || store.get().activeTab === "lineups") && optimizerState.mode === "cash" ? "cash" : "gpp");
+const shownBoardTab = () =>
+  (store.get().activeTab === "lineup" || store.get().activeTab === "lineups") && optimizerState.mode === "cash"
+    ? "cash"
+    : "gpp";
 // A board's page shape (normalize.js, grade.js), once as it lands.
 function shapeBoard(raw) {
   if (!raw?.ok) return raw;
@@ -122,7 +174,8 @@ const tabBoards = makeTabBoards({
 });
 tabBoards.setKey(CLASSIC_KEY);
 /** A write that answers a board (`send(tab)` makes the request) on the tab on screen (a typed number, a bump, a reset); `shared` for a star, kept once for both tabs, and for a change every board reads (`postMode`), which re-reads the other tab. */
-const writeOnTab = (send, label, { shared = false, rowId } = {}) => tabBoards.write(shownBoardTab(), (_key, tab) => send(tab), label, { shared, rowId });
+const writeOnTab = (send, label, { shared = false, rowId } = {}) =>
+  tabBoards.write(shownBoardTab(), (_key, tab) => send(tab), label, { shared, rowId });
 // A read through the shown tab's flow (it paints unless newer answers were painted meanwhile; `okOnly` keeps the last good board on a bad answer), the other tab's read alongside so a tab switch finds it kept.
 function loadBoard(opts) {
   const tab = shownBoardTab();
@@ -165,7 +218,7 @@ async function handleBoardLoaded(data, tab = "gpp", n = null) {
   // best-effort so a failure here never blocks the board itself from rendering.
   try {
     const slateResp = await getSlate();
-    data.warnings = slateResp?.ok ? slateResp.warnings ?? [] : [];
+    data.warnings = slateResp?.ok ? (slateResp.warnings ?? []) : [];
   } catch (e) {
     console.warn("The slate's warnings could not be read; the board shows none:", e);
     data.warnings = [];
@@ -204,7 +257,10 @@ setTabSwitchGate((next, apply) => {
   tabBoards.reread(next).then((raw) => {
     if (el.status.textContent === loading) setStatusMessage("", false);
     if (tabBoards.board(next)?.ok) return switchTo();
-    setStatusMessage(`Could not load the ${tabWord(next)} tab's board: ${raw?.error?.message ?? "the server did not return it"}. The ${tabWord(otherTab(next))} tab stays on screen.`, true);
+    setStatusMessage(
+      `Could not load the ${tabWord(next)} tab's board: ${raw?.error?.message ?? "the server did not return it"}. The ${tabWord(otherTab(next))} tab stays on screen.`,
+      true,
+    );
   });
 });
 
@@ -225,7 +281,9 @@ const filterCallbacks = {
   onStarredToggle: (bool) => store.setFilters({ starredOnly: bool }),
   onStarredQbToggle: toggleStarredQbOnly, // the Optimizer's Starred QBs only rule, drawn as a chip in this bar (standard C12)
   starredQbView: starredQbViewNow,
-  onPoolOnlyToggle: togglePoolOnly, onPoolView: choosePoolView, poolView: poolViewNow, // the Locked chip narrows the view on show; the In / Out / All switch picks it (lineup-pool.js; NBA parity batch 5)
+  onPoolOnlyToggle: togglePoolOnly,
+  onPoolView: choosePoolView,
+  poolView: poolViewNow, // the Locked chip narrows the view on show; the In / Out / All switch picks it (lineup-pool.js; NBA parity batch 5)
   onShowAllToggle: (bool) => store.setFilters({ showAllPlayers: bool }),
   onClearFilters: () => {
     typedFilters.cancelAll(); // a search or salary typed just before Clear filters never comes back after it
@@ -249,8 +307,16 @@ const filterCallbacks = {
 
 // Adam 11-27 (NBA parity batch 4): a finished Build takes the view filters off as Clear filters does; a click outside the search box empties it (search-clear.js), the box looked up at click time.
 setBuildFinishedHook(afterBuildClear(filterCallbacks.onClearFilters));
-const classicSearchBox = () => (el.classicMain?.hidden ? null : el.filterbar?.querySelector("#search-input") ?? null);
-installSearchClear({ doc: document, ...searchClearParts({ input: classicSearchBox, typed: typedFilters, applied: () => store.get().filters.search, writeEmpty: () => store.setFilters({ search: "" }) }) });
+const classicSearchBox = () => (el.classicMain?.hidden ? null : (el.filterbar?.querySelector("#search-input") ?? null));
+installSearchClear({
+  doc: document,
+  ...searchClearParts({
+    input: classicSearchBox,
+    typed: typedFilters,
+    applied: () => store.get().filters.search,
+    writeEmpty: () => store.setFilters({ search: "" }),
+  }),
+});
 
 function onGameClick(gameId) {
   const current = store.get().filters.gameId;
@@ -261,7 +327,10 @@ const tableCallbacks = {
   // Part F: stars are kept once for both tabs (`shared` re-reads the other tab's board); a typed number, a bump and a row's reset are the tab on screen's own.
   onToggleStar: async (id) => {
     const row = findRow(id);
-    await writeOnTab((tab) => putOverrides({ stars: { [id]: !row?.starred } }, tab), undefined, { rowId: id, shared: true });
+    await writeOnTab((tab) => putOverrides({ stars: { [id]: !row?.starred } }, tab), undefined, {
+      rowId: id,
+      shared: true,
+    });
   },
   // B12 (round 3): a row's reset clears his typed numbers and his bump together (DELETE /api/overrides/<id>; the site's stand-in does the same in the browser).
   onResetRow: (id) => writeOnTab((tab) => deleteOverride(id, tab), "the reset", { rowId: id }), // the board it answers, null when refused
@@ -272,7 +341,8 @@ const tableCallbacks = {
   // toggle's answer is; the answer (null when refused) goes back so the pair is re-enabled only after a refusal.
   onBump: (id, steps) => writeOnTab((tab) => putOverrides(bumpPatch(id, steps), tab), "the projection bump"),
   // Adam 2026-11-12: his In / Out / Auto (null), kept once for both tabs as a star is; the answer (null when refused) goes back so the switch is given back only after a refusal.
-  onStatus: (id, next) => writeOnTab((tab) => putOverrides(statusPatch(id, next), tab), "the In / Out setting", { rowId: id, shared: true }),
+  onStatus: (id, next) =>
+    writeOnTab((tab) => putOverrides(statusPatch(id, next), tab), "the In / Out setting", { rowId: id, shared: true }),
 };
 // The pool's ± pairs are redrawn with the Optimizer's mount, so one listener on the mount serves them all (bump-control.js).
 delegateBumpClicks(el.lineupMount, { rowOf: findRow, onBump: tableCallbacks.onBump });
@@ -297,7 +367,9 @@ async function repaintAfterSourceSave() {
 // "Apply to the main slate and every game" on a Showdown game's Sources page saved the main slate's choices too (Adam 2026-10-20),
 // so the main slate's board held here is reloaded the same way; one that cannot be read stays and the status line says so.
 window.addEventListener(APPLIED_ALL_EVENT, () => {
-  repaintAfterSourceSave().catch((e) => setStatusMessage(`The sources were applied, but the main slate's board could not be reloaded: ${e.message}`, true));
+  repaintAfterSourceSave().catch((e) =>
+    setStatusMessage(`The sources were applied, but the main slate's board could not be reloaded: ${e.message}`, true),
+  );
 });
 
 const sourceCallbacks = {
@@ -347,7 +419,9 @@ function renderStatic(board) {
   // Each source's state is on the Sources page. The branch header-rows-wip holds their replacement and stays unmerged. The Showdown header (showdown/view.js) is unchanged.
   renderPills(el.pillsRow, { warnings: board.warnings });
   // TwoGun mode switch and board-stamp pill (merge plan 2026-10-15): a flip answers the recomputed board.
-  renderModeBox(el.classicHeader, board.mode, { onSwitch: (mode) => tabBoards.write("gpp", () => postMode(mode), "the mode", { shared: true }) }); // answers GPP's board; Cash's is read again with it
+  renderModeBox(el.classicHeader, board.mode, {
+    onSwitch: (mode) => tabBoards.write("gpp", () => postMode(mode), "the mode", { shared: true }),
+  }); // answers GPP's board; Cash's is read again with it
   renderFilterBarNow(board);
   renderSlateChrome(); // the header label and the one-line note follow the slate on screen
   renderModeRowNow(); // the "Main slate" tile's game count depends on this board
@@ -359,7 +433,13 @@ function renderStatic(board) {
 // is still judged on the whole board, not just the slate on screen.
 function renderFilterBarNow(board) {
   typedFilters.flush(); // letters still waiting out the pause reach the store first, so the rebuilt boxes show them (🔵 step 4)
-  renderFilterBar(el.filterbar, uniqueTeams(activeSlateGames(board)), store.get().filters, filterCallbacks, hasAnyOverride(board.rows, board.siteTypedNumbers));
+  renderFilterBar(
+    el.filterbar,
+    uniqueTeams(activeSlateGames(board)),
+    store.get().filters,
+    filterCallbacks,
+    hasAnyOverride(board.rows, board.siteTypedNumbers),
+  );
 }
 
 // Second slates (D57): the header label next to the title ("MAIN SLATE" / "AFTERNOON SLATE") and the one plain
@@ -385,7 +465,10 @@ function syncPageLook() {
   paintThemeSwitch(); // the one Dark | Light switch is in the shared top bar
   if (showdownKeyFromHash()) return; // a Showdown draws its own page look (showdown/view.js render): its Optimizer tab is in the approved look too
   const tab = shownTab(store.get().activeTab);
-  document.body.classList.toggle("nl-page", tab === "lineup" || tab === "lineups" || tab === "showdown" || tab === "log"); // the Log tab is in the approved look too (12-14); the Showdown landing is in the classic look too (2026-11-13)
+  document.body.classList.toggle(
+    "nl-page",
+    tab === "lineup" || tab === "lineups" || tab === "showdown" || tab === "log",
+  ); // the Log tab is in the approved look too (12-14); the Showdown landing is in the classic look too (2026-11-13)
 }
 
 function renderEmptyState({ loading, boardError }) {
@@ -407,7 +490,12 @@ window.addEventListener("resize", adjustScrollPanels);
 // Expand / Minimize on the player tables (public/js/expand.js); minimizing re-sizes the table for its place.
 initExpand({ onLayout: adjustScrollPanels });
 // The player card: a click on any player's name opens his page (public/js/player-card.js); a showdown name reads the showdown board's row.
-initPlayerCard({ findRow: (id, sd) => (sd ? showdownRowById(id) : findRow(id)), sdKey: showdownKeyFromHash, boardAsOf: (sd) => (sd ? showdownBoardAsOf() : store.get().board?.generatedAt), boardOf: (sd) => (sd ? showdownBoardNow() : store.get().board) });
+initPlayerCard({
+  findRow: (id, sd) => (sd ? showdownRowById(id) : findRow(id)),
+  sdKey: showdownKeyFromHash,
+  boardAsOf: (sd) => (sd ? showdownBoardAsOf() : store.get().board?.generatedAt),
+  boardOf: (sd) => (sd ? showdownBoardNow() : store.get().board),
+});
 
 // The Optimizer screen's static parts (Optimizer-first step 4: what the Rankings tab drew, now inside #lineup-panel): the game strip, the ownership banner and the filter bar's count. The player table
 // is the pool, drawn with the rest of the Optimizer's part (lineup-pool.js; the ranked list is retired, optimizer standard C9, C17). The filter bar itself is drawn only by renderFilterBarNow (a board
@@ -420,7 +508,13 @@ function renderRankedParts(board, filters, slateRows) {
   const allRows = rowsGradedForView(slateRows, filters.pos, board.rows); // D33: the FLEX view pools RB, WR and TE
   // Item 7 (Adam 2:48 PM 11-11): no provenance prose in the main view. One short line only when a feed is stale or missing, or the site's saved changes could not be read (G62);
   // the stamps, the Own coverage and the injury report's counts are on the Sources page's Data as of block (data-as-of.js).
-  el.ownBanner.textContent = [staleLineText(board, { games: activeSlateGames(board) }), ...(board.tabNotes?.favorites ?? []), board.siteEditsNote].filter(Boolean).join(" · "); // favorites: the overrides file is unreadable, an error line that stays
+  el.ownBanner.textContent = [
+    staleLineText(board, { games: activeSlateGames(board) }),
+    ...(board.tabNotes?.favorites ?? []),
+    board.siteEditsNote,
+  ]
+    .filter(Boolean)
+    .join(" · "); // favorites: the overrides file is unreadable, an error line that stays
   el.ownBanner.hidden = !el.ownBanner.textContent;
   const filtered = filterRows(allRows, filters);
   const activeGame = filters.gameId ? (board.slate?.games ?? []).find((g) => g.id === filters.gameId) : null;
@@ -485,8 +579,26 @@ function renderDynamic() {
     renderLineupPanel(el.lineupMount, tableCallbacks);
   } else if (isSourcesTab(activeTab)) {
     // The Sources page (always the main slate's choices, D57), then the Projections or Ownership table under its Players heading.
-    const asOf = { games: activeSlateGames(board), lines: [modeStampText(board.mode), twoGunCoverageText(board.mode), ownCoverageLine(slateRows), board.injuryNote, ...selfCheckLines(board)].filter(Boolean) }; // item 7: what the Optimizer's banner and the line under the top bar said, here in short lines
-    renderSourcesPage(el.sourcesPanel, { board, slate: "main", showdown: false, activeKey: activeTab, onPlayersTab: onTabClick, onChanged: repaintAfterSourceSave, asOf, canSetStatus: true });
+    const asOf = {
+      games: activeSlateGames(board),
+      lines: [
+        modeStampText(board.mode),
+        twoGunCoverageText(board.mode),
+        ownCoverageLine(slateRows),
+        board.injuryNote,
+        ...selfCheckLines(board),
+      ].filter(Boolean),
+    }; // item 7: what the Optimizer's banner and the line under the top bar said, here in short lines
+    renderSourcesPage(el.sourcesPanel, {
+      board,
+      slate: "main",
+      showdown: false,
+      activeKey: activeTab,
+      onPlayersTab: onTabClick,
+      onChanged: repaintAfterSourceSave,
+      asOf,
+      canSetStatus: true,
+    });
     if (activeTab === "projections") renderProjectionsPanel(el.projectionsPanel, board, sourceCallbacks);
     else renderOwnershipPanel(el.ownershipPanel, board, sourceCallbacks);
   } else if (activeTab === INJURIES_TAB) {
@@ -509,7 +621,12 @@ function syncFilterbarHeight() {
   const poolTop = document.getElementById("pool-top");
   const sticky = !el.lineupPanel.hidden && poolTop.isConnected && getComputedStyle(poolTop).position === "sticky";
   const notice = document.getElementById("build-notice");
-  const { bar, total } = stickyHeights({ sticky, barHeight: el.filterbar.getBoundingClientRect().height, noticeShown: Boolean(notice) && !notice.hidden, noticeHeight: notice?.getBoundingClientRect().height }); // A15: the build notice is a layer of the stack, so the head and the band sit under it too
+  const { bar, total } = stickyHeights({
+    sticky,
+    barHeight: el.filterbar.getBoundingClientRect().height,
+    noticeShown: Boolean(notice) && !notice.hidden,
+    noticeHeight: notice?.getBoundingClientRect().height,
+  }); // A15: the build notice is a layer of the stack, so the head and the band sit under it too
   // The top bar is sticky at the top of the window, so every layer under it starts at its height (--tabs-h); it is the same bar on a Showdown (showdown/view.js sets the same value).
   const sticks = getComputedStyle(el.classicHeader).position === "sticky";
   const tabsH = sticks ? el.classicHeader.getBoundingClientRect().height : 0;
@@ -528,7 +645,17 @@ if (typeof ResizeObserver !== "undefined") {
 }
 
 // A9 (round 5): the filters and the sort are remembered per slate in the browser's one memory (classic-view-memory.js); subscribed before the screen's own draw, so the screen draws what was remembered.
-store.subscribe(createViewMemory({ store, activeSlate, activeSlateGames, defaultFilters, sortForBoard, defaultSort: DEFAULT_SORT, afterRestore: (board) => renderFilterBarNow(board) }));
+store.subscribe(
+  createViewMemory({
+    store,
+    activeSlate,
+    activeSlateGames,
+    defaultFilters,
+    sortForBoard,
+    defaultSort: DEFAULT_SORT,
+    afterRestore: (board) => renderFilterBarNow(board),
+  }),
+);
 store.subscribe(renderDynamic);
 
 const { handleFile } = wireUpload(
@@ -541,7 +668,9 @@ const { handleFile } = wireUpload(
     onEntriesText: entriesUploadedHandler({
       upload: uploadEntriesText,
       showdownOn: () => Boolean(showdownKeyFromHash()),
-      clearHash: () => { window.location.hash = ""; },
+      clearHash: () => {
+        window.location.hash = "";
+      },
       showEntriesTab: () => onTabClick("entries"),
     }),
     onUploaded: async (data) => {
@@ -557,7 +686,7 @@ const { handleFile } = wireUpload(
         setStatusMessage(secondSlateSavedText(data.secondSlate), false);
       }
     },
-  }
+  },
 );
 
 setRouteDkFile(handleFile);
@@ -571,17 +700,20 @@ wireTrackedLink(document.getElementById("tracked-btn"));
 wirePullNow({ btn: document.getElementById("pull-now-btn"), infoEl: document.getElementById("pull-info") }); // the Pull now button (Adam 11-06)
 wireTrackedLink(document.getElementById("sd-tracked-btn"), showdownKeyFromHash); // ?from= brings the page's back link to this game
 
-wireRefresh({ refreshBtn: el.refreshBtn, statusEl: el.status }, {
-  onRefresh: async () => {
-    const refreshed = await postRefresh();
-    if (!refreshed || !refreshed.ok) {
-      throw new Error(refreshed?.error?.message ?? "unknown error");
-    }
-    // The board read after the refresh is awaited (handleBoardLoaded's last step clears #status, so "Refreshed." must come after it, standard C14),
-    // and a board that cannot be read throws, so the line reads "Could not refresh: ..." and the last good board stays on screen.
-    await repaintAfterSourceSave();
+wireRefresh(
+  { refreshBtn: el.refreshBtn, statusEl: el.status },
+  {
+    onRefresh: async () => {
+      const refreshed = await postRefresh();
+      if (!refreshed || !refreshed.ok) {
+        throw new Error(refreshed?.error?.message ?? "unknown error");
+      }
+      // The board read after the refresh is awaited (handleBoardLoaded's last step clears #status, so "Refreshed." must come after it, standard C14),
+      // and a board that cannot be read throws, so the line reads "Could not refresh: ..." and the last good board stays on screen.
+      await repaintAfterSourceSave();
+    },
   },
-});
+);
 
 async function init() {
   store.set({ loading: true, boardError: null });

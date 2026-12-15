@@ -8,7 +8,9 @@ import { boardStamps } from "./stamps.js";
 export function ownCoverageLine(rows) {
   const list = rows ?? [];
   const published = list.filter((r) => r.ownKind === "quoted").length;
-  return published === 0 ? "Own: no published DraftKings numbers yet; blank until there are." : `Own: published DraftKings numbers for ${published} of ${list.length} players; the rest blank.`;
+  return published === 0
+    ? "Own: no published DraftKings numbers yet; blank until there are."
+    : `Own: published DraftKings numbers for ${published} of ${list.length} players; the rest blank.`;
 }
 
 /** G65: the board's self-check failures (one plain line each), then its counts of what it set aside, for the Notes card at the foot of the Sources page (never the main view); [] when the board passes or carries none. */
@@ -20,21 +22,36 @@ export function selfCheckLines(board) {
 
 // The injury note's stale sentences in a few words (lead 3:10 PM 11-11): the board's own wording is matched, and anything else is kept as written.
 const SHORTER = [
-  [/^ESPN injury report is a saved copy because the live fetch failed\b.*$/, "Injuries: saved copy (live fetch failed)."],
-  [/^ESPN injury report unavailable: injury statuses are from a saved Sleeper copy\b.*$/, "Injuries: saved Sleeper copy (ESPN unavailable)."],
-  [/^ESPN injury report unavailable: injury statuses are from Sleeper\b.*$/, "Injuries: from Sleeper (ESPN unavailable)."],
+  [
+    /^ESPN injury report is a saved copy because the live fetch failed\b.*$/,
+    "Injuries: saved copy (live fetch failed).",
+  ],
+  [
+    /^ESPN injury report unavailable: injury statuses are from a saved Sleeper copy\b.*$/,
+    "Injuries: saved Sleeper copy (ESPN unavailable).",
+  ],
+  [
+    /^ESPN injury report unavailable: injury statuses are from Sleeper\b.*$/,
+    "Injuries: from Sleeper (ESPN unavailable).",
+  ],
 ];
 
 /** A note of several sentences as one line each (the board's injury note), so nothing reads as a paragraph; a stale sentence in a few words.
  *  A sentence ends at ". " before a capital, never after a word of one or two letters (an initial or abbreviation: "A. J. Brown", "Amon-Ra St. Brown", "Jr."). */
 export function noteLines(text) {
-  return String(text ?? "").split(/(?<!\b[A-Za-z]{1,2}\.)(?<=\.)\s+(?=[A-Z])/).map((s) => s.trim()).filter(Boolean)
+  return String(text ?? "")
+    .split(/(?<!\b[A-Za-z]{1,2}\.)(?<=\.)\s+(?=[A-Z])/)
+    .map((s) => s.trim())
+    .filter(Boolean)
     .map((s) => SHORTER.reduce((t, [re, short]) => (re.test(t) ? short : t), s));
 }
 
 /** "Nov 11 14:46 ET" as the app writes times elsewhere: "Nov 11, 2:46 PM ET". Any other text is kept. */
 export function clock12(text) {
-  return String(text ?? "").replace(/^([A-Z][a-z]{2} \d{1,2}) (\d{1,2}):(\d{2}) ET/, (m, day, h, mm) => `${day}, ${Number(h) % 12 || 12}:${mm} ${Number(h) < 12 ? "AM" : "PM"} ET`);
+  return String(text ?? "").replace(
+    /^([A-Z][a-z]{2} \d{1,2}) (\d{1,2}):(\d{2}) ET/,
+    (m, day, h, mm) => `${day}, ${Number(h) % 12 || 12}:${mm} ${Number(h) < 12 ? "AM" : "PM"} ET`,
+  );
 }
 
 /** The Showdown header's old chips in one line: which sources serve a saved copy ("Saved copies: 8 (Sleeper, CBS, …)"); "" when none. */
@@ -49,8 +66,16 @@ export function savedCopiesLine(board) {
 export function dataAsOfHtml(board, { games = null, lines = [] } = {}) {
   if (!board) return "";
   const stamps = boardStamps(board, { games });
-  const rows = stamps.map((s) => `<tr${s.missing ? ` class="stamp-missing"` : ""} title="${escapeHtml(s.title)}"><th>${escapeHtml(s.label)}</th><td>${escapeHtml(clock12(s.text))}</td></tr>`).join("");
-  const notes = lines.flatMap(noteLines).map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+  const rows = stamps
+    .map(
+      (s) =>
+        `<tr${s.missing ? ` class="stamp-missing"` : ""} title="${escapeHtml(s.title)}"><th>${escapeHtml(s.label)}</th><td>${escapeHtml(clock12(s.text))}</td></tr>`,
+    )
+    .join("");
+  const notes = lines
+    .flatMap(noteLines)
+    .map((l) => `<li>${escapeHtml(l)}</li>`)
+    .join("");
   // Mock B (Adam 12:44 PM 11-12): two cards in the page's bottom row, the stamps and the notes (counts, coverage, injury lines).
   return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<section class="sp-notes" aria-label="Notes"><div class="sp-ch"><h3 class="sp-asof-title">Notes</h3></div><ul class="sp-asof-notes">${notes}</ul></section>` : ""}`;
 }

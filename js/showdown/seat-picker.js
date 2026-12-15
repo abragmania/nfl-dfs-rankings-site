@@ -39,7 +39,8 @@ export function placeCaptain(cpt, flex, newId, { canFlex = () => ({ ok: true }) 
   let removedWhy = null;
   const can = old ? canFlex(old) : { ok: true };
   if (was >= 0) {
-    if (old && can.ok) next[was] = { id: old }; // a FLEX man made Captain: the old Captain takes his seat (a swap)
+    if (old && can.ok)
+      next[was] = { id: old }; // a FLEX man made Captain: the old Captain takes his seat (a swap)
     else {
       next[was] = null;
       if (old) {
@@ -95,7 +96,14 @@ export function fillerRules(excluded = () => false) {
  * projection can be typed here (the app; not the public site), which the missing-projection reason then offers.
  * Returns pickOf(row, tab, base) -> {action, reason}: `base` is poolPickAction's answer for the row on `tab`; the result is that action or null with the reason.
  */
-export function seatPicker({ board, cap, placed, excluded = () => false, locks = { cpt: none(), flex: none() }, canType = true }) {
+export function seatPicker({
+  board,
+  cap,
+  placed,
+  excluded = () => false,
+  locks = { cpt: none(), flex: none() },
+  canType = true,
+}) {
   const rows = board?.rows ?? [];
   const byId = new Map(rows.map((r) => [String(r.id), r]));
   const cptId = placed.cpt ? String(placed.cpt.id) : null;
@@ -105,7 +113,7 @@ export function seatPicker({ board, cap, placed, excluded = () => false, locks =
   const lockedFlex = locks.flex ?? none();
   const salaryOf = (id, isCpt) => {
     const r = byId.get(String(id));
-    return r ? (isCpt ? r.cptSalary : r.salary) ?? 0 : 0;
+    return r ? ((isCpt ? r.cptSalary : r.salary) ?? 0) : 0;
   };
   const { fillable, asFiller } = fillerRules(excluded); // the men who could fill an open seat, each for the seats he could take
   const others = rows.filter((r) => !seated.has(String(r.id)) && fillable(r)).map(asFiller);
@@ -118,35 +126,77 @@ export function seatPicker({ board, cap, placed, excluded = () => false, locks =
     const mineIsFlex = flexIds.includes(id);
     const captainSeatLocked = cptId !== null && lockedCpt.has(cptId);
     if (mineIsCpt && !isCptTab) {
-      return grey(lockedCpt.has(id) ? `${name} is locked into your lineup as Captain. Unlock him first, or click his slot.` : `${name} is your Captain. Click him on the Captain list to take him out.`, lockedCpt.has(id) ? "locked as Captain" : "your Captain");
+      return grey(
+        lockedCpt.has(id)
+          ? `${name} is locked into your lineup as Captain. Unlock him first, or click his slot.`
+          : `${name} is your Captain. Click him on the Captain list to take him out.`,
+        lockedCpt.has(id) ? "locked as Captain" : "your Captain",
+      );
     }
     if ((mineIsCpt && isCptTab) || (mineIsFlex && !isCptTab)) {
-      return (isCptTab ? lockedCpt : lockedFlex).has(id) ? grey(lockedInText(name), "locked in your lineup") : { action: base, reason: "" }; // his own seat's list: the click takes him out
+      return (isCptTab ? lockedCpt : lockedFlex).has(id)
+        ? grey(lockedInText(name), "locked in your lineup")
+        : { action: base, reason: "" }; // his own seat's list: the click takes him out
     }
     if (mineIsFlex) {
       // The Captain list's row of a FLEX man: the click swaps him with the Captain (C19), unless either seat is locked.
-      if (lockedFlex.has(id)) return grey(`${name} is locked into your lineup in a FLEX seat. Unlock him first, or click his slot.`, "locked in FLEX");
-      if (captainSeatLocked) return grey(`The Captain seat is locked on ${byId.get(cptId)?.name ?? "your Captain"}. Unlock him first.`, "Captain seat locked");
+      if (lockedFlex.has(id))
+        return grey(
+          `${name} is locked into your lineup in a FLEX seat. Unlock him first, or click his slot.`,
+          "locked in FLEX",
+        );
+      if (captainSeatLocked)
+        return grey(
+          `The Captain seat is locked on ${byId.get(cptId)?.name ?? "your Captain"}. Unlock him first.`,
+          "Captain seat locked",
+        );
     } else if (isCptTab && captainSeatLocked) {
-      return grey(`The Captain seat is locked on ${byId.get(cptId)?.name ?? "your Captain"}. Unlock him first, or click his slot.`, "Captain seat locked");
+      return grey(
+        `The Captain seat is locked on ${byId.get(cptId)?.name ?? "your Captain"}. Unlock him first, or click his slot.`,
+        "Captain seat locked",
+      );
     }
-    if (excluded(row, tab)) return grey(`${name} is excluded${isCptTab ? " as Captain" : " from every lineup"}. Take the exclude off to use him.`, "excluded");
+    if (excluded(row, tab))
+      return grey(
+        `${name} is excluded${isCptTab ? " as Captain" : " from every lineup"}. Take the exclude off to use him.`,
+        "excluded",
+      );
     if (!mineIsFlex && (isCptTab ? lockedFlex : lockedCpt).has(id)) {
-      return grey(`${name} is locked as ${isCptTab ? "FLEX" : "Captain"}. Unlock him first, or use his ${isCptTab ? "FLEX" : "Captain"} row.`, `locked as ${isCptTab ? "FLEX" : "Captain"}`);
+      return grey(
+        `${name} is locked as ${isCptTab ? "FLEX" : "Captain"}. Unlock him first, or use his ${isCptTab ? "FLEX" : "Captain"} row.`,
+        `locked as ${isCptTab ? "FLEX" : "Captain"}`,
+      );
     }
     // A missing figure greys a row (A18): no salary for the seat, or no projection for it (never ownership). A typed Proj brings him in, as in classic (B3); where nothing can be typed (the public site) the reason stops at the fact.
     const salary = isCptTab ? row.cptSalary : row.salary;
-    if (!Number.isFinite(salary)) return grey(`${name} has no ${isCptTab ? "Captain" : "FLEX"} salary, so he cannot be costed against the cap.`, "no salary");
+    if (!Number.isFinite(salary))
+      return grey(
+        `${name} has no ${isCptTab ? "Captain" : "FLEX"} salary, so he cannot be costed against the cap.`,
+        "no salary",
+      );
     if (!Number.isFinite(isCptTab ? row.cptProj : row.proj)) {
-      return grey(`${name} has no ${isCptTab ? "Captain" : "FLEX"} projection, so he cannot be added.${canType ? ` Type one in his ${isCptTab ? "CPT Proj" : "Proj"} in the pool to bring him in.` : ""}`, "no projection");
+      return grey(
+        `${name} has no ${isCptTab ? "Captain" : "FLEX"} projection, so he cannot be added.${canType ? ` Type one in his ${isCptTab ? "CPT Proj" : "Proj"} in the pool to bring him in.` : ""}`,
+        "no projection",
+      );
     }
     // The lineup as it will stand with him in: a new Captain sends the old one to FLEX (or out), so the fit is judged on that lineup without him.
     const oldRow = cptId ? byId.get(cptId) : null;
-    const base2 = isCptTab ? placeCaptain(placed.cpt, placed.flex, id, { canFlex: () => oldCaptainCanFlex(oldRow, excluded) }) : { cpt: placed.cpt, flex: placed.flex, removed: null };
-    const used = (isCptTab ? 0 : cptId ? salaryOf(cptId, true) : 0) + base2.flex.filter(Boolean).reduce((s, x) => s + salaryOf(x.id, false), 0);
+    const base2 = isCptTab
+      ? placeCaptain(placed.cpt, placed.flex, id, { canFlex: () => oldCaptainCanFlex(oldRow, excluded) })
+      : { cpt: placed.cpt, flex: placed.flex, removed: null };
+    const used =
+      (isCptTab ? 0 : cptId ? salaryOf(cptId, true) : 0) +
+      base2.flex.filter(Boolean).reduce((s, x) => s + salaryOf(x.id, false), 0);
     const open = { cpt: isCptTab ? true : !cptId, flex: base2.flex.filter((s) => !s).length };
     const fillers = base2.removed && oldRow && fillable(oldRow) ? [...others, asFiller(oldRow)] : others; // an old Captain who was removed is free to fill a seat again
-    const fit = showdownFit({ man: { id, salary: row.salary, cptSalary: row.cptSalary }, seat: isCptTab ? "cpt" : "flex", salaryLeft: cap - used, open, others: fillers });
+    const fit = showdownFit({
+      man: { id, salary: row.salary, cptSalary: row.cptSalary },
+      seat: isCptTab ? "cpt" : "flex",
+      salaryLeft: cap - used,
+      open,
+      others: fillers,
+    });
     if (fit.fits) return { action: base, reason: "" };
     return grey(fitReasonText(fit, { ...row, name, salary }), fitShortText(fit, { ...row, name, salary }));
   };

@@ -39,10 +39,17 @@ export function matchupsTabLink(meta) {
 // site still shows that part's last published copy (kept true), has none (false) or it is unknown (null). [] when nothing was left out.
 export function siteFootNotes(meta) {
   if (!Array.isArray(meta?.leftOut)) return [];
-  return meta.leftOut.filter((l) => l && typeof l.part === "string").map((l) => {
-    const after = l.kept === true ? " The site still shows its last published copy." : l.kept === false ? " The site has no earlier copy of it." : "";
-    return `${l.part} not updated in this publish: ${l.reason ?? "it did not pass its check"}.${after}`;
-  });
+  return meta.leftOut
+    .filter((l) => l && typeof l.part === "string")
+    .map((l) => {
+      const after =
+        l.kept === true
+          ? " The site still shows its last published copy."
+          : l.kept === false
+            ? " The site has no earlier copy of it."
+            : "";
+      return `${l.part} not updated in this publish: ${l.reason ?? "it did not pass its check"}.${after}`;
+    });
 }
 
 // The app redraws the tab buttons (it replaces the whole nav's contents) on every tab change, which would wipe a
@@ -109,16 +116,24 @@ function lockControl(el, sentence) {
   el.setAttribute("aria-disabled", "true");
   el.classList.add("site-app-only");
   if (el.tagName === "BUTTON") el.disabled = true;
-  el.querySelectorAll("input").forEach((input) => { input.disabled = true; });
+  el.querySelectorAll("input").forEach((input) => {
+    input.disabled = true;
+  });
 }
 
 export function markAppOnlyControls(root = document) {
   root.querySelectorAll(".header .upload-btn:not([data-app-only])").forEach((el) => lockControl(el, UPLOAD_SENTENCE));
-  root.querySelectorAll(".mode-upload-tile:not([data-app-only])").forEach((el) => lockControl(el, SHOWDOWN_UPLOAD_SENTENCE));
-  root.querySelectorAll("#refresh-btn:not([data-app-only]), #sd-refresh-btn:not([data-app-only])").forEach((el) => lockControl(el, REFRESH_SENTENCE));
+  root
+    .querySelectorAll(".mode-upload-tile:not([data-app-only])")
+    .forEach((el) => lockControl(el, SHOWDOWN_UPLOAD_SENTENCE));
+  root
+    .querySelectorAll("#refresh-btn:not([data-app-only]), #sd-refresh-btn:not([data-app-only])")
+    .forEach((el) => lockControl(el, REFRESH_SENTENCE));
   root.querySelectorAll(".paste-box:not([data-app-only])").forEach((box) => {
     box.dataset.appOnly = "1";
-    box.querySelectorAll("select, button, textarea").forEach((c) => { c.disabled = true; });
+    box.querySelectorAll("select, button, textarea").forEach((c) => {
+      c.disabled = true;
+    });
     const note = document.createElement("p");
     note.className = "tab-note site-app-only-note";
     note.textContent = PASTE_SENTENCE;
@@ -133,7 +148,8 @@ function watchAppOnlyControls() {
 }
 
 // Capture phase on the document so these run before the table's own delegated handlers.
-const BLOCKED = "[data-action='lineup-rename-start']:not([data-id^='device-']), [data-action='sd-rename-start']:not([data-id^='device-'])";
+const BLOCKED =
+  "[data-action='lineup-rename-start']:not([data-id^='device-']), [data-action='sd-rename-start']:not([data-id^='device-'])";
 document.addEventListener(
   "click",
   (e) => {
@@ -142,7 +158,7 @@ document.addEventListener(
       e.preventDefault();
     }
   },
-  true
+  true,
 );
 
 showPublished();

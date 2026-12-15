@@ -29,7 +29,11 @@ export function inPoolView(rows, view, out) {
 /** { in, out, all }: In counts the men of `inRows` (the list the In view draws with no filter set) not Out; Out every Out man of `rows` (the slate on screen); All every man. Pure. */
 export function poolCounts(rows, out, inRows = rows) {
   const list = rows ?? [];
-  return { in: (inRows ?? []).filter((row) => !out.has(String(row.id))).length, out: list.filter((row) => out.has(String(row.id))).length, all: list.length };
+  return {
+    in: (inRows ?? []).filter((row) => !out.has(String(row.id))).length,
+    out: list.filter((row) => out.has(String(row.id))).length,
+    all: list.length,
+  };
 }
 
 /** Each segment's hover: `mode` ("GPP", "Cash" or "") names the pool, as NBA's do. Ours: an excluded man comes back by his Exclude button, an Out man on the Injuries tab (Adam 1:35 PM 11-16). */
@@ -41,7 +45,8 @@ function tips(mode) {
   };
 }
 
-const segmentHtml = (v, view, counts, tip) => `<button type="button" data-pview="${v}" class="pv${view === v ? " on" : ""}" aria-pressed="${view === v}" title="${escapeHtml(tip)}">${WORD[v]}${v === "all" ? "" : ` <b>${Number(counts?.[v] ?? 0)}</b>`}</button>`;
+const segmentHtml = (v, view, counts, tip) =>
+  `<button type="button" data-pview="${v}" class="pv${view === v ? " on" : ""}" aria-pressed="${view === v}" title="${escapeHtml(tip)}">${WORD[v]}${v === "all" ? "" : ` <b>${Number(counts?.[v] ?? 0)}</b>`}</button>`;
 
 /** The switch: In (count) | Out (count) | All, one joined control, the open view lit. Pure. */
 export function poolSwitchHtml(view, counts, mode = "") {
@@ -53,7 +58,10 @@ export function poolSwitchHtml(view, counts, mode = "") {
 export function paintPoolSwitch(slot, view, counts, mode = "") {
   if (!slot) return;
   const buttons = slot.querySelectorAll?.("[data-pview]") ?? [];
-  if (buttons.length !== POOL_VIEWS.length) { slot.innerHTML = poolSwitchHtml(view, counts, mode); return; }
+  if (buttons.length !== POOL_VIEWS.length) {
+    slot.innerHTML = poolSwitchHtml(view, counts, mode);
+    return;
+  }
   const tip = tips(mode);
   for (const btn of buttons) {
     const v = btn.dataset.pview;
@@ -71,14 +79,22 @@ export function paintPoolSwitch(slot, view, counts, mode = "") {
 export function sizerRowHtml(rowHtml) {
   return String(rowHtml)
     .replace(/\s(?:id|data-[\w-]+|tabindex|title|aria-[\w-]+|for|name|role)="[^"]*"/g, "")
-    .replace(/<tr\b(?: class="([^"]*)")?/, (_m, cls) => `<tr aria-hidden="true" class="pool-sizer${cls ? ` ${cls}` : ""}"`);
+    .replace(
+      /<tr\b(?: class="([^"]*)")?/,
+      (_m, cls) => `<tr aria-hidden="true" class="pool-sizer${cls ? ` ${cls}` : ""}"`,
+    );
 }
 
 /** The men drawn as sizer rows: those of `union` (every man any view lists under the filters on show) not among `shown`. Pure. */
 export function sizerRowsOf(union, shown) {
   const on = new Set((shown ?? []).map((row) => String(row.id)));
   const seen = new Set();
-  return (union ?? []).filter((row) => { const id = String(row.id); if (on.has(id) || seen.has(id)) return false; seen.add(id); return true; });
+  return (union ?? []).filter((row) => {
+    const id = String(row.id);
+    if (on.has(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 /** The short toast for a man his click took out of the view on show: "Moved to Out" or "Moved to In"; null when he stays in view (All, or no move). Pure. */

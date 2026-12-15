@@ -3,12 +3,27 @@
 import { rowIsOut } from "../rank/sidelined.js"; // pure: the public site runs this engine in the browser (D69)
 import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js"; // pure; per-QB stack settings
 import {
-  listNames, lowestScoreFirst, trialOrder, chooseBend, bendLabel, bendTrials, diagnosisSentence
+  listNames,
+  lowestScoreFirst,
+  trialOrder,
+  chooseBend,
+  bendLabel,
+  bendTrials,
+  diagnosisSentence,
 } from "./soft.js"; // pure; Min % and soft rules
 import { objectiveScore } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { explainRules, teamCapWords } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
-  RULE_KEYS, RULE_LABELS, stackWords, num, money, rowPos, dkKeyOf, normaliseSettings, ownStackActive, oppStackActive
+  RULE_KEYS,
+  RULE_LABELS,
+  stackWords,
+  num,
+  money,
+  rowPos,
+  dkKeyOf,
+  normaliseSettings,
+  ownStackActive,
+  oppStackActive,
 } from "./multi-settings.js";
 import { prepare, prepareLineup } from "./multi-prepare.js";
 import { makePrevIndex, availableLists, searchOne } from "./multi-search.js";
@@ -23,8 +38,15 @@ function bendLineup(c, forced, lst, n, vary = null) {
   if (!pick) {
     const names = listNames(forced.map((id) => c.st.byId.get(id)?.name ?? id));
     const minUnchecked = d.trials.some((t) => t.kind === "minForce" && t.unchecked);
-    const why = lst.fatal && minUnchecked ? `the Min % players for this lineup (${names}) cannot all be placed: ${lst.fatal.replace(/\.$/, "")}`
-      : diagnosisSentence(d.trials, { n, existingCount: c.existingCount, perQb: opts.qbStacks.size > 0, capText: money(opts.cap) });
+    const why =
+      lst.fatal && minUnchecked
+        ? `the Min % players for this lineup (${names}) cannot all be placed: ${lst.fatal.replace(/\.$/, "")}`
+        : diagnosisSentence(d.trials, {
+            n,
+            existingCount: c.existingCount,
+            perQb: opts.qbStacks.size > 0,
+            capText: money(opts.cap),
+          });
     return { why };
   }
   const dropped = pick.dropAll ? forced : pick.drop ? [pick.drop] : [];
@@ -34,7 +56,11 @@ function bendLineup(c, forced, lst, n, vary = null) {
     const absent = dropped.filter((id) => !pick.best.some((p) => p.key === c.st.keyOfId.get(id)));
     if (absent.length < dropped.length) {
       const names = absent.map((id) => c.st.byId.get(id)?.name ?? id);
-      label = !absent.length ? null : names.length === 1 ? `the Min % on ${names[0]}` : `the Min % players ${listNames(names)}`;
+      label = !absent.length
+        ? null
+        : names.length === 1
+          ? `the Min % on ${names[0]}`
+          : `the Min % players ${listNames(names)}`;
     }
   }
   return { players: pick.best, label, dropped };
@@ -47,7 +73,12 @@ function countRulesWhy(c, pin = null) {
   const base = c.settings && typeof c.settings === "object" ? c.settings : {};
   const ready = (rules) => {
     // `pin`: a quarterback locked for the check (entryQbChecks: why this man fits no lineup).
-    const o2 = normaliseSettings({ ...base, ...(pin ? { locks: [...opts.locks, pin] } : {}), countRules: rules, count: opts.count }, c.slate, c.existingCount, []);
+    const o2 = normaliseSettings(
+      { ...base, ...(pin ? { locks: [...opts.locks, pin] } : {}), countRules: rules, count: opts.count },
+      c.slate,
+      c.existingCount,
+      [],
+    );
     o2.capCount = opts.capCount;
     return { o2, st2: prepare(c.rows, o2, []) };
   };
@@ -61,8 +92,13 @@ function countRulesWhy(c, pin = null) {
     return r.best ? true : r.aborted ? null : false;
   };
   const { st2 } = ready(opts.countRules);
-  if (st2.fatal) return /^The rule /.test(st2.fatal) ? st2.fatal.replace(/^The rule /, "the rule ").replace(/\.$/, "") : null; // locked men already past an at-most: prepare's own sentence
-  return explainRules(opts.countRules, { pool: st2.candByKey ? [...st2.candByKey.values()] : [], locked: st2.lockCands ?? [], probe });
+  if (st2.fatal)
+    return /^The rule /.test(st2.fatal) ? st2.fatal.replace(/^The rule /, "the rule ").replace(/\.$/, "") : null; // locked men already past an at-most: prepare's own sentence
+  return explainRules(opts.countRules, {
+    pool: st2.candByKey ? [...st2.candByKey.values()] : [],
+    locked: st2.lockCands ?? [],
+    probe,
+  });
 }
 
 /** Per-QB entries: each unlocked entry QB is tried alone first; one who fits no lineup gets a note; returns the keys noted. */
@@ -73,11 +109,19 @@ function entryQbChecks(rows, settings, slate, existingCount, prevKeys, opts, st,
   for (const qb of st.byPos.QB) {
     if (!qb.rule || st.qbNoted.has(qb.key) || st.playerCapN.get(qb.key) === 0) continue;
     const scratch = [];
-    const o2 = normaliseSettings({ ...base, locks: [...opts.locks, qb.id], count: opts.count }, slate, existingCount, scratch);
+    const o2 = normaliseSettings(
+      { ...base, locks: [...opts.locks, qb.id], count: opts.count },
+      slate,
+      existingCount,
+      scratch,
+    );
     o2.capCount = opts.capCount;
     const st2 = prepare(rows, o2, scratch);
-    if (st2.fatal && /^The rule /.test(st2.fatal)) { // he alone is past a team, game or ownership at-most: the rule is why, said (G62)
-      notes.push(`${qb.name} cannot be in any lineup: ${st2.fatal.replace(/^The rule /, "the rule ").replace(/\.$/, "")}.`);
+    if (st2.fatal && /^The rule /.test(st2.fatal)) {
+      // he alone is past a team, game or ownership at-most: the rule is why, said (G62)
+      notes.push(
+        `${qb.name} cannot be in any lineup: ${st2.fatal.replace(/^The rule /, "the rule ").replace(/\.$/, "")}.`,
+      );
       reported.add(qb.key);
       continue;
     }
@@ -100,12 +144,18 @@ function entryQbChecks(rows, settings, slate, existingCount, prevKeys, opts, st,
       continue;
     }
     const d = diagnose(rows, settings, slate, existingCount, prevKeys, opts, qb.id);
-    if (d.timedOut) { reported.delete(qb.key); break; } // past the deadline: no note from a diagnosis that did not finish
+    if (d.timedOut) {
+      reported.delete(qb.key);
+      break;
+    } // past the deadline: no note from a diagnosis that did not finish
     // A team, game or ownership rule can be what keeps him out (his stack needs two KC teammates and "KC ≤ 1"): when no setting bends to let him in, the rules are asked with him locked.
-    const rulesWhy = opts.countRules.length ? countRulesWhy({ opts, settings, slate, rows, existingCount, prevKeys }, qb.id) : null;
+    const rulesWhy = opts.countRules.length
+      ? countRulesWhy({ opts, settings, slate, rows, existingCount, prevKeys }, qb.id)
+      : null;
     const stackWhy = `${qb.name} cannot be in any lineup with his stack settings: ${diagnosisSentence(d.trials, { n: 0, existingCount, perQb: opts.qbStacks.size > 0, capText: money(opts.cap) })}.`;
     if (!rulesWhy) notes.push(stackWhy);
-    else if (d.trials.some((t) => t.found)) notes.push(`${stackWhy} The team, game or ownership rules are also why: ${rulesWhy}.`); // both are causes: relaxing either lets him in
+    else if (d.trials.some((t) => t.found))
+      notes.push(`${stackWhy} The team, game or ownership rules are also why: ${rulesWhy}.`); // both are causes: relaxing either lets him in
     else notes.push(`${qb.name} cannot be in any lineup: ${rulesWhy}.`);
   }
   return reported;
@@ -126,7 +176,9 @@ function mustCapCause(c, counts, st, opts) {
     return `his Max %${pct === undefined ? "" : ` of ${pct}%`} (${own} of ${opts.count} lineups)`;
   }
   const capN = opts.capCount[c.pos];
-  return c.pos === "DST" && capN !== undefined && used >= capN ? `the ${c.pos} maximum exposure (${opts.capLabel[c.pos]})` : null;
+  return c.pos === "DST" && capN !== undefined && used >= capN
+    ? `the ${c.pos} maximum exposure (${opts.capLabel[c.pos]})`
+    : null;
 }
 
 // --------------------------------------------------------------------------------------------------------
@@ -137,7 +189,17 @@ function mustCapCause(c, counts, st, opts) {
 function starredQbCause(rows, opts) {
   const pool = prepare(rows, opts, []).candByKey;
   const seen = new Set();
-  const starred = rows.filter((r) => r && typeof r === "object" && r.id !== null && r.id !== undefined && r.starred && rowPos(r) === "QB" && !seen.has(dkKeyOf(r, String(r.id))) && seen.add(dkKeyOf(r, String(r.id))));
+  const starred = rows.filter(
+    (r) =>
+      r &&
+      typeof r === "object" &&
+      r.id !== null &&
+      r.id !== undefined &&
+      r.starred &&
+      rowPos(r) === "QB" &&
+      !seen.has(dkKeyOf(r, String(r.id))) &&
+      seen.add(dkKeyOf(r, String(r.id))),
+  );
   if (!pool || !starred.length || starred.some((r) => pool.has(dkKeyOf(r, String(r.id))))) return null;
   const plainly = starred.every((r) => opts.excludes.has(String(r.id)) || rowIsOut(r));
   const why = `every starred quarterback is ${plainly ? "ruled out or excluded" : "ruled out, excluded or not in the pool"}`;
@@ -155,11 +217,23 @@ function diagnose(rows, settings, slate, existingCount, prevKeys, opts, pin = nu
   const focusKey = focusId === null ? null : dkKeyOf(rowOf.get(focusId), focusId);
   const { live, entries } = effectiveEntries(opts, rowOf, focusKey);
   const x = {
-    rows, slate, existingCount, prevKeys, opts, pin, soft, base, rowOf, nameOf, focusKey, live, entries,
+    rows,
+    slate,
+    existingCount,
+    prevKeys,
+    opts,
+    pin,
+    soft,
+    base,
+    rowOf,
+    nameOf,
+    focusKey,
+    live,
+    entries,
     forced: soft ? soft.forced : [],
     lockedQb: opts.locks.some((id) => rowPos(rowOf.get(id) ?? {}) === "QB"),
     // D74: caps count only this batch's lineups (prevKeys holds the saved ones first, then the batch so far).
-    batchCounts: batchCountsOf(prevKeys, existingCount)
+    batchCounts: batchCountsOf(prevKeys, existingCount),
   };
   const trials = diagnosisTrials(x);
   const run = trialRunner(x);
@@ -177,15 +251,18 @@ function effectiveEntries(opts, rowOf, focusKey) {
     effective.set(key, [id, e]);
   }
   const live = new Map(effective.values());
-  const entries = focusKey === null ? live
-    : new Map([...live].filter(([id]) => rowOf.has(id) && dkKeyOf(rowOf.get(id), id) === focusKey));
+  const entries =
+    focusKey === null
+      ? live
+      : new Map([...live].filter(([id]) => rowOf.has(id) && dkKeyOf(rowOf.get(id), id) === focusKey));
   return { live, entries };
 }
 
 /** How many lineups of this batch each DraftKings key is in (prevKeys holds the saved lineups first, then the batch so far). */
 function batchCountsOf(prevKeys, existingCount) {
   const batchCounts = new Map();
-  for (const keys of prevKeys.slice(existingCount)) for (const k of keys) batchCounts.set(k, (batchCounts.get(k) ?? 0) + 1);
+  for (const keys of prevKeys.slice(existingCount))
+    for (const k of keys) batchCounts.set(k, (batchCounts.get(k) ?? 0) + 1);
   return batchCounts;
 }
 
@@ -200,7 +277,7 @@ function trialRunner(x) {
       o2.capCount = opts.capCount;
     }
     const keep = t.dropAll ? [] : forced.filter((id) => id !== t.drop);
-    const spreadCap = keep.length && o2.spreadDst ? prepare(rows, o2, []).spreadCap ?? null : null;
+    const spreadCap = keep.length && o2.spreadDst ? (prepare(rows, o2, []).spreadCap ?? null) : null;
     const st2 = prepareLineup(rows, o2, keep, spreadCap, scratch);
     if (st2.fatal) return { best: null, nodes: 0, aborted: false };
     const prev2 = makePrevIndex(st2, prevKeys, 1);
@@ -219,7 +296,9 @@ function runTrials(x, trials, run) {
   let timedOut = false;
   for (const i of soft ? trialOrder(trials) : trials.keys()) {
     const t = trials[i];
-    const limit = soft ? opts.bendNodeLimit : Math.max(0, Math.min(opts.diagNodeLimit, opts.checkTotalLimit - opts.checkUsed));
+    const limit = soft
+      ? opts.bendNodeLimit
+      : Math.max(0, Math.min(opts.diagNodeLimit, opts.checkTotalLimit - opts.checkUsed));
     const r = run(t, limit);
     nodes += r.nodes;
     if (!soft) opts.checkUsed += r.nodes;
@@ -232,7 +311,13 @@ function runTrials(x, trials, run) {
       const key = soft ? "bendNodes" : "diagNodes"; // PROJECT.md Part 4 Optimizer: a bend's diagnosis steps are counted in stats.bendNodes, the quarterback checks' in stats.diagNodes
       opts.stats[key] = (opts.stats[key] ?? 0) + r.nodes;
     }
-    Object.assign(t, { found: Boolean(r.best), unchecked: !r.best && r.aborted, aborted: r.aborted, best: r.best, limit });
+    Object.assign(t, {
+      found: Boolean(r.best),
+      unchecked: !r.best && r.aborted,
+      aborted: r.aborted,
+      best: r.best,
+      limit,
+    });
     // The starred-quarterback cause is worded only when nothing else would allow the lineup, so that case runs on.
     if (soft && chooseBend([t]) && !(t.cause && !t.cause.plainly)) break;
   }
@@ -246,30 +331,53 @@ function diagnosisTrials(x) {
   const focusSets = (sets) => focusKey !== null && [...entries.values()].some(sets);
   const others = Object.fromEntries([...live].filter(([id]) => !entries.has(id)));
   return bendTrials({
-    forced: lowestScoreFirst(forced, (id) => objectiveScore(rowOf.get(id), num(rowOf.get(id)?.proj) ?? 0, opts.objective)).map((id) => ({ id, name: nameOf(id) })),
+    forced: lowestScoreFirst(forced, (id) =>
+      objectiveScore(rowOf.get(id), num(rowOf.get(id)?.proj) ?? 0, opts.objective),
+    ).map((id) => ({ id, name: nameOf(id) })),
     rules: RULE_KEYS.filter((key) => opts.rules[key]).map((key) => ({
-      key, label: RULE_LABELS[key], cause: key === "starredQbOnly" && !pin && !lockedQb ? starredQbCause(rows, opts) : null
+      key,
+      label: RULE_LABELS[key],
+      cause: key === "starredQbOnly" && !pin && !lockedQb ? starredQbCause(rows, opts) : null,
     })),
     baseRules: base.rules || {},
     stacks: [
-      ...(ownStackActive(opts) && !focusSets(setsTeammates) ? [{ label: `stacking the quarterback with ${stackWords(opts.stackOwn, opts.stackOwnOrMore, "teammate", "teammates")}`, patch: { stackOwn: 0, stackOwnOrMore: true } }] : []),
-      ...(oppStackActive(opts) && !focusSets(setsOpponents) ? [{ label: `stacking the quarterback with ${stackWords(opts.stackOpp, opts.stackOppOrMore, "player", "players")} from the team he faces`, patch: { stackOpp: 0, stackOppOrMore: true } }] : [])
+      ...(ownStackActive(opts) && !focusSets(setsTeammates)
+        ? [
+            {
+              label: `stacking the quarterback with ${stackWords(opts.stackOwn, opts.stackOwnOrMore, "teammate", "teammates")}`,
+              patch: { stackOwn: 0, stackOwnOrMore: true },
+            },
+          ]
+        : []),
+      ...(oppStackActive(opts) && !focusSets(setsOpponents)
+        ? [
+            {
+              label: `stacking the quarterback with ${stackWords(opts.stackOpp, opts.stackOppOrMore, "player", "players")} from the team he faces`,
+              patch: { stackOpp: 0, stackOppOrMore: true },
+            },
+          ]
+        : []),
     ],
     minUnique: opts.minUnique,
     posCaps: Object.keys(opts.capCount).map((pos) => ({ pos, label: opts.capLabel[pos] })),
     givenMax: base.maxExposure && typeof base.maxExposure === "object" ? base.maxExposure : {},
     spreadDst: opts.spreadDst,
     // Per-player Max %: only a player already at his cap can be what blocks.
-    blocking: [...opts.playerCap].filter(([id, { n }]) => rowOf.has(id) && (batchCounts.get(dkKeyOf(rowOf.get(id), id)) ?? 0) >= n).map(([id, { pct }]) => ({ id, name: nameOf(id), pct })),
+    blocking: [...opts.playerCap]
+      .filter(([id, { n }]) => rowOf.has(id) && (batchCounts.get(dkKeyOf(rowOf.get(id), id)) ?? 0) >= n)
+      .map(([id, { pct }]) => ({ id, name: nameOf(id), pct })),
     givenCaps: base.playerMaxExposure && typeof base.playerMaxExposure === "object" ? base.playerMaxExposure : {},
     held: Array.isArray(base.noHeld) ? base.noHeld : [], // review round 2 finding 3 of 11-23: NO men held to their Min % share never bend
-    entryTrials: stackTrials(entries, nameOf).map((t) => ({ label: t.label, patch: { qbStacks: { ...others, ...t.patch.qbStacks } } })),
+    entryTrials: stackTrials(entries, nameOf).map((t) => ({
+      label: t.label,
+      patch: { qbStacks: { ...others, ...t.patch.qbStacks } },
+    })),
     maxPerTeam: opts.maxPerTeam,
     teamCapWords: teamCapWords(opts.countRules), // a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
     capAllTeams: opts.capAllTeams,
     avoidGames: opts.avoidGames.size > 0,
     locks: opts.locks.length > 0,
-    pin
+    pin,
   });
 }
 

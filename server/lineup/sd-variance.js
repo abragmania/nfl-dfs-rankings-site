@@ -23,7 +23,8 @@ const VARIANCE_POS_SHAPE_SENTENCE = "Variance by position must be an object of p
 
 const isPct = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
 const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-const listWords = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list.join(""));
+const listWords = (list) =>
+  list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list.join("");
 
 /** The refusal sentence for a settings.variance value, or null when it is absent or a percent from 0 to 100. */
 export function varianceError(value) {
@@ -65,7 +66,9 @@ export function resolveVariance(settings, positions) {
   const s = isPlainObject(settings) ? settings : {};
   const out = {};
   if (s.variancePos !== undefined) {
-    if (isPlainObject(s.variancePos)) for (const pos of positions) if (isPct(s.variancePos[pos]) && s.variancePos[pos] > 0) out[pos] = s.variancePos[pos];
+    if (isPlainObject(s.variancePos))
+      for (const pos of positions)
+        if (isPct(s.variancePos[pos]) && s.variancePos[pos] > 0) out[pos] = s.variancePos[pos];
   } else {
     const pct = variancePercent(s.variance);
     if (pct > 0) for (const pos of positions) out[pos] = pct;
@@ -83,12 +86,18 @@ export function varianceIgnoredNotes(settings, positions) {
   }
   if (s.variance !== undefined) out.push(`${VARIANCE_BOTH_SENTENCE} The percents by position were used.`);
   if (!isPlainObject(s.variancePos)) out.push(`${VARIANCE_POS_SHAPE_SENTENCE} It was ignored.`);
-  else for (const [pos, pct] of Object.entries(s.variancePos)) if (!positions.includes(pos) || !isPct(pct)) out.push(`${variancePosError({ [pos]: pct }, positions)} It was ignored.`);
+  else
+    for (const [pos, pct] of Object.entries(s.variancePos))
+      if (!positions.includes(pos) || !isPct(pct))
+        out.push(`${variancePosError({ [pos]: pct }, positions)} It was ignored.`);
   return out;
 }
 
 /** The build note on a varied batch, one short line with each percent as typed: "Variance QB 5 · WR 15 · TE 15". `byPos`: resolveVariance's answer. */
-export const varianceNote = (byPos) => `Variance ${SHOWDOWN_VARIANCE_POSITIONS.filter((pos) => byPos[pos] > 0).map((pos) => `${pos} ${byPos[pos]}`).join(" · ")}`;
+export const varianceNote = (byPos) =>
+  `Variance ${SHOWDOWN_VARIANCE_POSITIONS.filter((pos) => byPos[pos] > 0)
+    .map((pos) => `${pos} ${byPos[pos]}`)
+    .join(" · ")}`;
 
 /**
  * One lineup's factors: person id -> a uniform factor in 1 ± his position's percent/100. Drawn over the ids in sorted order, one
@@ -126,6 +135,7 @@ export function byRealTotal(lineups, bends, problems, objective) {
   const total = (l) => l[objective] ?? -Infinity;
   const order = lineups.map((l, i) => i).sort((a, b) => total(lineups[b]) - total(lineups[a]) || a - b);
   const placeOf = new Map(order.map((from, to) => [from + 1, to + 1]));
-  const renumber = (list) => list.map((e) => ({ ...e, lineup: placeOf.get(e.lineup) })).sort((a, b) => a.lineup - b.lineup);
+  const renumber = (list) =>
+    list.map((e) => ({ ...e, lineup: placeOf.get(e.lineup) })).sort((a, b) => a.lineup - b.lineup);
   return { lineups: order.map((i) => lineups[i]), bends: renumber(bends), problems: renumber(problems) };
 }

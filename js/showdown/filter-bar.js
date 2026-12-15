@@ -4,11 +4,27 @@
 // (pool.js poolState); view.js draws it above #sd-lineup-mount (sticky at the window's top, static on a phone) so a redraw of the Optimizer never replaces a box Adam is typing in.
 // Markup and wiring only: the caller (view.js) passes the typed boxes' pause (classic's 150 ms one), the bar's own redraw and the pool's.
 import { escapeHtml } from "../format.js";
-import { showAllToggleHtml, wireShowAllButtons, favoritesChipLabel, starredChipAttrs, RESET_ALL_QUESTION, showButtonError } from "../filterbar.js";
+import {
+  showAllToggleHtml,
+  wireShowAllButtons,
+  favoritesChipLabel,
+  starredChipAttrs,
+  RESET_ALL_QUESTION,
+  showButtonError,
+} from "../filterbar.js";
 import { askInline, anchorHtml } from "../confirm-inline.js";
 import { columnsButtonHtml, wireColumns } from "../columns.js";
 import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js"; // NBA parity batch 13
-import { poolState, resetPoolFilters, poolTabsHtml, wirePoolTabs, poolColumnSetup, setPoolOnly, poolOnlyView, setPoolView } from "./pool.js";
+import {
+  poolState,
+  resetPoolFilters,
+  poolTabsHtml,
+  wirePoolTabs,
+  poolColumnSetup,
+  setPoolOnly,
+  poolOnlyView,
+  setPoolView,
+} from "./pool.js";
 import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 import { sdShowAllFlag } from "./show-all.js";
 
@@ -24,9 +40,18 @@ export const SD_POSITION_CHIPS = ["All", "QB", "RB", "WR", "TE", "K", "DST"];
 export function filterBarHtml(f, game, showAll, reset = null, starred = null, marks = null) {
   const g = game ?? {};
   const num = (v) => (v == null ? "" : escapeHtml(String(v)));
-  const chip = (attrs, label, on) => `<button type="button" class="chip pos-chip${on ? " active" : ""}" ${attrs}>${label}</button>`;
-  const posChipsHtml = SD_POSITION_CHIPS.map((pos) => chip(`data-pos-filter="${pos}" data-pos="${pos}"`, pos, pos === f.pos)).join("");
-  const teamChipsHtml = [["both", "Both"], ["away", g.away ?? "Away"], ["home", g.home ?? "Home"]].map(([key, label]) => chip(`data-team-filter="${key}"`, escapeHtml(label), f.team === key)).join("");
+  const chip = (attrs, label, on) =>
+    `<button type="button" class="chip pos-chip${on ? " active" : ""}" ${attrs}>${label}</button>`;
+  const posChipsHtml = SD_POSITION_CHIPS.map((pos) =>
+    chip(`data-pos-filter="${pos}" data-pos="${pos}"`, pos, pos === f.pos),
+  ).join("");
+  const teamChipsHtml = [
+    ["both", "Both"],
+    ["away", g.away ?? "Away"],
+    ["home", g.home ?? "Home"],
+  ]
+    .map(([key, label]) => chip(`data-team-filter="${key}"`, escapeHtml(label), f.team === key))
+    .join("");
   // The Locked chip (classic's) narrows the view on show to the locked men; beside it, where the Excluded chip sat, the In / Out / All switch (pool-view.js; NBA parity batch 5, Adam 1:11 PM 11-29).
   // Drawn where a lock or an exclude can be set (`marks` = poolMarkCounts plus `only`), their numbers kept by paintMarkChips.
   const marksHtml = marks
@@ -57,7 +82,11 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
 
 /** The Locked chip's number and on look and the In / Out / All switch, after each draw of the pool (classic's paintPoolOnlyChips): `marks` = poolMarkCounts ({locked, view, counts, mode}),
  *  `only` "locked" when the Locked chip is on, else null. A bar with no such chips (off the live app) is left alone. */
-export function paintMarkChips(bar, { locked = 0, view = "in", counts = { in: 0, out: 0, all: 0 }, mode = "" } = {}, only = null) {
+export function paintMarkChips(
+  bar,
+  { locked = 0, view = "in", counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
+  only = null,
+) {
   const chipEl = bar?.querySelector?.("#sd-locked-only-toggle");
   if (chipEl) {
     chipEl.classList?.toggle("on", only === "locked");
@@ -155,7 +184,14 @@ export function clearShowdownFilters(deps) {
  *  (round 4, item 9). `doc` is the page (a stand-in in tests). */
 export function takeBarFocus(bar, doc = typeof document === "undefined" ? null : document) {
   const el = doc?.activeElement;
-  if (!el || !el.id || typeof bar?.contains !== "function" || !bar.contains(el) || !/^(INPUT|SELECT|TEXTAREA)$/i.test(String(el.tagName ?? ""))) return null;
+  if (
+    !el ||
+    !el.id ||
+    typeof bar?.contains !== "function" ||
+    !bar.contains(el) ||
+    !/^(INPUT|SELECT|TEXTAREA)$/i.test(String(el.tagName ?? ""))
+  )
+    return null;
   return { id: el.id, start: el.selectionStart ?? null, end: el.selectionEnd ?? null };
 }
 
@@ -166,7 +202,12 @@ export function restoreBarFocus(bar, carry) {
   if (!el) return;
   el.focus?.({ preventScroll: true });
   // A number box has no selection to restore (setSelectionRange throws on it), a text or search box does.
-  if (carry.start !== null && typeof el.setSelectionRange === "function" && !/^(number|email)$/i.test(String(el.type ?? ""))) el.setSelectionRange(carry.start, carry.end ?? carry.start);
+  if (
+    carry.start !== null &&
+    typeof el.setSelectionRange === "function" &&
+    !/^(number|email)$/i.test(String(el.type ?? ""))
+  )
+    el.setSelectionRange(carry.start, carry.end ?? carry.start);
 }
 
 /** A typed box's number: null when empty or not a finite number (🔵 R3: "1e999" or a stray "-" is no filter, never Infinity or NaN). */

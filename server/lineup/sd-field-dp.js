@@ -40,7 +40,8 @@ export function fieldRefusal(message) {
 }
 
 /** The plain sentence of a field-model refusal, or null for any other error (a bug keeps the routes' generic text). */
-export const refusalSentence = (e) => (e && e.code === FIELD_REFUSED && typeof e.userMessage === "string" ? e.userMessage : null);
+export const refusalSentence = (e) =>
+  e && e.code === FIELD_REFUSED && typeof e.userMessage === "string" ? e.userMessage : null;
 
 function gcd(a, b) {
   while (b) [a, b] = [b, a % b];
@@ -75,17 +76,24 @@ function checkEntry(c, seen, teamOf) {
   const key = `${c.slot}|${id}`;
   if (seen.has(key)) throw new Error(`fieldTable: ${id} is in the pool twice as ${c.slot}.`);
   seen.add(key);
-  if (teamOf.has(id) && teamOf.get(id) !== c.team) throw new Error(`fieldTable: ${id}'s Captain and FLEX entries name different teams (${teamOf.get(id)} and ${c.team}).`);
+  if (teamOf.has(id) && teamOf.get(id) !== c.team)
+    throw new Error(
+      `fieldTable: ${id}'s Captain and FLEX entries name different teams (${teamOf.get(id)} and ${c.team}).`,
+    );
   teamOf.set(id, c.team);
-  if (!isBlank(c.own) && (!isNum(c.own) || c.own < 0 || c.own > 1)) throw new Error(`fieldTable: ownership of ${c.personId} (${c.slot}) is not a fraction from 0 to 1.`);
-  if (!isBlank(c.proj) && !isNum(c.proj)) throw new Error(`fieldTable: projection of ${c.personId} (${c.slot}) is not a finite number.`);
-  if (!isBlank(c.own) && (!Number.isInteger(c.salary) || c.salary <= 0)) throw new Error(`fieldTable: salary of ${c.personId} (${c.slot}) is not a whole number of dollars above 0.`);
+  if (!isBlank(c.own) && (!isNum(c.own) || c.own < 0 || c.own > 1))
+    throw new Error(`fieldTable: ownership of ${c.personId} (${c.slot}) is not a fraction from 0 to 1.`);
+  if (!isBlank(c.proj) && !isNum(c.proj))
+    throw new Error(`fieldTable: projection of ${c.personId} (${c.slot}) is not a finite number.`);
+  if (!isBlank(c.own) && (!Number.isInteger(c.salary) || c.salary <= 0))
+    throw new Error(`fieldTable: salary of ${c.personId} (${c.slot}) is not a whole number of dollars above 0.`);
 }
 
 /** The pool split into the men the table counts, with every refusal as one plain sentence. */
 export function preparePool(pool, cap, projStep) {
   if (!isNum(cap) || cap <= 0) throw new Error("fieldTable: cap must be a positive number of dollars.");
-  if (!isNum(projStep) || projStep <= 0) throw new Error("fieldTable: the projection step must be a number of points above 0.");
+  if (!isNum(projStep) || projStep <= 0)
+    throw new Error("fieldTable: the projection step must be a number of points above 0.");
   if (!Array.isArray(pool)) throw new Error("fieldTable: the pool must be a list of entries.");
   const seen = new Set();
   const teamOf = new Map();
@@ -97,19 +105,35 @@ export function preparePool(pool, cap, projStep) {
     checkEntry(c, seen, teamOf);
     teams.add(c.team);
     const reason = leftOutReason(c, cap);
-    if (reason) { leftOut.push({ personId: c.personId, slot: c.slot, reason }); continue; }
+    if (reason) {
+      leftOut.push({ personId: c.personId, slot: c.slot, reason });
+      continue;
+    }
     const q = projSteps(c.proj, c.slot, projStep);
     const exact = c.slot === "CPT" ? c.proj * CPT_MULTIPLIER : c.proj;
-    const man = { personId: String(c.personId), team: c.team, salary: c.salary, own: c.own, q, r: exact - q * projStep }; // r: what rounding took off
+    const man = {
+      personId: String(c.personId),
+      team: c.team,
+      salary: c.salary,
+      own: c.own,
+      q,
+      r: exact - q * projStep,
+    }; // r: what rounding took off
     (c.slot === "CPT" ? captains : flex).push(man);
   }
   if (teams.size > 2) throw fieldRefusal(`fieldTable: a Showdown pool has two teams, and this one has ${teams.size}.`);
   const unit = flex.reduce((g, m) => gcd(g, m.salary), 0) || 100;
-  if (unit < MIN_SALARY_STEP) throw fieldRefusal(`The FLEX prices share a step of only $${unit}, under $${MIN_SALARY_STEP}, so the field table cannot be built for this board.`);
+  if (unit < MIN_SALARY_STEP)
+    throw fieldRefusal(
+      `The FLEX prices share a step of only $${unit}, under $${MIN_SALARY_STEP}, so the field table cannot be built for this board.`,
+    );
   // Salary left is cap - Captain price - FLEX prices: its step must divide the cap and every Captain price too
   // (a $9,400 FLEX is a $14,100 Captain, so $200 FLEX steps give $100 steps of salary left).
   const leftStep = captains.reduce((g, m) => gcd(g, m.salary), gcd(unit, cap));
-  if (leftStep < MIN_SALARY_STEP) throw fieldRefusal(`Salary left on this board moves in steps of only $${leftStep}, under $${MIN_SALARY_STEP}, so the field table cannot be built.`);
+  if (leftStep < MIN_SALARY_STEP)
+    throw fieldRefusal(
+      `Salary left on this board moves in steps of only $${leftStep}, under $${MIN_SALARY_STEP}, so the field table cannot be built.`,
+    );
   for (const m of flex) m.units = m.salary / unit;
   return { flex, captains, leftOut, unit, leftStep, teams: [...teams] };
 }
@@ -119,23 +143,37 @@ function tableDims(prep, cap, projStep) {
   const { flex, captains, unit, leftStep } = prep;
   const lo = Math.min(0, ...flex.map((m) => m.q)); // a negative projection shifts every FLEX man's steps up by -lo
   for (const m of flex) m.qs = m.q - lo;
-  const top5 = (key) => flex.map((m) => m[key]).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0);
+  const top5 = (key) =>
+    flex
+      .map((m) => m[key])
+      .sort((a, b) => b - a)
+      .slice(0, 5)
+      .reduce((a, b) => a + b, 0);
   const minCs = captains.length ? Math.min(...captains.map((c) => c.salary)) : cap;
   const S1 = Math.min(Math.floor((cap - minCs) / unit), top5("units")) + 1;
   const P1 = top5("qs") + 1;
   const cellsPerCount = S1 * P1;
   if (cellsPerCount > MAX_CELLS_PER_COUNT) {
-    throw fieldRefusal(`The field table for this board would need ${cellsPerCount.toLocaleString("en-US")} cells per count of men, over the ${MAX_CELLS_PER_COUNT.toLocaleString("en-US")} limit, at a projection step of ${projStep} points.`);
+    throw fieldRefusal(
+      `The field table for this board would need ${cellsPerCount.toLocaleString("en-US")} cells per count of men, over the ${MAX_CELLS_PER_COUNT.toLocaleString("en-US")} limit, at a projection step of ${projStep} points.`,
+    );
   }
   const qs = captains.map((c) => c.q);
   const cptQmin = qs.length ? Math.min(...qs) : 0;
   const cptQmax = qs.length ? Math.max(...qs) : 0;
   return {
-    cap, unit, leftStep, projStep, S1, P1, L: S1 * P1, cellsPerCount,
+    cap,
+    unit,
+    leftStep,
+    projStep,
+    S1,
+    P1,
+    L: S1 * P1,
+    cellsPerCount,
     nLeft: Math.floor((cap - minCs) / leftStep) + 1,
     nProj: cptQmax - cptQmin + P1,
     cptQmin,
-    projOrigin: cptQmin + 5 * lo // the total projection, in steps, of output column 0
+    projOrigin: cptQmin + 5 * lo, // the total projection, in steps, of output column 0
   };
 }
 
@@ -158,7 +196,8 @@ function buildLayers(men, dims, ones) {
     const shift = m.units * P1 + m.qs;
     const pEnd = P1 - m.qs;
     const sEnd = S1 - m.units;
-    for (let k = 4; k >= 0; k--) { // downwards, so layer k is read before this man is added to it
+    for (let k = 4; k >= 0; k--) {
+      // downwards, so layer k is read before this man is added to it
       const src0 = k * L;
       const dst0 = (k + 1) * L + shift;
       for (let s = 0; s < sEnd; s++) {
@@ -222,7 +261,10 @@ function addCaptain(out, A, T, capt, dims, w) {
   }
 }
 
-const outputOf = (dims, ones) => ({ W: new Float64Array(dims.nLeft * dims.nProj), M: ones ? null : new Float64Array(dims.nLeft * dims.nProj) });
+const outputOf = (dims, ones) => ({
+  W: new Float64Array(dims.nLeft * dims.nProj),
+  M: ones ? null : new Float64Array(dims.nLeft * dims.nProj),
+});
 const layerSet = (dims, ones) => ({ F: new Float64Array(6 * dims.L), M: ones ? null : new Float64Array(6 * dims.L) });
 
 /** One pass of the table (weights with their moments, or every weight 1 for counts) with the Captain-removal recurrence. */
@@ -230,7 +272,16 @@ function removalPass(prep, dims, ones) {
   const out = outputOf(dims, ones);
   if (!prep.captains.length) return out;
   const all = buildLayers(prep.flex, dims, ones);
-  const byTeam = new Map(prep.teams.map((t) => [t, buildLayers(prep.flex.filter((m) => m.team === t), dims, ones)]));
+  const byTeam = new Map(
+    prep.teams.map((t) => [
+      t,
+      buildLayers(
+        prep.flex.filter((m) => m.team === t),
+        dims,
+        ones,
+      ),
+    ]),
+  );
   const flexOf = new Map(prep.flex.map((m) => [m.personId, m]));
   const GA = layerSet(dims, ones);
   const GT = layerSet(dims, ones);
@@ -250,7 +301,11 @@ function restartPass(prep, dims, ones) {
   for (const c of prep.captains) {
     const others = prep.flex.filter((m) => m.personId !== c.personId);
     const A = buildLayers(others, dims, ones);
-    const T = buildLayers(others.filter((m) => m.team === c.team), dims, ones);
+    const T = buildLayers(
+      others.filter((m) => m.team === c.team),
+      dims,
+      ones,
+    );
     addCaptain(out, A, T, c, dims, ones ? 1 : c.own);
   }
   return out;
@@ -265,12 +320,21 @@ function assemble(pool, { cap, projStep = DEFAULT_PROJ_STEP, counts = false } = 
   let total = 0;
   for (let i = 0; i < weights.length; i++) total += weights[i];
   return {
-    cap, unit: dims.unit, leftStep: dims.leftStep, projStep, projOrigin: dims.projOrigin,
-    nLeft: dims.nLeft, nProj: dims.nProj, cellsPerCount: dims.cellsPerCount,
-    weights, moments, counts: countTable, total,
+    cap,
+    unit: dims.unit,
+    leftStep: dims.leftStep,
+    projStep,
+    projOrigin: dims.projOrigin,
+    nLeft: dims.nLeft,
+    nProj: dims.nProj,
+    cellsPerCount: dims.cellsPerCount,
+    weights,
+    moments,
+    counts: countTable,
+    total,
     members: { CPT: new Set(prep.captains.map((m) => m.personId)), FLEX: new Set(prep.flex.map((m) => m.personId)) },
     leftOut: prep.leftOut,
-    ms: performance.now() - started
+    ms: performance.now() - started,
   };
 }
 

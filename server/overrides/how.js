@@ -15,9 +15,14 @@ export function overrideHow(r) {
   const hasTyped = typed !== null && typed !== undefined;
   const out = rowIsOut(r); // zeroed: the override sentence keeps naming the 0 he projects, as it always has
   const base = toNumber(r.projBase); // null when no source projected him: "replaces no projection", never "the base 0"
-  const parts = hasTyped ? [`Adam's override ${fmt(Number(out ? r.proj : typed))} replaces ${base === null ? "no projection" : `the base ${fmt(base)}`}.`] : [];
+  const parts = hasTyped
+    ? [
+        `Adam's override ${fmt(Number(out ? r.proj : typed))} replaces ${base === null ? "no projection" : `the base ${fmt(base)}`}.`,
+      ]
+    : [];
   // His own Out beats a typed number: say he is marked Out, not that an override of 0 replaces the base.
-  if (hasTyped && statusSetting(r) === "out") parts[0] = `You marked him Out, so he projects 0; the typed ${fmt(Number(typed))} is not used.`;
+  if (hasTyped && statusSetting(r) === "out")
+    parts[0] = `You marked him Out, so he projects 0; the typed ${fmt(Number(typed))} is not used.`;
   const steps = r.override?.bump;
   const from = Number(hasTyped ? typed : r.projBase);
   if (Number.isInteger(steps) && steps !== 0 && Number.isFinite(from) && typeof r.proj === "number" && !out) {

@@ -37,7 +37,12 @@ export function escapeClosesCompare(screen) {
     if (document.querySelector("dialog[open]")) return;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox") return;
-    for (const s of screens) if (s.isOpen()) { s.close(); ev.preventDefault(); return; }
+    for (const s of screens)
+      if (s.isOpen()) {
+        s.close();
+        ev.preventDefault();
+        return;
+      }
   });
 }
 
@@ -48,14 +53,17 @@ let resizeHooked = false;
  *  Sizes again when the window changes size. Browser only; a page with no window does nothing. */
 export function sizeCompareBoxes(root) {
   if (typeof window === "undefined" || typeof root?.querySelectorAll !== "function") return;
-  for (const b of root.querySelectorAll(".cp-gbox")) { // head to head is short (two lineups' men and three totals): the stylesheet's height holds it
+  for (const b of root.querySelectorAll(".cp-gbox")) {
+    // head to head is short (two lineups' men and three totals): the stylesheet's height holds it
     if (!b.getBoundingClientRect) continue;
     const room = Math.floor(window.innerHeight - (b.getBoundingClientRect().top + window.scrollY) - remPx(12));
     b.style.maxHeight = room >= remPx(320) ? `${room}px` : "";
   }
   if (resizeHooked || typeof window.addEventListener !== "function" || typeof document === "undefined") return;
   resizeHooked = true;
-  window.addEventListener("resize", () => { for (const s of document.querySelectorAll("[data-cmp-screen]")) sizeCompareBoxes(s); });
+  window.addEventListener("resize", () => {
+    for (const s of document.querySelectorAll("[data-cmp-screen]")) sizeCompareBoxes(s);
+  });
 }
 
 /** Whether `el` is drawn on the page now (a hidden tab's box is not). */

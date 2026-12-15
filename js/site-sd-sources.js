@@ -18,14 +18,24 @@ import { boardTwoGun } from "../server/showdown/lineup-rows.js";
 import { describeModes } from "../server/showdown/meter-answer.js";
 import { applyChange } from "../server/sources/selection-change.js";
 import { showdownSelectionBody, selectionHead } from "../server/sources/selection-view.js";
-import { validateSelection, withShownSections, decide, KNOWN_IDS, SOURCE_KINDS, SELECTION_VERSION, ANY, TWOGUN_ID } from "../server/sources/selection-core.js";
+import {
+  validateSelection,
+  withShownSections,
+  decide,
+  KNOWN_IDS,
+  SOURCE_KINDS,
+  SELECTION_VERSION,
+  ANY,
+  TWOGUN_ID,
+} from "../server/sources/selection-core.js";
 import { STORAGE_UNAVAILABLE_MESSAGE } from "./site-lineups.js";
 
 export const SD_SOURCES_PREFIX = "nfldfs-site-sd-sources:";
 export const sdSourcesKey = (gameKey) => `${SD_SOURCES_PREFIX}${gameKey}`;
 export const ENGINE_URL = (gameKey) => `baked/showdown/${encodeURIComponent(gameKey)}/engine-inputs.json`;
 export const BOARD_URL = (gameKey) => `baked/showdown/${encodeURIComponent(gameKey)}/board.json`;
-export const ENGINE_MISSING_SENTENCE = "This game's source choices are made in the app: the inputs its board is made from were not published with it, so what is shown is the board as published.";
+export const ENGINE_MISSING_SENTENCE =
+  "This game's source choices are made in the app: the inputs its board is made from were not published with it, so what is shown is the board as published.";
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -35,8 +45,15 @@ const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v)
 export function engineOf(raw) {
   if (isObject(raw) && raw.ok === false) return { problem: raw.error?.message ?? ENGINE_MISSING_SENTENCE };
   const data = decodeTagged(raw);
-  const ok = isObject(data) && Array.isArray(data.base?.inputs?.rows) && isObject(data.choices?.selection) && isObject(data.choices.selection.kinds) && isObject(data.twogun)
-    && isObject(data.slate) && isObject(data.overrides) && typeof data.choices.key === "string";
+  const ok =
+    isObject(data) &&
+    Array.isArray(data.base?.inputs?.rows) &&
+    isObject(data.choices?.selection) &&
+    isObject(data.choices.selection.kinds) &&
+    isObject(data.twogun) &&
+    isObject(data.slate) &&
+    isObject(data.overrides) &&
+    typeof data.choices.key === "string";
   return ok ? { payload: data } : { problem: ENGINE_MISSING_SENTENCE };
 }
 
@@ -48,7 +65,9 @@ const engines = new Map(); // game key -> Promise<engineOf's answer>
  */
 export function loadEngine(gameKey, getJson) {
   if (!engines.has(gameKey)) {
-    const p = Promise.resolve().then(() => getJson(ENGINE_URL(gameKey))).then(engineOf, (e) => ({ problem: ENGINE_MISSING_SENTENCE, error: e?.message ?? String(e) }));
+    const p = Promise.resolve()
+      .then(() => getJson(ENGINE_URL(gameKey)))
+      .then(engineOf, (e) => ({ problem: ENGINE_MISSING_SENTENCE, error: e?.message ?? String(e) }));
     engines.set(gameKey, p);
   }
   return engines.get(gameKey);
@@ -65,7 +84,8 @@ export function forgetEngines() {
 }
 
 /** G62: said at the Sources page foot when the board for the visitor's choices could not be made in this browser and the published board shows. */
-export const NOT_APPLIED_SENTENCE = "Your source choices could not be applied in this browser, so the published figures show.";
+export const NOT_APPLIED_SENTENCE =
+  "Your source choices could not be applied in this browser, so the published figures show.";
 
 /** The sentence for inputs read before a newer publish (the page's own SITE_UPDATED line). */
 export const SITE_UPDATED_SENTENCE = "The site was updated; reload the page.";
@@ -88,7 +108,11 @@ const withSiteNote = (board, line) => ({ ...board, siteNotes: [...(board.siteNot
 /** A short stable text of a value (the keys in order), to compare two selections. The one copy; the main slate's Sources page (site-main-sources.js) uses it too. */
 export function stable(v) {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
-  if (isObject(v)) return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
+  if (isObject(v))
+    return `{${Object.keys(v)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable(v[k])}`)
+      .join(",")}}`;
   return JSON.stringify(v);
 }
 
@@ -103,7 +127,8 @@ export function readVisitor(storage, gameKey, payload) {
   if (!storage) return null;
   try {
     const raw = JSON.parse(storage.getItem(sdSourcesKey(gameKey)) ?? "null");
-    if (!isObject(raw) || raw.basis !== basisOf(payload) || !isObject(raw.selection) || typeof raw.at !== "string") return null;
+    if (!isObject(raw) || raw.basis !== basisOf(payload) || !isObject(raw.selection) || typeof raw.at !== "string")
+      return null;
     if (validateSelection(raw.selection, knownIdsFor(raw.selection)).length > 0) return null;
     return { selection: raw.selection, at: raw.at };
   } catch {
@@ -139,13 +164,17 @@ export function setAsideLine(storage, gameKey, payload) {
   } catch {
     earlier = false;
   }
-  return earlier ? "Your saved choices for this game were made against an earlier publish, so the published choices show." : "Your saved choices for this game could not be read, so the published choices show.";
+  return earlier
+    ? "Your saved choices for this game were made against an earlier publish, so the published choices show."
+    : "Your saved choices for this game could not be read, so the published choices show.";
 }
 
 /** The choices now in force for the game: the visitor's, else the published. { selection, own: whether the visitor's }. */
 export function selectionNow(storage, gameKey, payload) {
   const v = readVisitor(storage, gameKey, payload);
-  return v ? { selection: v.selection, own: true, at: v.at } : { selection: publishedSelection(payload), own: false, at: null };
+  return v
+    ? { selection: v.selection, own: true, at: v.at }
+    : { selection: publishedSelection(payload), own: false, at: null };
 }
 
 let epoch = 0;
@@ -182,11 +211,14 @@ export function boardFor(payload, selection, tab, bakedBoard, { at = null, statu
   // `status`: the In / Out in force (Adam's published with this browser's, site-overrides.js effectiveShowdownStatus), so a man TwoGun lists out whom the visitor marks In is made as the app makes him.
   const published = (cash ? payload.overrides.cash : payload.overrides.gpp) ?? undefined;
   const overrides = status ? { ...EMPTY_OVERRIDES, ...(published ?? {}), status } : published;
-  const served = servedFrom({ key: payload.key, slate: payload.slate, base, choices, edits: payload.edits, tw: payload.twogun, overrides }, {
-    agreeWithin: payload.agreeWithin,
-    generatedAtOf: () => laterOf(bakedBoard?.generatedAt ?? payload.base.generatedAt, at),
-    figuresKey: () => `${bakedBoard?.figures?.key ?? ""}~src${hashOf(stable(selection.kinds))}` // moves with the ticks, so a batch made before a change is refused after it
-  });
+  const served = servedFrom(
+    { key: payload.key, slate: payload.slate, base, choices, edits: payload.edits, tw: payload.twogun, overrides },
+    {
+      agreeWithin: payload.agreeWithin,
+      generatedAtOf: () => laterOf(bakedBoard?.generatedAt ?? payload.base.generatedAt, at),
+      figuresKey: () => `${bakedBoard?.figures?.key ?? ""}~src${hashOf(stable(selection.kinds))}`, // moves with the ticks, so a batch made before a change is refused after it
+    },
+  );
   return cash ? { ...served, notes: cashBoardNotes(served.notes, payload.overrides.cashUnreadable) } : served;
 }
 
@@ -217,7 +249,9 @@ export function visitorBoard({ storage, gameKey, tab, bakedBoard, engine }) {
  * while it is above 0 (select.js dropsHisFigure), so the board is made again even with no source choice of the visitor's own. `status`: effectiveShowdownStatus.
  */
 export function statusMovesHim(bakedBoard, status) {
-  return (bakedBoard?.rows ?? []).some((r) => r.src?.status === TWOGUN_ID && (status?.[r.id] === "in") !== (r.override?.status === "in"));
+  return (bakedBoard?.rows ?? []).some(
+    (r) => r.src?.status === TWOGUN_ID && (status?.[r.id] === "in") !== (r.override?.status === "in"),
+  );
 }
 
 /** Whether the board for `tab` has to be made again from the game's inputs even though the visitor ticked nothing: their In / Out moves a man TwoGun lists out. Reads storage only. */
@@ -244,7 +278,7 @@ export function hasVisitorChoice(storage, gameKey) {
  */
 export function modesFor({ storage, gameKey, engine, board, bakedModes, forced = false }) {
   if (!engine?.payload || !(forced || readVisitor(storage, gameKey, engine.payload))) return bakedModes; // `forced`: the visitor's In / Out moves a man TwoGun lists out (statusNeedsEngine)
-  const tp = boardTwoGun(board).proj ? engine.payload.twogun.tp ?? null : null;
+  const tp = boardTwoGun(board).proj ? (engine.payload.twogun.tp ?? null) : null;
   return { ...bakedModes, modes: describeModes(board, { tp }), stale: board.stale ?? [] };
 }
 
@@ -254,13 +288,31 @@ export function modesFor({ storage, gameKey, engine, board, bakedModes, forced =
 export function pageBodyFor(payload, selection, own, bakedBoard, at) {
   const board = boardFor(payload, selection, "gpp", bakedBoard, { at });
   const c = {
-    kinds: selection.kinds, cards: board.sources ?? [], sources: board.ownershipSources ?? [], coverage: board.ownershipCoverage ?? null, total: (board.rows ?? []).length,
-    tp: payload.twogun.tp ?? null, tg: payload.twogun.tg ?? null, twogunNote: payload.twogun.note ?? null, ownershipSavedAt: payload.ownershipSavedAt ?? null,
-    uploadedAt: payload.slate.uploadedAt ?? null, agreeWithin: payload.agreeWithin, season: payload.slate.season ?? null
+    kinds: selection.kinds,
+    cards: board.sources ?? [],
+    sources: board.ownershipSources ?? [],
+    coverage: board.ownershipCoverage ?? null,
+    total: (board.rows ?? []).length,
+    tp: payload.twogun.tp ?? null,
+    tg: payload.twogun.tg ?? null,
+    twogunNote: payload.twogun.note ?? null,
+    ownershipSavedAt: payload.ownershipSavedAt ?? null,
+    uploadedAt: payload.slate.uploadedAt ?? null,
+    agreeWithin: payload.agreeWithin,
+    season: payload.slate.season ?? null,
   };
-  const head = selectionHead({ scope: payload.key, selection, writable: payload.choices.writable !== false, note: payload.choices.note ?? null, defaulted: own ? false : payload.choices.defaulted });
+  const head = selectionHead({
+    scope: payload.key,
+    selection,
+    writable: payload.choices.writable !== false,
+    note: payload.choices.note ?? null,
+    defaulted: own ? false : payload.choices.defaulted,
+  });
   // siteLocal.changed: how many of the visitor's own choices differ from the published ones (the page says so and offers the one button that puts them back).
-  return { ...showdownSelectionBody(c, head), siteLocal: { changed: own ? changedCount(selection, publishedSelection(payload)) : 0 } };
+  return {
+    ...showdownSelectionBody(c, head),
+    siteLocal: { changed: own ? changedCount(selection, publishedSelection(payload)) : 0 },
+  };
 }
 
 /** How many choices differ between two selections: each source whose tick or ticked weight differs, each section whose gaps differ, and the FLEX method. */
@@ -319,7 +371,8 @@ export function changeBody({ storage, gameKey, engine, bakedBoard, change, nowIs
   const { payload } = engine;
   const stale = staleRefusal(gameKey, payload, bakedBoard);
   if (stale) return stale;
-  if (payload.choices.writable === false) return refusal("SELECTION_UNREADABLE", payload.choices.note ?? "This game's source choices cannot be changed.");
+  if (payload.choices.writable === false)
+    return refusal("SELECTION_UNREADABLE", payload.choices.note ?? "This game's source choices cannot be changed.");
   if (change && change.reset === true) return resetBody({ storage, gameKey, payload, bakedBoard });
   const now = selectionNow(storage, gameKey, payload);
   const showdownIds = (payload.base.inputs.ownershipSources ?? []).map((s) => s.id);
@@ -337,7 +390,11 @@ export function changeBody({ storage, gameKey, engine, bakedBoard, change, nowIs
 /** The ids `sel` ticks in the Showdown ownership sections that the game's own ownership files do not list ("*" and TwoGun are every game's); selection-routes.js lackingIds. */
 function lackingIds(payload, sel) {
   const listed = (payload.base.inputs.ownershipSources ?? []).map((s) => s.id);
-  const ticked = ["sdOwnFlex", "sdOwnCpt"].flatMap((k) => Object.entries(sel.kinds[k]?.sources ?? {}).filter(([, e]) => e?.use === true).map(([id]) => id));
+  const ticked = ["sdOwnFlex", "sdOwnCpt"].flatMap((k) =>
+    Object.entries(sel.kinds[k]?.sources ?? {})
+      .filter(([, e]) => e?.use === true)
+      .map(([id]) => id),
+  );
   return [...new Set(ticked)].filter((id) => id !== ANY && id !== TWOGUN_ID && !listed.includes(id));
 }
 
@@ -347,11 +404,21 @@ function lackingIds(payload, sel) {
  * projection section to the main slate last and answers { error } | { changed, notes }; it is part of the one apply: a refusal anywhere puts every game back as it was
  * (or names the games it could not put back), so the answer is true. { body (this game's page body with `applied`: scopes, written, skipped, lacking, mainNotes) } or { error }.
  */
-export async function applyAllBody({ storage, gameKey, engine, bakedBoard, gameKeys, getJson, mainStep = async () => ({ changed: false, notes: [] }), nowIso = new Date().toISOString() }) {
+export async function applyAllBody({
+  storage,
+  gameKey,
+  engine,
+  bakedBoard,
+  gameKeys,
+  getJson,
+  mainStep = async () => ({ changed: false, notes: [] }),
+  nowIso = new Date().toISOString(),
+}) {
   if (!engine?.payload) return refusal("ENGINE_INPUTS_MISSING", engine?.problem ?? ENGINE_MISSING_SENTENCE);
   const stale = staleRefusal(gameKey, engine.payload, bakedBoard);
   if (stale) return stale;
-  if (!gameKeys.includes(gameKey)) return refusal("NOT_FOUND", `No Showdown game ${gameKey} is published, so nothing was applied.`);
+  if (!gameKeys.includes(gameKey))
+    return refusal("NOT_FOUND", `No Showdown game ${gameKey} is published, so nothing was applied.`);
   const from = selectionNow(storage, gameKey, engine.payload);
   const view = { ...from.selection, kinds: structuredClone(from.selection.kinds) };
   const written = [];
@@ -397,7 +464,12 @@ export async function applyAllBody({ storage, gameKey, engine, bakedBoard, gameK
       }
     }
     epoch += 1;
-    return refusal(error.code, failed.length ? `${error.message} These games could not be put back as they were and kept the copied choices: ${failed.join(", ")}.` : `${error.message} Every game was put back as it was.`);
+    return refusal(
+      error.code,
+      failed.length
+        ? `${error.message} These games could not be put back as they were and kept the copied choices: ${failed.join(", ")}.`
+        : `${error.message} Every game was put back as it was.`,
+    );
   };
   const own = saveVisitor(storage, gameKey, engine.payload, from.selection, nowIso);
   if (own.error) return undo(own.error);

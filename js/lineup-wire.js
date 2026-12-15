@@ -16,7 +16,16 @@ import { onConfirmDismiss } from "./confirm-inline.js"; // B13: Esc and a click 
 import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
 import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js";
 import { unlockPool, lockPool, removeSlot, pickPoolRow } from "./lineup-slots.js";
-import { doSaveLineup, doRenameLineup, doLineupPut, doDeleteLineup, doLoadLineup, requestLoad, clearAllHasContent, doClearAll } from "./lineup-saved.js";
+import {
+  doSaveLineup,
+  doRenameLineup,
+  doLineupPut,
+  doDeleteLineup,
+  doLoadLineup,
+  requestLoad,
+  clearAllHasContent,
+  doClearAll,
+} from "./lineup-saved.js";
 import { state, opt, commit, clearAddMessage, boardRowMap } from "./lineup.js";
 
 // --------------------------------------------------------------------------------------------------------
@@ -41,7 +50,8 @@ let focusedConfirm = null; // the confirm that last took the keyboard, so a redr
 /** A confirm that has just opened takes the keyboard on its safe button (No); Yes and No are in the tab order after the control. */
 export function focusOpenConfirm(container) {
   const key = state.confirm ?? (state.deleteConfirmId ? `delete:${state.deleteConfirmId}` : null);
-  if (key && key !== focusedConfirm) container.querySelector(state.confirm ? "[data-confirm='no']" : "[data-action='lineup-delete-no']")?.focus?.();
+  if (key && key !== focusedConfirm)
+    container.querySelector(state.confirm ? "[data-confirm='no']" : "[data-action='lineup-delete-no']")?.focus?.();
   focusedConfirm = key;
 }
 
@@ -75,7 +85,9 @@ export function wire(container) {
     board: () => store.get().board,
     slateKey: () => slateKeyOf(store.get().board),
     slateLabel: () => slateKeyOf(store.get().board),
-    setStatus: (text) => { state.dkStatus = text; },
+    setStatus: (text) => {
+      state.dkStatus = text;
+    },
     redraw: () => commit(),
   });
 
@@ -96,7 +108,11 @@ export function wire(container) {
     });
   });
   // Monday 11-23 item 4: NBA's NO button, the chip's ✕ and clear all (no-picks.js), on the open mode's list for this week and slate.
-  wireNoPicks(container, { mode: () => opt.mode, key: () => noListKey(store.get().board, slateKeyOf(store.get().board)), commit });
+  wireNoPicks(container, {
+    mode: () => opt.mode,
+    key: () => noListKey(store.get().board, slateKeyOf(store.get().board)),
+    commit,
+  });
   // The pool's sortable headers write the store's global sort, exactly what the ranked list's headers write (app.js
   // onSortClick); its filters come from the one filter bar above (Optimizer-first step 4: the pool's own chip row and
   // search chip are gone, and with them its Show all players button). The store change re-renders this panel (keeping the pool's scroll position).
@@ -142,7 +158,10 @@ export function wire(container) {
 
   // Save lineup: the name box is read here, at click time, rather than tracked in state on every
   // keystroke — that would re-render the whole panel on every character and steal the input's focus.
-  for (const [btnId, asNew] of [["#lineup-save-btn", false], ["#lineup-save-new-btn", true]]) {
+  for (const [btnId, asNew] of [
+    ["#lineup-save-btn", false],
+    ["#lineup-save-new-btn", true],
+  ]) {
     container.querySelector(btnId)?.addEventListener("click", () => {
       const nameInput = container.querySelector("#lineup-save-name");
       doSaveLineup(nameInput ? nameInput.value : "", { asNew });

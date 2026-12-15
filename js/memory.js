@@ -22,14 +22,19 @@ export function browserStorage() {
 }
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const strings = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" || typeof x === "number").map(String))] : []);
+const strings = (v) =>
+  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" || typeof x === "number").map(String))] : [];
 
 /** The stored text to a memory object: anything that is not one gives an empty memory. Pure. */
 export function parseMemory(text) {
   try {
     const parsed = typeof text === "string" ? JSON.parse(text) : null;
     if (!isObject(parsed)) return emptyMemory();
-    return { v: VERSION, classic: isObject(parsed.classic) ? parsed.classic : {}, showdown: isObject(parsed.showdown) ? parsed.showdown : {} };
+    return {
+      v: VERSION,
+      classic: isObject(parsed.classic) ? parsed.classic : {},
+      showdown: isObject(parsed.showdown) ? parsed.showdown : {},
+    };
   } catch (e) {
     return emptyMemory(); // damaged text is only a lost convenience
   }
@@ -51,7 +56,8 @@ export function readMemory(storage = browserStorage()) {
   try {
     const text = storage?.getItem(MEMORY_KEY);
     const memory = parseMemory(text);
-    if (typeof text === "string" && !memoryReadable(text)) noteUnreadable("Remembered filters, sorts and lineups", MEMORY_KEY); // a value is there but unusable: named at the page's foot
+    if (typeof text === "string" && !memoryReadable(text))
+      noteUnreadable("Remembered filters, sorts and lineups", MEMORY_KEY); // a value is there but unusable: named at the page's foot
     return memory;
   } catch (e) {
     return emptyMemory(); // storage can throw (private browsing)
@@ -98,7 +104,8 @@ export function pruneOldWeeks(memory, protect = [onScreen.classic, onScreen.show
  * Reads the memory, lets `mutate(memory)` change it, writes it back; true when it was written, false when it was not (the change then lasts for this page view). Storage that is blocked (null) is only
  * a lost convenience. A write the browser refuses (the quota is full) drops the older weeks and tries once more, and says so in the console either way; a change that throws writes nothing.
  */
-export function updateMemory(mutate, storage = browserStorage()) { // a full quota never drops the slate and the game on screen (setOnScreen)
+export function updateMemory(mutate, storage = browserStorage()) {
+  // a full quota never drops the slate and the game on screen (setOnScreen)
   if (!storage) return false;
   const memory = readMemory(storage);
   try {
@@ -113,14 +120,22 @@ export function updateMemory(mutate, storage = browserStorage()) { // a full quo
     return true;
   } catch (first) {
     const pruned = pruneOldWeeks(memory);
-    console.warn(pruned ? "The browser's storage refused the memory; older weeks were dropped and the write is tried again." : "The browser's storage refused the memory and there is no older week to drop.", first);
+    console.warn(
+      pruned
+        ? "The browser's storage refused the memory; older weeks were dropped and the write is tried again."
+        : "The browser's storage refused the memory and there is no older week to drop.",
+      first,
+    );
     if (!pruned) return false;
     try {
       storage.setItem(MEMORY_KEY, JSON.stringify(memory));
       clearUnreadable(MEMORY_KEY);
       return true;
     } catch (second) {
-      console.warn("The browser's memory could not be written even after dropping the older weeks; what he set lasts for this page view.", second);
+      console.warn(
+        "The browser's memory could not be written even after dropping the older weeks; what he set lasts for this page view.",
+        second,
+      );
       return false;
     }
   }
@@ -175,7 +190,10 @@ const SD_POS = ["All", "QB", "RB", "WR", "TE", "K", "DST"];
 export function cleanShowdownFilters(raw, { teams = null, defaults }) {
   const out = { ...defaults };
   if (!isObject(raw)) return out;
-  out.team = raw.team === "both" || (typeof raw.team === "string" && (!teams || teams.includes(raw.team))) ? raw.team : defaults.team;
+  out.team =
+    raw.team === "both" || (typeof raw.team === "string" && (!teams || teams.includes(raw.team)))
+      ? raw.team
+      : defaults.team;
   out.pos = SD_POS.includes(raw.pos) ? raw.pos : defaults.pos;
   out.minSalary = finiteOrNull(raw.minSalary);
   out.maxSalary = finiteOrNull(raw.maxSalary);
@@ -211,7 +229,8 @@ export function goneSentence(gone, where = "this board") {
   if (!gone.length) return "";
   const named = gone.filter(Boolean);
   const unnamed = gone.length - named.length;
-  if (!named.length) return `${unnamed} ${unnamed === 1 ? "man" : "men"} in your remembered lineup ${unnamed === 1 ? "is" : "are"} not on ${where}, so ${unnamed === 1 ? "he was" : "they were"} taken out.`;
+  if (!named.length)
+    return `${unnamed} ${unnamed === 1 ? "man" : "men"} in your remembered lineup ${unnamed === 1 ? "is" : "are"} not on ${where}, so ${unnamed === 1 ? "he was" : "they were"} taken out.`;
   const names = named.length <= 3 ? named.join(", ") : `${named.slice(0, 3).join(", ")} and ${named.length - 3} more`;
   const extra = unnamed ? ` and ${unnamed} more` : "";
   return `${names}${extra} ${gone.length === 1 ? "was" : "were"} in your remembered lineup but ${gone.length === 1 ? "is" : "are"} not on ${where}, so ${gone.length === 1 ? "he was" : "they were"} taken out.`;
@@ -227,7 +246,12 @@ export function restoreClassicLineup(raw, has, slotCount = 9, { slotlessLocks = 
   const entries = Array.isArray(raw?.slots) ? raw.slots.slice(0, slotCount) : [];
   while (entries.length < slotCount) entries.push(null);
   const names = isObject(raw?.names) ? raw.names : {};
-  const cleaned = cleanLineupIds(entries.map((e) => (isObject(e) && e.id != null && !e.name && names[String(e.id)] ? { ...e, name: names[String(e.id)] } : e)), has);
+  const cleaned = cleanLineupIds(
+    entries.map((e) =>
+      isObject(e) && e.id != null && !e.name && names[String(e.id)] ? { ...e, name: names[String(e.id)] } : e,
+    ),
+    has,
+  );
   const inSlots = new Set(cleaned.ids.filter(Boolean));
   const gone = [...cleaned.gone];
   const slotted = new Set(entries.filter((e) => isObject(e) && e.id != null).map((e) => String(e.id)));

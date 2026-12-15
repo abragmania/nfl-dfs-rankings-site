@@ -17,7 +17,11 @@ export function rememberPull(kind, status) {
   facts.set(kind, next);
   if (was.known !== next.known || was.lastMs !== next.lastMs || was.lightChanged !== next.lightChanged) {
     for (const fn of [...listeners]) {
-      try { fn(kind); } catch (e) { console.error("pull-known: a subscriber failed", e); } // a screen's redraw failing is not a pull status problem
+      try {
+        fn(kind);
+      } catch (e) {
+        console.error("pull-known: a subscriber failed", e);
+      } // a screen's redraw failing is not a pull status problem
     }
   }
 }

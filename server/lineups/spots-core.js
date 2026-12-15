@@ -36,20 +36,32 @@ export function spotOf(lineup) {
 }
 
 const idOf = (l) => String(l?.id ?? "");
-const spotOrder = (a, b) => { const x = parseSpot(a), y = parseSpot(b); return SPOT_CLASSES.indexOf(x.cls) - SPOT_CLASSES.indexOf(y.cls) || x.n - y.n; };
+const spotOrder = (a, b) => {
+  const x = parseSpot(a),
+    y = parseSpot(b);
+  return SPOT_CLASSES.indexOf(x.cls) - SPOT_CLASSES.indexOf(y.cls) || x.n - y.n;
+};
 
 /** Who holds what: bySpot (name -> [ids], in list order), byId (id -> readable spot), clashes (names held by two or more lineups, sorted), bad ([{ id, value }]). */
 export function spotHolders(lineups) {
-  const bySpot = new Map(), byId = new Map(), bad = [];
+  const bySpot = new Map(),
+    byId = new Map(),
+    bad = [];
   for (const l of Array.isArray(lineups) ? lineups : []) {
     if (!l || l.id == null) continue;
     const s = spotOf(l);
-    if (s.bad !== undefined) { bad.push({ id: idOf(l), value: s.bad }); continue; }
+    if (s.bad !== undefined) {
+      bad.push({ id: idOf(l), value: s.bad });
+      continue;
+    }
     if (!s.spot) continue;
     byId.set(idOf(l), s.spot);
     bySpot.set(s.spot, [...(bySpot.get(s.spot) ?? []), idOf(l)]);
   }
-  const clashes = [...bySpot].filter(([, ids]) => ids.length > 1).map(([n]) => n).sort(spotOrder);
+  const clashes = [...bySpot]
+    .filter(([, ids]) => ids.length > 1)
+    .map(([n]) => n)
+    .sort(spotOrder);
   return { bySpot, byId, clashes, bad };
 }
 
@@ -66,7 +78,8 @@ export function spotFilterPass(lineup, filter) {
 /** How many spots of each class the entries file has: the largest contest of that class, { gpp, cash }. `groups`: [{ cls, n }] (a contest's class and its entry count). */
 export function inPlayOf(groups) {
   const out = { gpp: 0, cash: 0 };
-  for (const g of groups ?? []) if (SPOT_CLASSES.includes(g?.cls) && Number.isInteger(g.n) && g.n > out[g.cls]) out[g.cls] = g.n;
+  for (const g of groups ?? [])
+    if (SPOT_CLASSES.includes(g?.cls) && Number.isInteger(g.n) && g.n > out[g.cls]) out[g.cls] = g.n;
   return out;
 }
 
@@ -84,27 +97,34 @@ export function spotRangeText(names) {
     const p = parseSpot(n);
     by.set(p.cls, [...(by.get(p.cls) ?? []), p.n]);
   }
-  return [...by].map(([cls, ns]) => {
-    const parts = [];
-    for (let i = 0; i < ns.length;) {
-      let j = i;
-      while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
-      if (j - i >= 2) parts.push(`#${ns[i]} to #${ns[j]}`);
-      else for (let k = i; k <= j; k++) parts.push(`#${ns[k]}`);
-      i = j + 1;
-    }
-    return `${cls === "cash" ? "Cash" : "GPP"} ${parts.join(", ")}`;
-  }).join("; ");
+  return [...by]
+    .map(([cls, ns]) => {
+      const parts = [];
+      for (let i = 0; i < ns.length;) {
+        let j = i;
+        while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+        if (j - i >= 2) parts.push(`#${ns[i]} to #${ns[j]}`);
+        else for (let k = i; k <= j; k++) parts.push(`#${ns[k]}`);
+        i = j + 1;
+      }
+      return `${cls === "cash" ? "Cash" : "GPP"} ${parts.join(", ")}`;
+    })
+    .join("; ");
 }
 
 /** The one-click menu's rows for a lineup: its class's spots 1 to max(the file's count, the highest held), each with who holds it, then the next new one. */
 export function menuRows(lineups, lineup, inPlay) {
-  const cls = spotClassOf(lineup), h = spotHolders(lineups);
-  const held = [...h.bySpot.keys()].map(parseSpot).filter((p) => p.cls === cls).map((p) => p.n);
+  const cls = spotClassOf(lineup),
+    h = spotHolders(lineups);
+  const held = [...h.bySpot.keys()]
+    .map(parseSpot)
+    .filter((p) => p.cls === cls)
+    .map((p) => p.n);
   const top = Math.min(SPOT_MAX, Math.max(Number.isInteger(inPlay?.[cls]) ? inPlay[cls] : 0, ...held, 0));
   const rows = [];
   for (let n = 1; n <= top; n++) {
-    const name = spotName(cls, n), ids = h.bySpot.get(name) ?? [];
+    const name = spotName(cls, n),
+      ids = h.bySpot.get(name) ?? [];
     rows.push({ spot: name, holders: ids, mine: ids.includes(idOf(lineup)), status: spotStatus(name, inPlay) });
   }
   return { rows, next: top < SPOT_MAX ? spotName(cls, top + 1) : null };
@@ -122,15 +142,24 @@ export function spotClick({ lineups, id, spot }) {
   const p = parseSpot(spot);
   if (!me) return { kind: "refuse", why: "That lineup is no longer saved on this slate." };
   const word = spotClassOf(me) === "cash" ? "Cash" : "GPP";
-  if (!p || p.cls !== spotClassOf(me)) return { kind: "refuse", why: `${spot} is not a ${word} spot; a ${word} lineup takes ${word} spots only.` };
-  const h = spotHolders(list), holders = h.bySpot.get(spot) ?? [], mine = me.spot ?? null, meId = idOf(me);
-  if (holders.length > 1) return { kind: "refuse", why: `${spot} is on ${holders.length} lineups; take it off all but one first.` };
+  if (!p || p.cls !== spotClassOf(me))
+    return { kind: "refuse", why: `${spot} is not a ${word} spot; a ${word} lineup takes ${word} spots only.` };
+  const h = spotHolders(list),
+    holders = h.bySpot.get(spot) ?? [],
+    mine = me.spot ?? null,
+    meId = idOf(me);
+  if (holders.length > 1)
+    return { kind: "refuse", why: `${spot} is on ${holders.length} lineups; take it off all but one first.` };
   if (holders[0] === meId) return { kind: "release", set: { [meId]: null }, expect: { [meId]: mine } };
   if (!holders.length) return { kind: "take", set: { [meId]: spot }, expect: { [meId]: mine } };
-  const other = holders[0], otherNow = list.find((l) => idOf(l) === other)?.spot ?? null;
+  const other = holders[0],
+    otherNow = list.find((l) => idOf(l) === other)?.spot ?? null;
   const mySpot = h.byId.get(meId) ?? null;
   return {
-    kind: "offer", spot, holder: other, from: mySpot,
+    kind: "offer",
+    spot,
+    holder: other,
+    from: mySpot,
     move: { set: { [meId]: spot, [other]: null }, expect: { [meId]: mine, [other]: otherNow } },
     swap: mySpot ? { set: { [meId]: spot, [other]: mySpot }, expect: { [meId]: mine, [other]: otherNow } } : null,
   };
@@ -151,19 +180,33 @@ export function planInOrder({ shown, lineups, replace = false }) {
   const h = spotHolders(all);
   const rawOf = new Map(all.map((l) => [idOf(l), l.spot ?? null]));
   const badIds = new Set(h.bad.map((b) => b.id));
-  const set = {}, placed = [], cleared = [], left = [], unreadable = [];
+  const set = {},
+    placed = [],
+    cleared = [],
+    left = [],
+    unreadable = [];
   const seen = new Set();
-  const order = (Array.isArray(shown) ? shown : []).filter((l) => l && l.id != null && !seen.has(idOf(l)) && seen.add(idOf(l)));
+  const order = (Array.isArray(shown) ? shown : []).filter(
+    (l) => l && l.id != null && !seen.has(idOf(l)) && seen.add(idOf(l)),
+  );
   for (const l of order) if (badIds.has(idOf(l))) unreadable.push(idOf(l));
   for (const cls of SPOT_CLASSES) {
     const mine = order.filter((l) => spotClassOf(l) === cls && !badIds.has(idOf(l)));
     if (!mine.length) continue;
     if (!replace) {
-      const taken = new Set([...h.bySpot.keys()].map(parseSpot).filter((p) => p.cls === cls).map((p) => p.n));
+      const taken = new Set(
+        [...h.bySpot.keys()]
+          .map(parseSpot)
+          .filter((p) => p.cls === cls)
+          .map((p) => p.n),
+      );
       let n = 1;
       for (const l of mine.filter((x) => !h.byId.has(idOf(x)))) {
         while (taken.has(n)) n++;
-        if (n > SPOT_MAX) { left.push(idOf(l)); continue; }
+        if (n > SPOT_MAX) {
+          left.push(idOf(l));
+          continue;
+        }
         taken.add(n);
         set[idOf(l)] = spotName(cls, n);
         placed.push({ id: idOf(l), spot: spotName(cls, n) });
@@ -171,9 +214,17 @@ export function planInOrder({ shown, lineups, replace = false }) {
       continue;
     }
     const target = new Map();
-    mine.forEach((l, i) => { if (i < SPOT_MAX) target.set(idOf(l), spotName(cls, i + 1)); else left.push(idOf(l)); });
+    mine.forEach((l, i) => {
+      if (i < SPOT_MAX) target.set(idOf(l), spotName(cls, i + 1));
+      else left.push(idOf(l));
+    });
     const given = new Set(target.values());
-    for (const [spot, ids] of h.bySpot) for (const other of ids) if (given.has(spot) && target.get(other) !== spot && !target.has(other)) { set[other] = null; cleared.push(other); }
+    for (const [spot, ids] of h.bySpot)
+      for (const other of ids)
+        if (given.has(spot) && target.get(other) !== spot && !target.has(other)) {
+          set[other] = null;
+          cleared.push(other);
+        }
     for (const [lid, spot] of target) {
       if (h.byId.get(lid) !== spot) set[lid] = spot;
       placed.push({ id: lid, spot });
@@ -188,7 +239,10 @@ export function applySet(lineups, set) {
   return (Array.isArray(lineups) ? lineups : []).map((l) => {
     if (!Object.hasOwn(set, idOf(l))) return l;
     const v = set[idOf(l)];
-    if (v === null) { const { spot, ...rest } = l; return rest; }
+    if (v === null) {
+      const { spot, ...rest } = l;
+      return rest;
+    }
     return { ...l, spot: v };
   });
 }
@@ -198,16 +252,24 @@ export function applySet(lineups, set) {
  * file's spots left empty, for each class `classes` names. inPlay null: the file is unknown, said so, never read as no entries.
  */
 export function countWarnings(lineups, inPlay, classes = SPOT_CLASSES) {
-  if (!inPlay) return ["No entries file is read for this slate, so whether these spots match your contest entries is not known."];
+  if (!inPlay)
+    return ["No entries file is read for this slate, so whether these spots match your contest entries is not known."];
   const held = heldSpotNames(lineups);
   const out = [];
   for (const cls of classes) {
-    const m = inPlay[cls] ?? 0, word = cls === "cash" ? "Cash" : "GPP";
+    const m = inPlay[cls] ?? 0,
+      word = cls === "cash" ? "Cash" : "GPP";
     const past = held.filter((n) => parseSpot(n).cls === cls && parseSpot(n).n > m);
     const empty = [];
     for (let n = 1; n <= m; n++) if (!held.includes(spotName(cls, n))) empty.push(spotName(cls, n));
-    if (past.length) out.push(`${spotRangeText(past)} ${past.length === 1 ? "is" : "are"} past the ${m} ${word} spot${m === 1 ? "" : "s"} your entries file has: ${past.length === 1 ? "that lineup fills" : "those lineups fill"} no entry.`);
-    if (empty.length) out.push(`${spotRangeText(empty)} ${empty.length === 1 ? "holds" : "hold"} no lineup: ${empty.length === 1 ? "its" : "their"} entries stay as DraftKings has them.`);
+    if (past.length)
+      out.push(
+        `${spotRangeText(past)} ${past.length === 1 ? "is" : "are"} past the ${m} ${word} spot${m === 1 ? "" : "s"} your entries file has: ${past.length === 1 ? "that lineup fills" : "those lineups fill"} no entry.`,
+      );
+    if (empty.length)
+      out.push(
+        `${spotRangeText(empty)} ${empty.length === 1 ? "holds" : "hold"} no lineup: ${empty.length === 1 ? "its" : "their"} entries stay as DraftKings has them.`,
+      );
   }
   return out;
 }
@@ -216,10 +278,16 @@ export function countWarnings(lineups, inPlay, classes = SPOT_CLASSES) {
 export function orderSummary(plan, nameOf = (id) => id) {
   const moved = plan.placed.filter((p) => Object.hasOwn(plan.set, p.id));
   const n = moved.length;
-  const head = n ? `Assigned ${n} lineup${n === 1 ? "" : "s"} to ${spotRangeText(moved.map((p) => p.spot))}.` : "Every lineup shown already held its spot.";
-  const off = plan.cleared.length ? ` Took the spot off ${plan.cleared.length === 1 ? nameOf(plan.cleared[0]) : `${plan.cleared.length} lineups not shown (${plan.cleared.map(nameOf).join(", ")})`}.` : "";
+  const head = n
+    ? `Assigned ${n} lineup${n === 1 ? "" : "s"} to ${spotRangeText(moved.map((p) => p.spot))}.`
+    : "Every lineup shown already held its spot.";
+  const off = plan.cleared.length
+    ? ` Took the spot off ${plan.cleared.length === 1 ? nameOf(plan.cleared[0]) : `${plan.cleared.length} lineups not shown (${plan.cleared.map(nameOf).join(", ")})`}.`
+    : "";
   const left = plan.left.length ? ` ${plan.left.length} had no spot left (at most ${SPOT_MAX} of a class).` : "";
-  const bad = plan.unreadable.length ? ` ${plan.unreadable.length} with an unreadable spot ${plan.unreadable.length === 1 ? "was" : "were"} left alone.` : "";
+  const bad = plan.unreadable.length
+    ? ` ${plan.unreadable.length} with an unreadable spot ${plan.unreadable.length === 1 ? "was" : "were"} left alone.`
+    : "";
   return `${head}${off}${left}${bad}`;
 }
 
@@ -227,8 +295,11 @@ export function orderSummary(plan, nameOf = (id) => id) {
 export function nothingToAssign(plan, shownCount, replace) {
   if (Object.keys(plan.set).length) return null;
   if (!shownCount) return "Nothing to assign: no saved lineup is shown.";
-  if (plan.unreadable.length === shownCount) return "Nothing to assign: every lineup shown has an unreadable spot; give each one a spot from its menu.";
-  return replace ? "Nothing to assign: every lineup shown already holds its spot in this order." : "Nothing to assign: every lineup shown already holds a spot (tick Replace current to give them spots in this order).";
+  if (plan.unreadable.length === shownCount)
+    return "Nothing to assign: every lineup shown has an unreadable spot; give each one a spot from its menu.";
+  return replace
+    ? "Nothing to assign: every lineup shown already holds its spot in this order."
+    : "Nothing to assign: every lineup shown already holds a spot (tick Replace current to give them spots in this order).";
 }
 
 const isPlain = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -241,36 +312,71 @@ const isPlain = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
  */
 export function checkSpotChange({ lineups, set, expect }) {
   const bad = (code, errors) => ({ code, errors });
-  if (!isPlain(set) || !isPlain(expect)) return bad("VALIDATION_ERROR", ["Send { set, expect }: each an object of saved lineup ids to a spot name such as \"GPP #3\", or null."]);
+  if (!isPlain(set) || !isPlain(expect))
+    return bad("VALIDATION_ERROR", [
+      'Send { set, expect }: each an object of saved lineup ids to a spot name such as "GPP #3", or null.',
+    ]);
   const ids = Object.keys(set);
   if (!ids.length) return bad("VALIDATION_ERROR", ["set names no lineup."]);
-  if (ids.length > SPOT_SET_MAX) return bad("VALIDATION_ERROR", [`set names ${ids.length} lineups; at most ${SPOT_SET_MAX} in one change.`]);
-  if (Object.keys(expect).length !== ids.length || ids.some((id) => !Object.hasOwn(expect, id))) return bad("VALIDATION_ERROR", ["expect must name exactly the lineups set names, each with the spot it holds now (or null)."]);
+  if (ids.length > SPOT_SET_MAX)
+    return bad("VALIDATION_ERROR", [`set names ${ids.length} lineups; at most ${SPOT_SET_MAX} in one change.`]);
+  if (Object.keys(expect).length !== ids.length || ids.some((id) => !Object.hasOwn(expect, id)))
+    return bad("VALIDATION_ERROR", [
+      "expect must name exactly the lineups set names, each with the spot it holds now (or null).",
+    ]);
   const byId = new Map((Array.isArray(lineups) ? lineups : []).map((l) => [idOf(l), l]));
   // 🔵 review of batch 12, finding 6: an id that appears twice in the file (a damaged file) would put one spot on both copies: refused, named.
   const seen = new Map();
   for (const l of Array.isArray(lineups) ? lineups : []) seen.set(idOf(l), (seen.get(idOf(l)) ?? 0) + 1);
   const twice = ids.filter((id) => (seen.get(id) ?? 0) > 1);
-  if (twice.length) return bad("VALIDATION_ERROR", twice.map((id) => `The saved lineup ${JSON.stringify(id.slice(0, 40))} appears ${seen.get(id)} times in the saved lineups file, so its spot cannot be changed until the file is mended; nothing was changed.`));
+  if (twice.length)
+    return bad(
+      "VALIDATION_ERROR",
+      twice.map(
+        (id) =>
+          `The saved lineup ${JSON.stringify(id.slice(0, 40))} appears ${seen.get(id)} times in the saved lineups file, so its spot cannot be changed until the file is mended; nothing was changed.`,
+      ),
+    );
   const errors = [];
   let changed = false;
   for (const id of ids) {
     const l = byId.get(id);
-    if (!l) { errors.push(`There is no saved lineup ${JSON.stringify(id.slice(0, 40))} on this slate.`); continue; }
+    if (!l) {
+      errors.push(`There is no saved lineup ${JSON.stringify(id.slice(0, 40))} on this slate.`);
+      continue;
+    }
     if ((l.spot ?? null) !== expect[id]) changed = true;
     const v = set[id];
     if (v === null) continue;
     const p = parseSpot(v);
-    if (!p) { errors.push(`${JSON.stringify(String(v).slice(0, 40))} is not a spot; spots are "GPP #1" to "GPP #${SPOT_MAX}" and "Cash #1" to "Cash #${SPOT_MAX}".`); continue; }
-    if (p.cls !== spotClassOf(l)) errors.push(`${l.name ?? id} is a ${spotClassOf(l) === "cash" ? "Cash" : "GPP"} lineup; ${v} takes ${p.cls === "cash" ? "Cash" : "GPP"} lineups only.`);
+    if (!p) {
+      errors.push(
+        `${JSON.stringify(String(v).slice(0, 40))} is not a spot; spots are "GPP #1" to "GPP #${SPOT_MAX}" and "Cash #1" to "Cash #${SPOT_MAX}".`,
+      );
+      continue;
+    }
+    if (p.cls !== spotClassOf(l))
+      errors.push(
+        `${l.name ?? id} is a ${spotClassOf(l) === "cash" ? "Cash" : "GPP"} lineup; ${v} takes ${p.cls === "cash" ? "Cash" : "GPP"} lineups only.`,
+      );
   }
   if (errors.length) return bad("VALIDATION_ERROR", errors);
-  if (changed) return bad("SPOTS_CHANGED", ["The spots changed since this page read them (another window or tab); nothing was changed."]);
+  if (changed)
+    return bad("SPOTS_CHANGED", [
+      "The spots changed since this page read them (another window or tab); nothing was changed.",
+    ]);
   const next = applySet(lineups, set);
   // Only a spot this change gives can be refused: two lineups already on one spot (a damaged file) never block an unrelated change, and are shown on their cards.
   const given = new Set(ids.map((id) => set[id]).filter((v) => v !== null));
   const after = spotHolders(next);
   const clashes = after.clashes.filter((n) => given.has(n));
-  if (clashes.length) return bad("SPOT_TAKEN", clashes.map((n) => `${n} would be on ${after.bySpot.get(n).length} lineups; a spot holds one lineup. Take it off the other in the same change.`));
+  if (clashes.length)
+    return bad(
+      "SPOT_TAKEN",
+      clashes.map(
+        (n) =>
+          `${n} would be on ${after.bySpot.get(n).length} lineups; a spot holds one lineup. Take it off the other in the same change.`,
+      ),
+    );
   return { lineups: next };
 }

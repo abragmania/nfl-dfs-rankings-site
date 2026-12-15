@@ -12,31 +12,52 @@ import { cameFromApp, backTarget } from "./showdown/salary-used.js";
 import { makeFilterDebounce } from "./filter-debounce.js";
 import { remPx } from "./rem-scale.js"; // G71: the 420px floor on the table box grows with the page's root size
 import {
-  LIST_CHOICES, DEFAULT_SORT, buildModel, listCounts, viewRows, nextSort, withMark, namesInContests,
-  columnsFor, columnCounts, snapshotSummary, keyStep, stepKey, cursorAfter,
+  LIST_CHOICES,
+  DEFAULT_SORT,
+  buildModel,
+  listCounts,
+  viewRows,
+  nextSort,
+  withMark,
+  namesInContests,
+  columnsFor,
+  columnCounts,
+  snapshotSummary,
+  keyStep,
+  stepKey,
+  cursorAfter,
 } from "./tracked-players-view.js";
 
 const TRACKED_URL = "baked/tracked-players.json";
 const SITE = TRACKED_URL.startsWith("baked/");
 let cols = columnsFor([]); // the contests' columns join them once the lists load
 
-const els = typeof document === "undefined" ? {} : { // empty under node, where the tests import the pure parts below
-  counts: document.getElementById("tp-counts"),
-  search: document.getElementById("tp-search"),
-  back: document.getElementById("tp-back"),
-  error: document.getElementById("tp-error"),
-  readOnly: document.getElementById("tp-readonly"),
-  lists: document.getElementById("tp-lists"),
-  hideMarked: document.getElementById("tp-hide-marked"),
-  source: document.getElementById("tp-source"),
-  thead: document.getElementById("tp-thead"),
-  tbody: document.getElementById("tp-tbody"),
-  box: document.getElementById("tp-box"),
-  bar: document.getElementById("tp-bar"),
-  keys: document.getElementById("tp-keys"),
-  foot: document.getElementById("tp-foot"),
-};
-const typedSearch = makeFilterDebounce({ apply: (patch) => { view.query = patch.query; renderBody(); } }); // 150 ms, as the Optimizer's filter bar
+const els =
+  typeof document === "undefined"
+    ? {}
+    : {
+        // empty under node, where the tests import the pure parts below
+        counts: document.getElementById("tp-counts"),
+        search: document.getElementById("tp-search"),
+        back: document.getElementById("tp-back"),
+        error: document.getElementById("tp-error"),
+        readOnly: document.getElementById("tp-readonly"),
+        lists: document.getElementById("tp-lists"),
+        hideMarked: document.getElementById("tp-hide-marked"),
+        source: document.getElementById("tp-source"),
+        thead: document.getElementById("tp-thead"),
+        tbody: document.getElementById("tp-tbody"),
+        box: document.getElementById("tp-box"),
+        bar: document.getElementById("tp-bar"),
+        keys: document.getElementById("tp-keys"),
+        foot: document.getElementById("tp-foot"),
+      };
+const typedSearch = makeFilterDebounce({
+  apply: (patch) => {
+    view.query = patch.query;
+    renderBody();
+  },
+}); // 150 ms, as the Optimizer's filter bar
 const view = { list: "all", query: "", hideMarked: false, sort: { ...DEFAULT_SORT } };
 let model = null;
 let counts = null;
@@ -54,7 +75,8 @@ let sourceData = null; // the loaded list data, for redrawing the source line
 // The visitor's ticks on the site are kept in this browser only and never sent (D71). Storage can be missing, switched off or full,
 // so every access is guarded; an entry that is not well formed is left out and counted, and a write the browser refuses changes nothing.
 export const SITE_MARKS_KEY = "nfldfs-site-tracked-players";
-export const SITE_REFUSED_MESSAGE = "This browser is not letting the site keep your ticks (storage is switched off or full), so nothing was saved.";
+export const SITE_REFUSED_MESSAGE =
+  "This browser is not letting the site keep your ticks (storage is switched off or full), so nothing was saved.";
 const lowerKey = (s) => String(s).trim().toLowerCase();
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -84,7 +106,14 @@ export function readSiteMarks(storage) {
   const changes = {};
   let unread = 0;
   for (const [key, v] of Object.entries(parsed)) {
-    if (isObject(v) && typeof v.on === "boolean" && typeof v.name === "string" && v.name.trim() !== "" && lowerKey(v.name) === key) changes[key] = { on: v.on, name: v.name };
+    if (
+      isObject(v) &&
+      typeof v.on === "boolean" &&
+      typeof v.name === "string" &&
+      v.name.trim() !== "" &&
+      lowerKey(v.name) === key
+    )
+      changes[key] = { on: v.on, name: v.name };
     else unread++;
   }
   return { changes, unread };
@@ -161,7 +190,7 @@ function renderLists() {
   els.lists.innerHTML = LIST_CHOICES.map(
     (l) =>
       `<button type="button" class="chip toggle-chip tp-list${view.list === l.id ? " active" : ""}" data-list="${l.id}" aria-pressed="${view.list === l.id}">` +
-      `${escapeHtml(l.label)} <span class="tp-list-count">${fmt(counts[l.id])}</span></button>`
+      `${escapeHtml(l.label)} <span class="tp-list-count">${fmt(counts[l.id])}</span></button>`,
   ).join("");
 }
 
@@ -171,13 +200,15 @@ function renderToggles() {
 }
 
 function renderHead() {
-  els.thead.innerHTML = `<tr>${cols.map((c) => {
-    const active = view.sort.col === c.id;
-    const aria = active ? ` aria-sort="${view.sort.dir === "asc" ? "ascending" : "descending"}"` : "";
-    const title = c.title ? ` title="${escapeHtml(c.title)}"` : "";
-    const kind = c.id === "mark" || c.id === "name" || c.id === "top100" ? c.id : "yes";
-    return `<th class="tp-col-${kind}${active ? " sorted" : ""}" data-col="${escapeHtml(c.id)}"${aria}${title}>${escapeHtml(c.label)}${sortArrowHtml(active, view.sort.dir, true)}</th>`;
-  }).join("")}</tr>`;
+  els.thead.innerHTML = `<tr>${cols
+    .map((c) => {
+      const active = view.sort.col === c.id;
+      const aria = active ? ` aria-sort="${view.sort.dir === "asc" ? "ascending" : "descending"}"` : "";
+      const title = c.title ? ` title="${escapeHtml(c.title)}"` : "";
+      const kind = c.id === "mark" || c.id === "name" || c.id === "top100" ? c.id : "yes";
+      return `<th class="tp-col-${kind}${active ? " sorted" : ""}" data-col="${escapeHtml(c.id)}"${aria}${title}>${escapeHtml(c.label)}${sortArrowHtml(active, view.sort.dir, true)}</th>`;
+    })
+    .join("")}</tr>`;
 }
 
 /** The Top 100 cell: his RotoGrinders rank, blank when he is not in the top 100. */
@@ -220,7 +251,8 @@ function renderBody() {
   els.tbody.innerHTML = all.length
     ? all.map(rowHtml).join("")
     : `<tr class="tp-empty"><td colspan="${cols.length}">No names match.</td></tr>`;
-  if (focusedKey !== null) els.tbody.querySelector(`tr[data-key="${CSS.escape(focusedKey)}"]`)?.focus({ preventScroll: true });
+  if (focusedKey !== null)
+    els.tbody.querySelector(`tr[data-key="${CSS.escape(focusedKey)}"]`)?.focus({ preventScroll: true });
 }
 
 /** Moves the keyboard row to `key` without redrawing: the old row loses its highlight, the new one gains it (and the focus, and the view if asked). */
@@ -252,7 +284,10 @@ function cursorOnScreen() {
   if (!tr) return false;
   const r = tr.getBoundingClientRect();
   // Bounded by the window too: at the 420px floor the box can run past the window's edge.
-  return r.bottom > Math.max(els.thead.getBoundingClientRect().bottom, 0) && r.top < Math.min(els.box.getBoundingClientRect().bottom, window.innerHeight);
+  return (
+    r.bottom > Math.max(els.thead.getBoundingClientRect().bottom, 0) &&
+    r.top < Math.min(els.box.getBoundingClientRect().bottom, window.innerHeight)
+  );
 }
 
 /**
@@ -288,7 +323,11 @@ function replaceRow(key) {
 async function postMark(name, on) {
   let res;
   try {
-    res = await fetch("/api/tracked-players/mark", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, on }) });
+    res = await fetch("/api/tracked-players/mark", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, on }),
+    });
   } catch (e) {
     return { ok: false, message: `The app did not answer, so the mark was not saved (${e.message}).` };
   }
@@ -298,7 +337,8 @@ async function postMark(name, on) {
   } catch {
     body = null; // a reply that is not JSON is reported by status below
   }
-  if (!res.ok || !body?.ok) return { ok: false, message: body?.error?.message ?? `The mark was not saved (the app answered ${res.status}).` };
+  if (!res.ok || !body?.ok)
+    return { ok: false, message: body?.error?.message ?? `The mark was not saved (the app answered ${res.status}).` };
   return { ok: true };
 }
 
@@ -329,10 +369,12 @@ function toggle(key) {
   const on = !model.marked.has(key);
   saving.set(key, on);
   replaceRow(key);
-  saves = saves.then(() => save(key, on)).catch((e) => {
-    saving.delete(key);
-    showError(`The mark could not be shown as saved (${e.message}); reload the page to see what was saved.`);
-  });
+  saves = saves
+    .then(() => save(key, on))
+    .catch((e) => {
+      saving.delete(key);
+      showError(`The mark could not be shown as saved (${e.message}); reload the page to see what was saved.`);
+    });
 }
 
 /** On the site: one tick saved in this browser, then the row redrawn as save() does; a tick the browser cannot keep is refused and the row stays as it was. */
@@ -366,7 +408,8 @@ function loadSiteMarks(bakedNames) {
 /** The source line's note on saved ticks that could not be read (G62), or "" when all were read. */
 function siteUnreadText() {
   if (!SITE || siteUnread === 0) return "";
-  if (siteUnread < 0) return "Your saved ticks in this browser could not be read, so none are applied; the next tick replaces them.";
+  if (siteUnread < 0)
+    return "Your saved ticks in this browser could not be read, so none are applied; the next tick replaces them.";
   const one = siteUnread === 1;
   return `${siteUnread} saved tick${one ? "" : "s"} in this browser could not be read and ${one ? "is" : "are"} left out; the next tick removes ${one ? "it" : "them"}.`;
 }
@@ -392,7 +435,11 @@ function wire() {
     renderToggles();
     renderBody();
   });
-  els.hideMarked.addEventListener("click", () => { view.hideMarked = !view.hideMarked; renderToggles(); renderBody(); });
+  els.hideMarked.addEventListener("click", () => {
+    view.hideMarked = !view.hideMarked;
+    renderToggles();
+    renderBody();
+  });
   els.thead.addEventListener("click", (e) => {
     const th = e.target.closest("th[data-col]");
     if (!th) return;
@@ -406,7 +453,8 @@ function wire() {
     setCursor(tr.dataset.key, false);
     toggle(tr.dataset.key);
   });
-  els.tbody.addEventListener("focusin", (e) => { // Tab onto a row makes it the keyboard row
+  els.tbody.addEventListener("focusin", (e) => {
+    // Tab onto a row makes it the keyboard row
     const tr = e.target.closest("tr.tp-row");
     if (tr && tr.dataset.key !== cursor) setCursor(tr.dataset.key, false);
   });
@@ -434,7 +482,8 @@ function wireKeys() {
     }
   });
   layout();
-  if (typeof ResizeObserver !== "undefined") { // the chips wrapping moves the box's top edge; the foot's lines wrapping moves its bottom
+  if (typeof ResizeObserver !== "undefined") {
+    // the chips wrapping moves the box's top edge; the foot's lines wrapping moves its bottom
     const observer = new ResizeObserver(layout);
     observer.observe(els.bar);
     if (els.foot) observer.observe(els.foot);
@@ -447,7 +496,9 @@ function renderSource(data) {
   const built = when(data.lists.builtAt);
   const unread = siteUnreadText();
   const rgSource = data.registry.rotogrindersSource;
-  const rg = rgSource ? `<span class="tp-hint" title="${escapeHtml(rgSource)}">RG rank: RotoGrinders overall rankings</span>` : "RG rank: source not recorded";
+  const rg = rgSource
+    ? `<span class="tp-hint" title="${escapeHtml(rgSource)}">RG rank: RotoGrinders overall rankings</span>`
+    : "RG rank: source not recorded";
   els.source.innerHTML =
     `<span class="tp-hint" title="${escapeHtml(`${data.listsFolder ?? "lists"}, built ${built ?? "at an unknown time"}`)}">DraftKings standings</span> &middot; ` +
     `${escapeHtml(snapshotSummary(model.contests, when, columnCounts(model)))} &middot; ${rg}${unread ? ` &middot; ${escapeHtml(unread)}` : ""}`;

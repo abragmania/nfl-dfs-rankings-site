@@ -22,7 +22,7 @@ export const SHOWDOWN_CASH_REFUSED = Object.freeze([
   { keys: ["lineupRules"], error: CASH_NOTES.rules },
   { keys: EXPOSURE_KEYS, error: CASH_NOTES.exposure },
   { keys: ["minUnique"], error: CASH_NOTES.unique }, // Cash: no minimum unique, Adam 2026-10-17
-  { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE } // R88 Max total own is GPP only
+  { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE }, // R88 Max total own is GPP only
 ]);
 
 /** The note when a cash build runs out of distinct lineups after `made` of them. Cash turns off Min %, Max % and minimum
@@ -45,6 +45,10 @@ export function showdownCashSettings(settings, rows, boardMode) {
   const notes = SHOWDOWN_CASH_REFUSED.filter(({ keys }) => keys.some((k) => carried(s[k]))).map(({ error }) => error);
   const out = { ...s };
   for (const k of [...EXPOSURE_KEYS, "lineupRules", "maxTotalOwn"]) delete out[k];
-  Object.assign(out, { count: s.count ?? SHOWDOWN_CASH_DEFAULTS.count, minUnique: SHOWDOWN_CASH_DEFAULTS.minUnique, objective: basis.basis });
+  Object.assign(out, {
+    count: s.count ?? SHOWDOWN_CASH_DEFAULTS.count,
+    minUnique: SHOWDOWN_CASH_DEFAULTS.minUnique,
+    objective: basis.basis,
+  });
   return { settings: out, notes, fatal: null };
 }

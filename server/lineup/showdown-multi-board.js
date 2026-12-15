@@ -35,7 +35,7 @@ export function idList(value) {
   const arr = Array.isArray(value) ? value : [value];
   const out = [];
   for (const item of arr) {
-    const id = item && typeof item === "object" ? item.id ?? item.playerId : item;
+    const id = item && typeof item === "object" ? (item.id ?? item.playerId) : item;
     if (!hasId(id)) continue;
     const s = String(id).trim();
     if (s !== "" && !out.includes(s)) out.push(s);
@@ -68,7 +68,14 @@ export function showdownBoard(rows, excludesInput = []) {
   const personOut = new Set([...excludeIds].filter((id) => rowOfPerson.has(id)));
   const excluded = new Set(excludeIds);
   for (const c of candidates) if (personOut.has(c.personId)) excluded.add(c.id);
-  return { candidates, byCand, rowOfPerson, personOf, excluded, teams: [...new Set(candidates.map((c) => c.team))].sort() };
+  return {
+    candidates,
+    byCand,
+    rowOfPerson,
+    personOf,
+    excluded,
+    teams: [...new Set(candidates.map((c) => c.team))].sort(),
+  };
 }
 
 /**
@@ -85,9 +92,11 @@ export function checkShowdownLineup(lineup, ctx) {
   const locks = ctx.locks ?? new Set();
   const includes = ctx.includes ?? new Set();
   const slots = Array.isArray(lineup?.slots) ? lineup.slots : [];
-  if (slots.length !== SHOWDOWN_SLOTS.length) problems.push(`the lineup has ${slots.length} men, not ${SHOWDOWN_SLOTS.length}`);
+  if (slots.length !== SHOWDOWN_SLOTS.length)
+    problems.push(`the lineup has ${slots.length} men, not ${SHOWDOWN_SLOTS.length}`);
   if (slots.filter((s) => s.slot === "CPT").length !== 1) problems.push("the lineup does not have exactly one Captain");
-  if (slots.filter((s) => s.slot === "FLEX").length !== SHOWDOWN_SLOTS.length - 1) problems.push(`the lineup does not have exactly ${SHOWDOWN_SLOTS.length - 1} FLEX`);
+  if (slots.filter((s) => s.slot === "FLEX").length !== SHOWDOWN_SLOTS.length - 1)
+    problems.push(`the lineup does not have exactly ${SHOWDOWN_SLOTS.length - 1} FLEX`);
   const men = [];
   const seen = new Set();
   let salary = 0;
@@ -99,31 +108,43 @@ export function checkShowdownLineup(lineup, ctx) {
       continue;
     }
     men.push(c);
-    if ((s.slot === "CPT") !== (c.pos === "CPT")) problems.push(`${c.name} is in a ${s.slot} slot but his ${c.pos === "CPT" ? "Captain" : "FLEX"} row`);
+    if ((s.slot === "CPT") !== (c.pos === "CPT"))
+      problems.push(`${c.name} is in a ${s.slot} slot but his ${c.pos === "CPT" ? "Captain" : "FLEX"} row`);
     if (seen.has(c.personId)) problems.push(`${c.name} is in the lineup twice`);
     seen.add(c.personId);
     const row = board.rowOfPerson.get(c.personId);
     const price = c.pos === "CPT" ? row.cptSalary : row.salary;
-    if (num(price) === null || c.salary !== price) problems.push(`${c.name}'s price is not the salary file's ${c.pos === "CPT" ? "Captain" : "FLEX"} price`);
+    if (num(price) === null || c.salary !== price)
+      problems.push(`${c.name}'s price is not the salary file's ${c.pos === "CPT" ? "Captain" : "FLEX"} price`);
     salary += num(c.salary) ?? 0;
     if (c.pos === "CPT") {
       const base = num(row.proj);
-      if (base !== null && Math.abs(c.proj - base * CPT_MULTIPLIER) > 1e-9) problems.push(`${c.name}'s Captain points are not ${CPT_MULTIPLIER}x his projection`);
+      if (base !== null && Math.abs(c.proj - base * CPT_MULTIPLIER) > 1e-9)
+        problems.push(`${c.name}'s Captain points are not ${CPT_MULTIPLIER}x his projection`);
     }
     proj += num(c.proj) ?? 0;
     // Adam 2026-10-18 and D45: status never filters; a projection of 0 or less, or none, is never auto-rostered.
-    if (!locks.has(c.id) && !includes.has(c.personId) && !(ctx.canRoster ?? rosterable)(c)) problems.push(`${c.name} has no projection above 0 or no price and is not locked`);
+    if (!locks.has(c.id) && !includes.has(c.personId) && !(ctx.canRoster ?? rosterable)(c))
+      problems.push(`${c.name} has no projection above 0 or no price and is not locked`);
     if (board.excluded.has(c.id)) problems.push(`${c.name} is excluded`);
   }
-  if (salary > cap) problems.push(`the lineup costs $${salary.toLocaleString("en-US")}, over the $${cap.toLocaleString("en-US")} cap`);
-  if (lineup && num(lineup.salary) !== null && lineup.salary !== salary) problems.push(`the lineup reports $${lineup.salary} but its men cost $${salary}`);
-  if (lineup && num(lineup.proj) !== null && Math.abs(lineup.proj - proj) > 0.011) problems.push(`the lineup reports ${lineup.proj} points but its men score ${round2(proj)}`);
+  if (salary > cap)
+    problems.push(`the lineup costs $${salary.toLocaleString("en-US")}, over the $${cap.toLocaleString("en-US")} cap`);
+  if (lineup && num(lineup.salary) !== null && lineup.salary !== salary)
+    problems.push(`the lineup reports $${lineup.salary} but its men cost $${salary}`);
+  if (lineup && num(lineup.proj) !== null && Math.abs(lineup.proj - proj) > 0.011)
+    problems.push(`the lineup reports ${lineup.proj} points but its men score ${round2(proj)}`);
   const perTeam = new Map();
   for (const c of men) perTeam.set(c.team, (perTeam.get(c.team) ?? 0) + 1);
   for (const team of board.teams) if (!perTeam.get(team)) problems.push(`the lineup has no one from ${team}`);
-  for (const [team, n] of perTeam) if (n > (ctx.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM)) problems.push(`the lineup has ${n} men from ${team}`);
-  for (const id of locks) if (!slots.some((s) => String(s.id) === id)) problems.push(`the locked ${board.byCand.get(id)?.name ?? id} is missing`);
-  for (const p of includes) if (!men.some((c) => c.personId === p)) problems.push(`the included ${board.rowOfPerson.get(p)?.name ?? p} is missing`);
+  for (const [team, n] of perTeam)
+    if (n > (ctx.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM)) problems.push(`the lineup has ${n} men from ${team}`);
+  for (const id of locks)
+    if (!slots.some((s) => String(s.id) === id))
+      problems.push(`the locked ${board.byCand.get(id)?.name ?? id} is missing`);
+  for (const p of includes)
+    if (!men.some((c) => c.personId === p))
+      problems.push(`the included ${board.rowOfPerson.get(p)?.name ?? p} is missing`);
   return problems;
 }
 
@@ -136,7 +157,9 @@ export function pctMap(given, role, count, toLineups, board, word, notes) {
     const id = String(rawId).trim();
     const pct = raw && typeof raw === "object" ? num(raw.pct) : null;
     if (!id || pct === null || pct < 0 || pct > 100) {
-      notes.push(`The ${role === "CPT" ? "Captain" : "FLEX"} ${word} exposure for player ${id} must be given as {pct} from 0 to 100; ${JSON.stringify(raw)} was ignored.`);
+      notes.push(
+        `The ${role === "CPT" ? "Captain" : "FLEX"} ${word} exposure for player ${id} must be given as {pct} from 0 to 100; ${JSON.stringify(raw)} was ignored.`,
+      );
       continue;
     }
     const person = board.personOf.get(id);
@@ -145,7 +168,9 @@ export function pctMap(given, role, count, toLineups, board, word, notes) {
     // A Captain-only row's id is his Captain id, so the candidate's own role must match the setting's.
     const cand = candId === null ? null : board.byCand.get(candId);
     if (!cand || (cand.pos === "CPT") !== (role === "CPT")) {
-      notes.push(`The ${role === "CPT" ? "Captain" : "FLEX"} ${word} exposure for player ${id} was ignored: he has no ${role === "CPT" ? "Captain" : "FLEX"} row on this board.`);
+      notes.push(
+        `The ${role === "CPT" ? "Captain" : "FLEX"} ${word} exposure for player ${id} was ignored: he has no ${role === "CPT" ? "Captain" : "FLEX"} row on this board.`,
+      );
       continue;
     }
     out.set(candId, { n: toLineups(pct, count), pct });
@@ -158,7 +183,8 @@ export const roleWord = (c) => (c.pos === "CPT" ? "Captain" : "FLEX");
 /** A figure build's projection total: null when any of the six men has no projection of his own (flagged "no projection"
  *  or none), never a partial sum (cash 2b fix, 2026-10-17). */
 export function projTotal(men) {
-  const known = (c) => num(c.proj) !== null && (num(c.override?.proj) !== null || !(c.flags ?? []).includes("no projection"));
+  const known = (c) =>
+    num(c.proj) !== null && (num(c.override?.proj) !== null || !(c.flags ?? []).includes("no projection"));
   return men.every(known) ? round2(men.reduce((a, c) => a + c.proj, 0)) : null;
 }
 

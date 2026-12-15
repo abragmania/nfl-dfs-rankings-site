@@ -62,7 +62,9 @@ export function dropOlderLimitRefusals(container) {
   for (const [selector, r] of [...refusals]) {
     if (r.at >= presses) continue;
     refusals.delete(selector);
-    container?.querySelectorAll?.(".limit-refused")?.forEach?.((n) => { if (n.dataset?.limitFor === selector) n.remove(); });
+    container?.querySelectorAll?.(".limit-refused")?.forEach?.((n) => {
+      if (n.dataset?.limitFor === selector) n.remove();
+    });
   }
 }
 
@@ -139,7 +141,8 @@ export function wireLimitBox(el, ctx) {
     if (decision && decision !== "keep") el.blur?.();
   });
   el.addEventListener("blur", () => {
-    if (el.isConnected === false) { // removed by something other than a redraw of the panel: gone, nothing written
+    if (el.isConnected === false) {
+      // removed by something other than a redraw of the panel: gone, nothing written
       if (open && open.el === el) open = null;
       return;
     }

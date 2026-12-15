@@ -26,7 +26,9 @@ export function readOldWeights(storage, season, week) {
   if (text === null) return { present: false, entries: {}, unreadable: false };
   try {
     const raw = JSON.parse(text);
-    return isObject(raw) ? { present: true, entries: raw, unreadable: false } : { present: true, entries: {}, unreadable: true };
+    return isObject(raw)
+      ? { present: true, entries: raw, unreadable: false }
+      : { present: true, entries: {}, unreadable: true };
   } catch {
     return { present: true, entries: {}, unreadable: true };
   }
@@ -44,9 +46,15 @@ export function removeOldWeights(storage, season, week) {
 
 /** The card an old entry was kept against on the published board: { kind, id, card } or null. "twogun:ownership" is his Ownership card; "twogun" his Projections card. */
 function cardOf(board, key) {
-  const [id, kind] = key === OWN_KEY ? [TWOGUN_ID, "ownership"] : key === TWOGUN_ID ? [TWOGUN_ID, "projection"] : [key, null];
+  const [id, kind] =
+    key === OWN_KEY ? [TWOGUN_ID, "ownership"] : key === TWOGUN_ID ? [TWOGUN_ID, "projection"] : [key, null];
   // The cards the old page could weight: a projection or ownership card that was not read-only, and TwoGun's two.
-  const card = (board?.sources ?? []).find((s) => s.id === id && (kind ? s.kind === kind : s.kind === "projection" || s.kind === "ownership") && (s.readOnly !== true || id === TWOGUN_ID));
+  const card = (board?.sources ?? []).find(
+    (s) =>
+      s.id === id &&
+      (kind ? s.kind === kind : s.kind === "projection" || s.kind === "ownership") &&
+      (s.readOnly !== true || id === TWOGUN_ID),
+  );
   return card ? { kind: card.kind, id, card } : null;
 }
 
@@ -63,15 +71,27 @@ export function carryOldWeights(entries, board, published, knownIdsFor) {
   let setAside = 0;
   for (const [key, e] of Object.entries(entries ?? {})) {
     const at = cardOf(board, key);
-    if (!at || !isObject(e) || !validWeight(e.weight) || e.was !== Number(at.card.weight)) { setAside += 1; continue; }
+    if (!at || !isObject(e) || !validWeight(e.weight) || e.was !== Number(at.card.weight)) {
+      setAside += 1;
+      continue;
+    }
     const kept = validWeight(e.kept) && e.kept > 0 ? e.kept : null;
     if (e.weight === e.was && kept === null) continue; // nothing changed: nothing to carry
     const next = structuredClone(selection);
     const sources = next.kinds?.[at.kind]?.sources;
-    if (!isObject(sources)) { setAside += 1; continue; }
+    if (!isObject(sources)) {
+      setAside += 1;
+      continue;
+    }
     const stored = sources[at.id]?.weight;
-    sources[at.id] = e.weight > 0 ? { use: true, weight: e.weight } : { use: false, weight: kept ?? (validWeight(stored) ? stored : 1) };
-    if (validateSelection(next, knownIdsFor(next)).length) { setAside += 1; continue; }
+    sources[at.id] =
+      e.weight > 0
+        ? { use: true, weight: e.weight }
+        : { use: false, weight: kept ?? (validWeight(stored) ? stored : 1) };
+    if (validateSelection(next, knownIdsFor(next)).length) {
+      setAside += 1;
+      continue;
+    }
     selection = next;
     carried += 1;
   }

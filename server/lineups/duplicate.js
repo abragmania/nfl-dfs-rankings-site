@@ -5,7 +5,10 @@ import { lineupModeOf } from "./validate.js";
 export const DUPLICATE_CODE = "DUPLICATE_LINEUP";
 
 export function lineupPlayerKey(slots) {
-  return (Array.isArray(slots) ? slots : []).map((s) => String(s?.playerId)).sort().join("|");
+  return (Array.isArray(slots) ? slots : [])
+    .map((s) => String(s?.playerId))
+    .sort()
+    .join("|");
 }
 
 // `keyOf` (optional, default lineupPlayerKey) is the lineup's identity: Showdown passes its Captain-aware key
@@ -16,7 +19,8 @@ export function findDuplicate(candidateSlots, mode, slateKey, existing, { except
   const wantMode = mode === "cash" ? "cash" : "gpp";
   const wantSlate = slateKey || "main";
   for (const l of Array.isArray(existing) ? existing : []) {
-    if (!l || (exceptId !== undefined && l.id === exceptId) || !Array.isArray(l.slots) || l.slots.length === 0) continue;
+    if (!l || (exceptId !== undefined && l.id === exceptId) || !Array.isArray(l.slots) || l.slots.length === 0)
+      continue;
     if (lineupModeOf(l) === wantMode && (l.slate || "main") === wantSlate && keyOf(l.slots) === key) return l;
   }
   return null;
@@ -33,6 +37,8 @@ export function duplicateAfterEdit(stored, nextSlots, nextSlate, existing, { key
 
 export function duplicateMessage(dup) {
   const d = new Date(dup?.savedAt ?? "");
-  const when = Number.isNaN(d.getTime()) ? "" : ` (${d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })})`;
+  const when = Number.isNaN(d.getTime())
+    ? ""
+    : ` (${d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })})`;
   return `Already saved in ${lineupModeOf(dup) === "cash" ? "Cash" : "GPP"} as "${dup?.name ?? ""}"${when}; one saved copy only`;
 }

@@ -11,7 +11,15 @@ import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js"; // A12 (round
 import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js"; // C11: the replace question beside Load
 import { rowMessageHtml } from "../row-message.js"; // A12: a failed delete, one red sentence on the Load and Delete row
 import { showdownPalette } from "./lineup-look.js";
-import { sdCardRowHtml, sdEmptyCardRowHtml, cardNotesHtml, cardNoteText, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
+import {
+  sdCardRowHtml,
+  sdEmptyCardRowHtml,
+  cardNotesHtml,
+  cardNoteText,
+  sdGoneTag,
+  sdBannerHtml,
+  SD_LOOK_ROWS,
+} from "./card-rows.js"; // NBA parity batch 2 items 5 and 6: classic's card row
 import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js"; // A11
 import { shownTotal } from "../totals.js";
 import { playerFigures } from "./lineup-meter.js";
@@ -23,7 +31,10 @@ export const FLEX_COUNT = 5;
 // A man by his FLEX id (row.id), else by his Captain id (row.cptId): a Captain slot saved by the engine names him by the Captain id.
 export function findRow(board, id) {
   const rows = board?.rows ?? [];
-  return rows.find((r) => String(r.id) === String(id)) ?? rows.find((r) => r.cptId != null && r.cptId !== "" && String(r.cptId) === String(id));
+  return (
+    rows.find((r) => String(r.id) === String(id)) ??
+    rows.find((r) => r.cptId != null && r.cptId !== "" && String(r.cptId) === String(id))
+  );
 }
 
 function formatSavedAt(iso) {
@@ -33,7 +44,8 @@ function formatSavedAt(iso) {
 }
 
 // `palette`: the Showdown's team colours (lineup-look.js showdownPalette), so a saved row wears the slots' colours as classic's saved rows wear the cards'.
-export function savedLineupSlotHtml(entry, palette = null, figures = playerFigures, board = null) { // board (NBA parity batch 7): the board now, for the row's "now Out" / "off the slate" tag; none draws no tag
+export function savedLineupSlotHtml(entry, palette = null, figures = playerFigures, board = null) {
+  // board (NBA parity batch 7): the board now, for the row's "now Out" / "off the slate" tag; none draws no tag
   if (!entry) return "";
   const { slot, row, snap } = entry;
   const src = row ?? snap;
@@ -44,9 +56,24 @@ export function savedLineupSlotHtml(entry, palette = null, figures = playerFigur
   const figs = row ? figures(row, isCpt) : null;
   const p = row
     ? { ...row, salary: isCpt ? row.cptSalary : row.salary, proj: figs.proj, own: figs.notOnBoard ? null : figs.own }
-    : { id: snap?.playerId, name: snap?.name, pos: snap?.pos, team: snap?.team, salary: snap?.salary, proj: snap?.proj ?? null, own: snap?.own ?? null };
+    : {
+        id: snap?.playerId,
+        name: snap?.name,
+        pos: snap?.pos,
+        team: snap?.team,
+        salary: snap?.salary,
+        proj: snap?.proj ?? null,
+        own: snap?.own ?? null,
+      };
   const tag = sdGoneTag(board, row ?? null);
-  return sdCardRowHtml(p, slot, { live: row ?? null, palette, noteHtml: row ? cardNotesHtml(figs, { tagged: Boolean(tag) }) : "", note: row || tag ? "" : "not on board", tag, tagNote: row && tag ? cardNoteText(figs) : "" }).trim(); // the "off the slate" tag says what the note did
+  return sdCardRowHtml(p, slot, {
+    live: row ?? null,
+    palette,
+    noteHtml: row ? cardNotesHtml(figs, { tagged: Boolean(tag) }) : "",
+    note: row || tag ? "" : "not on board",
+    tag,
+    tagNote: row && tag ? cardNoteText(figs) : "",
+  }).trim(); // the "off the slate" tag says what the note did
 }
 
 // The saved card's projection total (the board row's figures, `figures` = playerFigures by default): null when
@@ -75,13 +102,20 @@ export function savedTotalsHtml(lineup, board, figures = playerFigures) {
     const f = figures(row, cpt);
     return { salary: cpt ? row.cptSalary : row.salary, proj: f.proj, own: f.notOnBoard ? null : f.own };
   });
-  return lineupTotalsHtml(lineupTotals(men, { cap: SALARY_CAP }), { cap: SALARY_CAP, attrs: ` data-lineup-id="${escapeHtml(lineup.id)}"` });
+  return lineupTotalsHtml(lineupTotals(men, { cap: SALARY_CAP }), {
+    cap: SALARY_CAP,
+    attrs: ` data-lineup-id="${escapeHtml(lineup.id)}"`,
+  });
 }
 
 /** A saved card's rows (A5), one per slot; lineup.js repaints them in place with the totals when the modes answer's notes land, so a card's rows and totals never disagree. */
 export function savedSlotsHtml(lineup, board, figures = playerFigures) {
   const palette = showdownPalette(board);
-  return (lineup.slots ?? []).map((s) => savedLineupSlotHtml({ slot: s.slot, row: findRow(board, s.playerId), snap: s }, palette, figures, board)).join("");
+  return (lineup.slots ?? [])
+    .map((s) =>
+      savedLineupSlotHtml({ slot: s.slot, row: findRow(board, s.playerId), snap: s }, palette, figures, board),
+    )
+    .join("");
 }
 
 // `ui`: { renamingId, deleteConfirmId, numbers, busy, error } — the panel's open rename box and delete prompt (lineup.js's state; both
@@ -90,11 +124,26 @@ export function savedSlotsHtml(lineup, board, figures = playerFigures) {
 // this card's refused change (a badge on the card, as classic's lineupErrors badge); `editableTag` = false leaves the letter select out
 // (the public site, where a letter can only be refused; the prefix still shows the letter), default true.
 export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui = {}) {
-  const { renamingId = null, deleteConfirmId = null, numbers = null, busy = false, error = null, editableTag = true, ticked = false, confirm = null, deleteError = null, canDelete = true, justSaved = false, spotHtml = "" } = ui; // spotHtml: the Lineups tab's spot chip (NBA parity batch 12, ../saved-spots.js); confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
+  const {
+    renamingId = null,
+    deleteConfirmId = null,
+    numbers = null,
+    busy = false,
+    error = null,
+    editableTag = true,
+    ticked = false,
+    confirm = null,
+    deleteError = null,
+    canDelete = true,
+    justSaved = false,
+    spotHtml = "",
+  } = ui; // spotHtml: the Lineups tab's spot chip (NBA parity batch 12, ../saved-spots.js); confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
   const busyAttr = busy ? " disabled" : "";
   const prefix = lineupPrefix(lineup, numbers);
   const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>no letter</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
-  const tagHtml = editableTag ? `<select class="saved-lineup-tag" data-action="sd-lineup-tag" data-id="${escapeHtml(lineup.id)}" aria-label="Letter for ${escapeHtml(lineup.name)}"${busyAttr}>${tagOptions}</select>` : "";
+  const tagHtml = editableTag
+    ? `<select class="saved-lineup-tag" data-action="sd-lineup-tag" data-id="${escapeHtml(lineup.id)}" aria-label="Letter for ${escapeHtml(lineup.name)}"${busyAttr}>${tagOptions}</select>`
+    : "";
   const entries = (lineup.slots ?? []).map((s) => ({ slot: s.slot, row: findRow(board, s.playerId), snap: s }));
   let salaryUsed = 0;
   for (const e of entries) {
@@ -113,7 +162,9 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
   const isConfirmingDelete = deleteConfirmId === lineup.id;
   const badges = [
     modeBadgeHtml(lineup), // A12 (round 3): every card says Cash or GPP, as classic's Saved card does
-    justSaved ? `<span class="saved-lineup-badge saved-lineup-badge-new" title="Saved by your last Save or Save all">Just saved</span>` : "",
+    justSaved
+      ? `<span class="saved-lineup-badge saved-lineup-badge-new" title="Saved by your last Save or Save all">Just saved</span>`
+      : "",
     error ? `<span class="saved-lineup-badge saved-lineup-badge-danger">${escapeHtml(error)}</span>` : "",
     incomplete ? `<span class="saved-lineup-badge saved-lineup-badge-warning">Incomplete</span>` : "",
     overCap ? `<span class="saved-lineup-badge saved-lineup-badge-danger">Over cap</span>` : "",
@@ -127,12 +178,14 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
     : `<button type="button" class="saved-lineup-name-btn" data-action="sd-rename-start" data-id="${escapeHtml(lineup.id)}" title="Click to rename">${escapeHtml(lineup.name)}</button>`;
   const rowsHtml = savedSlotsHtml(lineup, board, figures);
   const totalsBlock = savedTotalsHtml(lineup, board, figures);
-  const deleteHtml = !canDelete ? "" : isConfirmingDelete
-    ? `<span class="saved-lineup-confirm">${DELETE_QUESTION}
+  const deleteHtml = !canDelete
+    ? ""
+    : isConfirmingDelete
+      ? `<span class="saved-lineup-confirm">${DELETE_QUESTION}
         <button type="button" class="saved-lineup-mini-btn danger" data-action="sd-delete-yes" data-id="${escapeHtml(lineup.id)}">Yes</button>
         <button type="button" class="saved-lineup-mini-btn" data-action="sd-delete-no">No</button>
       </span>`
-    : `<button type="button" class="saved-lineup-btn danger" data-action="sd-delete-start" data-id="${escapeHtml(lineup.id)}">Delete</button>`;
+      : `<button type="button" class="saved-lineup-btn danger" data-action="sd-delete-start" data-id="${escapeHtml(lineup.id)}">Delete</button>`;
   return `
     <div class="saved-lineup-card${justSaved ? " just-saved" : ""}">
       <div class="saved-lineup-card-head">
@@ -140,7 +193,10 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
         ${tagHtml}
         <span class="saved-lineup-time">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>
         ${badges}
-      </div>${noLineHtml(lineup.build?.no)}${sdBannerHtml(board, entries.map((e) => ({ name: e.row?.name ?? e.snap?.name, live: e.row ?? null })))}
+      </div>${noLineHtml(lineup.build?.no)}${sdBannerHtml(
+        board,
+        entries.map((e) => ({ name: e.row?.name ?? e.snap?.name, live: e.row ?? null })),
+      )}
       <div class="saved-lineup-slots ${SD_LOOK_ROWS}" data-lineup-id="${escapeHtml(lineup.id)}">${rowsHtml}</div>
       ${totalsBlock}
       <div class="saved-lineup-actions">
@@ -170,14 +226,28 @@ export function savedLineupsSectionHtml(board, saved, cardOf, filter = null, dk 
     const numbers = numberLineups(saved.lineups);
     const n = saved.lineups.length;
     const filtered = Boolean(filter) && (filter.mustHave.length > 0 || (filter.without?.length ?? 0) > 0); // NBA parity batch 1 (rules repo 1:17 PM 11-29): the Without side filters too
-    const shown = filtered ? filterLineups(saved.lineups, filter.mustHave, filter.playersOf, filter.without ?? [], filter.withoutOf ?? filter.playersOf).map((e) => e.item) : saved.lineups;
+    const shown = filtered
+      ? filterLineups(
+          saved.lineups,
+          filter.mustHave,
+          filter.playersOf,
+          filter.without ?? [],
+          filter.withoutOf ?? filter.playersOf,
+        ).map((e) => e.item)
+      : saved.lineups;
     const k = shown.length;
     if (filtered) titleCount = ` <span class="opt-sub">${k} of ${n} saved lineup${n === 1 ? "" : "s"}, filtered</span>`;
     body = [
       filtered ? filter.barHtml(k, n) : "",
       filter && k ? filter.exposureHtml(shown, filtered ? n : null) : "",
-      dk && k ? dkDownloadHtml({ count: shown.filter((l) => dk.selected.has(l.id)).length, total: k, status: dk.status }) : "", // A12: Download DK CSV over the cards
-      k ? `<div class="saved-lineups-list">${byAge(shown).map((l) => cardOf(l, numbers)).join("")}</div>` : `<div class="saved-lineups-empty">${filter.noMatchHtml ?? escapeHtml(filter.noMatchText)}</div>`, // lineup number order, oldest first: the order classic's As built shows too
+      dk && k
+        ? dkDownloadHtml({ count: shown.filter((l) => dk.selected.has(l.id)).length, total: k, status: dk.status })
+        : "", // A12: Download DK CSV over the cards
+      k
+        ? `<div class="saved-lineups-list">${byAge(shown)
+            .map((l) => cardOf(l, numbers))
+            .join("")}</div>`
+        : `<div class="saved-lineups-empty">${filter.noMatchHtml ?? escapeHtml(filter.noMatchText)}</div>`, // lineup number order, oldest first: the order classic's As built shows too
     ].join("");
   }
   return `

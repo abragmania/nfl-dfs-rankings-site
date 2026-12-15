@@ -9,7 +9,11 @@
 // through both as a wiring check.
 import { generateLineups } from "../server/lineup/multi.js";
 import {
-  generateBodyError, findGenerateSlate, prepareGenerate, existingForSlate, enrichGenerateResult
+  generateBodyError,
+  findGenerateSlate,
+  prepareGenerate,
+  existingForSlate,
+  enrichGenerateResult,
 } from "../server/lineup/generate-request.js";
 
 export { validateGenerateSettings, matchupString } from "../server/lineup/generate-request.js";
@@ -31,7 +35,9 @@ export function errorBody(code, message, stale = []) {
  */
 export function generateResponse({ board, slate, body: rawBody, saved, onLineup, deadline, partial }) {
   if (!board || board.ok === false || !Array.isArray(board.rows)) {
-    return board && board.ok === false && board.error ? board : errorBody("NO_SLATE", "No slate has been uploaded yet.");
+    return board && board.ok === false && board.error
+      ? board
+      : errorBody("NO_SLATE", "No slate has been uploaded yet.");
   }
   const body = rawBody ?? {};
   const bodyError = generateBodyError(body);
@@ -50,7 +56,17 @@ export function generateResponse({ board, slate, body: rawBody, saved, onLineup,
   try {
     // Cash mode job 2b, 2026-10-17: the Cash basis the board was baked with (board.mode.cashMode, select.js modeOf), as the
     // app reads it; a board baked without one is refused by cash.js cashBasis.
-    const result = partial ?? generateLineups({ rows, slate, settings: checked.settings, existing, boardMode: board.mode?.cashMode, onLineup, deadline });
+    const result =
+      partial ??
+      generateLineups({
+        rows,
+        slate,
+        settings: checked.settings,
+        existing,
+        boardMode: board.mode?.cashMode,
+        onLineup,
+        deadline,
+      });
     return envelope(enrichGenerateResult(result, rowById, checked.notes), { stale });
   } catch (e) {
     console.error("lineup generate: failed", e);

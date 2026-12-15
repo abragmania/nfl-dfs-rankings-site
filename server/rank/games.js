@@ -78,16 +78,19 @@ export function buildGames(slate, rows, { gamesById = new Map() } = {}) {
       venue: ctx?.venue ?? null,
       weather: ctx?.weather ?? null,
       popularity: { ownSum, rank: null },
-      flags
+      flags,
     };
   });
 
-  const ranked = games.filter((g) => g.popularity.ownSum !== null).sort((a, b) => b.popularity.ownSum - a.popularity.ownSum);
+  const ranked = games
+    .filter((g) => g.popularity.ownSum !== null)
+    .sort((a, b) => b.popularity.ownSum - a.popularity.ownSum);
   // Equal sums share a rank and the next one skips (1, 2, 2, 4); sums within 1e-9 count as equal so float noise
   // never splits a tie.
   ranked.forEach((game, i) => {
     const prev = ranked[i - 1];
-    game.popularity.rank = prev && Math.abs(prev.popularity.ownSum - game.popularity.ownSum) < 1e-9 ? prev.popularity.rank : i + 1;
+    game.popularity.rank =
+      prev && Math.abs(prev.popularity.ownSum - game.popularity.ownSum) < 1e-9 ? prev.popularity.rank : i + 1;
   });
   return games;
 }

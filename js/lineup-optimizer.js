@@ -18,13 +18,26 @@ import { ruleOn, countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupTex
 import { answerTone } from "./row-message.js";
 import { wireLimitBox, flushOpenLimit, limitRefusals } from "./limit-box.js"; // A3: the Min % and Max % boxes
 import { limitsCrossed } from "./limit-cross.js"; // item 18: the row says `Min is above Max`
+import { boardHasMedians, buildCashSettings, CASH_NO_MEDIAN_TEXT, CASH_UNKNOWN_BASIS_TEXT } from "./lineup-cash.js";
 import {
-  boardHasMedians, buildCashSettings, CASH_NO_MEDIAN_TEXT, CASH_UNKNOWN_BASIS_TEXT,
-} from "./lineup-cash.js";
-import {
-  state, opt, LINEUP_SLOTS, OPT_MAX_COUNT,
-  OPT_STACK_OWN_MAX, OPT_STACK_OPP_MAX, OPT_BUSY_TEXT, builtInText, effectiveObjective, commit,
-  savePersisted, seasonWeekKey, lastContainer, resetOptimizerResults, clearMustHave, qbStacksForRequest, qbGlobals, setMode,
+  state,
+  opt,
+  LINEUP_SLOTS,
+  OPT_MAX_COUNT,
+  OPT_STACK_OWN_MAX,
+  OPT_STACK_OPP_MAX,
+  OPT_BUSY_TEXT,
+  builtInText,
+  effectiveObjective,
+  commit,
+  savePersisted,
+  seasonWeekKey,
+  lastContainer,
+  resetOptimizerResults,
+  clearMustHave,
+  qbStacksForRequest,
+  qbGlobals,
+  setMode,
 } from "./lineup.js";
 import { heldSplit, optSummaryText, stackDefaultsApply, STACK_INERT_TITLE, openSetops } from "./lineup-view.js";
 import { requestTab } from "./lineup-tabs.js"; // Part F: the GPP | Cash click's gate
@@ -35,16 +48,60 @@ import { noForRequest, noNamesOf } from "./no-picks.js"; // Monday 11-23 item 4:
 import { keepClassicBuild } from "./classic-kept-builds.js"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
 // The R87 split's three files (see the head): imported last, so every module above loads in the order it did before the split.
 import {
-  parsePct, maxTotalOwnProblem, exposureProblem, boardModeOf, playerMaxFor, playerMinFor, playerMaxProblem, dkKeyOfRow, minRowOut,
-  minLockSkips, playerMinPositionProblem, lockedIds, requestCount, minProblemFor, pctsOf, buildGeneratePayload, slateKeyOf,
+  parsePct,
+  maxTotalOwnProblem,
+  exposureProblem,
+  boardModeOf,
+  playerMaxFor,
+  playerMinFor,
+  playerMaxProblem,
+  dkKeyOfRow,
+  minRowOut,
+  minLockSkips,
+  playerMinPositionProblem,
+  lockedIds,
+  requestCount,
+  minProblemFor,
+  pctsOf,
+  buildGeneratePayload,
+  slateKeyOf,
 } from "./lineup-optimizer-request.js";
 import { saveGenerated, discardGenerated } from "./lineup-optimizer-saves.js";
 import { wireExposureSort, wirePickButtons, currentRowById } from "./lineup-optimizer-picks.js";
 export {
-  parseWhole, parsePct, parseMaxTotalOwn, maxTotalOwnProblem, exposureProblem, exposureOfLineups, identityOf, lineupSetKey, savedSetKeys,
-  savedForSlate, uniqueSavedName, boardModeOf, slateKeyOf, playerMaxFor, playerMinFor, cleanPlayerMax, playerMaxProblem, playerMinProblem,
-  minSlotsFull, minSlotWords, dkKeyOfRow, upperOf, minRowOut, pairClash, lockStackRefuses, minLockSkips, playerMinPositionProblem,
-  lockedIds, requestCount, minProblemFor, buildGenerateSettings, buildGeneratePayload, slotsForSave,
+  parseWhole,
+  parsePct,
+  parseMaxTotalOwn,
+  maxTotalOwnProblem,
+  exposureProblem,
+  exposureOfLineups,
+  identityOf,
+  lineupSetKey,
+  savedSetKeys,
+  savedForSlate,
+  uniqueSavedName,
+  boardModeOf,
+  slateKeyOf,
+  playerMaxFor,
+  playerMinFor,
+  cleanPlayerMax,
+  playerMaxProblem,
+  playerMinProblem,
+  minSlotsFull,
+  minSlotWords,
+  dkKeyOfRow,
+  upperOf,
+  minRowOut,
+  pairClash,
+  lockStackRefuses,
+  minLockSkips,
+  playerMinPositionProblem,
+  lockedIds,
+  requestCount,
+  minProblemFor,
+  buildGenerateSettings,
+  buildGeneratePayload,
+  slotsForSave,
 } from "./lineup-optimizer-request.js";
 export { tabOfUid, removeBuild, saveGeneratedUids, rereadSavedLineups } from "./lineup-optimizer-saves.js";
 export { currentRowById };
@@ -60,8 +117,10 @@ export { currentRowById };
 export function cashBasisInfo(board) {
   const cashMode = board?.mode?.cashMode;
   if (cashMode === "current") return { basis: "proj", blocked: false, text: "Projection" };
-  if (cashMode !== "twogun") return { basis: null, blocked: true, text: CASH_UNKNOWN_BASIS_TEXT, why: "the board names no Cash basis" };
-  if (!boardHasMedians(activeSlateRows(board))) return { basis: null, blocked: true, text: CASH_NO_MEDIAN_TEXT, why: "no TwoGun medians" };
+  if (cashMode !== "twogun")
+    return { basis: null, blocked: true, text: CASH_UNKNOWN_BASIS_TEXT, why: "the board names no Cash basis" };
+  if (!boardHasMedians(activeSlateRows(board)))
+    return { basis: null, blocked: true, text: CASH_NO_MEDIAN_TEXT, why: "no TwoGun medians" };
   const when = board?.mode?.twogun?.boardUpdated;
   return { basis: "median", blocked: false, text: `TwoGun's median${when ? ` (board updated ${when})` : ""}` };
 }
@@ -73,7 +132,11 @@ export function cashSummaryText(board) {
   const rowById = currentRowById();
   const by = info.blocked ? `no basis (${info.why})` : info.basis === "median" ? "TwoGun's median" : "projection";
   const held = heldSplit(rowById); // D3 (round 3 fixes): a clicked-in man counts as in the lineup, a padlock only as Lock; both are kept by the Build
-  const parts = [`${s.count} cash lineup${s.count === 1 ? "" : "s"} by ${by}`, ...(held.inLineup.length ? [`${held.inLineup.length} in the lineup`] : []), `${held.padlocked.length} Lock`];
+  const parts = [
+    `${s.count} cash lineup${s.count === 1 ? "" : "s"} by ${by}`,
+    ...(held.inLineup.length ? [`${held.inLineup.length} in the lineup`] : []),
+    `${held.padlocked.length} Lock`,
+  ];
   if (s.maxPerTeam !== null) parts.push(`max ${s.maxPerTeam} per team`);
   return parts.join(" · ");
 }
@@ -82,7 +145,9 @@ export function cashSummaryText(board) {
 
 let optSeq = 0;
 let buildFinished = () => {}; // Adam 11-27 (NBA parity batch 4): app.js's Clear filters, run once a sent Build has ended (lineups or an error), never on a pre-flight refusal
-export const setBuildFinishedHook = (fn) => { buildFinished = typeof fn === "function" ? fn : () => {}; };
+export const setBuildFinishedHook = (fn) => {
+  buildFinished = typeof fn === "function" ? fn : () => {};
+};
 
 /** Cash 3b fix round 2, 2026-10-17: true only when a new batch was put in place; false on every other exit. */
 async function doGenerate() {
@@ -111,7 +176,19 @@ async function doGenerate() {
   const basis = cashBasisInfo(board);
   const countText = cash ? opt.cash.count : opt.count;
   const heldAll = lockedIds(state.slots, state.locks).length >= LINEUP_SLOTS.length; // every seat held: nothing to build around (item 11)
-  opt.formError = countBelowMin(countText) ? COUNT_MIN_SENTENCE : heldAll ? fullLineupText(LINEUP_SLOTS.length) : cash ? (basis.blocked ? basis.text : null) : exposureProblem(opt.maxExp) ?? variancePosProblem(opt.variancePos, CLASSIC_VARIANCE_POSITIONS) ?? maxTotalOwnProblem(opt.maxTotalOwn, LINEUP_SLOTS.length) ?? playerMaxProblem(playerMax, nameOf) ?? minProblemFor(opt.count, playerMin, playerMax, state.excludes, nameOf);
+  opt.formError = countBelowMin(countText)
+    ? COUNT_MIN_SENTENCE
+    : heldAll
+      ? fullLineupText(LINEUP_SLOTS.length)
+      : cash
+        ? basis.blocked
+          ? basis.text
+          : null
+        : (exposureProblem(opt.maxExp) ??
+          variancePosProblem(opt.variancePos, CLASSIC_VARIANCE_POSITIONS) ??
+          maxTotalOwnProblem(opt.maxTotalOwn, LINEUP_SLOTS.length) ??
+          playerMaxProblem(playerMax, nameOf) ??
+          minProblemFor(opt.count, playerMin, playerMax, state.excludes, nameOf));
   if (opt.formError) {
     commit();
     buildNotice.finish({ error: opt.formError, tone: "warn" }); // a refusal says so where he pressed, even from far down (Make them Must, Undo and a blank count box reach here too)
@@ -132,7 +209,9 @@ async function doGenerate() {
     const leftOut = locks.length - kept.length;
     locks = kept;
     if (leftOut > 0) {
-      slateNotes.push(`${leftOut} locked player${leftOut === 1 ? " is" : "s are"} not in the ${slateDisplayName(slate)}'s games and ${leftOut === 1 ? "was" : "were"} left out of these lineups.`);
+      slateNotes.push(
+        `${leftOut} locked player${leftOut === 1 ? " is" : "s are"} not in the ${slateDisplayName(slate)}'s games and ${leftOut === 1 ? "was" : "were"} left out of these lineups.`,
+      );
     }
   }
   const gameIds = new Set(activeSlateGames(board).map((g) => String(g.id)));
@@ -141,7 +220,10 @@ async function doGenerate() {
   let sent;
   if (cash) {
     form = { objective: null };
-    sent = { slate: slateKey, settings: buildCashSettings(opt.cash, { locks, excludes: [...state.excludes], avoidGames: avoid }) };
+    sent = {
+      slate: slateKey,
+      settings: buildCashSettings(opt.cash, { locks, excludes: [...state.excludes], avoidGames: avoid }),
+    };
   } else {
     form = {
       count: opt.count,
@@ -173,15 +255,19 @@ async function doGenerate() {
       avoid: new Set(avoid.map((g) => String(g).toUpperCase())),
       starredQbOnly: sent.settings.rules.starredQbOnly === true, // buildGenerateSettings always sends every rule explicitly
     };
-    opt.formError = playerMinPositionProblem(playerMin, {
-      posOf: (id) => String(rowAt(id)?.pos ?? "").toUpperCase(),
-      locked: new Set(locks),
-      posMax: opt.maxExp,
-      asked: sent.settings.count,
-      keyOf: (id) => dkKeyOfRow(rowAt(id), id),
-      outOf: (id) => !rowAt(id) || minRowOut(rowAt(id), id, pool),
-      ...minLockSkips(rowAt, sent.settings),
-    }, nameOf);
+    opt.formError = playerMinPositionProblem(
+      playerMin,
+      {
+        posOf: (id) => String(rowAt(id)?.pos ?? "").toUpperCase(),
+        locked: new Set(locks),
+        posMax: opt.maxExp,
+        asked: sent.settings.count,
+        keyOf: (id) => dkKeyOfRow(rowAt(id), id),
+        outOf: (id) => !rowAt(id) || minRowOut(rowAt(id), id, pool),
+        ...minLockSkips(rowAt, sent.settings),
+      },
+      nameOf,
+    );
     if (opt.formError) {
       commit();
       buildNotice.finish({ error: opt.formError, tone: "warn" });
@@ -204,7 +290,10 @@ async function doGenerate() {
   commit();
   const cancelShow = afterBuildingDelay(() => {
     if (!opt.generating) return;
-    opt.buildingBelow = goSitsBelow(lastContainer?.querySelector("#opt-go-btn"), lastContainer?.querySelector(".opt-summary"));
+    opt.buildingBelow = goSitsBelow(
+      lastContainer?.querySelector("#opt-go-btn"),
+      lastContainer?.querySelector(".opt-summary"),
+    );
     opt.buildingShown = true;
     commit();
   });
@@ -217,7 +306,7 @@ async function doGenerate() {
     }
     if (!data || data.ok === false) {
       const busy = data?.error?.code === "GENERATE_BUSY";
-      tab.error = busy ? data.error.message || OPT_BUSY_TEXT : data?.error?.message ?? "Could not make lineups.";
+      tab.error = busy ? data.error.message || OPT_BUSY_TEXT : (data?.error?.message ?? "Could not make lineups.");
       tab.errorTone = answerTone(data?.error?.code); // a refusal (bad settings, a build already running) is amber; a build that failed outright is red
     } else {
       const lineups = (Array.isArray(data.lineups) ? data.lineups : []).map((l) => ({ ...l, uid: `n${++optSeq}` }));
@@ -229,17 +318,43 @@ async function doGenerate() {
       const builtIn = board?.mode ? builtInText(board.mode.active) : "";
       // The response's own exposure (saved plus new) is not shown: each tab computes its own (D74).
       const bends = Array.isArray(data.bends) ? data.bends : [];
-      const marks = { asked: sent.settings.count, min: pctsOf(sent.settings.playerMinExposure), max: pctsOf(sent.settings.playerMaxExposure) };
+      const marks = {
+        asked: sent.settings.count,
+        min: pctsOf(sent.settings.playerMinExposure),
+        max: pctsOf(sent.settings.playerMaxExposure),
+      };
       // ChatGPT wish g, Adam 2026-10-17: what a save from this batch records on each lineup (lineup-builds.js batchBuild). A cash
       // batch records the board's Cash basis (board.mode.cashMode, the one the server built by; code review of a9455a0, MUST 1), so
       // its saved records name the basis used; GPP keeps the header's mode.
-      const build = { buildId: newBuildId(Date.now(), Math.random()), boardMode: cash ? board.mode.cashMode : boardModeOf(board), objective: form.objective, no: noNamesOf(noList, board?.rows) }; // no: NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29)
-      tab.results = { slateKey, lineups, notes, builtIn, bends, made: lineups.length, marks, builtAt: new Date().toISOString(), lockedIds: sent.settings.locks ?? [], padlockedIds, ...build };
+      const build = {
+        buildId: newBuildId(Date.now(), Math.random()),
+        boardMode: cash ? board.mode.cashMode : boardModeOf(board),
+        objective: form.objective,
+        no: noNamesOf(noList, board?.rows),
+      }; // no: NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29)
+      tab.results = {
+        slateKey,
+        lineups,
+        notes,
+        builtIn,
+        bends,
+        made: lineups.length,
+        marks,
+        builtAt: new Date().toISOString(),
+        lockedIds: sent.settings.locks ?? [],
+        padlockedIds,
+        ...build,
+      };
       // Cash mode job 3b: the batch keeps the mode and basis the answer names, and the limits its cards' swap search must respect.
       if (cash) {
         tab.results.mode = "cash";
         tab.results.basis = data.basis ?? null;
-        tab.results.cash = { lockedIds: sent.settings.locks, excludedIds: sent.settings.excludes, maxPerTeam: sent.settings.maxPerTeam, avoidGames: sent.settings.avoidGames };
+        tab.results.cash = {
+          lockedIds: sent.settings.locks,
+          excludedIds: sent.settings.excludes,
+          maxPerTeam: sent.settings.maxPerTeam,
+          avoidGames: sent.settings.avoidGames,
+        };
       }
       keepClassicBuild(tab.results, board); // NBA parity batch 11 (rules repo 1:17 PM 11-29): kept on the server per slate, one per mode
       tab.mustHave = []; // a new Build starts the batch unfiltered, Compare off (the Showdown Optimizer does the same, D77)
@@ -267,20 +382,23 @@ async function doGenerate() {
   return built;
 }
 
-const filterBarBottom = () => (typeof document === "undefined" ? 0 : document.getElementById?.("filterbar")?.getBoundingClientRect?.().bottom ?? 0);
+const filterBarBottom = () =>
+  typeof document === "undefined" ? 0 : (document.getElementById?.("filterbar")?.getBoundingClientRect?.().bottom ?? 0);
 
 /** The classic Optimizer's notice under the filter bar (build-notice.js): its Build button, its results and the Stop it shares with the Build row. */
 const buildNotice = createNoticeController({
-  noticeEl: () => (typeof document === "undefined" ? null : document.getElementById?.("build-notice") ?? null),
+  noticeEl: () => (typeof document === "undefined" ? null : (document.getElementById?.("build-notice") ?? null)),
   barBottom: filterBarBottom,
   buildButton: () => lastContainer?.querySelector("#opt-go-btn"),
   resultsEl: () => lastContainer?.querySelector("#lineups"),
-  building: () => (opt.generating && opt.buildingShown ? { canStop: opt.canStop, stopping: opt.stopping, stopError: opt.stopError } : null),
+  building: () =>
+    opt.generating && opt.buildingShown
+      ? { canStop: opt.canStop, stopping: opt.stopping, stopError: opt.stopError }
+      : null,
   jumpResults: () => jumpToResults(),
   jumpBuild: () => jumpToBuildRow(),
   stop: () => doStop(),
 });
-
 
 /** After every draw of the panel: the notice follows the state and where the Build row is (called by lineup.js renderLineupPanel); and what the last build left goes when the slate changes (resetOptimizerResults). */
 export const refreshBuildNotice = () => buildNotice.refresh();
@@ -352,9 +470,14 @@ export function wireOptimizer(container) {
   bind("#opt-min-unique", "minUnique");
   // Cash mode job 3b, 2026-10-17: the mode switch, cash's own boxes (kept on every keystroke, as the Min % boxes are) and the swap buttons.
   container.querySelectorAll("[data-opt-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => { if (!opt.saving && !state.saving) requestTab(btn.dataset.optMode, () => setMode(btn.dataset.optMode)); }); // Part F: through app.js's gate, so the tab's own board comes on screen with it; not while a Save (a card's or the working lineup's) is out, whose answer belongs to the tab it started on
+    btn.addEventListener("click", () => {
+      if (!opt.saving && !state.saving) requestTab(btn.dataset.optMode, () => setMode(btn.dataset.optMode));
+    }); // Part F: through app.js's gate, so the tab's own board comes on screen with it; not while a Save (a card's or the working lineup's) is out, whose answer belongs to the tab it started on
   });
-  for (const [sel, key, event] of [["#opt-cash-count", "count", "input"],["#opt-cash-max-team", "maxPerTeam", "change"]]) {
+  for (const [sel, key, event] of [
+    ["#opt-cash-count", "count", "input"],
+    ["#opt-cash-max-team", "maxPerTeam", "change"],
+  ]) {
     const el = container.querySelector(sel);
     el?.addEventListener(event, () => {
       opt.cash[key] = el.value;
@@ -442,13 +565,24 @@ export function wireOptimizer(container) {
   });
   wireCountRules(container, {
     get: () => opt.countRules ?? [],
-    set: (rules) => { opt.countRules = rules; savePersisted(); refreshSummary(); }, // kept with the other GPP settings, per slate (lineup-memory.js)
+    set: (rules) => {
+      opt.countRules = rules;
+      savePersisted();
+      refreshSummary();
+    }, // kept with the other GPP settings, per slate (lineup-memory.js)
     parts: () => slateParts(activeSlateRows(store.get().board), activeSlateGames(store.get().board)),
     commit,
   });
   const settingsEl = container.querySelector("#opt-panel");
   if (settingsEl) {
-    wireQbStacks(settingsEl, { qbs: opt.qb, globals: qbGlobals, ownMax: OPT_STACK_OWN_MAX, oppMax: OPT_STACK_OPP_MAX, commit, save: savePersisted });
+    wireQbStacks(settingsEl, {
+      qbs: opt.qb,
+      globals: qbGlobals,
+      ownMax: OPT_STACK_OWN_MAX,
+      oppMax: OPT_STACK_OPP_MAX,
+      commit,
+      save: savePersisted,
+    });
     // 🔵 2026-10-17: wireQbStacks saves a QB's own stack boxes without a re-render; this listener (added after its own,
     // so it runs after the edit) keeps the footer's "custom stacks on N QBs" current.
     settingsEl.addEventListener("change", () => {
@@ -467,7 +601,8 @@ export function wireOptimizer(container) {
   container.querySelectorAll("[data-action='opt-avoid']").forEach((btn) => {
     btn.addEventListener("click", () => {
       const g = btn.dataset.game;
-      if (opt.mode === "cash") opt.cash.avoid = opt.cash.avoid.includes(g) ? opt.cash.avoid.filter((x) => x !== g) : [...opt.cash.avoid, g]; // Cash mode job 3b: cash's own list
+      if (opt.mode === "cash")
+        opt.cash.avoid = opt.cash.avoid.includes(g) ? opt.cash.avoid.filter((x) => x !== g) : [...opt.cash.avoid, g]; // Cash mode job 3b: cash's own list
       else if (opt.avoid.has(g)) opt.avoid.delete(g);
       else opt.avoid.add(g);
       commit();
@@ -504,18 +639,32 @@ export function wireOptimizer(container) {
       commit();
     });
   });
-  container.querySelectorAll("[data-action='opt-open-lineups']").forEach((btn) => btn.addEventListener("click", () => { opt.doneNote = false; store.set({ activeTab: "lineups" }); }));
+  container.querySelectorAll("[data-action='opt-open-lineups']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      opt.doneNote = false;
+      store.set({ activeTab: "lineups" });
+    }),
+  );
   // The pool's Min % and Max % boxes (A3, round 3 fixes; limit-box.js): kept per slate and saved to localStorage when the box closes (Enter or a click
   // away; Esc puts the old text back; an emptied box removes the limit). Typing alone changes nothing; a Build started while one is open reads it (doGenerate).
-  for (const [field, attr, forSlate] of [["playerMax", "data-player-max", playerMaxFor], ["playerMin", "data-player-min", playerMinFor]]) {
+  for (const [field, attr, forSlate] of [
+    ["playerMax", "data-player-max", playerMaxFor],
+    ["playerMin", "data-player-min", playerMinFor],
+  ]) {
     container.querySelectorAll(`[${attr}]`).forEach((el) => {
       const id = el.getAttribute?.(attr) ?? el.dataset[field];
-      const crossedNow = () => limitsCrossed(playerMinFor(slateKeyOf(store.get().board))[id] ?? "", playerMaxFor(slateKeyOf(store.get().board))[id] ?? "", parsePct);
+      const crossedNow = () =>
+        limitsCrossed(
+          playerMinFor(slateKeyOf(store.get().board))[id] ?? "",
+          playerMaxFor(slateKeyOf(store.get().board))[id] ?? "",
+          parsePct,
+        );
       let wasCrossed = crossedNow();
       wireLimitBox(el, {
         selector: `[${attr}="${id}"]`,
         // The sentence a refused text leaves (held, drawn beside his row, and stopping a Build): it names the man and the old limit that stays.
-        refusalText: (typed) => `${currentRowById().get(String(id))?.name ?? "A player"}'s ${field === "playerMax" ? "Max %" : "Min %"} was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
+        refusalText: (typed) =>
+          `${currentRowById().get(String(id))?.name ?? "A player"}'s ${field === "playerMax" ? "Max %" : "Min %"} was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
         doc: typeof document === "undefined" ? null : document,
         parse: parsePct,
         save: (text) => {

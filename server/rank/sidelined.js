@@ -4,8 +4,20 @@
 
 // Not expected to play (R82). "Questionable" is deliberately absent.
 const SIDELINED = new Set([
-  "OUT", "O", "INACTIVE", "IR", "INJURED RESERVE", "DOUBTFUL", "D",
-  "SUSPENDED", "SUSP", "SUSPENSION", "PUP", "PHYSICALLY UNABLE TO PERFORM", "NFI", "NON-FOOTBALL INJURY"
+  "OUT",
+  "O",
+  "INACTIVE",
+  "IR",
+  "INJURED RESERVE",
+  "DOUBTFUL",
+  "D",
+  "SUSPENDED",
+  "SUSP",
+  "SUSPENSION",
+  "PUP",
+  "PHYSICALLY UNABLE TO PERFORM",
+  "NFI",
+  "NON-FOOTBALL INJURY",
 ]);
 
 /** True when a status string means the player is not expected to play. Null or blank is never sidelined. */
@@ -16,7 +28,9 @@ export function isSidelined(status) {
 
 export function injuryReportState(card) {
   if (!card) return "missing";
-  const status = String(card.status ?? "").trim().toLowerCase();
+  const status = String(card.status ?? "")
+    .trim()
+    .toLowerCase();
   const hasRecords = Number(card.recordCount) > 0;
   if (!hasRecords) return "missing";
   if (status === "stale") return "stale";
@@ -30,8 +44,10 @@ export function injuryReportState(card) {
 export function pickInjuryReport(espnState, sleeperState, ages = {}) {
   const parts = { espn: espnState ?? "missing", sleeper: sleeperState ?? "missing" };
   const ageFor = (which) => (typeof ages?.[which] === "string" && ages[which] ? { [`${which}Age`]: ages[which] } : {});
-  if (espnState === "ok") return { state: "ok", source: "ESPN injuries", parts, ...(sleeperState === "stale" ? ageFor("sleeper") : {}) };
-  if (espnState === "stale") return { state: "stale", source: "ESPN injuries", parts, ...ageFor("espn"), ...ageFor("sleeper") };
+  if (espnState === "ok")
+    return { state: "ok", source: "ESPN injuries", parts, ...(sleeperState === "stale" ? ageFor("sleeper") : {}) };
+  if (espnState === "stale")
+    return { state: "stale", source: "ESPN injuries", parts, ...ageFor("espn"), ...ageFor("sleeper") };
   if (sleeperState === "ok") return { state: "ok", source: "Sleeper", parts };
   if (sleeperState === "stale") return { state: "stale", source: "Sleeper", parts, ...ageFor("sleeper") };
   return { state: "missing", source: null, parts };
@@ -41,14 +57,23 @@ export function pickInjuryReport(espnState, sleeperState, ages = {}) {
 const SLEEPER_FLAG_NOTE = " Game-day inactives cannot be read; Sleeper's tags are flags only.";
 
 export function injuryReportNote({ state, source, parts = null, espnAge = null, sleeperAge = null }) {
-  if (state === "missing") return "ESPN injury report and the Sleeper backup unavailable: injury status unknown, so no one is shown as healthy.";
+  if (state === "missing")
+    return "ESPN injury report and the Sleeper backup unavailable: injury status unknown, so no one is shown as healthy.";
   if (source === "Sleeper") {
-    return (state === "ok"
-      ? "ESPN injury report unavailable: injury statuses are from Sleeper."
-      : `ESPN injury report unavailable: injury statuses are from a saved Sleeper copy${sleeperAge ? ` (${sleeperAge})` : ""} and may be out of date.`) + SLEEPER_FLAG_NOTE;
+    return (
+      (state === "ok"
+        ? "ESPN injury report unavailable: injury statuses are from Sleeper."
+        : `ESPN injury report unavailable: injury statuses are from a saved Sleeper copy${sleeperAge ? ` (${sleeperAge})` : ""} and may be out of date.`) +
+      SLEEPER_FLAG_NOTE
+    );
   }
   // G68: ESPN's saved entries stand (with when they were saved) until ESPN is read again; Sleeper's part is named on its own, a saved Sleeper copy even beside a live ESPN.
-  const sleeper = parts?.sleeper === "ok" ? "Sleeper fills only the men ESPN has no word on" : parts?.sleeper === "stale" ? `Sleeper fills only the men ESPN has no word on (from a saved Sleeper copy${sleeperAge ? `, ${sleeperAge}` : ""})` : null;
+  const sleeper =
+    parts?.sleeper === "ok"
+      ? "Sleeper fills only the men ESPN has no word on"
+      : parts?.sleeper === "stale"
+        ? `Sleeper fills only the men ESPN has no word on (from a saved Sleeper copy${sleeperAge ? `, ${sleeperAge}` : ""})`
+        : null;
   if (state !== "stale") return parts?.sleeper === "stale" ? `${sleeper}; its tags are flags only.` : null;
   const espn = `ESPN injury report is a saved copy${espnAge ? ` (${espnAge})` : ""} because the live fetch failed: injury statuses may be out of date.`;
   return sleeper ? `${espn} ${sleeper}; its tags are flags only.` : espn;
@@ -65,13 +90,28 @@ export function otherFeedOf(espnWord, sleeperWord) {
 
 // G68: the feeds' spellings of one designation, read as one meaning before two feeds' words are compared.
 const FEED_MEANING = Object.freeze({
-  O: "OUT", OUT: "OUT", D: "DOUBTFUL", DOUBTFUL: "DOUBTFUL", IR: "IR", "INJURED RESERVE": "IR",
-  SUSP: "SUSPENDED", SUSPENDED: "SUSPENDED", SUSPENSION: "SUSPENDED", PUP: "PUP", "PHYSICALLY UNABLE TO PERFORM": "PUP",
-  NFI: "NFI", "NON-FOOTBALL INJURY": "NFI", Q: "QUESTIONABLE", QUESTIONABLE: "QUESTIONABLE"
+  O: "OUT",
+  OUT: "OUT",
+  D: "DOUBTFUL",
+  DOUBTFUL: "DOUBTFUL",
+  IR: "IR",
+  "INJURED RESERVE": "IR",
+  SUSP: "SUSPENDED",
+  SUSPENDED: "SUSPENDED",
+  SUSPENSION: "SUSPENDED",
+  PUP: "PUP",
+  "PHYSICALLY UNABLE TO PERFORM": "PUP",
+  NFI: "NFI",
+  "NON-FOOTBALL INJURY": "NFI",
+  Q: "QUESTIONABLE",
+  QUESTIONABLE: "QUESTIONABLE",
 });
 /** One meaning for a feed's status word (the word itself, upper-cased, when it is not one of the spellings above). Pure. */
 function feedMeaning(word) {
-  const w = String(word ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+  const w = String(word ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, " ");
   return FEED_MEANING[w] ?? w;
 }
 
@@ -86,15 +126,23 @@ export function feedConflictNote(conflicts, espnStale) {
 export function entriesInjuryProblem(report) {
   const state = report?.state;
   if (state === "ok" && report.source === "Sleeper") {
-    return { warning: "Injury status comes from Sleeper, whose tags are flags only (it dates no game-day inactive), so a man ruled out would not show as sidelined; check the lineup's players before you submit." };
+    return {
+      warning:
+        "Injury status comes from Sleeper, whose tags are flags only (it dates no game-day inactive), so a man ruled out would not show as sidelined; check the lineup's players before you submit.",
+    };
   }
   if (state === "ok") return null;
   if (state === "stale") {
     const from = report.source === "Sleeper" ? "Sleeper" : "ESPN";
-    return { warning: `Injury status comes from a saved ${from} copy because the live fetch failed, so a player ruled out since then would not show as sidelined.${from === "Sleeper" ? " Its tags are flags only." : ""}` };
+    return {
+      warning: `Injury status comes from a saved ${from} copy because the live fetch failed, so a player ruled out since then would not show as sidelined.${from === "Sleeper" ? " Its tags are flags only." : ""}`,
+    };
   }
   if (state === "missing") {
-    return { error: "Injury status could not be checked: no injury report is available (ESPN's and the Sleeper backup both failed), so nobody can be confirmed healthy." };
+    return {
+      error:
+        "Injury status could not be checked: no injury report is available (ESPN's and the Sleeper backup both failed), so nobody can be confirmed healthy.",
+    };
   }
   return { error: "Injury status could not be checked: the board does not say whether it has an injury report." };
 }
@@ -107,7 +155,12 @@ export function entriesInjuryProblem(report) {
 // Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources. DraftKings' Status column is never read as a status.
 // No imports: the browser loads this file as it is.
 const ESPN_FEED = "ESPN injuries";
-const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+const ET_DAY = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 /** The Eastern calendar day ("2026-11-12") of an ISO instant, or null when it does not read. The NFL's game day (the DraftKings kickoff is the source). */
 export function etDay(iso) {
@@ -120,9 +173,18 @@ export function etDay(iso) {
 /** A game-day inactive (the one copy; hide decision and self-check): an ESPN Out (or Inactive) whose comment says inactive and whose entry
  *  is dated within INACTIVE_WINDOW_MS before the DraftKings kickoff. An old "was inactive for Week 9" note, a Sleeper tag, an entry
  *  with no date and one posted days before or after the game are not. Pure. */
-export function isGameDayInactive({ source = null, status = null, comment = null, commentLong = null, date = null, kickoffUtc = null } = {}) {
+export function isGameDayInactive({
+  source = null,
+  status = null,
+  comment = null,
+  commentLong = null,
+  date = null,
+  kickoffUtc = null,
+} = {}) {
   if (source !== ESPN_FEED) return false;
-  const word = String(status ?? "").trim().toUpperCase();
+  const word = String(status ?? "")
+    .trim()
+    .toUpperCase();
   if (word !== "OUT" && word !== "INACTIVE") return false;
   // ESPN's short comment and its long one are both read: either may carry the word.
   const text = `${comment ?? ""} ${commentLong ?? ""}`;
@@ -137,7 +199,8 @@ export function isGameDayInactive({ source = null, status = null, comment = null
 /** How long before kickoff an ESPN inactive entry may be dated and still count (the real ones were 71 to 88 minutes before). */
 export const INACTIVE_WINDOW_MS = 3 * 60 * 60 * 1000;
 // "was inactive", "were inactive", "inactive for Week 9 / last week": a note about a past game, not tonight's list.
-const OLD_INACTIVE = /\b(?:was|were|had been|been)\s+(?:a\s+)?(?:healthy\s+)?inactive\b|\binactive\s+(?:for|in|during|against|vs\.?)\s+(?:week\s*\d+|last\s+week|the\s+(?:previous|last)\b)/i;
+const OLD_INACTIVE =
+  /\b(?:was|were|had been|been)\s+(?:a\s+)?(?:healthy\s+)?inactive\b|\binactive\s+(?:for|in|during|against|vs\.?)\s+(?:week\s*\d+|last\s+week|the\s+(?:previous|last)\b)/i;
 
 /** How long before this game's kickoff a weekday "ruled out" entry may be dated (D45: the entry must also follow the team's previous game). */
 export const RULED_OUT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -147,13 +210,44 @@ export const GAME_LENGTH_MS = 4 * 60 * 60 * 1000;
 const PRACTICE = /\b(?:practice|walkthrough|workouts?|OTAs?|camp)\b/i; // "ruled out for practice" is no game
 // DraftKings' team code -> nickname, frozen (the opponent is named in a note by either, case-sensitively: "NO" the code is never the word "no").
 const NICKNAMES = Object.freeze({
-  ARI: "Cardinals", ATL: "Falcons", BAL: "Ravens", BUF: "Bills", CAR: "Panthers", CHI: "Bears", CIN: "Bengals", CLE: "Browns", DAL: "Cowboys", DEN: "Broncos", DET: "Lions", GB: "Packers",
-  HOU: "Texans", IND: "Colts", JAX: "Jaguars", JAC: "Jaguars", KC: "Chiefs", LAC: "Chargers", LAR: "Rams", LV: "Raiders", MIA: "Dolphins", MIN: "Vikings", NE: "Patriots", NO: "Saints",
-  NYG: "Giants", NYJ: "Jets", PHI: "Eagles", PIT: "Steelers", SEA: "Seahawks", SF: "49ers", TB: "Buccaneers", TEN: "Titans", WAS: "Commanders"
+  ARI: "Cardinals",
+  ATL: "Falcons",
+  BAL: "Ravens",
+  BUF: "Bills",
+  CAR: "Panthers",
+  CHI: "Bears",
+  CIN: "Bengals",
+  CLE: "Browns",
+  DAL: "Cowboys",
+  DEN: "Broncos",
+  DET: "Lions",
+  GB: "Packers",
+  HOU: "Texans",
+  IND: "Colts",
+  JAX: "Jaguars",
+  JAC: "Jaguars",
+  KC: "Chiefs",
+  LAC: "Chargers",
+  LAR: "Rams",
+  LV: "Raiders",
+  MIA: "Dolphins",
+  MIN: "Vikings",
+  NE: "Patriots",
+  NO: "Saints",
+  NYG: "Giants",
+  NYJ: "Jets",
+  PHI: "Eagles",
+  PIT: "Steelers",
+  SEA: "Seahawks",
+  SF: "49ers",
+  TB: "Buccaneers",
+  TEN: "Titans",
+  WAS: "Commanders",
 });
 const HEDGE = /\bnot\b|n't\b|\bnever\b|\bcould\b|\bmay\b|\bmight\b|\blikely\b|\bexpected\s+to\s+be\b/i; // within three words before "ruled"
 const PAST_AUX = /\b(?:was|were|had|being)\b|'d\b/i; // within three words before "ruled"
-const IN_GAME = /\bcarted\b|\bexited\b|\bhelped\s+off\b|\bleft\s+(?:the|Sunday|Monday|Thursday)\b|\brest\s+of\b|\bremainder\b|\breturn(?:s|ed|ing)?\b/i;
+const IN_GAME =
+  /\bcarted\b|\bexited\b|\bhelped\s+off\b|\bleft\s+(?:the|Sunday|Monday|Thursday)\b|\brest\s+of\b|\bremainder\b|\breturn(?:s|ed|ing)?\b/i;
 const RESULT = /\b(?:loss|win|defeat|victory)\b/i;
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const ET_WEEKDAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "long" });
@@ -174,16 +268,26 @@ export function espnInjuryOf(rec, feedStatus) {
     comment: rec.shortComment ?? rec.longComment ?? null,
     source: ESPN_FEED,
     date: rec.date ?? null,
-    ...(rec.shortComment && rec.longComment && rec.longComment !== rec.shortComment ? { longComment: rec.longComment } : {})
+    ...(rec.shortComment && rec.longComment && rec.longComment !== rec.shortComment
+      ? { longComment: rec.longComment }
+      : {}),
   };
 }
 
 /** The sentence of `text` that says "ruled out", or null. */
 function ruledOutSentence(text) {
-  return String(text ?? "").split(/(?<=[.!?])\s+(?=[A-Z])/).find((s) => /\bruled\s+out\b/i.test(s)) ?? null;
+  return (
+    String(text ?? "")
+      .split(/(?<=[.!?])\s+(?=[A-Z])/)
+      .find((s) => /\bruled\s+out\b/i.test(s)) ?? null
+  );
 }
 
-const plain = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const plain = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
 
 /** Whether the sentence is about THIS man (his last name, `lastName`, a lastKey): within the five words before "ruled", or in the words right after "ruled out" (before its "for"); and no other
  *  "Name (injury)" sits between his name and "ruled". Without a last name, never. */
@@ -206,7 +310,14 @@ function aboutHim(before, after, lastName) {
  *  this game (this game's weekday, "this week", "tonight", "Week <slate week>", or the opponent's nickname or uppercase code, case-sensitively). Only that clause is read for the game, and it may not be
  *  practice, a walkthrough, workouts, OTAs or camp. Refused: a negation or hedge or a past aux within three words before "ruled", an in-game exit, "rest of / remainder / return", a result, a
  *  "Week N" that is not `week`, a weekday that is not the kickoff's. Pure. */
-export function ruledOutWording({ comment = null, commentLong = null, kickoffUtc = null, week = null, opp = null, lastName = null } = {}) {
+export function ruledOutWording({
+  comment = null,
+  commentLong = null,
+  kickoffUtc = null,
+  week = null,
+  opp = null,
+  lastName = null,
+} = {}) {
   const sentence = ruledOutSentence(joinComments(comment, commentLong));
   if (!sentence || IN_GAME.test(sentence) || RESULT.test(sentence)) return false;
   const at = /\bruled\s+out\b/i.exec(sentence);
@@ -224,17 +335,38 @@ export function ruledOutWording({ comment = null, commentLong = null, kickoffUtc
   const gameDay = Number.isFinite(kickoff) ? ET_WEEKDAY.format(new Date(kickoff)).toLowerCase() : null;
   const named = WEEKDAYS.filter((d) => new RegExp(`\\b${d}\\b`, "i").test(clause));
   if (named.some((d) => d !== gameDay)) return false;
-  const code = String(opp ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  const code = String(opp ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "");
   const nick = NICKNAMES[code];
-  const namesOpp = Boolean(code) && (new RegExp(`\\b${code}\\b`).test(clause) || (nick ? new RegExp(`\\b${nick}\\b`).test(clause) : false));
+  const namesOpp =
+    Boolean(code) &&
+    (new RegExp(`\\b${code}\\b`).test(clause) || (nick ? new RegExp(`\\b${nick}\\b`).test(clause) : false));
   return named.length > 0 || weeks.length > 0 || /\bthis\s+week\b|\btonight\b/i.test(clause) || namesOpp;
 }
 
 /** A weekday "ruled out" (D45): an ESPN Out whose comment passes ruledOutWording, dated after the team's previous game (previousGameUtc, from the DraftKings salary files, plus the game's
  *  length) and within RULED_OUT_WINDOW_MS before this game's DraftKings kickoff. No date, an unknown previous game (not guessed) and a Sleeper tag are not. The salary file's upload time
  *  no longer matters (Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources), so a DraftKings file newer than the note never overrules it. Pure. */
-export function isRuledOutForGame({ source = null, status = null, comment = null, commentLong = null, date = null, kickoffUtc = null, previousGameUtc = null, week = null, opp = null, lastName = null } = {}) {
-  if (source !== ESPN_FEED || String(status ?? "").trim().toUpperCase() !== "OUT") return false;
+export function isRuledOutForGame({
+  source = null,
+  status = null,
+  comment = null,
+  commentLong = null,
+  date = null,
+  kickoffUtc = null,
+  previousGameUtc = null,
+  week = null,
+  opp = null,
+  lastName = null,
+} = {}) {
+  if (
+    source !== ESPN_FEED ||
+    String(status ?? "")
+      .trim()
+      .toUpperCase() !== "OUT"
+  )
+    return false;
   if (!ruledOutWording({ comment, commentLong, kickoffUtc, week, opp, lastName })) return false;
   const entry = typeof date === "string" ? Date.parse(date) : NaN;
   const kickoff = typeof kickoffUtc === "string" ? Date.parse(kickoffUtc) : NaN;
@@ -257,7 +389,20 @@ export function rowIsInactive(row) {
 /** "inactive", "ruled-out" or null: which feed rule hides this row (for the words a hide is said in). */
 export function rowHideKind(row) {
   const i = row?.injury;
-  return i ? feedHideKind({ source: i.source, status: i.status, comment: i.comment, commentLong: i.longComment, date: i.date, kickoffUtc: row.kickoffUtc, previousGameUtc: row.prevGameUtc ?? null, week: row.slateWeek ?? null, opp: row.opp ?? null, lastName: row.ruleName ?? null }) : null;
+  return i
+    ? feedHideKind({
+        source: i.source,
+        status: i.status,
+        comment: i.comment,
+        commentLong: i.longComment,
+        date: i.date,
+        kickoffUtc: row.kickoffUtc,
+        previousGameUtc: row.prevGameUtc ?? null,
+        week: row.slateWeek ?? null,
+        opp: row.opp ?? null,
+        lastName: row.ruleName ?? null,
+      })
+    : null;
 }
 
 /** The outside feed's Out, IR, Doubtful or Inactive word on a man it does not hide (a flag only, injury.flagOnly) and whom nothing else rules out, else null.
@@ -267,7 +412,13 @@ export function flaggedWordOf(row) {
   return word && isSidelined(word) && !rowIsOut(row) ? word : null;
 }
 
-const UPLOAD_STAMP = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit", hour12: true });
+const UPLOAD_STAMP = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
 
 /** "Tue 11:02 AM" (Eastern) from an ISO instant, or null. */
 export function uploadStampText(iso) {
@@ -292,7 +443,10 @@ export function flagOnlyNote(rows) {
     byWord.get(word).push(r);
   }
   if (!byWord.size) return null;
-  const parts = [...byWord].map(([word, list]) => `Flag only (feed says ${word}; no game-day inactive or note ruling him out of this game): ${list.map((r) => r.name).join(", ")}.`);
+  const parts = [...byWord].map(
+    ([word, list]) =>
+      `Flag only (feed says ${word}; no game-day inactive or note ruling him out of this game): ${list.map((r) => r.name).join(", ")}.`,
+  );
   // G62: a weekday "ruled out" that could not be taken stays a flag, and the true reason is said (no previous game on file, or no date on the note).
   const reasons = new Map();
   for (const r of [...byWord.values()].flat()) {
@@ -309,9 +463,27 @@ export function flagOnlyNote(rows) {
  *  (row.prevGameWhy: none on file, or older than the lookback), or the note carries no date. */
 export function ruledOutUnconfirmed(row) {
   const i = row?.injury;
-  if (!i || i.source !== ESPN_FEED || String(i.status ?? "").trim().toUpperCase() !== "OUT") return null;
-  if (!ruledOutWording({ comment: i.comment, commentLong: i.longComment, kickoffUtc: row.kickoffUtc, week: row.slateWeek ?? null, opp: row.opp ?? null, lastName: row.ruleName ?? null })) return null;
-  if (!row.prevGameUtc) return `since ${row.prevGameWhy ?? "the team's previous game is not in the salary files on hand"}`;
+  if (
+    !i ||
+    i.source !== ESPN_FEED ||
+    String(i.status ?? "")
+      .trim()
+      .toUpperCase() !== "OUT"
+  )
+    return null;
+  if (
+    !ruledOutWording({
+      comment: i.comment,
+      commentLong: i.longComment,
+      kickoffUtc: row.kickoffUtc,
+      week: row.slateWeek ?? null,
+      opp: row.opp ?? null,
+      lastName: row.ruleName ?? null,
+    })
+  )
+    return null;
+  if (!row.prevGameUtc)
+    return `since ${row.prevGameWhy ?? "the team's previous game is not in the salary files on hand"}`;
   return Number.isFinite(Date.parse(i.date ?? "")) ? null : "since the note carries no date";
 }
 
@@ -339,7 +511,9 @@ export function inNeedsNumber(row) {
   if (row?.override?.status !== "in") return false;
   const typed = row.override.proj;
   if (typeof typed === "number" && Number.isFinite(typed)) return false;
-  return !(typeof row.proj === "number" && Number.isFinite(row.proj)) || Boolean(row.flags?.includes?.("no projection"));
+  return (
+    !(typeof row.proj === "number" && Number.isFinite(row.proj)) || Boolean(row.flags?.includes?.("no projection"))
+  );
 }
 
 /** Adam's own In / Out for this man (overrides.status, Adam 2026-11-12: "mark players in and out"), read off the merged row: "in", "out" or null (Auto). */
@@ -372,7 +546,14 @@ export function statusWordOf(row) {
 // His own Out wins over it; his own In needs no revive.
 export function isRevived(row) {
   const typed = row?.override?.proj;
-  return statusSetting(row) === null && listedSidelined(row) && row?.override?.revive === true && typeof typed === "number" && Number.isFinite(typed) && typed > 0;
+  return (
+    statusSetting(row) === null &&
+    listedSidelined(row) &&
+    row?.override?.revive === true &&
+    typeof typed === "number" &&
+    Number.isFinite(typed) &&
+    typed > 0
+  );
 }
 
 /** The projection Adam typed on a man he has marked Out (D45: his Out beats a typed number): kept and shown, not used (the row counts 0). Null when he has no Out on him or typed nothing. */

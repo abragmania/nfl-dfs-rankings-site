@@ -56,6 +56,8 @@ export function buildingHtml({ showing, canStop, stopId, stopping = false, stopE
     : "";
   // The line is a sibling of the group, not inside it: style.css gives it a full-width line of its own under the whole build row, so the message
   // is never cut and Stop stays level with Building....
-  const error = stopError ? `<span class="lineup-status lineup-status-error opt-stop-error" role="alert">${escapeHtml(stopError)}</span>` : "";
+  const error = stopError
+    ? `<span class="lineup-status lineup-status-error opt-stop-error" role="alert">${escapeHtml(stopError)}</span>`
+    : "";
   return `<span class="opt-building"><span class="lineup-status">${BUILDING_MESSAGE}</span>${button}</span>${error}`;
 }

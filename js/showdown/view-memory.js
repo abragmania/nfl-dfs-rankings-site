@@ -1,7 +1,17 @@
 // What a Showdown game remembers in the browser's one memory (../memory.js, optimizer standard A9, round 5): the pool's filters and sort and the working lineup (the Captain and the five FLEX seats), per game
 // (the game's key already carries the season and week), so a switch to another game and back finds each game as he left it, and a reload brings it back. The Optimizer's settings per game are
 // optimizer-state.js's, remembered since earlier rounds; the exposure table's sort and filter are saved by optimizer.js into the same memory. Storage that is blocked or damaged only loses the convenience.
-import { readMemory, updateMemory, setOnScreen, slateEntry, cleanShowdownFilters, cleanSort, restoreShowdownLineup, storableShowdownLineup, goneSentence } from "../memory.js";
+import {
+  readMemory,
+  updateMemory,
+  setOnScreen,
+  slateEntry,
+  cleanShowdownFilters,
+  cleanSort,
+  restoreShowdownLineup,
+  storableShowdownLineup,
+  goneSentence,
+} from "../memory.js";
 import { poolState, DEFAULT_POOL_FILTERS } from "./pool.js";
 import { SD_COLUMNS } from "./table.js";
 import { rowIsOut } from "../table.js";
@@ -25,7 +35,10 @@ export function restoreView(key, board) {
   setOnScreen("showdown", key); // a full quota never drops the game on screen
   const entry = readMemory().showdown?.games?.[key] ?? {};
   const game = board?.game ?? {};
-  poolState.filters = cleanShowdownFilters(entry.filters, { teams: [game.away, game.home].filter(Boolean), defaults: DEFAULT_POOL_FILTERS });
+  poolState.filters = cleanShowdownFilters(entry.filters, {
+    teams: [game.away, game.home].filter(Boolean),
+    defaults: DEFAULT_POOL_FILTERS,
+  });
   poolState.sort = cleanSort(entry.sort, SORT_COLUMNS, START_SORT);
   viewJson = JSON.stringify(viewOf());
   return true;
@@ -58,9 +71,17 @@ export function restoreLineup(key, board, flexCount = 5, mode = "gpp") {
   const loaded = rowIds.size > 0;
   const got = restoreShowdownLineup(stored, (id) => !loaded || rowIds.has(id), flexCount);
   const byId = new Map((board?.rows ?? []).map((r) => [String(r.id), r]));
-  const out = [got.cpt, ...got.flex].filter((id) => id && byId.has(id) && rowIsOut(byId.get(id))).map((id) => byId.get(id).name);
-  const outText = out.length ? `${out.join(", ")} ${out.length === 1 ? "is" : "are"} listed out but ${out.length === 1 ? "is" : "are"} still in your remembered lineup; Build holds ${out.length === 1 ? "him" : "them"} only as the rules already do.` : "";
-  return { cpt: got.cpt ? { id: got.cpt } : null, flex: got.flex.map((id) => (id ? { id } : null)), note: [goneSentence(got.gone, "this game"), outText].filter(Boolean).join(" ") };
+  const out = [got.cpt, ...got.flex]
+    .filter((id) => id && byId.has(id) && rowIsOut(byId.get(id)))
+    .map((id) => byId.get(id).name);
+  const outText = out.length
+    ? `${out.join(", ")} ${out.length === 1 ? "is" : "are"} listed out but ${out.length === 1 ? "is" : "are"} still in your remembered lineup; Build holds ${out.length === 1 ? "him" : "them"} only as the rules already do.`
+    : "";
+  return {
+    cpt: got.cpt ? { id: got.cpt } : null,
+    flex: got.flex.map((id) => (id ? { id } : null)),
+    note: [goneSentence(got.gone, "this game"), outText].filter(Boolean).join(" "),
+  };
 }
 
 /** The names stored beside the men of `key`'s remembered lineups, both tabs' (id to name). */
@@ -68,7 +89,8 @@ export function rememberedNames(key) {
   const game = readMemory().showdown?.games?.[key];
   const out = new Map();
   for (const lineup of [game?.lineup, game?.lineupCash]) {
-    for (const s of [lineup?.cpt, ...(Array.isArray(lineup?.flex) ? lineup.flex : [])]) if (s && s.id != null && s.name) out.set(String(s.id), s.name);
+    for (const s of [lineup?.cpt, ...(Array.isArray(lineup?.flex) ? lineup.flex : [])])
+      if (s && s.id != null && s.name) out.set(String(s.id), s.name);
   }
   return out;
 }
@@ -108,7 +130,9 @@ export function saveLineup(key, board, cpt, flex, mode = "gpp") {
   const memoKey = `${key}|${mode}`;
   if (lineupJson.get(memoKey) === json) return;
   lineupJson.set(memoKey, json);
-  updateMemory((m) => { slateEntry(m, "showdown", key)[lineupField(mode)] = stored; });
+  updateMemory((m) => {
+    slateEntry(m, "showdown", key)[lineupField(mode)] = stored;
+  });
 }
 
 /** The exposure table's remembered sort and filter for `key` (raw, for lineup-exposure.js cleanExpState to make safe). */
@@ -117,5 +141,7 @@ export const rememberedExp = (key) => readMemory().showdown?.games?.[key]?.exp ?
 /** Writes the exposure table's sort and filter under its game. */
 export function saveExp(key, exp) {
   if (!key) return;
-  updateMemory((m) => { slateEntry(m, "showdown", key).exp = { ...exp }; });
+  updateMemory((m) => {
+    slateEntry(m, "showdown", key).exp = { ...exp };
+  });
 }

@@ -8,7 +8,15 @@ import { escapeHtml } from "./format.js";
 export const BANDS = Object.freeze({ p: "Projections", t: "TwoGun" });
 
 /** The classic pool's columns (columns.js CLASSIC_GPP_COLUMNS keys) that sit under a band; Sal, Pos, Tags and the controls (star, thumbs, Lock, NO, Exclude, Min %, Max %) sit under none. */
-export const CLASSIC_BAND_OF = Object.freeze({ proj: "p", own: "p", value: "p", tgMed: "t", tgNuke: "t", tgP3x: "t", tgP4x: "t" });
+export const CLASSIC_BAND_OF = Object.freeze({
+  proj: "p",
+  own: "p",
+  value: "p",
+  tgMed: "t",
+  tgNuke: "t",
+  tgP3x: "t",
+  tgP4x: "t",
+});
 
 /** The Showdown pool's columns (the keys of the resolved figure columns, pool.js poolColumns): the Captain and FLEX lists' projection, ownership and value; the salaries and controls sit under none. */
 export const SHOWDOWN_BAND_OF = Object.freeze({ proj: "p", cptProj: "p", ownFlex: "p", ownCpt: "p", value: "p" });
@@ -34,8 +42,12 @@ export const bandsShown = (keys, bandOf) => keys.some((k) => Boolean(bandOf[k]))
 /** The band row's markup (a <tr class="bandrow">), or "" when no banded column is shown. A title spans its run's columns (colspan); a run under none is a spacer cell. */
 export function bandRowHtml(keys, bandOf) {
   if (!bandsShown(keys, bandOf)) return "";
-  const cells = bandRuns(keys, bandOf).map((r) => (r.band
-    ? `<th class="band g${r.band}" colspan="${r.n}">${escapeHtml(BANDS[r.band])}</th>`
-    : `<th class="bandgap" colspan="${r.n}"></th>`)).join("");
+  const cells = bandRuns(keys, bandOf)
+    .map((r) =>
+      r.band
+        ? `<th class="band g${r.band}" colspan="${r.n}">${escapeHtml(BANDS[r.band])}</th>`
+        : `<th class="bandgap" colspan="${r.n}"></th>`,
+    )
+    .join("");
   return `<tr class="bandrow">${cells}</tr>`;
 }

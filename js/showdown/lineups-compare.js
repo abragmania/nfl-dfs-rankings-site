@@ -23,13 +23,17 @@ export const sdCompareOn = (key) => stateFor(key).show === "compare";
 /** The game's builds now: a build id not seen before is a new Build, and Compare goes back to fresh. */
 export function syncSdCompare(key, builds) {
   stateFor(key);
-  const out = newBuildSeen(cmp.seen, (builds ?? []).map((b) => b?.id));
+  const out = newBuildSeen(
+    cmp.seen,
+    (builds ?? []).map((b) => b?.id),
+  );
   cmp.seen = out.seen;
   if (out.reset) cmp.state = freshCompare();
 }
 
 /** The Cards | Compare switch in the Showdown bar's own buttons. */
-export const sdCompareSwitchHtml = (key) => compareSwitchHtml(stateFor(key), { wrap: "sdl-views sdl-show", btn: "sdl-btn", on: "active" });
+export const sdCompareSwitchHtml = (key) =>
+  compareSwitchHtml(stateFor(key), { wrap: "sdl-views sdl-show", btn: "sdl-btn", on: "active" });
 
 const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
@@ -49,10 +53,23 @@ function seatMan(s, index, live) {
   let seat = { salary: num(s.salary), proj: num(s.proj), own: num(s.own) };
   if (live) {
     const f = row ? playerFigures(row, cpt) : null;
-    seat = row ? { salary: num(cpt ? row.cptSalary : row.salary), proj: num(f.proj), own: f.notOnBoard ? null : num(f.own) } : { salary: num(s.salary), proj: null, own: null };
+    seat = row
+      ? { salary: num(cpt ? row.cptSalary : row.salary), proj: num(f.proj), own: f.notOnBoard ? null : num(f.own) }
+      : { salary: num(s.salary), proj: null, own: null };
   }
   const fig = !cpt && !live ? seat : flexFig(row);
-  return { key: person, cardId: person, name: String(row?.name ?? s.name ?? ""), team: row?.team ?? s.team ?? null, pos: row?.pos ?? s.pos ?? null, seat: cpt ? "CPT" : "FLEX", cpt, ...seat, fig, game: null };
+  return {
+    key: person,
+    cardId: person,
+    name: String(row?.name ?? s.name ?? ""),
+    team: row?.team ?? s.team ?? null,
+    pos: row?.pos ?? s.pos ?? null,
+    seat: cpt ? "CPT" : "FLEX",
+    cpt,
+    ...seat,
+    fig,
+    game: null,
+  };
 }
 
 /**
@@ -66,13 +83,29 @@ export function sdCompareLineups(v, view, shown) {
     return (shown ?? []).map((l) => {
       const cash = lineupModeOf(l) === "cash";
       const n = numbers.get(l.id);
-      return { key: `s:${l.id}`, name: lineupLabel(l, numbers), tag: n != null ? `${cash ? "C" : "G"}${n}` : undefined, mode: cash ? "Cash" : "GPP", men: (l.slots ?? []).map((s) => seatMan(s, index, true)) };
+      return {
+        key: `s:${l.id}`,
+        name: lineupLabel(l, numbers),
+        tag: n != null ? `${cash ? "C" : "G"}${n}` : undefined,
+        mode: cash ? "Cash" : "GPP",
+        men: (l.slots ?? []).map((s) => seatMan(s, index, true)),
+      };
     });
   }
-  return (shown ?? []).flatMap(({ build, items }) => [...items].sort((a, b) => a.index - b.index).map((l) => {
-    const cash = build.mode === "cash";
-    return { key: `n:${l.uid ?? `${build.id}-${l.index}`}`, name: `${cash ? "Cash" : "Lineup"} ${l.index + 1}`, tag: `${cash ? "C" : "G"}${l.index + 1}`, mode: cash ? "Cash" : "GPP", men: (l.slots ?? []).map((s) => seatMan(s, index, false)) };
-  }));
+  return (shown ?? []).flatMap(({ build, items }) =>
+    [...items]
+      .sort((a, b) => a.index - b.index)
+      .map((l) => {
+        const cash = build.mode === "cash";
+        return {
+          key: `n:${l.uid ?? `${build.id}-${l.index}`}`,
+          name: `${cash ? "Cash" : "Lineup"} ${l.index + 1}`,
+          tag: `${cash ? "C" : "G"}${l.index + 1}`,
+          mode: cash ? "Cash" : "GPP",
+          men: (l.slots ?? []).map((s) => seatMan(s, index, false)),
+        };
+      }),
+  );
 }
 
 /** The body in place of the exposure column and the cards: the filter bar (with no gray-out toggle), then the Compare screen. `input`: lineups-view.js compareInput's {shown, bar, none}. */
@@ -85,6 +118,22 @@ export function sdCompareBodyHtml(key, v, view, input) {
 export function wireSdCompare(container, key, redraw) {
   const get = () => stateFor(key());
   sizeCompareBoxes(container); // every draw: the boxes to the room left on screen
-  if (!wireCompare(container, { get, set: (s) => { stateFor(key()); cmp.state = s; }, redraw })) return;
-  escapeClosesCompare({ isOpen: () => get().show === "compare" && onScreen(container.querySelector?.("[data-cmp-screen]")), close: () => { cmp.state = { ...get(), show: "cards" }; redraw(); } });
+  if (
+    !wireCompare(container, {
+      get,
+      set: (s) => {
+        stateFor(key());
+        cmp.state = s;
+      },
+      redraw,
+    })
+  )
+    return;
+  escapeClosesCompare({
+    isOpen: () => get().show === "compare" && onScreen(container.querySelector?.("[data-cmp-screen]")),
+    close: () => {
+      cmp.state = { ...get(), show: "cards" };
+      redraw();
+    },
+  });
 }

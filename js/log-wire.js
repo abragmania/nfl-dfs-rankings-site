@@ -5,12 +5,15 @@ import { uniqueTeams } from "./classic-view-memory.js";
 import { createLogTab, PULL_FINISHED_EVENT } from "./log-tab.js";
 
 const panel = typeof document === "undefined" ? null : document.getElementById("log-panel");
-const tab = panel ? createLogTab({ el: panel, teams: () => uniqueTeams(activeSlateGames(store.get().board, null)) }) : null;
+const tab = panel
+  ? createLogTab({ el: panel, teams: () => uniqueTeams(activeSlateGames(store.get().board, null)) })
+  : null;
 if (tab) window.addEventListener(PULL_FINISHED_EVENT, () => tab.refresh()); // reloads after a pull finishes (pull-now.js)
 if (tab && new URLSearchParams(window.location.search).get("tab") === "log") store.set({ activeTab: "log" });
 
 /** The slate's key as the log keeps it: the week and the salary file's upload time (a new upload reloads the tab). */
-export const slateKeyOf = (board) => (board?.slate ? `${board.slate.season}-w${board.slate.week}-${board.slate.uploadedAt ?? ""}` : null);
+export const slateKeyOf = (board) =>
+  board?.slate ? `${board.slate.season}-w${board.slate.week}-${board.slate.uploadedAt ?? ""}` : null;
 
 /** Shows the panel when the Log tab is on and a board is loaded; reads the log when it comes on or the slate changes. */
 export function syncLogPanel(activeTab, board) {

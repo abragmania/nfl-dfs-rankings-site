@@ -13,7 +13,15 @@
 // A letter tag is unique among this device's lineups of the slate (releaseLineupTag, PROJECT.md Part 4 Entries, Adam
 // 2026-10-17); the baked app lineups are read-only here (D69, D71), so their letters are never cleared.
 import {
-  validateLineupSlots, validateLineupName, validateLineupMode, validateLineupTag, validateLineupBuild, releaseLineupTag, findLineupSlate, buildLineupSnapshot, applyLineupPatch,
+  validateLineupSlots,
+  validateLineupName,
+  validateLineupMode,
+  validateLineupTag,
+  validateLineupBuild,
+  releaseLineupTag,
+  findLineupSlate,
+  buildLineupSnapshot,
+  applyLineupPatch,
 } from "../server/lineups/validate.js";
 import { DUPLICATE_CODE, findDuplicate, duplicateAfterEdit, duplicateMessage } from "../server/lineups/duplicate.js";
 import { checkSpotChange } from "../server/lineups/spots-core.js"; // NBA parity batch 12: the route's own spot rules
@@ -29,16 +37,27 @@ export function spotDeviceList(storage, key, appLineups, change) {
   const app = Array.isArray(appLineups) ? appLineups : [];
   const appIds = new Set(app.map((l) => l.id));
   const named = Object.keys(change?.set ?? {}).filter((id) => appIds.has(id));
-  if (named.length) return { code: "APP_LINEUP", error: "Only the lineups saved on this device take a spot here; the published lineups keep theirs." };
+  if (named.length)
+    return {
+      code: "APP_LINEUP",
+      error: "Only the lineups saved on this device take a spot here; the published lineups keep theirs.",
+    };
   const device = readKey(storage, key);
   const out = checkSpotChange({ lineups: [...app, ...device], set: change?.set, expect: change?.expect });
   if (!out.lineups) return { code: out.code, error: out.errors.join(" ") };
-  return writeKey(storage, key, out.lineups.filter((l) => !appIds.has(l.id))) ? { status: "updated" } : { status: "refused" };
+  return writeKey(
+    storage,
+    key,
+    out.lineups.filter((l) => !appIds.has(l.id)),
+  )
+    ? { status: "updated" }
+    : { status: "refused" };
 }
 
 export const STORAGE_PREFIX = "nfldfs-site-lineups:";
 export const DEVICE_ID_PREFIX = "device-";
-export const STORAGE_UNAVAILABLE_MESSAGE = "This browser is not letting the site keep lineups (storage is switched off or full), so nothing was saved.";
+export const STORAGE_UNAVAILABLE_MESSAGE =
+  "This browser is not letting the site keep lineups (storage is switched off or full), so nothing was saved.";
 
 /** The page's localStorage, or null when the browser refuses it (reading the property itself can throw). */
 export function pageStorage() {
@@ -175,11 +194,17 @@ export function buildDeviceLineup(body, board, others = []) {
  */
 export function appLetterHolder(tag, slate, others) {
   if (typeof tag !== "string" || tag === "") return null;
-  return (others ?? []).find((l) => l?.tag === tag && !String(l.id ?? "").startsWith(DEVICE_ID_PREFIX) && (l.slate || "main") === (slate || "main")) ?? null;
+  return (
+    (others ?? []).find(
+      (l) =>
+        l?.tag === tag && !String(l.id ?? "").startsWith(DEVICE_ID_PREFIX) && (l.slate || "main") === (slate || "main"),
+    ) ?? null
+  );
 }
 
 /** The refusal sentence for a letter an app lineup holds. */
-export const letterTakenMessage = (tag, holder) => `Letter ${tag} is on the app's lineup ${holder?.name ?? holder?.id}; pick another.`;
+export const letterTakenMessage = (tag, holder) =>
+  `Letter ${tag} is on the app's lineup ${holder?.name ?? holder?.id}; pick another.`;
 
 /** The patch a PUT /api/lineups/<id> body asks of device lineup `existing`, refusing what handleLineupUpdate refuses
  *  (PROJECT.md Part 4 Lineups). `others`: every lineup the visitor sees, for a blank name. {error} or {patch}. */
@@ -188,8 +213,10 @@ export function buildDevicePatch(body, board, existing, others = []) {
   const hasSlots = body.slots !== undefined;
   const hasSlate = body.slate !== undefined && body.slate !== null;
   // Adam 2026-10-17: a lineup's mode is fixed at save, no crossover; only a new lineup sets it.
-  if (body.mode !== undefined) return { error: "mode is set when a lineup is saved; cash lineups stay cash and GPP lineups stay GPP" };
-  if (body.name === undefined && !hasSlots && !hasSlate && body.tag === undefined) return { error: "nothing to change" };
+  if (body.mode !== undefined)
+    return { error: "mode is set when a lineup is saved; cash lineups stay cash and GPP lineups stay GPP" };
+  if (body.name === undefined && !hasSlots && !hasSlate && body.tag === undefined)
+    return { error: "nothing to change" };
   const slotsResult = hasSlots ? validateLineupSlots(body.slots) : {};
   if (slotsResult.error) return { error: slotsResult.error };
   const nameResult = validateLineupName(body.name);
@@ -203,7 +230,9 @@ export function buildDevicePatch(body, board, existing, others = []) {
   // main slate's, listed on a second slate only when every man is in its games: a PUT from there is checked against that slate and does not move it; only a PUT naming "main" records the slate.
   const existingSlate = typeof existing.slate === "string" ? existing.slate : "";
   if (hasSlate && existingSlate !== "" && slateFound.lineupSlate !== existingSlate) {
-    return { error: `This lineup belongs to the ${existingSlate} slate and cannot be changed from the ${slateFound.lineupSlate} slate; save the men as a new lineup instead.` };
+    return {
+      error: `This lineup belongs to the ${existingSlate} slate and cannot be changed from the ${slateFound.lineupSlate} slate; save the men as a new lineup instead.`,
+    };
   }
   const patchSlate = existingSlate === "" && slateFound.lineupSlate !== "main" ? undefined : slateFound.lineupSlate;
   const taken = appLetterHolder(tagResult.tag, patchSlate || existingSlate, others);
@@ -216,7 +245,10 @@ export function buildDevicePatch(body, board, existing, others = []) {
   }
   if (slotsResult.slots) {
     const check = hasSlate ? slateFound : findLineupSlate(existing.slate, slates);
-    if (check.error) return { error: `This lineup was saved to the ${existing.slate} slate, which is not loaded this week, so it cannot be changed until it is.` };
+    if (check.error)
+      return {
+        error: `This lineup was saved to the ${existing.slate} slate, which is not loaded this week, so it cannot be changed until it is.`,
+      };
     const snapshot = buildLineupSnapshot(slotsResult.slots, rowById, check.lineupSecondSlate);
     if (snapshot.error) return { error: snapshot.error };
     Object.assign(patch, { slots: snapshot.slots, salaryUsed: snapshot.salaryUsed, totalProj: snapshot.totalProj });
@@ -248,7 +280,14 @@ export function updateDeviceLineup(storage, season, week, id, patch) {
     }
     const destBefore = readKey(storage, destKey); // 🔵 2026-10-17: captured so the undo restores the holder's letter
     if (!writeKey(storage, destKey, releaseLineupTag([entry, ...destBefore], id))) return { status: "refused" };
-    if (writeKey(storage, key, list.filter((l) => l.id !== id))) return { status: "updated", entry };
+    if (
+      writeKey(
+        storage,
+        key,
+        list.filter((l) => l.id !== id),
+      )
+    )
+      return { status: "updated", entry };
     writeKey(storage, destKey, destBefore); // undo the copy
     return { status: "refused" };
   }
@@ -278,7 +317,14 @@ export function deleteDeviceLineup(storage, season, week, id) {
   if (!keys) return "refused";
   for (const key of keys) {
     const list = readKey(storage, key);
-    if (list.some((l) => l.id === id)) return writeKey(storage, key, list.filter((l) => l.id !== id)) ? "deleted" : "refused";
+    if (list.some((l) => l.id === id))
+      return writeKey(
+        storage,
+        key,
+        list.filter((l) => l.id !== id),
+      )
+        ? "deleted"
+        : "refused";
   }
   return "missing";
 }

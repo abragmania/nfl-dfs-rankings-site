@@ -53,11 +53,21 @@ export function builtSameMap(gpp, cash, keyOf) {
 
 /** Classic's saved lineups: Map of a saved GPP lineup's id to "Cash <its label>" when its men equal a saved Cash lineup's. `modeOf(lineup)`: "cash" or "gpp" (lineup-cash.js lineupModeOf). Pure. */
 export function savedSameMap(saved, numbers, keyOf, modeOf) {
-  return sameLabels((saved ?? []).map((l) => ({ id: l.id, mode: modeOf(l), key: menKey((l.slots ?? []).map((s) => keyOf(s.playerId))), label: `Cash ${savedLabel(l, numbers)}` })));
+  return sameLabels(
+    (saved ?? []).map((l) => ({
+      id: l.id,
+      mode: modeOf(l),
+      key: menKey((l.slots ?? []).map((s) => keyOf(s.playerId))),
+      label: `Cash ${savedLabel(l, numbers)}`,
+    })),
+  );
 }
 
 /** The starred men of a board's rows as starCounts takes them: { key (the identity, `keyOf(row)`), id, name }. Only a row with starred === true; a missing star is not a star. Pure. */
-export const starredOf = (rows, keyOf) => [...(rows ?? [])].filter((r) => r?.starred === true && r.id != null).map((r) => ({ key: keyOf(r), id: r.id, name: r.name }));
+export const starredOf = (rows, keyOf) =>
+  [...(rows ?? [])]
+    .filter((r) => r?.starred === true && r.id != null)
+    .map((r) => ({ key: keyOf(r), id: r.id, name: r.name }));
 
 /** The tag on a GPP lineup's heading: "same as Cash 1" with the hover saying what it means; "" with no label. `where`: how the Cash lineup is found when its label alone is not enough ("built 5:43 PM ET"). Pure. */
 export function sameTagHtml(label, where = "") {
@@ -77,7 +87,13 @@ export function starCounts(starred, lineups) {
     const key = String(s?.key ?? "");
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    out.push({ key, id: s.id ?? key, name: s.name ?? key, count: sets.filter((set) => set.has(key)).length, total: sets.length });
+    out.push({
+      key,
+      id: s.id ?? key,
+      name: s.name ?? key,
+      count: sets.filter((set) => set.has(key)).length,
+      total: sets.length,
+    });
   }
   return out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
@@ -86,7 +102,9 @@ export function starCounts(starred, lineups) {
 export function starStripHtml(counts) {
   if (!counts?.length || !counts[0].total) return "";
   const chip = (r) => {
-    const title = r.count ? `${r.name} is in ${r.count} of ${r.total} lineups` : `${r.name} is starred and is in none of these lineups`;
+    const title = r.count
+      ? `${r.name} is in ${r.count} of ${r.total} lineups`
+      : `${r.name} is starred and is in none of these lineups`;
     return `<span class="stc${r.count ? "" : " zero"}" data-card-id="${escapeHtml(String(r.id))}" title="${escapeHtml(title)}"><i>★</i><button type="button" class="pn player-name">${escapeHtml(r.name)}</button><em>${r.count ? `in ${r.count} of ${r.total} lineup${r.total === 1 ? "" : "s"}` : "in 0"}</em></span>`;
   };
   return `<div class="lt-stars">${counts.map(chip).join("")}</div>`;
@@ -96,10 +114,15 @@ export function starStripHtml(counts) {
 export function pullFactsOf(status) {
   if (!status || status.site) return { known: false, lastMs: null, lightChanged: false };
   const lastMs = Number.isFinite(status.last?.atMs) ? status.last.atMs : null;
-  return { known: lastMs !== null, lastMs, lightChanged: status.light?.state === "changed" && (status.light.changes?.length ?? 0) > 0 };
+  return {
+    known: lastMs !== null,
+    lastMs,
+    lightChanged: status.light?.state === "changed" && (status.light.changes?.length ?? 0) > 0,
+  };
 }
 
-const etClock = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+const etClock = (ms) =>
+  new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 
 /**
  * Whether a build shows an older pull's figures: { text, title } or null. `builtMs`: when the build was made; `facts`: pullFactsOf's. Stale when the data was pulled again after the build,
@@ -108,8 +131,16 @@ const etClock = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "Am
 export function buildStale({ builtMs, facts }) {
   if (!facts?.known || !Number.isFinite(builtMs)) return null;
   const text = "Built on the earlier pull";
-  if (facts.lastMs > builtMs) return { text, title: `The data was pulled again at ${etClock(facts.lastMs)} ET, after this build was made; its cards show the earlier pull's figures` };
-  if (facts.lightChanged) return { text, title: "TwoGun has updated since the last pull; this build's cards show the figures of the pull it was made on" };
+  if (facts.lastMs > builtMs)
+    return {
+      text,
+      title: `The data was pulled again at ${etClock(facts.lastMs)} ET, after this build was made; its cards show the earlier pull's figures`,
+    };
+  if (facts.lightChanged)
+    return {
+      text,
+      title: "TwoGun has updated since the last pull; this build's cards show the figures of the pull it was made on",
+    };
   return null;
 }
 

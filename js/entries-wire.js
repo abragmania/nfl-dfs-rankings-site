@@ -5,11 +5,27 @@
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
 import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js";
 import {
-  rangeTick, clearContest, buildExportPayload, exportResultOf, contestCount, refusalLines, entriesInnerHtml, entriesSectionHtml, ENTRIES_TAB_DEFAULTS,
+  rangeTick,
+  clearContest,
+  buildExportPayload,
+  exportResultOf,
+  contestCount,
+  refusalLines,
+  entriesInnerHtml,
+  entriesSectionHtml,
+  ENTRIES_TAB_DEFAULTS,
 } from "./entries.js";
 import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js";
 import {
-  FILL_DEFAULT, handPick, reproposeFill, clearContestFill, fillModelOf, classProposals, tickClassContests, fillClassPreset, confirmClassFill,
+  FILL_DEFAULT,
+  handPick,
+  reproposeFill,
+  clearContestFill,
+  fillModelOf,
+  classProposals,
+  tickClassContests,
+  fillClassPreset,
+  confirmClassFill,
 } from "./entries-fill.js";
 import { createEntriesStorage } from "./entries-storage.js";
 import { createScreenBindings } from "./entries-wire-screen.js";
@@ -26,7 +42,18 @@ export function createEntriesWire(config = {}) {
   const cfg = Object.fromEntries(Object.entries(ENTRIES_TAB_DEFAULTS).map(([k, v]) => [k, config[k] ?? v]));
   const api = { list: getEntries, upload: postEntriesUpload, exportFile: postEntriesExport, ...(config.api ?? {}) };
   // What the HTML builders read from the model besides the state (entries.js entriesInnerHtml, entriesSectionHtml).
-  const shape = { sectionId: cfg.sectionId, fileInputId: cfg.fileInputId, emptyText: cfg.emptyText, noLineupsText: cfg.noLineupsText, lineupsFor: cfg.lineupsFor, numberOverFor: cfg.numberOverFor, summaryOf: cfg.summaryOf, lineupLabelOf: cfg.lineupLabelOf, lockedTextFor: cfg.lockedTextFor, rosterColumns: cfg.rosterColumns };
+  const shape = {
+    sectionId: cfg.sectionId,
+    fileInputId: cfg.fileInputId,
+    emptyText: cfg.emptyText,
+    noLineupsText: cfg.noLineupsText,
+    lineupsFor: cfg.lineupsFor,
+    numberOverFor: cfg.numberOverFor,
+    summaryOf: cfg.summaryOf,
+    lineupLabelOf: cfg.lineupLabelOf,
+    lockedTextFor: cfg.lockedTextFor,
+    rosterColumns: cfg.rosterColumns,
+  };
 
   const ent = {
     weekKey: null,
@@ -60,9 +87,15 @@ export function createEntriesWire(config = {}) {
 
   /** Storage threw (private browsing, quota, disabled): the section says so once (🔵 2026-10-17). */
   function storageBlocked() {
-    ent.storageWarning = "Picks and settings cannot be saved in this browser (storage is blocked), so they last for this page load only.";
+    ent.storageWarning =
+      "Picks and settings cannot be saved in this browser (storage is blocked), so they last for this page load only.";
   }
-  const store = createEntriesStorage({ ns: cfg.ns, getSaved: () => ctx.getSaved(), lineupsFor: cfg.lineupsFor, onBlocked: storageBlocked });
+  const store = createEntriesStorage({
+    ns: cfg.ns,
+    getSaved: () => ctx.getSaved(),
+    lineupsFor: cfg.lineupsFor,
+    onBlocked: storageBlocked,
+  });
 
   /** The file's saved lineups (classic: its slate's), through the tab's lineups-for-file function. */
   const lineupsOf = (f) => cfg.lineupsFor(ctx.getSaved(), f);
@@ -80,24 +113,47 @@ export function createEntriesWire(config = {}) {
     const el = ctx.container?.querySelector(`#${cfg.sectionId}`);
     if (!el) return;
     // The lineup list scrolls on its own; a tick must not jump it back to the top.
-    const scrolls = [...el.querySelectorAll(".entries-fill-scroll[data-file]")].map((d) => [d.dataset.file, d.dataset.list, d.scrollTop]);
+    const scrolls = [...el.querySelectorAll(".entries-fill-scroll[data-file]")].map((d) => [
+      d.dataset.file,
+      d.dataset.list,
+      d.scrollTop,
+    ]);
     // Nor may it drop keyboard focus: the same lineup box (file + value) gets it back, so Space keeps working.
     const act = document.activeElement;
-    const focused = act && el.contains(act) && act.matches("input[data-fill='lineup']") ? { file: act.dataset.file, value: act.value } : null;
+    const focused =
+      act && el.contains(act) && act.matches("input[data-fill='lineup']")
+        ? { file: act.dataset.file, value: act.value }
+        : null;
     // 🔵 2026-10-17 (F5): the same goes for a fold button (file + contest), so Enter or Space can fold or unfold again.
     // Adam 2026-10-18: the tab and Adjust buttons keep focus the same way.
-    const foldFocus = act && el.contains(act) && act.matches("button[data-action='entries-fold'], button[data-action='entries-tab'], button[data-action='entries-adjust']") ? { action: act.dataset.action, file: act.dataset.file, contest: act.dataset.contest, tab: act.dataset.tab } : null;
+    const foldFocus =
+      act &&
+      el.contains(act) &&
+      act.matches(
+        "button[data-action='entries-fold'], button[data-action='entries-tab'], button[data-action='entries-adjust']",
+      )
+        ? { action: act.dataset.action, file: act.dataset.file, contest: act.dataset.contest, tab: act.dataset.tab }
+        : null;
     el.innerHTML = entriesInnerHtml(model());
     for (const [file, list, top] of scrolls) {
-      const d = [...el.querySelectorAll(".entries-fill-scroll[data-file]")].find((x) => x.dataset.file === file && x.dataset.list === list);
+      const d = [...el.querySelectorAll(".entries-fill-scroll[data-file]")].find(
+        (x) => x.dataset.file === file && x.dataset.list === list,
+      );
       if (d) d.scrollTop = top;
     }
     if (focused) {
-      const box = [...el.querySelectorAll("input[data-fill='lineup']")].find((x) => x.dataset.file === focused.file && x.value === focused.value);
+      const box = [...el.querySelectorAll("input[data-fill='lineup']")].find(
+        (x) => x.dataset.file === focused.file && x.value === focused.value,
+      );
       box?.focus({ preventScroll: true });
     }
     if (foldFocus) {
-      const btn = [...el.querySelectorAll(`button[data-action='${foldFocus.action}']`)].find((x) => x.dataset.file === foldFocus.file && x.dataset.contest === foldFocus.contest && x.dataset.tab === foldFocus.tab);
+      const btn = [...el.querySelectorAll(`button[data-action='${foldFocus.action}']`)].find(
+        (x) =>
+          x.dataset.file === foldFocus.file &&
+          x.dataset.contest === foldFocus.contest &&
+          x.dataset.tab === foldFocus.tab,
+      );
       btn?.focus({ preventScroll: true });
     }
     bind(el);
@@ -128,7 +184,8 @@ export function createEntriesWire(config = {}) {
     for (const k of Object.keys(ent.fold)) if (!names.has(k)) delete ent.fold[k];
     for (const k of Object.keys(ent.tab)) if (!names.has(k)) delete ent.tab[k];
     for (const k of Object.keys(ent.adjust)) if (!names.has(k)) delete ent.adjust[k];
-    for (const map of [ent.sel, ent.lastSel, ent.undo, ent.bulkLineup]) for (const k of Object.keys(map)) if (!names.has(k)) delete map[k];
+    for (const map of [ent.sel, ent.lastSel, ent.undo, ent.bulkLineup])
+      for (const k of Object.keys(map)) if (!names.has(k)) delete map[k];
     if (ent.active && !names.has(ent.active)) ent.active = null;
     for (const f of ent.files) if (!ent.assign[f.file]) ent.assign[f.file] = store.readStoredPicks(f);
     for (const f of ent.files) if (!ent.classes[f.file]) ent.classes[f.file] = store.readStoredClasses(f);
@@ -157,7 +214,16 @@ export function createEntriesWire(config = {}) {
     const lineups = lineupsOf(f);
     if (!lineups.length) return null;
     const eff = effectiveAssignments(f.entries, lineups, ent.assign[fileName]);
-    return { f, lineups, model: fillModelOf(f.entries, f.slate.key, lineups, eff, ctx.getFileContext(), { fill: ent.fill[fileName], classes: ent.classes[fileName], sortBy: ent.sortBy, numberOver: cfg.numberOverFor?.(ctx.getSaved(), f) }) };
+    return {
+      f,
+      lineups,
+      model: fillModelOf(f.entries, f.slate.key, lineups, eff, ctx.getFileContext(), {
+        fill: ent.fill[fileName],
+        classes: ent.classes[fileName],
+        sortBy: ent.sortBy,
+        numberOver: cfg.numberOverFor?.(ctx.getSaved(), f),
+      }),
+    };
   }
 
   /** Any change to the ticks, a class or Replace clears "Discard" so the proposal comes back (spec C),
@@ -221,7 +287,12 @@ export function createEntriesWire(config = {}) {
     }
     if (key !== null && ent.weekKey === key) await loadFiles(key);
     // notRead (G62): the server's "rows not read" line for the file, or null; the header's status line repeats it.
-    return { ok: true, entries: data.entries?.length ?? 0, contests: contestCount(data.entries), notRead: [data.notRead, data.note].filter((s) => typeof s === "string" && s).join(" ") || null }; // the site's upload may add a note (earlier weeks' files removed): shown with it, G62
+    return {
+      ok: true,
+      entries: data.entries?.length ?? 0,
+      contests: contestCount(data.entries),
+      notRead: [data.notRead, data.note].filter((s) => typeof s === "string" && s).join(" ") || null,
+    }; // the site's upload may add a note (earlier weeks' files removed): shown with it, G62
   }
 
   let uploadRouter = null; // app.js sets it to the header's routing, so this tab's button takes any DraftKings export too
@@ -272,7 +343,8 @@ export function createEntriesWire(config = {}) {
   /** The fill strip's controls (D75 as amended 2026-10-17). The ticks live in ent.fill[file] (null = all ticked); any change
    *  clears "Discard" (fillOf) and the next render recomputes the proposal. Split in two for size (🔵 2026-10-17). */
   function bindFill(el) {
-    const on = (sel, type, fn) => el.querySelectorAll(sel).forEach((node) => node.addEventListener(type, (ev) => fn(node, ev)));
+    const on = (sel, type, fn) =>
+      el.querySelectorAll(sel).forEach((node) => node.addEventListener(type, (ev) => fn(node, ev)));
     bindFillTicks(on);
     bindFillActions(on);
   }
@@ -289,7 +361,13 @@ export function createEntriesWire(config = {}) {
       const list = now.model[box.dataset.list] ?? [];
       const inList = new Set(list.map((l) => String(l.id)));
       const all = (s.lineupIds ?? now.lineups.map((l) => l.id)).map(String);
-      const within = rangeTick(list, all.filter((id) => inList.has(id)), ev.shiftKey ? s.lastLineup : null, box.value, box.checked);
+      const within = rangeTick(
+        list,
+        all.filter((id) => inList.has(id)),
+        ev.shiftKey ? s.lastLineup : null,
+        box.value,
+        box.checked,
+      );
       s.lineupIds = [...all.filter((id) => !inList.has(id)), ...within];
       s.lastLineup = box.value;
       refresh();
@@ -320,8 +398,15 @@ export function createEntriesWire(config = {}) {
       const s = fillOf(file);
       const set = btn.dataset.set;
       // Adam 2026-10-18: inside a GPP or Cash tab All / None change that tab's contests only (data-class), the other tab keeps its ticks.
-      if (btn.dataset.class && (set === "all" || set === "none")) s.contestIds = tickClassContests(s.contestIds, now.model, btn.dataset.class, set === "all");
-      else s.contestIds = set === "all" ? null : set === "none" ? [] : now.model.groups.filter((g) => now.model.classes[g.contestId] === set).map((g) => g.contestId);
+      if (btn.dataset.class && (set === "all" || set === "none"))
+        s.contestIds = tickClassContests(s.contestIds, now.model, btn.dataset.class, set === "all");
+      else
+        s.contestIds =
+          set === "all"
+            ? null
+            : set === "none"
+              ? []
+              : now.model.groups.filter((g) => now.model.classes[g.contestId] === set).map((g) => g.contestId);
       refresh();
     });
   }
@@ -334,7 +419,8 @@ export function createEntriesWire(config = {}) {
       const g = groupByContest(f?.entries).find((x) => x.contestId === btn.dataset.contest);
       if (!g) return;
       const o = (ent.classes[file] ??= {});
-      if (btn.dataset.class === classifyContest(g.contestName)) delete o[g.contestId]; // back to the automatic call
+      if (btn.dataset.class === classifyContest(g.contestName))
+        delete o[g.contestId]; // back to the automatic call
       else o[g.contestId] = btn.dataset.class;
       store.storeClasses(file, ent.classes[file]);
       fillOf(file);
@@ -358,7 +444,9 @@ export function createEntriesWire(config = {}) {
       ent.fill[file] = fillClassPreset(ent.fill[file], now.model, btn.dataset.class, true); // scoped: the other tab's ticks stay (Adam 2026-10-18)
       refresh();
     });
-    on("[data-action='entries-fill-confirm']", "click", (btn) => doConfirmFill(btn.dataset.file, btn.dataset.class || null));
+    on("[data-action='entries-fill-confirm']", "click", (btn) =>
+      doConfirmFill(btn.dataset.file, btn.dataset.class || null),
+    );
     on("[data-action='entries-fill-discard']", "click", (btn) => {
       fillOf(btn.dataset.file).dismissed = true;
       refresh();
@@ -391,7 +479,9 @@ export function createEntriesWire(config = {}) {
         // Adam 2026-10-18: in a GPP or Cash tab (data-class) only that tab's contests fold or unfold.
         const cls = btn.dataset.class;
         const classes = cls ? fillNow(f.file)?.model.classes : null;
-        const ids = groupByContest(f.entries).map((g) => g.contestId).filter((id) => !cls || classes?.[id] === cls);
+        const ids = groupByContest(f.entries)
+          .map((g) => g.contestId)
+          .filter((id) => !cls || classes?.[id] === cls);
         const rest = [...(ent.fold[f.file] ?? [])].filter((id) => !ids.includes(id));
         ent.fold[f.file] = new Set(btn.dataset.set === "fold" ? [...rest, ...ids] : rest);
         refresh();
@@ -413,10 +503,20 @@ export function createEntriesWire(config = {}) {
   }
 
   // NBA's screen controls (entries-wire-screen.js): the row boxes, the steps, the bulk fills, Undo, Reset entries and the drop.
-  const { bindSelect, bindScreen } = createScreenBindings({ ent, fillNow, fileOf, refresh, picksChanged, doUpload, getFileContext: () => ctx.getFileContext() });
+  const { bindSelect, bindScreen } = createScreenBindings({
+    ent,
+    fillNow,
+    fileOf,
+    refresh,
+    picksChanged,
+    doUpload,
+    getFileContext: () => ctx.getFileContext(),
+  });
 
   function bind(el) {
-    el.querySelectorAll("[data-action='entries-upload']").forEach((btn) => btn.addEventListener("click", () => el.querySelector(`#${cfg.fileInputId}`)?.click()));
+    el.querySelectorAll("[data-action='entries-upload']").forEach((btn) =>
+      btn.addEventListener("click", () => el.querySelector(`#${cfg.fileInputId}`)?.click()),
+    );
     el.querySelector(`#${cfg.fileInputId}`)?.addEventListener("change", (ev) => {
       const file = ev.target.files?.[0];
       ev.target.value = ""; // the same file can be chosen again
@@ -458,7 +558,8 @@ export function createEntriesWire(config = {}) {
     if (!ent.sortRead) {
       ent.sortRead = true;
       const sortBy = store.readSort(); // null: storage threw, and the warning is set
-      if (sortBy === null) redraw = true; // the section was drawn before the warning existed
+      if (sortBy === null)
+        redraw = true; // the section was drawn before the warning existed
       else ent.sortBy = sortBy;
     }
     const el = container.querySelector(`#${cfg.sectionId}`);
@@ -482,7 +583,15 @@ export function createEntriesWire(config = {}) {
       ent.tab = {};
       ent.adjust = {};
       ent.busyFile = null;
-      Object.assign(ent, { screen: "entries", active: null, sel: {}, lastSel: {}, undo: {}, bulkLineup: {}, msg: null });
+      Object.assign(ent, {
+        screen: "entries",
+        active: null,
+        sel: {},
+        lastSel: {},
+        undo: {},
+        bulkLineup: {},
+        msg: null,
+      });
       refresh();
       if (weekKey !== null) loadFiles(weekKey);
     }
@@ -503,5 +612,8 @@ function saveBlob(blob, filename) {
 }
 
 // The classic Entries tab (the main slate's): today's four names, so lineup.js, app.js and the tests import them unchanged.
-const classic = createEntriesWire({ rosterColumns: CLASSIC_ROSTER_COLUMNS, lockedTextFor: (f) => slateLockedText({ kind: "classic", board: store.get().board, slateKey: f.slate?.key }) }); // a locked slate greys Download with its reason
+const classic = createEntriesWire({
+  rosterColumns: CLASSIC_ROSTER_COLUMNS,
+  lockedTextFor: (f) => slateLockedText({ kind: "classic", board: store.get().board, slateKey: f.slate?.key }),
+}); // a locked slate greys Download with its reason
 export const { renderEntriesSection, wireEntries, uploadEntriesText, setUploadRouter } = classic;

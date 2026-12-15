@@ -54,7 +54,8 @@ function normalizeRow(r) {
 function normalizeSource(s, unmatched) {
   const recordCount = s.recordCount ?? s.records ?? 0;
   const matchedCount = s.matchedCount ?? s.matched ?? 0;
-  const unmatchedNames = s.unmatchedNames ?? (s.kind === "kicker" ? unmatched?.kickers?.[s.id] : unmatched?.projections?.[s.id]) ?? [];
+  const unmatchedNames =
+    s.unmatchedNames ?? (s.kind === "kicker" ? unmatched?.kickers?.[s.id] : unmatched?.projections?.[s.id]) ?? [];
   return {
     ...s,
     weight: s.weight ?? null,
@@ -84,7 +85,17 @@ export function normalizeBoard(raw) {
 // Filter / sort
 // --------------------------------------------------------------------------------------------------------
 
-const DESC_FIRST = new Set(["salary", "cptSalary", "proj", "cptProj", "value", "ownFlex", "ownCpt", "levFlex", "levCpt"]);
+const DESC_FIRST = new Set([
+  "salary",
+  "cptSalary",
+  "proj",
+  "cptProj",
+  "value",
+  "ownFlex",
+  "ownCpt",
+  "levFlex",
+  "levCpt",
+]);
 export function defaultDirFor(col) {
   return DESC_FIRST.has(col) ? "desc" : "asc";
 }
@@ -139,7 +150,9 @@ export function sortRows(rows, col, dir, valueOf = sortValue) {
 // `projOf(row)` and `salaryOf(row)`: the figures the salary range and `Min Proj` compare, the row's own FLEX ones by default. The Optimizer's pool passes the figures of the
 // list on screen (C24, round 4): on the Captain list the Captain price and the Captain projection, as its cells show them.
 export function filterRows(rows, filters, game, projOf = (row) => row.proj, salaryOf = (row) => row.salary) {
-  const query = String(filters.search ?? "").trim().toLowerCase();
+  const query = String(filters.search ?? "")
+    .trim()
+    .toLowerCase();
   return rows.filter((row) => {
     if (filters.team === "away" && row.team !== game?.away) return false;
     if (filters.team === "home" && row.team !== game?.home) return false;
@@ -151,7 +164,13 @@ export function filterRows(rows, filters, game, projOf = (row) => row.proj, sala
     // `Min Proj` compares the projection the list's Proj cell shows (never the other list's) — a player with no projection at all is below any floor.
     if (filters.minProj != null && (projOf(row) ?? -Infinity) < filters.minProj) return false;
     if (filters.starredOnly && !row.starred) return false; // B2: Starred only
-    if (query && !String(row.name ?? "").toLowerCase().includes(query)) return false; // B1: Search players
+    if (
+      query &&
+      !String(row.name ?? "")
+        .toLowerCase()
+        .includes(query)
+    )
+      return false; // B1: Search players
     return true;
   });
 }

@@ -50,15 +50,20 @@ const isLockedFlex = (id) => lockedAt("flex", id);
 export function lockedSeatPositions() {
   const out = new Set();
   if (state.cpt && lockedAt("cpt", state.cpt.id)) out.add(0);
-  state.flex.forEach((s, i) => { if (s && isLockedFlex(s.id)) out.add(i + 1); });
+  state.flex.forEach((s, i) => {
+    if (s && isLockedFlex(s.id)) out.add(i + 1);
+  });
   return out;
 }
 
 /** C22: the click rules' sentence when a swap would take out a man who is locked in his seat (`row` is the man going out, `seat` "CPT" or "FLEX"), or null when he is free to go. A swap is not a way round a lock. */
 export function swapLockRefusal(row, seat) {
   if (!row) return null;
-  if (seat === "CPT") return lockedAt("cpt", row.id) ? `The Captain seat is locked on ${row.name}. Unlock him first.` : null;
-  return isLockedFlex(row.id) ? `${row.name} is locked into your lineup in a FLEX seat. Unlock him first, or click his slot.` : null;
+  if (seat === "CPT")
+    return lockedAt("cpt", row.id) ? `The Captain seat is locked on ${row.name}. Unlock him first.` : null;
+  return isLockedFlex(row.id)
+    ? `${row.name} is locked into your lineup in a FLEX seat. Unlock him first, or click his slot.`
+    : null;
 }
 
 function addCaptain(row, board = boardRef) {
@@ -85,7 +90,9 @@ function addCaptain(row, board = boardRef) {
     state.addError = `${row.name} is locked into your lineup in a FLEX seat. Unlock him first, or click his slot.`;
     return;
   }
-  const next = placeCaptain(state.cpt, state.flex, row.id, { canFlex: () => oldCaptainCanFlex(oldRow, (r, tab) => poolControls.excluded(r, tab)) });
+  const next = placeCaptain(state.cpt, state.flex, row.id, {
+    canFlex: () => oldCaptainCanFlex(oldRow, (r, tab) => poolControls.excluded(r, tab)),
+  });
   state.cpt = next.cpt;
   state.flex = next.flex;
   state.addError = next.removed ? removedCaptainText(oldRow?.name ?? "the old Captain", next.removedWhy) : null;
@@ -136,14 +143,33 @@ export function pickPoolRow(row, action, board = boardRef) {
 
 /** Test hook: who is placed now, {cpt, flex, addError, addErrorId} (copies). */
 export function lineupPicks() {
-  return { cpt: state.cpt ? { ...state.cpt } : null, flex: state.flex.map((s) => (s ? { ...s } : null)), addError: state.addError, addErrorId: state.addErrorId };
+  return {
+    cpt: state.cpt ? { ...state.cpt } : null,
+    flex: state.flex.map((s) => (s ? { ...s } : null)),
+    addError: state.addError,
+    addErrorId: state.addErrorId,
+  };
 }
 
 // What the pool needs from the lineup: who is placed (a placed man's row is tinted on the tab where he sits), what each click may do and why a row is greyed (A18,
 // seat-picker.js), and the click's message; a click on a row runs pickPoolRow, where the add and clear rules stay.
 export function listPlacement() {
-  const pickOf = boardRef ? seatPicker({ board: boardRef, cap: SALARY_CAP, placed: { cpt: state.cpt, flex: state.flex }, excluded: (row, tab) => poolControls.excluded(row, tab), locks: optimizerLocks(boardRef), canType: poolControls.canType() }) : null;
-  return { cptId: state.cpt ? String(state.cpt.id) : null, flexIds: new Set(state.flex.filter(Boolean).map((s) => String(s.id))), message: addMessageOf(state), ...(pickOf ? { pickOf } : {}) };
+  const pickOf = boardRef
+    ? seatPicker({
+        board: boardRef,
+        cap: SALARY_CAP,
+        placed: { cpt: state.cpt, flex: state.flex },
+        excluded: (row, tab) => poolControls.excluded(row, tab),
+        locks: optimizerLocks(boardRef),
+        canType: poolControls.canType(),
+      })
+    : null;
+  return {
+    cptId: state.cpt ? String(state.cpt.id) : null,
+    flexIds: new Set(state.flex.filter(Boolean).map((s) => String(s.id))),
+    message: addMessageOf(state),
+    ...(pickOf ? { pickOf } : {}),
+  };
 }
 
 /**
@@ -212,14 +238,19 @@ export function reseatStoredLocks(scope) {
     if (seatedHere) continue;
     // A9: the lineup is remembered too, and a stored lock must not contradict it: a lock for a seat the man does not hold in the remembered lineup, because he sits in the other seat there, is dropped with
     // a sentence, never put into effect (seating him by the click rules would move him out of the seat the lineup has him in).
-    const seatedElsewhere = kind === "cpt" ? isPlacedFlex(id) : Boolean(state.cpt) && String(state.cpt.id) === String(id);
+    const seatedElsewhere =
+      kind === "cpt" ? isPlacedFlex(id) : Boolean(state.cpt) && String(state.cpt.id) === String(id);
     if (seatedElsewhere) {
       releaseSeatLock(row, kind);
-      told.push(`${row.name} was unlocked: he sits at ${kind === "cpt" ? "FLEX" : "Captain"} in your remembered lineup, not at ${kind === "cpt" ? "Captain" : "FLEX"}`);
+      told.push(
+        `${row.name} was unlocked: he sits at ${kind === "cpt" ? "FLEX" : "Captain"} in your remembered lineup, not at ${kind === "cpt" ? "Captain" : "FLEX"}`,
+      );
       continue;
     }
     const placement = listPlacement();
-    const pick = placement.pickOf ? placement.pickOf(row, kind, poolPickAction(placement, String(id), kind)) : { action: null, reason: "" };
+    const pick = placement.pickOf
+      ? placement.pickOf(row, kind, poolPickAction(placement, String(id), kind))
+      : { action: null, reason: "" };
     if (pick.action) pickPoolRow(row, pick.action, boardRef);
     else {
       releaseSeatLock(row, kind);
@@ -270,7 +301,10 @@ export function rowIdOf(playerId) {
 export function workingUnsaved() {
   if (!clearAllHasContent()) return false;
   const key = (cpt, flex) => `${cpt ?? ""}|${[...flex].filter(Boolean).sort().join(",")}`;
-  const mine = key(state.cpt ? String(state.cpt.id) : null, state.flex.filter(Boolean).map((s) => String(s.id)));
+  const mine = key(
+    state.cpt ? String(state.cpt.id) : null,
+    state.flex.filter(Boolean).map((s) => String(s.id)),
+  );
   return !state.savedLineups.some((l) => {
     const cpt = (l.slots ?? []).find((s) => String(s.slot ?? "").toUpperCase() === "CPT");
     const flex = (l.slots ?? []).filter((s) => s !== cpt).map((s) => String(rowIdOf(s.playerId)));

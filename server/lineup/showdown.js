@@ -47,7 +47,10 @@ export function includedMissing(lineup, included) {
 function idList(value) {
   if (value === null || value === undefined) return [];
   const arr = Array.isArray(value) ? value : [value];
-  return arr.map((x) => (x && typeof x === "object" ? x.id : x)).filter(hasId).map(String);
+  return arr
+    .map((x) => (x && typeof x === "object" ? x.id : x))
+    .filter(hasId)
+    .map(String);
 }
 
 /**
@@ -69,7 +72,7 @@ export function showdownCandidates(row) {
     team: row.team,
     opp: row.opp ?? null,
     status: row.status ?? null,
-    flags: Array.isArray(row.flags) ? row.flags : []
+    flags: Array.isArray(row.flags) ? row.flags : [],
   };
   if (hasId(row.cptId)) {
     out.push({
@@ -82,7 +85,7 @@ export function showdownCandidates(row) {
       own: num(row.ownCpt),
       override: { proj: overrideProj === null ? null : overrideProj * CPT_MULTIPLIER, revive },
       personId: person,
-      realPos: row.pos
+      realPos: row.pos,
     });
   }
   const hasFlex = num(row.salary) !== null && !(hasId(row.cptId) && String(row.cptId) === person);
@@ -97,7 +100,7 @@ export function showdownCandidates(row) {
     own: num(row.ownFlex),
     override: { proj: overrideProj, revive },
     personId: person,
-    realPos: row.pos
+    realPos: row.pos,
   });
   return out;
 }
@@ -182,7 +185,21 @@ export function cheapestTable(flex, valueOf = (c) => c.salary) {
  * Forced men are `lockIds`. A branch whose cheapest possible completion already breaks the cap is cut (sound, so the
  * lineup found never changes).
  */
-export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = null, deadline = Infinity, stats = null, ruleGate = null, includePeople = null, ownLimit = null }) {
+export function exactSearch(
+  pool,
+  {
+    lockIds,
+    cap,
+    maxFromTeam,
+    floor,
+    overlap = null,
+    deadline = Infinity,
+    stats = null,
+    ruleGate = null,
+    includePeople = null,
+    ownLimit = null,
+  },
+) {
   const locks = new Set(lockIds);
   // Every lock must be rosterable, and at most one of them can be the Captain.
   if (![...locks].every((id) => pool.some((c) => c.id === id))) return null;
@@ -191,7 +208,9 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
   const lockedFlex = pool.filter((c) => c.pos !== "CPT" && locks.has(c.id));
   const lockedPeople = new Set(lockedFlex.map((c) => c.personId));
   const byScore = (a, b) => b.score - a.score || a.salary - b.salary || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const captains = (lockedCaptain ? [lockedCaptain] : pool.filter((c) => c.pos === "CPT" && !lockedPeople.has(c.personId))).sort(byScore);
+  const captains = (
+    lockedCaptain ? [lockedCaptain] : pool.filter((c) => c.pos === "CPT" && !lockedPeople.has(c.personId))
+  ).sort(byScore);
   const flexAll = pool.filter((c) => c.pos !== "CPT" && !locks.has(c.id)).sort(byScore);
   const need = 5 - lockedFlex.length;
   if (need < 0) return null;
@@ -223,7 +242,9 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
   // Includes: each included man's FLEX candidate in the pool (a man with none can only be the Captain).
   const included = includePeople && includePeople.size ? includePeople : null;
   const flexOf = new Map();
-  if (included) for (const c of pool) if (c.pos !== "CPT" && included.has(c.personId) && !flexOf.has(c.personId)) flexOf.set(c.personId, c);
+  if (included)
+    for (const c of pool)
+      if (c.pos !== "CPT" && included.has(c.personId) && !flexOf.has(c.personId)) flexOf.set(c.personId, c);
   for (const c of lockedFlex) shift(c, 1);
   for (const capt of captains) {
     if (lockedFlex.some((c) => c.personId === capt.personId)) continue;
@@ -265,7 +286,8 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
     shift(capt, 1);
     const pick = [];
     const dfs = (start, score, salary, own = baseOwn) => {
-      if ((steps & 4095) === 0 && Date.now() >= deadline) { // a clock read every 4,096 steps, never a step count
+      if ((steps & 4095) === 0 && Date.now() >= deadline) {
+        // a clock read every 4,096 steps, never a step count
         timedOut = true;
         return;
       }
@@ -326,7 +348,11 @@ export function exactSearch(pool, { lockIds, cap, maxFromTeam, floor, overlap = 
  * (exactSearch above) then finds the provably best lineup. That lineup is handed back to the classic optimiser with
  * all six locked, so the result is checked for legality and presented exactly as classic presents a lineup.
  */
-export function optimizeShowdown(rows, { objective = "proj", locks, excludes, cap = 50000, maxPerTeam: maxPerTeamGiven, includes, _ceilingMs } = {}) { // _ceilingMs: tests only, the exact search's time limit in ms (default ten minutes)
+export function optimizeShowdown(
+  rows,
+  { objective = "proj", locks, excludes, cap = 50000, maxPerTeam: maxPerTeamGiven, includes, _ceilingMs } = {},
+) {
+  // _ceilingMs: tests only, the exact search's time limit in ms (default ten minutes)
   const maxPerTeam = maxPerTeamGiven ?? SHOWDOWN_MAX_FROM_TEAM; // null (not only undefined) means DraftKings' five
   const list = Array.isArray(rows) ? rows : [];
   const excludeIds = new Set(idList(excludes));
@@ -359,7 +385,11 @@ export function optimizeShowdown(rows, { objective = "proj", locks, excludes, ca
       if (hasId(row.cptId)) personOf.set(String(row.cptId), String(row.id));
     }
     const offBoard = includeIds.filter((id) => !personOf.has(id));
-    if (offBoard.length) return { ...noTotals(failure(`includes names a player who is not on the board: ${offBoard.join(", ")}`, cap)), captain: null };
+    if (offBoard.length)
+      return {
+        ...noTotals(failure(`includes names a player who is not on the board: ${offBoard.join(", ")}`, cap)),
+        captain: null,
+      };
     const lockedPersons = new Set(lockIds.map((id) => byCandId.get(id)?.personId).filter(hasId));
     for (const id of includeIds) if (!lockedPersons.has(personOf.get(id))) included.add(personOf.get(id));
   }
@@ -368,7 +398,9 @@ export function optimizeShowdown(rows, { objective = "proj", locks, excludes, ca
   // lock is ever also an exclude; these are left out of `excluded`, which holds Adam's own excludes. An included man
   // is not among them, so the classic check of the exact lineup below may hold him.
   const classicExcludes = [...allExcludes];
-  for (const c of candidates) if (!lockSet.has(c.id) && !rosterable(c) && !excluded.has(c.id) && !included.has(c.personId)) classicExcludes.push(c.id);
+  for (const c of candidates)
+    if (!lockSet.has(c.id) && !rosterable(c) && !excluded.has(c.id) && !included.has(c.personId))
+      classicExcludes.push(c.id);
 
   // The asked objective goes to the classic optimiser as asked, so a retired one gets its note there and is built
   // on projection.
@@ -379,7 +411,7 @@ export function optimizeShowdown(rows, { objective = "proj", locks, excludes, ca
     slots: [...SHOWDOWN_SLOTS],
     flexPositions: [...SHOWDOWN_FLEX],
     maxFromTeam: maxPerTeam,
-    stackQbWith: 0
+    stackQbWith: 0,
   };
 
   const plain = optimizeLineup(candidates, { ...options, locks: lockIds });
@@ -387,26 +419,46 @@ export function optimizeShowdown(rows, { objective = "proj", locks, excludes, ca
   // A request the classic optimiser refused outright (bad objective, clashing or unknown locks, a lock with no price)
   // stays refused; the exact search runs only on a request it could make sense of.
   const knownObjective = objective === "proj" || retiredObjectiveNote(objective) !== null;
-  const validRequest = plain.feasible || (typeof objective === "string" && knownObjective
-    && lockIds.every((id) => byCandId.has(id) && !excluded.has(id) && num(byCandId.get(id).salary) !== null)
-    && Number.isFinite(cap) && cap > 0);
+  const validRequest =
+    plain.feasible ||
+    (typeof objective === "string" &&
+      knownObjective &&
+      lockIds.every((id) => byCandId.has(id) && !excluded.has(id) && num(byCandId.get(id).salary) !== null) &&
+      Number.isFinite(cap) &&
+      cap > 0);
   if (validRequest) {
     const locked = new Set(lockIds);
     // An included man's priced rows are in the pool whatever his projection, as a lock is (Adam 2026-10-19).
     const pool = candidates
-      .filter((c) => !excluded.has(c.id) && (locked.has(c.id) || rosterable(c) || (included.has(c.personId) && num(c.salary) !== null)))
+      .filter(
+        (c) =>
+          !excluded.has(c.id) &&
+          (locked.has(c.id) || rosterable(c) || (included.has(c.personId) && num(c.salary) !== null)),
+      )
       .map((c) => ({ ...c, salary: num(c.salary) ?? 0, score: scoreOf(c) }));
     // The classic run knows no includes, so its score is no floor when there are any.
-    const plainScore = plain.feasible && !included.size ? plain.lineup.reduce((a, e) => a + scoreOf(byCandId.get(String(e.id))), 0) : -Infinity;
+    const plainScore =
+      plain.feasible && !included.size
+        ? plain.lineup.reduce((a, e) => a + scoreOf(byCandId.get(String(e.id))), 0)
+        : -Infinity;
     const searched = {};
     // No ownLimit here on purpose: R88's Max total own is a setting of the Optimizer's GPP build (showdown-multi.js); the single Build's routes never send one.
-    const best = exactSearch(pool, { lockIds, cap, maxFromTeam: maxPerTeam, floor: plainScore, includePeople: included.size ? included : null, deadline: Date.now() + (num(_ceilingMs) ?? BUILD_CEILING_MS), stats: searched });
+    const best = exactSearch(pool, {
+      lockIds,
+      cap,
+      maxFromTeam: maxPerTeam,
+      floor: plainScore,
+      includePeople: included.size ? included : null,
+      deadline: Date.now() + (num(_ceilingMs) ?? BUILD_CEILING_MS),
+      stats: searched,
+    });
     // The ten minute limit: the greedy lineup is not proven best, so it is not served either; the same shape as the includes failure below.
     if (searched.timedOut) return { ...noTotals(failure(singleBuildCeilingSentence(), cap)), captain: null };
     if (best) {
       const exact = optimizeLineup(candidates, { ...options, locks: best.map((c) => c.id) });
       // With includes the exact run locks all six, so its notes would call the included men locked: the classic run's stand.
-      if (exact.feasible) result = { ...exact, notes: plain.feasible ? plain.notes : included.size ? plain.notes ?? [] : exact.notes };
+      if (exact.feasible)
+        result = { ...exact, notes: plain.feasible ? plain.notes : included.size ? (plain.notes ?? []) : exact.notes };
     }
     // The classic lineup never stands in for one that holds the includes: none was found, so none is built.
     if (included.size && result === plain) {

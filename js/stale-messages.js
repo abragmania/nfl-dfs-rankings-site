@@ -9,9 +9,13 @@ export function wireStaleMessages(container, { hasAny, clear, selector, press = 
   if (!container || typeof container.addEventListener !== "function" || wired.has(container)) return;
   wired.add(container);
   if (press) container.addEventListener("mousedown", press, true); // a press begins before its blur and its click: messages made by that blur belong to it (limit-box.js)
-  container.addEventListener("click", () => {
-    if (!hasAny()) return;
-    clear();
-    container.querySelectorAll?.(selector)?.forEach?.((node) => node.remove());
-  }, true);
+  container.addEventListener(
+    "click",
+    () => {
+      if (!hasAny()) return;
+      clear();
+      container.querySelectorAll?.(selector)?.forEach?.((node) => node.remove());
+    },
+    true,
+  );
 }

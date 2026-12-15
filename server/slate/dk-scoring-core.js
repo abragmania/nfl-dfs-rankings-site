@@ -39,7 +39,7 @@ export function kickerPoints(stat = {}) {
     fg0_39: num(src.fg0_39) * S.fg0_39,
     fg40_49: num(src.fg40_49) * S.fg40_49,
     fg50: num(src.fg50) * S.fg50,
-    xp: num(src.xp) * S.xp
+    xp: num(src.xp) * S.xp,
   };
   const points = parts.fg0_39 + parts.fg40_49 + parts.fg50 + parts.xp;
   return { points, parts };
@@ -63,6 +63,6 @@ export function splitFieldGoals(fgTotal, split = {}) {
   return {
     fg0_39: (total * parts[0]) / sum,
     fg40_49: (total * parts[1]) / sum,
-    fg50: (total * parts[2]) / sum
+    fg50: (total * parts[2]) / sum,
   };
 }

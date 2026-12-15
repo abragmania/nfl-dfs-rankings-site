@@ -12,7 +12,18 @@ import { minLineups } from "./multi-settings.js";
  * captainMinExposure, captainMaxExposure, flexMinExposure, flexMaxExposure ({person: {pct}} or undefined), count (default 1) }.
  * Out: { excludes, captainMaxExposure, flexMaxExposure, applied, held }: the maps are new objects only when changed; inputs are never changed.
  */
-export function applyShowdownNo({ noIds = [], lockPersons = [], includePersons = [], cptIdOf = () => null, excludes = [], captainMinExposure, captainMaxExposure, flexMinExposure, flexMaxExposure, count = 1 } = {}) {
+export function applyShowdownNo({
+  noIds = [],
+  lockPersons = [],
+  includePersons = [],
+  cptIdOf = () => null,
+  excludes = [],
+  captainMinExposure,
+  captainMaxExposure,
+  flexMinExposure,
+  flexMaxExposure,
+  count = 1,
+} = {}) {
   const kept = new Set([...lockPersons, ...includePersons].map(String));
   const ids = [...new Set(noIds.map(String))].filter((id) => !kept.has(id));
   const minN = (map, id) => minLineups(Number(map?.[id]?.pct), count); // the engine's own rounding (down)
@@ -30,8 +41,17 @@ export function applyShowdownNo({ noIds = [], lockPersons = [], includePersons =
     flexMax = { ...(flexMax ?? {}), [id]: { pct: flexN > 0 ? capAt(flexN, count, flexMax?.[id]?.pct) : 0 } };
   }
   for (const id of applied) out.add(id);
-  const without = (map) => (map && applied.some((id) => Object.hasOwn(map, id)) ? Object.fromEntries(Object.entries(map).filter(([id]) => !applied.includes(id))) : map);
-  return { excludes: out.size === excludes.length ? excludes : [...out], captainMaxExposure: without(cptMax), flexMaxExposure: without(flexMax), applied, held };
+  const without = (map) =>
+    map && applied.some((id) => Object.hasOwn(map, id))
+      ? Object.fromEntries(Object.entries(map).filter(([id]) => !applied.includes(id)))
+      : map;
+  return {
+    excludes: out.size === excludes.length ? excludes : [...out],
+    captainMaxExposure: without(cptMax),
+    flexMaxExposure: without(flexMax),
+    applied,
+    held,
+  };
 }
 
 // n of count as a percent cut down to two decimals (classic no-list.js sharePct), never above his own Max.

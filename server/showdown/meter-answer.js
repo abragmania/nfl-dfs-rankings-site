@@ -33,7 +33,8 @@ const METER_FIELDS = ["cpt", "flex", "excludes", "field", "mode"]; // mode: only
 const MAX_FIELD = 10000000;
 // Only for a board with no board.figures (a stand-in build with no ticked list); a served board names its ticked sources.
 const CURRENT_PROJ_SOURCE = "This app's showdown projections (the board's sources, plus Adam's typed numbers)";
-const CURRENT_OWN_SOURCE = "This app's showdown ownership (the published sources consolidated, plus Adam's typed numbers)";
+const CURRENT_OWN_SOURCE =
+  "This app's showdown ownership (the published sources consolidated, plus Adam's typed numbers)";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
@@ -71,7 +72,8 @@ function flexRow(id, rows) {
  * refused with the reload sentence (staleModeError).
  */
 export function validateMeterBody(body, rows, { cap = SHOWDOWN_CAP } = {}) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "The request must be an object of {cpt, flex, excludes, field}." };
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    return { error: "The request must be an object of {cpt, flex, excludes, field}." };
   const unknown = Object.keys(body).find((k) => !METER_FIELDS.includes(k));
   if (unknown) return { error: `Unknown field "${unknown}"; send {cpt, flex, excludes, field}.` };
   const stale = staleModeError(body.mode);
@@ -80,7 +82,9 @@ export function validateMeterBody(body, rows, { cap = SHOWDOWN_CAP } = {}) {
   const c = captainRow(body.cpt, list);
   if (c.error) return { error: c.error };
   if (!Array.isArray(body.flex) || body.flex.length !== 5) {
-    return { error: `flex must list exactly five FLEX ids (got ${Array.isArray(body.flex) ? body.flex.length : "none"}).` };
+    return {
+      error: `flex must list exactly five FLEX ids (got ${Array.isArray(body.flex) ? body.flex.length : "none"}).`,
+    };
   }
   const flex = [];
   for (const id of body.flex) {
@@ -90,17 +94,27 @@ export function validateMeterBody(body, rows, { cap = SHOWDOWN_CAP } = {}) {
   }
   const seen = new Set();
   for (const r of [c.row, ...flex]) {
-    if (seen.has(String(r.id))) return { error: `${r.name} is in the lineup twice; a Showdown lineup has six different players.` };
+    if (seen.has(String(r.id)))
+      return { error: `${r.name} is in the lineup twice; a Showdown lineup has six different players.` };
     seen.add(String(r.id));
   }
   const teams = new Set([c.row, ...flex].map((r) => r.team));
-  if (teams.size < 2) return { error: `All six players are from ${[...teams][0]}; DraftKings requires at least one player from each team.` };
+  if (teams.size < 2)
+    return {
+      error: `All six players are from ${[...teams][0]}; DraftKings requires at least one player from each team.`,
+    };
   const salary = c.row.cptSalary + flex.reduce((a, r) => a + r.salary, 0);
   if (salary > cap) return { error: `This lineup costs ${dollars(salary)}, over the ${dollars(cap)} cap.` };
   let excludes = [];
   if (body.excludes !== undefined && body.excludes !== null) {
-    if (!Array.isArray(body.excludes) || !body.excludes.every(hasId)) return { error: "excludes must be an array of player ids." };
-    const ids = new Set(list.flatMap((r) => [r.id, r.cptId]).filter(hasId).map(String));
+    if (!Array.isArray(body.excludes) || !body.excludes.every(hasId))
+      return { error: "excludes must be an array of player ids." };
+    const ids = new Set(
+      list
+        .flatMap((r) => [r.id, r.cptId])
+        .filter(hasId)
+        .map(String),
+    );
     const stray = body.excludes.map(String).find((id) => !ids.has(id));
     if (stray) return { error: `excludes names a player who is not on the board: ${stray}.` };
     excludes = sortedIds(body.excludes);
@@ -116,7 +130,8 @@ export function validateMeterBody(body, rows, { cap = SHOWDOWN_CAP } = {}) {
  */
 export function checkMeterField(value) {
   const field = value ?? DEFAULT_FIELD;
-  if (!Number.isInteger(field) || field < 1 || field > MAX_FIELD) return { error: `field must be a whole number of lineups from 1 to ${MAX_FIELD.toLocaleString("en-US")}.` };
+  if (!Number.isInteger(field) || field < 1 || field > MAX_FIELD)
+    return { error: `field must be a whole number of lineups from 1 to ${MAX_FIELD.toLocaleString("en-US")}.` };
   return { field };
 }
 
@@ -136,7 +151,9 @@ export function usedOwnershipSources(board) {
 
 /** The oldest fetchedAt among the board's ownership sources in use (the consolidated figure is no fresher), or null. */
 function ownershipFetchedAt(sources) {
-  const times = (sources ?? []).map((s) => s?.fetchedAt).filter((t) => typeof t === "string" && Number.isFinite(Date.parse(t)));
+  const times = (sources ?? [])
+    .map((s) => s?.fetchedAt)
+    .filter((t) => typeof t === "string" && Number.isFinite(Date.parse(t)));
   return times.length ? times.reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a)) : null;
 }
 
@@ -160,15 +177,31 @@ export function ownershipHalf(rows, { generatedAt = null, ownershipSources = [],
   const his = board?.figures?.twogun ?? null;
   const off = new Set(his?.notOnBoardIds ?? []);
   const hisSlot = (row, slot) => row.src?.[slot === "CPT" ? "ownCpt" : "ownFlex"] === TWOGUN_ID;
-  const isNotOnBoard = (row, slot) => off.has(String(row.id)) && (slot ? hisSlot(row, slot) : hisSlot(row, "CPT") && hisSlot(row, "FLEX"));
-  const reasonOf = (row) => (his && !(isNum(row.ownFlex) && isNum(row.ownCpt)) ? his.unpostedReasons?.[String(row.id)] ?? null : null);
+  const isNotOnBoard = (row, slot) =>
+    off.has(String(row.id)) && (slot ? hisSlot(row, slot) : hisSlot(row, "CPT") && hisSlot(row, "FLEX"));
+  const reasonOf = (row) =>
+    his && !(isNum(row.ownFlex) && isNum(row.ownCpt)) ? (his.unpostedReasons?.[String(row.id)] ?? null) : null;
   const extra = { incompleteReason: his?.incompleteReason ?? null };
   const fig = board?.figures?.ownership ?? null;
   const fetched = ownershipFetchedAt(ownershipSources);
   const asOf = fetched ?? generatedAt;
   const head = fig
-    ? { source: fig.source, asOf: fig.asOf, asOfFrom: fig.asOfFrom, error: fig.error ?? null, cacheKey: BOARD_PATH, extra }
-    : { source: CURRENT_OWN_SOURCE, asOf, asOfFrom: fetched ? "fetched" : asOf ? "board built" : null, error: null, cacheKey: BOARD_PATH, extra };
+    ? {
+        source: fig.source,
+        asOf: fig.asOf,
+        asOfFrom: fig.asOfFrom,
+        error: fig.error ?? null,
+        cacheKey: BOARD_PATH,
+        extra,
+      }
+    : {
+        source: CURRENT_OWN_SOURCE,
+        asOf,
+        asOfFrom: fetched ? "fetched" : asOf ? "board built" : null,
+        error: null,
+        cacheKey: BOARD_PATH,
+        extra,
+      };
   const pool = [];
   const unposted = { cpt: [], flex: [] };
   for (const row of rows) {
@@ -183,7 +216,17 @@ export function ownershipHalf(rows, { generatedAt = null, ownershipSources = [],
   const postedIn = (slot) => pool.some((c) => c.slot === slot && c.own !== null);
   const posted = postedIn("CPT") && postedIn("FLEX");
   const notOnBoard = rows.filter((r) => isNotOnBoard(r, "FLEX") || isNotOnBoard(r, "CPT")).map((r) => r.name); // counted at 0% in at least one slot
-  return { ...head, posted, ownOf, pool, unposted, unpostedCount: { cpt: unposted.cpt.length, flex: unposted.flex.length }, isNotOnBoard, reasonOf, notOnBoard };
+  return {
+    ...head,
+    posted,
+    ownOf,
+    pool,
+    unposted,
+    unpostedCount: { cpt: unposted.cpt.length, flex: unposted.flex.length },
+    isNotOnBoard,
+    reasonOf,
+    notOnBoard,
+  };
 }
 
 /** How the injury report names a sidelined man's status, for a sentence ("Out", "Doubtful", "IR"; "injured" when only the flag says so). */
@@ -216,19 +259,31 @@ export function projectionHalf(rows, { tp = null, generatedAt = null, board = nu
   const projOf = (row) => (isNum(mine(row).proj) ? mine(row).proj : null);
   // While TwoGun is a ticked projection source, a man counted out (D45) shows TwoGun's own figure beside his 0.
   const two = boardTwoGun(board);
-  const noteOf = (row) => (two.proj && tp?.posted && rowIsOut(mine(row)) ? countsAsZeroNote(row, tp.byId.get(String(row.id)) ?? null) : null);
+  const noteOf = (row) =>
+    two.proj && tp?.posted && rowIsOut(mine(row)) ? countsAsZeroNote(row, tp.byId.get(String(row.id)) ?? null) : null;
   const fig = board?.figures?.projection ?? null;
   return {
-    posted: rows.some((r) => projOf(r) !== null), source: fig ? fig.source : CURRENT_PROJ_SOURCE, asOf: fig ? fig.asOf : generatedAt,
-    asOfFrom: fig ? fig.asOfFrom : generatedAt ? "board built" : null, error: fig?.error ?? null, projOf, noteOf, rowsForBest: rows,
-    unposted: rows.filter((r) => projOf(r) === null).map((r) => r.name), cacheKey: BOARD_PATH, extra: {}
+    posted: rows.some((r) => projOf(r) !== null),
+    source: fig ? fig.source : CURRENT_PROJ_SOURCE,
+    asOf: fig ? fig.asOf : generatedAt,
+    asOfFrom: fig ? fig.asOfFrom : generatedAt ? "board built" : null,
+    error: fig?.error ?? null,
+    projOf,
+    noteOf,
+    rowsForBest: rows,
+    unposted: rows.filter((r) => projOf(r) === null).map((r) => r.name),
+    cacheKey: BOARD_PATH,
+    extra: {},
   };
 }
 
 /** The hover sentence for a man counted as 0 because the injury report lists him out (D45), TwoGun's own figure named:
  *  one decimal, from the unrounded figures, exactly as the slots and lists print them (format.js dec1). */
 function countsAsZeroNote(row, theirs) {
-  const why = statusSetting(row) === "out" ? `${row.name}: you marked him Out` : `${row.name} is listed ${sidelinedWord({ status: statusWordOf(row) })} by the injury report`;
+  const why =
+    statusSetting(row) === "out"
+      ? `${row.name}: you marked him Out`
+      : `${row.name} is listed ${sidelinedWord({ status: statusWordOf(row) })} by the injury report`;
   return `${why}, so he counts as 0; ${theirs === null ? "TwoGun has no projection for him" : `TwoGun projects ${theirs.toFixed(1)} at FLEX (${(theirs * CPT_MULTIPLIER).toFixed(1)} as Captain)`}.`;
 }
 
@@ -242,7 +297,7 @@ export function halvesOf(board, { tp = null } = {}) {
   return {
     rows,
     own: ownershipHalf(rows, { generatedAt, ownershipSources: usedOwnershipSources(board), board }),
-    proj: projectionHalf(rows, { tp, generatedAt, board })
+    proj: projectionHalf(rows, { tp, generatedAt, board }),
   };
 }
 
@@ -263,7 +318,9 @@ function cached(store, board, key, compute) {
  *  `cap`, unrounded, or null when none: bestLegalProjection, cached per board object and cap. With no excludes it is the
  *  field's best (the one the gap and Z use, plan section 4), the same cache entry the displayed best uses then. */
 function bestFor(board, proj, excludes, cap) {
-  return cached(bestCache, board, `${proj.cacheKey}|${cap}|${excludes.join(",")}`, () => ({ best: bestLegalProjection(proj.rowsForBest, { excludes, cap }) })).best;
+  return cached(bestCache, board, `${proj.cacheKey}|${cap}|${excludes.join(",")}`, () => ({
+    best: bestLegalProjection(proj.rowsForBest, { excludes, cap }),
+  })).best;
 }
 
 /**
@@ -280,7 +337,11 @@ export function zFor(board, own, proj, curves, cap = SHOWDOWN_CAP) {
   const ex = seatExponents(curves);
   const key = `${own.cacheKey}|${proj.cacheKey}|${cap}|${curves.projStep}|${ex.captain}|${ex.flex}|${curves.gapUnit === "rank" ? "counts" : ""}`;
   const { entry, cached: hit } = cached(zCache, board, key, () => {
-    const table = fieldTable(fieldPool(proj.rowsForBest, own, proj, ex), { cap, projStep: curves.projStep, counts: curves.gapUnit === "rank" });
+    const table = fieldTable(fieldPool(proj.rowsForBest, own, proj, ex), {
+      cap,
+      projStep: curves.projStep,
+      counts: curves.gapUnit === "rank",
+    });
     return { entry: { table, ms: table.ms, zs: new WeakMap() } };
   });
   let z = entry.zs.get(curves);
@@ -326,14 +387,24 @@ export function meterAnswer(board, body, { loadCurves }) {
   const checked = validateMeterBody(body, board.rows ?? []);
   if (checked.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: checked.error };
   const loaded = loadCurves();
-  if (loaded.error) return { ok: false, status: 500, code: "LINEUP_METER_FAILED", message: loaded.error, log: { message: "showdown meter: the field curves could not be loaded", extra: { error: loaded.error } } };
+  if (loaded.error)
+    return {
+      ok: false,
+      status: 500,
+      code: "LINEUP_METER_FAILED",
+      message: loaded.error,
+      log: { message: "showdown meter: the field curves could not be loaded", extra: { error: loaded.error } },
+    };
   try {
     return { ok: true, result: measureLineup(board, checked, { curves: loaded.curves }) };
   } catch (e) {
     const why = refusalSentence(e);
     return {
-      ok: false, status: 500, code: "LINEUP_METER_FAILED", message: why ? `Could not measure this lineup: ${why}` : "Could not measure this lineup.",
-      log: { message: "showdown meter: failed", extra: { error: e.message, stack: e.stack } }
+      ok: false,
+      status: 500,
+      code: "LINEUP_METER_FAILED",
+      message: why ? `Could not measure this lineup: ${why}` : "Could not measure this lineup.",
+      log: { message: "showdown meter: failed", extra: { error: e.message, stack: e.stack } },
     };
   }
 }
@@ -349,11 +420,20 @@ export function meterAnswer(board, body, { loadCurves }) {
  * batch's facts { field, bestProj, zMs, zCached (both null when no lineup could be measured), projection, ownership } }.
  * A lineup the board cannot hold throws: the engine only builds from the board, so that is a bug, never a figure.
  */
-export function measureBatch(board, lineups, { excludes = [], field = DEFAULT_FIELD, cap = SHOWDOWN_CAP, curves = null } = {}) {
+export function measureBatch(
+  board,
+  lineups,
+  { excludes = [], field = DEFAULT_FIELD, cap = SHOWDOWN_CAP, curves = null } = {},
+) {
   const rows = board.rows ?? [];
   const checkedAll = (lineups ?? []).map((l, i) => {
     const slots = Array.isArray(l?.slots) ? l.slots : [];
-    const body = { cpt: slots.find((s) => s.slot === "CPT")?.playerId, flex: slots.filter((s) => s.slot !== "CPT").map((s) => s.playerId), excludes, field };
+    const body = {
+      cpt: slots.find((s) => s.slot === "CPT")?.playerId,
+      flex: slots.filter((s) => s.slot !== "CPT").map((s) => s.playerId),
+      excludes,
+      field,
+    };
     const checked = validateMeterBody(body, rows, { cap });
     if (checked.error) throw new Error(`measureBatch: lineup ${i + 1} cannot be measured: ${checked.error}`);
     return checked;
@@ -369,9 +449,22 @@ export function measureBatch(board, lineups, { excludes = [], field = DEFAULT_FI
       bestProj: ctx.bestProj === null ? null : round2(ctx.bestProj),
       zMs: firstZ ? firstZ.zMs : null,
       zCached: firstZ ? firstZ.zCached : null,
-      projection: { posted: proj.posted, source: proj.source, asOf: proj.asOf, asOfFrom: proj.asOfFrom, error: proj.error },
-      ownership: { posted: own.posted, source: own.source, asOf: own.asOf, asOfFrom: own.asOfFrom, error: own.error, unpostedCount: own.unpostedCount }
-    }
+      projection: {
+        posted: proj.posted,
+        source: proj.source,
+        asOf: proj.asOf,
+        asOfFrom: proj.asOfFrom,
+        error: proj.error,
+      },
+      ownership: {
+        posted: own.posted,
+        source: own.source,
+        asOf: own.asOf,
+        asOfFrom: own.asOfFrom,
+        error: own.error,
+        unpostedCount: own.unpostedCount,
+      },
+    },
   };
 }
 
@@ -384,15 +477,29 @@ function lineupFigures(ctx, checked) {
   const gapPts = lineupProj !== null && bestProj !== null ? lineupProj - bestProj : null;
   const gapPct = gapPts !== null && bestProj > 0 ? (gapPts / bestProj) * 100 : null;
 
-  const lineupOwn = { cpt: { name: cpt.name, own: pctFraction(own.ownOf(cpt, "CPT")) }, flex: flex.map((r) => ({ name: r.name, own: pctFraction(own.ownOf(r, "FLEX")) })) };
+  const lineupOwn = {
+    cpt: { name: cpt.name, own: pctFraction(own.ownOf(cpt, "CPT")) },
+    flex: flex.map((r) => ({ name: r.name, own: pctFraction(own.ownOf(r, "FLEX")) })),
+  };
   const unposted = [lineupOwn.cpt, ...lineupOwn.flex].filter((m) => m.own === null).map((m) => m.name);
   // Q8: counted at 0% in his seat (the Captain in the Captain slot, each FLEX in FLEX), named on the page.
-  const notOnBoard = [[cpt, "CPT"], ...flex.map((r) => [r, "FLEX"])].filter(([r, slot]) => own.isNotOnBoard(r, slot)).map(([r]) => r.name);
+  const notOnBoard = [[cpt, "CPT"], ...flex.map((r) => [r, "FLEX"])]
+    .filter(([r, slot]) => own.isNotOnBoard(r, slot))
+    .map(([r]) => r.name);
   // A man with no ownership in his seat: null, unchanged (plan section 8). Otherwise the field model's figures, or a blank
   // { unposted, unprojected, reason } (a man with no projection, no projections posted, no curves).
   let uniqueness = null;
   if (own.posted && unposted.length === 0) {
-    uniqueness = fieldUniqueness({ board, own, proj, curves: ctx.curves, field, cpt, flex, fieldFor: () => zFor(board, own, proj, ctx.curves, cap) });
+    uniqueness = fieldUniqueness({
+      board,
+      own,
+      proj,
+      curves: ctx.curves,
+      field,
+      cpt,
+      flex,
+      fieldFor: () => zFor(board, own, proj, ctx.curves, cap),
+    });
   }
   return {
     mode: BOARD_PATH,
@@ -400,9 +507,24 @@ function lineupFigures(ctx, checked) {
     bestProj: bestProj === null ? null : round2(bestProj),
     gapPts: gapPts === null ? null : round2(gapPts),
     gapPct: gapPct === null ? null : round2(gapPct),
-    projection: { posted: proj.posted, source: proj.source, asOf: proj.asOf, asOfFrom: proj.asOfFrom, error: proj.error },
-    ownership: { posted: own.posted, source: own.source, asOf: own.asOf, asOfFrom: own.asOfFrom, error: own.error, unposted, unpostedCount: own.unpostedCount, notOnBoard },
-    uniqueness
+    projection: {
+      posted: proj.posted,
+      source: proj.source,
+      asOf: proj.asOf,
+      asOfFrom: proj.asOfFrom,
+      error: proj.error,
+    },
+    ownership: {
+      posted: own.posted,
+      source: own.source,
+      asOf: own.asOf,
+      asOfFrom: own.asOfFrom,
+      error: own.error,
+      unposted,
+      unpostedCount: own.unpostedCount,
+      notOnBoard,
+    },
+    uniqueness,
   };
 }
 
@@ -417,9 +539,15 @@ export function playerFigures(rows, own, proj) {
   for (const row of rows) {
     const p = proj.projOf(row);
     out[String(row.id)] = {
-      proj: p, cptProj: p === null ? null : p * CPT_MULTIPLIER, ownCpt: own.ownOf(row, "CPT"), ownFlex: own.ownOf(row, "FLEX"),
-      notOnBoard: own.isNotOnBoard(row), notOnBoardCpt: own.isNotOnBoard(row, "CPT"), notOnBoardFlex: own.isNotOnBoard(row, "FLEX"), // Q8 in both slots, and slot by slot
-      missingReason: own.reasonOf(row), projNote: proj.noteOf(row)
+      proj: p,
+      cptProj: p === null ? null : p * CPT_MULTIPLIER,
+      ownCpt: own.ownOf(row, "CPT"),
+      ownFlex: own.ownOf(row, "FLEX"),
+      notOnBoard: own.isNotOnBoard(row),
+      notOnBoardCpt: own.isNotOnBoard(row, "CPT"),
+      notOnBoardFlex: own.isNotOnBoard(row, "FLEX"), // Q8 in both slots, and slot by slot
+      missingReason: own.reasonOf(row),
+      projNote: proj.noteOf(row),
     };
   }
   return out;
@@ -432,9 +560,28 @@ export function describeModes(board, { tp = null } = {}) {
   return {
     [BOARD_PATH]: {
       players: playerFigures(rows, own, proj),
-      projection: { posted: proj.posted, source: proj.source, asOf: proj.asOf, asOfFrom: proj.asOfFrom, error: proj.error, unposted: proj.unposted, unpostedCount: proj.unposted.length, ...proj.extra },
-      ownership: { posted: own.posted, source: own.source, asOf: own.asOf, asOfFrom: own.asOfFrom, error: own.error, unposted: own.unposted, unpostedCount: own.unpostedCount, notOnBoard: own.notOnBoard, ...own.extra }
-    }
+      projection: {
+        posted: proj.posted,
+        source: proj.source,
+        asOf: proj.asOf,
+        asOfFrom: proj.asOfFrom,
+        error: proj.error,
+        unposted: proj.unposted,
+        unpostedCount: proj.unposted.length,
+        ...proj.extra,
+      },
+      ownership: {
+        posted: own.posted,
+        source: own.source,
+        asOf: own.asOf,
+        asOfFrom: own.asOfFrom,
+        error: own.error,
+        unposted: own.unposted,
+        unpostedCount: own.unpostedCount,
+        notOnBoard: own.notOnBoard,
+        ...own.extra,
+      },
+    },
   };
 }
 

@@ -12,7 +12,8 @@ export { BUILD_CEILING_MS };
 export const endedSiteResult = (partial, reason, asked) => endedResult(partial, reason, asked, BUILD_CEILING_MS);
 
 /** The note on an answer made on the page's thread: a browser with no worker cannot be stopped, and the visitor is told. The ten minute limit still holds there (the deadline given to onPage). */
-export const PAGE_THREAD_NOTE = "This browser could not run the search in the background, so it ran on this page, with no Stop.";
+export const PAGE_THREAD_NOTE =
+  "This browser could not run the search in the background, so it ran on this page, with no Stop.";
 
 /**
  * A runner for one kind of work: run(args), or run(async () => args) to hold the build's place while they load, resolves to the answer.
@@ -23,7 +24,15 @@ export const PAGE_THREAD_NOTE = "This browser could not run the search in the ba
  * read a message, and it carries PAGE_THREAD_NOTE; run.canStop() is false there. `failed()` is the route's own failure answer; `busy()` the answer while another build
  * holds the one place (the route's 409 GENERATE_BUSY; `failed()` when none is given); `label` heads the console line.
  */
-export function createWorkerRunner({ kind, ceilingMs = BUILD_CEILING_MS, failed, busy = failed, finish, onPage, label = "lineup generate: failed" }) {
+export function createWorkerRunner({
+  kind,
+  ceilingMs = BUILD_CEILING_MS,
+  failed,
+  busy = failed,
+  finish,
+  onPage,
+  label = "lineup generate: failed",
+}) {
   let worker = null;
   let workerBroken = false;
   let workerSeq = 0;
@@ -53,7 +62,11 @@ export function createWorkerRunner({ kind, ceilingMs = BUILD_CEILING_MS, failed,
     // instead, and so is every later one.
     const broken = () => {
       workerBroken = true;
-      try { worker?.terminate(); } catch { /* terminate throws only for a worker that is already gone: nothing to stop and no state to restore, the waits are rejected below */ }
+      try {
+        worker?.terminate();
+      } catch {
+        /* terminate throws only for a worker that is already gone: nothing to stop and no state to restore, the waits are rejected below */
+      }
       worker = null;
       for (const p of pending.values()) p.onFail(new Error("worker failed"));
       pending.clear();
@@ -70,7 +83,11 @@ export function createWorkerRunner({ kind, ceilingMs = BUILD_CEILING_MS, failed,
     w.postMessage({ id, kind, args });
     return () => {
       pending.delete(id);
-      try { w.terminate(); } catch { /* terminate throws only for a worker that is already gone: nothing to stop and no state to restore */ }
+      try {
+        w.terminate();
+      } catch {
+        /* terminate throws only for a worker that is already gone: nothing to stop and no state to restore */
+      }
       if (worker === w) worker = null;
     };
   };

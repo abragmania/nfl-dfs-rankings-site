@@ -47,14 +47,28 @@ export function orderedContests(contests) {
  * then carries its full label, its entries and its players.
  */
 export function columnsFor(contests, counts = null) {
-  const withCount = (label, id) => (counts && Number.isInteger(counts[id]) ? `${label} · ${counts[id].toLocaleString("en-US")}` : label);
+  const withCount = (label, id) =>
+    counts && Number.isInteger(counts[id]) ? `${label} · ${counts[id].toLocaleString("en-US")}` : label;
   const cols = [
     { id: "mark", label: "Mark", dir: "desc" },
     { id: "name", label: "Name", dir: "asc" },
-    { id: "top100", label: withCount("Top 100", "top100"), dir: "asc", title: "RotoGrinders overall rank (blank when not in the top 100)" },
+    {
+      id: "top100",
+      label: withCount("Top 100", "top100"),
+      dir: "asc",
+      title: "RotoGrinders overall rank (blank when not in the top 100)",
+    },
     ...contests.map((c) => {
-      const more = counts && Number.isInteger(counts[c.id]) && Number.isInteger(c.entries) ? `; ${c.entries.toLocaleString("en-US")} entries, ${counts[c.id].toLocaleString("en-US")} players` : "";
-      return { id: c.id, label: withCount(c.short ?? c.id, c.id), dir: "desc", title: `${c.label}: YES when he entered it, blank when not${more}` };
+      const more =
+        counts && Number.isInteger(counts[c.id]) && Number.isInteger(c.entries)
+          ? `; ${c.entries.toLocaleString("en-US")} entries, ${counts[c.id].toLocaleString("en-US")} players`
+          : "";
+      return {
+        id: c.id,
+        label: withCount(c.short ?? c.id, c.id),
+        dir: "desc",
+        title: `${c.label}: YES when he entered it, blank when not${more}`,
+      };
     }),
   ];
   return cols;
@@ -85,12 +99,21 @@ export function buildModel(registry, lists) {
     const mine = Object.fromEntries(Object.entries(contestsOf).filter(([id]) => ids.has(id)));
     const top100 = Boolean(t) || rgRank !== null;
     if (!top100 && !isMarked && Object.keys(mine).length === 0) return; // in none of the page's contests, not in the top 100 and not marked
-    byKey.set(key, { key, name: String(name).trim(), contests: mine, rgRank: rgRank ?? t?.rank ?? null, rgName: t?.rgName ?? null, top100 });
+    byKey.set(key, {
+      key,
+      name: String(name).trim(),
+      contests: mine,
+      rgRank: rgRank ?? t?.rank ?? null,
+      rgName: t?.rgName ?? null,
+      top100,
+    });
   };
   for (const p of lists.players) add(p.name, p.contests ?? {}, Number.isInteger(p.rgRank) ? p.rgRank : null);
   for (const p of registry.rotogrindersTop100) add(p.dk);
   for (const n of registry.adam) add(n, {}, null, true); // a marked name is always a row, so every mark can be seen and unmarked here
-  const rows = [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const rows = [...byKey.values()].sort(
+    (a, b) => a.key.localeCompare(b.key) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+  );
   for (const r of rows) {
     r.onLoad = new Set(Object.keys(r.contests));
     if (r.top100) r.onLoad.add("top100");
@@ -113,7 +136,9 @@ export function onList(row, list, contests) {
 
 /** Each list's row count, for the chips: { all, top100, highdollar, doubleup, crossover }. */
 export function listCounts(model) {
-  return Object.fromEntries(LIST_CHOICES.map((l) => [l.id, model.rows.filter((r) => onList(r, l.id, model.contests)).length]));
+  return Object.fromEntries(
+    LIST_CHOICES.map((l) => [l.id, model.rows.filter((r) => onList(r, l.id, model.contests)).length]),
+  );
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -148,10 +173,17 @@ export function snapshotSummary(contests, timeText = () => null, counts = null) 
   }
   const part = (short, of) => {
     const name = of.length > 1 ? `${short}s` : short;
-    const figures = counts ? of.map((c) => counts[c.id]).filter(Number.isInteger).map((n) => n.toLocaleString("en-US")) : [];
+    const figures = counts
+      ? of
+          .map((c) => counts[c.id])
+          .filter(Number.isInteger)
+          .map((n) => n.toLocaleString("en-US"))
+      : [];
     return figures.length > 0 ? `${name} (${figures.join(", ")})` : name;
   };
-  return [...groups].map(([text, byShort]) => `${[...byShort].map(([short, of]) => part(short, of)).join(", ")}: ${text}`).join("; ");
+  return [...groups]
+    .map(([text, byShort]) => `${[...byShort].map(([short, of]) => part(short, of)).join(", ")}: ${text}`)
+    .join("; ");
 }
 
 /** Every value a row sorts by: the mark, the name, the RG rank and, per contest, 1 for YES (null for none, so YES rows come first either way); null sorts last in both directions. */
@@ -181,7 +213,9 @@ export function defaultSortRows(rows, contests) {
   const hd = idsOfKind(contests, "highDollar");
   const du = idsOfKind(contests, "doubleUp");
   const keyed = rows.map((row, i) => ({ row, i, rg: row.rgRank, hd: yesIn(row, hd), du: yesIn(row, du) }));
-  keyed.sort((a, b) => (a.rg === null) - (b.rg === null) || (a.rg ?? 0) - (b.rg ?? 0) || b.hd - a.hd || b.du - a.du || a.i - b.i); // rows come in name order
+  keyed.sort(
+    (a, b) => (a.rg === null) - (b.rg === null) || (a.rg ?? 0) - (b.rg ?? 0) || b.hd - a.hd || b.du - a.du || a.i - b.i,
+  ); // rows come in name order
   return keyed.map((k) => k.row);
 }
 
@@ -198,7 +232,10 @@ export function nextSort(sort, col, columns) {
 export function viewRows(model, view) {
   const q = lower(view.query ?? "");
   const rows = model.rows.filter(
-    (r) => onList(r, view.list, model.contests) && (q === "" || r.key.includes(q)) && !(view.hideMarked && model.marked.has(r.key))
+    (r) =>
+      onList(r, view.list, model.contests) &&
+      (q === "" || r.key.includes(q)) &&
+      !(view.hideMarked && model.marked.has(r.key)),
   );
   const sort = view.sort ?? DEFAULT_SORT;
   if (sort.col === DEFAULT_SORT.col) return defaultSortRows(rows, model.contests);

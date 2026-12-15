@@ -19,7 +19,23 @@ import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, pla
 import { poolValue } from "./pool.js"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
 import { likelyRangeText, likelyFactText } from "./likely-copies.js";
 import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js"; // the field model's words (D82)
-import { OBJECTIVES, TEAM_OPTIONS, MAX_COUNT, MAX_UNIQUE, effectiveObjective, boardHasTg, cashBasisText, statusLineText, isLocked, isIncluded, excludeState, exposureTables, sdPlayersOf, sdPersonsOf, isNo } from "./optimizer-state.js";
+import {
+  OBJECTIVES,
+  TEAM_OPTIONS,
+  MAX_COUNT,
+  MAX_UNIQUE,
+  effectiveObjective,
+  boardHasTg,
+  cashBasisText,
+  statusLineText,
+  isLocked,
+  isIncluded,
+  excludeState,
+  exposureTables,
+  sdPlayersOf,
+  sdPersonsOf,
+  isNo,
+} from "./optimizer-state.js";
 import { noButtonHtml } from "./no-picks.js"; // NBA parity batch 2 item 1: classic's NO button
 import { filterLineups } from "../lineup-filter.js";
 import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
@@ -32,7 +48,10 @@ import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js
 export const NO_MATCH_TEXT = "No lineups here have all of the chosen players."; // the saved section's too (optimizer.js optimizerSavedFilter)
 
 // The pool's own position chips are gone (2026-10-26, as classic's step 4): the filter bar above the builder (view.js) filters the pool.
-const OBJECTIVE_TITLE = { proj: "Build the lineups with the highest total projection", median: "Build the lineups with the highest total of TwoGun's medians" };
+const OBJECTIVE_TITLE = {
+  proj: "Build the lineups with the highest total projection",
+  median: "Build the lineups with the highest total of TwoGun's medians",
+};
 const OBJECTIVE_WORD = { proj: "projection", median: "median" };
 
 // ---------- the heading and the settings ----------
@@ -55,7 +74,9 @@ export function sdVarianceRowHtml(variancePos) {
 }
 
 function teamSelectHtml(value) {
-  const options = TEAM_OPTIONS.map((v) => `<option value="${v}"${String(value) === v ? " selected" : ""}>${v}</option>`).join("");
+  const options = TEAM_OPTIONS.map(
+    (v) => `<option value="${v}"${String(value) === v ? " selected" : ""}>${v}</option>`,
+  ).join("");
   return `<select id="sd-opt-max-team" class="opt-input" aria-label="Max per team">${options}</select>`;
 }
 
@@ -78,16 +99,30 @@ export function bandBoxesHtml(v) {
   const status = statusLineText(v.ms, v.board, v.seated ?? []);
   // The included / locked line is one line: a long list is cut with an ellipsis and its full text is the hover (A15). optimizer.js refreshLines rewrites it in place; with nothing held it is empty and takes no room (classic's).
   const lockLine = `<div class="hint2 opt-lockinfo" id="sd-opt-lockinfo" title="${escapeHtml(status)}">${escapeHtml(status)}</div>`;
-  const countBox = numberBoxHtml(`type="number" min="1" max="${MAX_COUNT}" id="sd-opt-count" value="${escapeHtml(v.ms.count)}" aria-label="How many lineups"`, countNote(v.ms.count, MAX_COUNT), "opt-unit-note");
+  const countBox = numberBoxHtml(
+    `type="number" min="1" max="${MAX_COUNT}" id="sd-opt-count" value="${escapeHtml(v.ms.count)}" aria-label="How many lineups"`,
+    countNote(v.ms.count, MAX_COUNT),
+    "opt-unit-note",
+  );
   const hasMedians = boardHasTg(v.board, "median");
   // Cash builds by the board's own reading (board.mode.cashMode): TwoGun's median while TwoGun is this game's only ticked projection source; GPP offers Median only on a board whose rows carry TwoGun's medians (A13, A21).
   const cashMode = v.board?.mode?.cashMode;
   const buildBy = cash
-    ? (cashMode === "twogun" ? `<span class="cash-basis" title="Fixed in cash: TwoGun is this game's only projection source">${escapeHtml(cashBasisText(cashMode))}</span>` : `<input value="Projection" readonly tabindex="-1" />`)
-    : hasMedians ? objectiveChipsHtml(v.ms.objective, v.board) : `<input value="Projection" readonly tabindex="-1" />`;
-  const uniqueBox = numberBoxHtml(`type="number" min="1" max="${MAX_UNIQUE}" id="sd-opt-min-unique" value="${escapeHtml(v.ms.minUnique)}" aria-label="Minimum unique players between lineups"`, `Maximum ${MAX_UNIQUE}`, "opt-unit-note");
+    ? cashMode === "twogun"
+      ? `<span class="cash-basis" title="Fixed in cash: TwoGun is this game's only projection source">${escapeHtml(cashBasisText(cashMode))}</span>`
+      : `<input value="Projection" readonly tabindex="-1" />`
+    : hasMedians
+      ? objectiveChipsHtml(v.ms.objective, v.board)
+      : `<input value="Projection" readonly tabindex="-1" />`;
+  const uniqueBox = numberBoxHtml(
+    `type="number" min="1" max="${MAX_UNIQUE}" id="sd-opt-min-unique" value="${escapeHtml(v.ms.minUnique)}" aria-label="Minimum unique players between lineups"`,
+    `Maximum ${MAX_UNIQUE}`,
+    "opt-unit-note",
+  );
   // R88 Max total own (NBA parity batch 6): GPP only, blank is none; a box that is not a percent from 0 to 600 is marked and blocks Build.
-  const ownBox = cash ? "" : `<input type="text" inputmode="decimal" maxlength="6" id="sd-opt-max-total-own" class="opt-input${Number.isNaN(parseMaxTotalOwn(v.ms.maxTotalOwn, MAX_UNIQUE)) ? " invalid" : ""}" value="${escapeHtml(v.ms.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
+  const ownBox = cash
+    ? ""
+    : `<input type="text" inputmode="decimal" maxlength="6" id="sd-opt-max-total-own" class="opt-input${Number.isNaN(parseMaxTotalOwn(v.ms.maxTotalOwn, MAX_UNIQUE)) ? " invalid" : ""}" value="${escapeHtml(v.ms.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
   const row = `<div class="set4${cash ? " set3" : " set5"}">
       <label title="${cash ? "The best first, then the next best" : "Around the pool's locks and includes"}">Lineups to make${countBox}</label>
       ${cash ? "" : `<label title="Between any two lineups, maximum ${MAX_UNIQUE}">Min unique players${uniqueBox}</label>`}
@@ -106,7 +141,18 @@ export function goLabel(generating, words = "Build") {
 
 /** The Build row (classic's `.gorun`, inside the panel's `.act`; lineup.js adds the Save row after it): the summary (its hover only) and the full-width button; not sticky since A15 (round 5). `done`: a build has ended and its
  *  batch is on screen, so `Build finished.` and the link to it sit under the button. `words`: the button's idle words. */
-export function goRowHtml({ summary, words, generating: showing, busy, formError, canStop = false, below = false, stopping = false, stopError = "", done = false }) {
+export function goRowHtml({
+  summary,
+  words,
+  generating: showing,
+  busy,
+  formError,
+  canStop = false,
+  below = false,
+  stopping = false,
+  stopError = "",
+  done = false,
+}) {
   return `
     <div class="sd-opt-go">
       ${formError ? statusLineHtml(formError, "warn", "opt-form-error-footer") : ""}
@@ -142,13 +188,17 @@ export function cardMeterHtml(meter) {
   const field = hover ? ` title="${escapeHtml(hover)}"` : "";
   const est = isEstimate(u.copies) ? estimateLabelHtml(estimateTitle(u.copies, u.model, u.field)) : "";
   const likely = likelyRangeText(u.copies, u.spread);
-  const likelyPart = likely ? `<span title="${escapeHtml(likelyFactText(u.copies, u.spread))}">${escapeHtml(likely)}</span>` : "";
+  const likelyPart = likely
+    ? `<span title="${escapeHtml(likelyFactText(u.copies, u.spread))}">${escapeHtml(likely)}</span>`
+    : "";
   return `<div class="sd-card-meter"><span${field}><b style="color:${scaleColour(u.copies, u.scale)}">${escapeHtml(copiesText(u.copies))}</b> copies${est}</span>${likelyPart}${gapPart}${offPart}</div>`;
 }
 
 /** "not on TwoGun's board: A Smith, B Jones" from the lineup's own meter (the server names them only while TwoGun is ticked), else null. */
 export function offBoardText(meter) {
-  const names = Array.isArray(meter?.ownership?.notOnBoard) ? meter.ownership.notOnBoard.filter((n) => typeof n === "string" && n) : [];
+  const names = Array.isArray(meter?.ownership?.notOnBoard)
+    ? meter.ownership.notOnBoard.filter((n) => typeof n === "string" && n)
+    : [];
   return names.length ? `not on TwoGun's board: ${names.join(", ")}` : null;
 }
 
@@ -170,21 +220,52 @@ export function cardHtml(lineup, index, o) {
   const slots = lineup.slots ?? [];
   // NBA parity batch 2 items 5 and 6: classic's card row (card-rows.js: the 20px logo before the name, one line), with the man's real position (the slot's own `pos` can be the seat) and the figures of
   // his seat as the server sent them; A11: the one totals block under the last slot, the batch's own extras after it.
-  const rows = slots.map((s) => {
-    const live = rowForSlot(o.board, s.personId ?? s.playerId);
-    return sdCardRowHtml({ id: String(s.personId ?? s.playerId), name: s.name, pos: s.realPos ?? live?.pos ?? s.pos, team: s.team, salary: s.salary, proj: s.proj, own: s.own }, s.slot, { live, palette, tag: sdGoneTag(o.board, live) }); // NBA parity batch 7: the board now says who has since gone Out
-  }).join("");
-  const banner = sdBannerHtml(o.board, slots.map((s) => ({ name: s.name, live: rowForSlot(o.board, s.personId ?? s.playerId) })));
+  const rows = slots
+    .map((s) => {
+      const live = rowForSlot(o.board, s.personId ?? s.playerId);
+      return sdCardRowHtml(
+        {
+          id: String(s.personId ?? s.playerId),
+          name: s.name,
+          pos: s.realPos ?? live?.pos ?? s.pos,
+          team: s.team,
+          salary: s.salary,
+          proj: s.proj,
+          own: s.own,
+        },
+        s.slot,
+        { live, palette, tag: sdGoneTag(o.board, live) },
+      ); // NBA parity batch 7: the board now says who has since gone Out
+    })
+    .join("");
+  const banner = sdBannerHtml(
+    o.board,
+    slots.map((s) => ({ name: s.name, live: rowForSlot(o.board, s.personId ?? s.playerId) })),
+  );
   const uid = escapeHtml(lineup.uid ?? "");
   const saveBtn = o.saved
     ? `<button type="button" class="saved-lineup-btn opt-saved-btn" disabled>Saved ✓</button>`
     : `<button type="button" class="saved-lineup-btn" data-sd-opt-save="${uid}"${o.busy ? " disabled" : ""}>Save</button>`;
   // One salary on a card: the block's Salary used (the sum of the six rows) is also what the unused-cap chip reads, never the lineup's own `salary` field.
-  const figures = lineupTotals(slots.map((s) => ({ salary: s.salary, proj: s.proj, own: s.own })), { cap: 50000 });
+  const figures = lineupTotals(
+    slots.map((s) => ({ salary: s.salary, proj: s.proj, own: s.own })),
+    { cap: 50000 },
+  );
   const unusedText = o.cash ? unusedCapText(figures.used) : "";
-  const unused = unusedText ? `<span class="cash-unused-chip" title="Salary left under the $50,000 cap">${escapeHtml(unusedText)}</span>` : "";
-  const median = o.cash ? cashMedianText({ ...lineup, players: slots }, o.basis) : o.objective === "median" ? (finite(lineup?.median) === null ? "— median" : `${dec1(lineup.median)} median`) : "";
-  const totals = lineupTotalsHtml(figures, { cap: 50000, extra: [escapeHtml(median), unused].filter(Boolean).join(" &middot; ") });
+  const unused = unusedText
+    ? `<span class="cash-unused-chip" title="Salary left under the $50,000 cap">${escapeHtml(unusedText)}</span>`
+    : "";
+  const median = o.cash
+    ? cashMedianText({ ...lineup, players: slots }, o.basis)
+    : o.objective === "median"
+      ? finite(lineup?.median) === null
+        ? "— median"
+        : `${dec1(lineup.median)} median`
+      : "";
+  const totals = lineupTotalsHtml(figures, {
+    cap: 50000,
+    extra: [escapeHtml(median), unused].filter(Boolean).join(" &middot; "),
+  });
   return `
     <div class="opt-card${o.saved ? " opt-card-saved" : ""}" data-uid="${uid}">
       <div class="opt-card-head">
@@ -218,13 +299,25 @@ export function provenanceText(r) {
   const named = (h) => Boolean(h && (h.source || h.asOf));
   const board = r.boardBuiltAt ? { asOf: r.boardBuiltAt, asOfFrom: "board built" } : null;
   const proj = [r.meter?.projection?.posted ? r.meter.projection : null, r.projection, board].find(named);
-  const own = [r.meter?.ownership?.posted ? r.meter.ownership : null, r.ownership?.status === "posted" || (r.ownership && !("status" in r.ownership)) ? r.ownership : null, board].find(named);
-  return [proj ? sourceLineText(proj, r.names?.projection, "Projections") : null, own ? sourceLineText(own, r.names?.ownership, "Ownership") : null].filter(Boolean).join(" · ");
+  const own = [
+    r.meter?.ownership?.posted ? r.meter.ownership : null,
+    r.ownership?.status === "posted" || (r.ownership && !("status" in r.ownership)) ? r.ownership : null,
+    board,
+  ].find(named);
+  return [
+    proj ? sourceLineText(proj, r.names?.projection, "Projections") : null,
+    own ? sourceLineText(own, r.names?.ownership, "Ownership") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** The full source names behind the provenance line, for its hover. */
 export function provenanceTitle(r) {
-  const names = [r.meter?.projection?.source ?? r.projection?.source, r.meter?.ownership?.source ?? r.ownership?.source].filter((s) => typeof s === "string" && s.trim());
+  const names = [
+    r.meter?.projection?.source ?? r.projection?.source,
+    r.meter?.ownership?.source ?? r.ownership?.source,
+  ].filter((s) => typeof s === "string" && s.trim());
   return [...new Set(names)].join("; ");
 }
 
@@ -233,9 +326,14 @@ export function provenanceTitle(r) {
  *  seat. `pick` = {isChosen(key)}. `expState`: {col, dir, filter}. `of`: the number of lineups in the batch when only some are shown (the filter is on), for the subtitle; null otherwise. `noun`: "new" for
  *  the batch, "saved" for the saved lineups (lineup-saved.js), the word before "lineup" in that subtitle. */
 export function exposureHtml(lineups, board, expState, marks, pick = null, of = null, noun = "new") {
-  const entries = seatEntries(exposureTables(lineups), (person) => rowForSlot(board, person)).map((e) => seatFigures(e, expState?.filter === "CPT"));
+  const entries = seatEntries(exposureTables(lineups), (person) => rowForSlot(board, person)).map((e) =>
+    seatFigures(e, expState?.filter === "CPT"),
+  );
   const n = lineups.length;
-  const lead = of === null ? `${n} ${noun} lineup${n === 1 ? "" : "s"}` : `${n} of ${of} ${noun} lineup${of === 1 ? "" : "s"}, filtered`;
+  const lead =
+    of === null
+      ? `${n} ${noun} lineup${n === 1 ? "" : "s"}`
+      : `${n} of ${of} ${noun} lineup${of === 1 ? "" : "s"}, filtered`;
   return optExposureHtml(entries, expState, "seats", pick, marks, {
     title: "Exposure",
     subtitle: `${lead}; Captain and FLEX counted apart, never summed`,
@@ -252,7 +350,13 @@ export function seatFigures(e, captain) {
   const has = e?.id != null && (e.salary !== undefined || e.cptSalary !== undefined || e.proj !== undefined); // seatEntries spreads his board row in
   if (!has) return { ...e, salary: null, proj: null, value: null, figSeat: captain ? "cpt" : "flex" };
   const proj = playerFigures(e, captain).proj;
-  return { ...e, salary: (captain ? e.cptSalary : e.salary) ?? null, proj: typeof proj === "number" && Number.isFinite(proj) ? proj : null, value: poolValue(e), figSeat: captain ? "cpt" : "flex" };
+  return {
+    ...e,
+    salary: (captain ? e.cptSalary : e.salary) ?? null,
+    proj: typeof proj === "number" && Number.isFinite(proj) ? proj : null,
+    value: poolValue(e),
+    figSeat: captain ? "cpt" : "flex",
+  };
 }
 
 /** The exposure section for a batch under the "only lineups with" filter (D77): the tables recount over the lineups shown, the names
@@ -265,7 +369,14 @@ export function exposureSectionHtml(r, board, expState, mustHave, without = []) 
   const shown = filterLineups(r.lineups, chosen, sdPlayersOf, out, sdPersonsOf).map((e) => e.item);
   const whole = r.lineups.length === r.made;
   const marks = whole && !filtered && r.made >= r.marks.asked ? r.marks : null; // a short, trimmed or filtered batch is not marked
-  return exposureHtml(shown, board, expState, marks, { isChosen: (key) => chosen.includes(String(key)), isWithout: (key) => out.includes(String(key)) }, filtered ? r.lineups.length : null);
+  return exposureHtml(
+    shown,
+    board,
+    expState,
+    marks,
+    { isChosen: (key) => chosen.includes(String(key)), isWithout: (key) => out.includes(String(key)) },
+    filtered ? r.lineups.length : null,
+  );
 }
 
 /**
@@ -281,7 +392,10 @@ export function openLineupsHtml(v) {
     if (prov) parts.push(`<div class="opt-note">${escapeHtml(prov)}</div>`);
     parts.push(optNotesHtml(r.notes));
   }
-  if (v.built > 0) parts.push(`<div class="two"><button type="button" class="ol sd-open-lineups" data-action="sd-open-lineups">${v.built} lineup${v.built === 1 ? "" : "s"} built: open Lineups</button></div>`); // classic's `.act .two .ol` button
+  if (v.built > 0)
+    parts.push(
+      `<div class="two"><button type="button" class="ol sd-open-lineups" data-action="sd-open-lineups">${v.built} lineup${v.built === 1 ? "" : "s"} built: open Lineups</button></div>`,
+    ); // classic's `.act .two .ol` button
   return parts.length ? `<div class="act opt-results sd-opt-results" id="sd-opt-results">${parts.join("")}</div>` : "";
 }
 
@@ -292,7 +406,14 @@ export function openLineupsHtml(v) {
 export function poolRows(all, shown, ms, pos) {
   const marked = new Set([...ms.includes, ...ms.locks, ...ms.excludes, ...(ms.no ?? [])]); // a NO man stays listed so his NO can be undone (classic lineup-pool.js noSet)
   const keep = new Set((shown ?? []).map((r) => String(r.id)));
-  return (all ?? []).filter((r) => (keep.has(String(r.id)) || marked.has(String(r.id)) || (r.cptId != null && marked.has(String(r.cptId)))) && (pos === "All" || String(r.pos ?? "").trim().toUpperCase() === pos));
+  return (all ?? []).filter(
+    (r) =>
+      (keep.has(String(r.id)) || marked.has(String(r.id)) || (r.cptId != null && marked.has(String(r.cptId)))) &&
+      (pos === "All" ||
+        String(r.pos ?? "")
+          .trim()
+          .toUpperCase() === pos),
+  );
 }
 
 /** The selector that finds one Min % / Max % box again in a redrawn pool (limit-box.js keeps a box's text and its refusal by it). */
@@ -331,14 +452,43 @@ export function poolButtonHtml(row, kind, action, ms) {
   if (action === "no") return noButtonHtml(row, isNo(ms, row), attrs); // NBA parity batch 2 item 1
   if (action === "lock") {
     const locked = isLocked(ms, row, kind);
-    return rowIconButtonHtml({ kind: "lock", on: locked, title: locked ? `Locked at ${role} in every lineup` : `Lock at ${role} in every lineup`, attrs, disabled: ex.whole || noCpt });
+    return rowIconButtonHtml({
+      kind: "lock",
+      on: locked,
+      title: locked ? `Locked at ${role} in every lineup` : `Lock at ${role} in every lineup`,
+      attrs,
+      disabled: ex.whole || noCpt,
+    });
   }
   if (action === "include") {
     const inc = isIncluded(ms, row);
-    return rowIconButtonHtml({ kind: "in", on: inc, title: inc ? "Included: in every lineup at Captain or FLEX, the optimizer picks the role" : "Include: in every lineup at Captain or FLEX, the optimizer picks the role", attrs, disabled: ex.whole });
+    return rowIconButtonHtml({
+      kind: "in",
+      on: inc,
+      title: inc
+        ? "Included: in every lineup at Captain or FLEX, the optimizer picks the role"
+        : "Include: in every lineup at Captain or FLEX, the optimizer picks the role",
+      attrs,
+      disabled: ex.whole,
+    });
   }
-  const exTitle = kind === "cpt" ? (ex.whole ? "Excluded from every lineup (the FLEX exclude)" : ex.on ? "Excluded as Captain; he can still be FLEX" : "Exclude as Captain; he can still be FLEX") : ex.on ? "Excluded from every lineup" : "Exclude from every lineup";
-  return rowIconButtonHtml({ kind: "exclude", on: ex.on, title: exTitle, attrs, disabled: (kind === "cpt" && ex.whole) || noCpt });
+  const exTitle =
+    kind === "cpt"
+      ? ex.whole
+        ? "Excluded from every lineup (the FLEX exclude)"
+        : ex.on
+          ? "Excluded as Captain; he can still be FLEX"
+          : "Exclude as Captain; he can still be FLEX"
+      : ex.on
+        ? "Excluded from every lineup"
+        : "Exclude from every lineup";
+  return rowIconButtonHtml({
+    kind: "exclude",
+    on: ex.on,
+    title: exTitle,
+    attrs,
+    disabled: (kind === "cpt" && ex.whole) || noCpt,
+  });
 }
 
 /** The row's look: excluded (dimmed, the classic pool's `excl`). A lock is not a tint (C20): it is the padlock icon beside the name (poolLockIconHtml). */

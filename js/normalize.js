@@ -37,7 +37,11 @@ function normalizeGame(g) {
     },
     roof: mapRoof(g),
     weather: g.weather
-      ? { tempF: g.weather.tempF ?? null, windMph: g.weather.windMph ?? null, rainChance: g.weather.rainChance ?? g.weather.precipPct ?? null }
+      ? {
+          tempF: g.weather.tempF ?? null,
+          windMph: g.weather.windMph ?? null,
+          rainChance: g.weather.rainChance ?? g.weather.precipPct ?? null,
+        }
       : null,
     flags: g.flags ?? [],
     // Null, never 0, when no player in the game has a real ownership number: the strip then hides the bar.
@@ -61,7 +65,7 @@ export function normalizeBoard(raw) {
   // The live server's slate.games is a plain count (the actual per-game array lives at the top level,
   // board.games); the dev fixture instead nests the array straight under slate.games. Prefer an array
   // wherever one is found so both shapes normalize onto the same slate.games array of game objects.
-  const rawGames = Array.isArray(raw.slate?.games) ? raw.slate.games : raw.games ?? [];
+  const rawGames = Array.isArray(raw.slate?.games) ? raw.slate.games : (raw.games ?? []);
   return {
     ...raw,
     slate: { ...raw.slate, games: rawGames.map(normalizeGame) },

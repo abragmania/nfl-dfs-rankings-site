@@ -8,7 +8,8 @@ import { kickoffDateAndClock } from "./header.js";
 const HINT_SHORT = "One game, six spots, one Captain at 1.5x.";
 const HINT = `${HINT_SHORT} Pick a game below; a game with a DraftKings Showdown CSV loaded opens its board.`;
 const NONE_LOADED_AT_ALL = "No showdown loaded yet. Upload a DraftKings Showdown CSV for the game you want.";
-const NONE_LOADED_THIS_WEEK = "No showdown slate is loaded for this week yet. Pick a game above, then upload its DraftKings Showdown CSV.";
+const NONE_LOADED_THIS_WEEK =
+  "No showdown slate is loaded for this week yet. Pick a game above, then upload its DraftKings Showdown CSV.";
 const PICK_AND_UPLOAD = "Pick a game above, then upload its DraftKings Showdown CSV."; // the hint of NONE_LOADED_THIS_WEEK, for an upcoming game
 const UPLOAD_UPCOMING = "Upload a DraftKings Showdown CSV for an upcoming game.";
 const READING_SENTENCE = "Reading the loaded showdowns…"; // 🔵 2026-10-17 (cold read is unknown)
@@ -48,32 +49,55 @@ export function showdownGameChoices(games = [], showdowns = []) {
     if (!sd?.key) continue;
     const gameId = String(sd.gameId ?? sd.key);
     const have = byId.get(gameId);
-    if (have && have.key == null) { // merge into the game's tile only while it has no key yet
+    if (have && have.key == null) {
+      // merge into the game's tile only while it has no key yet
       have.key = sd.key;
       if (have.kickoffEt == null) have.kickoffEt = sd.kickoffEt ?? null;
-    } else { // 🔵 2026-10-17: a further showdown for the same game gets its own tile, never swallowed
-      const choice = { gameId, kickoffEt: sd.kickoffEt ?? have?.kickoffEt ?? null, key: sd.key, sameGame: Boolean(have) };
+    } else {
+      // 🔵 2026-10-17: a further showdown for the same game gets its own tile, never swallowed
+      const choice = {
+        gameId,
+        kickoffEt: sd.kickoffEt ?? have?.kickoffEt ?? null,
+        key: sd.key,
+        sameGame: Boolean(have),
+      };
       if (have) have.sameGame = true;
       else byId.set(gameId, choice);
       list.push(choice);
     }
   }
   return list.sort((a, b) => {
-    if (a.kickoffEt == null || b.kickoffEt == null) return (a.kickoffEt == null) - (b.kickoffEt == null) || a.gameId.localeCompare(b.gameId) || String(a.key).localeCompare(String(b.key));
-    return a.kickoffEt < b.kickoffEt ? -1 : a.kickoffEt > b.kickoffEt ? 1 : a.gameId.localeCompare(b.gameId) || String(a.key).localeCompare(String(b.key));
+    if (a.kickoffEt == null || b.kickoffEt == null)
+      return (
+        (a.kickoffEt == null) - (b.kickoffEt == null) ||
+        a.gameId.localeCompare(b.gameId) ||
+        String(a.key).localeCompare(String(b.key))
+      );
+    return a.kickoffEt < b.kickoffEt
+      ? -1
+      : a.kickoffEt > b.kickoffEt
+        ? 1
+        : a.gameId.localeCompare(b.gameId) || String(a.key).localeCompare(String(b.key));
   });
 }
 
 /** "" with no played game; else the plain sentence that every showdown loaded this week has been played, naming them (the live list hides played games, D30, so this is the only place they show). */
 function playedSentence(played) {
-  const names = [...new Set((Array.isArray(played) ? played : []).map((p) => (p?.gameId ? gameLabel(p.gameId) : p?.key)).filter(Boolean))];
-  return names.length ? `${names.length === 1 ? "The showdown" : "The showdowns"} loaded for this week ${names.length === 1 ? "has" : "have all"} been played: ${names.join(", ")}.` : "";
+  const names = [
+    ...new Set(
+      (Array.isArray(played) ? played : []).map((p) => (p?.gameId ? gameLabel(p.gameId) : p?.key)).filter(Boolean),
+    ),
+  ];
+  return names.length
+    ? `${names.length === 1 ? "The showdown" : "The showdowns"} loaded for this week ${names.length === 1 ? "has" : "have all"} been played: ${names.join(", ")}.`
+    : "";
 }
 
 function tileHtml(choice, selected, unknown = false) {
   const when = kickoffDateAndClock(choice.kickoffEt);
   const loaded = choice.key != null;
-  if (unknown) { // 🔵 2026-10-17 (cold read is unknown): loaded or not is not known yet, so a plain tile
+  if (unknown) {
+    // 🔵 2026-10-17 (cold read is unknown): loaded or not is not known yet, so a plain tile
     const plain = `${escapeHtml(gameLabel(choice.gameId))}${when ? ` · ${escapeHtml(when)}` : ""}`;
     return `<button type="button" class="sd-game-tile" data-game-id="${escapeHtml(choice.gameId)}">${plain}</button>`;
   }
@@ -109,10 +133,23 @@ export function showdownTabHtml(model, selected = null) {
   let below = "";
   if (model?.listError) below = emptyHtml(`Could not read the loaded showdowns: ${model.listError}`, onSite);
   else if (reading) below = `<p class="tab-note">${escapeHtml(READING_SENTENCE)}</p>`;
-  else if (choices.length === 0) below = emptyHtml(playedSentence(model?.played) ? `${playedSentence(model.played)} ${UPLOAD_UPCOMING}` : NONE_LOADED_AT_ALL, onSite);
-  else if (picked) below = emptyHtml(`No showdown slate for ${gameLabel(picked.gameId)} yet. Upload its DraftKings Showdown CSV.`, onSite);
-  else if (loadedCount === 0) below = emptyHtml(playedSentence(model?.played) ? `${playedSentence(model.played)} ${PICK_AND_UPLOAD}` : NONE_LOADED_THIS_WEEK, onSite);
-  else below = `<p class="tab-note">${loadedCount} showdown${loadedCount === 1 ? "" : "s"} loaded; click one to open its board.</p>`;
+  else if (choices.length === 0)
+    below = emptyHtml(
+      playedSentence(model?.played) ? `${playedSentence(model.played)} ${UPLOAD_UPCOMING}` : NONE_LOADED_AT_ALL,
+      onSite,
+    );
+  else if (picked)
+    below = emptyHtml(
+      `No showdown slate for ${gameLabel(picked.gameId)} yet. Upload its DraftKings Showdown CSV.`,
+      onSite,
+    );
+  else if (loadedCount === 0)
+    below = emptyHtml(
+      playedSentence(model?.played) ? `${playedSentence(model.played)} ${PICK_AND_UPLOAD}` : NONE_LOADED_THIS_WEEK,
+      onSite,
+    );
+  else
+    below = `<p class="tab-note">${loadedCount} showdown${loadedCount === 1 ? "" : "s"} loaded; click one to open its board.</p>`;
   const tiles = choices.length
     ? `<div class="sd-game-tiles">${choices.map((c) => tileHtml(c, picked != null && c.gameId === picked.gameId, reading)).join("")}</div>`
     : "";

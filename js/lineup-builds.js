@@ -8,7 +8,9 @@ const OBJECTIVE_WORD = { proj: "projection", lev: "leverage", projMinusOwn: "pro
 
 /** A build id shared by every lineup saved from one batch (one per Go). `nowMs` and `random` (0 to under 1) are passed in. */
 export function newBuildId(nowMs, random) {
-  return `b${Math.floor(nowMs).toString(36)}${Math.floor(random * 36 ** 4).toString(36).padStart(4, "0")}`;
+  return `b${Math.floor(nowMs).toString(36)}${Math.floor(random * 36 ** 4)
+    .toString(36)
+    .padStart(4, "0")}`;
 }
 
 /** The `build` record for one lineup saved from a Go: `results` = {buildId, boardMode ("current" | "twogun" | null), objective}. */
@@ -33,4 +35,3 @@ export function buildTypeText(build) {
   const objective = OBJECTIVE_WORD[build.objective] ?? null;
   return [mode, objective ? `by ${objective}` : null].filter(Boolean).join(" · ");
 }
-

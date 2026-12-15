@@ -11,20 +11,39 @@ import { overrideHow } from "../overrides/how.js";
 import { zeroOutRows, rowIsOut, isSidelined, statusWordOf, rowHideKind } from "./sidelined.js";
 import { valueOf, toNumber } from "./value-core.js";
 import { combineKickerPoints, scoreKickers } from "../sources/projections/kickers-core.js";
-import { flexOwnership, captainOwnership, ownershipEntry, ownLabel, judgeCoverage } from "../showdown/ownership-core.js";
+import {
+  flexOwnership,
+  captainOwnership,
+  ownershipEntry,
+  ownLabel,
+  judgeCoverage,
+} from "../showdown/ownership-core.js";
 import { upper, fmt, offenceHow, showdownRecipe } from "../showdown/offence-how.js";
 import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords } from "../twogun/overlay.js";
 import { TWOGUN_ID, APPLIES_TO_SHOWDOWN, ANY, decide, ticksOnlyTwoGunProjection } from "../sources/selection-core.js";
 import {
-  kindsOf, tickedWeights, backupWeights, editsOf, applyEdits, editedList, sourceFlagsOf, modeOf,
-  twogunInput, projRecipe, filledText, ticksTwoGun, staleWith, dropsHisFigure
+  kindsOf,
+  tickedWeights,
+  backupWeights,
+  editsOf,
+  applyEdits,
+  editedList,
+  sourceFlagsOf,
+  modeOf,
+  twogunInput,
+  projRecipe,
+  filledText,
+  ticksTwoGun,
+  staleWith,
+  dropsHisFigure,
 } from "./select.js";
 
 const sumOf = (ids, w) => ids.reduce((s, id) => s + (w[id] ?? 0), 0);
 const isK = (r) => upper(r.pos) === "K";
 const hasRecords = (r) => Object.keys(r.kickerRecords ?? {}).length > 0;
 // The sentence offence-how.js adds for a number that came from the backups (kept in step with it, one wording).
-const backupSentence = (name) => ` The ticked sources do not cover ${name}, so this comes from the "Our sources" backups.`;
+const backupSentence = (name) =>
+  ` The ticked sources do not cover ${name}, so this comes from the "Our sources" backups.`;
 
 // overrideHow (the sentence for a typed projection and a ± bump) lives in ../overrides/how.js, so the public site's Showdown overlay shares it without this whole engine.
 export { overrideHow };
@@ -48,24 +67,37 @@ export function applyShowdownSources(inputs, opts = {}) {
   for (const r of merged) ownershipStep(c, r, overrides?.own ?? {}, edited.get(r.id));
   // D45 hiding; no Lev measure (Adam 2026-10-15).
   const rows = merged.map((r) => ({ ...r, levFlex: null, levCpt: null, tags: [] }));
-  const removed = rows.filter(rowIsOut).map((r) => ({ id: r.id, name: r.name, team: r.team, pos: r.pos, status: statusWordOf(r) })); // Adam's own Out reads "Out" (2026-11-12)
+  const removed = rows
+    .filter(rowIsOut)
+    .map((r) => ({ id: r.id, name: r.name, team: r.team, pos: r.pos, status: statusWordOf(r) })); // Adam's own Out reads "Out" (2026-11-12)
   const notes = [...(inputs.notes ?? [])];
   if (c.ownershipUsable) notes.push(...c.partial.values());
   if (removed.length) {
-    notes.push(`Hidden on the showdown lists as out or not expected to play (D45; Show all players shows them): ${removed.map((r) => `${r.name} (${r.team} ${r.pos}, ${r.status})`).join(", ")}.`);
+    notes.push(
+      `Hidden on the showdown lists as out or not expected to play (D45; Show all players shows them): ${removed.map((r) => `${r.name} (${r.team} ${r.pos}, ${r.status})`).join(", ")}.`,
+    );
   }
   const { twogun: _tg, ownershipUsable: _usable, ...boardIn } = inputs;
-  const projection = showdownRecipe(projRecipe(c.projP, c.labels, c.report.state)) + (c.nonK.length ? filledText(c.projP, c.projB, showdownRecipe(projRecipe(c.projB, c.labels, c.report.state))) : "");
+  const projection =
+    showdownRecipe(projRecipe(c.projP, c.labels, c.report.state)) +
+    (c.nonK.length ? filledText(c.projP, c.projB, showdownRecipe(projRecipe(c.projB, c.labels, c.report.state))) : "");
   return {
     ...boardIn,
-    stale: staleWith(inputs.stale, ticksTwoGun(c.kinds, ["projection", "sdOwnFlex", "sdOwnCpt"], { classic: false }), c.tg.status),
+    stale: staleWith(
+      inputs.stale,
+      ticksTwoGun(c.kinds, ["projection", "sdOwnFlex", "sdOwnCpt"], { classic: false }),
+      c.tg.status,
+    ),
     rows,
     removed,
     notes,
     ...("ownershipCoverage" in inputs ? ownershipCoverageOut(c, judged) : {}),
     recipes: { ...(inputs.recipes ?? {}), projection },
     // This game's own choices, plus the ticked list the Lineup tab's board path names its figures by (tickedSources).
-    mode: { ...modeOf(opts.preset, c.tg.load, c.tg.status, null, opts.note ?? null, c.kinds, APPLIES_TO_SHOWDOWN), ticked: tickedSources(c.kinds, tickedIds(c, inputs), (kind, id) => tickedLabel(c, kind, id)) }
+    mode: {
+      ...modeOf(opts.preset, c.tg.load, c.tg.status, null, opts.note ?? null, c.kinds, APPLIES_TO_SHOWDOWN),
+      ticked: tickedSources(c.kinds, tickedIds(c, inputs), (kind, id) => tickedLabel(c, kind, id)),
+    },
   };
 }
 
@@ -94,7 +126,8 @@ export function tickedSources(kinds, ids, labelOf) {
       }
     }
     const any = named[ANY];
-    if (!viaAny && any?.use === true && positiveWeight(any.weight)) sources.push({ id: ANY, label: labelOf(kind, ANY), weight: any.weight });
+    if (!viaAny && any?.use === true && positiveWeight(any.weight))
+      sources.push({ id: ANY, label: labelOf(kind, ANY), weight: any.weight });
     out[kind] = { sources, gaps: kinds?.[kind]?.gaps ?? null };
   }
   return out;
@@ -107,15 +140,21 @@ function tickedIds(c, inputs) {
   const once = (list) => [...new Set(list)];
   const ownFiles = (inputs.ownershipSources ?? []).map((s) => s.id);
   return {
-    projection: once([...named("projection"), ...Object.keys(c.labels).filter((id) => id !== TWOGUN_ID), ...c.liveK.filter((id) => id !== TWOGUN_ID), TWOGUN_ID]),
+    projection: once([
+      ...named("projection"),
+      ...Object.keys(c.labels).filter((id) => id !== TWOGUN_ID),
+      ...c.liveK.filter((id) => id !== TWOGUN_ID),
+      TWOGUN_ID,
+    ]),
     sdOwnFlex: once([...named("sdOwnFlex"), ...ownFiles, TWOGUN_ID]),
-    sdOwnCpt: once([...named("sdOwnCpt"), ...ownFiles, TWOGUN_ID])
+    sdOwnCpt: once([...named("sdOwnCpt"), ...ownFiles, TWOGUN_ID]),
   };
 }
 
 /** A ticked source's name: a projection card's label (TwoGun's own), else an ownership file's (ownLabel), else its id;
  *  "*" (ticked, standing for no file this game has) reads as what it stands for. */
-const tickedLabel = (c, kind, id) => (id === ANY ? "any Showdown ownership file" : kind === "projection" ? c.labels[id] ?? id : ownLabel(ownSrc(c, id)));
+const tickedLabel = (c, kind, id) =>
+  id === ANY ? "any Showdown ownership file" : kind === "projection" ? (c.labels[id] ?? id) : ownLabel(ownSrc(c, id));
 
 function showdownPlan(inputs, opts) {
   const kinds = kindsOf(opts.selection);
@@ -129,20 +168,29 @@ function showdownPlan(inputs, opts) {
   const ticked = tg.usable && TWOGUN_ID in tickedWeights(kinds, "projection", [TWOGUN_ID]);
   const hisCall = ticked ? new Map(Object.entries(tg.load?.playingIds ?? {})) : new Map();
   const hisOut = ticked ? new Map(Object.entries(tg.load?.listedOutIds ?? {})) : new Map();
-  const hisNumber = (r) => toNumber(applyEdits(r.projBySource ?? {}, editsOf(opts.edits, r.id, "projection")).values[TWOGUN_ID]) !== null;
+  const hisNumber = (r) =>
+    toNumber(applyEdits(r.projBySource ?? {}, editsOf(opts.edits, r.id, "projection")).values[TWOGUN_ID]) !== null;
   const movedAfterStamp = new Map(); // row id -> the status he quoted, for men he called playing who are game-day inactives
   const calledOut = new Map(); // row id -> the out word his CSV lists
   // His numbers count only while his board is usable (one twogun shape, select.js).
-  const rowsIn = (inputs.rows ?? []).map((r) => (tg.usable ? r : withoutTwoGun(r))).map((r) => {
-    const id = String(r.id);
-    if (!isSidelined(r.status) && hisOut.has(id)) { calledOut.set(r.id, hisOut.get(id)); return { ...r, status: hisOut.get(id) }; }
-    if (!hisCall.has(id) || !isSidelined(r.status) || !hisNumber(r)) return r;
-    movedAfterStamp.set(r.id, hisCall.get(id));
-    return r;
-  });
+  const rowsIn = (inputs.rows ?? [])
+    .map((r) => (tg.usable ? r : withoutTwoGun(r)))
+    .map((r) => {
+      const id = String(r.id);
+      if (!isSidelined(r.status) && hisOut.has(id)) {
+        calledOut.set(r.id, hisOut.get(id));
+        return { ...r, status: hisOut.get(id) };
+      }
+      if (!hisCall.has(id) || !isSidelined(r.status) || !hisNumber(r)) return r;
+      movedAfterStamp.set(r.id, hisCall.get(id));
+      return r;
+    });
   const report = inputs.injuryReport ?? { state: "missing", source: null };
   const cards = inputs.sources ?? [];
-  const labels = { ...Object.fromEntries(cards.filter((c) => c.kind === "projection").map((c) => [c.id, c.label ?? c.id])), [TWOGUN_ID]: TWOGUN_LABEL };
+  const labels = {
+    ...Object.fromEntries(cards.filter((c) => c.kind === "projection").map((c) => [c.id, c.label ?? c.id])),
+    [TWOGUN_ID]: TWOGUN_LABEL,
+  };
   const hasTwoGun = (pred) => rowsIn.some((r) => pred(r) && toNumber(r.projBySource?.[TWOGUN_ID]) !== null);
   const liveProj = cards.filter((c) => c.kind === "projection" && (c.records ?? 0) > 0).map((c) => c.id);
   if (hasTwoGun((r) => !isK(r))) liveProj.push(TWOGUN_ID);
@@ -150,37 +198,74 @@ function showdownPlan(inputs, opts) {
   if (hasTwoGun(isK)) liveK.push(TWOGUN_ID);
   const backupOf = (kind) => backupWeights(kinds, kind, opts.backup?.[kind]);
   const nonK = rowsIn.filter((r) => !isK(r));
-  const projEdits = new Map(nonK.map((r) => [r.id, applyEdits(r.projBySource ?? {}, editsOf(opts.edits, r.id, "projection"))]));
+  const projEdits = new Map(
+    nonK.map((r) => [r.id, applyEdits(r.projBySource ?? {}, editsOf(opts.edits, r.id, "projection"))]),
+  );
   const statusMap = new Map(rowsIn.map((r) => [r.id, r.status ?? null]));
   // A man no ticked (or backup) source covers has no projection (blend.js); noStandIn only picks the sentence for the TwoGun-only
   // case (Adam 2026-10-18 evening).
   const noStandIn = ticksOnlyTwoGunProjection(kinds);
   // D45: with Adam's In a man TwoGun's CSV lists out counts TwoGun's figure only above 0; a 0 there is the out, not a projection, so the other sources fill him.
   const markedIn = (r) => opts.overrides?.status?.[r.id] === "in";
-  const zeroOutIn = (r) => hisOut.has(String(r.id)) && markedIn(r) && dropsHisFigure({ call: "OUT", markedIn: true, hisProj: projEdits.get(r.id).values[TWOGUN_ID] }); // the one In-with-a-figure rule (select.js dropsHisFigure)
+  const zeroOutIn = (r) =>
+    hisOut.has(String(r.id)) &&
+    markedIn(r) &&
+    dropsHisFigure({ call: "OUT", markedIn: true, hisProj: projEdits.get(r.id).values[TWOGUN_ID] }); // the one In-with-a-figure rule (select.js dropsHisFigure)
   const blendValues = (r) => {
     const values = projEdits.get(r.id).values;
     if (!zeroOutIn(r)) return values;
     const { [TWOGUN_ID]: _his, ...others } = values;
     return others;
   };
-  const blendWith = (w) => (w && Object.keys(w).length
-    ? blendProjections(nonK, new Map(nonK.map((r) => [r.id, blendValues(r)])), w, { labels, injuryStatus: statusMap, injuryReport: report.state })
-    : null);
+  const blendWith = (w) =>
+    w && Object.keys(w).length
+      ? blendProjections(nonK, new Map(nonK.map((r) => [r.id, blendValues(r)])), w, {
+          labels,
+          injuryStatus: statusMap,
+          injuryReport: report.state,
+        })
+      : null;
   const projP = tickedWeights(kinds, "projection", liveProj);
   const projB = backupOf("projection")?.(liveProj) ?? null;
   return {
-    kinds, tg, rowsIn, calledOut, movedAfterStamp, nonK, report, kickersUnchecked: report.source !== "ESPN injuries", noStandIn, labels, liveK, projP, projB, projEdits,
-    kP: tickedWeights(kinds, "projection", liveK), kB: backupOf("projection")?.(liveK) ?? null, backupOf, game: inputs.game ?? null,
-    primary: blendWith(projP) ?? blendProjections(nonK, new Map(), {}, { labels, injuryStatus: statusMap, injuryReport: report.state }),
-    backup: blendWith(projB), edits: opts.edits, agreeWithin: opts.agreeWithin,
-    ownLabels: new Map((inputs.ownershipSources ?? []).map((s) => [s.id, s])), ownershipUsable: inputs.ownershipUsable !== false
+    kinds,
+    tg,
+    rowsIn,
+    calledOut,
+    movedAfterStamp,
+    nonK,
+    report,
+    kickersUnchecked: report.source !== "ESPN injuries",
+    noStandIn,
+    labels,
+    liveK,
+    projP,
+    projB,
+    projEdits,
+    kP: tickedWeights(kinds, "projection", liveK),
+    kB: backupOf("projection")?.(liveK) ?? null,
+    backupOf,
+    game: inputs.game ?? null,
+    primary:
+      blendWith(projP) ??
+      blendProjections(nonK, new Map(), {}, { labels, injuryStatus: statusMap, injuryReport: report.state }),
+    backup: blendWith(projB),
+    edits: opts.edits,
+    agreeWithin: opts.agreeWithin,
+    ownLabels: new Map((inputs.ownershipSources ?? []).map((s) => [s.id, s])),
+    ownershipUsable: inputs.ownershipUsable !== false,
   };
 }
 
 function withoutTwoGun(r) {
-  const drop = (o) => (o && TWOGUN_ID in o ? Object.fromEntries(Object.entries(o).filter(([id]) => id !== TWOGUN_ID)) : o);
-  return { ...r, projBySource: drop(r.projBySource), ownFlexBySource: drop(r.ownFlexBySource), ownCptBySource: drop(r.ownCptBySource) };
+  const drop = (o) =>
+    o && TWOGUN_ID in o ? Object.fromEntries(Object.entries(o).filter(([id]) => id !== TWOGUN_ID)) : o;
+  return {
+    ...r,
+    projBySource: drop(r.projBySource),
+    ownFlexBySource: drop(r.ownFlexBySource),
+    ownCptBySource: drop(r.ownCptBySource),
+  };
 }
 
 function baseRow(c, p) {
@@ -196,16 +281,28 @@ function baseRow(c, p) {
   const quoted = c.movedAfterStamp.get(p.id); // what he quoted, for a man the report moved to another out status after his stamp
   const heldOut = quoted !== undefined && rowHideKind(p) === "ruled-out" && normStatus(quoted) === normStatus(p.status); // he quoted this very word and still called PLAY: nothing moved after his stamp
   if (c.movedAfterStamp.has(p.id) && !heldOut) flags.push("outAfterStamp");
-  const projHow = calledOutWord !== undefined ? `${out.projHow} TwoGun's board lists ${p.name} ${calledOutWord}, so he is out.`
-    : heldOut ? `${out.projHow} ${ruledOutHeldWords(quoted, p.injury?.date)} He stays out.`
-      : quoted !== undefined ? `${out.projHow} TwoGun listed ${p.name} as playing${quoted ? ` (he quoted ${quoted})` : ""}, but the injury report now has him ${p.status} ${rowHideKind(p) === "ruled-out" ? "as ruled out for this game" : "as a game-day inactive"}, so he stays out.`
-      : out.projHow;
+  const projHow =
+    calledOutWord !== undefined
+      ? `${out.projHow} TwoGun's board lists ${p.name} ${calledOutWord}, so he is out.`
+      : heldOut
+        ? `${out.projHow} ${ruledOutHeldWords(quoted, p.injury?.date)} He stays out.`
+        : quoted !== undefined
+          ? `${out.projHow} TwoGun listed ${p.name} as playing${quoted ? ` (he quoted ${quoted})` : ""}, but the injury report now has him ${p.status} ${rowHideKind(p) === "ruled-out" ? "as ruled out for this game" : "as a game-day inactive"}, so he stays out.`
+          : out.projHow;
   const { kickerRecords: _records, ...row } = p;
   return {
-    ...row, ...(out.kicker ?? {}), proj: out.value, sources: { ...out.values }, projBySource: { ...out.values }, coverage: out.coverage,
-    projHow, own: null, flags, src,
+    ...row,
+    ...(out.kicker ?? {}),
+    proj: out.value,
+    sources: { ...out.values },
+    projBySource: { ...out.values },
+    coverage: out.coverage,
+    projHow,
+    own: null,
+    flags,
+    src,
     srcUsed: { proj: [...out.used] }, // the ids that made THIS man's Proj (ownershipStep adds ownFlex and ownCpt): the player card names these only (optimizer standard A8)
-    edited: { proj: editedList(out.edited, out.used), own: [], ownFlex: [], ownCpt: [] }
+    edited: { proj: editedList(out.edited, out.used), own: [], ownFlex: [], ownCpt: [] },
   };
 }
 
@@ -219,13 +316,28 @@ function offenceRow(c, p) {
   for (const f of sourceFlagsOf(p)) if (!flags.includes(f)) flags.push(f);
   const othersCover = Object.keys(proj.values).some((id) => !(id in w));
   // With TwoGun the only ticked projection source the true reason is given (a man TwoGun leaves out).
-  const standInWithheld = c.noStandIn && !fromBackup && b.proj === null && !b.flags.includes("sidelined") && c.report.state !== "missing";
-  const projHow = standInWithheld ? noStandInSentence(p.name) : offenceHow(p, b, proj.values, w, c.labels, flags, c.game, p.status ?? null, c.report.state, { fromBackup, othersCover });
-  return { value: b.proj, coverage: b.coverage, used: b.sources, flags, projHow, values: proj.values, edited: proj.edited };
+  const standInWithheld =
+    c.noStandIn && !fromBackup && b.proj === null && !b.flags.includes("sidelined") && c.report.state !== "missing";
+  const projHow = standInWithheld
+    ? noStandInSentence(p.name)
+    : offenceHow(p, b, proj.values, w, c.labels, flags, c.game, p.status ?? null, c.report.state, {
+        fromBackup,
+        othersCover,
+      });
+  return {
+    value: b.proj,
+    coverage: b.coverage,
+    used: b.sources,
+    flags,
+    projHow,
+    values: proj.values,
+    edited: proj.edited,
+  };
 }
 
 /** Why a man TwoGun does not project has no projection while TwoGun is the only ticked projection source. */
-const noStandInSentence = (name) => `TwoGun has no projection for ${name}, and TwoGun is the only projection source ticked, so no DraftKings average stands in; he has no projection.`;
+const noStandInSentence = (name) =>
+  `TwoGun has no projection for ${name}, and TwoGun is the only projection source ticked, so no DraftKings average stands in; he has no projection.`;
 
 /** A kicker (D41): his records scored over the ticked sources only (else the backups), then combined. The per-source
  *  columns borrow a missing split from the sources the projection used, so a column agrees with the number. */
@@ -234,26 +346,53 @@ function kickerRow(c, p) {
   const his = toNumber(p.projBySource?.[TWOGUN_ID]);
   const records = (ids) => ids.filter((id) => id !== TWOGUN_ID);
   const scoreWith = (ids, lendFrom = ids) => {
-    const s = hasRecords(p) ? scoreKickers(p.kickerRecords, records(ids), records(lendFrom)) : { scored: [], split: null };
-    const points = Object.fromEntries((s.scored ?? []).filter((x) => Number.isFinite(x?.points)).map((x) => [x.id, x.points]));
+    const s = hasRecords(p)
+      ? scoreKickers(p.kickerRecords, records(ids), records(lendFrom))
+      : { scored: [], split: null };
+    const points = Object.fromEntries(
+      (s.scored ?? []).filter((x) => Number.isFinite(x?.points)).map((x) => [x.id, x.points]),
+    );
     if (his !== null && ids.includes(TWOGUN_ID)) points[TWOGUN_ID] = his;
     return { ...applyEdits(points, edits), scored: s.scored ?? [], split: s.split ?? null };
   };
-  for (const [w, fromBackups] of [[c.kP, false], [c.kB, true]]) {
+  for (const [w, fromBackups] of [
+    [c.kP, false],
+    [c.kB, true],
+  ]) {
     if (!w || !Object.keys(w).length) continue;
     const s = scoreWith(Object.keys(w));
-    const out = combineKickerPoints(Object.entries(s.values).map(([id, points]) => ({ id, points })), { weights: w, split: s.split });
+    const out = combineKickerPoints(
+      Object.entries(s.values).map(([id, points]) => ({ id, points })),
+      { weights: w, split: s.split },
+    );
     if (!Number.isFinite(out.proj)) continue;
     const used = out.used.map((u) => u.id);
-    const total = sumOf(c.liveK.filter((id) => id in w), w);
+    const total = sumOf(
+      c.liveK.filter((id) => id in w),
+      w,
+    );
     const coverage = total > 0 ? sumOf(used, w) / total : 0;
     const columns = scoreWith(c.liveK, Object.keys(w));
-    return { value: out.proj, coverage, used, flags: coverage < 0.5 ? ["thin"] : [], projHow: out.how + (fromBackups ? backupSentence(p.name) : ""),
-      values: columns.values, edited: columns.edited, kicker: { kickerScored: s.scored, kickerSplit: s.split } };
+    return {
+      value: out.proj,
+      coverage,
+      used,
+      flags: coverage < 0.5 ? ["thin"] : [],
+      projHow: out.how + (fromBackups ? backupSentence(p.name) : ""),
+      values: columns.values,
+      edited: columns.edited,
+      kicker: { kickerScored: s.scored, kickerSplit: s.split },
+    };
   }
   const columns = scoreWith(c.liveK);
-  return { ...kickerStandIn(c, p, Object.keys(columns.values).length > 0), coverage: 0, used: [], values: columns.values,
-    edited: columns.edited, kicker: { kickerScored: columns.scored, kickerSplit: columns.split } };
+  return {
+    ...kickerStandIn(c, p, Object.keys(columns.values).length > 0),
+    coverage: 0,
+    used: [],
+    values: columns.values,
+    edited: columns.edited,
+    kicker: { kickerScored: columns.scored, kickerSplit: columns.split },
+  };
 }
 
 /** No ticked kicker source projects him (and no backup does): he has no projection, null, never his DraftKings average
@@ -262,10 +401,19 @@ function kickerRow(c, p) {
 function kickerStandIn(c, p, othersCover) {
   const flags = ["no projection"];
   if (c.kickersUnchecked) flags.push("injuryUnknown");
-  if (c.noStandIn && !(c.kB && Object.keys(c.kB).length)) return { value: null, flags, projHow: noStandInSentence(p.name) };
-  const none = othersCover ? `None of the ticked kicker sources projects ${p.name}` : `No kicker source projected ${p.name}`;
-  const unknown = c.kickersUnchecked ? `, and his injury status is unknown (${c.report.state === "missing" ? "no injury report is available" : "Sleeper's report lists no kickers"})` : "";
-  return { value: null, flags, projHow: `${none}${unknown}, so he has no projection; his DraftKings average does not stand in.` };
+  if (c.noStandIn && !(c.kB && Object.keys(c.kB).length))
+    return { value: null, flags, projHow: noStandInSentence(p.name) };
+  const none = othersCover
+    ? `None of the ticked kicker sources projects ${p.name}`
+    : `No kicker source projected ${p.name}`;
+  const unknown = c.kickersUnchecked
+    ? `, and his injury status is unknown (${c.report.state === "missing" ? "no injury report is available" : "Sleeper's report lists no kickers"})`
+    : "";
+  return {
+    value: null,
+    flags,
+    projHow: `${none}${unknown}, so he has no projection; his DraftKings average does not stand in.`,
+  };
 }
 
 const ownSrc = (c, id) => c.ownLabels.get(id) ?? { id, label: id === TWOGUN_ID ? TWOGUN_LABEL : id };
@@ -308,28 +456,44 @@ function applyOwnEdits(c, r) {
 /** FLEX and Captain ownership for one merged row: the edited numbers (applyOwnEdits' result, last argument), then the ticked sources, else the
  *  backups (D41, D40, D28); a source under 80% of the main players is recorded but never used (R85). */
 function ownershipStep(c, r, ownOverrides, { fx, cp }) {
-  const typedOwn = (id) => (id !== null && id !== undefined && Object.hasOwn(ownOverrides, id) ? toNumber(ownOverrides[id]) : null);
+  const typedOwn = (id) =>
+    id !== null && id !== undefined && Object.hasOwn(ownOverrides, id) ? toNumber(ownOverrides[id]) : null;
   const t = { flex: typedOwn(r.id), cpt: typedOwn(r.cptId) };
   r.override = { ...r.override, own: t.flex, ownCpt: t.cpt };
   const side = (values, key, kind, fn) => {
-    const hits = Object.entries(values).filter(([id]) => !c.partial.has(id)).map(([id, v]) => ({ src: ownSrc(c, id), rec: { [key]: v } }));
+    const hits = Object.entries(values)
+      .filter(([id]) => !c.partial.has(id))
+      .map(([id, v]) => ({ src: ownSrc(c, id), rec: { [key]: v } }));
     const ids = hits.map((h) => h.src.id);
     for (const w of [tickedWeights(c.kinds, kind, ids), c.backupOf(kind)?.(ids)]) {
       if (!w) continue;
-      const out = fn(hits.filter((h) => h.src.id in w), (id) => w[id]);
+      const out = fn(
+        hits.filter((h) => h.src.id in w),
+        (id) => w[id],
+      );
       if (out) return { out, used: hits.filter((h) => h.src.id in w).map((h) => h.src.id) };
     }
     return { out: null, used: [] };
   };
   const method = c.kinds.sdOwnFlex?.method ?? "d41";
-  const flex = side(fx.values, "flexOwn", "sdOwnFlex", (hits, weightOf) => flexOwnership(hits, { agreeWithin: c.agreeWithin, method, weightOf }));
+  const flex = side(fx.values, "flexOwn", "sdOwnFlex", (hits, weightOf) =>
+    flexOwnership(hits, { agreeWithin: c.agreeWithin, method, weightOf }),
+  );
   const cpt = side(cp.values, "cptOwn", "sdOwnCpt", (hits, weightOf) => captainOwnership(hits, { weightOf }));
   if (!c.ownershipUsable) {
     Object.assign(r, { ownFlex: null, ownCpt: null, ownKind: null, ownKindFlex: null, ownKindCpt: null, ownHow: null });
     if (t.flex !== null || t.cpt !== null) {
       const how = [];
-      if (t.flex !== null) { r.ownFlex = t.flex; r.ownKindFlex = "override"; how.push(`FLEX: Adam's override ${fmt(t.flex)}%.`); }
-      if (t.cpt !== null) { r.ownCpt = t.cpt; r.ownKindCpt = "override"; how.push(`Captain: Adam's override ${fmt(t.cpt)}%.`); }
+      if (t.flex !== null) {
+        r.ownFlex = t.flex;
+        r.ownKindFlex = "override";
+        how.push(`FLEX: Adam's override ${fmt(t.flex)}%.`);
+      }
+      if (t.cpt !== null) {
+        r.ownCpt = t.cpt;
+        r.ownKindCpt = "override";
+        how.push(`Captain: Adam's override ${fmt(t.cpt)}%.`);
+      }
       r.ownKind = "override";
       r.ownHow = how.join(" ");
     }
@@ -337,11 +501,16 @@ function ownershipStep(c, r, ownOverrides, { fx, cp }) {
     const notUsed = [...c.partial].filter(([id]) => id in fx.values || id in cp.values).map(([, text]) => text);
     Object.assign(r, ownershipEntry(r, { flex: flex.out, cpt: cpt.out, typed: t, notUsed }));
   }
-  r.srcUsed = { ...r.srcUsed, ownFlex: c.ownershipUsable ? [...flex.used] : [], ownCpt: c.ownershipUsable ? [...cpt.used] : [] };
+  r.srcUsed = {
+    ...r.srcUsed,
+    ownFlex: c.ownershipUsable ? [...flex.used] : [],
+    ownCpt: c.ownershipUsable ? [...cpt.used] : [],
+  };
   if (flex.used.includes(TWOGUN_ID) || cpt.used.includes(TWOGUN_ID)) r.src.own = TWOGUN_ID;
   // Per slot, Captain and FLEX apart: "twogun" only where that slot's figure is TwoGun's alone (not a blend, not Adam's
   // typed number), so Q8's "not on TwoGun's board, counted at 0%" is said only of a slot it is true of (uniqueness-routes.js).
-  const his = (side, typed) => (c.ownershipUsable && typed === null && side.used.length === 1 && side.used[0] === TWOGUN_ID ? TWOGUN_ID : "current");
+  const his = (side, typed) =>
+    c.ownershipUsable && typed === null && side.used.length === 1 && side.used[0] === TWOGUN_ID ? TWOGUN_ID : "current";
   r.src.ownFlex = his(flex, t.flex);
   r.src.ownCpt = his(cpt, t.cpt);
   r.edited.ownFlex = editedList(fx.edited, flex.used);

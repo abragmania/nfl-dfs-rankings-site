@@ -26,24 +26,36 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
  * first, then together). A blank id is refused as an id that is not on the board.
  */
 export function readIncludes(ids, board, { locks = [], maxPerTeam = 5, count = 1, maxOf = () => null } = {}) {
-  const list = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => id !== null && id !== undefined).map((id) => String(id).trim()))];
+  const list = [
+    ...new Set(
+      (Array.isArray(ids) ? ids : []).filter((id) => id !== null && id !== undefined).map((id) => String(id).trim()),
+    ),
+  ];
   const unknown = list.filter((id) => !board.personOf.has(id));
   if (unknown.length) return { error: `includes names a player who is not on the board: ${unknown.join(", ")}` };
   const people = [...new Set(list.map((id) => board.personOf.get(id)))];
-  if (people.length > MAX_INCLUDES) return { error: `${people.length} players are included, but a lineup has only ${MAX_INCLUDES} spots.` };
+  if (people.length > MAX_INCLUDES)
+    return { error: `${people.length} players are included, but a lineup has only ${MAX_INCLUDES} spots.` };
   const nameOf = (p) => board.rowOfPerson.get(p)?.name ?? p;
   const rowsOf = (p) => board.candidates.filter((c) => c.personId === p);
   const usable = (p) => rowsOf(p).filter((c) => !board.excluded.has(c.id) && num(c.salary) !== null);
   for (const p of people) {
-    if (!rowsOf(p).some((c) => !board.excluded.has(c.id))) return { error: `${nameOf(p)} is both included and excluded.` };
+    if (!rowsOf(p).some((c) => !board.excluded.has(c.id)))
+      return { error: `${nameOf(p)} is both included and excluded.` };
     if (!usable(p).length) return { error: `${nameOf(p)} is included but has no price in the salary file.` };
   }
-  const lockCands = (Array.isArray(locks) ? locks : []).map(String).filter((id) => board.byCand.has(id)).map((id) => board.byCand.get(id));
+  const lockCands = (Array.isArray(locks) ? locks : [])
+    .map(String)
+    .filter((id) => board.byCand.has(id))
+    .map((id) => board.byCand.get(id));
   const lockedPeople = new Set(lockCands.map((c) => c.personId));
   const extra = people.filter((p) => !lockedPeople.has(p));
   if (!extra.length) return { people: [] };
   const spots = lockedPeople.size + extra.length;
-  if (spots > MAX_INCLUDES) return { error: `${lockedPeople.size} locked and ${extra.length} included players need ${spots} spots, but a lineup has only ${MAX_INCLUDES}.` };
+  if (spots > MAX_INCLUDES)
+    return {
+      error: `${lockedPeople.size} locked and ${extra.length} included players need ${spots} spots, but a lineup has only ${MAX_INCLUDES}.`,
+    };
   // Max per team over the locked and included men together (the locks alone were checked first, lockedTeamBreak).
   const byTeam = new Map();
   for (const p of [...lockedPeople, ...extra]) {
@@ -52,7 +64,10 @@ export function readIncludes(ids, board, { locks = [], maxPerTeam = 5, count = 1
     byTeam.set(team, { n: t.n + 1, locked: t.locked || lockedPeople.has(p) });
   }
   const over = [...byTeam].find(([, t]) => t.n > maxPerTeam);
-  if (over) return { error: `${over[1].n} of the ${over[1].locked ? "locked and included" : "included"} men are from ${over[0]} but Max per team is ${maxPerTeam}.` };
+  if (over)
+    return {
+      error: `${over[1].n} of the ${over[1].locked ? "locked and included" : "included"} men are from ${over[0]} but Max per team is ${maxPerTeam}.`,
+    };
   // Room: an included man fills one of his two roles in every lineup, so his Captain and FLEX room must reach the count.
   const lockedCaptain = lockCands.find((c) => c.pos === "CPT") ?? null;
   const roomOf = new Map(); // person -> { CPT, FLEX }: the lineups each of his two roles can take
@@ -79,7 +94,9 @@ export function readIncludes(ids, board, { locks = [], maxPerTeam = 5, count = 1
     }
     const room = rooms.CPT + rooms.FLEX;
     if (room < count) {
-      return { error: `Included ${nameOf(p)} must be in ${count === 1 ? "the lineup" : `all ${count} lineups`}, but he fits in ${room === 0 ? "none" : `only ${room}`}: ${listNames(reasons)}.` };
+      return {
+        error: `Included ${nameOf(p)} must be in ${count === 1 ? "the lineup" : `all ${count} lineups`}, but he fits in ${room === 0 ? "none" : `only ${room}`}: ${listNames(reasons)}.`,
+      };
     }
     roomOf.set(p, rooms);
   }
@@ -88,15 +105,29 @@ export function readIncludes(ids, board, { locks = [], maxPerTeam = 5, count = 1
   // Captain spot; the locked FLEX take theirs in every lineup.
   const lockedFlexN = lockCands.filter((c) => c.pos !== "CPT").length;
   const together = [
-    { word: "Captain", room: "FLEX", otherWord: "FLEX", spots: lockedCaptain ? 0 : count, note: lockedCaptain ? ` (${lockedCaptain.name} is locked as Captain)` : "" },
-    { word: "FLEX", room: "CPT", otherWord: "Captain", spots: (MAX_FLEX - lockedFlexN) * count, note: lockedFlexN ? " (the locked FLEX take the rest)" : "" }
+    {
+      word: "Captain",
+      room: "FLEX",
+      otherWord: "FLEX",
+      spots: lockedCaptain ? 0 : count,
+      note: lockedCaptain ? ` (${lockedCaptain.name} is locked as Captain)` : "",
+    },
+    {
+      word: "FLEX",
+      room: "CPT",
+      otherWord: "Captain",
+      spots: (MAX_FLEX - lockedFlexN) * count,
+      note: lockedFlexN ? " (the locked FLEX take the rest)" : "",
+    },
   ];
   // `room` is the role whose room a man falls short in; the spots he then needs are in the other, named `word`.
   for (const { word, room, otherWord, spots, note } of together) {
     const needs = extra.map((p) => ({ p, n: Math.max(0, count - roomOf.get(p)[room]) })).filter((x) => x.n > 0);
     const total = needs.reduce((a, x) => a + x.n, 0);
     if (total > spots) {
-      return { error: `Included ${listNames(needs.map((x) => nameOf(x.p)))} must each be in ${count === 1 ? "the lineup" : `all ${count} lineups`}, but their ${otherWord} room is short, so between them they need ${total} ${word} spots and ${count === 1 ? "the lineup has" : `${count} lineups have`} only ${spots}${note}.` };
+      return {
+        error: `Included ${listNames(needs.map((x) => nameOf(x.p)))} must each be in ${count === 1 ? "the lineup" : `all ${count} lineups`}, but their ${otherWord} room is short, so between them they need ${total} ${word} spots and ${count === 1 ? "the lineup has" : `${count} lineups have`} only ${spots}${note}.`,
+      };
     }
   }
   return { people: extra };
@@ -114,7 +145,11 @@ export function withIncludes(canRoster, people) {
 function roleCandId(board, role, person) {
   const row = board.rowOfPerson.get(person);
   if (!row) return null;
-  return role === "CPT" ? (row.cptId !== null && row.cptId !== undefined && String(row.cptId) !== "" ? String(row.cptId) : null) : String(row.id);
+  return role === "CPT"
+    ? row.cptId !== null && row.cptId !== undefined && String(row.cptId) !== ""
+      ? String(row.cptId)
+      : null
+    : String(row.id);
 }
 
 /** readIncludes' maxOf over the engine's Max % map (showdown-multi.js, candidate id -> {n, pct}): a role's {n, pct} for
@@ -170,7 +205,8 @@ export function solveSteered(solve, forced, steer, bend = () => null, plainForce
     const bentResult = bend(st);
     if (bentResult && !steered) return bentResult;
     if (bentResult?.result?.timedOut) return { result: bentResult.result, bent: null, dropped: [] };
-    if (bentResult?.result?.best) return { ...bentResult, bent: bentResult.bent === null ? null : `${bentResult.bent} ${STEERED_BEND_WORDS}` };
+    if (bentResult?.result?.best)
+      return { ...bentResult, bent: bentResult.bent === null ? null : `${bentResult.bent} ${STEERED_BEND_WORDS}` };
   }
   return { result: last, bent: null, dropped: [] };
 }

@@ -9,7 +9,8 @@ const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
  *  malformed or non-local Host, is refused (fails closed). */
 export function sameOrigin(originHeader, hostHeader) {
   if (originHeader === undefined || originHeader === null) return true;
-  if (typeof originHeader !== "string" || originHeader.trim() === "" || originHeader.trim().toLowerCase() === "null") return false;
+  if (typeof originHeader !== "string" || originHeader.trim() === "" || originHeader.trim().toLowerCase() === "null")
+    return false;
   if (typeof hostHeader !== "string" || !HOST_HEADER.test(hostHeader)) return false;
   let origin;
   let host;

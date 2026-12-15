@@ -5,7 +5,12 @@
 // players (Adam 2026-10-17; Cash 3b fix round names it as CASH_NOTES does); a per-team cap covers
 // every team, the quarterback's included (D76 off). multi.js enters this file only in cash. Pure and browser-safe (D69).
 import { rowIsOut } from "../rank/sidelined.js";
-import { resolveVariance, varianceIgnoredNotes, VARIANCE_CASH_SENTENCE, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js"; // pure; GPP-only variance
+import {
+  resolveVariance,
+  varianceIgnoredNotes,
+  VARIANCE_CASH_SENTENCE,
+  CLASSIC_VARIANCE_POSITIONS,
+} from "./sd-variance.js"; // pure; GPP-only variance
 import { MAX_OWN_CASH_SENTENCE } from "./max-own.js"; // pure; R88 Max total own is GPP only
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -16,16 +21,19 @@ export const CASH_DEFAULTS = Object.freeze({ count: 5, minUnique: 1, maxPerTeam:
 // Code review of a9455a0, MUST 1: true on a preset, a custom board (TwoGun the only projection source ticked) and the Showdown
 // Optimizer's TwoGun figures alike, so it names no header mode and no one control. The browser keeps a copy of this sentence and
 // the next one (public/js/lineup-cash.js; tests/cash-ui.test.mjs compares).
-export const NO_MEDIAN_SENTENCE = "TwoGun is the only projection source in use, but this board carries no TwoGun medians, so a cash lineup cannot be built by median; use another projection source to build by projection.";
+export const NO_MEDIAN_SENTENCE =
+  "TwoGun is the only projection source in use, but this board carries no TwoGun medians, so a cash lineup cannot be built by median; use another projection source to build by projection.";
 // Cash 2b fix, 2026-10-17: promises no remedy (a reload cannot add a Cash basis to a board baked without one); still a refusal.
-export const UNKNOWN_MODE_SENTENCE = "The board was published without its Cash basis, so a cash lineup's basis cannot be picked.";
+export const UNKNOWN_MODE_SENTENCE =
+  "The board was published without its Cash basis, so a cash lineup's basis cannot be picked.";
 
 export const CASH_NOTES = Object.freeze({
   stacks: "Stack settings do not apply in cash mode.",
   rules: "Roster rules do not apply in cash mode.",
   exposure: "Exposure settings do not apply in cash mode.",
   unique: "Minimum unique players does not apply in cash mode.", // Cash: no minimum unique, Adam 2026-10-17
-  basis: "In cash mode the server picks the basis: TwoGun's median when TwoGun is the only projection source in use, else the projection."
+  basis:
+    "In cash mode the server picks the basis: TwoGun's median when TwoGun is the only projection source in use, else the projection.",
 });
 
 /** Items 8 and 9 (Adam 2026-11-16): the team, game and ownership rules are GPP only; kept apart from CASH_NOTES, as the variance sentence is. */
@@ -37,7 +45,12 @@ const EXPOSURE_KEYS = Object.freeze(["maxExposure", "playerMaxExposure", "player
 const VARIANCE_KEYS = Object.freeze(["variance", "variancePos"]); // GPP only (sd-variance.js): dropped, with VARIANCE_CASH_SENTENCE
 const COUNT_RULE_KEYS = Object.freeze(["countRules"]); // GPP only (count-rules.js): dropped, with COUNT_RULES_CASH_SENTENCE
 const MAX_OWN_KEYS = Object.freeze(["maxTotalOwn"]); // GPP only (R88, max-own.js): dropped, with MAX_OWN_CASH_SENTENCE
-const RULES_OFF = Object.freeze({ starredQbOnly: false, noSameTeamRbs: false, noSameGameRbs: false, noDstVsOwnPlayers: false });
+const RULES_OFF = Object.freeze({
+  starredQbOnly: false,
+  noSameTeamRbs: false,
+  noSameGameRbs: false,
+  noDstVsOwnPlayers: false,
+});
 
 /** TwoGun's published median for a board row, or null; 0 for an out row that has one (out = projection 0 and median 0, Adam). */
 export function medianOf(row) {
@@ -49,7 +62,9 @@ export function medianOf(row) {
 export function cashBasis(rows, boardMode) {
   if (boardMode === "current") return { basis: "proj" };
   if (boardMode !== "twogun") return { fatal: UNKNOWN_MODE_SENTENCE }; // Cash mode job 2b, 2026-10-17: never a silent projection build
-  return Array.isArray(rows) && rows.some((row) => medianOf(row) !== null) ? { basis: "median" } : { fatal: NO_MEDIAN_SENTENCE };
+  return Array.isArray(rows) && rows.some((row) => medianOf(row) !== null)
+    ? { basis: "median" }
+    : { fatal: NO_MEDIAN_SENTENCE };
 }
 
 /** Sent: not absent, null, or an empty object or list. Exported for showdown-cash.js (one copy). */
@@ -69,7 +84,10 @@ export function cashEngineSettings(settings, rows, boardMode) {
   const notes = [];
   const given = (keys) => keys.some((k) => carried(s[k]));
   const legacyStack = s.rules && typeof s.rules === "object" && carried(s.rules.qbStack);
-  const ruleKeys = s.rules && typeof s.rules === "object" ? Object.keys(s.rules).filter((k) => k !== "qbStack" && s.rules[k] !== undefined) : [];
+  const ruleKeys =
+    s.rules && typeof s.rules === "object"
+      ? Object.keys(s.rules).filter((k) => k !== "qbStack" && s.rules[k] !== undefined)
+      : [];
   if (given(STACK_KEYS) || legacyStack) notes.push(CASH_NOTES.stacks);
   if (ruleKeys.length || carried(s.allowRbGames)) notes.push(CASH_NOTES.rules);
   if (given(EXPOSURE_KEYS)) notes.push(CASH_NOTES.exposure);
@@ -78,9 +96,18 @@ export function cashEngineSettings(settings, rows, boardMode) {
   if (given(MAX_OWN_KEYS)) notes.push(MAX_OWN_CASH_SENTENCE);
   if (s.objective !== undefined && s.objective !== null) notes.push(CASH_NOTES.basis);
   // Anything but off (every percent blank or 0) is said, a value the route would refuse included (G62).
-  if (resolveVariance(s, CLASSIC_VARIANCE_POSITIONS) || varianceIgnoredNotes(s, CLASSIC_VARIANCE_POSITIONS).length) notes.push(VARIANCE_CASH_SENTENCE);
+  if (resolveVariance(s, CLASSIC_VARIANCE_POSITIONS) || varianceIgnoredNotes(s, CLASSIC_VARIANCE_POSITIONS).length)
+    notes.push(VARIANCE_CASH_SENTENCE);
   const out = { ...s };
-  for (const k of [...STACK_KEYS, ...RULE_SETTING_KEYS, ...EXPOSURE_KEYS, ...VARIANCE_KEYS, ...COUNT_RULE_KEYS, ...MAX_OWN_KEYS]) delete out[k];
+  for (const k of [
+    ...STACK_KEYS,
+    ...RULE_SETTING_KEYS,
+    ...EXPOSURE_KEYS,
+    ...VARIANCE_KEYS,
+    ...COUNT_RULE_KEYS,
+    ...MAX_OWN_KEYS,
+  ])
+    delete out[k];
   Object.assign(out, {
     count: s.count ?? CASH_DEFAULTS.count,
     minUnique: CASH_DEFAULTS.minUnique, // Cash: no minimum unique, Adam 2026-10-17: the X best, only distinct from each other
@@ -92,7 +119,7 @@ export function cashEngineSettings(settings, rows, boardMode) {
     stackOppOrMore: true,
     rules: { ...RULES_OFF },
     capAllTeams: true,
-    _cash: true
+    _cash: true,
   });
   return { settings: out, notes, fatal: null };
 }

@@ -4,7 +4,8 @@
 import { remPx } from "./rem-scale.js"; // G71: the offsets are design px on the 1920 page
 import { movedWord } from "./pool-view.js";
 
-const CONTROL = "tr[data-id], [data-action='slot-remove'], [data-action='clear-cpt'], [data-action='clear-flex'], button";
+const CONTROL =
+  "tr[data-id], [data-action='slot-remove'], [data-action='clear-cpt'], [data-action='clear-flex'], button";
 const KEYS = ["data-id", "data-action", "data-slot", "data-flex", "data-sd-opt", "data-kind", "data-pview"];
 const SHOW_MS = 4000;
 let lastClick = null; // { el, rect, sel }: the clicked control, where it was, and a selector to find it again after a redraw
@@ -16,27 +17,49 @@ const canListen = (doc) => typeof doc?.addEventListener === "function"; // a tes
 function track(doc) {
   if (!canListen(doc) || tracked.has(doc)) return;
   tracked.add(doc);
-  doc.addEventListener("click", (e) => {
-    const el = e.target?.closest?.(CONTROL) ?? null;
-    if (!el) { lastClick = null; return; }
-    const esc = (v) => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(v) : String(v).replace(/["\\]/g, "\\$&"));
-    const key = KEYS.filter((k) => el.hasAttribute(k)).map((k) => `[${k}="${esc(el.getAttribute(k))}"]`).join("");
-    lastClick = { el, rect: el.getBoundingClientRect(), sel: key ? `${el.tagName.toLowerCase()}${key}` : null };
-  }, true);
+  doc.addEventListener(
+    "click",
+    (e) => {
+      const el = e.target?.closest?.(CONTROL) ?? null;
+      if (!el) {
+        lastClick = null;
+        return;
+      }
+      const esc = (v) =>
+        typeof CSS !== "undefined" && CSS.escape ? CSS.escape(v) : String(v).replace(/["\\]/g, "\\$&");
+      const key = KEYS.filter((k) => el.hasAttribute(k))
+        .map((k) => `[${k}="${esc(el.getAttribute(k))}"]`)
+        .join("");
+      lastClick = { el, rect: el.getBoundingClientRect(), sel: key ? `${el.tagName.toLowerCase()}${key}` : null };
+    },
+    true,
+  );
 }
 
 /** Shows `msg` in the page's toast: beside the control clicked last when it is on screen, else at the bottom. A page with no #toast shows nothing and says so in the console. */
 export function showToast(msg, doc = typeof document === "undefined" ? null : document) {
   const t = doc?.getElementById?.("toast");
-  if (!t) { if (doc) console.error(`No #toast on the page for: ${msg}`); return; }
+  if (!t) {
+    if (doc) console.error(`No #toast on the page for: ${msg}`);
+    return;
+  }
   track(doc);
-  t.textContent = msg; t.className = "toast"; t.style.cssText = ""; t.hidden = false;
-  clearTimeout(hideTimer); hideTimer = setTimeout(() => { t.hidden = true; }, SHOW_MS);
-  const live = lastClick && (lastClick.el.isConnected ? lastClick.el : lastClick.sel ? doc.querySelector(lastClick.sel) : null);
+  t.textContent = msg;
+  t.className = "toast";
+  t.style.cssText = "";
+  t.hidden = false;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    t.hidden = true;
+  }, SHOW_MS);
+  const live =
+    lastClick && (lastClick.el.isConnected ? lastClick.el : lastClick.sel ? doc.querySelector(lastClick.sel) : null);
   const r = live ? live.getBoundingClientRect() : lastClick?.rect;
-  const W = window.innerWidth, H = window.innerHeight;
+  const W = window.innerWidth,
+    H = window.innerHeight;
   if (!r || !r.width || r.bottom < 0 || r.top > H) return; // no control on screen: the bottom position (board.css)
-  const h = t.offsetHeight, w = Math.min(t.offsetWidth, W - remPx(24));
+  const h = t.offsetHeight,
+    w = Math.min(t.offsetWidth, W - remPx(24));
   const top = r.bottom + remPx(4) + h > H - remPx(8) ? Math.max(remPx(8), r.top - h - remPx(4)) : r.bottom + remPx(4);
   t.style.cssText = `left:${Math.max(remPx(12), Math.min(r.left + remPx(16), W - w - remPx(12)))}px;top:${top}px;bottom:auto;transform:none`;
 }

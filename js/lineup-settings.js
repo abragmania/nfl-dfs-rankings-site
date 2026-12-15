@@ -4,15 +4,23 @@ import { statusToneClass } from "./row-message.js";
 
 /** The Optimizer panel's title and the GPP | Cash switch (each tab keeps its own settings and lineup, Part F), the one copy the classic and the Showdown panel share; a refused Build's sentence (`error`, in `errorTone`) under them. */
 export function panelHeadHtml(mode, { error = null, errorTone } = {}) {
-  const seg = [["gpp", "GPP", "Tournament lineups: this tab's own settings, lineup and lineups"], ["cash", "Cash", "Cash-game lineups: this tab's own settings, lineup and lineups"]]
-    .map(([k, label, title]) => `<button type="button" role="tab" class="${mode === k ? "on" : ""}" data-opt-mode="${k}" aria-selected="${mode === k}" title="${escapeHtml(title)}">${label}</button>`).join("");
+  const seg = [
+    ["gpp", "GPP", "Tournament lineups: this tab's own settings, lineup and lineups"],
+    ["cash", "Cash", "Cash-game lineups: this tab's own settings, lineup and lineups"],
+  ]
+    .map(
+      ([k, label, title]) =>
+        `<button type="button" role="tab" class="${mode === k ? "on" : ""}" data-opt-mode="${k}" aria-selected="${mode === k}" title="${escapeHtml(title)}">${label}</button>`,
+    )
+    .join("");
   return `<div class="oh"><h3>Optimizer</h3><div class="seg" role="tablist" aria-label="Lineup type">${seg}</div></div>${error ? `<div class="hint2"><span class="${statusToneClass(errorTone).trim()} opt-go-error">${escapeHtml(error)}</span></div>` : ""}`;
 }
 
 // `hintCls`: an extra class on the hint line (ChatGPT wish k, Adam 2026-10-17: "opt-warn" colours the starred-QB count at 0).
 // `titleOnly` (item 7, G64): the hint is the row's hover, never a visible line.
 export function settingRowHtml(label, controlHtml, hint = "", hintCls = "", { titleOnly = false } = {}) {
-  if (titleOnly) return `<div class="opt-set"${hint ? ` title="${escapeHtml(hint)}"` : ""}><div class="opt-set-main"><span class="opt-set-label">${escapeHtml(label)}</span><span class="opt-set-ctl">${controlHtml}</span></div></div>`;
+  if (titleOnly)
+    return `<div class="opt-set"${hint ? ` title="${escapeHtml(hint)}"` : ""}><div class="opt-set-main"><span class="opt-set-label">${escapeHtml(label)}</span><span class="opt-set-ctl">${controlHtml}</span></div></div>`;
   return `<div class="opt-set"><div class="opt-set-main"><span class="opt-set-label">${escapeHtml(label)}</span><span class="opt-set-ctl">${controlHtml}</span></div>${hint ? `<div class="opt-set-hint${hintCls ? ` ${hintCls}` : ""}">${escapeHtml(hint)}</div>` : ""}</div>`;
 }
 
@@ -44,8 +52,16 @@ export function ruleOn(rules, key) {
 /** " (ATL 2, DET 2)": the teams on this slate (in `games`) whose own at-most rule replaces Max per team (Adam 12:58 PM 12-06; server/lineup/count-rules.js
  *  teamCapWords, repeated to keep this file free of server imports); "" for none. */
 function teamCapText(countRules, games) {
-  const teams = new Set((games ?? []).flatMap((g) => String(g?.id ?? g).toUpperCase().split("@")));
-  const own = (countRules ?? []).filter((r) => r?.kind === "team" && r.op === "atMost" && teams.has(String(r.team).toUpperCase()));
+  const teams = new Set(
+    (games ?? []).flatMap((g) =>
+      String(g?.id ?? g)
+        .toUpperCase()
+        .split("@"),
+    ),
+  );
+  const own = (countRules ?? []).filter(
+    (r) => r?.kind === "team" && r.op === "atMost" && teams.has(String(r.team).toUpperCase()),
+  );
   return own.length ? ` (${own.map((r) => `${String(r.team).toUpperCase()} ${r.n}`).join(", ")})` : "";
 }
 
@@ -54,23 +70,38 @@ function teamCapText(countRules, games) {
  *  invalid box; lineup.js parsePct, one parser for the sentence and the request) and the objective as the build will
  *  use it; `games`: the slate's games (avoided ones outside it are not named); `starredQbCount`: how many starred QBs
  *  qualify (0 is named); `qbOwnCount`: starred QBs with custom stacks; `playerCapCount`: players with a Max % or Min % box set. */
-export function activeRulesSummary(opt, { games = [], starredQbCount = null, qbOwnCount = 0, playerCapCount = 0 } = {}) {
+export function activeRulesSummary(
+  opt,
+  { games = [], starredQbCount = null, qbOwnCount = 0, playerCapCount = 0 } = {},
+) {
   // 🔵 2026-10-17: with one lineup there are no two to differ, so the unique part is dropped.
-  const parts = [`${plural(opt.count, "lineup")} by projection${Number(opt.count) === 1 ? "" : `, ${plural(opt.minUnique, "unique player")} between any two`}`];
+  const parts = [
+    `${plural(opt.count, "lineup")} by projection${Number(opt.count) === 1 ? "" : `, ${plural(opt.minUnique, "unique player")} between any two`}`,
+  ];
   if (typeof opt.maxTotalOwn === "number") parts.push(`max total own ${opt.maxTotalOwn}%`); // R88: only when set (the percent the request sends)
   const rules = opt.rules ?? {};
-  if (ruleOn(rules, "starredQbOnly")) parts.push(starredQbCount === 0 ? "starred QBs only (none qualify)" : "starred QBs only");
+  if (ruleOn(rules, "starredQbOnly"))
+    parts.push(starredQbCount === 0 ? "starred QBs only (none qualify)" : "starred QBs only");
   // "0 ... or more" sets nothing and is left out; "exactly 0" is a rule and stays.
-  const side = (n, orMore, noun) => (orMore !== false && Number(n) === 0 ? "" : `${orMore === false ? "exactly " : ""}${plural(n, noun)}${orMore === false ? "" : " or more"}`);
-  const stack = [side(opt.stackOwn, opt.stackOwnOrMore, "teammate"), side(opt.stackOpp, opt.stackOppOrMore, "opponent")].filter(Boolean);
+  const side = (n, orMore, noun) =>
+    orMore !== false && Number(n) === 0
+      ? ""
+      : `${orMore === false ? "exactly " : ""}${plural(n, noun)}${orMore === false ? "" : " or more"}`;
+  const stack = [
+    side(opt.stackOwn, opt.stackOwnOrMore, "teammate"),
+    side(opt.stackOpp, opt.stackOppOrMore, "opponent"),
+  ].filter(Boolean);
   if (stack.length) parts.push(`QB + ${stack.join(", ")}`);
   if (qbOwnCount > 0) parts.push(`custom stacks on ${plural(qbOwnCount, "QB")}`);
   if (ruleOn(rules, "noSameTeamRbs")) parts.push("no same-team RBs");
   if (ruleOn(rules, "noSameGameRbs")) parts.push("no same-game RBs");
   if (ruleOn(rules, "noDstVsOwnPlayers")) parts.push("no DST vs own players");
-  if (String(opt.maxPerTeam ?? "") !== "") parts.push(`max ${opt.maxPerTeam} per team${teamCapText(opt.countRules, games)}`);
+  if (String(opt.maxPerTeam ?? "") !== "")
+    parts.push(`max ${opt.maxPerTeam} per team${teamCapText(opt.countRules, games)}`);
   // The positions as lineup-exposure.js OPT_POSITIONS, not imported to keep this file pure.
-  const caps = ["QB", "RB", "WR", "TE", "DST"].map((pos) => [pos, opt.maxExp?.[pos]]).filter(([, n]) => typeof n === "number" && Number.isFinite(n));
+  const caps = ["QB", "RB", "WR", "TE", "DST"]
+    .map((pos) => [pos, opt.maxExp?.[pos]])
+    .filter(([, n]) => typeof n === "number" && Number.isFinite(n));
   if (caps.length) parts.push(`caps ${caps.map(([pos, n]) => `${pos} ${n}%`).join(", ")}`);
   if (playerCapCount > 0) parts.push(`caps on ${plural(playerCapCount, "player")}`);
   if (opt.spreadDst) parts.push("spread defenses");

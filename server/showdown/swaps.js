@@ -67,7 +67,10 @@ export function tagFor(storyBefore, storyAfter, captainAfter) {
  * Pure: the input is not changed; [] for no swaps.
  */
 export function frontierOrder(swaps) {
-  const beats = (b, a) => b.copiesAfter <= a.copiesAfter && b.projChange >= a.projChange && (b.copiesAfter < a.copiesAfter || b.projChange > a.projChange);
+  const beats = (b, a) =>
+    b.copiesAfter <= a.copiesAfter &&
+    b.projChange >= a.projChange &&
+    (b.copiesAfter < a.copiesAfter || b.projChange > a.projChange);
   return swaps
     .filter((a) => !swaps.some((b) => b !== a && beats(b, a)))
     .sort((a, b) => b.projChange - a.projChange || a.copiesAfter - b.copiesAfter || a.in.name.localeCompare(b.in.name));
@@ -75,9 +78,15 @@ export function frontierOrder(swaps) {
 
 // ownPct is null for a man with no ownership, never 0 (D29); notOnBoard is set only for a man TwoGun's board has no row for, whose 0% is Q8's, not a posted figure.
 const manOut = (m) => ({
-  id: m.id, name: m.name, pos: m.pos, team: m.team, status: m.status ?? null, salary: m.salary,
-  proj: m.proj === null ? null : round2(m.proj), ownPct: isNum(m.own) ? round2(m.own * 100) : null,
-  ...(m.notOnBoard ? { notOnBoard: true } : {})
+  id: m.id,
+  name: m.name,
+  pos: m.pos,
+  team: m.team,
+  status: m.status ?? null,
+  salary: m.salary,
+  proj: m.proj === null ? null : round2(m.proj),
+  ownPct: isNum(m.own) ? round2(m.own * 100) : null,
+  ...(m.notOnBoard ? { notOnBoard: true } : {}),
 });
 
 /**
@@ -108,8 +117,14 @@ export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_
     const measured = [];
     for (const man of s === 0 ? cptMen : flexMen) {
       if (inLineup.has(man.id) || !isNum(man.salary)) continue;
-      if (man.rosterable === false || !(man.proj > 0)) { skipped.notRosterable.set(man.id, man.name); continue; }
-      if (man.own === null || man.own === undefined) { (s === 0 ? skipped.noCaptainOwnership : skipped.noFlexOwnership).set(man.id, man.name); continue; }
+      if (man.rosterable === false || !(man.proj > 0)) {
+        skipped.notRosterable.set(man.id, man.name);
+        continue;
+      }
+      if (man.own === null || man.own === undefined) {
+        (s === 0 ? skipped.noCaptainOwnership : skipped.noFlexOwnership).set(man.id, man.name);
+        continue;
+      }
       const salaryAfter = salary - outMan.salary + man.salary;
       if (salaryAfter > cap) continue;
       const men = six.map((m, i) => (i === s ? man : m));
@@ -119,15 +134,23 @@ export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_
       const copiesAfter = after.copies;
       const projChange = man.proj - outMan.proj;
       const swap = {
-        seat: s === 0 ? "CPT" : "FLEX", slot: s === 0 ? null : s - 1,
-        out: manOut(outMan), in: manOut(man),
-        copiesBefore, copiesAfter,
-        leftBefore: before.left, leftAfter: after.left, gapPtsBefore: before.gapPts, gapPtsAfter: after.gapPts,
+        seat: s === 0 ? "CPT" : "FLEX",
+        slot: s === 0 ? null : s - 1,
+        out: manOut(outMan),
+        in: manOut(man),
+        copiesBefore,
+        copiesAfter,
+        leftBefore: before.left,
+        leftAfter: after.left,
+        gapPtsBefore: before.gapPts,
+        gapPtsAfter: after.gapPts,
         fold: copiesAfter === 0 || copiesBefore === 0 ? null : copiesBefore / copiesAfter, // before / after: above 1 is more unique
         zeroCopies: copiesAfter === 0,
-        projChange: round2(projChange), projAfter: round2(proj + projChange),
-        salaryChange: salaryAfter - salary, salaryAfter,
-        tag: tagFor(storyBefore, storyOf(men[0], men.slice(1)), men[0])
+        projChange: round2(projChange),
+        projAfter: round2(proj + projChange),
+        salaryChange: salaryAfter - salary,
+        salaryAfter,
+        tag: tagFor(storyBefore, storyOf(men[0], men.slice(1)), men[0]),
       };
       measured.push(swap);
       all.push(swap);
@@ -135,17 +158,36 @@ export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_
     const moreUnique = measured.filter((x) => x.copiesAfter < copiesBefore); // fewer expected copies than now
     const frontier = frontierOrder(moreUnique);
     return {
-      seat: s === 0 ? "CPT" : "FLEX", slot: s === 0 ? null : s - 1, man: manOut(outMan), legal: measured.length,
-      moreUnique: moreUnique.length, frontier: frontier.length, swaps: frontier.slice(0, perSeat), more: frontier.slice(perSeat)
+      seat: s === 0 ? "CPT" : "FLEX",
+      slot: s === 0 ? null : s - 1,
+      man: manOut(outMan),
+      legal: measured.length,
+      moreUnique: moreUnique.length,
+      frontier: frontier.length,
+      swaps: frontier.slice(0, perSeat),
+      more: frontier.slice(perSeat),
     };
   });
-  const bestProjection = all.filter((x) => x.projChange > 0).sort((a, b) => b.projChange - a.projChange || a.copiesAfter - b.copiesAfter || a.in.name.localeCompare(b.in.name))[0] ?? null;
-  const script = storyBefore ? { rule: storyBefore.rule, broken: storyBefore.broken, partners: storyBefore.partners.map((m) => m.name) } : null;
+  const bestProjection =
+    all
+      .filter((x) => x.projChange > 0)
+      .sort(
+        (a, b) => b.projChange - a.projChange || a.copiesAfter - b.copiesAfter || a.in.name.localeCompare(b.in.name),
+      )[0] ?? null;
+  const script = storyBefore
+    ? { rule: storyBefore.rule, broken: storyBefore.broken, partners: storyBefore.partners.map((m) => m.name) }
+    : null;
   return {
     before: { copies: copiesBefore, proj: round2(proj), salary, script, left: before.left, gapPts: before.gapPts },
-    seats, bestProjection,
-    skipped: { noCaptainOwnership: [...skipped.noCaptainOwnership.values()], noFlexOwnership: [...skipped.noFlexOwnership.values()], notRosterable: [...skipped.notRosterable.values()] },
-    legal, ms: round2(performance.now() - started)
+    seats,
+    bestProjection,
+    skipped: {
+      noCaptainOwnership: [...skipped.noCaptainOwnership.values()],
+      noFlexOwnership: [...skipped.noFlexOwnership.values()],
+      notRosterable: [...skipped.notRosterable.values()],
+    },
+    legal,
+    ms: round2(performance.now() - started),
   };
 }
 
@@ -166,10 +208,18 @@ function menFromRows(rows, isNotOnBoard, projOf) {
     for (const c of showdownCandidates(row)) {
       const isCpt = c.pos === "CPT";
       const man = {
-        id: c.personId, cptId: String(row.cptId ?? ""), name: c.name, team: c.team, pos: c.realPos, status: c.status ?? null,
-        salary: c.salary, proj: p === null ? null : isCpt ? p * CPT_MULTIPLIER : p, flexProj: p, // flexProj: the field model's input (it applies the multiplier)
-        own: c.own === null ? null : c.own / 100, rosterable: rosterable(c),
-        notOnBoard: Boolean(isNotOnBoard(row, isCpt ? "CPT" : "FLEX"))
+        id: c.personId,
+        cptId: String(row.cptId ?? ""),
+        name: c.name,
+        team: c.team,
+        pos: c.realPos,
+        status: c.status ?? null,
+        salary: c.salary,
+        proj: p === null ? null : isCpt ? p * CPT_MULTIPLIER : p,
+        flexProj: p, // flexProj: the field model's input (it applies the multiplier)
+        own: c.own === null ? null : c.own / 100,
+        rosterable: rosterable(c),
+        notOnBoard: Boolean(isNotOnBoard(row, isCpt ? "CPT" : "FLEX")),
       };
       (c.pos === "CPT" ? out.cptMen : out.flexMen).push(man);
     }
@@ -193,8 +243,18 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } =
   const none = (message) => ({ ...head, available: false, message });
   const two = boardTwoGun(board);
   const ours = { own: !two.ownOnly, proj: !two.projOnly };
-  if (!own.posted) return none(own.error ?? (ours.own ? "No ownership from our sources yet" : "TwoGun hasn't posted Showdown ownership for this game yet"));
-  if (!proj.posted) return none(proj.error ?? (ours.proj ? "No projections from our sources yet" : "TwoGun hasn't posted Showdown projections for this game yet"));
+  if (!own.posted)
+    return none(
+      own.error ??
+        (ours.own ? "No ownership from our sources yet" : "TwoGun hasn't posted Showdown ownership for this game yet"),
+    );
+  if (!proj.posted)
+    return none(
+      proj.error ??
+        (ours.proj
+          ? "No projections from our sources yet"
+          : "TwoGun hasn't posted Showdown projections for this game yet"),
+    );
   const { cptMen, flexMen } = menFromRows(rows, own.isNotOnBoard, proj.projOf);
   const seatMan = (men, id) => men.find((x) => x.id === String(id));
   const cptMan = seatMan(cptMen, cpt.id);
@@ -202,16 +262,29 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } =
   if (!cptMan || flexLineup.some((x) => !x)) return none("A placed man has no price in his seat on this board.");
   const lineup = [cptMan, ...flexLineup];
   const noOwn = lineup.filter((x) => x.own === null).map((x) => x.name);
-  if (noOwn.length) return none(`No ${ours.own ? "ownership from our sources" : "TwoGun ownership"} for ${noOwn.join(", ")}, so swaps can't be measured for this lineup.`);
+  if (noOwn.length)
+    return none(
+      `No ${ours.own ? "ownership from our sources" : "TwoGun ownership"} for ${noOwn.join(", ")}, so swaps can't be measured for this lineup.`,
+    );
   const noProj = lineup.filter((x) => !isNum(x.proj)).map((x) => x.name);
-  if (noProj.length) return none(`No ${ours.proj ? "projection from our sources" : "TwoGun projection"} for ${noProj.join(", ")}, so swaps can't be measured for this lineup.`);
+  if (noProj.length)
+    return none(
+      `No ${ours.proj ? "projection from our sources" : "TwoGun projection"} for ${noProj.join(", ")}, so swaps can't be measured for this lineup.`,
+    );
   // Adam's excludes are never offered as a swap-in (a man already placed stays placed); the Captain id removes only his Captain seat.
   const skip = new Set(excludes);
   const offered = (men, isCpt) => men.filter((x) => !skip.has(x.id) && !(isCpt && skip.has(x.cptId)));
   const f = m.zFor(board, own, proj, curves, cap);
   if (f.best === null) return none(NO_BEST_SENTENCE);
   const measure = swapMeasurer({ table: f.table, z: f.z, best: f.best, curves, field });
-  const result = findSwaps({ cpt: cptMan, flex: flexLineup, cptMen: offered(cptMen, true), flexMen: offered(flexMen, false), measure, cap });
+  const result = findSwaps({
+    cpt: cptMan,
+    flex: flexLineup,
+    cptMen: offered(cptMen, true),
+    flexMen: offered(flexMen, false),
+    measure,
+    cap,
+  });
   return { ...head, available: true, ...result, zMs: round2(f.ms), zCached: f.cached };
 }
 
@@ -227,14 +300,26 @@ export function swapsAnswer(board, body, { loadCurves }, m) {
   if (checked.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: checked.error };
   // RULES.md D82: no curves, no copies; the plain sentence names the file, never a fall-back to the straight product.
   const loaded = loadCurves();
-  if (loaded.error) return { ok: false, status: 500, code: "LINEUP_SWAPS_FAILED", message: loaded.error, log: { message: "showdown swaps: the field curves could not be loaded", extra: { error: loaded.error } } };
+  if (loaded.error)
+    return {
+      ok: false,
+      status: 500,
+      code: "LINEUP_SWAPS_FAILED",
+      message: loaded.error,
+      log: { message: "showdown swaps: the field curves could not be loaded", extra: { error: loaded.error } },
+    };
   try {
     return { ok: true, result: measureSwaps(board, checked, m, { curves: loaded.curves }) };
   } catch (e) {
     const why = refusalSentence(e); // a field-model refusal's plain sentence; a bug keeps the generic text
     return {
-      ok: false, status: 500, code: "LINEUP_SWAPS_FAILED", message: why ? `Could not work out the swaps for this lineup: ${why}` : "Could not work out the swaps for this lineup.",
-      log: { message: "showdown swaps: failed", extra: { error: e.message, stack: e.stack } }
+      ok: false,
+      status: 500,
+      code: "LINEUP_SWAPS_FAILED",
+      message: why
+        ? `Could not work out the swaps for this lineup: ${why}`
+        : "Could not work out the swaps for this lineup.",
+      log: { message: "showdown swaps: failed", extra: { error: e.message, stack: e.stack } },
     };
   }
 }

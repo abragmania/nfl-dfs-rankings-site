@@ -6,12 +6,15 @@
 export const BUILD_CEILING_MS = 600000;
 
 /** The words of a single-lineup Build (classic or Showdown, optimize.js and showdown.js) that reached the limit with no lineup proven best. */
-export const singleBuildCeilingSentence = () => `This build reached its ${Math.round(BUILD_CEILING_MS / 60000)} minute limit: no lineup was finished. Looser settings take less time.`;
+export const singleBuildCeilingSentence = () =>
+  `This build reached its ${Math.round(BUILD_CEILING_MS / 60000)} minute limit: no lineup was finished. Looser settings take less time.`;
 
 /** A build ended early: how far it got. `reason` "stopped" (the Stop button), "ceiling" (the time limit, `ceilingMs`) or "failed" (the worker died). */
 export function stopSentence(reason, made, asked, ceilingMs) {
-  const finished = made === 0 ? "no lineup was finished"
-    : `${made} of ${asked} lineup${asked === 1 ? "" : "s"} ${made === 1 ? "was" : "were"} finished and ${made === 1 ? "is" : "are"} here`;
+  const finished =
+    made === 0
+      ? "no lineup was finished"
+      : `${made} of ${asked} lineup${asked === 1 ? "" : "s"} ${made === 1 ? "was" : "were"} finished and ${made === 1 ? "is" : "are"} here`;
   if (reason === "stopped") return `Stopped: ${finished}.`;
   if (reason === "failed") return `The build failed part way: ${finished}.`;
   return `This build reached its ${Math.round(ceilingMs / 60000)} minute limit: ${finished}. Fewer lineups or looser settings take less time.`;
@@ -94,9 +97,11 @@ export function createBuildControl({ ceilingMs, setTimer = setTimeout, clearTime
         };
         timer = setTimer(() => endLive?.("ceiling"), ceilingMs);
         const hooks = {
-          onPartial: (p) => { if (!settled) partial = p; },
+          onPartial: (p) => {
+            if (!settled) partial = p;
+          },
           onDone: (result) => settle({ result }),
-          onFail: (error) => settle({ failed: error, partial })
+          onFail: (error) => settle({ failed: error, partial }),
         };
         try {
           stopWork = launch(hooks) ?? stopWork;
@@ -104,6 +109,6 @@ export function createBuildControl({ ceilingMs, setTimer = setTimeout, clearTime
           hooks.onFail(e);
         }
       });
-    }
+    },
   };
 }

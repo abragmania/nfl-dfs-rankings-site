@@ -13,8 +13,10 @@ export function boardTwoGun(board) {
   const ids = (kind) => (t?.[kind]?.sources ?? []).map((s) => s.id);
   const only = (kind) => ids(kind).length === 1 && ids(kind)[0] === TWOGUN_ID;
   return {
-    proj: ids("projection").includes(TWOGUN_ID), projOnly: board?.mode?.cashMode === "twogun",
-    own: ids("sdOwnFlex").includes(TWOGUN_ID) || ids("sdOwnCpt").includes(TWOGUN_ID), ownOnly: only("sdOwnFlex") && only("sdOwnCpt")
+    proj: ids("projection").includes(TWOGUN_ID),
+    projOnly: board?.mode?.cashMode === "twogun",
+    own: ids("sdOwnFlex").includes(TWOGUN_ID) || ids("sdOwnCpt").includes(TWOGUN_ID),
+    ownOnly: only("sdOwnFlex") && only("sdOwnCpt"),
   };
 }
 

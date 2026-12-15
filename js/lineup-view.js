@@ -8,8 +8,25 @@ import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } f
 import { OPT_POSITIONS } from "./lineup-exposure.js";
 import { statusLineHtml, statusToneClass, TONE_WARN, TONE_NOTICE } from "./row-message.js";
 import { paletteForRows } from "./team-palette.js";
-import { panelHeadHtml as sharedPanelHead, settingRowHtml, settingChipsRowHtml, activeRulesSummary, switchButtonHtml, switchCheckboxHtml, numberBoxHtml, ruleOn, countNote } from "./lineup-settings.js";
-import { listedQbs, qbStacksPayload, qbListHtml, qbPanelsHtml, defaultsApply, SPREAD_HINT } from "./lineup-qb-stacks.js";
+import {
+  panelHeadHtml as sharedPanelHead,
+  settingRowHtml,
+  settingChipsRowHtml,
+  activeRulesSummary,
+  switchButtonHtml,
+  switchCheckboxHtml,
+  numberBoxHtml,
+  ruleOn,
+  countNote,
+} from "./lineup-settings.js";
+import {
+  listedQbs,
+  qbStacksPayload,
+  qbListHtml,
+  qbPanelsHtml,
+  defaultsApply,
+  SPREAD_HINT,
+} from "./lineup-qb-stacks.js";
 import { cashHeadLine, boardHasMedians } from "./lineup-cash.js";
 import { leftOutPanelHtml } from "./lineup-left-out-panel.js"; // Part F: the Cash tab's Left out panel, under Build
 import { rightColumnHtml, poolMessageShown } from "./lineup-pool.js"; // the pool: the Optimizer's one player table (C9, C10, C17)
@@ -20,16 +37,64 @@ import { lineupsScreenHtml } from "./look-lineups.js";
 import { kickoffLookup } from "./classic-seat.js";
 import { gameStamp } from "./card-gone.js"; // NBA parity batch 7
 import { varianceRowHtml, variancePosSettings, varianceSummary, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
-import { slateParts, splitLive, summaryText, requestText, teamGameBodyHtml, ownBodyHtml } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
-  state, opt, LINEUP_SLOTS, SALARY_CAP, MAX_TEAM_OPTIONS, OPT_MAX_COUNT, OPT_MAX_UNIQUE, OPT_STACK_OWN_MAX, OPT_STACK_OPP_MAX, OPT_DEFAULT_UNIQUE,
-  OPT_RULES, RULE_GROUPS, boardRowMap, effectiveObjective, qbGlobals, listedQbIds, lineupsCountNow,
+  slateParts,
+  splitLive,
+  summaryText,
+  requestText,
+  teamGameBodyHtml,
+  ownBodyHtml,
+} from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import {
+  state,
+  opt,
+  LINEUP_SLOTS,
+  SALARY_CAP,
+  MAX_TEAM_OPTIONS,
+  OPT_MAX_COUNT,
+  OPT_MAX_UNIQUE,
+  OPT_STACK_OWN_MAX,
+  OPT_STACK_OPP_MAX,
+  OPT_DEFAULT_UNIQUE,
+  OPT_RULES,
+  RULE_GROUPS,
+  boardRowMap,
+  effectiveObjective,
+  qbGlobals,
+  listedQbIds,
+  lineupsCountNow,
 } from "./lineup.js";
 import {
-  slateKeyOf, parsePct, parseMaxTotalOwn, parseWhole, requestCount, savedForSlate, playerMaxFor, playerMinFor, lockedIds, buildGenerateSettings, minRowOut, upperOf, cashBasisInfo, cashSummaryText, currentRowById,
+  slateKeyOf,
+  parsePct,
+  parseMaxTotalOwn,
+  parseWhole,
+  requestCount,
+  savedForSlate,
+  playerMaxFor,
+  playerMinFor,
+  lockedIds,
+  buildGenerateSettings,
+  minRowOut,
+  upperOf,
+  cashBasisInfo,
+  cashSummaryText,
+  currentRowById,
 } from "./lineup-optimizer.js";
 
-export { savedLineupCardHtml, savedLineupSlotHtml, optLineupCardHtml, savedLineupPlayers, savedLineupFigures, shownSavedLineups, pickOptions, cardIsSaved, lineupTotalsOf, optNotesHtml, bendsLineHtml } from "./look-lineups.js";
+export {
+  savedLineupCardHtml,
+  savedLineupSlotHtml,
+  optLineupCardHtml,
+  savedLineupPlayers,
+  savedLineupFigures,
+  shownSavedLineups,
+  pickOptions,
+  cardIsSaved,
+  lineupTotalsOf,
+  optNotesHtml,
+  bendsLineHtml,
+} from "./look-lineups.js";
 export { DELETE_QUESTION, REPLACE_QUESTION };
 
 // --------------------------------------------------------------------------------------------------------
@@ -79,26 +144,53 @@ export const FOLD_STORAGE_KEY = "nfldfs.buildSettingsOpen";
 export const QB_FOLD_KEY = "qb-stacks";
 export const QB_FOLD_STORAGE_KEY = "nfldfs.qbStacksOpen";
 const REMEMBERED = Object.freeze({ [FOLD_KEY]: FOLD_STORAGE_KEY, [QB_FOLD_KEY]: QB_FOLD_STORAGE_KEY });
-const foldStore = () => { try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; } }; // reading the property itself can throw when storage is blocked
+const foldStore = () => {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}; // reading the property itself can throw when storage is blocked
 function readFoldOpen(storageKey) {
-  try { return foldStore()?.getItem(storageKey) === "1"; } catch { return false; } // unreadable storage: folded
+  try {
+    return foldStore()?.getItem(storageKey) === "1";
+  } catch {
+    return false;
+  } // unreadable storage: folded
 }
 function saveFoldOpen(storageKey, open) {
-  try { foldStore()?.setItem(storageKey, open ? "1" : "0"); } catch { /* storage blocked or full: the fold works for this page view, it is just not remembered */ }
+  try {
+    foldStore()?.setItem(storageKey, open ? "1" : "0");
+  } catch {
+    /* storage blocked or full: the fold works for this page view, it is just not remembered */
+  }
 }
 class SetopSet extends Set {
-  add(key) { const had = this.has(key); super.add(key); if (REMEMBERED[key] && !had) saveFoldOpen(REMEMBERED[key], true); return this; }
-  delete(key) { const had = super.delete(key); if (REMEMBERED[key] && had) saveFoldOpen(REMEMBERED[key], false); return had; }
+  add(key) {
+    const had = this.has(key);
+    super.add(key);
+    if (REMEMBERED[key] && !had) saveFoldOpen(REMEMBERED[key], true);
+    return this;
+  }
+  delete(key) {
+    const had = super.delete(key);
+    if (REMEMBERED[key] && had) saveFoldOpen(REMEMBERED[key], false);
+    return had;
+  }
 }
 export const openSetops = new SetopSet(); // which of the panel's collapsed settings groups are open; page-only, except the two folds above (remembered)
-for (const [key, storageKey] of Object.entries(REMEMBERED)) if (readFoldOpen(storageKey)) Set.prototype.add.call(openSetops, key);
+for (const [key, storageKey] of Object.entries(REMEMBERED))
+  if (readFoldOpen(storageKey)) Set.prototype.add.call(openSetops, key);
 
 /** The Build settings fold: one row ("Build settings ▸") over everything a Build rarely needs changed; `bodyHtml` is drawn always, hidden while folded (its ids and wiring stay in the page). */
-const foldHtml = (bodyHtml) => `<button type="button" class="setop setop-fold" data-setop="${FOLD_KEY}" aria-expanded="${openSetops.has(FOLD_KEY)}">Build settings<span>${openSetops.has(FOLD_KEY) ? "▾" : "▸"}</span></button><div class="foldb"${openSetops.has(FOLD_KEY) ? "" : " hidden"}>${bodyHtml}</div>`;
+const foldHtml = (bodyHtml) =>
+  `<button type="button" class="setop setop-fold" data-setop="${FOLD_KEY}" aria-expanded="${openSetops.has(FOLD_KEY)}">Build settings<span>${openSetops.has(FOLD_KEY) ? "▾" : "▸"}</span></button><div class="foldb"${openSetops.has(FOLD_KEY) ? "" : " hidden"}>${bodyHtml}</div>`;
 
-const setopHtml = (key, label, summary, bodyHtml) => `<button type="button" class="setop" data-setop="${key}" aria-expanded="${openSetops.has(key)}">${escapeHtml(label)}<em>${escapeHtml(summary)}</em><span>${openSetops.has(key) ? "▾" : "▸"}</span></button><div class="setopb"${openSetops.has(key) ? "" : " hidden"}>${bodyHtml}</div>`;
+const setopHtml = (key, label, summary, bodyHtml) =>
+  `<button type="button" class="setop" data-setop="${key}" aria-expanded="${openSetops.has(key)}">${escapeHtml(label)}<em>${escapeHtml(summary)}</em><span>${openSetops.has(key) ? "▾" : "▸"}</span></button><div class="setopb"${openSetops.has(key) ? "" : " hidden"}>${bodyHtml}</div>`;
 
-const selectHtml = (id, label, values, current, text = (v) => String(v)) => `<select id="${id}" class="opt-input" aria-label="${escapeHtml(label)}">${values.map((v) => `<option value="${escapeHtml(String(v))}"${String(current) === String(v) ? " selected" : ""}>${escapeHtml(text(v))}</option>`).join("")}</select>`;
+const selectHtml = (id, label, values, current, text = (v) => String(v)) =>
+  `<select id="${id}" class="opt-input" aria-label="${escapeHtml(label)}">${values.map((v) => `<option value="${escapeHtml(String(v))}"${String(current) === String(v) ? " selected" : ""}>${escapeHtml(text(v))}</option>`).join("")}</select>`;
 const upTo = (max) => Array.from({ length: max + 1 }, (_, i) => i);
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
 
@@ -109,7 +201,9 @@ export function stackSummary(o = opt) {
 }
 
 function capsSummary(board) {
-  const caps = OPT_POSITIONS.map((pos) => [pos, parsePct(opt.maxExp[pos])]).filter(([, n]) => typeof n === "number" && Number.isFinite(n)).map(([pos, n]) => `${pos} ${n}%`);
+  const caps = OPT_POSITIONS.map((pos) => [pos, parsePct(opt.maxExp[pos])])
+    .filter(([, n]) => typeof n === "number" && Number.isFinite(n))
+    .map(([pos, n]) => `${pos} ${n}%`);
   const avoided = activeSlateGames(board).filter((g) => opt.avoid.has(String(g.id ?? g))).length;
   const parts = [...caps, opt.spreadDst ? "spread defenses" : "", avoided ? `${avoided} avoided` : ""].filter(Boolean);
   return parts.length ? parts.join(" · ") : "none";
@@ -117,7 +211,9 @@ function capsSummary(board) {
 
 /** The QB stacks heading's count (Adam 2026-11-16: its own always-open section, under the caps row): the custom stacks the build sends, or "none". */
 function qbStacksSummary(board, lockedList) {
-  const custom = Object.keys(qbStacksPayload(opt.qb.entries, boardRowMap(board), listedQbIds(activeSlateRows(board)), null, lockedList)).length;
+  const custom = Object.keys(
+    qbStacksPayload(opt.qb.entries, boardRowMap(board), listedQbIds(activeSlateRows(board)), null, lockedList),
+  ).length;
   return custom ? plural(custom, "custom QB stack") : "none";
 }
 
@@ -126,9 +222,19 @@ const heldLineHtml = (html) => `<div class="hint2 opt-lockinfo" id="opt-lockinfo
 function gppSettingsHtml(rowById, board) {
   const games = activeSlateGames(board);
   const lockedList = lockedIds(state.slots, state.locks);
-  const countInput = numberBoxHtml(`type="number" min="1" max="${OPT_MAX_COUNT}" id="opt-count" value="${escapeHtml(opt.count)}" aria-label="How many lineups"`, countNote(opt.count, OPT_MAX_COUNT), "opt-unit-note");
-  const uniqueInput = numberBoxHtml(`type="number" min="1" max="${OPT_MAX_UNIQUE}" id="opt-min-unique" value="${escapeHtml(opt.minUnique)}" aria-label="Minimum unique players between lineups"`, `Maximum ${OPT_MAX_UNIQUE}`, "opt-unit-note");
-  const teamSelect = selectHtml("opt-max-team", "Max per team", MAX_TEAM_OPTIONS, opt.maxPerTeam, (v) => (v === "" ? "No limit" : v));
+  const countInput = numberBoxHtml(
+    `type="number" min="1" max="${OPT_MAX_COUNT}" id="opt-count" value="${escapeHtml(opt.count)}" aria-label="How many lineups"`,
+    countNote(opt.count, OPT_MAX_COUNT),
+    "opt-unit-note",
+  );
+  const uniqueInput = numberBoxHtml(
+    `type="number" min="1" max="${OPT_MAX_UNIQUE}" id="opt-min-unique" value="${escapeHtml(opt.minUnique)}" aria-label="Minimum unique players between lineups"`,
+    `Maximum ${OPT_MAX_UNIQUE}`,
+    "opt-unit-note",
+  );
+  const teamSelect = selectHtml("opt-max-team", "Max per team", MAX_TEAM_OPTIONS, opt.maxPerTeam, (v) =>
+    v === "" ? "No limit" : v,
+  );
   // R88 Max total own (NBA parity batch 6): GPP only, blank is none; a box that is not a percent from 0 to 900 is marked and blocks Build.
   const ownBad = Number.isNaN(parseMaxTotalOwn(opt.maxTotalOwn, LINEUP_SLOTS.length));
   const ownInput = `<input type="text" inputmode="decimal" maxlength="6" id="opt-max-total-own" class="opt-input${ownBad ? " invalid" : ""}" value="${escapeHtml(opt.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
@@ -144,7 +250,11 @@ function gppSettingsHtml(rowById, board) {
   const stackBody = `<div class="opt-stack-rows${defaultsLive ? "" : " opt-row-inert"}"${defaultsLive ? "" : ` title="${STACK_INERT_TITLE}" aria-label="${STACK_INERT_TITLE}"`}>${settingRowHtml("Teammates", `${selectHtml("opt-stack-own", "Teammates to stack with the quarterback", upTo(OPT_STACK_OWN_MAX), opt.stackOwn)}${switchCheckboxHtml("opt-stack-own-more", opt.stackOwnOrMore, "or more", "exactly")}`)}${settingRowHtml("Opponents", `${selectHtml("opt-stack-opp", "Opponents to stack with the quarterback", upTo(OPT_STACK_OPP_MAX), opt.stackOpp)}${switchCheckboxHtml("opt-stack-opp-more", opt.stackOppOrMore, "or more", "exactly")}`)}</div>`;
   const ruleRows = ruleRowsHtml(opt.rules, RULE_GROUPS.build);
   const capRow = `<div class="opt-subtitle">Max %</div><div class="opt-cap-row">${OPT_POSITIONS.map((pos) => `<label class="opt-cap"><span class="opt-cap-pos">${pos}</span>${numberBoxHtml(`type="text" inputmode="decimal" class="opt-input opt-input-pct" data-opt-exp="${pos}" value="${escapeHtml(opt.maxExp[pos])}" placeholder="no cap" aria-label="${pos} maximum exposure percent"`, "%")}</label>`).join("")}</div>`;
-  const spreadRow = settingRowHtml("Spread defenses", switchButtonHtml(opt.spreadDst, "Spread defenses", `data-action="opt-spread-dst"`), SPREAD_HINT);
+  const spreadRow = settingRowHtml(
+    "Spread defenses",
+    switchButtonHtml(opt.spreadDst, "Spread defenses", `data-action="opt-spread-dst"`),
+    SPREAD_HINT,
+  );
   const avoidRow = games.length ? settingChipsRowHtml("Avoid game", avoidChipsHtml(games, opt.avoid)) : "";
   const qbRows = listedQbs(activeSlateRows(board), lockedList);
   const qbBody = `${qbListHtml(qbRows, opt.qb, lockedList)}${qbPanelsHtml(qbRows, opt.qb, qbGlobals(), activeSlateRows(board), OPT_STACK_OWN_MAX, OPT_STACK_OPP_MAX, lockedList)}`;
@@ -167,7 +277,10 @@ function gppSettingsHtml(rowById, board) {
     ${qbSection}`)}`;
 }
 
-const activeRuleNames = () => OPT_RULES.filter((r) => RULE_GROUPS.build.includes(r.key) && ruleOn(opt.rules, r.key)).map((r) => r.label).join(" · ") || "none on";
+const activeRuleNames = () =>
+  OPT_RULES.filter((r) => RULE_GROUPS.build.includes(r.key) && ruleOn(opt.rules, r.key))
+    .map((r) => r.label)
+    .join(" · ") || "none on";
 
 // Walkthrough friction (PROJECT.md Part 4 item 5): Cash says what its pool chips do, and that a median build does not read typed projections (it reads TwoGun's median, which the thumbs scale).
 // G64 (2:49 PM 11-11): short labels in place, never a paragraph.
@@ -178,8 +291,12 @@ function cashSettingsHtml(rowById, board) {
   const basis = cashBasisInfo(board);
   const games = activeSlateGames(board);
   const held = heldSplit(rowById);
-  const teamSelect = selectHtml("opt-cash-max-team", "Max per team", MAX_TEAM_OPTIONS, opt.cash.maxPerTeam, (v) => (v === "" ? "No limit" : v));
-  const avoidBody = games.length ? settingChipsRowHtml("Avoid game", avoidChipsHtml(games, new Set(opt.cash.avoid))) : "";
+  const teamSelect = selectHtml("opt-cash-max-team", "Max per team", MAX_TEAM_OPTIONS, opt.cash.maxPerTeam, (v) =>
+    v === "" ? "No limit" : v,
+  );
+  const avoidBody = games.length
+    ? settingChipsRowHtml("Avoid game", avoidChipsHtml(games, new Set(opt.cash.avoid)))
+    : "";
   const avoided = games.filter((g) => opt.cash.avoid.includes(String(g.id ?? g))).length;
   return `<div class="cntrow"><label title="The best first, then the next best">Lineups to make${numberBoxHtml(`type="number" min="1" max="${OPT_MAX_COUNT}" id="opt-cash-count" value="${escapeHtml(opt.cash.count)}" aria-label="How many lineups"`, countNote(opt.cash.count, OPT_MAX_COUNT), "opt-unit-note")}</label></div>
     ${basis.blocked ? `<div class="hint2 opt-warn">${escapeHtml(basis.text)}</div>` : ""}${foldHtml(`<div class="set2">${setopHtml("cash-team", "Max per team", opt.cash.maxPerTeam === "" ? "no limit" : opt.cash.maxPerTeam, settingRowHtml("Max per team", teamSelect, "Every team, the quarterback's included"))}${setopHtml("cash-avoid", "Avoid games", avoided ? `${avoided} avoided` : "none", avoidBody)}</div>
@@ -199,25 +316,48 @@ function workRowHtml(slotName, i, rowById, palette) {
   const row = rowById.get(String(s.id)); // 🔵 finding 2: a slot whose id no longer has a row shows a marker instead of guessing at stale figures
   if (!row) return lookEmptyRowHtml(slotName, "Not on this slate", { attrs: `data-slot-index="${i}" ${remove}` });
   const locked = state.locks.has(String(row.id));
-  return lookRowHtml(workMan(row), { slot: slotName, kind: "work", locked, palette, ctl: padlockHtml(row.id, locked), attrs: `data-slot-index="${i}" ${remove}` });
+  return lookRowHtml(workMan(row), {
+    slot: slotName,
+    kind: "work",
+    locked,
+    palette,
+    ctl: padlockHtml(row.id, locked),
+    attrs: `data-slot-index="${i}" ${remove}`,
+  });
 }
 
 /** NBA parity batch 7 (coordinator revision 3): NBA's working row carries the tip time beside the matchup ("TEAM vs OPP · 7:00pm"); ours reads the kickoff from the salary file's games, a dash with its reason when it has none. */
 function workMan(row) {
-  return { ...lookMan(row, row), tip: gameStamp({ kickoffIso: kickoffLookup(store.get().board)(row.gameId), nowMs: Date.now() }) };
+  return {
+    ...lookMan(row, row),
+    tip: gameStamp({ kickoffIso: kickoffLookup(store.get().board)(row.gameId), nowMs: Date.now() }),
+  };
 }
 
 /** The one working-lineup row of `row` in `slotName` (the name lineup.js and the tests know it by). */
 export function slotPlayerHtml(row, _tags = [], slotName = "", palette = null) {
-  return lookRowHtml(workMan(row), { slot: slotName, kind: "work", locked: state.locks.has(String(row.id)), palette, ctl: padlockHtml(row.id, state.locks.has(String(row.id))) });
+  return lookRowHtml(workMan(row), {
+    slot: slotName,
+    kind: "work",
+    locked: state.locks.has(String(row.id)),
+    palette,
+    ctl: padlockHtml(row.id, state.locks.has(String(row.id))),
+  });
 }
 
 function workingLineupHtml(rowById, board) {
   const palette = paletteForRows(rowById);
-  const men = state.slots.filter(Boolean).map((s) => { const r = rowById.get(String(s.id)); return r ? { salary: r.salary, proj: r.proj, own: r.own } : {}; });
+  const men = state.slots.filter(Boolean).map((s) => {
+    const r = rowById.get(String(s.id));
+    return r ? { salary: r.salary, proj: r.proj, own: r.own } : {};
+  });
   const filled = state.slots.filter(Boolean).length;
   const locked = state.slots.filter((s) => s && state.locks.has(String(s.id))).length;
-  const clear = anchorHtml(`<button type="button" id="lineup-clear-all-btn" class="clr">Clear lineup</button>`, state.confirm === "clear" ? confirmHtml(CLEAR_QUESTION, { data: "clear" }) : "", { align: "swap" });
+  const clear = anchorHtml(
+    `<button type="button" id="lineup-clear-all-btn" class="clr">Clear lineup</button>`,
+    state.confirm === "clear" ? confirmHtml(CLEAR_QUESTION, { data: "clear" }) : "",
+    { align: "swap" },
+  );
   const rows = LINEUP_SLOTS.map((name, i) => workRowHtml(name, i, rowById, palette)).join("");
   return `<div class="lu wk">
       <div class="luh"><span>${opt.mode === "cash" ? "Cash" : "GPP"} lineup · ${filled} of ${LINEUP_SLOTS.length} seats filled</span><span class="luhr">${locked} locked${clear}</span></div>
@@ -229,10 +369,25 @@ function workingLineupHtml(rowById, board) {
 
 /** The working lineup's one totals line (the approved look): Salary left, Per open slot, Salary used, Proj, Value, Own at card-footer size; a figure a man lacks is a dash, never zero. Then the GPP own-vs-field read. */
 function totalsHtml(men, board, filled) {
-  const t = board ? lookTotals(men, { cap: SALARY_CAP, seats: LINEUP_SLOTS.length }) : { used: null, left: null, proj: null, own: null, value: null, perOpen: null, over: false, fillPct: 0 };
-  const why = board ? (filled ? "a man in this lineup has no figure or is no longer on this slate" : "no man in this lineup yet") : "the board has not loaded";
+  const t = board
+    ? lookTotals(men, { cap: SALARY_CAP, seats: LINEUP_SLOTS.length })
+    : { used: null, left: null, proj: null, own: null, value: null, perOpen: null, over: false, fillPct: 0 };
+  const why = board
+    ? filled
+      ? "a man in this lineup has no figure or is no longer on this slate"
+      : "no man in this lineup yet"
+    : "the board has not loaded";
   const basis = readBasisFor(board);
-  const read = opt.mode === "cash" ? null : contrarianRead(state.slots.filter(Boolean).map((s) => { const r = store.get().board?.rows?.find((x) => String(x.id) === String(s.id)); return contrarianMan(r, "a man not on this slate", ownFor(r, basis)); }), basis);
+  const read =
+    opt.mode === "cash"
+      ? null
+      : contrarianRead(
+          state.slots.filter(Boolean).map((s) => {
+            const r = store.get().board?.rows?.find((x) => String(x.id) === String(s.id));
+            return contrarianMan(r, "a man not on this slate", ownFor(r, basis));
+          }),
+          basis,
+        );
   const readLine = read?.ok ? contrarianHtml(read) : ""; // C2: nothing until the lineup can be read (all nine men in); item 7 (G64): its explaining sentence is gone, the bar's own ends say it
   const perOpenText = perSpotText(t.left, LINEUP_SLOTS.length - filled) ?? ""; // Adam 2026-10-18: salary per remaining spot; "" when full or over
   return `${lookCapHtml(t, { cap: SALARY_CAP, why, perOpen: t.perOpen !== null ? money(t.perOpen) : null, perOpenTitle: perOpenText })}${readLine ? `<div class="lt-read">${readLine}</div>` : ""}`;
@@ -243,7 +398,8 @@ function totalsHtml(men, board, filled) {
 /** The working lineup's name box and Save (Copy when a saved lineup is loaded). Optimizer standard A13: a loaded lineup updates in place. */
 export function saveControlsHtml({ loaded, hasAnySlot, saving, saveName }) {
   const off = !hasAnySlot || saving ? " disabled" : "";
-  const btn = (id, label, title = "") => `<button type="button" id="${id}" class="ol lineup-build-btn"${title ? ` title="${title}"` : ""}${off}>${saving && id === "lineup-save-btn" ? "Saving…" : label}</button>`;
+  const btn = (id, label, title = "") =>
+    `<button type="button" id="${id}" class="ol lineup-build-btn"${title ? ` title="${title}"` : ""}${off}>${saving && id === "lineup-save-btn" ? "Saving…" : label}</button>`;
   return `<label class="savebox">${loaded ? "Name" : "Save as"}<input type="text" id="lineup-save-name" class="lineup-save-name-input" placeholder="Name (optional)" value="${escapeHtml(saveName)}" /></label>${loaded ? `${btn("lineup-save-btn", "Save lineup", "Save your changes to the loaded lineup")}${btn("lineup-save-new-btn", "Copy", "Save as a new lineup and keep this one")}` : btn("lineup-save-btn", "Save lineup")}`;
 }
 
@@ -257,7 +413,9 @@ function actionsHtml(board) {
   const n = lineupsCountNow();
   const built = opt.results?.lineups.length ?? 0;
   const justBuilt = Boolean(opt.doneNote && !opt.generating && opt.results); // C1: one control after a Build, under the button pressed
-  const formError = opt.formError ? statusLineHtml(opt.formError, TONE_WARN, "opt-form-error opt-form-error-footer") : ""; // 🔵 d842f0b: a refusal from Build shows where Build was pressed
+  const formError = opt.formError
+    ? statusLineHtml(opt.formError, TONE_WARN, "opt-form-error opt-form-error-footer")
+    : ""; // 🔵 d842f0b: a refusal from Build shows where Build was pressed
   return `<div class="act">
       ${formError}
       <div class="gorun${buildingRowClass({ showing, below: opt.buildingBelow })}">
@@ -287,7 +445,14 @@ function buildStatusHtml(addInRow = false) {
 /** `notes` (optional): {ruleKey: {text, warn}}, a line under that rule's row (ChatGPT wish k: the starred-QB count). */
 export function ruleRowsHtml(rules, keys = OPT_RULES.map((r) => r.key), notes = {}) {
   return OPT_RULES.filter((r) => keys.includes(r.key))
-    .map((r) => settingRowHtml(r.label, switchButtonHtml(ruleOn(rules, r.key), r.label, `data-action="opt-rule" data-key="${escapeHtml(r.key)}"`), notes?.[r.key]?.text ?? "", notes?.[r.key]?.warn ? "opt-warn" : ""))
+    .map((r) =>
+      settingRowHtml(
+        r.label,
+        switchButtonHtml(ruleOn(rules, r.key), r.label, `data-action="opt-rule" data-key="${escapeHtml(r.key)}"`),
+        notes?.[r.key]?.text ?? "",
+        notes?.[r.key]?.warn ? "opt-warn" : "",
+      ),
+    )
     .join("");
 }
 
@@ -303,7 +468,8 @@ export function avoidChipsHtml(games, avoid) {
 
 /** How many quarterbacks "starred QBs only" leaves in the pool (ChatGPT wish k, Adam 2026-10-17): the slate's QBs that are starred and not otherwise kept out (excluded, out, no projection, avoided game), by the same test as the Min % checks (minRowOut). `pool` = {excludes (Set), avoid (Set)}. */
 export function starredQbQualifiers(rows, pool) {
-  return (rows ?? []).filter((r) => upperOf(r?.pos) === "QB" && !minRowOut(r, r.id, { ...pool, starredQbOnly: true })).length;
+  return (rows ?? []).filter((r) => upperOf(r?.pos) === "QB" && !minRowOut(r, r.id, { ...pool, starredQbOnly: true }))
+    .length;
 }
 
 /** Adam 2026-10-18 1:50 AM: the ids of the QBs a build can pick, for "do the Default stack rows still apply". A locked QB is the only usable one; otherwise every slate QB the same minRowOut test leaves in the pool, with "starred QBs only" as the rule is set. Per-lineup bends are ignored here: a bent lineup names its bend on its card (D73), so the grey state need not track them (🔵 2026-10-18). */
@@ -312,18 +478,24 @@ export function usableQbIds(rows, pool, starredOnly, lockedIdList) {
   const qbs = (rows ?? []).filter((r) => upperOf(r?.pos) === "QB");
   const lockedQbs = qbs.filter((r) => locked.has(String(r.id)));
   if (lockedQbs.length) return lockedQbs.map((r) => String(r.id));
-  return qbs.filter((r) => !minRowOut(r, r.id, { ...pool, starredQbOnly: Boolean(starredOnly) })).map((r) => String(r.id));
+  return qbs
+    .filter((r) => !minRowOut(r, r.id, { ...pool, starredQbOnly: Boolean(starredOnly) }))
+    .map((r) => String(r.id));
 }
 
 /** The line under the "starred QBs only" rule: "3 starred QBs qualify". At 0 it warns (nothing can be built) unless a QB is locked, which the build uses instead. */
 export function starredQbNote(count, lockedQb) {
   const words = `${count} starred QB${count === 1 ? "" : "s"} ${count === 1 ? "qualifies" : "qualify"}`;
   if (count > 0) return { text: words, warn: false };
-  return lockedQb ? { text: `${words}; the locked QB is used`, warn: false } : { text: `${words}: star one or lock one`, warn: true };
+  return lockedQb
+    ? { text: `${words}; the locked QB is used`, warn: false }
+    : { text: `${words}: star one or lock one`, warn: true };
 }
 
 export function lockedNames(rowById) {
-  return lockedIds(state.slots, state.locks).map((id) => rowById.get(id)).filter(Boolean);
+  return lockedIds(state.slots, state.locks)
+    .map((id) => rowById.get(id))
+    .filter(Boolean);
 }
 
 /** D3 (round 3 fixes): the men a Build holds, said as they are: clicked into the lineup (held, no padlock) and padlocked. A padlock counts only as locked, a clicked-in man only as in the lineup, so the two counts add up to what the Build keeps. */
@@ -344,7 +516,10 @@ export const stackDefaultsApply = (board) => {
   const rows = activeSlateRows(board);
   const listed = listedQbIds(rows);
   const sent = Object.fromEntries(Object.entries(opt.qb.entries).filter(([id]) => listed.has(id)));
-  return defaultsApply(usableQbIds(rows, starredQbPool(), ruleOn(opt.rules, "starredQbOnly"), lockedIds(state.slots, state.locks)), sent);
+  return defaultsApply(
+    usableQbIds(rows, starredQbPool(), ruleOn(opt.rules, "starredQbOnly"), lockedIds(state.slots, state.locks)),
+    sent,
+  );
 };
 
 /** ChatGPT wish i, Adam 2026-10-17: the one-line summary of the settings in effect, beside Build, from the same `opt` the controls edit; count and unique as the request parses them, the objective as the build will use it. */
@@ -353,25 +528,56 @@ export function optSummaryText(board) {
   const rows = activeSlateRows(board);
   const lockedQb = lockedNames(currentRowById()).some((r) => upperOf(r.pos) === "QB");
   const qualifiers = ruleOn(opt.rules, "starredQbOnly") ? starredQbQualifiers(rows, starredQbPool()) : null;
-  const qbOwnCount = Object.keys(qbStacksPayload(opt.qb.entries, boardRowMap(board), listedQbIds(rows), null, lockedIds(state.slots, state.locks))).length;
+  const qbOwnCount = Object.keys(
+    qbStacksPayload(opt.qb.entries, boardRowMap(board), listedQbIds(rows), null, lockedIds(state.slots, state.locks)),
+  ).length;
   // 🔵 2026-10-17: the percents parsed by parsePct as buildGenerateSettings does (a blank or invalid box is null), and the players with a Max % or Min % box counted from the request's own maps, for the players still in this slate's pool.
-  const maxExp = Object.fromEntries(OPT_POSITIONS.map((pos) => { const p = parsePct(opt.maxExp[pos]); return [pos, Number.isNaN(p) ? null : p]; }));
+  const maxExp = Object.fromEntries(
+    OPT_POSITIONS.map((pos) => {
+      const p = parsePct(opt.maxExp[pos]);
+      return [pos, Number.isNaN(p) ? null : p];
+    }),
+  );
   const slateKey = slateKeyOf(board);
   const poolIds = new Set(rows.map((r) => String(r.id)));
   const inPool = (map) => Object.fromEntries(Object.entries(map).filter(([id]) => poolIds.has(id)));
-  const caps = buildGenerateSettings({ playerMax: inPool(playerMaxFor(slateKey)), playerMin: inPool(playerMinFor(slateKey)) });
-  const playerCapCount = new Set([...Object.keys(caps.playerMaxExposure ?? {}), ...Object.keys(caps.playerMinExposure ?? {})]).size;
+  const caps = buildGenerateSettings({
+    playerMax: inPool(playerMaxFor(slateKey)),
+    playerMin: inPool(playerMinFor(slateKey)),
+  });
+  const playerCapCount = new Set([
+    ...Object.keys(caps.playerMaxExposure ?? {}),
+    ...Object.keys(caps.playerMinExposure ?? {}),
+  ]).size;
   const variance = variancePosSettings(opt.variancePos, CLASSIC_VARIANCE_POSITIONS); // as buildGenerateSettings sends it
   const ownLimit = parseMaxTotalOwn(opt.maxTotalOwn, LINEUP_SLOTS.length); // R88: named only when it will be sent
-  const shown = { ...opt, maxExp, maxTotalOwn: ownLimit === null || Number.isNaN(ownLimit) ? null : ownLimit, count: requestCount(opt.count), minUnique: parseWhole(opt.minUnique, 1, OPT_MAX_UNIQUE, OPT_DEFAULT_UNIQUE), objective: effectiveObjective(opt.objective), varianceText: variance ? varianceSummary(variance) : "", countText: requestText(splitLive(opt.countRules ?? [], slateParts(rows, activeSlateGames(board))).live) };
-  return activeRulesSummary(shown, { games: activeSlateGames(board), starredQbCount: qualifiers === 0 && lockedQb ? null : qualifiers, qbOwnCount, playerCapCount });
+  const shown = {
+    ...opt,
+    maxExp,
+    maxTotalOwn: ownLimit === null || Number.isNaN(ownLimit) ? null : ownLimit,
+    count: requestCount(opt.count),
+    minUnique: parseWhole(opt.minUnique, 1, OPT_MAX_UNIQUE, OPT_DEFAULT_UNIQUE),
+    objective: effectiveObjective(opt.objective),
+    varianceText: variance ? varianceSummary(variance) : "",
+    countText: requestText(splitLive(opt.countRules ?? [], slateParts(rows, activeSlateGames(board))).live),
+  };
+  return activeRulesSummary(shown, {
+    games: activeSlateGames(board),
+    starredQbCount: qualifiers === 0 && lockedQb ? null : qualifiers,
+    qbOwnCount,
+    playerCapCount,
+  });
 }
 
 /** What the filter bar's Starred QBs only chip shows (ChatGPT wish k, Adam 2026-10-17: with the rule on, a line counts the QBs that qualify): {hidden (cash builds have no such rule), on, note: {text, warn}}; the note is null while the rule is off. */
 export function starredQbChipView(board) {
   const on = ruleOn(opt.rules, "starredQbOnly");
   const lockedQb = lockedNames(currentRowById()).some((r) => upperOf(r.pos) === "QB");
-  return { hidden: opt.mode === "cash", on, note: on ? starredQbNote(starredQbQualifiers(activeSlateRows(board), starredQbPool()), lockedQb) : null };
+  return {
+    hidden: opt.mode === "cash",
+    on,
+    note: on ? starredQbNote(starredQbQualifiers(activeSlateRows(board), starredQbPool()), lockedQb) : null,
+  };
 }
 
 /** The saved lineups of the slate on screen (D57 slate key, savedForSlate), of the mode on screen unless `mode` says another (cash mode job 3b: null = both, for names that must stay unique across modes). */
@@ -382,7 +588,18 @@ export function savedOfActiveSlate(mode = opt.mode) {
 }
 
 /** Whether the board is in TwoGun mode and carries medians: the only case the Median sort is offered for a GPP list or a saved list. */
-export const boardMediansForSort = () => isTwoGunMode(store.get().board) && boardHasMedians(activeSlateRows(store.get().board));
+export const boardMediansForSort = () =>
+  isTwoGunMode(store.get().board) && boardHasMedians(activeSlateRows(store.get().board));
 
 // The pool (the Optimizer's one player table, C9 and C10 of the optimizer standard) is lineup-pool.js's; every name this file exported for it is still exported from here.
-export { setPoolCallbacks, poolStarClick, poolPickerFor, poolPickerNow, rightColumnHtml, CLASSIC_POOL_PICK_SKIP, classicPickAction, poolColumnSetup, poolColumnKeys } from "./lineup-pool.js";
+export {
+  setPoolCallbacks,
+  poolStarClick,
+  poolPickerFor,
+  poolPickerNow,
+  rightColumnHtml,
+  CLASSIC_POOL_PICK_SKIP,
+  classicPickAction,
+  poolColumnSetup,
+  poolColumnKeys,
+} from "./lineup-pool.js";

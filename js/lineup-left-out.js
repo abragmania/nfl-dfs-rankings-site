@@ -18,8 +18,12 @@ const NO_PROJECTION_FLAG = "no projection";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const cmpId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const seatTakes = (index, pos) => SLOT_NAMES[index] === pos || (SLOT_NAMES[index] === "FLEX" && FLEX_POSITIONS.includes(pos));
-const upper = (v) => String(v ?? "").trim().toUpperCase();
+const seatTakes = (index, pos) =>
+  SLOT_NAMES[index] === pos || (SLOT_NAMES[index] === "FLEX" && FLEX_POSITIONS.includes(pos));
+const upper = (v) =>
+  String(v ?? "")
+    .trim()
+    .toUpperCase();
 
 /** Everything the checks read, worked out once. `rows`: the slate on screen's. Max per team: a whole number, or null for no limit. */
 function contextOf({ rows, lockedIds, excludedIds, avoidGames, maxPerTeam, basis, twoGun }) {
@@ -53,12 +57,25 @@ function readHeld(seats, lockedIds, ctx) {
 
 /** The fill pool for the open seats: the men who could take a seat (canTake), not held (lineup-fit.js fillPool). */
 function buildFillPool(ctx) {
-  return fillPool(ctx.rows.filter((r) => !ctx.held.has(dkOf(r)) && canTake(r, ctx)).map((r) => ({ id: String(r.id), pos: r.pos, salary: r.salary })));
+  return fillPool(
+    ctx.rows
+      .filter((r) => !ctx.held.has(dkOf(r)) && canTake(r, ctx))
+      .map((r) => ({ id: String(r.id), pos: r.pos, salary: r.salary })),
+  );
 }
 
 /** A man as the checks read him: the figures the Cash build ranks by (`value`: its basis, the projection or TwoGun's median; null when he has none). */
 function manOf(row, ctx) {
-  return { id: String(row.id), name: row.name, pos: row.pos, team: upper(row.team), game: upper(row.gameId), salary: num(row.salary), proj: num(row.proj), value: scoreOfRow(row, ctx.basis) };
+  return {
+    id: String(row.id),
+    name: row.name,
+    pos: row.pos,
+    team: upper(row.team),
+    game: upper(row.gameId),
+    salary: num(row.salary),
+    proj: num(row.proj),
+    value: scoreOfRow(row, ctx.basis),
+  };
 }
 
 /** May this man come in? Not sidelined (and not revived in TwoGun mode), not excluded, not in an avoided game, a position the roster uses, a price, and a projection above 0 and a figure on the build's basis (the engine's own pool rules: server/lineup/optimize.js). */
@@ -77,7 +94,9 @@ function seatMen(men, base) {
   const seats = new Array(SLOT_NAMES.length).fill(null);
   const options = (m) => {
     const own = SLOT_NAMES.map((_, i) => i).filter((i) => seatTakes(i, m.pos));
-    return held.has(m.id) && seatTakes(held.get(m.id), m.pos) ? [held.get(m.id), ...own.filter((i) => i !== held.get(m.id))] : own;
+    return held.has(m.id) && seatTakes(held.get(m.id), m.pos)
+      ? [held.get(m.id), ...own.filter((i) => i !== held.get(m.id))]
+      : own;
   };
   const place = (k) => {
     if (k === order.length) return true;
@@ -107,7 +126,15 @@ function brokenRule(men, seats, ctx, askedId) {
 }
 
 const tenths = (values) => Math.round((shownTotal(values) ?? 0) * 10); // the lineup total's one copy (totals.js): each seat rounded as it is shown, then summed
-const manOut = (m, seat) => ({ id: m.id, name: m.name, seat: seat ?? m.pos, pos: m.pos, proj: m.proj, value: m.value, salary: m.salary });
+const manOut = (m, seat) => ({
+  id: m.id,
+  name: m.name,
+  seat: seat ?? m.pos,
+  pos: m.pos,
+  proj: m.proj,
+  value: m.value,
+  salary: m.salary,
+});
 
 /** The lineup with `inMen` in and `outMen` out, as a move, or as the rule it breaks. */
 function tryMove(kind, base, outMen, inMen, ctx, askedId) {
@@ -150,10 +177,13 @@ function cheapestOf(tries, problems) {
 function noWayText(name, problems, ctx) {
   const rules = new Set(problems.map((p) => p.rule));
   if (rules.size === 0) return `Every seat ${name} can take holds a locked man, so he cannot come in.`;
-  if (rules.size > 1) return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap and the roster rules.`;
+  if (rules.size > 1)
+    return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap and the roster rules.`;
   const { rule, team } = problems[0];
-  if (rule === "team") return `Getting ${name} in would put more than ${ctx.maxPerTeam} men from ${team} in your lineup, over your Max per team.`;
-  if (rule === "games") return `Getting ${name} in would leave your lineup in one game; DraftKings needs players from at least two.`;
+  if (rule === "team")
+    return `Getting ${name} in would put more than ${ctx.maxPerTeam} men from ${team} in your lineup, over your Max per team.`;
+  if (rule === "games")
+    return `Getting ${name} in would leave your lineup in one game; DraftKings needs players from at least two.`;
   if (rule === "positions") return `No swap of one or two men gives ${name} a seat his position can take.`;
   return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap.`;
 }
@@ -163,7 +193,12 @@ function wayInFor(row, base, ctx) {
   const name = row.name;
   if (!canTake(row, ctx)) {
     const noMedian = ctx.basis === "median" && scoreOfRow(row, "median") === null;
-    return { wayIn: null, reason: noMedian ? `${name} has no TwoGun median, which the Cash build ranks by, so his way in cannot be worked out.` : `${name} has no usable projection or salary for a seat, so he cannot come in.` };
+    return {
+      wayIn: null,
+      reason: noMedian
+        ? `${name} has no TwoGun median, which the Cash build ranks by, so his way in cannot be worked out.`
+        : `${name} has no usable projection or salary for a seat, so he cannot come in.`,
+    };
   }
   const him = manOf(row, ctx);
   const free = base.filter((m) => m && !ctx.locked.has(m.id));
@@ -172,9 +207,14 @@ function wayInFor(row, base, ctx) {
   const one = free.map((m) => tryMove("one-for-one", base, [m], [him], ctx, him.id));
   let wayIn = cheapestOf(add, problems) ?? cheapestOf(one, problems);
   if (!wayIn) {
-    const others = ctx.rows.filter((r) => !ctx.held.has(dkOf(r)) && dkOf(r) !== dkOf(row) && canTake(r, ctx)).map((r) => manOf(r, ctx));
+    const others = ctx.rows
+      .filter((r) => !ctx.held.has(dkOf(r)) && dkOf(r) !== dkOf(row) && canTake(r, ctx))
+      .map((r) => manOf(r, ctx));
     const two = [];
-    for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) for (const other of others) two.push(tryMove("two-for-two", base, [free[i], free[j]], [him, other], ctx, him.id));
+    for (let i = 0; i < free.length; i++)
+      for (let j = i + 1; j < free.length; j++)
+        for (const other of others)
+          two.push(tryMove("two-for-two", base, [free[i], free[j]], [him, other], ctx, him.id));
     wayIn = cheapestOf(two, problems);
   }
   return wayIn ? { wayIn, reason: null } : { wayIn: null, reason: noWayText(name, problems, ctx) };
@@ -190,11 +230,23 @@ function readBase(seats, ctx) {
       continue;
     }
     const row = ctx.rowOf.get(String(seat.id));
-    if (!row) return { issue: "A man in your lineup is no longer on this slate, so the change to your lineup cannot be worked out." };
+    if (!row)
+      return {
+        issue: "A man in your lineup is no longer on this slate, so the change to your lineup cannot be worked out.",
+      };
     const man = manOf(row, ctx);
-    if (man.proj === null) return { issue: `${man.name} in your lineup has no projection, so the change to your lineup's projection cannot be worked out.` };
-    if (man.salary === null) return { issue: `${man.name} in your lineup has no salary, so the change to your lineup's salary cannot be worked out.` };
-    if (man.value === null) return { issue: `${man.name} in your lineup has no TwoGun median, which the Cash build ranks by, so the change cannot be worked out.` }; // never counted as 0
+    if (man.proj === null)
+      return {
+        issue: `${man.name} in your lineup has no projection, so the change to your lineup's projection cannot be worked out.`,
+      };
+    if (man.salary === null)
+      return {
+        issue: `${man.name} in your lineup has no salary, so the change to your lineup's salary cannot be worked out.`,
+      };
+    if (man.value === null)
+      return {
+        issue: `${man.name} in your lineup has no TwoGun median, which the Cash build ranks by, so the change cannot be worked out.`,
+      }; // never counted as 0
     base.push(man);
   }
   return { base };
@@ -204,7 +256,9 @@ function readBase(seats, ctx) {
 function optimalCounts(optimalLineups, ctx) {
   const counts = new Map();
   for (const lineup of optimalLineups) {
-    const ids = (lineup?.players ?? []).length ? lineup.players.map((p) => String(p.id)) : (lineup?.ids ?? []).map(String);
+    const ids = (lineup?.players ?? []).length
+      ? lineup.players.map((p) => String(p.id))
+      : (lineup?.ids ?? []).map(String);
     for (const id of new Set(ids)) if (ctx.rowOf.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   return counts;
@@ -217,26 +271,54 @@ function optimalCounts(optimalLineups, ctx) {
  * places after the change)}, man being {id, name, seat, pos, proj, value, salary}; null with `reason`, one sentence, when there is no legal way or no figure to work it out by. unjudged: the names of the optimal men off the lineup with no published
  * ownership (missing is never read as 0). `twoGun`: the board is in TwoGun mode. A second slate reads the main slate's published ownership, as the page's own note says. Never changes its input.
  */
-export function leftOutReport({ rows, seats, lockedIds, excludedIds, avoidGames, optimalLineups, maxPerTeam, basis = "proj", twoGun = false }) {
+export function leftOutReport({
+  rows,
+  seats,
+  lockedIds,
+  excludedIds,
+  avoidGames,
+  optimalLineups,
+  maxPerTeam,
+  basis = "proj",
+  twoGun = false,
+}) {
   if (!Array.isArray(optimalLineups) || optimalLineups.length === 0) return { entries: [], unjudged: [] }; // no optimal lineups: an empty list, never a guess
   const ctx = contextOf({ rows, lockedIds, excludedIds, avoidGames, maxPerTeam, basis, twoGun });
   ctx.held = readHeld(seats, lockedIds, ctx);
   const counts = optimalCounts(optimalLineups, ctx);
   const byMan = new Map(); // one entry per DraftKings player: twin rows are one man, and the first by id speaks for him
   for (const row of ctx.rows) {
-    if (ctx.held.has(dkOf(row)) || !counts.has(String(row.id)) || ctx.excluded.has(String(row.id)) || barred(row, ctx)) continue;
+    if (ctx.held.has(dkOf(row)) || !counts.has(String(row.id)) || ctx.excluded.has(String(row.id)) || barred(row, ctx))
+      continue;
     const had = byMan.get(dkOf(row));
     if (had) had.inOptimal += counts.get(String(row.id));
-    else byMan.set(dkOf(row), { id: String(row.id), name: row.name, team: row.team, pos: row.pos, fieldOwn: num(row.own), proj: num(row.proj), salary: num(row.salary), inOptimal: counts.get(String(row.id)) });
+    else
+      byMan.set(dkOf(row), {
+        id: String(row.id),
+        name: row.name,
+        team: row.team,
+        pos: row.pos,
+        fieldOwn: num(row.own),
+        proj: num(row.proj),
+        salary: num(row.salary),
+        inOptimal: counts.get(String(row.id)),
+      });
   }
   const candidates = [...byMan.values()];
   const heavy = (e) => e.fieldOwn !== null && e.fieldOwn >= HEAVILY_OWNED_PCT;
   const unjudged = candidates.filter((e) => e.fieldOwn === null).map((e) => e.name);
-  const listed = candidates.filter(heavy).sort((a, b) => b.fieldOwn - a.fieldOwn || b.inOptimal - a.inOptimal || cmpId(a.id, b.id)).slice(0, MAX_LISTED);
+  const listed = candidates
+    .filter(heavy)
+    .sort((a, b) => b.fieldOwn - a.fieldOwn || b.inOptimal - a.inOptimal || cmpId(a.id, b.id))
+    .slice(0, MAX_LISTED);
   if (listed.length === 0) return { entries: [], unjudged };
   const { base, issue } = readBase(seats, ctx);
   if (!issue) ctx.pool = buildFillPool(ctx);
-  const entries = listed.map((e) => ({ ...e, optimalTotal: optimalLineups.length, ...(issue ? { wayIn: null, reason: issue } : wayInFor(ctx.rowOf.get(e.id), base, ctx)) }));
+  const entries = listed.map((e) => ({
+    ...e,
+    optimalTotal: optimalLineups.length,
+    ...(issue ? { wayIn: null, reason: issue } : wayInFor(ctx.rowOf.get(e.id), base, ctx)),
+  }));
   return { entries, unjudged };
 }
 
@@ -251,7 +333,8 @@ export function wayInText(wayIn, left, id) {
   const him = wayIn.in.find((m) => String(m.id) === String(id)) ?? wayIn.in[0];
   const word = wayIn.basis === "median" ? "median" : "proj";
   const abs = dec1(Math.abs(wayIn.change ?? wayIn.projChange));
-  const change = abs === "0.0" ? `0.0 ${word}` : `${(wayIn.change ?? wayIn.projChange) < 0 ? MINUS : "+"}${abs} ${word}`;
+  const change =
+    abs === "0.0" ? `0.0 ${word}` : `${(wayIn.change ?? wayIn.projChange) < 0 ? MINUS : "+"}${abs} ${word}`;
   const tail = `${change}, ${left === null ? "salary left unknown" : `${money(left)} left`}`;
   const seatOf = (m) => `${m.name} (${m.seat})`;
   if (wayIn.kind === "add") return `Add him at ${him?.seat ?? "FLEX"}: ${tail}`;
@@ -262,7 +345,9 @@ export function wayInText(wayIn, left, id) {
 
 /** The field sentence: his published ownership. On a second slate the figure is the main slate's (D29, D57), so it says so and never speaks of that slate's field. Pure. */
 export function fieldText(e, secondSlate = false) {
-  return secondSlate ? `${pct1(e.fieldOwn)} main-slate ownership; you do not have him` : `${pct1(e.fieldOwn)} of the field has him; you do not`;
+  return secondSlate
+    ? `${pct1(e.fieldOwn)} main-slate ownership; you do not have him`
+    : `${pct1(e.fieldOwn)} of the field has him; you do not`;
 }
 
 /** Salary left once `seats` (nine places) are the lineup; null when a seated man has no salary on these rows. Pure. */

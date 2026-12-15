@@ -7,7 +7,10 @@ import { hasRealProjection } from "./state.js";
 export const SKILL_POS = Object.freeze(["RB", "WR", "TE"]);
 export const SPREAD_HINT = "No defense in more than about a fifth of the lineups";
 export const QB_EMPTY_TEXT = "Star QBs to give each one his own stack settings.";
-const upper = (v) => String(v ?? "").trim().toUpperCase();
+const upper = (v) =>
+  String(v ?? "")
+    .trim()
+    .toUpperCase();
 const isChoice = (c) => c === "must" || c === "no";
 
 export const newQbState = () => ({ entries: {}, open: new Set(), showAll: new Set() });
@@ -35,7 +38,13 @@ const isDefault = (e) => NUMBER_FIELDS.every((k) => !isNum(e[k])) && Object.keys
 
 export function editEntry(entries, qbId, edit) {
   const cur = entryView(entries, qbId);
-  const next = { min: cur.min ?? null, max: cur.max ?? null, oppMin: cur.oppMin ?? null, oppMax: cur.oppMax ?? null, players: { ...cur.players } };
+  const next = {
+    min: cur.min ?? null,
+    max: cur.max ?? null,
+    oppMin: cur.oppMin ?? null,
+    oppMax: cur.oppMax ?? null,
+    players: { ...cur.players },
+  };
   for (const k of NUMBER_FIELDS) if (k in edit) next[k] = edit[k];
   if ("player" in edit) {
     if (isChoice(edit.choice)) next.players[String(edit.player)] = edit.choice;
@@ -57,14 +66,22 @@ export function defaultsApply(usableQbIds, entries) {
   return ids.some((id) => !sideIsSet(entries?.[id], "own") || !sideIsSet(entries?.[id], "opp"));
 }
 
-const sideWords =(n, orMore) => (orMore === false ? `exactly ${n}` : `${n} or more`);
+const sideWords = (n, orMore) => (orMore === false ? `exactly ${n}` : `${n} or more`);
 
 /** RULES.md D73 (amended 2026-10-17): blank-box placeholders and hint; side "own"/"opp", set = the QB has his own number there. */
 export function sideBlankView(g, side, set) {
-  const n = Number.isFinite(g?.[side === "own" ? "stackOwn" : "stackOpp"]) ? g[side === "own" ? "stackOwn" : "stackOpp"] : side === "own" ? 1 : 0;
+  const n = Number.isFinite(g?.[side === "own" ? "stackOwn" : "stackOpp"])
+    ? g[side === "own" ? "stackOwn" : "stackOpp"]
+    : side === "own"
+      ? 1
+      : 0;
   const orMore = g?.[side === "own" ? "stackOwnOrMore" : "stackOppOrMore"] !== false;
   if (set) return { minPh: "0", maxPh: "any", hint: "Blank = 0 for the minimum, no limit for the maximum" };
-  return { minPh: String(n), maxPh: orMore ? "any" : String(n), hint: `Blank = your ${side === "own" ? "Teammates" : "Opponents"} setting (${sideWords(n, orMore)})` };
+  return {
+    minPh: String(n),
+    maxPh: orMore ? "any" : String(n),
+    hint: `Blank = your ${side === "own" ? "Teammates" : "Opponents"} setting (${sideWords(n, orMore)})`,
+  };
 }
 
 export function parseBox(text, ownMax) {
@@ -111,7 +128,13 @@ export function cleanSavedEntries(raw, ownMax, oppMax) {
     if (!e || typeof e !== "object") continue;
     const players = {};
     for (const [pid, c] of Object.entries(e.players ?? {})) if (isChoice(c)) players[String(pid)] = c;
-    const clean = { min: bound(e.min, ownMax), max: bound(e.max, ownMax), oppMin: bound(e.oppMin, oppMax), oppMax: bound(e.oppMax, oppMax), players };
+    const clean = {
+      min: bound(e.min, ownMax),
+      max: bound(e.max, ownMax),
+      oppMin: bound(e.oppMin, oppMax),
+      oppMax: bound(e.oppMax, oppMax),
+      players,
+    };
     // RULES.md D73 (amended 2026-10-17): old bringBack read once: yes = oppMin 1, no = oppMax 0.
     if (e.bringBack === "yes" && clean.oppMin === null) clean.oppMin = 1;
     else if (e.bringBack === "no" && clean.oppMax === null) clean.oppMax = 0;
@@ -132,10 +155,17 @@ export function qbStacksPayload(entries, rowById, listedIds, notes, lockedIdList
       const r = rowById.get(pid);
       if (!r) continue;
       if (!rowIsOut(r)) players[pid] = choice;
-      else if (choice === "must") notes?.push(`${rowById.get(qbId)?.name ?? qbId}'s Lock on ${r.name} was left out: ruled out.`);
+      else if (choice === "must")
+        notes?.push(`${rowById.get(qbId)?.name ?? qbId}'s Lock on ${r.name} was left out: ruled out.`);
     }
     if (isDefault({ ...e, players })) continue; // PROJECT.md Part 4 Optimizer: blank once pruned, the server drops it (qb-stacks.js isBlankEntry), so it is not sent
-    out[qbId] = { teammatesMin: e.min ?? null, teammatesMax: e.max ?? null, opponentsMin: e.oppMin ?? null, opponentsMax: e.oppMax ?? null, players };
+    out[qbId] = {
+      teammatesMin: e.min ?? null,
+      teammatesMax: e.max ?? null,
+      opponentsMin: e.oppMin ?? null,
+      opponentsMax: e.oppMax ?? null,
+      players,
+    };
   }
   return out;
 }
@@ -161,16 +191,19 @@ export function summaryText(e) {
   return parts.join(" · ");
 }
 
-const sumHtml = (qbId, e) => `<span class="qbs-sum" data-qb="${escapeHtml(qbId)}"${e ? "" : " hidden"}>${e ? escapeHtml(summaryText(e)) : ""}</span>`;
+const sumHtml = (qbId, e) =>
+  `<span class="qbs-sum" data-qb="${escapeHtml(qbId)}"${e ? "" : " hidden"}>${e ? escapeHtml(summaryText(e)) : ""}</span>`;
 
 export function qbListHtml(qbRows, qbs, lockedIdList) {
-  if (!qbRows.length) return `<div class="opt-set qbs-block"><div class="opt-set-hint qbs-empty">${QB_EMPTY_TEXT}</div></div>`;
+  if (!qbRows.length)
+    return `<div class="opt-set qbs-block"><div class="opt-set-hint qbs-empty">${QB_EMPTY_TEXT}</div></div>`;
   const rows = qbRows
     .map((qb) => {
       const id = escapeHtml(String(qb.id));
       const open = qbs.open.has(String(qb.id));
       // A7: the name opens his card (data-card-id on the item); only the `Set up` button opens or closes the panel.
-      if (qbIsOut(qb, lockedIdList)) return `<div class="qbs-item qbs-out" data-card-id="${id}"><div class="qbs-toggle qbs-dead">${playerLineHtml(qb, { nameCls: "qbs-name", titled: true, tag: "out" })}</div></div>`;
+      if (qbIsOut(qb, lockedIdList))
+        return `<div class="qbs-item qbs-out" data-card-id="${id}"><div class="qbs-toggle qbs-dead">${playerLineHtml(qb, { nameCls: "qbs-name", titled: true, tag: "out" })}</div></div>`;
       return `<div class="qbs-item" data-card-id="${id}"><div class="qbs-toggle">${playerLineHtml(qb, { nameCls: "qbs-name", titled: true, tag: "out" })}<button type="button" class="qbs-set" data-qbs="toggle" data-qb="${id}" aria-expanded="${open ? "true" : "false"}">Set up ${open ? "▾" : "▸"}</button></div>${sumHtml(String(qb.id), qbs.entries[String(qb.id)])}</div>`;
     })
     .join("");
@@ -179,16 +212,28 @@ export function qbListHtml(qbRows, qbs, lockedIdList) {
 
 function segHtml(attrs, options, current) {
   const btns = options
-    .map(([value, label]) => `<button type="button" class="qbs-seg-btn qbs-${value}${current === value ? " on" : ""}" ${attrs} data-value="${value}" aria-pressed="${current === value ? "true" : "false"}">${label}</button>`)
+    .map(
+      ([value, label]) =>
+        `<button type="button" class="qbs-seg-btn qbs-${value}${current === value ? " on" : ""}" ${attrs} data-value="${value}" aria-pressed="${current === value ? "true" : "false"}">${label}</button>`,
+    )
     .join("");
   return `<span class="qbs-seg" role="group">${btns}</span>`;
 }
 
-const PLAYER_CHOICES = [["must", "Lock"], ["avail", "Allow"], ["no", "Exclude"]]; // the stored values stay must / avail / no; only the words are the standard's (C18)
+const PLAYER_CHOICES = [
+  ["must", "Lock"],
+  ["avail", "Allow"],
+  ["no", "Exclude"],
+]; // the stored values stay must / avail / no; only the words are the standard's (C18)
 
 function outControlHtml(choice) {
-  const btns = PLAYER_CHOICES.map(([value, label]) => `<button type="button" class="qbs-seg-btn qbs-${value}${choice === value ? " on" : ""}" disabled tabindex="-1">${label}</button>`).join("");
-  return isChoice(choice) ? `<span class="qbs-seg qbs-ro" title="Ruled out: left out of the lineups">${btns}</span>` : `<span class="qbs-seg qbs-ph" aria-hidden="true">${btns}</span>`;
+  const btns = PLAYER_CHOICES.map(
+    ([value, label]) =>
+      `<button type="button" class="qbs-seg-btn qbs-${value}${choice === value ? " on" : ""}" disabled tabindex="-1">${label}</button>`,
+  ).join("");
+  return isChoice(choice)
+    ? `<span class="qbs-seg qbs-ro" title="Ruled out: left out of the lineups">${btns}</span>`
+    : `<span class="qbs-seg qbs-ph" aria-hidden="true">${btns}</span>`;
 }
 
 const projected = (r) => hasRealProjection(r) && Number(r.proj) > 0;
@@ -207,7 +252,9 @@ function playerColumnHtml(title, team, list, e, qbId) {
     .map((r) => {
       const out = rowIsOut(r);
       const choice = e.players[String(r.id)] ?? "avail";
-      const control = out ? outControlHtml(choice) : segHtml(`data-qbs="pl" data-qb="${qbId}" data-pid="${escapeHtml(String(r.id))}"`, PLAYER_CHOICES, choice);
+      const control = out
+        ? outControlHtml(choice)
+        : segHtml(`data-qbs="pl" data-qb="${qbId}" data-pid="${escapeHtml(String(r.id))}"`, PLAYER_CHOICES, choice);
       return `<div class="qbs-pl${out ? " qbs-out" : ""}" data-card-id="${escapeHtml(String(r.id))}"><span class="qbs-pos">${escapeHtml(upper(r.pos))}</span>${playerLineHtml(r, { nameCls: "qbs-pname", titled: true, pill: false, tag: "out" })}<span class="qbs-sal">${money(r.salary)}</span><span class="qbs-proj">${dec1(r.proj) ?? "—"}</span>${control}</div>`;
     })
     .join("");
@@ -219,7 +266,7 @@ const BOXES = Object.freeze({
   min: { field: "min", top: "ownMax" },
   max: { field: "max", top: "ownMax" },
   omin: { field: "oppMin", top: "oppMax" },
-  omax: { field: "oppMax", top: "oppMax" }
+  omax: { field: "oppMax", top: "oppMax" },
 });
 
 export function qbPanelsHtml(qbRows, qbs, g, rows, ownMax, oppMax, lockedIdList) {
@@ -235,12 +282,15 @@ export function qbPanelsHtml(qbRows, qbs, g, rows, ownMax, oppMax, lockedIdList)
       const own = panelPlayers(rows, team, e, showAll);
       const their = panelPlayers(rows, opp, e, showAll);
       const nHidden = own.hidden + their.hidden;
-      const more = nHidden ? `<button type="button" class="qbs-link qbs-more" data-qbs="all" data-qb="${id}" aria-pressed="${showAll}">${showAll ? "Show fewer" : `Show all (${nHidden})`}</button>` : "";
+      const more = nHidden
+        ? `<button type="button" class="qbs-link qbs-more" data-qbs="all" data-qb="${id}" aria-pressed="${showAll}">${showAll ? "Show fewer" : `Show all (${nHidden})`}</button>`
+        : "";
       const sideHtml = (side, title, minKey, maxKey, top) => {
         const [minField, maxField] = [BOXES[minKey].field, BOXES[maxKey].field];
         const view = sideBlankView(g, side, sideIsSet(e, side));
         const noun = side === "own" ? "teammates" : "opponents";
-        const box = (which, value, placeholder, word) => `<span class="opt-numbox"><input type="number" min="0" max="${top}" class="opt-input opt-input-num qbs-num" data-qbs="${which}" data-qb="${id}" value="${value ?? ""}" placeholder="${placeholder}" aria-label="${word} ${noun} for ${escapeHtml(qb.name)}" /></span>`;
+        const box = (which, value, placeholder, word) =>
+          `<span class="opt-numbox"><input type="number" min="0" max="${top}" class="opt-input opt-input-num qbs-num" data-qbs="${which}" data-qb="${id}" value="${value ?? ""}" placeholder="${placeholder}" aria-label="${word} ${noun} for ${escapeHtml(qb.name)}" /></span>`;
         return `<span class="qbs-opt qbs-opt-side"><span class="qbs-opt"><span class="opt-set-label">${title}</span>${box(minKey, e[minField], view.minPh, "Minimum")}<span class="opt-unit">to</span>${box(maxKey, e[maxField], view.maxPh, "Maximum")}</span><span class="opt-set-hint qbs-side-hint" data-qb="${id}" data-side="${side}">${escapeHtml(view.hint)}</span></span>`;
       };
       return `<section class="opt-group opt-group-wide qbs-panel" data-qb="${id}">

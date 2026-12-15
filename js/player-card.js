@@ -51,7 +51,14 @@ export function markNames(root) {
  * row on screen (or null); `sdKey()` is the open showdown's key or null; `boardAsOf(sd)` is when that board was built;
  * `view` = { show(html, who), hide(), isShown() }.
  */
-export function createPlayerCardController({ getCard = getPlayerCard, findRow, sdKey = () => null, boardAsOf = () => null, boardOf = () => null, view }) {
+export function createPlayerCardController({
+  getCard = getPlayerCard,
+  findRow,
+  sdKey = () => null,
+  boardAsOf = () => null,
+  boardOf = () => null,
+  view,
+}) {
   let seq = 0;
   async function open(target) {
     const mine = ++seq;
@@ -64,9 +71,17 @@ export function createPlayerCardController({ getCard = getPlayerCard, findRow, s
     let html;
     try {
       const data = await getCard(target.id, sd);
-      html = data && data.ok !== false
-        ? cardHtml({ who, row, asOf, board, state: "ready", data })
-        : cardHtml({ who, row, asOf, board, state: "error", message: data?.error?.message ?? "The player card could not be loaded." });
+      html =
+        data && data.ok !== false
+          ? cardHtml({ who, row, asOf, board, state: "ready", data })
+          : cardHtml({
+              who,
+              row,
+              asOf,
+              board,
+              state: "error",
+              message: data?.error?.message ?? "The player card could not be loaded.",
+            });
     } catch (e) {
       html = cardHtml({ who, row, asOf, board, state: "error", message: `Could not reach the app: ${e.message}` });
     }
@@ -110,15 +125,21 @@ function buildView() {
   let returnTo = null; // the name that opened the card, and its player id for when a list redraw has replaced the element
   let returnId = null;
   // A photo that does not load becomes the initials badge (error does not bubble, so it is caught on the way down).
-  content.addEventListener("error", (e) => {
-    if (e.target?.matches?.("img.pc-shot")) {
-      const holder = document.createElement("span");
-      holder.innerHTML = initialsBadgeHtml(whoNow);
-      e.target.replaceWith(holder.firstElementChild);
-    }
-  }, true);
+  content.addEventListener(
+    "error",
+    (e) => {
+      if (e.target?.matches?.("img.pc-shot")) {
+        const holder = document.createElement("span");
+        holder.innerHTML = initialsBadgeHtml(whoNow);
+        e.target.replaceWith(holder.firstElementChild);
+      }
+    },
+    true,
+  );
   return {
-    backdrop, dialog, closeBtn,
+    backdrop,
+    dialog,
+    closeBtn,
     show(html, who) {
       whoNow = who;
       const wasShown = !backdrop.hidden;
@@ -135,9 +156,10 @@ function buildView() {
       backdrop.hidden = true;
       content.innerHTML = "";
       document.body.classList.remove("pc-open");
-      const back = returnTo && returnTo !== document.body && document.contains(returnTo)
-        ? returnTo
-        : [...document.querySelectorAll(NAME_SELECTOR)].find((el) => cardTargetOf(el)?.id === returnId);
+      const back =
+        returnTo && returnTo !== document.body && document.contains(returnTo)
+          ? returnTo
+          : [...document.querySelectorAll(NAME_SELECTOR)].find((el) => cardTargetOf(el)?.id === returnId);
       back?.focus({ preventScroll: true });
       returnTo = null;
       returnId = null;
@@ -171,19 +193,28 @@ export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf }) {
   });
   view.closeBtn.addEventListener("click", () => controller.close());
   // Capture phase, and stopped: expand.js listens for Escape on the document too and must not also minimize a table.
-  document.addEventListener("keydown", (e) => {
-    if (!view.isShown()) return;
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      controller.close();
-    } else if (e.key === "Tab") {
-      const stops = [...view.dialog.querySelectorAll("button, a[href]")];
-      if (!stops.length) return;
-      const first = stops[0];
-      const last = stops[stops.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !view.dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
-  }, true);
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (!view.isShown()) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        controller.close();
+      } else if (e.key === "Tab") {
+        const stops = [...view.dialog.querySelectorAll("button, a[href]")];
+        if (!stops.length) return;
+        const first = stops[0];
+        const last = stops[stops.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !view.dialog.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    },
+    true,
+  );
 }

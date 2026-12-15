@@ -28,7 +28,9 @@ export function bindTabFields(opt, { modeOf = (o) => o.ks?.mode, blank = newTab 
       enumerable: true,
       configurable: true,
       get: () => opt.tabs[tabName(modeOf(opt))][field],
-      set: (value) => { opt.tabs[tabName(modeOf(opt))][field] = value; },
+      set: (value) => {
+        opt.tabs[tabName(modeOf(opt))][field] = value;
+      },
     });
   }
 }

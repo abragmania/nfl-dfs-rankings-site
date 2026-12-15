@@ -72,9 +72,13 @@ export function nextSides(sides, side, id, same = (a, b) => a === b) {
   const ids = (sides?.ids ?? []).map(String);
   const without = (sides?.without ?? []).map(String);
   if (side === "without") {
-    return without.includes(key) ? { ids, without: without.filter((k) => k !== key) } : { ids: ids.filter((h) => !same(h, key)), without: [...without, key] };
+    return without.includes(key)
+      ? { ids, without: without.filter((k) => k !== key) }
+      : { ids: ids.filter((h) => !same(h, key)), without: [...without, key] };
   }
-  return ids.includes(key) ? { ids: ids.filter((k) => k !== key), without } : { ids: [...ids, key], without: without.filter((w) => !same(key, w)) };
+  return ids.includes(key)
+    ? { ids: ids.filter((k) => k !== key), without }
+    : { ids: [...ids, key], without: without.filter((w) => !same(key, w)) };
 }
 
 /** NBA parity batch 1: the exposure row's `w/o` button (class xf xw in the classic Lineups look). `id` is the board id the click handler resolves to an identity (Showdown: the person);
@@ -97,7 +101,10 @@ export function countedText(shownN, totalN, heldN, withoutN) {
 /** NBA parity batch 1: the sentence for a filter no lineup passes, with Clear all: "No lineup holds all of A, B and leaves out C." Names are the chips' words; the text is escaped. */
 export function noLineupHtml(heldNames, withoutNames) {
   const list = (names) => names.map((n) => escapeHtml(n)).join(", ");
-  const parts = [heldNames?.length ? `holds all of ${list(heldNames)}` : "", withoutNames?.length ? `${heldNames?.length ? "and " : ""}leaves out ${list(withoutNames)}` : ""].filter(Boolean);
+  const parts = [
+    heldNames?.length ? `holds all of ${list(heldNames)}` : "",
+    withoutNames?.length ? `${heldNames?.length ? "and " : ""}leaves out ${list(withoutNames)}` : "",
+  ].filter(Boolean);
   return `No lineup ${parts.join(" ")}. <button type="button" class="saved-lineup-btn lt-clear" data-action="opt-pick-clear">Clear all</button>`;
 }
 
@@ -112,7 +119,9 @@ export function filterBarHtml(chips, shown, total, compare = null, without = [])
     const title = wo ? `Show lineups with ${c.name} again` : `Stop filtering by ${c.name}`;
     return `<span class="lt-chip${wo ? " wo" : ""}"><b>${escapeHtml(c.name)}</b><button type="button" data-action="${wo ? "opt-without-remove" : "opt-pick-remove"}" data-pick-key="${escapeHtml(c.key)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">×</button></span>`;
   };
-  const heldHtml = held.length ? `<em class="opt-must-label">Holding all of</em>${held.map((c) => chip(c, false)).join("")}` : "";
+  const heldHtml = held.length
+    ? `<em class="opt-must-label">Holding all of</em>${held.map((c) => chip(c, false)).join("")}`
+    : "";
   const outHtml = out.length ? `<em class="lt-wo">Without</em>${out.map((c) => chip(c, true)).join("")}` : "";
   const n = Number(total) || 0;
   return `<div class="opt-must-bar lt-chips${held.length ? "" : " wo-only"}" role="group" aria-label="Lineup filter">${heldHtml}${outHtml}<span class="lt-count opt-must-count">${Number(shown) || 0} of ${n} lineup${n === 1 ? "" : "s"}</span>${compare === null || !held.length ? "" : compareButtonHtml(compare)}<button type="button" class="saved-lineup-btn lt-clear" data-action="opt-pick-clear">Clear all</button></div>`;
@@ -126,7 +135,9 @@ export const compareState = { on: false };
 
 /** The Compare toggle: pressed while on. `on` is a boolean. */
 export function compareButtonHtml(on) {
-  const title = on ? "Turn off: show the held men in normal type again" : "Gray out the men held by the filter, so only the men who differ stand out";
+  const title = on
+    ? "Turn off: show the held men in normal type again"
+    : "Gray out the men held by the filter, so only the men who differ stand out";
   return `<button type="button" class="saved-lineup-btn opt-compare${on ? " opt-compare-on" : ""}" data-action="opt-compare" aria-pressed="${on ? "true" : "false"}" title="${escapeHtml(title)}">Compare</button>`;
 }
 
@@ -142,6 +153,10 @@ export function applyCompare(root, on, chosen, keyOfRow) {
   if (!root || !on || !(chosen ?? []).length) return;
   const rows = [...root.querySelectorAll(".crow[data-card-id], .opt-p[data-card-id]")];
   const held = new Set(heldKeysOf(rows.map(keyOfRow), chosen));
-  rows.forEach((el) => { if (held.has(String(keyOfRow(el)))) el.classList.add("cmp-held"); });
-  root.querySelectorAll("tr").forEach((tr) => { if (tr.querySelector(".opt-pick-on")) tr.classList.add("cmp-held"); });
+  rows.forEach((el) => {
+    if (held.has(String(keyOfRow(el)))) el.classList.add("cmp-held");
+  });
+  root.querySelectorAll("tr").forEach((tr) => {
+    if (tr.querySelector(".opt-pick-on")) tr.classList.add("cmp-held");
+  });
 }

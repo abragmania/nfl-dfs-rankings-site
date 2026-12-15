@@ -3,7 +3,15 @@
 // and the pool count, each repainted on every draw. They read and write lineup.js's one `state` and `opt`; lineup.js
 // re-exports every name it exported before. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
 import { store, activeSlateRows } from "./state.js";
-import { setPoolOnly, poolOnlyView, poolViewNow, setPoolView, classicPoolCounts, poolShownCount, installPoolMoveToast } from "./lineup-pool.js"; // NBA parity batch 5: the In / Out / All view
+import {
+  setPoolOnly,
+  poolOnlyView,
+  poolViewNow,
+  setPoolView,
+  classicPoolCounts,
+  poolShownCount,
+  installPoolMoveToast,
+} from "./lineup-pool.js"; // NBA parity batch 5: the In / Out / All view
 import { ruleOn } from "./lineup-settings.js";
 import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js";
 import { starredQbChipView } from "./lineup-view.js";
@@ -15,7 +23,16 @@ export function parkPoolTop(container) {
   const top = document.getElementById("pool-top");
   if (!top) return null;
   const active = document.activeElement;
-  const parked = { top, focus: top.contains(active) ? { el: active, start: "selectionStart" in active ? active.selectionStart : null, end: "selectionEnd" in active ? active.selectionEnd : null } : null };
+  const parked = {
+    top,
+    focus: top.contains(active)
+      ? {
+          el: active,
+          start: "selectionStart" in active ? active.selectionStart : null,
+          end: "selectionEnd" in active ? active.selectionEnd : null,
+        }
+      : null,
+  };
   if (container.contains?.(top)) container.parentElement?.append?.(top);
   return parked;
 }
@@ -23,14 +40,18 @@ export function parkPoolTop(container) {
 export function seatPoolTop(container, parked) {
   if (!parked) return;
   // On the Lineups tab the work area is hidden, so the bar goes to the screen's own slot: look.css hides its filters there and the build notice stays in view (A15).
-  const slot = container.querySelector?.(store.get().activeTab === "lineups" ? "[data-notice-slot]" : "[data-fbar-slot]");
+  const slot = container.querySelector?.(
+    store.get().activeTab === "lineups" ? "[data-notice-slot]" : "[data-fbar-slot]",
+  );
   if (slot) slot.replaceWith(parked.top);
   const f = parked.focus;
   if (f) {
     f.el.focus?.({ preventScroll: true });
     try {
       if (f.start !== null) f.el.setSelectionRange?.(f.start, f.end);
-    } catch { /* a number box has no caret to put back */ }
+    } catch {
+      /* a number box has no caret to put back */
+    }
   }
 }
 
@@ -56,7 +77,13 @@ export function syncStarredQbChip() {
   const bar = typeof document !== "undefined" ? document.querySelector?.("#filterbar") : null;
   if (!bar) return;
   paintStarredQbChip(bar, starredQbChipView(store.get().board));
-  paintPoolOnlyChips(bar, { locked: state.locks.size, only: poolOnlyView(), view: poolViewNow(), counts: classicPoolCounts(activeSlateRows(store.get().board)), mode: opt.mode === "cash" ? "Cash" : "GPP" });
+  paintPoolOnlyChips(bar, {
+    locked: state.locks.size,
+    only: poolOnlyView(),
+    view: poolViewNow(),
+    counts: classicPoolCounts(activeSlateRows(store.get().board)),
+    mode: opt.mode === "cash" ? "Cash" : "GPP",
+  });
   const drawn = poolShownCount();
   if (drawn) paintPoolCount(bar, drawn.shown, drawn.total, poolViewNow());
   installPoolMoveToast();

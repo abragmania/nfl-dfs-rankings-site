@@ -41,19 +41,35 @@ const nearPage = (c) => PAGE_COLOURS.some((p) => deltaE(c, p) < BACKGROUND_DELTA
 // Team rows round 2, Adam 2026-10-17 ("even if you have to fudge the colors a bit"): the nudge ladder, fixed so a render never differs.
 const L_STEPS = [4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24, 28, -28]; // lighter first, then darker, smallest shift first
 export const NUDGE_DELTA_E = CLASH_DELTA_E; // a nudged colour must clear every placed colour by the clash distance; one value so they never drift apart
-const hueGap = (x, y) => { const d = Math.abs((Math.atan2(x[2], x[1]) - Math.atan2(y[2], y[1])) * 180 / Math.PI) % 360; return d > 180 ? 360 - d : d; };
-const fromLinear = (c) => { const v = Math.min(1, Math.max(0, c)); return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055; };
+const hueGap = (x, y) => {
+  const d = Math.abs(((Math.atan2(x[2], x[1]) - Math.atan2(y[2], y[1])) * 180) / Math.PI) % 360;
+  return d > 180 ? 360 - d : d;
+};
+const fromLinear = (c) => {
+  const v = Math.min(1, Math.max(0, c));
+  return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+};
 const uncube = (f) => (f ** 3 > 216 / 24389 ? f ** 3 : (116 * f - 16) / (24389 / 27));
 
 const linearRgb = (L, a, b) => {
   const fy = (L + 16) / 116;
   const [x, y, z] = [0.95047 * uncube(fy + a / 500), uncube(fy), 1.08883 * uncube(fy - b / 200)];
-  return [3.2404542 * x - 1.5371385 * y - 0.4985314 * z, -0.969266 * x + 1.8760108 * y + 0.041556 * z, 0.0556434 * x - 0.2040259 * y + 1.0572252 * z];
+  return [
+    3.2404542 * x - 1.5371385 * y - 0.4985314 * z,
+    -0.969266 * x + 1.8760108 * y + 0.041556 * z,
+    0.0556434 * x - 0.2040259 * y + 1.0572252 * z,
+  ];
 };
 
 /** CIELAB [L, a, b] to the nearest "#rrggbb" (sRGB, D65, clipped to the gamut). */
 export function fromLab([L, a, b]) {
-  return `#${linearRgb(L, a, b).map((c) => Math.round(fromLinear(c) * 255).toString(16).padStart(2, "0")).join("")}`;
+  return `#${linearRgb(L, a, b)
+    .map((c) =>
+      Math.round(fromLinear(c) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 // The card colour of each theme, dark then light: style.css's --bg-elevated (a test pins them). 🔵 2026-10-18 series review: the wash and its text colours are gone.
@@ -104,15 +120,24 @@ export function fillForLight(hex) {
 // (style.css :root --row-fill-a, a test pins it).
 export const ROW_FILL = { light: 85, dark: 60 };
 // 👁 2026-10-18 round 6: the name and the second line are one colour. 🔵 2026-10-18 series review: `chip` is the role-tag base, darker under white text and lighter under near-black text, so the tag text never loses contrast.
-export const ROW_TEXTS = [{ text: "#f4f5f7", onDark: true, chip: "rgba(0, 0, 0, 0.22)" }, { text: "#0e1116", onDark: false, chip: "rgba(255, 255, 255, 0.35)" }];
+export const ROW_TEXTS = [
+  { text: "#f4f5f7", onDark: true, chip: "rgba(0, 0, 0, 0.22)" },
+  { text: "#0e1116", onDark: false, chip: "rgba(255, 255, 255, 0.35)" },
+];
 /** The row's text colour for the one flat fill `fill`: whichever of ROW_TEXTS holds 4.5:1 on the fill blended over
  *  the card at ROW_FILL; else the opacity loses 5 points at a time until one does (`alpha`, a number, then differs from ROW_FILL). */
 export function solidRow(fill, theme) {
   const card = [0, 1, 2].map((i) => channel(WASH_THEMES[theme === "dark" ? 0 : 1].card, i));
   const rgbFill = [0, 1, 2].map((i) => channel(fill, i));
   for (let alpha = ROW_FILL[theme]; alpha >= 0; alpha -= 5) {
-    const bg = rgbFill.map((v, c) => card[c] + (v - card[c]) * alpha / 100);
-    const ok = ROW_TEXTS.map((m) => ({ m, ratio: contrastRatio([0, 1, 2].map((i) => channel(m.text, i)), bg) }));
+    const bg = rgbFill.map((v, c) => card[c] + ((v - card[c]) * alpha) / 100);
+    const ok = ROW_TEXTS.map((m) => ({
+      m,
+      ratio: contrastRatio(
+        [0, 1, 2].map((i) => channel(m.text, i)),
+        bg,
+      ),
+    }));
     const best = ok.filter((x) => x.ratio >= 4.55).sort((x, y) => y.ratio - x.ratio)[0]; // 4.5 plus a hair for the browser's rounding
     if (best) return { alpha, text: best.m.text, onDark: best.m.onDark, chip: best.m.chip };
   }
@@ -129,7 +154,7 @@ const BAR_OTHERS = { dark: ["#f4f5f7", "#ffffff", ...greys(68, 53, 38)], light: 
  *  secondary, that fallback, then BAR_OTHERS that is CLASH_DELTA_E from all of them, else the one farthest from the nearest. */
 export function barColour(fill, secondary, theme, alpha = ROW_FILL[theme], avoid = []) {
   const card = WASH_THEMES[theme === "dark" ? 0 : 1].card;
-  const blended = [0, 1, 2].map((i) => channel(card, i) + (channel(fill, i) - channel(card, i)) * alpha / 100);
+  const blended = [0, 1, 2].map((i) => channel(card, i) + ((channel(fill, i) - channel(card, i)) * alpha) / 100);
   const shows = (c) => contrastRatio(c, blended) >= 1.8 && contrastRatio(c, card) >= 1.5;
   const [L, a, b] = toLab(fill);
   const fallback = theme === "dark" ? BAR_NEUTRAL : inGamut(Math.max(0, L - 30), a, b);
@@ -145,7 +170,8 @@ export function nudgeColour(hex, taken) {
   const [L, a, b] = toLab(hex);
   const nearest = (c) => Math.min(...taken.map((t) => deltaE(c, t))); // Infinity when nothing is placed
   const start = nearest(hex);
-  for (const dl of L < DARK_L ? L_STEPS.filter((s) => s > 0) : L_STEPS) { // a dark colour is only ever lightened, in BOTH themes (👁 2026-10-18: a darker navy vanished on dark; the light palette moved too: NYG, WAS)
+  for (const dl of L < DARK_L ? L_STEPS.filter((s) => s > 0) : L_STEPS) {
+    // a dark colour is only ever lightened, in BOTH themes (👁 2026-10-18: a darker navy vanished on dark; the light palette moved too: NYG, WAS)
     const L2 = Math.min(100, Math.max(0, L + dl));
     const c = inGamut(L2, a, b);
     const d = nearest(c);
@@ -174,7 +200,10 @@ export function slatePalette(teamAbbrs, teamsByAbbr = TEAM_BY_ABBR) {
     const entry = { colour: primary, alt: secondary };
     const onPage = nearPage(primary);
     if (hit || onPage) {
-      const nudged = nudgeColour(primary, placed.map((p) => p.colour));
+      const nudged = nudgeColour(
+        primary,
+        placed.map((p) => p.colour),
+      );
       if (nudged) Object.assign(entry, { colour: nudged, fudged: true, original: primary });
       else if (onPage && secondary && !nearPage(secondary)) {
         Object.assign(entry, { colour: secondary, alt: primary, fudged: true, original: primary });
@@ -201,9 +230,15 @@ function fillCandidates(start, truth, theme) {
   const [lo, hi] = FILL_BANDS[theme];
   const [L, a, b] = toLab(start);
   const t = toLab(truth);
-  const held = (c) => { const x = toLab(c); return Math.hypot(t[1], t[2]) <= 5 || Math.hypot(x[1], x[2]) <= 5 || hueGap(x, t) <= 2; }; // 8-bit rounding at low chroma can swing the hue
-  const found = L_STEPS.map((dl) => L + dl).filter((L2) => L2 >= lo && L2 <= hi).map((L2) => inGamut(L2, a, b));
-  for (const k of CHROMA_STEPS) if (linearRgb(L, a * k, b * k).every((v) => v >= -1e-3 && v <= 1 + 1e-3)) found.push(fromLab([L, a * k, b * k]));
+  const held = (c) => {
+    const x = toLab(c);
+    return Math.hypot(t[1], t[2]) <= 5 || Math.hypot(x[1], x[2]) <= 5 || hueGap(x, t) <= 2;
+  }; // 8-bit rounding at low chroma can swing the hue
+  const found = L_STEPS.map((dl) => L + dl)
+    .filter((L2) => L2 >= lo && L2 <= hi)
+    .map((L2) => inGamut(L2, a, b));
+  for (const k of CHROMA_STEPS)
+    if (linearRgb(L, a * k, b * k).every((v) => v >= -1e-3 && v <= 1 + 1e-3)) found.push(fromLab([L, a * k, b * k]));
   return found.filter((c) => c !== start && held(c));
 }
 function paintTheme(out, theme, truth) {
@@ -213,10 +248,19 @@ function paintTheme(out, theme, truth) {
     const { primary, secondary } = truth.get(abbr);
     const start = theme === "dark" ? fillForDark(primary) : fillForLight(primary);
     const nearest = (c) => Math.min(...placed.map((p) => deltaE(c, p.fill))); // Infinity when nothing is placed
-    const fill = nearest(start) >= CLASH_DELTA_E ? start : fillCandidates(start, primary, theme).find((c) => nearest(c) >= CLASH_DELTA_E) ?? start;
+    const fill =
+      nearest(start) >= CLASH_DELTA_E
+        ? start
+        : (fillCandidates(start, primary, theme).find((c) => nearest(c) >= CLASH_DELTA_E) ?? start);
     const hits = placed.filter((p) => deltaE(fill, p.fill) < CLASH_DELTA_E);
     const row = solidRow(fill, theme);
-    const bar = barColour(fill, secondary ?? primary, theme, row.alpha, hits.map((p) => p.bar));
+    const bar = barColour(
+      fill,
+      secondary ?? primary,
+      theme,
+      row.alpha,
+      hits.map((p) => p.bar),
+    );
     Object.assign(e, { [`fill${K}`]: fill, [`row${K}`]: row, [`bar${K}`]: bar });
     if (hits.length) e[`clash${K}`] = hits.reduce((n, p) => (deltaE(fill, p.fill) < deltaE(fill, n.fill) ? p : n)).abbr;
     placed.push({ abbr, fill, bar });

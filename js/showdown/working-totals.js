@@ -33,7 +33,12 @@ export function computeTotals(board, picked = state, figures = playerFigures) {
     projs = projs !== null && Number.isFinite(proj) ? [...projs, proj] : null;
   }
   const totalProj = projs === null ? null : projs.length ? shownTotal(projs) : 0;
-  return { salaryUsed, salaryLeft: salaryUsed === null ? null : SALARY_CAP - salaryUsed, totalProj, filled: entries.length };
+  return {
+    salaryUsed,
+    salaryLeft: salaryUsed === null ? null : SALARY_CAP - salaryUsed,
+    totalProj,
+    filled: entries.length,
+  };
 }
 
 /** A11: the working lineup's `Salary used`, `Salary left`, `Proj`, `Own`, `Value` and `Per open slot` under the last slot, from the first man (look-row.js lookCapHtml, the classic's line): empty reads $0, the full cap and dashes;
@@ -49,9 +54,22 @@ export function workingTotalsHtml(board, picked = state, figures = playerFigures
     return { salary: cpt ? row.cptSalary : row.salary, proj: f.proj, own: f.notOnBoard ? null : f.own };
   });
   const notLoaded = (board?.rows ?? []).length ? null : "the board has not loaded";
-  const t = notLoaded ? { used: null, left: null, proj: null, own: null, value: null, over: false, fillPct: 0 } : lookTotals(men, { cap: SALARY_CAP, seats: FLEX_COUNT + 1 });
-  const why = notLoaded ?? (entries.length ? "a man in this lineup has no figure or is no longer on this board" : "no man in this lineup yet");
+  const t = notLoaded
+    ? { used: null, left: null, proj: null, own: null, value: null, over: false, fillPct: 0 }
+    : lookTotals(men, { cap: SALARY_CAP, seats: FLEX_COUNT + 1 });
+  const why =
+    notLoaded ??
+    (entries.length ? "a man in this lineup has no figure or is no longer on this board" : "no man in this lineup yet");
   const left = computeTotals(board, picked, figures).salaryLeft;
-  const perSpot = left === null ? null : showdownPerSpotText(left, !picked.cpt, FLEX_COUNT - (picked.flex ?? []).filter(Boolean).length);
-  return lookCapHtml(t, { cap: SALARY_CAP, why, perOpen: perSpot, perOpenTitle: perSpot ?? "", attrs: "data-working-totals" });
+  const perSpot =
+    left === null
+      ? null
+      : showdownPerSpotText(left, !picked.cpt, FLEX_COUNT - (picked.flex ?? []).filter(Boolean).length);
+  return lookCapHtml(t, {
+    cap: SALARY_CAP,
+    why,
+    perOpen: perSpot,
+    perOpenTitle: perSpot ?? "",
+    attrs: "data-working-totals",
+  });
 }

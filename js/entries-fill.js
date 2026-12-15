@@ -3,7 +3,17 @@
 // Split out of entries.js for size (🔵 2026-10-17); entries.js imports and re-exports every name here. Imports only
 // format.js, entries-plan.js, lineup-tags.js and totals.js, never entries.js.
 import { escapeHtml, money, dec1 } from "./format.js";
-import { groupByContest, effectiveClasses, orderedFillLineups, planFill, validProposals, contestKey, lineupModeOf, rowHolds, ENTRIES_STORAGE_NS } from "./entries-plan.js";
+import {
+  groupByContest,
+  effectiveClasses,
+  orderedFillLineups,
+  planFill,
+  validProposals,
+  contestKey,
+  lineupModeOf,
+  rowHolds,
+  ENTRIES_STORAGE_NS,
+} from "./entries-plan.js";
 import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js";
 import { shownTotal } from "./totals.js";
 
@@ -40,7 +50,8 @@ export function contestHeadHtml(file, group, assigned, ctx = null, proposals = n
   const status = `${assignedN} set · ${proposedN} suggested · <b class="${open ? "red" : ""}">${open} without a lineup</b>`;
   const f = escapeHtml(file);
   const c = escapeHtml(group.contestId);
-  const chip = (cls, text) => `<button type="button" class="fc entries-class-chip${ctx?.cls === cls ? " on" : ""}" data-action="entries-class" data-file="${f}" data-contest="${c}" data-class="${cls}" aria-pressed="${ctx?.cls === cls}" title="Treat this contest as ${cls === "cash" ? "Cash: it takes your Cash lineups" : "GPP: it takes your GPP lineups"}">${text}</button>`;
+  const chip = (cls, text) =>
+    `<button type="button" class="fc entries-class-chip${ctx?.cls === cls ? " on" : ""}" data-action="entries-class" data-file="${f}" data-contest="${c}" data-class="${cls}" aria-pressed="${ctx?.cls === cls}" title="Treat this contest as ${cls === "cash" ? "Cash: it takes your Cash lineups" : "GPP: it takes your GPP lineups"}">${text}</button>`;
   const toggle = ctx
     ? `<span class="entries-class" role="group" aria-label="Contest type">${chip("gpp", "GPP")}${chip("cash", "Cash")}${ctx.cls !== ctx.auto ? `<span class="entries-class-dot" title="Changed from the automatic call (${ctx.auto === "cash" ? "Cash" : "GPP"})"></span>` : ""}</span>`
     : "";
@@ -55,15 +66,27 @@ export function contestHeadHtml(file, group, assigned, ctx = null, proposals = n
   return `
       <div class="er gh entries-contest-head${!plain && open === 0 ? " done" : ""}">${box}
         <span class="gn">${fold}<span class="entries-contest-name">${escapeHtml(group.displayName)}</span>${group.fee ? `<span class="entries-fee">${escapeHtml(group.fee)}</span>` : ""}<span class="muted gc2">${n} entr${n === 1 ? "y" : "ies"}</span></span>
-        ${plain ? "" : `<span class="muted gc2 entries-contest-status">${status}</span>${tick}${toggle}
-        <button type="button" class="ol sm entries-clear" data-action="entries-clear" data-file="${f}" data-contest="${c}" title="Takes every lineup off this contest's rows, so they are suggested again"${done ? "" : " disabled"}>Clear</button>`}
+        ${
+          plain
+            ? ""
+            : `<span class="muted gc2 entries-contest-status">${status}</span>${tick}${toggle}
+        <button type="button" class="ol sm entries-clear" data-action="entries-clear" data-file="${f}" data-contest="${c}" title="Takes every lineup off this contest's rows, so they are suggested again"${done ? "" : " disabled"}>Clear</button>`
+        }
       </div>`;
 }
 
 // `keep`: a Set of entry ids the planner never opens (Adam's hand picks and "(leave as is)" rows); null = none (🔵 2026-10-17).
 // `prior`: the last proposal shown { entryId: lineupId }, planFill's first choice per row; null = none (👁 2026-10-17).
 // Frozen: callers spread it (🔵 2026-10-17). Adam 2026-10-18: the lead lineup (`lead`, `priorLead`) is gone with the lead-lineup order.
-export const FILL_DEFAULT = Object.freeze({ lineupIds: null, contestIds: null, overwrite: false, dismissed: false, lastLineup: null, keep: null, prior: null });
+export const FILL_DEFAULT = Object.freeze({
+  lineupIds: null,
+  contestIds: null,
+  overwrite: false,
+  dismissed: false,
+  lastLineup: null,
+  keep: null,
+  prior: null,
+});
 
 /** A hand pick in a row's picker (🔵 2026-10-17): the row's pick is set, or cleared by "(leave as is)", and the row joins
  *  `keep`, so the planner never proposes over it until Re-propose or Clear (Confirm leaves `keep` alone, Adam 2026-10-17).
@@ -99,7 +122,12 @@ export function restoreKeep(raw, entries) {
   }
   if (!Array.isArray(arr)) return null;
   const inFile = new Set((entries ?? []).map((e) => String(e.entryId)));
-  return new Set(arr.filter((id) => typeof id === "string" || typeof id === "number").map(String).filter((id) => inFile.has(id)));
+  return new Set(
+    arr
+      .filter((id) => typeof id === "string" || typeof id === "number")
+      .map(String)
+      .filter((id) => inFile.has(id)),
+  );
 }
 
 /** 🔵 2026-10-17 (F2): Confirm's whole state change. The proposals join the picks; Replace is one-shot so it goes off; the
@@ -132,7 +160,9 @@ export function reopenLabel(fill, keptN) {
 export function clearContestFill(fill, entries, contestId) {
   const s = { ...FILL_DEFAULT, ...(fill ?? {}) };
   if (!s.keep) return s;
-  const gone = new Set((entries ?? []).filter((e) => contestKey(e) === String(contestId)).map((e) => String(e.entryId)));
+  const gone = new Set(
+    (entries ?? []).filter((e) => contestKey(e) === String(contestId)).map((e) => String(e.entryId)),
+  );
   const keep = [...s.keep].filter((id) => !gone.has(String(id)));
   return { ...s, keep: keep.length ? new Set(keep) : null };
 }
@@ -145,10 +175,13 @@ export function clearContestFill(fill, entries, contestId) {
 export function fillClassPreset(fill, model, cls, scoped = false) {
   const s = { ...FILL_DEFAULT, ...(fill ?? {}) };
   const mine = (model?.[cls] ?? []).map((l) => String(l.id));
-  const lineupIds = s.lineupIds == null ? null : [...s.lineupIds.map(String).filter((id) => !mine.includes(id)), ...mine];
+  const lineupIds =
+    s.lineupIds == null ? null : [...s.lineupIds.map(String).filter((id) => !mine.includes(id)), ...mine];
   const groups = model?.groups ?? [];
   const mineC = groups.filter((g) => model.classes?.[g.contestId] === cls).map((g) => g.contestId);
-  const others = scoped ? (s.contestIds ?? groups.map((g) => g.contestId)).map(String).filter((id) => model.classes?.[id] !== cls) : [];
+  const others = scoped
+    ? (s.contestIds ?? groups.map((g) => g.contestId)).map(String).filter((id) => model.classes?.[id] !== cls)
+    : [];
   return { ...s, lineupIds, contestIds: [...others, ...mineC], dismissed: false, prior: null };
 }
 
@@ -187,17 +220,49 @@ export function fillModelOf(entries, slateKey, lineups, eff, fileContext, view) 
   const classes = effectiveClasses(groups, view?.classes);
   // 🔵 2026-10-18: the fill follows the Saved tab's number order whatever the Sort toggle shows (it orders the lists and pickers only).
   const planOrder = (lists.by === "number" ? lists : fillListsOf(lineups, "number", fileContext, numberOver)).order;
-  const planned = planFill({ entries, lineups, assigned: eff, classes, overwrite: fill.overwrite, keep: fill.keep, prior: fill.prior, lineupIds: fill.lineupIds, contestIds: fill.contestIds, order: planOrder, slateKey, fileContext });
+  const planned = planFill({
+    entries,
+    lineups,
+    assigned: eff,
+    classes,
+    overwrite: fill.overwrite,
+    keep: fill.keep,
+    prior: fill.prior,
+    lineupIds: fill.lineupIds,
+    contestIds: fill.contestIds,
+    order: planOrder,
+    slateKey,
+    fileContext,
+  });
   // 🔵 2026-10-17: validProposals sees every pick, Replace and the kept rows, as planFill did and as Confirm will write.
   const dropped = [];
-  const valid = validProposals(planned.proposed, entries, lineups, eff, classes, slateKey, fileContext, { overwrite: fill.overwrite, keep: fill.keep, dropped });
+  const valid = validProposals(planned.proposed, entries, lineups, eff, classes, slateKey, fileContext, {
+    overwrite: fill.overwrite,
+    keep: fill.keep,
+    dropped,
+  });
   const plan = { ...planned, notes: [...planned.notes, ...droppedNotes(dropped, entries, classes)] }; // second review of batch 12, note D: a suggestion turned down here is said, never dropped silently
   const kept = new Set(Array.from(fill.keep ?? [], String));
   // 🔵 2026-10-17 (F3): `keptOpen` is the count the Reopen button shows: kept rows with no effective pick (a hand pick never counts, D75, Adam 2026-10-18).
   // Adam 2026-10-18: rowHolds is the one decision; a proposal for a hand-picked row is dropped here too, so neither the picker nor Confirm can use it.
-  const shown = Object.fromEntries(Object.entries(valid).filter(([id, lid]) => rowHolds({ pick: eff?.[id], kept: kept.has(String(id)), proposedId: lid }).state === "proposed"));
+  const shown = Object.fromEntries(
+    Object.entries(valid).filter(
+      ([id, lid]) => rowHolds({ pick: eff?.[id], kept: kept.has(String(id)), proposedId: lid }).state === "proposed",
+    ),
+  );
   // `lineupLabelOf` (view, the Showdown tab's Captain label) rides on the model for the lineup lists; classic's model has no such key.
-  return { fill, ...lists, lineups, groups, classes, plan, kept, keptOpen: keptOpenCount(kept, entries, eff), proposals: fill.dismissed ? {} : shown, ...(view?.lineupLabelOf ? { lineupLabelOf: view.lineupLabelOf } : {}) };
+  return {
+    fill,
+    ...lists,
+    lineups,
+    groups,
+    classes,
+    plan,
+    kept,
+    keptOpen: keptOpenCount(kept, entries, eff),
+    proposals: fill.dismissed ? {} : shown,
+    ...(view?.lineupLabelOf ? { lineupLabelOf: view.lineupLabelOf } : {}),
+  };
 }
 
 /** The suggestions validProposals turned down, one note per class and reason: "2 suggestions are withdrawn: that contest already holds the lineup." */
@@ -205,10 +270,15 @@ export function droppedNotes(dropped, entries, classes) {
   const contestOf = new Map((entries ?? []).map((e) => [e.entryId, String(e.contestId ?? "").trim()]));
   const by = new Map();
   for (const d of dropped ?? []) {
-    const cls = classes?.[contestOf.get(d.entryId)] ?? "gpp", k = `${cls}|${d.why}`;
+    const cls = classes?.[contestOf.get(d.entryId)] ?? "gpp",
+      k = `${cls}|${d.why}`;
     by.set(k, { cls, why: d.why, n: (by.get(k)?.n ?? 0) + 1 });
   }
-  return [...by.values()].map(({ cls, why, n }) => ({ contestId: null, cls, text: `${n} suggestion${n === 1 ? " is" : "s are"} withdrawn: ${why}.` }));
+  return [...by.values()].map(({ cls, why, n }) => ({
+    contestId: null,
+    cls,
+    text: `${n} suggestion${n === 1 ? " is" : "s are"} withdrawn: ${why}.`,
+  }));
 }
 
 function fillListHtml(file, title, which, list, m, empty) {
@@ -217,9 +287,13 @@ function fillListHtml(file, title, which, list, m, empty) {
   const on = (l) => ticked === null || ticked.has(String(l.id));
   const nameOf = m.lineupLabelOf ?? lineupLabel;
   const boxes = list
-    .map((l) => `<label class="entries-check"><input type="checkbox" data-fill="lineup" data-list="${which}" data-file="${f}" value="${escapeHtml(l.id)}"${on(l) ? " checked" : ""} /><span title="${escapeHtml(lineupOptionLabel(l, m.numbers, nameOf))}">${escapeHtml(nameOf(l, m.numbers))}</span></label>`)
+    .map(
+      (l) =>
+        `<label class="entries-check"><input type="checkbox" data-fill="lineup" data-list="${which}" data-file="${f}" value="${escapeHtml(l.id)}"${on(l) ? " checked" : ""} /><span title="${escapeHtml(lineupOptionLabel(l, m.numbers, nameOf))}">${escapeHtml(nameOf(l, m.numbers))}</span></label>`,
+    )
     .join("");
-  const btn = (set, text) => `<button type="button" class="ol sm" data-action="entries-fill-lineups" data-file="${f}" data-which="${which}" data-set="${set}">${text}</button>`;
+  const btn = (set, text) =>
+    `<button type="button" class="ol sm" data-action="entries-fill-lineups" data-file="${f}" data-which="${which}" data-set="${set}">${text}</button>`;
   return `
         <div class="entries-fill-col">
           <div class="entries-fill-head">
@@ -241,7 +315,12 @@ export function classProposals(m, cls = null) {
  *  proposals (Replace and `prior` stay for it); the Confirm that clears the last ones is unscoped, so Replace goes off. */
 export function confirmClassFill(assign, fill, m, cls) {
   const other = cls === "gpp" ? "cash" : "gpp";
-  return confirmFill(assign, fill, classProposals(m, cls), Boolean(cls) && Object.keys(classProposals(m, other)).length > 0);
+  return confirmFill(
+    assign,
+    fill,
+    classProposals(m, cls),
+    Boolean(cls) && Object.keys(classProposals(m, other)).length > 0,
+  );
 }
 
 /** The suggestion bar at the top of a file's GPP or Cash tab (Adam 2026-10-18; NBA's "Use suggested spots" line, lsw-maps.js): Confirm
@@ -255,14 +334,24 @@ export function fillTopHtml(file, m, cls = null) {
   const nCash = Object.keys(mine).filter((id) => classOfEntry.get(id) === "cash").length;
   const nameOf = new Map(m.groups.map((g) => [g.contestId, g.displayName]));
   // 👁 2026-10-17: a note names its contest only when it is about one; grouped and general notes carry contestId null.
-  const noteText = (n) => (n.contestId != null && nameOf.has(n.contestId) ? `${nameOf.get(n.contestId)}: ${n.text}` : n.text);
-  const notes = m.fill.dismissed ? "" : m.plan.notes.filter((n) => !cls || n.cls === cls).map((n) => `<div class="rs">${escapeHtml(noteText(n))}</div>`).join("");
+  const noteText = (n) =>
+    n.contestId != null && nameOf.has(n.contestId) ? `${nameOf.get(n.contestId)}: ${n.text}` : n.text;
+  const notes = m.fill.dismissed
+    ? ""
+    : m.plan.notes
+        .filter((n) => !cls || n.cls === cls)
+        .map((n) => `<div class="rs">${escapeHtml(noteText(n))}</div>`)
+        .join("");
   const nAll = Object.keys(m.proposals).length;
   const reopen = reopenLabel(m.fill, m.keptOpen);
-  const reopenBtn = reopen ? `<button type="button" class="ol" data-action="entries-fill-repropose" data-file="${f}" title="Rows you left as they are get suggestions again; rows you set by hand stay">${reopen}</button>` : "";
+  const reopenBtn = reopen
+    ? `<button type="button" class="ol" data-action="entries-fill-repropose" data-file="${f}" title="Rows you left as they are get suggestions again; rows you set by hand stay">${reopen}</button>`
+    : "";
   const what = cls === "cash" ? "Cash" : cls === "gpp" ? "GPP" : "";
   const summary = nProp
-    ? cls ? `${nProp} ${what} ${nProp === 1 ? "entry has" : "entries have"} a suggested lineup, not written until you confirm` : `${nProp} suggested (${nCash} cash, ${nProp - nCash} GPP)`
+    ? cls
+      ? `${nProp} ${what} ${nProp === 1 ? "entry has" : "entries have"} a suggested lineup, not written until you confirm`
+      : `${nProp} suggested (${nCash} cash, ${nProp - nCash} GPP)`
     : `No ${what ? `${what} ` : ""}suggestions waiting.`;
   const go = m.fill.dismissed
     ? `<span class="muted">Suggestions cleared; the rows stay as they are.</span>${reopenBtn}`
@@ -279,12 +368,18 @@ export function fillTopHtml(file, m, cls = null) {
 export function fillStripHtml(file, m, cls = null) {
   const f = escapeHtml(file);
   const { fill } = m;
-  const sortChip = (by, text) => `<button type="button" class="fc${m.by === by ? " on" : ""}" data-action="entries-sort" data-sort="${by}" aria-pressed="${m.by === by}">${text}</button>`;
+  const sortChip = (by, text) =>
+    `<button type="button" class="fc${m.by === by ? " on" : ""}" data-action="entries-sort" data-sort="${by}" aria-pressed="${m.by === by}">${text}</button>`;
   const scope = cls ? ` data-class="${cls}"` : "";
-  const cBtn = (set, text) => `<button type="button" class="ol sm" data-action="entries-fill-contests" data-file="${f}" data-set="${set}"${scope}>${text}</button>`;
-  const foldBtn = (set, text) => `<button type="button" class="ol sm" data-action="entries-fold-all" data-file="${f}" data-set="${set}"${scope}>${text}</button>`;
+  const cBtn = (set, text) =>
+    `<button type="button" class="ol sm" data-action="entries-fill-contests" data-file="${f}" data-set="${set}"${scope}>${text}</button>`;
+  const foldBtn = (set, text) =>
+    `<button type="button" class="ol sm" data-action="entries-fold-all" data-file="${f}" data-set="${set}"${scope}>${text}</button>`;
   const shown = cls ? m.groups.filter((g) => m.classes[g.contestId] === cls) : m.groups;
-  const tickedC = fill.contestIds == null ? shown.length : shown.filter((g) => fill.contestIds.map(String).includes(g.contestId)).length;
+  const tickedC =
+    fill.contestIds == null
+      ? shown.length
+      : shown.filter((g) => fill.contestIds.map(String).includes(g.contestId)).length;
   // Adam 2026-10-17: Fill cash / Fill GPP tick one whole class and propose it; disabled with no complete lineup of the class.
   const classBtn = (cls, text) => {
     const label = cls === "cash" ? "Cash" : "GPP";
@@ -292,13 +387,28 @@ export function fillStripHtml(file, m, cls = null) {
     // 🔵 2026-10-17 (F4): also disabled with no contest of the class in the file (it would only wipe the contest ticks).
     const noContests = !m.groups.some((g) => m.classes[g.contestId] === cls);
     const none = noLineups || noContests;
-    const title = noLineups ? `No ${label} lineups saved` : noContests ? `No ${cls === "cash" ? "cash" : "GPP"} contests in this file` : `Use every ${label} lineup and every ${cls === "cash" ? "cash" : "GPP"} contest, then suggest; Confirm writes it`;
+    const title = noLineups
+      ? `No ${label} lineups saved`
+      : noContests
+        ? `No ${cls === "cash" ? "cash" : "GPP"} contests in this file`
+        : `Use every ${label} lineup and every ${cls === "cash" ? "cash" : "GPP"} contest, then suggest; Confirm writes it`;
     return `<button type="button" class="ol entries-fill-class" data-action="entries-fill-class" data-file="${f}" data-class="${cls}" title="${title}"${none ? " disabled" : ""}>${text}</button>`;
   };
-  const classBtns = cls ? classBtn(cls, cls === "cash" ? "Suggest all cash" : "Suggest all GPP") : `${classBtn("cash", "Suggest all cash")}${classBtn("gpp", "Suggest all GPP")}`;
+  const classBtns = cls
+    ? classBtn(cls, cls === "cash" ? "Suggest all cash" : "Suggest all GPP")
+    : `${classBtn("cash", "Suggest all cash")}${classBtn("gpp", "Suggest all GPP")}`;
   const lists = [
-    cls !== "gpp" ? fillListHtml(file, "Cash lineups", "cash", m.cash, m, "No Cash lineups. Save a lineup in Cash mode and it shows here.") : "",
-    cls !== "cash" ? fillListHtml(file, "GPP lineups", "gpp", m.gpp, m, "No GPP lineups saved.") : ""
+    cls !== "gpp"
+      ? fillListHtml(
+          file,
+          "Cash lineups",
+          "cash",
+          m.cash,
+          m,
+          "No Cash lineups. Save a lineup in Cash mode and it shows here.",
+        )
+      : "",
+    cls !== "cash" ? fillListHtml(file, "GPP lineups", "gpp", m.gpp, m, "No GPP lineups saved.") : "",
   ].join("");
   const classChoice = cls ? "" : `${cBtn("cash", "All cash")}${cBtn("gpp", "All GPP")}`;
   return `

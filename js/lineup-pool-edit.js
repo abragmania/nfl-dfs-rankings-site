@@ -21,7 +21,10 @@ export function projPrefill(row) {
   return steps ? bumpUnscaled(Number(row.proj), steps) : Number(row.proj);
 }
 
-const innerFor = (row, field) => (field === "proj" ? projCellInner(row, { canReset: Boolean(poolWriters()?.onBump) }) : ownCellInner(row, { canReset: Boolean(poolWriters()?.onBump) }));
+const innerFor = (row, field) =>
+  field === "proj"
+    ? projCellInner(row, { canReset: Boolean(poolWriters()?.onBump) })
+    : ownCellInner(row, { canReset: Boolean(poolWriters()?.onBump) });
 
 /** Opens the number box on a Proj or Own cell and wires what closing it does: the cell's own restore, and the write. `carry`: the box a redraw took out. */
 function beginNumber(cell, ctx, carry = null) {
@@ -30,16 +33,23 @@ function beginNumber(cell, ctx, carry = null) {
   const row = ctx.rowOf(id);
   if (!row) return;
   cell.querySelectorAll?.(".cell-not-saved").forEach((note) => note.remove()); // a `Not saved` still showing is not part of the figure that comes back
-  startEdit(cell, id, field, field === "proj" ? projPrefill(row) : row.own, (savedId, f, value, info) => {
-    if (savedId == null) {
-      cell.innerHTML = innerFor(row, field);
-      if (info?.notSaved) showNotSaved(cell, info.notSaved, undefined, undefined, { id, field }); // a refused number on a click away: nothing saved, and it says so (A3); a redraw keeps it for its time
-      return;
-    }
-    dropHeldNotSaved();
-    cell.innerHTML = innerFor(row, field); // the old figure shows while the write is out; the answered board redraws the cell
-    poolWriters()?.onEditValue?.(savedId, f, value);
-  }, carry);
+  startEdit(
+    cell,
+    id,
+    field,
+    field === "proj" ? projPrefill(row) : row.own,
+    (savedId, f, value, info) => {
+      if (savedId == null) {
+        cell.innerHTML = innerFor(row, field);
+        if (info?.notSaved) showNotSaved(cell, info.notSaved, undefined, undefined, { id, field }); // a refused number on a click away: nothing saved, and it says so (A3); a redraw keeps it for its time
+        return;
+      }
+      dropHeldNotSaved();
+      cell.innerHTML = innerFor(row, field); // the old figure shows while the write is out; the answered board redraws the cell
+      poolWriters()?.onEditValue?.(savedId, f, value);
+    },
+    carry,
+  );
 }
 
 const wired = new WeakSet();

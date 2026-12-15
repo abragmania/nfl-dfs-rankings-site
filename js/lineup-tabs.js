@@ -20,7 +20,8 @@ export function bindClassicTabFields(opt) {
 
 /** Every tab's built lineups and their messages go (a new week or another slate; D57: new lineups belong to the slate they were made for). */
 export function clearTabBuilds(opt) {
-  for (const tab of Object.values(opt.tabs)) Object.assign(tab, { results: null, doneNote: false, error: null, saveError: null });
+  for (const tab of Object.values(opt.tabs))
+    Object.assign(tab, { results: null, doneNote: false, error: null, saveError: null });
 }
 
 /** Every tab's "only lineups with" filter and its Without side go (a new week or another slate; NBA parity batch 1, rules repo 1:17 PM 11-29). */

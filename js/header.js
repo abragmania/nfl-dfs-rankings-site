@@ -17,7 +17,8 @@ const INJURY_SOURCE_ID = "espn-injuries";
 function injuryPillSuffix(injuryReport) {
   if (!injuryReport?.state) return null;
   if (injuryReport.state === "missing") return "no report";
-  if (injuryReport.source === "Sleeper") return injuryReport.state === "ok" ? "using Sleeper" : "using a saved Sleeper copy";
+  if (injuryReport.source === "Sleeper")
+    return injuryReport.state === "ok" ? "using Sleeper" : "using a saved Sleeper copy";
   return null;
 }
 
@@ -59,7 +60,8 @@ export function renderPills(container, { staleIds = [], sources = null, warnings
   const warningPills = collapsed.map(warningPillHtml).join("");
   const all = sourcePills + warningPills;
   // Chips fold into one summary; open state is remembered in this browser.
-  const open = Boolean(all) && (Boolean(container.querySelector(".pills-list")?.classList.contains("open")) || storedPillsOpen());
+  const open =
+    Boolean(all) && (Boolean(container.querySelector(".pills-list")?.classList.contains("open")) || storedPillsOpen());
   const summary = all
     ? `<li class="pill pill-warning pills-summary"><button type="button" class="pills-toggle" aria-expanded="${open}">${escapeHtml(pillsSummaryText(ids, sources, collapsed.length, undefined, injuryReport))}</button></li>`
     : "";
@@ -76,7 +78,8 @@ const PILLS_OPEN_KEY = "nfldfs.pillsOpen";
 function storedPillsOpen() {
   try {
     const v = globalThis.localStorage?.getItem(PILLS_OPEN_KEY);
-    if (v !== null && v !== undefined && v !== "0" && v !== "1") noteUnreadable("Source pills open or closed", PILLS_OPEN_KEY); // a value is there but unusable: named at the page's foot
+    if (v !== null && v !== undefined && v !== "0" && v !== "1")
+      noteUnreadable("Source pills open or closed", PILLS_OPEN_KEY); // a value is there but unusable: named at the page's foot
     return v === "1";
   } catch (e) {
     return false; // storage blocked: the summary starts closed
@@ -97,7 +100,8 @@ export function pillsSummaryText(ids, sources, warningCount = 0, _now = Date.now
   const of = (id) => (sources ?? []).find((s) => s.id === id);
   // A1: a source missing whole positions counts as failed here too, as its own pill says.
   const isFailed = (id) =>
-    FAILED_STATUSES.has((of(id)?.status ?? "").toLowerCase()) || (of(id)?.missingPositions?.length ?? 0) > 0 ||
+    FAILED_STATUSES.has((of(id)?.status ?? "").toLowerCase()) ||
+    (of(id)?.missingPositions?.length ?? 0) > 0 ||
     (id === INJURY_SOURCE_ID && injuryPillSuffix(injuryReport) !== null);
   const cachedIds = list.filter((id) => !isFailed(id));
   const failed = list.length - cachedIds.length;
@@ -116,12 +120,14 @@ export function salaryFileName(slate, slateKey = null) {
 }
 
 // The stamps of the classic top bar (Season, Week, Salaries, Cap): the slate's own season and week, its salary file's name (the main slate's or the second slate on screen, D57) and DraftKings' cap.
-export function renderSlateLine(container, slate, { slateKey = null, cap = 50000, file = true } = {}) { // `file` false: a Showdown's bar names no salary file (its game is the switch's tile)
+export function renderSlateLine(container, slate, { slateKey = null, cap = 50000, file = true } = {}) {
+  // `file` false: a Showdown's bar names no salary file (its game is the switch's tile)
   if (!slate) {
     container.textContent = "No slate loaded";
     return;
   }
-  const part = (label, value, cls = "") => `<span${cls ? ` class="${cls}"` : ""}>${label}<b>${escapeHtml(String(value))}</b></span>`;
+  const part = (label, value, cls = "") =>
+    `<span${cls ? ` class="${cls}"` : ""}>${label}<b>${escapeHtml(String(value))}</b></span>`;
   const line = [part("Season", slate.season ?? "?"), part("Week", slate.week ?? "?")];
   const fileName = file ? salaryFileName(slate, slateKey) : null;
   if (fileName) line.push(part("Salaries", fileName));
@@ -140,8 +146,12 @@ export function secondSlateSavedText(secondSlate) {
   const unmatched = secondSlate?.unmatched?.length ?? 0;
   const diffs = secondSlate?.salaryDiffs?.length ?? 0;
   // G62: each one named with why (server/slate/second-slates.js matchPlayers), a shared name, team and position included.
-  const who = (u) => `${u?.name ?? "?"} (${[u?.team, u?.pos].filter(Boolean).join(" ")}: ${u?.reason ?? "not matched"})`;
-  if (unmatched) extras.push(`${unmatched} player${unmatched === 1 ? "" : "s"} could not be matched to the main slate: ${secondSlate.unmatched.map(who).join("; ")}`);
+  const who = (u) =>
+    `${u?.name ?? "?"} (${[u?.team, u?.pos].filter(Boolean).join(" ")}: ${u?.reason ?? "not matched"})`;
+  if (unmatched)
+    extras.push(
+      `${unmatched} player${unmatched === 1 ? "" : "s"} could not be matched to the main slate: ${secondSlate.unmatched.map(who).join("; ")}`,
+    );
   if (diffs) extras.push(`${diffs} salar${diffs === 1 ? "y differs" : "ies differ"} from the main slate`);
   return `Saved as a second slate: ${name}. The main slate is unchanged.${extras.length ? ` ${extras.join("; ")}.` : ""}`;
 }
@@ -157,19 +167,36 @@ export function secondSlateSavedText(secondSlate) {
 // board says the current numbers are showing.
 const appliesText = (scope) => (scope ? ` Applies to ${scope}.` : "");
 
-export function modePillHtml(cls, text, title) { // exported for the Showdown header's sources pill (showdown/figures-label.js figuresPillHtml)
+export function modePillHtml(cls, text, title) {
+  // exported for the Showdown header's sources pill (showdown/figures-label.js figuresPillHtml)
   return `<span class="pill ${cls}" title="${escapeHtml(title || text)}">${escapeHtml(text)}</span>`;
 }
 
 /** Why a TwoGun board is stale, as {text, sentence}, or null when it is fresh. Age is hours from his stamp to the
  *  first kickoff (server/lib/et.js, worked out on the server); nothing here reads a clock. */
 export function staleTwoGun(tg) {
-  const age = typeof tg?.ageAtLockH === "number" && Number.isFinite(tg.ageAtLockH) ? Math.round(tg.ageAtLockH * 10) / 10 : null;
-  if (age !== null && age < 0) return { text: "TwoGun board stamped after lock", sentence: "TwoGun's board is stamped after the slate's first kickoff." };
+  const age =
+    typeof tg?.ageAtLockH === "number" && Number.isFinite(tg.ageAtLockH) ? Math.round(tg.ageAtLockH * 10) / 10 : null;
+  if (age !== null && age < 0)
+    return {
+      text: "TwoGun board stamped after lock",
+      sentence: "TwoGun's board is stamped after the slate's first kickoff.",
+    };
   if (tg?.status !== "stale" && !tg?.stale) return null;
-  if (age !== null && age > 36) return { text: `TwoGun board ${age} h old at lock`, sentence: `TwoGun's board was made ${age} hours before the first kickoff (over 36), so every TwoGun figure may be out of date.` };
-  if (age === null) return { text: "TwoGun board time unknown", sentence: "TwoGun's board time could not be read, so it is treated as stale." };
-  return { text: "Older TwoGun file in use", sentence: "An older TwoGun file is in use: the newest one could not be read." };
+  if (age !== null && age > 36)
+    return {
+      text: `TwoGun board ${age} h old at lock`,
+      sentence: `TwoGun's board was made ${age} hours before the first kickoff (over 36), so every TwoGun figure may be out of date.`,
+    };
+  if (age === null)
+    return {
+      text: "TwoGun board time unknown",
+      sentence: "TwoGun's board time could not be read, so it is treated as stale.",
+    };
+  return {
+    text: "Older TwoGun file in use",
+    sentence: "An older TwoGun file is in use: the newest one could not be read.",
+  };
 }
 
 /** The mode box in two parts, { switchHtml, pillHtml }, or null for a board with no mode: the switch stays on the header's
@@ -187,23 +214,41 @@ function modeParts(mode) {
   let pill;
   const stale = active === "twogun" && (tg.status === "ok" || tg.status === "stale") ? staleTwoGun(tg) : null;
   if (active === "custom") {
-    pill = modePillHtml("pill-mode", withScope("Custom sources"), `Your own choice of sources: the ticks on the Sources page match neither the current sources nor TwoGun only.${applies}`);
+    pill = modePillHtml(
+      "pill-mode",
+      withScope("Custom sources"),
+      `Your own choice of sources: the ticks on the Sources page match neither the current sources nor TwoGun only.${applies}`,
+    );
   } else if (active === "current") {
     pill = modePillHtml("pill-mode", withScope("Current sources"), `The current sources' blended numbers.${applies}`);
   } else if (stale) {
     const stamp = tg.boardUpdated ? ` Board stamped ${tg.boardUpdated}.` : "";
-    pill = modePillHtml("pill-warning", withScope(stale.text), `${stale.sentence}${stamp}${tg.note ? ` ${tg.note}` : ""}${applies}`);
+    pill = modePillHtml(
+      "pill-warning",
+      withScope(stale.text),
+      `${stale.sentence}${stamp}${tg.note ? ` ${tg.note}` : ""}${applies}`,
+    );
   } else if (tg.status === "ok") {
     const counts = coverageSentence(tg);
-    pill = modePillHtml("pill-mode", withScope(`TwoGun board ${tg.boardUpdated ?? "(time not given)"}`), `TwoGun's figures as he published them.${counts ? ` ${counts}` : ""}${tg.note ? ` ${tg.note}` : ""}${applies}`);
+    pill = modePillHtml(
+      "pill-mode",
+      withScope(`TwoGun board ${tg.boardUpdated ?? "(time not given)"}`),
+      `TwoGun's figures as he published them.${counts ? ` ${counts}` : ""}${tg.note ? ` ${tg.note}` : ""}${applies}`,
+    );
   } else {
-    pill = modePillHtml("pill-warning", "No TwoGun board · current numbers shown", `${tg.note || "TwoGun mode is on but no TwoGun board could be read, so the current sources show."}${applies}`);
+    pill = modePillHtml(
+      "pill-warning",
+      "No TwoGun board · current numbers shown",
+      `${tg.note || "TwoGun mode is on but no TwoGun board could be read, so the current sources show."}${applies}`,
+    );
   }
   return { switchHtml, pillHtml: pill };
 }
 
 const coverageSentence = (tg) =>
-  Number.isFinite(tg?.covered) ? `TwoGun covers ${tg.covered} players${Number.isFinite(tg.fallback) ? `; ${tg.fallback} show the current sources' figures, marked` : ""}.` : "";
+  Number.isFinite(tg?.covered)
+    ? `TwoGun covers ${tg.covered} players${Number.isFinite(tg.fallback) ? `; ${tg.fallback} show the current sources' figures, marked` : ""}.`
+    : "";
 
 /** TwoGun's coverage ("TwoGun covers 180 players; 12 show the current sources' figures, marked.") as its own Data as of line (G62: the men
  *  he lacks are counted where Adam looks; G64: there, not in a hover), "" unless TwoGun mode shows a board read from his file. */
@@ -215,8 +260,11 @@ export function twoGunCoverageText(mode) {
 /** The mode pill's words as one plain line for the Sources page's Data as of ("TwoGun board Sun, Nov 8, 11:35 AM ET · classic slates"), "" for a board with no mode. */
 export function modeStampText(mode) {
   const html = modeParts(mode)?.pillHtml ?? "";
-  const entities = { "&amp;": "&", "&middot;": "·", "&#39;": "'", "&quot;": "\"", "&lt;": "<", "&gt;": ">" };
-  return html.replace(/<[^>]*>/g, "").replace(/&(amp|middot|#39|quot|lt|gt);/g, (m) => entities[m]).trim();
+  const entities = { "&amp;": "&", "&middot;": "·", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(amp|middot|#39|quot|lt|gt);/g, (m) => entities[m])
+    .trim();
 }
 
 export function modeBoxHtml(mode) {
@@ -290,7 +338,8 @@ export function entriesUploadedHandler({ upload, showdownOn, clearHash, showEntr
 }
 
 /** What a Showdown entries export gets while the page passes wireUpload no Showdown entries handler (Showdown Entries plan step 3). */
-export const SHOWDOWN_ENTRIES_NOT_CONNECTED = "This is a DraftKings Showdown entries file, and this page cannot take Showdown entries files yet, so it was not uploaded.";
+export const SHOWDOWN_ENTRIES_NOT_CONNECTED =
+  "This is a DraftKings Showdown entries file, and this page cannot take Showdown entries files yet, so it was not uploaded.";
 
 // Wires the upload flow (a salary file is still raw CSV text to POST /api/slate/upload).
 // `onUploaded(data)` fires with the raw response so the caller can reload the board and re-render pills
@@ -302,7 +351,10 @@ export const SHOWDOWN_ENTRIES_NOT_CONNECTED = "This is a DraftKings Showdown ent
 // Showdown buttons; handleFile answers { ok, kind, message }. Showdown Entries plan 2026-10-20 (step 3): `onShowdownEntriesText(text)`
 // takes a Showdown game's entries export and answers as onEntriesText does; without it such a file is refused with a plain
 // sentence (SHOWDOWN_ENTRIES_NOT_CONNECTED), never sent to the classic entries upload.
-export function wireUpload({ csvInput, uploadInfo, slateLine, pillsRow }, { onUploaded, onShowdownText, onEntriesText, onShowdownEntriesText, setStatus }) {
+export function wireUpload(
+  { csvInput, uploadInfo, slateLine, pillsRow },
+  { onUploaded, onShowdownText, onEntriesText, onShowdownEntriesText, setStatus },
+) {
   const fail = (kind, message) => {
     setStatus(`Upload failed: ${message}`, true);
     return { ok: false, kind, message };
@@ -356,14 +408,19 @@ export function wireUpload({ csvInput, uploadInfo, slateLine, pillsRow }, { onUp
           return { ok: true, kind: "entries", message };
         },
         showdownEntries: async (text) => {
-          if (typeof onShowdownEntriesText !== "function") return fail("showdownEntries", SHOWDOWN_ENTRIES_NOT_CONNECTED);
+          if (typeof onShowdownEntriesText !== "function")
+            return fail("showdownEntries", SHOWDOWN_ENTRIES_NOT_CONNECTED);
           const r = await onShowdownEntriesText(text);
           if (!r?.ok) return fail("showdownEntries", r?.message ?? "unknown error");
           const message = `Showdown entries file loaded: ${r.entries} entr${r.entries === 1 ? "y" : "ies"} in ${r.contests} contest${r.contests === 1 ? "" : "s"}${r.notRead ? ` · ${r.notRead}` : ""} · see the game's Entries tab`;
           setStatus(message, false);
           return { ok: true, kind: "showdownEntries", message };
         },
-        unknown: (firstLine) => fail("unknown", `This is not a DraftKings salary, showdown or entries export (first line: ${firstLine.slice(0, 80)})`),
+        unknown: (firstLine) =>
+          fail(
+            "unknown",
+            `This is not a DraftKings salary, showdown or entries export (first line: ${firstLine.slice(0, 80)})`,
+          ),
       });
     } catch (e) {
       return fail(null, e.message);
@@ -395,12 +452,28 @@ export function kickoffDateAndClock(kickoffEt) {
 // Second slates (D57): `slates` is the board's list (a missing list is empty), one tile each right after the
 // main-slate tile, "Afternoon · 4 games"; `activeSlateKey` is the one on screen (null = the main slate) and
 // `onSelectSlate(key)` is its click. They stay in the classic app; only the showdown tiles leave it.
-export function renderModeRow(container, { mainLabel, showdowns = [], activeKey = null, onSelectMain, onSelectShowdown, onUploadShowdownCsv, slates = [], activeSlateKey = null, onSelectSlate } = {}) {
+export function renderModeRow(
+  container,
+  {
+    mainLabel,
+    showdowns = [],
+    activeKey = null,
+    onSelectMain,
+    onSelectShowdown,
+    onUploadShowdownCsv,
+    slates = [],
+    activeSlateKey = null,
+    onSelectSlate,
+  } = {},
+) {
   const slateList = Array.isArray(slates) ? slates : [];
-  const slateOnScreen = activeKey == null ? slateList.find((s) => s && s.key === activeSlateKey) ?? null : null;
+  const slateOnScreen = activeKey == null ? (slateList.find((s) => s && s.key === activeSlateKey) ?? null) : null;
   const mainActive = activeKey == null && !slateOnScreen;
   const slateTilesHtml = slateList
-    .map((s) => `<button type="button" class="mode-tile${s === slateOnScreen ? " active" : ""}" data-slate-key="${escapeHtml(s.key)}">${escapeHtml(slateTileText(s))}</button>`)
+    .map(
+      (s) =>
+        `<button type="button" class="mode-tile${s === slateOnScreen ? " active" : ""}" data-slate-key="${escapeHtml(s.key)}">${escapeHtml(slateTileText(s))}</button>`,
+    )
     .join("");
   const showdownTilesHtml = showdowns
     .map((sd) => {
@@ -469,7 +542,10 @@ export function wireThemeToggle(btn, { onChange = null } = {}) {
     }
     paintThemeToggle(btn);
     // B9: the main-slate header and the Showdown header each have one; the one not on screen reads right when its header shows.
-    if (typeof document.querySelectorAll === "function") document.querySelectorAll(".theme-toggle-btn").forEach((other) => { if (other !== btn) paintThemeToggle(other); });
+    if (typeof document.querySelectorAll === "function")
+      document.querySelectorAll(".theme-toggle-btn").forEach((other) => {
+        if (other !== btn) paintThemeToggle(other);
+      });
     onChange?.(next); // C15 (round 3): the page draws its logos again in the new theme's variant
   });
 }

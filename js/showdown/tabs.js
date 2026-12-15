@@ -57,9 +57,12 @@ export function tabLabelHtml(tab, counts = {}) {
 }
 
 export function renderShowdownTabs(container, activeTab, onTabClick, counts = {}) {
-  container.innerHTML = visibleShowdownTabs().map(
-    (t) => `<button type="button" class="tab-btn${t.key === activeTab ? " active" : ""}" data-tab="${t.key}">${tabLabelHtml(t, counts)}</button>`
-  ).join("");
+  container.innerHTML = visibleShowdownTabs()
+    .map(
+      (t) =>
+        `<button type="button" class="tab-btn${t.key === activeTab ? " active" : ""}" data-tab="${t.key}">${tabLabelHtml(t, counts)}</button>`,
+    )
+    .join("");
   container.querySelectorAll(".tab-btn").forEach((el) => {
     el.addEventListener("click", () => onTabClick(el.dataset.tab));
   });
@@ -80,7 +83,8 @@ function wireSortHeads(container, state, dirFor, partsFor) {
   container.querySelectorAll("th[data-col]").forEach((th) => {
     th.addEventListener("click", () => {
       const col = th.dataset.col;
-      state.sort = state.sort.col === col ? { col, dir: state.sort.dir === "asc" ? "desc" : "asc" } : { col, dir: dirFor(col) };
+      state.sort =
+        state.sort.col === col ? { col, dir: state.sort.dir === "asc" ? "desc" : "asc" } : { col, dir: dirFor(col) };
       const next = partsFor(state.sort);
       container.querySelector(".source-value-table thead").innerHTML = next.head;
       container.querySelector(".source-value-table tbody").innerHTML = next.body;
@@ -90,9 +94,11 @@ function wireSortHeads(container, state, dirFor, partsFor) {
 }
 
 // The shared Showdown player row (table.js sdLine, D80); the cell carries the id that opens his card.
-const playerCellHtml = (r) => `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${sdLine(r)}</span></td>`;
+const playerCellHtml = (r) =>
+  `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${sdLine(r)}</span></td>`;
 // A figure cell; an unused source's column carries its dimming class (classic's, tabs.js UNUSED_COL).
-const figureCellHtml = (c, v, title = "") => `<td${c.cls ? ` class="${escapeHtml(c.cls)}"` : ""}${title}>${v == null ? "—" : dec1(v)}</td>`;
+const figureCellHtml = (c, v, title = "") =>
+  `<td${c.cls ? ` class="${escapeHtml(c.cls)}"` : ""}${title}>${v == null ? "—" : dec1(v)}</td>`;
 
 /**
  * The one sentence under an all-dash table (👁 finding 12): the server's own note for each ticked source that has no figures (for
@@ -101,7 +107,10 @@ const figureCellHtml = (c, v, title = "") => `<td${c.cls ? ` class="${escapeHtml
  */
 export function allDashNote(allBlank, selections) {
   if (!allBlank) return "";
-  const notes = selections.flat().filter((s) => s?.use && s.status !== "ok" && s.status !== "cached" && s.note).map((s) => s.note);
+  const notes = selections
+    .flat()
+    .filter((s) => s?.use && s.status !== "ok" && s.status !== "cached" && s.note)
+    .map((s) => s.note);
   return [...new Set(notes)].join(" ");
 }
 
@@ -109,8 +118,11 @@ export function allDashNote(allBlank, selections) {
 // `selection`: the Sources page's sources for this slate, ticked or not (sources-page.js sectionSources), which win; null until the page has
 // read them (or an empty list), then the board's own source list stands in.
 function projectionColumns(sources, selection = null) {
-  const list = selection?.length ? selection
-    : sources.filter((s) => s.kind === "projection").map((s) => ({ id: s.id, label: s.label ?? s.id, use: sourceIsTicked(s) }));
+  const list = selection?.length
+    ? selection
+    : sources
+        .filter((s) => s.kind === "projection")
+        .map((s) => ({ id: s.id, label: s.label ?? s.id, use: sourceIsTicked(s) }));
   return [
     { key: "player", label: "Player" },
     { key: "proj", label: "Proj" },
@@ -126,7 +138,15 @@ function projectionValueOf(r, col) {
 }
 
 function projectionRowHtml(r, cols) {
-  const cells = cols.slice(1).map((c) => figureCellHtml(c, projectionValueOf(r, c.key), c.key === "proj" && r.projHow ? ` title="${escapeHtml(r.projHow)}"` : ""));
+  const cells = cols
+    .slice(1)
+    .map((c) =>
+      figureCellHtml(
+        c,
+        projectionValueOf(r, c.key),
+        c.key === "proj" && r.projHow ? ` title="${escapeHtml(r.projHow)}"` : "",
+      ),
+    );
   return `<tr>${playerCellHtml(r)}${cells.join("")}</tr>`;
 }
 
@@ -134,7 +154,11 @@ function projectionRowHtml(r, cols) {
 export function projectionTableParts(rows, sources, sort, selection = null) {
   const cols = projectionColumns(sources, selection);
   const sorted = sortRows(rows, sort.col, sort.dir, projectionValueOf);
-  return { cols, head: sortableHeadHtml(cols, sort, true), body: sorted.map((r) => projectionRowHtml(r, cols)).join("") };
+  return {
+    cols,
+    head: sortableHeadHtml(cols, sort, true),
+    body: sorted.map((r) => projectionRowHtml(r, cols)).join(""),
+  };
 }
 
 // Projections panel: the one paste box this mode ever needs — the FantasyPros kicker page, always {pos:"k", text} — classic's own
@@ -144,7 +168,8 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
   const rows = shownRows(board.rows ?? []);
   const sources = board.sources ?? [];
   const selection = callbacks.selection ?? null;
-  if (!projectionColumns(sources, selection).some((c) => c.key === projState.sort.col)) projState.sort = { col: "proj", dir: "desc" }; // a source no longer listed
+  if (!projectionColumns(sources, selection).some((c) => c.key === projState.sort.col))
+    projState.sort = { col: "proj", dir: "desc" }; // a source no longer listed
   const parts = projectionTableParts(rows, sources, projState.sort, selection);
   const dash = allDashNote(rows.length > 0 && rows.every((r) => r.proj == null), [selection ?? []]);
   container.innerHTML = `
@@ -168,7 +193,9 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
   `;
   wireShowAllButtons(container, sdShowAllFlag);
   fitScrollPanel(container);
-  wireSortHeads(container, projState, numberFirstDir(new Set(parts.cols.slice(1).map((c) => c.key))), (sort) => projectionTableParts(rows, sources, sort, selection));
+  wireSortHeads(container, projState, numberFirstDir(new Set(parts.cols.slice(1).map((c) => c.key))), (sort) =>
+    projectionTableParts(rows, sources, sort, selection),
+  );
 
   container.querySelector("#sd-kicker-paste-submit")?.addEventListener("click", async () => {
     const text = container.querySelector("#sd-kicker-paste-text").value;
@@ -243,7 +270,10 @@ export function ownSourceColumns(board, rows, flex = null, cpt = null) {
   let list;
   if (flex?.length || cpt?.length) {
     const byId = new Map();
-    for (const [side, sel] of [["f", flex ?? []], ["c", cpt ?? []]]) {
+    for (const [side, sel] of [
+      ["f", flex ?? []],
+      ["c", cpt ?? []],
+    ]) {
       for (const s of sel) {
         const e = byId.get(s.id) ?? { id: s.id, label: s.label ?? s.id, f: null, c: null };
         e[side] = Boolean(s.use);
@@ -258,9 +288,13 @@ export function ownSourceColumns(board, rows, flex = null, cpt = null) {
       return { id: s.id, label: s.label ?? s.id, f: used, c: used };
     });
     const seen = new Set(list.map((s) => s.id));
-    for (const r of rows) for (const id of [...Object.keys(r.ownFlexBySource ?? {}), ...Object.keys(r.ownCptBySource ?? {})]) {
-      if (!seen.has(id)) { seen.add(id); list.push({ id, label: id, f: false, c: false }); }
-    }
+    for (const r of rows)
+      for (const id of [...Object.keys(r.ownFlexBySource ?? {}), ...Object.keys(r.ownCptBySource ?? {})]) {
+        if (!seen.has(id)) {
+          seen.add(id);
+          list.push({ id, label: id, f: false, c: false });
+        }
+      }
   }
   const col = (key, label, used) => (used ? { key, label } : unusedColumn(key, label));
   return list.flatMap((s) => [
@@ -321,7 +355,12 @@ export function ownTitleContext(board) {
 export function ownFigureTitle(value, how, side, kind, ctx = {}) {
   const text = ownTitleText(value, how, side);
   if (value == null) return text;
-  const zero = value === 0 && kind === "estimate" ? (ctx.simNote ? `The sim gave 0. ${ctx.simNote}` : "The sim gave 0; its row on the Sources page says why.") : "";
+  const zero =
+    value === 0 && kind === "estimate"
+      ? ctx.simNote
+        ? `The sim gave 0. ${ctx.simNote}`
+        : "The sim gave 0; its row on the Sources page says why."
+      : "";
   const t = text.trim();
   const restated = RESTATES_THE_OVERRIDE.test(t) || (ctx.usedCount === 1 && RESTATES_THE_CELL.test(t));
   return [restated ? "" : t, zero].filter(Boolean).join(" ");
@@ -353,7 +392,11 @@ function ownershipRowHtml(r, withKinds, ctx, srcCols = []) {
 export function ownershipTableParts(rows, sort, withKinds, ctx = {}, srcCols = []) {
   const cols = ownershipColumns(withKinds, srcCols);
   const sorted = sortRows(rows, sort.col, sort.dir, ownershipValueOf);
-  return { cols, head: sortableHeadHtml(cols, sort, true), body: sorted.map((r) => ownershipRowHtml(r, withKinds, ctx, srcCols)).join("") };
+  return {
+    cols,
+    head: sortableHeadHtml(cols, sort, true),
+    body: sorted.map((r) => ownershipRowHtml(r, withKinds, ctx, srcCols)).join(""),
+  };
 }
 
 /**
@@ -364,21 +407,39 @@ export function ownershipTableParts(rows, sort, withKinds, ctx = {}, srcCols = [
  */
 export function ownershipBasisText(board, kinds, rows = [], selections = []) {
   const stamp = localStamp(board.generatedAt);
-  const asOf = stamp ? `Figures from the board built ${stamp.monthDay} ${stamp.clock} ET.` : "Figures: as-of time not recorded.";
+  const asOf = stamp
+    ? `Figures from the board built ${stamp.monthDay} ${stamp.clock} ET.`
+    : "Figures: as-of time not recorded.";
   if (kinds.size !== 1) return asOf;
   const [kind] = kinds;
   const tail = `for every FLEX and Captain figure below. ${asOf}`;
   if (kind === "override") return `Your typed numbers, ${tail}`;
   const usedIds = Array.isArray(board.ownershipUsedIds) ? board.ownershipUsedIds : null;
-  const used = (board.ownershipSources ?? []).filter((s) => (s.rows ?? []).length && (!usedIds || usedIds.includes(s.id)));
+  const used = (board.ownershipSources ?? []).filter(
+    (s) => (s.rows ?? []).length && (!usedIds || usedIds.includes(s.id)),
+  );
   // A ticked source the board's file list does not carry (TwoGun's column is not an ownership file) is named from the Sources page's own
   // record of it (its label without a trailing "(...)"), so a table made only of his figures still names him.
   const onPage = new Map();
-  for (const s of selections.flat()) if (s?.use && !used.some((u) => u.id === s.id) && !onPage.has(s.id)) onPage.set(s.id, { id: s.id, label: shortLabel(s.label ?? s.id) });
+  for (const s of selections.flat())
+    if (s?.use && !used.some((u) => u.id === s.id) && !onPage.has(s.id))
+      onPage.set(s.id, { id: s.id, label: shortLabel(s.label ?? s.id) });
   // The server's own label for a source (ownership.js label()): Stokastic by name, the rest without a trailing "(our estimate)"; it is what a row's ownHow says.
-  const nameOf = (s) => (s.id === "stokastic" ? "Stokastic" : String(s.label ?? s.id).replace(/\s*\(our estimate\)\s*$/, ""));
-  const gave = (s) => rows.some((r) => [["FLEX", r.ownFlex, r.ownKindFlex], ["Captain", r.ownCpt, r.ownKindCpt]].some(([side, value, k]) =>
-    value != null && k === kind && (kind === "estimate") === (s.id === SIM_SOURCE_ID) && ownTitleText(value, r.ownHow, side).includes(nameOf(s))));
+  const nameOf = (s) =>
+    s.id === "stokastic" ? "Stokastic" : String(s.label ?? s.id).replace(/\s*\(our estimate\)\s*$/, "");
+  const gave = (s) =>
+    rows.some((r) =>
+      [
+        ["FLEX", r.ownFlex, r.ownKindFlex],
+        ["Captain", r.ownCpt, r.ownKindCpt],
+      ].some(
+        ([side, value, k]) =>
+          value != null &&
+          k === kind &&
+          (kind === "estimate") === (s.id === SIM_SOURCE_ID) &&
+          ownTitleText(value, r.ownHow, side).includes(nameOf(s)),
+      ),
+    );
   const names = [...used, ...onPage.values()].filter(gave).map(nameOf).join(" and ");
   const word = kindLabel(kind);
   return `${names ? `${names} — ${word}` : `${word[0].toUpperCase()}${word.slice(1)}`}, ${tail}`;
@@ -411,11 +472,15 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   const kinds = ownKindsPresent(rows);
   const withKinds = kinds.size > 1;
   const srcCols = ownSourceColumns(board, rows, opts.flex, opts.cpt);
-  if (!ownershipColumns(withKinds, srcCols).some((c) => c.key === ownState.sort.col)) ownState.sort = { col: "ownFlex", dir: "desc" }; // a Kind or source sort left over
+  if (!ownershipColumns(withKinds, srcCols).some((c) => c.key === ownState.sort.col))
+    ownState.sort = { col: "ownFlex", dir: "desc" }; // a Kind or source sort left over
   const ctx = ownTitleContext(board);
   const parts = ownershipTableParts(rows, ownState.sort, withKinds, ctx, srcCols);
-  const dash = allDashNote(rows.length > 0 && rows.every((r) => r.ownFlex == null && r.ownCpt == null), [opts.flex ?? [], opts.cpt ?? []])
-    || noTickedOwnershipNote(rows, opts.flex ?? null, opts.cpt ?? null, (board.rows ?? []).length);
+  const dash =
+    allDashNote(rows.length > 0 && rows.every((r) => r.ownFlex == null && r.ownCpt == null), [
+      opts.flex ?? [],
+      opts.cpt ?? [],
+    ]) || noTickedOwnershipNote(rows, opts.flex ?? null, opts.cpt ?? null, (board.rows ?? []).length);
   const dirFor = numberFirstDir(new Set(["ownFlex", "ownCpt", ...srcCols.map((c) => c.key)])); // a figure starts high to low (classic's Own% does)
   container.innerHTML = `
     <p class="tab-note">${showAllToggleHtml(sdShowAll(), `data-action="show-all"`)}</p>${"" /* item 7: the "Blended from … says more than the number." sentence is deleted */}

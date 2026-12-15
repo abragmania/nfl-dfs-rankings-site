@@ -13,12 +13,48 @@
 // (site-showdown.js); the modes answer is the app's own, baked at publish time beside the board (it names TwoGun's figure
 // beside a man counted out, which only the app's files can say). supports(feature) tells the Showdown screen what runs here.
 import {
-  pageStorage, showdownLineupsResponse, showdownOptimizeResponse, saveShowdownLineup, deleteShowdownDeviceLineup, renameShowdownDeviceLineup, envelope, errorBody,
-  showdownMeterResponse, showdownSwapsResponse, runShowdownGenerate, readShowdownDeviceLineups, bakedCurvesRead, BAKED_CURVES_URL, SHOWDOWN_GENERATE_FAILED,
-  showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesWithEdits, readTab, tabOfMode, SHOWDOWN_TABS,
-  showdownStorageKey, showdownSlateOf, hasCashLineup, listShowdownEntries, uploadShowdownEntries, exportShowdownEntries, tagShowdownDeviceLineup, spotDeviceList,
-  sitePull, loadEngine, visitorBoard, modesFor, hasVisitorChoice, statusNeedsEngine, sourcesEpoch, NOT_APPLIED_SENTENCE,
-  getJson, FRESH_FETCH, versionedUrl, publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
+  pageStorage,
+  showdownLineupsResponse,
+  showdownOptimizeResponse,
+  saveShowdownLineup,
+  deleteShowdownDeviceLineup,
+  renameShowdownDeviceLineup,
+  envelope,
+  errorBody,
+  showdownMeterResponse,
+  showdownSwapsResponse,
+  runShowdownGenerate,
+  readShowdownDeviceLineups,
+  bakedCurvesRead,
+  BAKED_CURVES_URL,
+  SHOWDOWN_GENERATE_FAILED,
+  showdownBoardWithEdits,
+  putShowdownEdits,
+  resetAllShowdownEdits,
+  modesWithEdits,
+  readTab,
+  tabOfMode,
+  SHOWDOWN_TABS,
+  showdownStorageKey,
+  showdownSlateOf,
+  hasCashLineup,
+  listShowdownEntries,
+  uploadShowdownEntries,
+  exportShowdownEntries,
+  tagShowdownDeviceLineup,
+  spotDeviceList,
+  sitePull,
+  loadEngine,
+  visitorBoard,
+  modesFor,
+  hasVisitorChoice,
+  statusNeedsEngine,
+  sourcesEpoch,
+  NOT_APPLIED_SENTENCE,
+  getJson,
+  FRESH_FETCH,
+  versionedUrl,
+  publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
 } from "../site-showdown.js";
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
@@ -26,7 +62,15 @@ export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app
 // What the Showdown screen can run on the site (the contract with public/js/showdown/api.js supports, which says true for
 // each). Since round 4 (item 7) that includes the overrides: stars, notes, typed Proj and Own, the ± bump, a row's reset and Reset all overrides are kept in this browser
 // and laid over the baked board (site-overrides.js showdownBoardWithEdits), because the site cannot rebuild a Showdown board; they go nowhere else (RULES.md D71).
-const FEATURES = Object.freeze({ generate: true, optimize: true, swaps: true, modes: true, meter: true, lineups: true, overrides: true });
+const FEATURES = Object.freeze({
+  generate: true,
+  optimize: true,
+  swaps: true,
+  modes: true,
+  meter: true,
+  lineups: true,
+  overrides: true,
+});
 
 /** True when the site runs `feature` ("generate", "optimize", "swaps", "modes", "meter", "lineups", "overrides"). */
 export function supports(feature) {
@@ -48,19 +92,26 @@ export async function getShowdowns() {
 // The baked board as published, before this device's edits. `tab` "cash": the app's Cash board (its own typed numbers, the shared stars and notes), baked beside GPP's.
 // When the visitor has ticked or weighted this game's sources (site-sd-sources.js) it is the board made again for their choices, as the app makes it, from the game's baked
 // engine inputs; a game whose inputs cannot be read shows the board as published (and its Sources page says the choices are made in the app).
-const rawBakedBoard = (key, tab) => getJson(`baked/showdown/${encodeURIComponent(key)}/${tab === "cash" ? "board-cash.json" : "board.json"}`);
+const rawBakedBoard = (key, tab) =>
+  getJson(`baked/showdown/${encodeURIComponent(key)}/${tab === "cash" ? "board-cash.json" : "board.json"}`);
 
 async function getBakedBoard(key, tab = "gpp") {
   const baked = await rawBakedBoard(key, tab);
   const storage = pageStorage();
   // Nothing of theirs for this game (no source choice, and no In / Out that moves a man TwoGun lists out): the published board, with no second file read.
-  if (!hasVisitorChoice(storage, key) && !statusNeedsEngine({ storage, gameKey: key, tab, bakedBoard: baked })) return baked;
+  if (!hasVisitorChoice(storage, key) && !statusNeedsEngine({ storage, gameKey: key, tab, bakedBoard: baked }))
+    return baked;
   try {
     return visitorBoard({ storage, gameKey: key, tab, bakedBoard: baked, engine: await loadEngine(key, getJson) });
   } catch (e) {
     // G62: the published board shows, and the Sources page foot says the choices were not applied (board.siteNotes), not only the console.
-    console.warn("showdown sources: the board for this device's source choices could not be made, so the published board is shown", e);
-    return baked && baked.ok !== false ? { ...baked, siteNotes: [...(baked.siteNotes ?? []), NOT_APPLIED_SENTENCE] } : baked;
+    console.warn(
+      "showdown sources: the board for this device's source choices could not be made, so the published board is shown",
+      e,
+    );
+    return baked && baked.ok !== false
+      ? { ...baked, siteNotes: [...(baked.siteNotes ?? []), NOT_APPLIED_SENTENCE] }
+      : baked;
   }
 }
 
@@ -87,7 +138,10 @@ export async function putShowdownOverrides(key, patch, _fetchImpl, tab) {
   const asked = readTab(tab);
   if (asked.error) return tabRefusal(asked);
   try {
-    return overridesAnswer(putShowdownEdits(pageStorage(), key, await getBakedBoard(key, asked.tab), patch, asked.tab), key);
+    return overridesAnswer(
+      putShowdownEdits(pageStorage(), key, await getBakedBoard(key, asked.tab), patch, asked.tab),
+      key,
+    );
   } catch (e) {
     console.error("showdown overrides: failed", e);
     return errorBody("OVERRIDES_INVALID", "Could not save that change on this device.");
@@ -98,7 +152,10 @@ export async function deleteShowdownOverrides(key, _fetchImpl, tab) {
   const asked = readTab(tab);
   if (asked.error) return tabRefusal(asked);
   try {
-    return overridesAnswer(resetAllShowdownEdits(pageStorage(), key, await getBakedBoard(key, asked.tab), asked.tab), key);
+    return overridesAnswer(
+      resetAllShowdownEdits(pageStorage(), key, await getBakedBoard(key, asked.tab), asked.tab),
+      key,
+    );
   } catch (e) {
     console.error("showdown overrides: reset failed", e);
     return errorBody("OVERRIDES_INVALID", "Could not reset on this device.");
@@ -107,7 +164,11 @@ export async function deleteShowdownOverrides(key, _fetchImpl, tab) {
 
 // The published lineups of the app plus the ones saved on this device, newest first, as GET .../lineups answers.
 export async function getShowdownLineups(key) {
-  return showdownLineupsResponse(await getJson(`baked/showdown/${encodeURIComponent(key)}/lineups.json`), pageStorage(), key);
+  return showdownLineupsResponse(
+    await getJson(`baked/showdown/${encodeURIComponent(key)}/lineups.json`),
+    pageStorage(),
+    key,
+  );
 }
 
 export function postShowdownUpload() {
@@ -139,7 +200,12 @@ const ENTRIES_FAILED = () => errorBody("ENTRIES_FAILED", "Could not read the ent
 /** The published board of the game as the entries checks read it, or the refusal to answer with. */
 async function entriesBoard(key, tab = "gpp") {
   const board = await getShowdownBoard(key, tab);
-  return !board || board.ok === false || !Array.isArray(board.rows) ? { refusal: board?.ok === false && board.error ? board : errorBody("NO_SLATE", "No showdown slate has been uploaded.") } : { board };
+  return !board || board.ok === false || !Array.isArray(board.rows)
+    ? {
+        refusal:
+          board?.ok === false && board.error ? board : errorBody("NO_SLATE", "No showdown slate has been uploaded."),
+      }
+    : { board };
 }
 
 export async function getShowdownEntries(key) {
@@ -155,18 +221,24 @@ export async function getShowdownEntries(key) {
 export async function postShowdownEntriesUpload(csv) {
   try {
     const index = await getShowdowns();
-    const keys = (Array.isArray(index?.showdowns) ? index.showdowns : []).map((s) => s?.key).filter((k) => typeof k === "string");
+    const keys = (Array.isArray(index?.showdowns) ? index.showdowns : [])
+      .map((s) => s?.key)
+      .filter((k) => typeof k === "string");
     const reads = await Promise.allSettled(keys.map((k) => getBakedBoard(k)));
     const games = [];
     const unread = [];
     reads.forEach((r, i) => {
-      if (r.status === "fulfilled" && r.value && r.value.ok !== false && Array.isArray(r.value.rows)) games.push({ key: keys[i], slate: showdownSlateOf(r.value) });
+      if (r.status === "fulfilled" && r.value && r.value.ok !== false && Array.isArray(r.value.rows))
+        games.push({ key: keys[i], slate: showdownSlateOf(r.value) });
       else unread.push(keys[i]);
     });
     return uploadShowdownEntries({ storage: pageStorage(), csv, games, unread, nowMs: Date.now() });
   } catch (e) {
     console.error("showdown entries: upload failed", e);
-    return errorBody("ENTRIES_FAILED", "Could not read the published Showdown games, so the entries file was not loaded.");
+    return errorBody(
+      "ENTRIES_FAILED",
+      "Could not read the published Showdown games, so the entries file was not loaded.",
+    );
   }
 }
 
@@ -176,15 +248,32 @@ export async function postShowdownEntriesExport(key, payload) {
     if (got.refusal) return got.refusal;
     const storage = pageStorage();
     const app = await bakedLineupsRead(key);
-    if (!app) return errorBody("LINEUPS_UNREADABLE", "The app's saved lineups for this game could not be read; nothing was written."); // fail closed: a missing list is not "no saved lineups"
+    if (!app)
+      return errorBody(
+        "LINEUPS_UNREADABLE",
+        "The app's saved lineups for this game could not be read; nothing was written.",
+      ); // fail closed: a missing list is not "no saved lineups"
     const lineups = showdownLineupsResponse(app, storage, key).lineups;
     let cashBoard = null;
     if (hasCashLineup(lineups)) {
       const cash = await entriesBoard(key, "cash"); // a Cash lineup's revives are the Cash tab's own typed numbers (optimizer standard Part F)
-      if (cash.refusal) return errorBody("BOARD_BUILD_FAILED", "Could not read the Cash board, so injury statuses cannot be checked; nothing was written.");
+      if (cash.refusal)
+        return errorBody(
+          "BOARD_BUILD_FAILED",
+          "Could not read the Cash board, so injury statuses cannot be checked; nothing was written.",
+        );
       cashBoard = cash.board;
     }
-    return exportShowdownEntries({ storage, key, payload, slate: showdownSlateOf(await getBakedBoard(key)), lineups, board: got.board, cashBoard, nowMs: Date.now() });
+    return exportShowdownEntries({
+      storage,
+      key,
+      payload,
+      slate: showdownSlateOf(await getBakedBoard(key)),
+      lineups,
+      board: got.board,
+      cashBoard,
+      nowMs: Date.now(),
+    });
   } catch (e) {
     console.error("showdown entries: export failed", e);
     return ENTRIES_FAILED();
@@ -198,11 +287,20 @@ export async function putShowdownLineupTag(key, id, tag) {
   const storage = pageStorage();
   const result = tagShowdownDeviceLineup(storage, showdownStorageKey(key), id, tag, app.lineups);
   if (result.error) return errorBody("VALIDATION_ERROR", result.error);
-  if (result.status === "refused") return errorBody("DEVICE_STORAGE_UNAVAILABLE", "This browser is not letting the site change its saved lineups (storage is switched off).");
+  if (result.status === "refused")
+    return errorBody(
+      "DEVICE_STORAGE_UNAVAILABLE",
+      "This browser is not letting the site change its saved lineups (storage is switched off).",
+    );
   if (result.status === "missing") {
-    return app.lineups.some((l) => l.id === id) ? errorBody("READ_ONLY", "App lineups cannot be changed here.") : errorBody("NOT_FOUND", "No saved lineup with that id.");
+    return app.lineups.some((l) => l.id === id)
+      ? errorBody("READ_ONLY", "App lineups cannot be changed here.")
+      : errorBody("NOT_FOUND", "No saved lineup with that id.");
   }
-  return envelope({ lineup: result.entry, lineups: showdownLineupsResponse(app, storage, key).lineups }, { stale: app.stale ?? [] });
+  return envelope(
+    { lineup: result.entry, lineups: showdownLineupsResponse(app, storage, key).lineups },
+    { stale: app.stale ?? [] },
+  );
 }
 
 // POST /api/showdown/<key>/lineups/spots (NBA parity batch 12, Spots on Saved) in the browser: the visitor's own lineups of the game take spots in this browser's
@@ -213,7 +311,14 @@ export async function postShowdownLineupSpots(key, body) {
   const r = spotDeviceList(storage, showdownStorageKey(key), app.lineups, body);
   const lineups = showdownLineupsResponse(app, storage, key).lineups;
   if (r.code) return { ...errorBody(r.code, r.error), lineups };
-  if (r.status === "refused") return { ...errorBody("DEVICE_STORAGE_UNAVAILABLE", "This browser is not letting the site change its saved lineups (storage is switched off)."), lineups };
+  if (r.status === "refused")
+    return {
+      ...errorBody(
+        "DEVICE_STORAGE_UNAVAILABLE",
+        "This browser is not letting the site change its saved lineups (storage is switched off).",
+      ),
+      lineups,
+    };
   return envelope({ lineups }, { stale: app.stale ?? [] });
 }
 
@@ -310,9 +415,23 @@ export async function getShowdownModes(key, _fetchImpl, tab) {
     // (site-overrides.js modesWithEdits), so the pool and the lineup show them.
     const baked = await getBakedBoard(key);
     const storage = pageStorage();
-    const forced = statusNeedsEngine({ storage, gameKey: key, tab: "gpp", bakedBoard: await rawBakedBoard(key, "gpp") });
+    const forced = statusNeedsEngine({
+      storage,
+      gameKey: key,
+      tab: "gpp",
+      bakedBoard: await rawBakedBoard(key, "gpp"),
+    });
     const own = hasVisitorChoice(storage, key) || forced;
-    const modes = own ? modesFor({ storage, gameKey: key, engine: await loadEngine(key, getJson), board: baked, bakedModes: published, forced }) : published;
+    const modes = own
+      ? modesFor({
+          storage,
+          gameKey: key,
+          engine: await loadEngine(key, getJson),
+          board: baked,
+          bakedModes: published,
+          forced,
+        })
+      : published;
     return modesWithEdits(modes, baked, await getShowdownBoard(key, asked.tab));
   } catch (e) {
     console.error("showdown modes: failed", e);
@@ -326,7 +445,10 @@ export async function postShowdownLineupGenerate(key, payload) {
   try {
     return await runShowdownGenerate(async () => {
       // A Cash build runs on the Cash tab's board, a GPP build (or one with no mode) on GPP's, as the route does.
-      const [board, curvesRead] = await Promise.all([fieldBoard(key, tabOfMode(payload?.settings?.mode)), fieldCurves()]);
+      const [board, curvesRead] = await Promise.all([
+        fieldBoard(key, tabOfMode(payload?.settings?.mode)),
+        fieldCurves(),
+      ]);
       const saved = readShowdownDeviceLineups(pageStorage(), key);
       return { board, body: payload, saved, curvesRead };
     });
@@ -377,9 +499,15 @@ export async function deleteShowdownLineup(key, id) {
   const app = await bakedLineups(key);
   const storage = pageStorage();
   const result = deleteShowdownDeviceLineup(storage, key, id);
-  if (result === "refused") return errorBody("DEVICE_STORAGE_UNAVAILABLE", "This browser is not letting the site change its saved lineups (storage is switched off).");
+  if (result === "refused")
+    return errorBody(
+      "DEVICE_STORAGE_UNAVAILABLE",
+      "This browser is not letting the site change its saved lineups (storage is switched off).",
+    );
   if (result === "missing") {
-    return app.lineups.some((l) => l.id === id) ? errorBody("READ_ONLY", READ_ONLY_MESSAGE) : errorBody("NOT_FOUND", "No saved lineup with that id.");
+    return app.lineups.some((l) => l.id === id)
+      ? errorBody("READ_ONLY", READ_ONLY_MESSAGE)
+      : errorBody("NOT_FOUND", "No saved lineup with that id.");
   }
   return envelope({ lineups: showdownLineupsResponse(app, storage, key).lineups }, { stale: app.stale ?? [] });
 }
@@ -387,5 +515,7 @@ export async function deleteShowdownLineup(key, id) {
 export async function putShowdownLineupName(key, id, name) {
   const app = await bakedLineups(key);
   const result = renameShowdownDeviceLineup(pageStorage(), key, id, name, app.lineups);
-  return result.error ? errorBody(result.error.code, result.error.message) : envelope({ lineups: result.lineups }, { stale: app.stale ?? [] });
+  return result.error
+    ? errorBody(result.error.code, result.error.message)
+    : envelope({ lineups: result.lineups }, { stale: app.stale ?? [] });
 }

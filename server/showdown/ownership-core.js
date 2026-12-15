@@ -26,11 +26,13 @@ const one = () => 1;
 // D29 as amended: a figure's kind is "estimate" when any source behind it is the sim, else "published"; it is never called published then.
 const isSim = (h) => h.src.id === SIM_ID;
 const kindOf = (hits) => (hits.some(isSim) ? "estimate" : "published");
-const wordOf = (hits) => (hits.every(isSim) ? "our estimate" : hits.some(isSim) ? "published, with our estimate" : "published");
+const wordOf = (hits) =>
+  hits.every(isSim) ? "our estimate" : hits.some(isSim) ? "published, with our estimate" : "published";
 const replacedWord = (kind) => (kind === "estimate" ? "our estimate" : "the published");
 
 /** A source's name in a sentence. A label that already ends "(our estimate)" (the sim's) drops it: wordOf adds those words, so they are said once per figure. */
-export const ownLabel = (src) => (src.id === STOKASTIC_ID ? "Stokastic" : String(src.label ?? src.id).replace(/\s*\(our estimate\)\s*$/, ""));
+export const ownLabel = (src) =>
+  src.id === STOKASTIC_ID ? "Stokastic" : String(src.label ?? src.id).replace(/\s*\(our estimate\)\s*$/, "");
 
 function weightedMean(hits, valueOf, weightOf) {
   let acc = 0;
@@ -66,7 +68,7 @@ export function coverageByPoints(main, named) {
 
 const RULE_TEXT = {
   heads: `Main players are those projected above 0 points who are not listed out; a source is used when it names at least ${MIN_MAIN_COVERAGE * 100}% of them by head count.`,
-  points: `Main players are those projected above 0 points who are not listed out; a source is used when the players it names hold at least ${MIN_MAIN_COVERAGE * 100}% of their total projected points.`
+  points: `Main players are those projected above 0 points who are not listed out; a source is used when the players it names hold at least ${MIN_MAIN_COVERAGE * 100}% of their total projected points.`,
 };
 
 /**
@@ -83,7 +85,11 @@ export function ownershipCoverage(rows, namedBySource, { basis = COVERAGE_BASIS,
   const bySource = {};
   for (const [id, named] of namedBySource ?? []) {
     const m = measure(main, named);
-    bySource[id] = { covered: m.covered, share: m.share, used: !judged || m.share >= min - (basis === "points" ? POINTS_EPSILON : 0) };
+    bySource[id] = {
+      covered: m.covered,
+      share: m.share,
+      used: !judged || m.share >= min - (basis === "points" ? POINTS_EPSILON : 0),
+    };
   }
   return { main: main.length, basis, rule: RULE_TEXT[basis], judged, bySource };
 }
@@ -108,7 +114,8 @@ export function setAsideSentence(label, c, coverage) {
 export function judgeCoverage(rows, namedBySource, labelOf, { basis } = {}) {
   const coverage = ownershipCoverage(rows, namedBySource, { basis });
   const notUsed = new Map();
-  for (const [id, c] of Object.entries(coverage.bySource)) if (!c.used) notUsed.set(id, setAsideSentence(labelOf(id), c, coverage));
+  for (const [id, c] of Object.entries(coverage.bySource))
+    if (!c.used) notUsed.set(id, setAsideSentence(labelOf(id), c, coverage));
   return { coverage, notUsed };
 }
 
@@ -120,8 +127,13 @@ export function flexOwnership(hits, { agreeWithin, method = "d41", weightOf = on
   const words = (list) => list.map((h) => `${ownLabel(h.src)} ${pct(h.rec.flexOwn)}`).join(" and ");
   if (method === "weighted") {
     const kind = kindOf(published);
-    if (published.length === 1) return { value: published[0].rec.flexOwn, kind, how: `FLEX: ${words(published)} (${wordOf(published)}).` };
-    return { value: round2(weightedMean(published, (h) => h.rec.flexOwn, weightOf)), kind, how: `FLEX: weighted average of ${words(published)} (${wordOf(published)}).` };
+    if (published.length === 1)
+      return { value: published[0].rec.flexOwn, kind, how: `FLEX: ${words(published)} (${wordOf(published)}).` };
+    return {
+      value: round2(weightedMean(published, (h) => h.rec.flexOwn, weightOf)),
+      kind,
+      how: `FLEX: weighted average of ${words(published)} (${wordOf(published)}).`,
+    };
   }
   if (!isNum(agreeWithin)) throw new Error("flexOwnership: agreeWithin is required for the D41 method (R81)");
   const st = published.find((h) => h.src.id === STOKASTIC_ID) ?? null;
@@ -131,13 +143,24 @@ export function flexOwnership(hits, { agreeWithin, method = "d41", weightOf = on
     const stFlex = st.rec.flexOwn;
     const d = Math.abs(stFlex - otherVal);
     // These two sentences carry no wordOf, so each sim figure there is marked itself (D29 as amended).
-    const marked = others.map((h) => `${ownLabel(h.src)} ${pct(h.rec.flexOwn)}${isSim(h) ? " (our estimate)" : ""}`).join(" and ");
+    const marked = others
+      .map((h) => `${ownLabel(h.src)} ${pct(h.rec.flexOwn)}${isSim(h) ? " (our estimate)" : ""}`)
+      .join(" and ");
     if (d < agreeWithin) {
-      return { value: round2((stFlex + otherVal) / 2), kind: kindOf(others), how: `FLEX: average of Stokastic ${pct(stFlex)} and ${marked} (they agree within ${agreeWithin} points).` };
+      return {
+        value: round2((stFlex + otherVal) / 2),
+        kind: kindOf(others),
+        how: `FLEX: average of Stokastic ${pct(stFlex)} and ${marked} (they agree within ${agreeWithin} points).`,
+      };
     }
-    return { value: stFlex, kind: "published", how: `FLEX: Stokastic ${pct(stFlex)} (${marked}; the two disagree by ${round2(d)} points, and Stokastic's contest simulation is the better-founded number).` };
+    return {
+      value: stFlex,
+      kind: "published",
+      how: `FLEX: Stokastic ${pct(stFlex)} (${marked}; the two disagree by ${round2(d)} points, and Stokastic's contest simulation is the better-founded number).`,
+    };
   }
-  if (st) return { value: st.rec.flexOwn, kind: "published", how: `FLEX: Stokastic ${pct(st.rec.flexOwn)} (published).` };
+  if (st)
+    return { value: st.rec.flexOwn, kind: "published", how: `FLEX: Stokastic ${pct(st.rec.flexOwn)} (published).` };
   return others.length === 1
     ? { value: others[0].rec.flexOwn, kind: kindOf(others), how: `FLEX: ${words(others)} (${wordOf(others)}).` }
     : { value: round2(otherVal), kind: kindOf(others), how: `FLEX: average of ${words(others)} (${wordOf(others)}).` };
@@ -150,7 +173,11 @@ export function captainOwnership(hits, { weightOf = one } = {}) {
   const kind = kindOf(field);
   return field.length === 1
     ? { value: field[0].rec.cptOwn, kind, how: `Captain: ${words} (${wordOf(field)}).` }
-    : { value: round2(weightedMean(field, (h) => h.rec.cptOwn, weightOf)), kind, how: `Captain: average of ${words} (${wordOf(field)}).` };
+    : {
+        value: round2(weightedMean(field, (h) => h.rec.cptOwn, weightOf)),
+        kind,
+        how: `Captain: average of ${words} (${wordOf(field)}).`,
+      };
 }
 
 /** `notUsed`: R85 sentences (setAsideSentence) for the set-aside sources that listed this player, added to the explanation. */
@@ -171,14 +198,18 @@ export function ownershipEntry(row, { flex = null, cpt = null, typed = null, not
   if (typedFlex !== null) {
     const was = e.ownFlex;
     e.how = e.how.filter((h) => !h.startsWith("FLEX:"));
-    e.how.unshift(`FLEX: Adam's override ${pct(typedFlex)}${was === null ? "" : ` replaces ${replacedWord(e.ownKindFlex)} ${pct(was)}`}.`);
+    e.how.unshift(
+      `FLEX: Adam's override ${pct(typedFlex)}${was === null ? "" : ` replaces ${replacedWord(e.ownKindFlex)} ${pct(was)}`}.`,
+    );
     e.ownFlex = typedFlex;
     e.ownKindFlex = "override";
   }
   if (typedCpt !== null) {
     const was = e.ownCpt;
     e.how = e.how.filter((h) => !h.startsWith("Captain:"));
-    e.how.push(`Captain: Adam's override ${pct(typedCpt)}${was === null ? "" : ` replaces ${replacedWord(e.ownKindCpt)} ${pct(was)}`}.`);
+    e.how.push(
+      `Captain: Adam's override ${pct(typedCpt)}${was === null ? "" : ` replaces ${replacedWord(e.ownKindCpt)} ${pct(was)}`}.`,
+    );
     e.ownCpt = typedCpt;
     e.ownKindCpt = "override";
   }
@@ -195,10 +226,17 @@ export function ownershipEntry(row, { flex = null, cpt = null, typed = null, not
     ownCpt: e.ownCpt,
     // One word for the row: "override" when Adam typed either number, else "estimate" when either figure involves the
     // sim (D29 as amended: our estimate, never called published), else "published", else null.
-    ownKind: kinds.length === 0 ? null : kinds.includes("override") ? "override" : kinds.includes("estimate") ? "estimate" : "published",
+    ownKind:
+      kinds.length === 0
+        ? null
+        : kinds.includes("override")
+          ? "override"
+          : kinds.includes("estimate")
+            ? "estimate"
+            : "published",
     ownKindFlex: e.ownKindFlex,
     ownKindCpt: e.ownKindCpt,
-    ownHow: how.length ? how.join(" ") : `No ownership for ${row.name}: no source has published one.`
+    ownHow: how.length ? how.join(" ") : `No ownership for ${row.name}: no source has published one.`,
   };
 }
 
@@ -212,21 +250,40 @@ export function consolidateMatched(rows, hitsById, { typed, agreeWithin, sources
   const named = new Map(); // source id -> ids of the players it gives a number for (sources with rows only)
   for (const src of sources) {
     if (!(src.rows ?? []).length) continue;
-    named.set(src.id, new Set([...hitsById].filter(([, hits]) => hits.some((h) => h.src === src && (isNum(h.rec.flexOwn) || isNum(h.rec.cptOwn)))).map(([id]) => id)));
+    named.set(
+      src.id,
+      new Set(
+        [...hitsById]
+          .filter(([, hits]) => hits.some((h) => h.src === src && (isNum(h.rec.flexOwn) || isNum(h.rec.cptOwn))))
+          .map(([id]) => id),
+      ),
+    );
   }
   const byIdSrc = new Map(sources.map((s) => [s.id, s]));
   const { coverage, notUsed } = judgeCoverage(list, named, (id) => ownLabel(byIdSrc.get(id)), { basis: coverageBasis });
   const kept = new Map();
   const noteFor = new Map(); // player id -> sentences
   for (const [id, hits] of hitsById) {
-    kept.set(id, hits.filter((h) => !notUsed.has(h.src.id)));
-    for (const h of hits) if (notUsed.has(h.src.id)) noteFor.set(id, [...new Set([...(noteFor.get(id) ?? []), h.src.id])]);
+    kept.set(
+      id,
+      hits.filter((h) => !notUsed.has(h.src.id)),
+    );
+    for (const h of hits)
+      if (notUsed.has(h.src.id)) noteFor.set(id, [...new Set([...(noteFor.get(id) ?? []), h.src.id])]);
   }
   const byId = new Map();
   for (const r of list) {
     const hits = kept.get(r.id) ?? [];
     const notes = (noteFor.get(r.id) ?? []).map((sid) => notUsed.get(sid));
-    byId.set(r.id, ownershipEntry(r, { flex: flexOwnership(hits, { agreeWithin }), cpt: captainOwnership(hits), typed: typed?.get?.(r.id) ?? null, notUsed: notes }));
+    byId.set(
+      r.id,
+      ownershipEntry(r, {
+        flex: flexOwnership(hits, { agreeWithin }),
+        cpt: captainOwnership(hits),
+        typed: typed?.get?.(r.id) ?? null,
+        notUsed: notes,
+      }),
+    );
   }
   const usedSourceIds = sources.filter((s) => (s.rows ?? []).length && !notUsed.has(s.id)).map((s) => s.id);
   return { byId, coverage, usedSourceIds };

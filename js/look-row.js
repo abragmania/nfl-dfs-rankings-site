@@ -21,16 +21,24 @@ export function teamVars(team, palette = null) {
 
 /** "Jahmyr Gibbs" to "J. Gibbs" (a row shows it only when the whole name does not fit, fitNames). */
 export function shortName(name) {
-  const t = String(name ?? "").trim().split(/\s+/);
+  const t = String(name ?? "")
+    .trim()
+    .split(/\s+/);
   return t.length > 1 ? `${t[0][0]}. ${t.slice(1).join(" ")}` : String(name ?? "");
 }
 
-const fig = (cls, value, why) => `<span class="${cls}">${value === NO_FIGURE ? `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>` : escapeHtml(value)}</span>`;
+const fig = (cls, value, why) =>
+  `<span class="${cls}">${value === NO_FIGURE ? `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>` : escapeHtml(value)}</span>`;
 
 /** The name cell: the name (opens his card, data-card-id on the row), the muted matchup, his status tag. */
 function nameCell(man, note, noteHtml = "", showPos = false) {
   const outTag = man.tag === "now Out" || man.tag === "Out"; // NBA parity batch 7: the red Out tag of a card (card-gone.js goneTag)
-  const matchup = man.stamp || outTag ? "" : man.matchup ? `<span class="slt" title="${escapeHtml(`${man.team ?? ""} ${man.matchup}`)}">${escapeHtml(man.matchup)}${man.tip ? ` · ${man.tip.time ? escapeHtml(man.tip.time) : missDash(man.tip.why)}` : ""}</span>` : "";
+  const matchup =
+    man.stamp || outTag
+      ? ""
+      : man.matchup
+        ? `<span class="slt" title="${escapeHtml(`${man.team ?? ""} ${man.matchup}`)}">${escapeHtml(man.matchup)}${man.tip ? ` · ${man.tip.time ? escapeHtml(man.tip.time) : missDash(man.tip.why)}` : ""}</span>`
+        : "";
   const stamp = man.stamp ? stampHtml(man) : "";
   // The card's own red tag says "Out", so the red OUT badge beside it would say it twice and push the longest name off the row (a name's short form
   // is 109px of a cell 86px wide with both at 1920): the tag carries the badge's reason on its hover instead. A man Out on the card with no OUT badge (a flag-only feed word) keeps his status tag.
@@ -38,7 +46,9 @@ function nameCell(man, note, noteHtml = "", showPos = false) {
   const tag = badge ? "" : playerTagHtml(man.tagRow);
   const pos = showPos && man.pos ? `<span class="pos">${escapeHtml(man.pos)}</span>` : ""; // where the slot box does not name the position (a Showdown's every FLEX seat)
   // The tag follows the status tag; the game stamp ends the name cell, right-aligned.
-  const goneTitle = [TAG_TITLE[man.tag], badge ? outReasonText(man.tagRow) : "", man.tagNote ?? ""].filter(Boolean).join(". ");
+  const goneTitle = [TAG_TITLE[man.tag], badge ? outReasonText(man.tagRow) : "", man.tagNote ?? ""]
+    .filter(Boolean)
+    .join(". ");
   const gone = man.tag ? `<span class="gone" title="${escapeHtml(goneTitle)}">${escapeHtml(man.tag)}</span>` : "";
   return `<div class="sn"><div class="sn1"><button type="button" class="pn player-name" data-short="${escapeHtml(shortName(man.name))}" title="Open ${escapeHtml(man.name)}'s card">${escapeHtml(man.name)}</button>${pos}${matchup}${tag ? `<span class="tagw">${tag}</span>` : ""}${gone}${noteHtml ? `<span class="slnote">${noteHtml}</span>` : note ? `<span class="slnote">${escapeHtml(note)}</span>` : ""}${stamp}</div></div>`;
 }
@@ -54,18 +64,37 @@ function stampHtml(man) {
   return `<span class="gmx" title="${escapeHtml(`${man.team ?? ""} ${man.matchup ?? ""}`.trim())}">${opp} ${when}</span>`;
 }
 
-export const logo = (team) => teamLogoHtml(team, "logo sm", 20) || `<span class="chipx sm">${escapeHtml(team ?? "")}</span>`; // a team with no logo keeps its abbreviation (D80)
+export const logo = (team) =>
+  teamLogoHtml(team, "logo sm", 20) || `<span class="chipx sm">${escapeHtml(team ?? "")}</span>`; // a team with no logo keeps its abbreviation (D80)
 
 /**
  * One row. `man`: look-adapter.js lookMan; `slot`: the roster slot's name; `kind`: "card" (a built or saved lineup) or "work" (the working lineup); `locked`: the padlock's green;
  * `palette`: the slate's team colours; `swap`: the swap button's markup (only where a screen has one); `ctl`: the padlock cell (working lineup only); `attrs`, `cls`: the row's own hooks and extra classes; `note`: a short word beside the name ("not on slate", "WANT");
  * `noteHtml`: the same place with markup already made (the Showdown's slot notes carry a hover), which wins over `note`; `showPos`: the man's position chip after his name.
  */
-export function lookRowHtml(man, { slot, kind = "card", locked = false, palette = null, swap = "", ctl = "", attrs = "", cls = "", note = "", noteHtml = "", showPos = false }) {
+export function lookRowHtml(
+  man,
+  {
+    slot,
+    kind = "card",
+    locked = false,
+    palette = null,
+    swap = "",
+    ctl = "",
+    attrs = "",
+    cls = "",
+    note = "",
+    noteHtml = "",
+    showPos = false,
+  },
+) {
   const valueFig = kind === "work" ? fig("sv", valueText(man.value), MISSING_WHY.value) : ""; // NBA's per-row Value, on the working lineup only (the board row's own Val, a dash when it has none)
   const figures = `${swap}${fig("ss", moneyText(man.salary), MISSING_WHY.salary)}${fig("sp", projText(man.proj), MISSING_WHY.proj)}${valueFig}${fig("so", ownText(man.own), MISSING_WHY.own)}${ctl}`;
   const cardId = man.id != null ? ` data-card-id="${escapeHtml(man.id)}"` : "";
-  const classes = kind === "work" ? `crow wkr tm${locked ? " locked" : " hand"}${cls ? ` ${cls}` : ""}` : `crow lead tm lr${locked ? " locked" : ""}${swap ? " hasswap" : ""}${cls ? ` ${cls}` : ""}`;
+  const classes =
+    kind === "work"
+      ? `crow wkr tm${locked ? " locked" : " hand"}${cls ? ` ${cls}` : ""}`
+      : `crow lead tm lr${locked ? " locked" : ""}${swap ? " hasswap" : ""}${cls ? ` ${cls}` : ""}`;
   return `<div class="${classes}"${cardId} style="${teamVars(man.team, palette)}"${attrs ? ` ${attrs}` : ""}><span class="sl" title="Roster slot ${escapeHtml(slot)}">${escapeHtml(slot)}</span>${logo(man.team)}${nameCell(man, note, noteHtml, showPos)}${figures}</div>`;
 }
 
@@ -82,7 +111,9 @@ export function lookEmptyRowHtml(slot, word = "Empty", { kind = "work", attrs = 
 export function lookCapHtml(t, { cap = 50000, why = "", perOpen = null, perOpenTitle = "", attrs = "" } = {}) {
   const dash = () => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
   const money0 = (v) => (v === null ? dash() : money(v));
-  const left = t.over ? `<span class="overcap">Salary left <b>−${money(-t.left)}</b></span>` : `<span>Salary left <b>${money0(t.left)}</b></span>`;
+  const left = t.over
+    ? `<span class="overcap">Salary left <b>−${money(-t.left)}</b></span>`
+    : `<span>Salary left <b>${money0(t.left)}</b></span>`;
   return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span>Salary used <b>${money0(t.used)}</b><em class="of">of ${money(cap)}</em></span>${left}<span>Proj <b>${t.proj === null ? dash() : escapeHtml(projText(t.proj))}</b></span><span>Own <b>${t.own === null ? dash() : escapeHtml(ownText(t.own))}</b></span>${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per open slot <b>${escapeHtml(perOpen)}</b></span>` : ""}<span class="tval" title="Projection per $1,000 of salary used">Value <b>${t.value === null ? dash() : t.value.toFixed(2)}</b></span></div></div>`;
 }
 
@@ -107,5 +138,10 @@ let cardWatcher = null;
 function watchCards(root) {
   if (typeof ResizeObserver === "undefined" || !root?.querySelectorAll) return;
   cardWatcher ??= new ResizeObserver((entries) => entries.forEach((e) => fitNames(e.target)));
-  root.querySelectorAll(".lc, .opt-card, .saved-lineup-card, .lu.wk").forEach((card) => { if (!watchedCards.has(card)) { watchedCards.add(card); cardWatcher.observe(card); } });
+  root.querySelectorAll(".lc, .opt-card, .saved-lineup-card, .lu.wk").forEach((card) => {
+    if (!watchedCards.has(card)) {
+      watchedCards.add(card);
+      cardWatcher.observe(card);
+    }
+  });
 }

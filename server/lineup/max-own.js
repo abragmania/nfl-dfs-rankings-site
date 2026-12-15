@@ -12,7 +12,8 @@ export const OWN_SCALE = 1e6;
 export const maxTotalOwnTop = (slots) => slots * 100;
 
 /** R88: the route's refusal and the engine's own guard share it. */
-export const maxTotalOwnSentence = (slots) => `Max total own must be a percent from 0 to ${maxTotalOwnTop(slots)}, or blank for none.`;
+export const maxTotalOwnSentence = (slots) =>
+  `Max total own must be a percent from 0 to ${maxTotalOwnTop(slots)}, or blank for none.`;
 
 /** R88: what a Cash request that carries it is told (the route refuses it; the engine drops it with this note). */
 export const MAX_OWN_CASH_SENTENCE = "Max total own does not apply in cash mode.";
@@ -39,8 +40,10 @@ export const ownUnits = (own) => (finite(own) ? Math.round(own * OWN_SCALE) : 0)
 export const ownFigure = (own) => (finite(own) && own >= 0 && own <= 100 ? own : null);
 
 /** A lineup made only by a bend, while the limit is set: its bend label says the limit held (code review of batch 6, item 6). */
-export const bentUnderLimit = (label, limit) => (label === null || label === undefined || limit === null || limit === undefined
-  ? label : `${label}; the Max total own of ${limitWords(limit)} held, which never bends`);
+export const bentUnderLimit = (label, limit) =>
+  label === null || label === undefined || limit === null || limit === undefined
+    ? label
+    : `${label}; the Max total own of ${limitWords(limit)} held, which never bends`;
 
 /** Q8 (Adam 2026-10-18): a Showdown seat at TwoGun's 0% because he is not on TwoGun's board counts 0% in the limit as in every total;
  *  while the limit is set the build says which seats it used that way (G62). `seats`: "Name (FLEX)" each, once. Null when none. */
@@ -82,7 +85,8 @@ export function heldOverSentence(n, word, total, limit, atLeast = false) {
 }
 
 /** Said after a build that made fewer lineups than asked while the limit is set: the limit is kept and is never what bent. */
-export const limitShortNote = (limit) => `Every lineup is held to the Max total own of ${limitWords(limit)}, which never bends.`;
+export const limitShortNote = (limit) =>
+  `Every lineup is held to the Max total own of ${limitWords(limit)}, which never bends.`;
 
 const seatWord = (c) => (c.pos === "CPT" ? "Captain" : "FLEX");
 
@@ -96,14 +100,28 @@ export function showdownOwnGate({ pool, limit, lockSet, includeSet }) {
   if (limit === null || limit === undefined) return { pool, notes: [], noOwn: new Set(), fatal: null };
   const has = (c) => ownFigure(c.own) !== null; // a figure below 0 or above 100 is none (item 3)
   const lockedBare = pool.filter((c) => lockSet.has(c.id) && !has(c));
-  if (lockedBare.length) return { fatal: heldNoOwnSentence(lockedBare.map((c) => `${c.name} (${seatWord(c)})`), "locked", limit) };
+  if (lockedBare.length)
+    return {
+      fatal: heldNoOwnSentence(
+        lockedBare.map((c) => `${c.name} (${seatWord(c)})`),
+        "locked",
+        limit,
+      ),
+    };
   const left = pool.filter((c) => !lockSet.has(c.id) && !has(c));
   const kept = pool.filter((c) => has(c));
   const lockedPeople = new Set(pool.filter((c) => lockSet.has(c.id)).map((c) => c.personId));
   const owed = [...includeSet].filter((p) => !lockedPeople.has(p));
   const seatsOf = (p) => kept.filter((c) => c.personId === p);
   const bare = owed.filter((p) => !seatsOf(p).length);
-  if (bare.length) return { fatal: heldNoOwnSentence(bare.map((p) => pool.find((c) => c.personId === p)?.name ?? p), "included", limit) };
+  if (bare.length)
+    return {
+      fatal: heldNoOwnSentence(
+        bare.map((p) => pool.find((c) => c.personId === p)?.name ?? p),
+        "included",
+        limit,
+      ),
+    };
   const lockedOwn = kept.filter((c) => lockSet.has(c.id)).reduce((s, c) => s + c.own, 0);
   const total = lockedOwn + owed.reduce((s, p) => s + Math.min(...seatsOf(p).map((c) => c.own)), 0);
   const heldCount = lockedPeople.size + owed.length;
@@ -111,6 +129,11 @@ export function showdownOwnGate({ pool, limit, lockSet, includeSet }) {
     const word = owed.length && lockedPeople.size ? "locked and included" : owed.length ? "included" : "locked";
     return { fatal: heldOverSentence(heldCount, word, total, limit, owed.length > 0) };
   }
-  const note = noOwnLeftOutNote(left.map((c) => `${c.name} (${seatWord(c)})`), pool.length, limit, { one: "Captain or FLEX spot", many: "Captain and FLEX spots" });
+  const note = noOwnLeftOutNote(
+    left.map((c) => `${c.name} (${seatWord(c)})`),
+    pool.length,
+    limit,
+    { one: "Captain or FLEX spot", many: "Captain and FLEX spots" },
+  );
   return { pool: kept, notes: note ? [note] : [], noOwn: new Set(left.map((c) => c.id)), fatal: null };
 }

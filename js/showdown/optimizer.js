@@ -27,7 +27,14 @@ import { answerTone } from "../row-message.js";
 import { resyncMeterExcludes } from "./lineup-meter.js";
 import { resyncSwapsExcludes } from "./lineup-swaps.js";
 import { requestFailureText } from "./read-json.js"; // the one JSON reader (🔵 866b0ce B3, B4)
-import { postShowdownGenerate, putShowdownOverrides, deleteShowdownOverrides, resultsFromAnswer, savedKeysOf, saveBody } from "./optimizer-requests.js"; // the requests and plain shapes, moved out in round 4
+import {
+  postShowdownGenerate,
+  putShowdownOverrides,
+  deleteShowdownOverrides,
+  resultsFromAnswer,
+  savedKeysOf,
+  saveBody,
+} from "./optimizer-requests.js"; // the requests and plain shapes, moved out in round 4
 import * as S from "./optimizer-state.js";
 import * as V from "./optimizer-view.js";
 import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js"; // each tab's own batch and messages
@@ -132,7 +139,9 @@ export function setQuietBuildHook(fn) {
   quietBuild = typeof fn === "function" ? fn : async () => false;
 }
 let buildFinished = () => {}; // Adam 11-27 (NBA parity batch 4): view.js's Clear filters, run once a sent Make for the game on screen has ended, never on a pre-flight refusal
-export const setBuildFinishedHook = (fn) => { buildFinished = typeof fn === "function" ? fn : () => {}; };
+export const setBuildFinishedHook = (fn) => {
+  buildFinished = typeof fn === "function" ? fn : () => {};
+};
 
 function persist() {
   if (opt.key) S.writeKeyState(storage, opt.key, opt.ks);
@@ -165,13 +174,19 @@ export function syncOptimizer(key, board) {
     opt.tabs = newTabs(); // both tabs' batches, messages and filters are the last showdown's
     buildNotice.reset(); // what the last build left under the filter bar belongs to the game it was made for
   }
-  if ((board?.rows ?? []).length) opt.ks = { ...opt.ks, gpp: S.pruneToBoard(opt.ks.gpp, board, "gpp"), cash: S.pruneToBoard(opt.ks.cash, board, "cash") };
+  if ((board?.rows ?? []).length)
+    opt.ks = {
+      ...opt.ks,
+      gpp: S.pruneToBoard(opt.ks.gpp, board, "gpp"),
+      cash: S.pruneToBoard(opt.ks.cash, board, "cash"),
+    };
   if (!prunedStorage && key && key !== pruneFailedFor && optimizerLive()) {
     prunedStorage = true;
     pruneGoneShowdowns(key).catch((e) => {
       prunedStorage = false; // the list could not be read: storage stays as it is and the next showdown switch tries again
       pruneFailedFor = key;
-      if (typeof console !== "undefined") console.warn("Showdown Optimizer: the loaded showdowns could not be read to tidy saved settings", e);
+      if (typeof console !== "undefined")
+        console.warn("Showdown Optimizer: the loaded showdowns could not be read to tidy saved settings", e);
     });
   }
 }
@@ -186,14 +201,24 @@ let pruneFailedFor = null; // the showdown whose tidy read failed: no retry on i
  */
 export async function pruneGoneShowdowns(currentKey, list = listShowdowns) {
   const data = await list();
-  const keys = data && data.ok !== false && Array.isArray(data.showdowns) ? data.showdowns.map((s) => s?.key).filter((k) => typeof k === "string" && k) : [];
+  const keys =
+    data && data.ok !== false && Array.isArray(data.showdowns)
+      ? data.showdowns.map((s) => s?.key).filter((k) => typeof k === "string" && k)
+      : [];
   if (!keys.length) return [];
   return S.dropStoredKeysExcept(storage, [...keys, currentKey].filter(Boolean));
 }
 
 // ---------- the request ----------
 // The generate and overrides requests, the batch kept from an answer and the saved-lineup helpers are optimizer-requests.js's (moved there in round 4); every name is still exported from here.
-export { postShowdownGenerate, putShowdownOverrides, deleteShowdownOverrides, resultsFromAnswer, savedKeysOf, saveBody };
+export {
+  postShowdownGenerate,
+  putShowdownOverrides,
+  deleteShowdownOverrides,
+  resultsFromAnswer,
+  savedKeysOf,
+  saveBody,
+};
 
 async function doGenerate(ctx) {
   if (opt.generating || opt.saving) return;
@@ -209,7 +234,13 @@ async function doGenerate(ctx) {
   const mode = opt.ks.mode;
   const seated = seatedNow(ctx.board); // the men in the seats are held as classic holds its slots (item 11)
   const held = S.heldCandidates(modeState(), seated);
-  opt.formError = countBelowMin(modeState().count) ? COUNT_MIN_SENTENCE : held.length >= 6 ? fullLineupText(6) : S.capProblem(modeState(), mode, ctx.board) ?? S.varianceProblem(opt.ks.variancePos, mode) ?? S.maxOwnProblem(modeState(), mode); // item 18: a count below 1 is said, not made into 1; R88: a bad Max total own blocks it
+  opt.formError = countBelowMin(modeState().count)
+    ? COUNT_MIN_SENTENCE
+    : held.length >= 6
+      ? fullLineupText(6)
+      : (S.capProblem(modeState(), mode, ctx.board) ??
+        S.varianceProblem(opt.ks.variancePos, mode) ??
+        S.maxOwnProblem(modeState(), mode)); // item 18: a count below 1 is said, not made into 1; R88: a bad Max total own blocks it
   if (opt.formError) {
     ctx.commit();
     buildNotice.finish({ error: opt.formError, tone: "warn" });
@@ -228,7 +259,10 @@ async function doGenerate(ctx) {
   ctx.commit();
   const cancelShow = afterBuildingDelay(() => {
     if (!opt.generating) return;
-    opt.buildingBelow = goSitsBelow(ctx.container?.querySelector("#sd-opt-go-btn"), ctx.container?.querySelector("#sd-opt-summary"));
+    opt.buildingBelow = goSitsBelow(
+      ctx.container?.querySelector("#sd-opt-go-btn"),
+      ctx.container?.querySelector("#sd-opt-summary"),
+    );
     opt.buildingShown = true;
     ctx.commit();
   });
@@ -247,7 +281,7 @@ async function doGenerate(ctx) {
     if (answered) keepBuild(madeFor, answered); // the Lineups tab keeps it, per game, even when he has left the game (the tabs below are touched only when he has not); a build with no lineups keeps nothing
     if (!stale && !good) {
       const busy = data?.error?.code === "GENERATE_BUSY";
-      tabNow().error = busy ? data.error.message || BUSY_TEXT : data?.error?.message ?? "Could not make lineups.";
+      tabNow().error = busy ? data.error.message || BUSY_TEXT : (data?.error?.message ?? "Could not make lineups.");
       tabNow().errorTone = answerTone(data?.error?.code); // a refusal (bad settings, a build already running) is amber; a build that failed outright is red
     } else if (!stale) {
       tabNow().results = answered;
@@ -274,21 +308,33 @@ async function doGenerate(ctx) {
   const made = !stale && Boolean(tabNow().results) && !tabNow().error;
   if (!stale) tabNow().doneNote = made;
   ctx.commit();
-  if (stale || opt.ks.mode !== mode) buildNotice.finish({ built: false, error: "" }); // another game or the other tab is on screen now: its notice is not this build's (the batch waits on its own tab)
-  else buildNotice.finish({ built: made, error: tabNow().error ?? "", tone: tabNow().errorTone === "warn" ? "warn" : "error" });
+  if (stale || opt.ks.mode !== mode)
+    buildNotice.finish({ built: false, error: "" }); // another game or the other tab is on screen now: its notice is not this build's (the batch waits on its own tab)
+  else
+    buildNotice.finish({
+      built: made,
+      error: tabNow().error ?? "",
+      tone: tabNow().errorTone === "warn" ? "warn" : "error",
+    });
   if (!stale) buildFinished(); // Adam 11-27 (NBA parity batch 4): the view filters come off; another game on screen gets nothing
 }
 
-const filterBarBottom = () => (typeof document === "undefined" ? 0 : document.getElementById?.("sd-filterbar")?.getBoundingClientRect?.().bottom ?? 0);
+const filterBarBottom = () =>
+  typeof document === "undefined"
+    ? 0
+    : (document.getElementById?.("sd-filterbar")?.getBoundingClientRect?.().bottom ?? 0);
 
 let noticeCtx = null; // the panel's hands (container, commit) the notice looks things up through; set at each wiring and each Make
 /** Showdown's notice under the filter bar (build-notice.js): its Make button and batch, and the Stop it shares with the Make row. */
 const buildNotice = createNoticeController({
-  noticeEl: () => (typeof document === "undefined" ? null : document.getElementById?.("sd-build-notice") ?? null),
+  noticeEl: () => (typeof document === "undefined" ? null : (document.getElementById?.("sd-build-notice") ?? null)),
   barBottom: filterBarBottom,
   buildButton: () => noticeCtx?.container?.querySelector?.("#sd-opt-go-btn"),
   resultsEl: () => noticeCtx?.container?.querySelector?.("#sd-opt-results"),
-  building: () => (opt.generating && opt.buildingShown ? { canStop: canStopShowdownLineupGenerate(), stopping: opt.stopping, stopError: opt.stopError } : null),
+  building: () =>
+    opt.generating && opt.buildingShown
+      ? { canStop: canStopShowdownLineupGenerate(), stopping: opt.stopping, stopError: opt.stopError }
+      : null,
   jumpResults: () => jumpToResults(noticeCtx?.container),
   jumpBuild: () => {
     try {
@@ -337,7 +383,16 @@ function jumpToResults(container) {
 const showing = () => opt.generating && opt.buildingShown; // a build under a second shows nothing (lineup-stop.js); doGenerate itself refuses a second click
 const busy = () => opt.generating || opt.saving;
 
-const bandView = (board) => ({ mode: opt.ks.mode, ms: modeState(), variancePos: opt.ks.variancePos, board, error: opt.error, errorTone: opt.errorTone, formError: opt.formError, seated: seatedNow(board) });
+const bandView = (board) => ({
+  mode: opt.ks.mode,
+  ms: modeState(),
+  variancePos: opt.ks.variancePos,
+  board,
+  error: opt.error,
+  errorTone: opt.errorTone,
+  formError: opt.formError,
+  seated: seatedNow(board),
+});
 
 /** The Optimizer band's head (title, GPP | Cash switch, refusal sentences), at the top of the left column; "" off the live app. */
 export function optimizerBandHeadHtml(board) {
@@ -357,7 +412,18 @@ export function optimizerBandBoxesHtml(board) {
 export function optimizerGoRowHtml(board) {
   if (!optimizerLive()) return "";
   const n = S.requestCount(modeState().count, opt.ks.mode);
-  return V.goRowHtml({ summary: S.summaryText(modeState(), opt.ks.mode, board, opt.ks.variancePos), words: `Build ${n} ${opt.ks.mode === "cash" ? "Cash" : "GPP"} lineup${n === 1 ? "" : "s"}`, generating: showing(), busy: showing() || opt.saving, formError: opt.formError, canStop: canStopShowdownLineupGenerate(), below: opt.buildingBelow, stopping: opt.stopping, stopError: opt.stopError, done: opt.doneNote && Boolean(opt.results) });
+  return V.goRowHtml({
+    summary: S.summaryText(modeState(), opt.ks.mode, board, opt.ks.variancePos),
+    words: `Build ${n} ${opt.ks.mode === "cash" ? "Cash" : "GPP"} lineup${n === 1 ? "" : "s"}`,
+    generating: showing(),
+    busy: showing() || opt.saving,
+    formError: opt.formError,
+    canStop: canStopShowdownLineupGenerate(),
+    below: opt.buildingBelow,
+    stopping: opt.stopping,
+    stopError: opt.stopError,
+    done: opt.doneNote && Boolean(opt.results),
+  });
 }
 
 /** Where the batch's cards used to be drawn: now one button, `N lineups built: open Lineups` (N = the newest kept build of this tab's mode), and, for a build that made nothing, its sentence and notes; the cards are on the Lineups tab
@@ -398,7 +464,12 @@ export function optimizerSavedFilter(board) {
       const personId = personOf.get(String(s.playerId)) ?? String(s.playerId);
       const row = rowOf.get(personId);
       const cpt = String(s.slot ?? "").toUpperCase() === "CPT";
-      return { slot: s.slot, personId, name: row?.name ?? s.name, own: row ? (cpt ? row.ownCpt : row.ownFlex) ?? null : s.own ?? null };
+      return {
+        slot: s.slot,
+        personId,
+        name: row?.name ?? s.name,
+        own: row ? ((cpt ? row.ownCpt : row.ownFlex) ?? null) : (s.own ?? null),
+      };
     }),
   });
   const chosen = opt.mustHave;
@@ -409,9 +480,21 @@ export function optimizerSavedFilter(board) {
     without: out,
     playersOf: (l) => S.sdPlayersOf(viewOf(l)),
     withoutOf: (l) => S.sdPersonsOf(viewOf(l)),
-    exposureHtml: (shown, of) => V.exposureHtml(shown.map(viewOf), board, opt.exp, null, { isChosen: (key) => chosen.includes(String(key)), isWithout: (key) => out.includes(String(key)) }, of, "saved"),
+    exposureHtml: (shown, of) =>
+      V.exposureHtml(
+        shown.map(viewOf),
+        board,
+        opt.exp,
+        null,
+        { isChosen: (key) => chosen.includes(String(key)), isWithout: (key) => out.includes(String(key)) },
+        of,
+        "saved",
+      ),
     barHtml: (shown, total) => filterBarHtml(chosen.map(chipOf), shown, total, null, out.map(chipOf)), // the batch's bar again: it can be screens above
-    noMatchHtml: noLineupHtml(chosen.map((k) => chipOf(k).name), out.map((k) => chipOf(k).name)),
+    noMatchHtml: noLineupHtml(
+      chosen.map((k) => chipOf(k).name),
+      out.map((k) => chipOf(k).name),
+    ),
     noMatchText: V.NO_MATCH_TEXT,
   };
 }
@@ -424,7 +507,9 @@ const SITE_BUMP_TITLE = "The ± bump runs in the app";
 export function poolThumbsHtml(row, isCpt, canSave = supports("overrides")) {
   if (!optimizerLive()) return "";
   const kind = isCpt ? "cpt" : null;
-  return canSave ? bumpControlHtml(row, { kind }) : bumpControlHtml(row, { enabled: false, kind, title: SITE_BUMP_TITLE });
+  return canSave
+    ? bumpControlHtml(row, { kind })
+    : bumpControlHtml(row, { enabled: false, kind, title: SITE_BUMP_TITLE });
 }
 
 /** The projection figure of a pool row with the bump's tint and hover (the thumbs have their own column, A1), as the typed-Proj editor (B3: click to type; the Captain list's
@@ -452,9 +537,24 @@ export const poolControls = {
   live: () => optimizerLive(),
   mode: () => opt.ks.mode, // GPP or Cash: the Columns list is remembered per mode (A17)
   // The Columns keys the pool can draw beyond its figures (columns.js SHOWDOWN_COLUMNS): none off the live app; Min % and Max % in GPP; the Captain's own lock and exclude on the FLEX list (C21).
-  available: (tab) => (optimizerLive() ? ["star", "thumbs", "in", "lock", "no", "exclude", ...(opt.ks.mode === "gpp" ? ["min_pct", "max_pct", ...(tab === "flex" ? ["cpt_min_pct", "cpt_max_pct"] : [])] : []), ...(tab === "flex" ? ["captain"] : [])] : []),
+  available: (tab) =>
+    optimizerLive()
+      ? [
+          "star",
+          "thumbs",
+          "in",
+          "lock",
+          "no",
+          "exclude",
+          ...(opt.ks.mode === "gpp"
+            ? ["min_pct", "max_pct", ...(tab === "flex" ? ["cpt_min_pct", "cpt_max_pct"] : [])]
+            : []),
+          ...(tab === "flex" ? ["captain"] : []),
+        ]
+      : [],
   rows: (all, shown) => (optimizerLive() ? V.poolRows(all, shown, modeState(), "All") : shown), // locked, included and excluded men stay listed so they can be undone; the filter bar's position chip applies after (pool.js)
-  capCell: (row, kind, which) => (optimizerLive() ? V.poolCapCell(row, kind, which, modeState(), opt.ks.mode, parsePct) : ""),
+  capCell: (row, kind, which) =>
+    optimizerLive() ? V.poolCapCell(row, kind, which, modeState(), opt.ks.mode, parsePct) : "",
   button: (row, kind, action) => (optimizerLive() ? V.poolButtonHtml(row, kind, action, modeState()) : ""), // "lock", "include" (In: the same for both roles) or "exclude"
   // Excluded from every lineup dims the row (a Captain-only exclude leaves the row as it is: he can still be FLEX); a lock is the icon beside the name, not a tint (C20).
   rowClass: (row, tab) => (optimizerLive() ? V.poolRowClass(row, tab === "cpt" ? "cpt" : "flex", modeState()) : ""), // C21: a man excluded as Captain dims on the Captain list as a FLEX-excluded man does on FLEX
@@ -501,13 +601,24 @@ function clearFormError(container) {
 export function wirePoolControls(listEl, ctx) {
   if (!optimizerLive()) return;
   const rowOf = (id) => (ctx.board?.rows ?? []).find((r) => String(r.id) === String(id));
-  wireBumpButtons(listEl, { rowOf, onBump: (id, steps) => ctx.boardWrite?.((key, tab) => putShowdownOverrides(key, bumpPatch(id, steps), undefined, tab), "the projection bump") }); // true once taken, false when refused; on the tab on screen (Part F)
-  listEl.querySelectorAll("[data-action='row-reset']").forEach((btn) => { // B12: clears his typed numbers and bump; a refusal is said beside his row, in red
+  wireBumpButtons(listEl, {
+    rowOf,
+    onBump: (id, steps) =>
+      ctx.boardWrite?.(
+        (key, tab) => putShowdownOverrides(key, bumpPatch(id, steps), undefined, tab),
+        "the projection bump",
+      ),
+  }); // true once taken, false when refused; on the tab on screen (Part F)
+  listEl.querySelectorAll("[data-action='row-reset']").forEach((btn) => {
+    // B12: clears his typed numbers and bump; a refusal is said beside his row, in red
     btn.addEventListener("click", async () => {
       const row = rowOf(btn.dataset.id);
       if (!row || btn.disabled) return;
       btn.disabled = true;
-      const taken = await ctx.boardWrite?.((key, tab) => putShowdownOverrides(key, rowResetPatch(row), undefined, tab), "the reset");
+      const taken = await ctx.boardWrite?.(
+        (key, tab) => putShowdownOverrides(key, rowResetPatch(row), undefined, tab),
+        "the reset",
+      );
       if (!taken) ctx.rowError?.(row.id, "The reset was not saved. The message above says why.");
     });
   });
@@ -542,12 +653,14 @@ export function wirePoolControls(listEl, ctx) {
     const field = el.dataset.sdCap;
     const id = el.dataset.id;
     const seat = field.startsWith("cpt") ? "cpt" : "flex";
-    const crossedNow = () => limitsCrossed(modeState()[`${seat}Min`]?.[id] ?? "", modeState()[`${seat}Max`]?.[id] ?? "", parsePct);
+    const crossedNow = () =>
+      limitsCrossed(modeState()[`${seat}Min`]?.[id] ?? "", modeState()[`${seat}Max`]?.[id] ?? "", parsePct);
     let wasCrossed = crossedNow();
     wireLimitBox(el, {
       selector: V.capSelector(field, id),
       // The sentence a refused text leaves (held, drawn beside the box, and stopping a Build): it names the man, the box and the old limit that stays.
-      refusalText: (typed) => `${rowOf(id)?.name ?? "A player"}'s ${field.endsWith("Min") ? "Min %" : "Max %"} (${field.startsWith("cpt") ? "Captain" : "FLEX"}) was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
+      refusalText: (typed) =>
+        `${rowOf(id)?.name ?? "A player"}'s ${field.endsWith("Min") ? "Min %" : "Max %"} (${field.startsWith("cpt") ? "Captain" : "FLEX"}) was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
       doc: typeof document === "undefined" ? null : document,
       parse: parsePct,
       save: (text) => {
@@ -579,7 +692,8 @@ function wireBand(root, ctx) {
         buildNotice.reset(); // the notice under the filter bar is the last build's, which may be the other tab's
         return true;
       };
-      if (tabSwitchGate) tabSwitchGate(next, apply); // Part F: the tab shows its own board's typed numbers (view.js)
+      if (tabSwitchGate)
+        tabSwitchGate(next, apply); // Part F: the tab shows its own board's typed numbers (view.js)
       else if (apply()) ctx.commit();
     });
   });
@@ -603,14 +717,20 @@ function wireBand(root, ctx) {
       refreshLines(ctx.container, ctx.board); // the summary beside Build names the variance only while it will be sent
     });
   });
-  for (const [sel, field] of [["#sd-opt-count", "count"], ["#sd-opt-min-unique", "minUnique"]]) {
+  for (const [sel, field] of [
+    ["#sd-opt-count", "count"],
+    ["#sd-opt-min-unique", "minUnique"],
+  ]) {
     const el = root.querySelector(sel);
     el?.addEventListener("input", () => {
       setModeState({ ...modeState(), [field]: el.value });
       if (field === "count") {
         syncCountNote(el, S.MAX_COUNT); // `Minimum 1` beside the box while it is below 1, else `Maximum 150`
         const goBtn = ctx.container.querySelector("#sd-opt-go-btn");
-        if (goBtn && !opt.generating) { const n = S.requestCount(el.value, opt.ks.mode); goBtn.textContent = `Build ${n} ${opt.ks.mode === "cash" ? "Cash" : "GPP"} lineup${n === 1 ? "" : "s"}`; } // the button names the count the box holds, as classic's
+        if (goBtn && !opt.generating) {
+          const n = S.requestCount(el.value, opt.ks.mode);
+          goBtn.textContent = `Build ${n} ${opt.ks.mode === "cash" ? "Cash" : "GPP"} lineup${n === 1 ? "" : "s"}`;
+        } // the button names the count the box holds, as classic's
         if (opt.formError === COUNT_MIN_SENTENCE && !countBelowMin(el.value)) clearFormError(ctx.container);
       }
       refreshLines(ctx.container, ctx.board);
@@ -701,7 +821,8 @@ function wirePickButtons(root, ctx) {
       ctx.commit();
     });
   });
-  root.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => { // the batch's bar and the saved section's
+  root.querySelectorAll("[data-action='opt-pick-clear']").forEach((btn) => {
+    // the batch's bar and the saved section's
     btn.addEventListener("click", () => {
       clearMustHave();
       ctx.commit();
@@ -722,14 +843,17 @@ export function wireOptimizer(ctx) {
     if (piece) wireBand(piece, ctx);
   }
   c.querySelector("#sd-opt-go-btn")?.addEventListener("click", () => doGenerate(ctx));
-  c.querySelector("[data-action='sd-opt-show-results']")?.addEventListener("click", () => { // A15: the link beside the Build button
+  c.querySelector("[data-action='sd-opt-show-results']")?.addEventListener("click", () => {
+    // A15: the link beside the Build button
     opt.doneNote = false;
     ctx.commit();
     jumpToResults(c);
   });
   c.querySelector("#sd-opt-stop-btn")?.addEventListener("click", () => doStop(ctx));
   c.querySelector("[data-action='sd-open-lineups']")?.addEventListener("click", () => openLineupsRecent()); // the one button where the cards were: Lineups, on Recently generated
-  c.querySelectorAll("[data-sd-opt-load]").forEach((btn) => btn.addEventListener("click", () => ctx.loadResult?.(btn.dataset.sdOptLoad))); // A13: the card's six men into the builder's seats (lineup.js)
+  c.querySelectorAll("[data-sd-opt-load]").forEach((btn) =>
+    btn.addEventListener("click", () => ctx.loadResult?.(btn.dataset.sdOptLoad)),
+  ); // A13: the card's six men into the builder's seats (lineup.js)
   c.querySelectorAll("[data-sd-opt-discard]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!opt.results) return;

@@ -22,17 +22,40 @@ import { playerFigures } from "./lineup-meter.js";
 import { readingShortText, halfName, stampText } from "./figures-label.js";
 import { noTagHtml } from "../no-picks.js"; // NBA parity batch 2 item 1: classic's NO tag by the name
 import { sdNoChipHtml } from "./no-picks.js"; // and the red NO chip over the list
-import { DEFAULT_POOL_VIEW, cleanPoolView, outIdsOf, inPoolView, poolCounts, sizerRowHtml, sizerRowsOf } from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import {
+  DEFAULT_POOL_VIEW,
+  cleanPoolView,
+  outIdsOf,
+  inPoolView,
+  poolCounts,
+  sizerRowHtml,
+  sizerRowsOf,
+} from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
 import { rowIsOut } from "../table.js"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
 
 // ---------- the filter bar's state and the one call ----------
 
-export const DEFAULT_POOL_FILTERS = Object.freeze({ team: "both", pos: "All", minSalary: null, maxSalary: null, minProj: null, search: "", starredOnly: false });
+export const DEFAULT_POOL_FILTERS = Object.freeze({
+  team: "both",
+  pos: "All",
+  minSalary: null,
+  maxSalary: null,
+  minProj: null,
+  search: "",
+  starredOnly: false,
+});
 const START_SORT = Object.freeze({ col: "proj", dir: "desc" }); // the Rankings tab's default: projection, highest first
 
 /** The pool's filters (view.js's filter bar writes them), its sort (a header click) and its tab ("flex" or "cpt"; null until first read
  *  from the browser's storage), kept for the page view. */
-export const poolState = { sort: { ...START_SORT }, filters: { ...DEFAULT_POOL_FILTERS }, tab: null, only: null, view: DEFAULT_POOL_VIEW, viewKey: null };
+export const poolState = {
+  sort: { ...START_SORT },
+  filters: { ...DEFAULT_POOL_FILTERS },
+  tab: null,
+  only: null,
+  view: DEFAULT_POOL_VIEW,
+  viewKey: null,
+};
 
 /** The Locked chip of the filter bar (classic's, lineup-pool.js poolOnly): "locked" narrows the view on show to the locked men, null is off. Page-only, never remembered. */
 export const poolOnlyView = () => poolState.only;
@@ -43,10 +66,15 @@ export function setPoolOnly(next) {
 /** The In / Out / All view (pool-view.js; NBA parity batch 5, Adam 1:11 PM 11-29): In each time the page or another game opens, never written to storage or the view memory. */
 export function poolViewFor(board) {
   const key = board?.key ?? null;
-  if (key !== poolState.viewKey) { poolState.viewKey = key; poolState.view = DEFAULT_POOL_VIEW; }
+  if (key !== poolState.viewKey) {
+    poolState.viewKey = key;
+    poolState.view = DEFAULT_POOL_VIEW;
+  }
   return poolState.view;
 }
-export function setPoolView(next) { poolState.view = cleanPoolView(next); }
+export function setPoolView(next) {
+  poolState.view = cleanPoolView(next);
+}
 
 /** Clear filters: every filter back to none, the Locked chip off (the sort and the In / Out / All view stay, as NBA's Clear filters leaves the view). */
 export function resetPoolFilters() {
@@ -74,7 +102,10 @@ export function setPoolControls(next) {
 // ---------- the Captain | FLEX tabs (Adam 4:45 PM 2026-10-29; D39, D81) ----------
 
 /** The two lists of the pool, Captain and FLEX (Adam: "a CPTN list and a FLEX list ... separated with a tab thingy"). */
-export const POOL_TABS = Object.freeze([Object.freeze({ key: "cpt", label: "Captain" }), Object.freeze({ key: "flex", label: "FLEX" })]);
+export const POOL_TABS = Object.freeze([
+  Object.freeze({ key: "cpt", label: "Captain" }),
+  Object.freeze({ key: "flex", label: "FLEX" }),
+]);
 
 // The figure each tab draws for the Columns list's Sal, Proj and Own, by SD_COLUMNS key: FLEX the FLEX-seat figures, Captain the Captain-seat ones
 // (one Val for both: the Captain's price and points are both 1.5x, so his value is the FLEX value, table.js).
@@ -88,7 +119,8 @@ const twinOf = (col) => TWIN_COLUMNS[col] ?? Object.keys(TWIN_COLUMNS).find((k) 
 
 /** The tab on screen: "flex" unless the browser remembered "cpt" (controls.readTab; the choice never goes to the server). */
 export function poolTab() {
-  if (poolState.tab !== "flex" && poolState.tab !== "cpt") poolState.tab = controls?.readTab?.() === "cpt" ? "cpt" : "flex";
+  if (poolState.tab !== "flex" && poolState.tab !== "cpt")
+    poolState.tab = controls?.readTab?.() === "cpt" ? "cpt" : "flex";
   return poolState.tab;
 }
 
@@ -127,7 +159,8 @@ const PICK_TITLES = Object.freeze({
 
 /** A click inside one of these is that control's own (the ± bump, a Min / Max box, lock, In, exclude, the name's card popup) or the padding
  *  around it, not a pick (lineup.js passes it to the shared pick-rows.js wirePickRows). */
-export const POOL_PICK_SKIP = "button, a, input, select, textarea, label, .player-name, .bump-ctl, .ctl, .bmp, .lim, [data-sd-edit]"; // classic's own list (lineup-pool.js CLASSIC_POOL_PICK_SKIP) plus the Showdown's typed-number cell
+export const POOL_PICK_SKIP =
+  "button, a, input, select, textarea, label, .player-name, .bump-ctl, .ctl, .bmp, .lim, [data-sd-edit]"; // classic's own list (lineup-pool.js CLASSIC_POOL_PICK_SKIP) plus the Showdown's typed-number cell
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -152,7 +185,7 @@ export function poolValueHtml(row, figures = playerFigures) {
   const v = poolValue(row, figures);
   const board = num(row?.value);
   const agree = v !== null && board !== null && Math.abs(board - v) < 1e-6;
-  return gradedValueHtml({ value: v, valueGrade: agree ? row.valueGrade ?? null : null });
+  return gradedValueHtml({ value: v, valueGrade: agree ? (row.valueGrade ?? null) : null });
 }
 
 /** The value a column sorts by: the figure its cell shows (figures(row, isCpt), the slots' own) for Proj, CPT proj, Own FLEX, Own CPT
@@ -185,7 +218,17 @@ export function poolSort(board) {
  * filter bar's filters (team, position, search, Starred only, and the salary range and `Min Proj` on the figures of the list on screen: the Captain list's price and
  * Captain projection, C24; board-shape.js filterRows), sorted by the pool's sort on the figures the cells show.
  */
-export function poolVisibleRows(board, { filters = poolState.filters, sort = poolSort(board), figures = playerFigures, tab = poolTab(), only = poolState.only, view = poolMarksLive() ? poolViewFor(board) : "all" } = {}) {
+export function poolVisibleRows(
+  board,
+  {
+    filters = poolState.filters,
+    sort = poolSort(board),
+    figures = playerFigures,
+    tab = poolTab(),
+    only = poolState.only,
+    view = poolMarksLive() ? poolViewFor(board) : "all",
+  } = {},
+) {
   const all = board?.rows ?? [];
   const searching = String(filters.search ?? "").trim() !== "";
   const shown = searching ? all : shownRows(all, undefined, { keepTouched: true });
@@ -195,14 +238,28 @@ export function poolVisibleRows(board, { filters = poolState.filters, sort = poo
   const listed = view === "out" ? all : controls?.rows ? controls.rows(all, shown) : shown;
   const inView = out ? inPoolView(listed, view, out) : listed;
   const base = only === "locked" && controls?.marked ? inView.filter((r) => controls.marked(r, "locked")) : inView; // the Locked chip narrows the view on show
-  return sortRows(filterRows(base, filters, board?.game, (r) => num(figures(r, isCpt).proj), (r) => num(isCpt ? r.cptSalary : r.salary)), sort.col, sort.dir, (r, c) => poolSortValue(r, c, figures));
+  return sortRows(
+    filterRows(
+      base,
+      filters,
+      board?.game,
+      (r) => num(figures(r, isCpt).proj),
+      (r) => num(isCpt ? r.cptSalary : r.salary),
+    ),
+    sort.col,
+    sort.dir,
+    (r, c) => poolSortValue(r, c, figures),
+  );
 }
 
 /** The Showdown's Out set (pool-view.js outIdsOf) for the list on show (`tab`): the men excluded on that list, and every man a Make leaves out as not playing (rowIsOut), never a man locked
  *  in either seat or In (a Make takes him as he is). Empty off the live app. */
 export function poolOutIds(board, tab = poolTab()) {
   if (!poolMarksLive() || !controls?.marked) return new Set();
-  return outIdsOf(board?.rows ?? [], { dropped: (r) => Boolean(controls.excluded?.(r, tab)) || rowIsOut(r), kept: (r) => controls.marked(r, "locked") || controls.marked(r, "included") });
+  return outIdsOf(board?.rows ?? [], {
+    dropped: (r) => Boolean(controls.excluded?.(r, tab)) || rowIsOut(r),
+    kept: (r) => controls.marked(r, "locked") || controls.marked(r, "included"),
+  });
 }
 
 /** The Locked chip's number and the switch's state for the list on show: {locked, view, counts: {in, out, all}, mode ("GPP", "Cash" or "")}. In counts the men the In view lists
@@ -212,7 +269,12 @@ export function poolMarkCounts(board) {
   const locked = controls?.marked ? rows.filter((r) => controls.marked(r, "locked")).length : 0;
   const listed = controls?.rows ? controls.rows(rows, shownRows(rows, undefined, { keepTouched: true })) : rows;
   const mode = controls?.mode?.();
-  return { locked, view: poolViewFor(board), counts: poolCounts(rows, poolOutIds(board), listed), mode: mode === "cash" ? "Cash" : mode === "gpp" ? "GPP" : "" };
+  return {
+    locked,
+    view: poolViewFor(board),
+    counts: poolCounts(rows, poolOutIds(board), listed),
+    mode: mode === "cash" ? "Cash" : mode === "gpp" ? "GPP" : "",
+  };
 }
 
 /** Whether the Locked chip and the In / Out / All switch are drawn: the live app, where a lock or an exclude can be set. */
@@ -267,14 +329,18 @@ export function ownTotalsLine(rows) {
 /** The totals row's label: "Own total, all 55 players · 3 blank" (each side's count when they differ; "none blank" when none is). */
 export function ownTotalsLabel(t) {
   const b = " blank"; // a no-break space: "1 blank" never splits across lines (👁 V5)
-  const blanks = t.flex.missing === t.cpt.missing
-    ? (t.flex.missing ? `${t.flex.missing}${b}` : `none${b}`)
-    : `FLEX ${t.flex.missing}${b}, CPT ${t.cpt.missing}${b}`;
+  const blanks =
+    t.flex.missing === t.cpt.missing
+      ? t.flex.missing
+        ? `${t.flex.missing}${b}`
+        : `none${b}`
+      : `FLEX ${t.flex.missing}${b}, CPT ${t.cpt.missing}${b}`;
   return `Own total, all ${t.players} player${t.players === 1 ? "" : "s"} · ${blanks}`;
 }
 
 function ownTotalCellHtml(s, role, seats, gold) {
-  if (s.sum === null) return `<th class="sd-own-total${gold ? " sd-cpt-col" : ""}" title="No man on the board has a ${role} ownership figure.">—</th>`;
+  if (s.sum === null)
+    return `<th class="sd-own-total${gold ? " sd-cpt-col" : ""}" title="No man on the board has a ${role} ownership figure.">—</th>`;
   const title = `Every man's ${role} ownership on the board adds to ${pct1(s.sum)}; ${seats} make ${s.expected}%, so it is ${s.diffText}.${s.missing ? ` ${s.missing} with no ${role} figure are left out of the sum.` : ""}`;
   const cls = s.diff > 0.05 ? " is-over" : s.diff < -0.05 ? " is-under" : "";
   return `<th class="sd-own-total${gold ? " sd-cpt-col" : ""}" title="${escapeHtml(title)}">${pct1(s.sum)}<span class="sd-own-diff${cls}">${escapeHtml(s.diffText)}</span></th>`;
@@ -282,13 +348,15 @@ function ownTotalCellHtml(s, role, seats, gold) {
 
 /** The totals row under the head: the label in the Player column, the two sums under Own FLEX and Own CPT, the rest blank. */
 export function ownTotalsRowHtml(t, cols) {
-  const cells = cols.map((c) => {
-    if (c.key === "player") return `<th class="sd-own-total-label">${escapeHtml(ownTotalsLabel(t))}</th>`;
-    if (c.key === "ownFlex") return ownTotalCellHtml(t.flex, "FLEX", "five FLEX seats", false);
-    if (c.key === "ownCpt") return ownTotalCellHtml(t.cpt, "Captain", "one Captain seat", true);
-    if (c.key === "star") return `<th class="lineup-star-col"></th>`; // the star column's blank, sticky like the head's
-    return "<th></th>";
-  }).join("");
+  const cells = cols
+    .map((c) => {
+      if (c.key === "player") return `<th class="sd-own-total-label">${escapeHtml(ownTotalsLabel(t))}</th>`;
+      if (c.key === "ownFlex") return ownTotalCellHtml(t.flex, "FLEX", "five FLEX seats", false);
+      if (c.key === "ownCpt") return ownTotalCellHtml(t.cpt, "Captain", "one Captain seat", true);
+      if (c.key === "star") return `<th class="lineup-star-col"></th>`; // the star column's blank, sticky like the head's
+      return "<th></th>";
+    })
+    .join("");
   return `<tr class="sd-own-total-row">${cells}${FILL_HEAD}</tr>`;
 }
 
@@ -305,15 +373,55 @@ const live = () => controls?.live?.() === true;
 const CONTROL_COLUMNS = Object.freeze({
   star: { key: "star", ctl: true, label: "★", title: "Star: mark a man; Starred only shows the men starred" },
   thumbs: { key: "thumbs", ctl: true, label: "Thumbs", title: "Thumbs: raise or lower his projection 5% a press" },
-  in: { key: "in", ctl: true, label: "In", title: "In: in every lineup at Captain or FLEX, the optimizer picks the role" },
+  in: {
+    key: "in",
+    ctl: true,
+    label: "In",
+    title: "In: in every lineup at Captain or FLEX, the optimizer picks the role",
+  },
   lock: { key: "lock", ctl: true, label: "Lock", title: "Lock him in the seat of this list in every lineup" },
   no: { key: "no", ctl: true, label: "NO", title: "NO: builds in this mode leave him out, as Captain and at FLEX" }, // NBA parity batch 2 item 1 (classic's NO, between Lock and Exclude)
-  exclude: { key: "exclude", ctl: true, label: "Exclude", title: "Exclude him from every lineup (on the Captain list, as Captain only)" },
-  min_pct: { key: "min_pct", ctl: true, label: "Min %", title: "Fewest of the new lineups he must be in, in this list's seat; blank = none" },
-  max_pct: { key: "max_pct", ctl: true, label: "Max %", title: "Most of the new lineups he may be in, in this list's seat; blank = no cap" },
-  cpt_min_pct: { key: "cpt_min_pct", ctl: true, label: "CPT Min %", gold: true, title: "Fewest of the new lineups he must be in as Captain; blank = none (the Captain list's Min % box, the same limit)" },
-  cpt_max_pct: { key: "cpt_max_pct", ctl: true, label: "CPT Max %", gold: true, title: "Most of the new lineups he may be in as Captain; blank = no cap (the Captain list's Max % box, the same limit)" },
-  captain: { key: "captain", ctl: true, label: "CPT", gold: true, title: "Captain: lock him at Captain, or exclude him as Captain, from the FLEX list" },
+  exclude: {
+    key: "exclude",
+    ctl: true,
+    label: "Exclude",
+    title: "Exclude him from every lineup (on the Captain list, as Captain only)",
+  },
+  min_pct: {
+    key: "min_pct",
+    ctl: true,
+    label: "Min %",
+    title: "Fewest of the new lineups he must be in, in this list's seat; blank = none",
+  },
+  max_pct: {
+    key: "max_pct",
+    ctl: true,
+    label: "Max %",
+    title: "Most of the new lineups he may be in, in this list's seat; blank = no cap",
+  },
+  cpt_min_pct: {
+    key: "cpt_min_pct",
+    ctl: true,
+    label: "CPT Min %",
+    gold: true,
+    title:
+      "Fewest of the new lineups he must be in as Captain; blank = none (the Captain list's Min % box, the same limit)",
+  },
+  cpt_max_pct: {
+    key: "cpt_max_pct",
+    ctl: true,
+    label: "CPT Max %",
+    gold: true,
+    title:
+      "Most of the new lineups he may be in as Captain; blank = no cap (the Captain list's Max % box, the same limit)",
+  },
+  captain: {
+    key: "captain",
+    ctl: true,
+    label: "CPT",
+    gold: true,
+    title: "Captain: lock him at Captain, or exclude him as Captain, from the FLEX list",
+  },
 });
 const SD_BY_KEY = new Map(SD_COLUMNS.map((c) => [c.key, c]));
 const FIGURE_KEYS = new Set(["salary", "proj", "own"]);
@@ -331,20 +439,52 @@ export function poolColumnSetup() {
 /** The pool's columns on `tab`, in Adam's order: the Rankings columns of that seat (the Captain list's the CPT ones) and the row controls. */
 export function poolColumns(board, tab = poolTab()) {
   const { defs, scope } = poolColumnSetup();
-  return shownKeys(loadColumns(defs, scope), poolAvailableKeys(tab)).map((k) => (FIGURE_KEYS.has(k) ? SD_BY_KEY.get(TAB_FIGURES[tab][k]) : SD_BY_KEY.get(k) ?? CONTROL_COLUMNS[k]));
+  return shownKeys(loadColumns(defs, scope), poolAvailableKeys(tab)).map((k) =>
+    FIGURE_KEYS.has(k) ? SD_BY_KEY.get(TAB_FIGURES[tab][k]) : (SD_BY_KEY.get(k) ?? CONTROL_COLUMNS[k]),
+  );
 }
 
 // The classic pool's head classes (look.css `#thead th.k-*` sets each column's width): one per Columns key.
-const HEAD_CLS = Object.freeze({ player: "pl", salary: "num k-sal", cptSalary: "num k-sal", proj: "num k-proj", cptProj: "num k-proj", ownFlex: "num k-own", ownCpt: "num k-own", value: "num k-val" });
-const CTL_HEAD_CLS = Object.freeze({ star: "ctl k-star", thumbs: "bmp k-thumbs", in: "ctl k-lock", lock: "ctl k-lock", no: "ctl k-no", exclude: "ctl k-excl", min_pct: "lim k-lim", max_pct: "lim k-lim", cpt_min_pct: "lim k-lim", cpt_max_pct: "lim k-lim", captain: "ctl k-excl" });
+const HEAD_CLS = Object.freeze({
+  player: "pl",
+  salary: "num k-sal",
+  cptSalary: "num k-sal",
+  proj: "num k-proj",
+  cptProj: "num k-proj",
+  ownFlex: "num k-own",
+  ownCpt: "num k-own",
+  value: "num k-val",
+});
+const CTL_HEAD_CLS = Object.freeze({
+  star: "ctl k-star",
+  thumbs: "bmp k-thumbs",
+  in: "ctl k-lock",
+  lock: "ctl k-lock",
+  no: "ctl k-no",
+  exclude: "ctl k-excl",
+  min_pct: "lim k-lim",
+  max_pct: "lim k-lim",
+  cpt_min_pct: "lim k-lim",
+  cpt_max_pct: "lim k-lim",
+  captain: "ctl k-excl",
+});
 
 /** The head, the classic pool's (lineup-pool.js poolHeadHtml): the sortable figure heads, plain heads for the controls. */
 export function poolHeadHtml(board, sort = poolSort(board), tab = poolTab()) {
   const cols = poolColumns(board, tab);
-  const cells = cols.map((c) => (c.ctl
-    ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(c.title)}">${escapeHtml(c.label)}</th>`
-    : sortableHeadHtml([{ key: c.key, label: c.label, cls: HEAD_CLS[c.key] }], sort).replace(/^<tr>|<\/tr>$/g, "").replace(/ (?=[▲▼])/, " "))).join(""); // a no-break space before the arrow: the pool's heads wrap at their spaces, never before it
-  return `${bandRowHtml(cols.map((c) => c.key), SHOWDOWN_BAND_OF)}<tr>${cells}</tr>`; // NBA parity batch 13: the Projections band over Proj, Own and Val (column-bands.js); item 7 (G64, lead 3:10 PM 11-11): the Own totals row is the Sources page's Data as of line now (ownTotalsLine)
+  const cells = cols
+    .map((c) =>
+      c.ctl
+        ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(c.title)}">${escapeHtml(c.label)}</th>`
+        : sortableHeadHtml([{ key: c.key, label: c.label, cls: HEAD_CLS[c.key] }], sort)
+            .replace(/^<tr>|<\/tr>$/g, "")
+            .replace(/ (?=[▲▼])/, " "),
+    )
+    .join(""); // a no-break space before the arrow: the pool's heads wrap at their spaces, never before it
+  return `${bandRowHtml(
+    cols.map((c) => c.key),
+    SHOWDOWN_BAND_OF,
+  )}<tr>${cells}</tr>`; // NBA parity batch 13: the Projections band over Proj, Own and Val (column-bands.js); item 7 (G64, lead 3:10 PM 11-11): the Own totals row is the Sources page's Data as of line now (ownTotalsLine)
 }
 
 /** Where he sits in the lineup, whichever list is on screen: "cpt", "flex" or null (lineup.js keeps the placement as { cptId, flexIds }, strings). C21: both lists mark the whole lineup. */
@@ -364,17 +504,25 @@ export function seatTagHtml(seat) {
 function controlCellHtml(row, key, tab) {
   const btn = (kind, action) => controls?.button?.(row, kind, action) ?? "";
   switch (key) {
-    case "thumbs": return `<td class="bmp">${controls?.thumbs?.(row, tab === "cpt") ?? ""}</td>`;
-    case "in": return `<td class="ctl">${btn("flex", "include")}</td>`;
+    case "thumbs":
+      return `<td class="bmp">${controls?.thumbs?.(row, tab === "cpt") ?? ""}</td>`;
+    case "in":
+      return `<td class="ctl">${btn("flex", "include")}</td>`;
     case "lock":
-    case "exclude": return `<td class="ctl">${btn(tab, key)}</td>`;
-    case "no": return `<td class="ctl">${btn("flex", "no")}</td>`; // NBA parity batch 2 item 1: one NO per man, either list
+    case "exclude":
+      return `<td class="ctl">${btn(tab, key)}</td>`;
+    case "no":
+      return `<td class="ctl">${btn("flex", "no")}</td>`; // NBA parity batch 2 item 1: one NO per man, either list
     case "min_pct":
-    case "max_pct": return controls?.capCell?.(row, tab, key === "min_pct" ? "min" : "max") ?? "<td></td>";
+    case "max_pct":
+      return controls?.capCell?.(row, tab, key === "min_pct" ? "min" : "max") ?? "<td></td>";
     case "cpt_min_pct": // C21: the Captain list's own boxes (the same limits), on the FLEX list
-    case "cpt_max_pct": return controls?.capCell?.(row, "cpt", key === "cpt_min_pct" ? "min" : "max") ?? "<td></td>";
-    case "captain": return `<td class="ctl">${btn("cpt", "lock")}${btn("cpt", "exclude")}</td>`;
-    default: return "<td></td>";
+    case "cpt_max_pct":
+      return controls?.capCell?.(row, "cpt", key === "cpt_min_pct" ? "min" : "max") ?? "<td></td>";
+    case "captain":
+      return `<td class="ctl">${btn("cpt", "lock")}${btn("cpt", "exclude")}</td>`;
+    default:
+      return "<td></td>";
   }
 }
 
@@ -383,13 +531,17 @@ function controlCellHtml(row, key, tab) {
 function pickOf(placement, row, tab) {
   const base = poolPickAction(placement, String(row.id), tab);
   if (placement?.pickOf) return placement.pickOf(row, tab, base);
-  return { action: base, reason: base ? "" : "He is already in your lineup in the other seat. Take him out there first." };
+  return {
+    action: base,
+    reason: base ? "" : "He is already in your lineup in the other seat. Take him out there first.",
+  };
 }
 
 /** A row's click attributes (D39): the pick its click makes, a keyboard stop and its words as the hover and the label (no button role:
  *  the row holds buttons of its own). A row that cannot be clicked has no pick and no keyboard stop; its reason is the hover and it is greyed. */
 function pickAttrsHtml({ action, reason }) {
-  if (action) return ` data-pick="${action}" tabindex="0" title="${PICK_TITLES[action]}" aria-label="${PICK_TITLES[action]}"`;
+  if (action)
+    return ` data-pick="${action}" tabindex="0" title="${PICK_TITLES[action]}" aria-label="${PICK_TITLES[action]}"`;
   return reason ? ` title="${escapeHtml(reason)}" aria-disabled="true"` : "";
 }
 
@@ -404,10 +556,22 @@ export function emptyPoolText(board, filters = poolState.filters) {
 
 /** The body rows (`rows`: poolVisibleRows), each the Rankings row with the slots' figures and the row controls, in Adam's column order;
  *  a click on a row picks or drops him (poolPickAction). `palette`: the game's team colours (the light tint and stripe of A20). */
-export function poolBodyHtml(board, rows, placement, figures = playerFigures, tab = poolTab(), palette = showdownPalette(board)) {
+export function poolBodyHtml(
+  board,
+  rows,
+  placement,
+  figures = playerFigures,
+  tab = poolTab(),
+  palette = showdownPalette(board),
+) {
   const cols = poolColumns(board, tab);
   // NBA parity batch 5 rule 8: the men of the other In / Out / All views, under the same filters, are drawn after the rows as unseen sizer rows, so the columns never move with the view.
-  const sizers = poolMarksLive() ? sizerRowsOf([...poolVisibleRows(board, { tab, view: "all" }), ...poolVisibleRows(board, { tab, view: "out" })], rows) : [];
+  const sizers = poolMarksLive()
+    ? sizerRowsOf(
+        [...poolVisibleRows(board, { tab, view: "all" }), ...poolVisibleRows(board, { tab, view: "out" })],
+        rows,
+      )
+    : [];
   const picks = new Map([...rows, ...sizers].map((r) => [String(r.id), pickOf(placement, r, tab)]));
   const hooks = {
     figures,
@@ -417,7 +581,8 @@ export function poolBodyHtml(board, rows, placement, figures = playerFigures, ta
     // The Player cell names him in full and, for a phone, the cards' short name too (style.css shows one; 👁 V1: no name cut mid-word); then the seat tag of a man in
     // the lineup on either list (C21), a lock icon for a man locked in either seat (C20). A click's refusal (placement.message, lineup.js) is drawn under the name of the
     // row that was clicked (row-message.js, standard A14).
-    playerCell: (row) => { // a greyed row says why after his matchup in a few words (seat-picker.js `short`), the sentence on hover, as classic's pool does
+    playerCell: (row) => {
+      // a greyed row says why after his matchup in a few words (seat-picker.js `short`), the sentence on hover, as classic's pool does
       const p = picks.get(String(row.id));
       const why = !p.action && p.short ? String(p.short) : ""; // plain text; playerWhoHtml draws it after the matchup
       const extra = `<span class="sd-seat-slot">${seatTagHtml(placedSeat(placement, row.id))}${controls?.lockIcon?.(row) ?? ""}</span>`;
@@ -426,7 +591,18 @@ export function poolBodyHtml(board, rows, placement, figures = playerFigures, ta
     valueCell: (row) => poolValueHtml(row, figures),
     // A man seated in the lineup, on either list, has his row tinted (the classic pool's `inl`), kept apart from a lock (the icon, C20), beside the Optimizer's own look (excluded: `excl`), each class once.
     // A row that cannot be clicked is greyed (`blk`) instead of a pick row (`pk`, A18); the lookup is made once per row and shared by the class and the attributes.
-    rowClass: (row) => [...new Set([placedSeat(placement, row.id) ? "inl" : "", picks.get(String(row.id)).action ? "pk" : "blk", ...String(controls?.rowClass?.(row, tab) ?? "").trim().split(/\s+/)].filter(Boolean))].join(" "),
+    rowClass: (row) =>
+      [
+        ...new Set(
+          [
+            placedSeat(placement, row.id) ? "inl" : "",
+            picks.get(String(row.id)).action ? "pk" : "blk",
+            ...String(controls?.rowClass?.(row, tab) ?? "")
+              .trim()
+              .split(/\s+/),
+          ].filter(Boolean),
+        ),
+      ].join(" "),
     rowAttrs: (row) => `${pickAttrsHtml(picks.get(String(row.id)))} style="${teamVars(row.team, palette)}"`,
     ctlCell: (row, key) => controlCellHtml(row, key, tab),
   };
@@ -460,7 +636,9 @@ export function figuresSentence(proj, own) {
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   if (proj === own && !/^none /.test(proj)) return `Proj and own from ${proj}`;
   const split = /^FLEX (.+); CPT (.+)$/.exec(own);
-  const ownClause = split ? `${halfClause("FLEX ownership", split[1])} and ${halfClause("Captain ownership", split[2])}` : halfClause("ownership", own);
+  const ownClause = split
+    ? `${halfClause("FLEX ownership", split[1])} and ${halfClause("Captain ownership", split[2])}`
+    : halfClause("ownership", own);
   return `${cap(halfClause("projection", proj))}; ${ownClause}`;
 }
 
@@ -489,14 +667,19 @@ export function poolLegendText(board) {
   const projText = projLabels ? `Proj from ${projLabels}${hasKickerCard ? " (kickers as consolidated)" : ""}` : "";
   const ownText = ownLabels
     ? `Own from ${ownLabels}; a dash where nobody has published one`
-    : ownSources.some((s) => (s.rows ?? []).length) ? "Own: no source in use names enough of the main players" : "Own: no source has published showdown ownership yet";
+    : ownSources.some((s) => (s.rows ?? []).length)
+      ? "Own: no source in use names enough of the main players"
+      : "Own: no source has published showdown ownership yet";
   const sourceSentence = [projText, ownText].filter(Boolean).join("; ");
   return [sourceSentence, HOVER_WORDS].filter(Boolean).join(" · ");
 }
 
 /** The Captain | FLEX switch, first in the filter bar (classic's `.tabs` segment), the tab on screen marked active. */
 export function poolTabsHtml(active = poolTab()) {
-  const btns = POOL_TABS.map((t) => `<button type="button" class="${t.key === active ? "active on" : ""}" data-pool-tab="${t.key}" aria-pressed="${t.key === active}">${t.label}</button>`).join("");
+  const btns = POOL_TABS.map(
+    (t) =>
+      `<button type="button" class="${t.key === active ? "active on" : ""}" data-pool-tab="${t.key}" aria-pressed="${t.key === active}">${t.label}</button>`,
+  ).join("");
   return `<div class="tabs sd-pool-tabs" id="sd-pool-tabs" role="group" aria-label="Player pool list" title="Pool">${btns}</div>`;
 }
 

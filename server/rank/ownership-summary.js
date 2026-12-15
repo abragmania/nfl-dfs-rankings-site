@@ -18,17 +18,27 @@ export function ownershipRecipe(sources = []) {
   const kept = sources.filter((s) => Number(s.weight) === 0).map(label);
   const lines = [];
   if (used.length === 1) {
-    lines.push(`Own% is the number ${used[0]} published for the DraftKings main slate; numbers for any other site or slate are never used.`);
+    lines.push(
+      `Own% is the number ${used[0]} published for the DraftKings main slate; numbers for any other site or slate are never used.`,
+    );
   } else if (used.length > 1) {
-    lines.push(`Own% is the average, by source weight, of the numbers ${listInWords(used)} published for the DraftKings main slate; numbers for any other site or slate are never used.`);
+    lines.push(
+      `Own% is the average, by source weight, of the numbers ${listInWords(used)} published for the DraftKings main slate; numbers for any other site or slate are never used.`,
+    );
   } else {
-    lines.push("No source of DraftKings main slate ownership has a weight above 0, so no published number reaches Own%; numbers for any other site or slate are never used.");
+    lines.push(
+      "No source of DraftKings main slate ownership has a weight above 0, so no published number reaches Own%; numbers for any other site or slate are never used.",
+    );
   }
   if (kept.length) {
-    lines.push(`${listInWords(kept)} ${kept.length === 1 ? "is" : "are"} downloaded, stored and shown in ${kept.length === 1 ? "its" : "their"} own column, but never averaged into Own% (weight 0).`);
+    lines.push(
+      `${listInWords(kept)} ${kept.length === 1 ? "is" : "are"} downloaded, stored and shown in ${kept.length === 1 ? "its" : "their"} own column, but never averaged into Own% (weight 0).`,
+    );
   }
   lines.push("A number Adam types into the Own% cell replaces the published one for that player.");
-  lines.push("A player with no published number is left blank: the app never estimates ownership, so game popularity exists only where a real number does.");
+  lines.push(
+    "A player with no published number is left blank: the app never estimates ownership, so game popularity exists only where a real number does.",
+  );
   return lines.join(" ");
 }
 
@@ -58,12 +68,13 @@ export function blendOwnership(quotesBySource, weightOf) {
     own: Math.min(acc / wsum, MAX_OWN),
     source: [...new Set(parts.map((p) => p.source).filter(Boolean))].join(", "),
     url: parts.find((p) => p.url)?.url ?? null,
-    parts
+    parts,
   };
 }
 
 /** The quotes of the sources `weights` names. */
-const pickQuotes = (quotes, weights) => Object.fromEntries(Object.entries(quotes).filter(([id]) => weights && id in weights));
+const pickQuotes = (quotes, weights) =>
+  Object.fromEntries(Object.entries(quotes).filter(([id]) => weights && id in weights));
 
 /**
  * Own% from the ticked sources, else the backups (D35); { anchor, used } or a blank anchor, never a zero (D29). `counted`: the man's

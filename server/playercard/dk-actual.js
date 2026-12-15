@@ -3,9 +3,20 @@
 // dk-scoring.js offensePoints. Offense only: the log has no return, two-point or fumble-recovery figures, so those
 // score nothing here (the card's column header says so). The table is PROJECT.md Part 4 "DraftKings scoring".
 const SCORING = Object.freeze({
-  passYd: 0.04, passTd: 4, passInt: -1, pass300: 3, pass300Line: 300,
-  rushYd: 0.1, rushTd: 6, rush100: 3, rush100Line: 100,
-  rec: 1, recYd: 0.1, recTd: 6, rec100: 3, rec100Line: 100,
+  passYd: 0.04,
+  passTd: 4,
+  passInt: -1,
+  pass300: 3,
+  pass300Line: 300,
+  rushYd: 0.1,
+  rushTd: 6,
+  rush100: 3,
+  rush100Line: 100,
+  rec: 1,
+  recYd: 0.1,
+  recTd: 6,
+  rec100: 3,
+  rec100Line: 100,
   fumLost: -1,
 });
 
@@ -19,16 +30,18 @@ export function dkGamePoints(stats) {
   const rushYd = n(s.rushing_yards);
   const recYd = n(s.receiving_yards);
   const bonus = (yards, line, worth) => (yards > 0 && yards >= line ? worth : 0);
-  return passYd * SCORING.passYd
-    + n(s.passing_tds) * SCORING.passTd
-    + n(s.passing_interceptions) * SCORING.passInt
-    + bonus(passYd, SCORING.pass300Line, SCORING.pass300)
-    + rushYd * SCORING.rushYd
-    + n(s.rushing_tds) * SCORING.rushTd
-    + bonus(rushYd, SCORING.rush100Line, SCORING.rush100)
-    + n(s.receptions) * SCORING.rec
-    + recYd * SCORING.recYd
-    + n(s.receiving_tds) * SCORING.recTd
-    + bonus(recYd, SCORING.rec100Line, SCORING.rec100)
-    + n(s.fumbles_lost_total) * SCORING.fumLost;
+  return (
+    passYd * SCORING.passYd +
+    n(s.passing_tds) * SCORING.passTd +
+    n(s.passing_interceptions) * SCORING.passInt +
+    bonus(passYd, SCORING.pass300Line, SCORING.pass300) +
+    rushYd * SCORING.rushYd +
+    n(s.rushing_tds) * SCORING.rushTd +
+    bonus(rushYd, SCORING.rush100Line, SCORING.rush100) +
+    n(s.receptions) * SCORING.rec +
+    recYd * SCORING.recYd +
+    n(s.receiving_tds) * SCORING.recTd +
+    bonus(recYd, SCORING.rec100Line, SCORING.rec100) +
+    n(s.fumbles_lost_total) * SCORING.fumLost
+  );
 }

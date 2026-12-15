@@ -7,8 +7,15 @@ import { listedSidelined } from "../rank/sidelined.js"; // pure, as this file is
 
 /** No typed numbers: the one frozen copy that select.js, select-showdown.js, overlay.js and mode.js fall back to. */
 export const EMPTY_OVERRIDES = Object.freeze({
-  proj: Object.freeze({}), own: Object.freeze({}), stars: Object.freeze([]), notes: Object.freeze({}),
-  revive: Object.freeze([]), reviveTwoGun: Object.freeze([]), bump: Object.freeze({}), status: Object.freeze({}), updatedAt: null
+  proj: Object.freeze({}),
+  own: Object.freeze({}),
+  stars: Object.freeze([]),
+  notes: Object.freeze({}),
+  revive: Object.freeze([]),
+  reviveTwoGun: Object.freeze([]),
+  bump: Object.freeze({}),
+  status: Object.freeze({}),
+  updatedAt: null,
 });
 
 // Adam 2026-11-12: "mark players in and out". `status: {id: "in" | "out"}`; no entry is Auto (the sources' word). Kept with the stars and notes (about the man, not a figure).
@@ -111,7 +118,10 @@ export function validateOverrides(obj) {
   if (typeof bump !== "object" || Array.isArray(bump)) invalid("bump", "must be an object");
   for (const [id, v] of Object.entries(bump)) {
     if (!Number.isInteger(v) || v === 0 || Math.abs(v) > BUMP_MAX_STEPS) {
-      invalid("bump", `value for "${id}" must be a whole number of steps from -${BUMP_MAX_STEPS} to ${BUMP_MAX_STEPS}, never 0`);
+      invalid(
+        "bump",
+        `value for "${id}" must be a whole number of steps from -${BUMP_MAX_STEPS} to ${BUMP_MAX_STEPS}, never 0`,
+      );
     }
   }
 
@@ -155,17 +165,21 @@ export function assertIdsOnSlate(changes, slateIds, extraIds = []) {
     }
     if (field === "status") {
       for (const [id, v] of Object.entries(section)) {
-        if (v !== null && !STATUS_VALUES.includes(v)) badShape(`The status for player id "${id}" must be "in", "out" or null (Auto)`);
+        if (v !== null && !STATUS_VALUES.includes(v))
+          badShape(`The status for player id "${id}" must be "in", "out" or null (Auto)`);
       }
     }
     for (const id of Object.keys(section)) named.add(id);
   }
   const unknown = [...named].filter((id) => !known.has(id));
   if (!unknown.length) return;
-  const shown = unknown.slice(0, 5).map((id) => `"${id}"`).join(", ");
+  const shown = unknown
+    .slice(0, 5)
+    .map((id) => `"${id}"`)
+    .join(", ");
   const more = unknown.length > 5 ? ` and ${unknown.length - 5} more` : "";
   const err = new Error(
-    `${unknown.length === 1 ? "Player id" : "Player ids"} ${shown}${more} ${unknown.length === 1 ? "is" : "are"} not on the loaded slate, so nothing was saved.`
+    `${unknown.length === 1 ? "Player id" : "Player ids"} ${shown}${more} ${unknown.length === 1 ? "is" : "are"} not on the loaded slate, so nothing was saved.`,
   );
   err.code = "OVERRIDES_NOT_ON_SLATE";
   throw err;
@@ -179,13 +193,29 @@ export function assertIdsOnSlate(changes, slateIds, extraIds = []) {
  */
 export function assertShowdownWriteIds(changes, players) {
   const list = Array.isArray(players) ? players : [];
-  assertIdsOnSlate(changes, list.flatMap((p) => [p.id, p.cptId]).filter((id) => id !== null && id !== undefined));
+  assertIdsOnSlate(
+    changes,
+    list.flatMap((p) => [p.id, p.cptId]).filter((id) => id !== null && id !== undefined),
+  );
   const flexIds = new Set(list.map((p) => String(p.id)));
-  const captainIds = new Set(list.map((p) => p.cptId).filter((id) => id !== null && id !== undefined).map(String));
-  for (const [section, what] of [["bump", "A ± adjustment"], ["proj", "A typed projection"], ["stars", "A star"], ["notes", "A note"], ["status", "An In / Out setting"]]) {
+  const captainIds = new Set(
+    list
+      .map((p) => p.cptId)
+      .filter((id) => id !== null && id !== undefined)
+      .map(String),
+  );
+  for (const [section, what] of [
+    ["bump", "A ± adjustment"],
+    ["proj", "A typed projection"],
+    ["stars", "A star"],
+    ["notes", "A note"],
+    ["status", "An In / Out setting"],
+  ]) {
     const onCaptain = Object.keys(changes?.[section] ?? {}).filter((id) => captainIds.has(id) && !flexIds.has(id));
     if (onCaptain.length) {
-      const err = new Error(`${what} is kept under the player's FLEX id, never his Captain id (${onCaptain.join(", ")}), so nothing was saved.`);
+      const err = new Error(
+        `${what} is kept under the player's FLEX id, never his Captain id (${onCaptain.join(", ")}), so nothing was saved.`,
+      );
       err.code = "OVERRIDES_INVALID";
       throw err;
     }
@@ -208,7 +238,7 @@ export function applyOverrideChanges(current, changes = {}, sidelinedIds = null,
     reviveTwoGun: [...(current.reviveTwoGun ?? [])],
     bump: { ...(current.bump ?? {}) }, // a file written before the bump existed has none
     status: { ...(current.status ?? {}) }, // nor the In / Out (Adam 2026-11-12)
-    updatedAt: current.updatedAt
+    updatedAt: current.updatedAt,
   };
 
   for (const [id, v] of Object.entries(changes.proj ?? {})) {
@@ -264,7 +294,7 @@ export function resetPlayer(current, id) {
     reviveTwoGun: (current.reviveTwoGun ?? []).filter((r) => r !== id),
     bump: { ...(current.bump ?? {}) },
     status: { ...(current.status ?? {}) },
-    updatedAt: current.updatedAt
+    updatedAt: current.updatedAt,
   };
   delete next.proj[id];
   delete next.own[id];
@@ -277,7 +307,17 @@ export function resetPlayer(current, id) {
  * PROJECT.md D28). Stars, notes and the In / Out stay (DECISIONS.md D72): Adam's stars outlive a reset of the numbers.
  */
 export function resetAll(current) {
-  return { proj: {}, own: {}, stars: [...(current.stars ?? [])], notes: { ...(current.notes ?? {}) }, revive: [], reviveTwoGun: [], bump: {}, status: { ...(current.status ?? {}) }, updatedAt: current.updatedAt };
+  return {
+    proj: {},
+    own: {},
+    stars: [...(current.stars ?? [])],
+    notes: { ...(current.notes ?? {}) },
+    revive: [],
+    reviveTwoGun: [],
+    bump: {},
+    status: { ...(current.status ?? {}) },
+    updatedAt: current.updatedAt,
+  };
 }
 
 /**
@@ -289,8 +329,14 @@ export function statusNote(rows, overrides) {
   const strays = Object.keys(overrides?.status ?? {}).filter((id) => !onSlate.has(String(id))).length;
   const dropped = Number.isInteger(overrides?.statusDropped) ? overrides.statusDropped : 0;
   const parts = [];
-  if (dropped) parts.push(`${dropped} saved In / Out setting${dropped === 1 ? " was" : "s were"} not "in" or "out" and ${dropped === 1 ? "was" : "were"} dropped`);
-  if (strays) parts.push(`${strays} saved In / Out setting${strays === 1 ? " is" : "s are"} for a player not on this slate and not used`);
+  if (dropped)
+    parts.push(
+      `${dropped} saved In / Out setting${dropped === 1 ? " was" : "s were"} not "in" or "out" and ${dropped === 1 ? "was" : "were"} dropped`,
+    );
+  if (strays)
+    parts.push(
+      `${strays} saved In / Out setting${strays === 1 ? " is" : "s are"} for a player not on this slate and not used`,
+    );
   return parts.length ? `${parts.join("; ")}.` : null;
 }
 
@@ -312,9 +358,13 @@ export function mergeOverridesIntoRows(rows, overrides) {
   return rows.map((row) => {
     const hasProj = Object.prototype.hasOwnProperty.call(proj, row.id);
     const hasOwn = Object.prototype.hasOwnProperty.call(own, row.id);
-    const setting = Object.prototype.hasOwnProperty.call(status, row.id) && STATUS_VALUES.includes(status[row.id]) ? status[row.id] : null;
+    const setting =
+      Object.prototype.hasOwnProperty.call(status, row.id) && STATUS_VALUES.includes(status[row.id])
+        ? status[row.id]
+        : null;
     // A typed number always wins (Adam 2026-11-12): above 0 on a man the sources list out, it revives him in every mode, whenever it was typed; his own Out wins over it.
-    const marked = hasProj && setting !== "out" && isFiniteNum(proj[row.id]) && proj[row.id] > 0 && listedSidelined(row);
+    const marked =
+      hasProj && setting !== "out" && isFiniteNum(proj[row.id]) && proj[row.id] > 0 && listedSidelined(row);
     const steps = Object.prototype.hasOwnProperty.call(bump, row.id) && hasSteps(bump[row.id]) ? bump[row.id] : 0;
     const chosen = hasProj ? proj[row.id] : row.proj;
     const out = {
@@ -324,9 +374,13 @@ export function mergeOverridesIntoRows(rows, overrides) {
       proj: steps && isFiniteNum(chosen) ? scaled(chosen, steps) : chosen,
       own: hasOwn ? own[row.id] : row.own,
       override: {
-        proj: hasProj ? proj[row.id] : null, own: hasOwn ? own[row.id] : null, ...(marked ? { revive: true } : {}), ...(steps ? { bump: steps } : {}), ...(setting ? { status: setting } : {})
+        proj: hasProj ? proj[row.id] : null,
+        own: hasOwn ? own[row.id] : null,
+        ...(marked ? { revive: true } : {}),
+        ...(steps ? { bump: steps } : {}),
+        ...(setting ? { status: setting } : {}),
       },
-      starred: stars.has(row.id)
+      starred: stars.has(row.id),
     };
     if (Object.prototype.hasOwnProperty.call(row, "tg")) out.tg = bumpFigures(row.tg, steps);
     return out;

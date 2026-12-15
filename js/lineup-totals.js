@@ -14,7 +14,15 @@ const finite = (v) => typeof v === "number" && Number.isFinite(v);
  */
 export function lineupTotals(men, { cap = 50000, notLoaded = null } = {}) {
   if (notLoaded) {
-    return { used: null, left: null, proj: null, own: null, over: false, fillPct: 0, reasons: { used: notLoaded, left: notLoaded, proj: notLoaded, own: notLoaded } };
+    return {
+      used: null,
+      left: null,
+      proj: null,
+      own: null,
+      over: false,
+      fillPct: 0,
+      reasons: { used: notLoaded, left: notLoaded, proj: notLoaded, own: notLoaded },
+    };
   }
   const list = men ?? [];
   const all = (f) => list.length > 0 && list.every((m) => finite(m?.[f]));
@@ -49,10 +57,12 @@ export function lineupTotalsHtml(t, { cap = 50000, extra = "", line = "", bar = 
   const barHtml = bar
     ? `<div class="salary-bar-track" title="${money(cap)} cap"><div class="salary-bar-fill${t.over ? " over" : ""}" style="width:${t.fillPct}%"></div></div>`
     : "";
-  return `<div class="lt" data-lineup-totals${attrs}>${barHtml}<div class="lt-figs">`
-    + fig("Salary used", t.used === null ? null : money(t.used), t.reasons.used)
-    + fig("Salary left", left, t.reasons.left, t.over ? " lt-over" : "")
-    + fig("Proj", t.proj === null ? null : dec1(t.proj), t.reasons.proj)
-    + fig("Own", t.own === null ? null : pct1(t.own), t.reasons.own)
-    + `</div>${extra ? `<div class="lt-extra">${extra}</div>` : ""}${line ? `<div class="lt-read">${line}</div>` : ""}</div>`;
+  return (
+    `<div class="lt" data-lineup-totals${attrs}>${barHtml}<div class="lt-figs">` +
+    fig("Salary used", t.used === null ? null : money(t.used), t.reasons.used) +
+    fig("Salary left", left, t.reasons.left, t.over ? " lt-over" : "") +
+    fig("Proj", t.proj === null ? null : dec1(t.proj), t.reasons.proj) +
+    fig("Own", t.own === null ? null : pct1(t.own), t.reasons.own) +
+    `</div>${extra ? `<div class="lt-extra">${extra}</div>` : ""}${line ? `<div class="lt-read">${line}</div>` : ""}</div>`
+  );
 }

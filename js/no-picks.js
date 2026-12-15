@@ -51,7 +51,8 @@ function save() {
 }
 
 /** The list's key: the board's season and week and the slate on screen ("main" or a second slate's key), so a new week starts empty. Pure. */
-export const noListKey = (board, slateKey) => `${board?.slate?.season ?? ""}-${board?.slate?.week ?? ""}|${slateKey ?? "main"}`;
+export const noListKey = (board, slateKey) =>
+  `${board?.slate?.season ?? ""}-${board?.slate?.week ?? ""}|${slateKey ?? "main"}`;
 
 /** Every id on the open mode's list for `key`, on the board or not. */
 export const noIds = (mode, key) => [...(read()[modeOk(mode)][key] ?? [])];
@@ -60,13 +61,19 @@ export const noIds = (mode, key) => [...(read()[modeOk(mode)][key] ?? [])];
 export const toggleNo = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 function setList(mode, key, ids) {
-  const m = modeOk(mode), all = read();
+  const m = modeOk(mode),
+    all = read();
   all[m] = { ...all[m], [key]: ids };
   if (!ids.length) delete all[m][key];
   save();
 }
 export const toggleNoIn = (mode, key, id) => setList(mode, key, toggleNo(noIds(mode, key), String(id)));
-export const dropNoIn = (mode, key, id) => setList(mode, key, noIds(mode, key).filter((x) => x !== String(id)));
+export const dropNoIn = (mode, key, id) =>
+  setList(
+    mode,
+    key,
+    noIds(mode, key).filter((x) => x !== String(id)),
+  );
 export const clearNoIn = (mode, key) => setList(mode, key, []);
 
 /** Splits a list by the board: { on: ids on it, gone: ids it no longer has }. `has(id)`: whether the board has the row. Pure. */
@@ -85,23 +92,34 @@ export function noForRequest(mode, board, slateKey) {
 /** The names of the NO ids sent with a build, from the board rows at that moment (row.id; Showdown's FLEX id): an id with no row is left out
  *  (the server's note names it), each name once, by name. Pure. */
 export function noNamesOf(ids, rows) {
-  const nameOf = new Map((rows ?? []).filter((r) => r && r.id != null && typeof r.name === "string" && r.name.trim()).map((r) => [String(r.id), r.name.trim()]));
+  const nameOf = new Map(
+    (rows ?? [])
+      .filter((r) => r && r.id != null && typeof r.name === "string" && r.name.trim())
+      .map((r) => [String(r.id), r.name.trim()]),
+  );
   const names = (ids ?? []).map((id) => nameOf.get(String(id))).filter(Boolean);
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));
 }
 
 /** The muted line under a card's heading naming the build's NO men ("NO: Boozer, Coward"); "" with none. NBA's lineups-tab.js noLineHtml (b430e7c). Pure. */
-export const noLineHtml = (names) => (Array.isArray(names) && names.length ? `<div class="lt-no" title="Built while these men were on the NO list">NO: ${names.map(escapeHtml).join(", ")}</div>` : "");
+export const noLineHtml = (names) =>
+  Array.isArray(names) && names.length
+    ? `<div class="lt-no" title="Built while these men were on the NO list">NO: ${names.map(escapeHtml).join(", ")}</div>`
+    : "";
 
 /** The row's NO button (between Lock and Exclude). Pure. */
 export function noCellHtml(row, on) {
-  const id = escapeHtml(String(row?.id ?? "")), name = escapeHtml(row?.name ?? "");
-  const title = on ? `Clear NO: builds may use ${name} again` : `NO: build lineups without ${name} (his exclude, projection and exposures stay as they are)`;
+  const id = escapeHtml(String(row?.id ?? "")),
+    name = escapeHtml(row?.name ?? "");
+  const title = on
+    ? `Clear NO: builds may use ${name} again`
+    : `NO: build lineups without ${name} (his exclude, projection and exposures stay as they are)`;
   return `<td class="ctl"><button type="button" class="nob${on ? " on" : ""}" data-no="${id}" aria-pressed="${on}" title="${title}" aria-label="${title}">NO</button></td>`;
 }
 
 /** The small tag by a NO man's name. Pure. */
-export const noTagHtml = (on) => (on ? `<span class="notag" title="On the NO list: builds in this mode leave him out">NO</span>` : "");
+export const noTagHtml = (on) =>
+  on ? `<span class="notag" title="On the NO list: builds in this mode leave him out">NO</span>` : "";
 
 /**
  * The red chip over the list: "🚫 NO · GPP", each NO man with his own ✕, and clear all; the men the board no longer has are counted with why (G62).
@@ -109,16 +127,38 @@ export const noTagHtml = (on) => (on ? `<span class="notag" title="On the NO lis
  */
 export function noChipHtml({ mode, ids, gone = [], nameOf }) {
   if (!ids.length && !gone.length) return "";
-  const men = ids.map((id) => `<span class="nonm">${escapeHtml(nameOf(id))}<button type="button" class="nox" data-nox="${escapeHtml(id)}" title="Clear NO on ${escapeHtml(nameOf(id))}" aria-label="Clear NO on ${escapeHtml(nameOf(id))}">✕</button></span>`).join("");
-  const goneWords = gone.length ? `<span class="nogone" title="Their ids are not on this board, so builds cannot use them anyway">${gone.length} no longer on this board, ignored</span>` : "";
+  const men = ids
+    .map(
+      (id) =>
+        `<span class="nonm">${escapeHtml(nameOf(id))}<button type="button" class="nox" data-nox="${escapeHtml(id)}" title="Clear NO on ${escapeHtml(nameOf(id))}" aria-label="Clear NO on ${escapeHtml(nameOf(id))}">✕</button></span>`,
+    )
+    .join("");
+  const goneWords = gone.length
+    ? `<span class="nogone" title="Their ids are not on this board, so builds cannot use them anyway">${gone.length} no longer on this board, ignored</span>`
+    : "";
   return `<div class="nobar"><span class="nochip" role="group" aria-label="NO list, ${modeWord(mode)}" title="Builds in ${modeWord(mode)} leave these men out, unless locked (or a stack Lock with his quarterback in play), or held to his Min % share. Their excludes, projections and exposures are untouched."><span class="nolbl">🚫 NO · ${modeWord(mode)}</span>${men}${goneWords}<button type="button" class="noclr" data-noclear>clear all</button></span></div>`;
 }
 
 /** Wires the NO buttons, the chip's ✕ and clear all under `container`. ctx: { mode(), key(), commit() }. */
 export function wireNoPicks(container, { mode, key, commit }) {
-  container.querySelectorAll("[data-no]").forEach((btn) => btn.addEventListener("click", () => { toggleNoIn(mode(), key(), btn.dataset.no); commit(); }));
-  container.querySelectorAll("[data-nox]").forEach((btn) => btn.addEventListener("click", () => { dropNoIn(mode(), key(), btn.dataset.nox); commit(); }));
-  container.querySelectorAll("[data-noclear]").forEach((btn) => btn.addEventListener("click", () => { clearNoIn(mode(), key()); commit(); }));
+  container.querySelectorAll("[data-no]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      toggleNoIn(mode(), key(), btn.dataset.no);
+      commit();
+    }),
+  );
+  container.querySelectorAll("[data-nox]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      dropNoIn(mode(), key(), btn.dataset.nox);
+      commit();
+    }),
+  );
+  container.querySelectorAll("[data-noclear]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      clearNoIn(mode(), key());
+      commit();
+    }),
+  );
 }
 
 /** For tests: forget the lists read from storage. */

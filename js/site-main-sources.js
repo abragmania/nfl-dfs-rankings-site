@@ -14,7 +14,15 @@ import { classicBoardOf, classicBoardKey, storedGapsOf, hashOf } from "../server
 import { EMPTY_OVERRIDES } from "../server/overrides/merge.js";
 import { applyChange } from "../server/sources/selection-change.js";
 import { mainSelectionBody, selectionHead } from "../server/sources/selection-view.js";
-import { validateSelection, withShownSections, decide, presetOf, classicProjectionGaps, SELECTION_VERSION, CLASSIC_SCOPE } from "../server/sources/selection-core.js";
+import {
+  validateSelection,
+  withShownSections,
+  decide,
+  presetOf,
+  classicProjectionGaps,
+  SELECTION_VERSION,
+  CLASSIC_SCOPE,
+} from "../server/sources/selection-core.js";
 import { STORAGE_UNAVAILABLE_MESSAGE } from "./site-overrides.js"; // "...keep your changes...", the classic page's own words before (site-lineups.js's says "lineups")
 import { stable, knownIdsFor, NOT_APPLIED_SENTENCE, SITE_UPDATED_SENTENCE } from "./site-sd-sources.js";
 import { readOldWeights, removeOldWeights, carryOldWeights } from "./site-weights.js";
@@ -22,7 +30,8 @@ import { readOldWeights, removeOldWeights, carryOldWeights } from "./site-weight
 export const MAIN_SOURCES_PREFIX = "nfldfs-site-main-sources:";
 export const mainSourcesKey = (season, week) => `${MAIN_SOURCES_PREFIX}${season}-w${String(week).padStart(2, "0")}`;
 export const MAIN_ENGINE_URL = "baked/engine-inputs.json";
-export const MAIN_ENGINE_MISSING_SENTENCE = "The main slate's source choices are made in the app: the inputs its board is made from were not published with it, so what is shown is the board as published.";
+export const MAIN_ENGINE_MISSING_SENTENCE =
+  "The main slate's source choices are made in the app: the inputs its board is made from were not published with it, so what is shown is the board as published.";
 export { NOT_APPLIED_SENTENCE };
 
 /** The named mode's label, as the app's board view gives it (board-view.js NAMED_MODE_PRESET; that module reads files, so the two words are written here). */
@@ -30,7 +39,8 @@ const NAMED_PRESET = Object.freeze({ current: "ours", twogun: "twogun" });
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const refusal = (code, message) => ({ error: { code, message } });
-const withSiteNotes = (board, lines) => (lines.length ? { ...board, siteNotes: [...(board.siteNotes ?? []), ...lines] } : board);
+const withSiteNotes = (board, lines) =>
+  lines.length ? { ...board, siteNotes: [...(board.siteNotes ?? []), ...lines] } : board;
 
 // ---- the slate's baked inputs --------------------------------------------------------------------------------------------------
 
@@ -38,16 +48,29 @@ const withSiteNotes = (board, lines) => (lines.length ? { ...board, siteNotes: [
 export function mainEngineOf(raw) {
   if (isObject(raw) && raw.ok === false) return { problem: raw.error?.message ?? MAIN_ENGINE_MISSING_SENTENCE };
   const data = decodeTagged(raw);
-  const ok = isObject(data) && Array.isArray(data.base?.inputs?.rows) && isObject(data.twogun?.load) && isObject(data.choices?.modes?.current?.kinds)
-    && isObject(data.choices.modes.twogun?.kinds) && typeof data.choices.key === "string" && isObject(data.slate) && isObject(data.overrides) && isObject(data.edits)
-    && Array.isArray(data.registry) && isObject(data.served) && isObject(data.boardKeys);
+  const ok =
+    isObject(data) &&
+    Array.isArray(data.base?.inputs?.rows) &&
+    isObject(data.twogun?.load) &&
+    isObject(data.choices?.modes?.current?.kinds) &&
+    isObject(data.choices.modes.twogun?.kinds) &&
+    typeof data.choices.key === "string" &&
+    isObject(data.slate) &&
+    isObject(data.overrides) &&
+    isObject(data.edits) &&
+    Array.isArray(data.registry) &&
+    isObject(data.served) &&
+    isObject(data.boardKeys);
   return ok ? { payload: data } : { problem: MAIN_ENGINE_MISSING_SENTENCE };
 }
 
 let engine = null; // Promise<mainEngineOf's answer>, read once per page (a reload tries again)
 /** The slate's engine inputs: { payload } or { problem }. A file that is missing or cannot be read is kept as a problem for the page's life. */
 export function loadMainEngine(getJson) {
-  if (!engine) engine = Promise.resolve().then(() => getJson(MAIN_ENGINE_URL)).then(mainEngineOf, (e) => ({ problem: MAIN_ENGINE_MISSING_SENTENCE, error: e?.message ?? String(e) }));
+  if (!engine)
+    engine = Promise.resolve()
+      .then(() => getJson(MAIN_ENGINE_URL))
+      .then(mainEngineOf, (e) => ({ problem: MAIN_ENGINE_MISSING_SENTENCE, error: e?.message ?? String(e) }));
   return engine;
 }
 
@@ -75,13 +98,16 @@ const effectiveOf = (sel) => ({ ...sel, kinds: classicProjectionGaps(sel.kinds) 
 const sameKinds = (a, b) => stable(a.kinds) === stable(b.kinds);
 
 const SAID = Object.freeze({
-  earlier: "Your saved source choices for this week were made against an earlier publish, so the published choices show.",
+  earlier:
+    "Your saved source choices for this week were made against an earlier publish, so the published choices show.",
   unreadable: "Your saved source choices for this week could not be read, so the published choices show.",
   oldUnreadable: "Your source weights saved on this site before could not be read, so the published choices show.",
-  missing: "Your saved source choices for this week are not applied: the inputs the board is made from were not published with it, so the published board shows."
+  missing:
+    "Your saved source choices for this week are not applied: the inputs the board is made from were not published with it, so the published board shows.",
 });
 /** The foot line for old weights that could not be carried over (G62). */
-export const setAsideText = (n) => `${n} of your source weights saved on this site before could not be carried over (made against an earlier publish, or not a valid choice), so the published choices show for ${n === 1 ? "it" : "them"}.`;
+export const setAsideText = (n) =>
+  `${n} of your source weights saved on this site before could not be carried over (made against an earlier publish, or not a valid choice), so the published choices show for ${n === 1 ? "it" : "them"}.`;
 
 function rawEntry(storage, season, week) {
   try {
@@ -92,7 +118,10 @@ function rawEntry(storage, season, week) {
 }
 
 /** The lines an entry carries about old weights it could not take (kept with it, so they are said until the visitor changes or resets the choices). */
-const linesOf = (entry) => [...(entry.oldUnreadable === true ? [SAID.oldUnreadable] : []), ...(Number.isInteger(entry.setAside) && entry.setAside > 0 ? [setAsideText(entry.setAside)] : [])];
+const linesOf = (entry) => [
+  ...(entry.oldUnreadable === true ? [SAID.oldUnreadable] : []),
+  ...(Number.isInteger(entry.setAside) && entry.setAside > 0 ? [setAsideText(entry.setAside)] : []),
+];
 
 /** Writes the entry, removing the old form; false when storage refused. */
 function writeEntry(storage, season, week, entry) {
@@ -110,12 +139,20 @@ function carryOver(storage, season, week, payload, mode, bakedBoard, nowIso) {
   const old = readOldWeights(storage, season, week);
   if (!old.present) return null;
   const published = publishedSelection(payload, mode);
-  const { selection, carried, setAside } = old.unreadable ? { selection: published, carried: 0, setAside: 0 } : carryOldWeights(old.entries, bakedBoard, published, knownIdsFor);
+  const { selection, carried, setAside } = old.unreadable
+    ? { selection: published, carried: 0, setAside: 0 }
+    : carryOldWeights(old.entries, bakedBoard, published, knownIdsFor);
   if (!carried && !setAside && !old.unreadable) {
     removeOldWeights(storage, season, week); // every old entry was the published weight: nothing to keep or say
     return null;
   }
-  const entry = { basis: basisOf(payload), at: nowIso, selection, ...(setAside ? { setAside } : {}), ...(old.unreadable ? { oldUnreadable: true } : {}) };
+  const entry = {
+    basis: basisOf(payload),
+    at: nowIso,
+    selection,
+    ...(setAside ? { setAside } : {}),
+    ...(old.unreadable ? { oldUnreadable: true } : {}),
+  };
   writeEntry(storage, season, week, entry); // a refused write leaves the old form in place: it is carried again next time
   return entry;
 }
@@ -180,7 +217,8 @@ export function clearMainChoices(storage, season, week) {
   } catch {
     return refusal("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE);
   }
-  if (!removeOldWeights(storage, season, week)) return refusal("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE);
+  if (!removeOldWeights(storage, season, week))
+    return refusal("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE);
   epoch += 1;
   return { ok: true };
 }
@@ -201,11 +239,32 @@ export function boardFor(payload, selection, tab, bakedBoard, { at = null, statu
   const published = (cash ? payload.overrides.cash : payload.overrides.gpp) ?? EMPTY_OVERRIDES;
   const overrides = status ? { ...EMPTY_OVERRIDES, ...published, status } : published;
   const chosen = named ? selection : effectiveOf(selection);
-  const board = classicBoardOf({ base: payload.base.inputs, twogun: payload.twogun, edits: payload.edits, selection: chosen, storedGaps: storedGapsOf(selection),
-    preset: named ? NAMED_PRESET[named] : presetOf(chosen), note: null, overrides,
-    cash: cash ? { unreadable: payload.overrides.cashUnreadable === true, sharedUnreadable: payload.overrides.cashSharedUnreadable === true } : null });
+  const board = classicBoardOf({
+    base: payload.base.inputs,
+    twogun: payload.twogun,
+    edits: payload.edits,
+    selection: chosen,
+    storedGaps: storedGapsOf(selection),
+    preset: named ? NAMED_PRESET[named] : presetOf(chosen),
+    note: null,
+    overrides,
+    cash: cash
+      ? {
+          unreadable: payload.overrides.cashUnreadable === true,
+          sharedUnreadable: payload.overrides.cashSharedUnreadable === true,
+        }
+      : null,
+  });
   const notes = [...(board.notes ?? []), ...(payload.served.notes ?? [])];
-  return { ok: true, stale: [], ...board, notes, generatedAt: laterOf(bakedBoard?.generatedAt ?? payload.generatedAt, at), mode: board.mode, slates: payload.served.slates ?? [] };
+  return {
+    ok: true,
+    stale: [],
+    ...board,
+    notes,
+    generatedAt: laterOf(bakedBoard?.generatedAt ?? payload.generatedAt, at),
+    mode: board.mode,
+    slates: payload.served.slates ?? [],
+  };
 }
 
 /**
@@ -213,7 +272,12 @@ export function boardFor(payload, selection, tab, bakedBoard, { at = null, statu
  * (select.js dropsHisFigure), so the board is made again even with no source choice of the visitor's own. `status`: effectiveStatus.
  */
 export function statusMovesHim(bakedBoard, status) {
-  return Boolean(status) && (bakedBoard?.rows ?? []).some((r) => r.tg?.call === "OUT" && (status[r.id] === "in") !== (r.override?.status === "in"));
+  return (
+    Boolean(status) &&
+    (bakedBoard?.rows ?? []).some(
+      (r) => r.tg?.call === "OUT" && (status[r.id] === "in") !== (r.override?.status === "in"),
+    )
+  );
 }
 
 /**
@@ -221,7 +285,17 @@ export function statusMovesHim(bakedBoard, status) {
  * TwoGun calls OUT), else the board for their choices; what the foot must say about kept choices not in force rides on board.siteNotes (G62). A baked board
  * that is not usable is returned as it is.
  */
-export function visitorMainBoard({ storage, season, week, mode, tab, bakedBoard, engine: read, status = null, nowIso }) {
+export function visitorMainBoard({
+  storage,
+  season,
+  week,
+  mode,
+  tab,
+  bakedBoard,
+  engine: read,
+  status = null,
+  nowIso,
+}) {
   if (!bakedBoard || bakedBoard.ok === false || !Array.isArray(bakedBoard.rows)) return bakedBoard;
   if (!read?.payload) return withSiteNotes(bakedBoard, hasMainChoice(storage, season, week) ? [SAID.missing] : []);
   if (!mainEngineFresh(read.payload, bakedBoard, mode, tab)) {
@@ -230,7 +304,11 @@ export function visitorMainBoard({ storage, season, week, mode, tab, bakedBoard,
   }
   const now = selectionNow({ storage, season, week, payload: read.payload, mode, bakedBoard, nowIso });
   if (!now.own && !statusMovesHim(bakedBoard, status)) return withSiteNotes(bakedBoard, now.lines);
-  const board = boardFor(read.payload, now.selection, tab, bakedBoard, { at: now.at, status, named: now.own ? null : mode });
+  const board = boardFor(read.payload, now.selection, tab, bakedBoard, {
+    at: now.at,
+    status,
+    named: now.own ? null : mode,
+  });
   return withSiteNotes(board, now.lines);
 }
 
@@ -241,7 +319,10 @@ export function changedCount(selection, published) {
   let n = 0;
   for (const k of ["projection", "ownership"]) {
     if ((selection.kinds?.[k]?.gaps ?? null) !== (published.kinds?.[k]?.gaps ?? null)) n += 1;
-    for (const id of new Set([...Object.keys(selection.kinds?.[k]?.sources ?? {}), ...Object.keys(published.kinds?.[k]?.sources ?? {})])) {
+    for (const id of new Set([
+      ...Object.keys(selection.kinds?.[k]?.sources ?? {}),
+      ...Object.keys(published.kinds?.[k]?.sources ?? {}),
+    ])) {
       const x = decide(selection.kinds, k, id);
       const y = decide(published.kinds, k, id);
       if (Boolean(x?.use) !== Boolean(y?.use) || (x?.weight ?? null) !== (y?.weight ?? null)) n += 1;
@@ -258,17 +339,36 @@ export function pageBodyFor(payload, now, mode, bakedBoard) {
   const board = now.own ? boardFor(payload, now.selection, "gpp", bakedBoard, { at: now.at }) : bakedBoard;
   const effective = effectiveOf(now.selection);
   const registry = payload.registry ?? [];
-  const c = { kinds: effective.kinds, cards: board.sources ?? [], registry, registryLabels: Object.fromEntries(registry.map((s) => [s.id, s.label])), total: (board.rows ?? []).length,
-    twogunLoad: { ...payload.twogun.load, snapshot: payload.twogun.snapshot ?? null }, uploadedAt: payload.slate.uploadedAt ?? null, recipes: board.recipes ?? null };
-  const head = selectionHead({ scope: CLASSIC_SCOPE, selection: effective, writable: payload.choices.writable !== false, note: payload.choices.note ?? null, defaulted: false });
+  const c = {
+    kinds: effective.kinds,
+    cards: board.sources ?? [],
+    registry,
+    registryLabels: Object.fromEntries(registry.map((s) => [s.id, s.label])),
+    total: (board.rows ?? []).length,
+    twogunLoad: { ...payload.twogun.load, snapshot: payload.twogun.snapshot ?? null },
+    uploadedAt: payload.slate.uploadedAt ?? null,
+    recipes: board.recipes ?? null,
+  };
+  const head = selectionHead({
+    scope: CLASSIC_SCOPE,
+    selection: effective,
+    writable: payload.choices.writable !== false,
+    note: payload.choices.note ?? null,
+    defaulted: false,
+  });
   // siteLocal.changed: how many of the visitor's own choices differ from the published ones (the page says so and offers the one button that puts them back).
-  return { ...mainSelectionBody(c, head), boardNote: null, siteLocal: { changed: now.own ? changedCount(now.selection, publishedSelection(payload, mode)) : 0 } };
+  return {
+    ...mainSelectionBody(c, head),
+    boardNote: null,
+    siteLocal: { changed: now.own ? changedCount(now.selection, publishedSelection(payload, mode)) : 0 },
+  };
 }
 
 /** The checks every read and change makes first: { payload } or { error }. */
 function ready({ engine: read, bakedBoard, mode }) {
   if (!read?.payload) return refusal("ENGINE_INPUTS_MISSING", read?.problem ?? MAIN_ENGINE_MISSING_SENTENCE);
-  if (!bakedBoard || bakedBoard.ok === false || !Array.isArray(bakedBoard.rows)) return refusal("NO_SLATE", bakedBoard?.error?.message ?? "No slate has been uploaded yet.");
+  if (!bakedBoard || bakedBoard.ok === false || !Array.isArray(bakedBoard.rows))
+    return refusal("NO_SLATE", bakedBoard?.error?.message ?? "No slate has been uploaded yet.");
   if (!mainEngineFresh(read.payload, bakedBoard, mode, "gpp")) {
     forgetMainEngine();
     return refusal("SITE_UPDATED", SITE_UPDATED_SENTENCE);
@@ -280,7 +380,14 @@ function ready({ engine: read, bakedBoard, mode }) {
 export function readMainBody({ storage, season, week, mode, engine: read, bakedBoard, nowIso }) {
   const r = ready({ engine: read, bakedBoard, mode });
   if (r.error) return r;
-  return { body: pageBodyFor(r.payload, selectionNow({ storage, season, week, payload: r.payload, mode, bakedBoard, nowIso }), mode, bakedBoard) };
+  return {
+    body: pageBodyFor(
+      r.payload,
+      selectionNow({ storage, season, week, payload: r.payload, mode, bakedBoard, nowIso }),
+      mode,
+      bakedBoard,
+    ),
+  };
 }
 
 /**
@@ -288,11 +395,24 @@ export function readMainBody({ storage, season, week, mode, engine: read, bakedB
  * app's own applyChange and checked with its validateSelection, kept in this browser; { reset: true } puts the published choices back. { body } or { error } with
  * the app's own sentence; nothing is kept on a refusal.
  */
-export function changeMainBody({ storage, season, week, mode, engine: read, bakedBoard, change, nowIso = new Date().toISOString() }) {
+export function changeMainBody({
+  storage,
+  season,
+  week,
+  mode,
+  engine: read,
+  bakedBoard,
+  change,
+  nowIso = new Date().toISOString(),
+}) {
   const r = ready({ engine: read, bakedBoard, mode });
   if (r.error) return r;
   const { payload } = r;
-  if (payload.choices.writable === false) return refusal("SELECTION_UNREADABLE", payload.choices.note ?? "The main slate's source choices cannot be changed.");
+  if (payload.choices.writable === false)
+    return refusal(
+      "SELECTION_UNREADABLE",
+      payload.choices.note ?? "The main slate's source choices cannot be changed.",
+    );
   const args = { storage, season, week, payload, mode, bakedBoard, nowIso };
   if (change && change.reset === true) {
     const cleared = clearMainChoices(storage, season, week);
@@ -313,14 +433,36 @@ export function changeMainBody({ storage, season, week, mode, engine: read, bake
  * The main slate's share of a Showdown game's "Apply to every game" (selection-routes.js applyAllEntries, in the browser): the game's Projections section copied
  * onto the visitor's main-slate choices (selection-core.js withShownSections, showdown to classic), kept in this browser. { changed, notes } or { error }.
  */
-export function carryProjectionToMain({ storage, season, week, mode, engine: read, bakedBoard, projection, nowIso = new Date().toISOString() }) {
-  if (!read?.payload) return { changed: false, notes: [`${read?.problem ?? MAIN_ENGINE_MISSING_SENTENCE} The Projections choices were not carried to it.`] };
+export function carryProjectionToMain({
+  storage,
+  season,
+  week,
+  mode,
+  engine: read,
+  bakedBoard,
+  projection,
+  nowIso = new Date().toISOString(),
+}) {
+  if (!read?.payload)
+    return {
+      changed: false,
+      notes: [`${read?.problem ?? MAIN_ENGINE_MISSING_SENTENCE} The Projections choices were not carried to it.`],
+    };
   const r = ready({ engine: read, bakedBoard, mode });
   if (r.error) return r;
   const { payload } = r;
-  if (payload.choices.writable === false) return { changed: false, notes: [`${payload.choices.note ?? "The main slate's source choices cannot be changed."} The Projections choices were not carried to it.`] };
+  if (payload.choices.writable === false)
+    return {
+      changed: false,
+      notes: [
+        `${payload.choices.note ?? "The main slate's source choices cannot be changed."} The Projections choices were not carried to it.`,
+      ],
+    };
   const now = selectionNow({ storage, season, week, payload, mode, bakedBoard, nowIso });
-  const next = { ...withShownSections(now.selection, { kinds: { projection: projection } }, "showdown", "classic"), version: SELECTION_VERSION };
+  const next = {
+    ...withShownSections(now.selection, { kinds: { projection: projection } }, "showdown", "classic"),
+    version: SELECTION_VERSION,
+  };
   const problems = validateSelection(next, knownIdsFor(next));
   if (problems.length) return refusal("SELECTION_INVALID", `The main slate: ${problems.join(" ")}`);
   if (stable(next.kinds) === stable(now.selection.kinds)) return { changed: false, notes: [] };

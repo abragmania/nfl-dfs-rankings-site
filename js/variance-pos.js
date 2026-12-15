@@ -6,7 +6,11 @@
 // the site build copies them to out/server/, tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS). Pure apart from parsePct (no DOM, no storage).
 import { escapeHtml } from "./format.js";
 import { parsePct } from "./lineup-optimizer.js"; // the one percent-box reader (blank null, a number 0 to 100, else NaN)
-import { CLASSIC_VARIANCE_POSITIONS, SHOWDOWN_VARIANCE_POSITIONS, varianceNote } from "../server/lineup/sd-variance.js";
+import {
+  CLASSIC_VARIANCE_POSITIONS,
+  SHOWDOWN_VARIANCE_POSITIONS,
+  varianceNote,
+} from "../server/lineup/sd-variance.js";
 
 export { CLASSIC_VARIANCE_POSITIONS, SHOWDOWN_VARIANCE_POSITIONS }; // the panels read them from here
 
@@ -39,7 +43,8 @@ export function variancePosSettings(boxes, positions) {
 }
 
 /** The positions whose box is not a percent from 0 to 100 (marked, and they block Build). */
-export const badVariancePositions = (boxes, positions) => positions.filter((pos) => Number.isNaN(parsePct(boxes?.[pos])));
+export const badVariancePositions = (boxes, positions) =>
+  positions.filter((pos) => Number.isNaN(parsePct(boxes?.[pos])));
 
 /** The sentence for the first box that is not a percent, or null. */
 export function variancePosProblem(boxes, positions) {
@@ -49,7 +54,11 @@ export function variancePosProblem(boxes, positions) {
 
 /** The build note's line (sd-variance.js varianceNote, "Variance QB 5 · WR 15") as one part of the settings summary beside Build,
  *  whose parts are joined by " · ": "variance QB 5, WR 15". `byPos`: variancePosSettings' answer (never null here). */
-export const varianceSummary = (byPos) => varianceNote(byPos).replace(/^Variance/, "variance").split(" · ").join(", ");
+export const varianceSummary = (byPos) =>
+  varianceNote(byPos)
+    .replace(/^Variance/, "variance")
+    .split(" · ")
+    .join(", ");
 
 /**
  * The "Variance %" row: one small box per position under its label, blank by default, no explanation in view (G64; the hover
@@ -59,6 +68,11 @@ export const varianceSummary = (byPos) => varianceNote(byPos).replace(/^Variance
 export function varianceRowHtml(boxes, positions, attr) {
   const bad = new Set(badVariancePositions(boxes, positions));
   const live = (pos) => (attr ? `${attr}="${pos}"` : `tabindex="-1" disabled`);
-  const cells = positions.map((pos) => `<label class="opt-var-cell"><span class="opt-var-pos">${pos}</span><input type="text" inputmode="decimal" maxlength="5" class="opt-input opt-var-input${bad.has(pos) ? " invalid" : ""}" ${live(pos)} value="${escapeHtml(boxes?.[pos] ?? "")}" aria-label="${pos} variance percent" /></label>`).join("");
+  const cells = positions
+    .map(
+      (pos) =>
+        `<label class="opt-var-cell"><span class="opt-var-pos">${pos}</span><input type="text" inputmode="decimal" maxlength="5" class="opt-input opt-var-input${bad.has(pos) ? " invalid" : ""}" ${live(pos)} value="${escapeHtml(boxes?.[pos] ?? "")}" aria-label="${pos} variance percent" /></label>`,
+    )
+    .join("");
   return `<div class="opt-var-row" title="Each lineup's search moves each man's projection by up to his position's percent; blank or 0 is none"><span class="opt-var-label">Variance %</span><span class="opt-var-boxes">${cells}</span></div>`;
 }

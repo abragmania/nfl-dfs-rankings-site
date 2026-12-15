@@ -32,13 +32,22 @@ export function labelName(label) {
  */
 export function splitUnmatched(names, slateTeams, slateRows = null) {
   const slate = slateTeams instanceof Set ? slateTeams : new Set(slateTeams ?? []);
-  const slateNames = new Set((slateRows ?? []).map((r) => String(r?.name ?? "").trim().toLowerCase()).filter(Boolean));
+  const slateNames = new Set(
+    (slateRows ?? [])
+      .map((r) =>
+        String(r?.name ?? "")
+          .trim()
+          .toLowerCase(),
+      )
+      .filter(Boolean),
+  );
   const onSlate = [];
   const offSlate = [];
   for (const label of names ?? []) {
     const team = labelTeam(label);
     const known = team != null && TEAM_BY_ABBR[team] != null;
-    if (slate.size === 0 || !known || slate.has(TEAM_BY_ABBR[team].abbr) || slateNames.has(labelName(label))) onSlate.push(label);
+    if (slate.size === 0 || !known || slate.has(TEAM_BY_ABBR[team].abbr) || slateNames.has(labelName(label)))
+      onSlate.push(label);
     else offSlate.push(label);
   }
   return { onSlate, offSlate };

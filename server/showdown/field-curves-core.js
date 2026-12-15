@@ -22,12 +22,16 @@ export function fieldCurvesError(curves) {
   const v = validateCurves(curves);
   if (v.error) return v.error;
   if (!isText(curves.fitDate)) return "The field curves carry no fit date.";
-  const bad = curves.provenance.findIndex((p) => !isText(p.key) || !Number.isInteger(p.entriesCounted) || p.entriesCounted < 1);
+  const bad = curves.provenance.findIndex(
+    (p) => !isText(p.key) || !Number.isInteger(p.entriesCounted) || p.entriesCounted < 1,
+  );
   if (bad >= 0) return `The field curves' night ${bad + 1} has no contest key or no whole number of counted entries.`;
   const swaps = curves.heldOut?.swaps;
-  if (!Array.isArray(swaps) || swaps.length === 0) return "The field curves carry no held-out results (the band ratios the screen's estimate labels rest on).";
+  if (!Array.isArray(swaps) || swaps.length === 0)
+    return "The field curves carry no held-out results (the band ratios the screen's estimate labels rest on).";
   for (const [i, s] of swaps.entries()) {
-    const okBand = (b) => b && isText(b.band) && isNum(b.share) && (b.ratio === null || isNum(b.ratio)) && typeof b.judged === "boolean";
+    const okBand = (b) =>
+      b && isText(b.band) && isNum(b.share) && (b.ratio === null || isNum(b.ratio)) && typeof b.judged === "boolean";
     if (!s || !isText(s.test) || !Array.isArray(s.bands) || s.bands.length === 0 || !s.bands.every(okBand)) {
       return `The field curves' held-out result ${i + 1} has no test night or no complete band table.`;
     }
@@ -60,9 +64,14 @@ export function curvesFromText(text) {
   try {
     curves = JSON.parse(text);
   } catch (e) {
-    return { error: `The Showdown field curves file ${CURVES_FILE_SHOWN} is not valid JSON (${e.message}), ${CANNOT}.` };
+    return {
+      error: `The Showdown field curves file ${CURVES_FILE_SHOWN} is not valid JSON (${e.message}), ${CANNOT}.`,
+    };
   }
   const bad = fieldCurvesError(curves);
-  if (bad) return { error: `The Showdown field curves file ${CURVES_FILE_SHOWN} is refused (${bad.replace(/\.$/, "")}), ${CANNOT}.` };
+  if (bad)
+    return {
+      error: `The Showdown field curves file ${CURVES_FILE_SHOWN} is refused (${bad.replace(/\.$/, "")}), ${CANNOT}.`,
+    };
   return { curves: deepFreeze(curves) };
 }

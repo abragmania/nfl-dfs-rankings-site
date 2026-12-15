@@ -7,19 +7,50 @@
 // board by the app's own remerge, and the board, the Optimizer and lineup saves all use the merged board. Every other
 // write rejects with one plain message. Nothing here touches the network or the page at import time.
 import {
-  pageStorage, readDeviceLineups, buildDeviceLineup, saveDeviceLineup, deleteDeviceLineup, buildDevicePatch, updateDeviceLineup, weekKeys, sortedNewestFirst,
-  STORAGE_UNAVAILABLE_MESSAGE, storageKey, spotDeviceList,
+  pageStorage,
+  readDeviceLineups,
+  buildDeviceLineup,
+  saveDeviceLineup,
+  deleteDeviceLineup,
+  buildDevicePatch,
+  updateDeviceLineup,
+  weekKeys,
+  sortedNewestFirst,
+  STORAGE_UNAVAILABLE_MESSAGE,
+  storageKey,
+  spotDeviceList,
 } from "./site-lineups.js";
-import { boardWithEdits, putEdits, resetPlayerEdits, resetAllEdits, classicAdapter, effectiveStatus } from "./site-overrides.js";
+import {
+  boardWithEdits,
+  putEdits,
+  resetPlayerEdits,
+  resetAllEdits,
+  classicAdapter,
+  effectiveStatus,
+} from "./site-overrides.js";
 import { findDuplicate } from "../server/lineups/duplicate.js";
 import { lineupModeOf } from "../server/lineups/validate.js";
 import { readTab, tabOfMode } from "../server/showdown/override-tabs.js"; // the app routes' tab reading, one copy (optimizer standard Part F)
 import { buildCard, precheck, identityOf } from "../server/playercard/build.js";
 import { ndcAbbr, teamFileUrl, gamelogUrl, teamFileProblem, gamelogProblem } from "../server/playercard/ndc-files.js";
-import { loadMainEngine, visitorMainBoard, readMainBody, changeMainBody, carryProjectionToMain, clearMainChoices, NOT_APPLIED_SENTENCE } from "./site-main-sources.js";
+import {
+  loadMainEngine,
+  visitorMainBoard,
+  readMainBody,
+  changeMainBody,
+  carryProjectionToMain,
+  clearMainChoices,
+  NOT_APPLIED_SENTENCE,
+} from "./site-main-sources.js";
 import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./site-sd-sources.js";
 import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js";
-import { classicFullOf, hasCashLineup, listClassicEntries, uploadClassicEntries, exportClassicEntries } from "./site-entries.js";
+import {
+  classicFullOf,
+  hasCashLineup,
+  listClassicEntries,
+  uploadClassicEntries,
+  exportClassicEntries,
+} from "./site-entries.js";
 import { createWorkerRunner, endedSiteResult } from "./site-worker.js";
 import { sitePull } from "./site-pull.js"; // the header's Pull now: the cloud job through GitHub's API
 import { getJson, publishMeta } from "./site-fetch.js"; // Part 4 item 7: every baked read revalidates
@@ -29,7 +60,6 @@ export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app
 function readOnly() {
   return Promise.reject(new Error(READ_ONLY_MESSAGE));
 }
-
 
 export function isSampleMode() {
   return false;
@@ -53,7 +83,9 @@ async function activeMode() {
   let mode = null;
   try {
     mode = pageStorage()?.getItem(MODE_KEY) ?? null;
-  } catch { /* storage switched off: the published default shows */ }
+  } catch {
+    /* storage switched off: the published default shows */
+  }
   if (!Object.hasOwn(BOARD_FILE, mode)) {
     const meta = await publishMeta(); // Part 4 item 7: the page load's one meta read (site-fetch.js)
     if (meta) mode = meta.defaultMode;
@@ -92,7 +124,9 @@ function ndcFile(url, problem, check) {
 
 export async function getPlayerCard(id, sd = null) {
   const board = await baked(sd ? `baked/showdown/${encodeURIComponent(sd)}/board.json` : "baked/board.json");
-  const found = Array.isArray(board?.rows) ? board.rows.find((r) => String(r.id) === String(id) || (r.cptId != null && String(r.cptId) === String(id))) : null;
+  const found = Array.isArray(board?.rows)
+    ? board.rows.find((r) => String(r.id) === String(id) || (r.cptId != null && String(r.cptId) === String(id)))
+    : null;
   if (!found) return siteError("UNKNOWN_PLAYER", "That player is not on the published slate.");
   const season = board.slate?.season;
   if (!Number.isInteger(season)) return siteError("NO_SLATE", "The published slate carries no season.");
@@ -106,13 +140,25 @@ export async function getPlayerCard(id, sd = null) {
     ndcFile(gamelogUrl(abbr), gamelogProblem, { abbr, season }),
   ]);
   // G68: a team file that cannot be read drops only its own part; with the game log also unreadable there is nothing to show.
-  if (team.status === "rejected" && gamelog.status === "rejected") return siteError("SOURCE_UNAVAILABLE", `NFLDepthCharts' team file for ${abbr} could not be read: ${team.reason.message}`);
-  return done(buildCard(row, {
-    team: team.status === "fulfilled" ? team.value : null,
-    teamError: team.status === "rejected" ? `NFLDepthCharts' team file for ${abbr} could not be read: ${team.reason.message}` : null,
-    gamelog: gamelog.status === "fulfilled" ? gamelog.value : null,
-    gamelogError: gamelog.status === "rejected" ? `NFLDepthCharts' game-log file for ${abbr} could not be read: ${gamelog.reason.message}` : null,
-  }));
+  if (team.status === "rejected" && gamelog.status === "rejected")
+    return siteError(
+      "SOURCE_UNAVAILABLE",
+      `NFLDepthCharts' team file for ${abbr} could not be read: ${team.reason.message}`,
+    );
+  return done(
+    buildCard(row, {
+      team: team.status === "fulfilled" ? team.value : null,
+      teamError:
+        team.status === "rejected"
+          ? `NFLDepthCharts' team file for ${abbr} could not be read: ${team.reason.message}`
+          : null,
+      gamelog: gamelog.status === "fulfilled" ? gamelog.value : null,
+      gamelogError:
+        gamelog.status === "rejected"
+          ? `NFLDepthCharts' game-log file for ${abbr} could not be read: ${gamelog.reason.message}`
+          : null,
+    }),
+  );
 }
 
 // The baked board and slate for the Optimizer and device saves, fetched once per page and kept apart from what
@@ -133,7 +179,10 @@ function siteError(code, message) {
   return { ok: false, generatedAt: new Date().toISOString(), stale: [], error: { code, message } };
 }
 
-const builtRefusal = (built) => (built.code ? { ...siteError(built.code, built.error), duplicateOf: built.duplicateOf } : siteError("VALIDATION_ERROR", built.error));
+const builtRefusal = (built) =>
+  built.code
+    ? { ...siteError(built.code, built.error), duplicateOf: built.duplicateOf }
+    : siteError("VALIDATION_ERROR", built.error);
 
 /** The published week, or null when the baked slate cannot say. */
 async function publishedWeek() {
@@ -173,7 +222,14 @@ async function visitorBoard(board, tab = "gpp", mode = null) {
   }
   if (!pub) return board;
   if (!sameSlate(board, pub.slate)) return SITE_UPDATED();
-  return boardWithEdits(await sourcedBoard(board, pub, tab, mode), pub.slate, pageStorage(), pub.season, pub.week, classicAdapter(tab));
+  return boardWithEdits(
+    await sourcedBoard(board, pub, tab, mode),
+    pub.slate,
+    pageStorage(),
+    pub.season,
+    pub.week,
+    classicAdapter(tab),
+  );
 }
 
 /**
@@ -185,11 +241,22 @@ async function sourcedBoard(board, pub, tab = "gpp", mode = null) {
     const storage = pageStorage();
     // The In / Out in force (Adam's with this browser's) goes into the board: a man TwoGun calls OUT whom the visitor marks In keeps his figure (select.js dropsHisFigure).
     const status = effectiveStatus(board, storage, pub.season, pub.week, classicAdapter(tab));
-    return visitorMainBoard({ storage, season: pub.season, week: pub.week, mode: mode ?? (await activeMode()), tab, bakedBoard: board, engine: await loadMainEngine(getJson), status });
+    return visitorMainBoard({
+      storage,
+      season: pub.season,
+      week: pub.week,
+      mode: mode ?? (await activeMode()),
+      tab,
+      bakedBoard: board,
+      engine: await loadMainEngine(getJson),
+      status,
+    });
   } catch (e) {
     // G62: a board that cannot be made leaves the published figures, and the board says so (the Sources page foot), not only the console.
     console.warn("site sources: the visitor's source choices were not applied", e);
-    return board && board.ok !== false ? { ...board, siteNotes: [...(board.siteNotes ?? []), NOT_APPLIED_SENTENCE] } : board;
+    return board && board.ok !== false
+      ? { ...board, siteNotes: [...(board.siteNotes ?? []), NOT_APPLIED_SENTENCE] }
+      : board;
   }
 }
 
@@ -204,7 +271,14 @@ async function overrideWrite(tab, change) {
     return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
   }
   if (!sameSlate(board, pub.slate)) return SITE_UPDATED();
-  const result = change(pageStorage(), pub.season, pub.week, await sourcedBoard(board, pub, asked.tab), pub.slate, classicAdapter(asked.tab));
+  const result = change(
+    pageStorage(),
+    pub.season,
+    pub.week,
+    await sourcedBoard(board, pub, asked.tab),
+    pub.slate,
+    classicAdapter(asked.tab),
+  );
   return result.error ? siteError(result.error.code, result.error.message) : result.board;
 }
 
@@ -261,7 +335,11 @@ async function clearSourceChoices() {
   try {
     const pub = await publishedSlate();
     const cleared = pub ? clearMainChoices(pageStorage(), pub.season, pub.week) : { ok: true };
-    if (cleared.error) console.warn("site sources: the saved source choices could not be cleared by the mode switch", cleared.error.message);
+    if (cleared.error)
+      console.warn(
+        "site sources: the saved source choices could not be cleared by the mode switch",
+        cleared.error.message,
+      );
   } catch (e) {
     console.warn("site sources: the saved source choices could not be cleared by the mode switch", e);
   }
@@ -274,25 +352,34 @@ export async function postMode(mode) {
   const file = await getJson(BOARD_FILE[mode]);
   if (file && file.ok !== false && Array.isArray(file.rows)) await clearSourceChoices();
   const board = await visitorBoard(file, "gpp", mode);
-  if (!board || board.ok === false || !Array.isArray(board.rows)) return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
+  if (!board || board.ok === false || !Array.isArray(board.rows))
+    return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
   chosenMode = mode;
   try {
     pageStorage()?.setItem(MODE_KEY, mode);
-  } catch { /* storage switched off: the choice lasts until the page is closed */ }
+  } catch {
+    /* storage switched off: the choice lasts until the page is closed */
+  }
   return board;
 }
 
 // Each takes the app's `tab` (absent: GPP); a star or a note is kept once for both tabs (site-overrides.js).
 export function putOverrides(patch, tab) {
-  return overrideWrite(tab, (storage, season, week, board, slate, adapter) => putEdits(storage, season, week, board, slate, patch, adapter));
+  return overrideWrite(tab, (storage, season, week, board, slate, adapter) =>
+    putEdits(storage, season, week, board, slate, patch, adapter),
+  );
 }
 
 export function deleteAllOverrides(tab) {
-  return overrideWrite(tab, (storage, season, week, board, slate, adapter) => resetAllEdits(storage, season, week, board, slate, adapter));
+  return overrideWrite(tab, (storage, season, week, board, slate, adapter) =>
+    resetAllEdits(storage, season, week, board, slate, adapter),
+  );
 }
 
 export function deleteOverride(playerId, tab) {
-  return overrideWrite(tab, (storage, season, week, board, slate, adapter) => resetPlayerEdits(storage, season, week, board, slate, String(playerId), adapter));
+  return overrideWrite(tab, (storage, season, week, board, slate, adapter) =>
+    resetPlayerEdits(storage, season, week, board, slate, String(playerId), adapter),
+  );
 }
 
 // A Showdown game's Sources page on the site (site-sd-sources.js): `patch` is { showdown: <game key>, op: "probe" | "read" | "change" | "apply-all", change? }, the page's own
@@ -300,7 +387,8 @@ export function deleteOverride(playerId, tab) {
 // Kept in this browser; nothing is sent anywhere. "apply-all" also copies the game's Projections section onto the main slate's choices, as the app copies it.
 async function showdownSourcesCall({ showdown: gameKey, op, change }) {
   try {
-    if (typeof gameKey !== "string" || !/^[A-Za-z0-9_.-]+$/.test(gameKey) || gameKey.includes("..")) return siteError("BAD_SLATE", BAD_SLATE_MESSAGE);
+    if (typeof gameKey !== "string" || !/^[A-Za-z0-9_.-]+$/.test(gameKey) || gameKey.includes(".."))
+      return siteError("BAD_SLATE", BAD_SLATE_MESSAGE);
     const engine = await loadEngine(gameKey, getJson);
     if (op === "probe") return engine.payload ? { ok: true } : siteError("ENGINE_INPUTS_MISSING", engine.problem);
     const bakedBoard = await getJson(BOARD_URL(gameKey)); // read afresh each time, so inputs read before a newer publish are noticed (engineFresh)
@@ -310,11 +398,15 @@ async function showdownSourcesCall({ showdown: gameKey, op, change }) {
     if (op === "change") return answer(changeBody({ storage, gameKey, engine, bakedBoard, change }));
     if (op === "apply-all") {
       const index = await getJson("baked/showdown/index.json");
-      const gameKeys = (Array.isArray(index?.showdowns) ? index.showdowns : []).map((s) => s?.key).filter((k) => typeof k === "string");
+      const gameKeys = (Array.isArray(index?.showdowns) ? index.showdowns : [])
+        .map((s) => s?.key)
+        .filter((k) => typeof k === "string");
       // The main slate takes the game's Projections section as the app copies it (carryProjectionToMain); with no main slate published nothing is carried, and that is said.
       const mainStep = async (projection) => {
         const step = await mainSourcesStep((ctx) => carryProjectionToMain({ ...ctx, projection }));
-        return step.error?.code === "NO_SLATE" ? { changed: false, notes: ["No main slate is published, so nothing was carried to it."] } : step;
+        return step.error?.code === "NO_SLATE"
+          ? { changed: false, notes: ["No main slate is published, so nothing was carried to it."] }
+          : step;
       };
       const r = await applyAllBody({ storage, gameKey, engine, bakedBoard, gameKeys, getJson, mainStep });
       return r.error ? siteError(r.error.code, r.error.message) : { ok: true, body: r.body };
@@ -332,8 +424,13 @@ async function showdownSourcesCall({ showdown: gameKey, op, change }) {
  */
 async function mainSourcesStep(work) {
   const mode = await activeMode();
-  const [pub, bakedBoard, engine] = await Promise.all([publishedSlate(), getJson(BOARD_FILE[mode]), loadMainEngine(getJson)]);
-  if (!pub || !bakedBoard || bakedBoard.ok === false || !Array.isArray(bakedBoard.rows)) return { error: bakedBoard?.error ?? { code: "NO_SLATE", message: "No slate has been uploaded yet." } };
+  const [pub, bakedBoard, engine] = await Promise.all([
+    publishedSlate(),
+    getJson(BOARD_FILE[mode]),
+    loadMainEngine(getJson),
+  ]);
+  if (!pub || !bakedBoard || bakedBoard.ok === false || !Array.isArray(bakedBoard.rows))
+    return { error: bakedBoard?.error ?? { code: "NO_SLATE", message: "No slate has been uploaded yet." } };
   if (!sameSlate(bakedBoard, pub.slate)) return { error: SITE_UPDATED().error };
   return work({ storage: pageStorage(), season: pub.season, week: pub.week, mode, engine, bakedBoard });
 }
@@ -342,15 +439,20 @@ async function mainSourcesStep(work) {
 // (public/js/sources-page-board.js makeSiteMainApi). Answers { ok: true, body } (the page body), { ok: true } for a probe, or the site's refusal with the app's sentence.
 // Kept in this browser; nothing is sent anywhere. A Showdown game's calls carry { showdown: <game key> } instead (showdownSourcesCall).
 export async function postSources(patch) {
-  if (patch && typeof patch === "object" && !Array.isArray(patch) && Object.hasOwn(patch, "showdown")) return showdownSourcesCall(patch);
-  if (!patch || typeof patch !== "object" || patch.slate !== "main") return siteError("VALIDATION_ERROR", "Say which slate's source choices: the main slate or a Showdown game.");
+  if (patch && typeof patch === "object" && !Array.isArray(patch) && Object.hasOwn(patch, "showdown"))
+    return showdownSourcesCall(patch);
+  if (!patch || typeof patch !== "object" || patch.slate !== "main")
+    return siteError("VALIDATION_ERROR", "Say which slate's source choices: the main slate or a Showdown game.");
   try {
     if (patch.op === "probe") {
       const engine = await loadMainEngine(getJson);
       return engine.payload ? { ok: true } : siteError("ENGINE_INPUTS_MISSING", engine.problem);
     }
-    if (patch.op !== "read" && patch.op !== "change") return siteError("VALIDATION_ERROR", "Say what to do: read or change.");
-    const r = await mainSourcesStep((ctx) => (patch.op === "read" ? readMainBody(ctx) : changeMainBody({ ...ctx, change: patch.change })));
+    if (patch.op !== "read" && patch.op !== "change")
+      return siteError("VALIDATION_ERROR", "Say what to do: read or change.");
+    const r = await mainSourcesStep((ctx) =>
+      patch.op === "read" ? readMainBody(ctx) : changeMainBody({ ...ctx, change: patch.change }),
+    );
     return r.error ? siteError(r.error.code, r.error.message) : { ok: true, body: r.body };
   } catch (e) {
     console.error("main sources: failed", e);
@@ -371,8 +473,14 @@ export function uploadCsv() {
 const GENERATE_FAILED = () => siteError("LINEUP_GENERATE_FAILED", "Could not make lineups.");
 
 const runGenerate = createWorkerRunner({
-  kind: "classic", failed: GENERATE_FAILED, busy: () => siteError("GENERATE_BUSY", "Lineups are already being made; try again when that finishes."), // the route's own 409, so a Build waits out the quiet Left out build (lineup-left-out-panel.js)
-  finish: async (args, partial, reason) => (await import("./site-generate.js")).generateResponse({ ...args, partial: endedSiteResult(partial, reason, args.body?.settings?.count ?? 1) }),
+  kind: "classic",
+  failed: GENERATE_FAILED,
+  busy: () => siteError("GENERATE_BUSY", "Lineups are already being made; try again when that finishes."), // the route's own 409, so a Build waits out the quiet Left out build (lineup-left-out-panel.js)
+  finish: async (args, partial, reason) =>
+    (await import("./site-generate.js")).generateResponse({
+      ...args,
+      partial: endedSiteResult(partial, reason, args.body?.settings?.count ?? 1),
+    }),
   onPage: async (args, deadline) => (await import("./site-generate.js")).generateResponse({ ...args, deadline }),
 });
 
@@ -390,10 +498,16 @@ export async function postLineupSpots(body) {
   const [wk, app] = await Promise.all([publishedWeek(), appLineups()]);
   if (!wk) return siteError("NO_SLATE", "No slate has been uploaded yet.");
   const slate = typeof body?.slate === "string" && body.slate ? body.slate : "main";
-  const r = spotDeviceList(pageStorage(), storageKey(wk.season, wk.week, slate), app.filter((l) => (l.slate || "main") === slate), body);
+  const r = spotDeviceList(
+    pageStorage(),
+    storageKey(wk.season, wk.week, slate),
+    app.filter((l) => (l.slate || "main") === slate),
+    body,
+  );
   const lineups = await lineupsWithDevice(app);
   if (r.code) return { ...siteError(r.code, r.error), lineups };
-  if (r.status === "refused") return { ...siteError("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE), lineups };
+  if (r.status === "refused")
+    return { ...siteError("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE), lineups };
   return { ok: true, generatedAt: new Date().toISOString(), stale: [], lineups };
 }
 
@@ -403,7 +517,11 @@ export async function postLineupSpots(body) {
 export async function postLineupGenerate(payload) {
   try {
     return await runGenerate(async () => {
-      const [board, slate, wk] = await Promise.all([bakedVisitorBoard(tabOfMode(payload?.settings?.mode)), baked("baked/slate.json"), publishedWeek()]); // a Cash build on Cash's own typed numbers, as the route
+      const [board, slate, wk] = await Promise.all([
+        bakedVisitorBoard(tabOfMode(payload?.settings?.mode)),
+        baked("baked/slate.json"),
+        publishedWeek(),
+      ]); // a Cash build on Cash's own typed numbers, as the route
       const saved = wk ? readDeviceLineups(pageStorage(), wk.season, wk.week) : [];
       return { board, slate, body: payload, saved };
     });
@@ -415,8 +533,13 @@ export async function postLineupGenerate(payload) {
 
 // Body and answer as POST /api/lineups, but the lineup is kept in this browser only (site-lineups.js).
 export async function postLineup(payload) {
-  const [board, wk, app] = await Promise.all([bakedVisitorBoard(tabOfMode(payload?.mode)), publishedWeek(), appLineups()]); // saved on its own mode's tab, as the route
-  if (!board || board.ok === false || !wk) return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
+  const [board, wk, app] = await Promise.all([
+    bakedVisitorBoard(tabOfMode(payload?.mode)),
+    publishedWeek(),
+    appLineups(),
+  ]); // saved on its own mode's tab, as the route
+  if (!board || board.ok === false || !wk)
+    return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
   const storage = pageStorage();
   const others = [...app, ...readDeviceLineups(storage, wk.season, wk.week)];
   const built = buildDeviceLineup(payload, board, others);
@@ -424,7 +547,13 @@ export async function postLineup(payload) {
   if (!saveDeviceLineup(storage, wk.season, wk.week, built.slateKey, built.entry)) {
     return siteError("DEVICE_STORAGE_UNAVAILABLE", STORAGE_UNAVAILABLE_MESSAGE);
   }
-  return { ok: true, generatedAt: new Date().toISOString(), stale: [], lineup: built.entry, lineups: await lineupsWithDevice(app) };
+  return {
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    stale: [],
+    lineup: built.entry,
+    lineups: await lineupsWithDevice(app),
+  };
 }
 
 // Only a lineup saved on this device can be deleted; the app's saved lineups are read-only here.
@@ -432,9 +561,15 @@ export async function deleteLineup(id) {
   const [wk, app] = await Promise.all([publishedWeek(), appLineups()]);
   if (!wk) return siteError("NO_SLATE", "No slate has been uploaded yet.");
   const result = deleteDeviceLineup(pageStorage(), wk.season, wk.week, id);
-  if (result === "refused") return siteError("DEVICE_STORAGE_UNAVAILABLE", "This browser is not letting the site change its saved lineups (storage is switched off).");
+  if (result === "refused")
+    return siteError(
+      "DEVICE_STORAGE_UNAVAILABLE",
+      "This browser is not letting the site change its saved lineups (storage is switched off).",
+    );
   if (result === "missing") {
-    return app.some((l) => l.id === id) ? siteError("READ_ONLY", READ_ONLY_MESSAGE) : siteError("NOT_FOUND", "No saved lineup with that id.");
+    return app.some((l) => l.id === id)
+      ? siteError("READ_ONLY", READ_ONLY_MESSAGE)
+      : siteError("NOT_FOUND", "No saved lineup with that id.");
   }
   return { ok: true, generatedAt: new Date().toISOString(), stale: [], lineups: await lineupsWithDevice(app) };
 }
@@ -445,14 +580,22 @@ export async function putLineup(id, payload) {
   const storage = pageStorage();
   const stored = wk ? readDeviceLineups(storage, wk.season, wk.week).find((l) => l.id === id) : null;
   const board = await bakedVisitorBoard(tabOfMode(stored?.mode)); // re-snapshotted on its own mode's board, as the route
-  if (!board || board.ok === false || !wk) return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
-  const unavailable = () => siteError("DEVICE_STORAGE_UNAVAILABLE", "This browser is not letting the site change its saved lineups (storage is switched off).");
+  if (!board || board.ok === false || !wk)
+    return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
+  const unavailable = () =>
+    siteError(
+      "DEVICE_STORAGE_UNAVAILABLE",
+      "This browser is not letting the site change its saved lineups (storage is switched off).",
+    );
   if (!storage || !weekKeys(storage, wk.season, wk.week)) return unavailable(); // unlistable storage is not "no such lineup"
   const device = readDeviceLineups(storage, wk.season, wk.week);
   const existing = device.find((l) => l.id === id);
   if (!existing) {
     return app.some((l) => l.id === id)
-      ? siteError("READ_ONLY", "App lineups cannot be changed here; change a man and Save lineup keeps a version on this device.")
+      ? siteError(
+          "READ_ONLY",
+          "App lineups cannot be changed here; change a man and Save lineup keeps a version on this device.",
+        )
       : siteError("NOT_FOUND", "No saved lineup with that id.");
   }
   const built = buildDevicePatch(payload, board, existing, [...app, ...device]);
@@ -460,7 +603,13 @@ export async function putLineup(id, payload) {
   const result = updateDeviceLineup(storage, wk.season, wk.week, id, built.patch);
   if (result.status === "refused") return unavailable();
   if (result.status === "missing") return siteError("NOT_FOUND", "No saved lineup with that id.");
-  return { ok: true, generatedAt: new Date().toISOString(), stale: [], lineup: result.entry, lineups: await lineupsWithDevice(app) };
+  return {
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    stale: [],
+    lineup: result.entry,
+    lineups: await lineupsWithDevice(app),
+  };
 }
 
 // The Entries tab (D71, D55, D56, D75): the visitor's DraftKings entries export is read, matched to a slate, proposed saved lineups and written back in the browser
@@ -468,7 +617,15 @@ export async function putLineup(id, payload) {
 // (the app's baked lineups and this device's); the kickoff that locks a slate is the published slate's (D13, D30).
 async function entriesContext() {
   const [board, slate] = await Promise.all([bakedVisitorBoard("gpp"), baked("baked/slate.json")]);
-  if (!board || board.ok === false || !Array.isArray(board.rows) || !slate || slate.ok === false || slate.season == null || slate.week == null) {
+  if (
+    !board ||
+    board.ok === false ||
+    !Array.isArray(board.rows) ||
+    !slate ||
+    slate.ok === false ||
+    slate.season == null ||
+    slate.week == null
+  ) {
     return { refusal: board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.") };
   }
   return { board, full: classicFullOf(board, slate), secondSlates: Array.isArray(board.slates) ? board.slates : [] };
@@ -486,11 +643,15 @@ async function entriesCall(name, work) {
 }
 
 export function getEntries() {
-  return entriesCall("list", ({ full, secondSlates }) => listClassicEntries({ storage: pageStorage(), full, secondSlates }));
+  return entriesCall("list", ({ full, secondSlates }) =>
+    listClassicEntries({ storage: pageStorage(), full, secondSlates }),
+  );
 }
 
 export function postEntriesUpload(csv) {
-  return entriesCall("upload", ({ full, secondSlates }) => uploadClassicEntries({ storage: pageStorage(), csv, full, secondSlates, nowMs: Date.now() }));
+  return entriesCall("upload", ({ full, secondSlates }) =>
+    uploadClassicEntries({ storage: pageStorage(), csv, full, secondSlates, nowMs: Date.now() }),
+  );
 }
 
 export function postEntriesExport(payload) {
@@ -512,8 +673,21 @@ export function postEntriesExport(payload) {
       } catch (e) {
         console.warn("entries export: baked Cash board unreadable", e);
       }
-      if (!cashBoard || cashBoard.ok === false || !Array.isArray(cashBoard.rows)) return siteError("BOARD_BUILD_FAILED", "Could not read the Cash board, so injury statuses cannot be checked; nothing was written.");
+      if (!cashBoard || cashBoard.ok === false || !Array.isArray(cashBoard.rows))
+        return siteError(
+          "BOARD_BUILD_FAILED",
+          "Could not read the Cash board, so injury statuses cannot be checked; nothing was written.",
+        );
     }
-    return exportClassicEntries({ storage: pageStorage(), payload, full, secondSlates, lineups, board, cashBoard, nowMs: Date.now() });
+    return exportClassicEntries({
+      storage: pageStorage(),
+      payload,
+      full,
+      secondSlates,
+      lineups,
+      board,
+      cashBoard,
+      nowMs: Date.now(),
+    });
   });
 }

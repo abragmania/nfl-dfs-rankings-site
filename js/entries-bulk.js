@@ -39,11 +39,13 @@ function writePairs(entries, assigned, keep, pairs, slateKey, fileContext, lineu
   const usable = pairs.map(([id, lineup]) => [byId.get(String(id)), lineup]).filter(([e, lineup]) => e && lineup);
   // A pick's lineup by id: the slate's saved lineups, then the ones being written; an id found in neither is checked by id alone.
   const known = new Map([...(lineups ?? []), ...usable.map(([, l]) => l)].map((l) => [l.id, l]));
-  const lineupOf = (id) => (id == null || id === WRITING ? null : known.get(id) ?? { id });
+  const lineupOf = (id) => (id == null || id === WRITING ? null : (known.get(id) ?? { id }));
   const pinned = new Set(); // selected rows that keep their file cell: skipped in every pass, their cell held
   for (let pass = 0; pass <= usable.length; pass++) {
     const r = writePass(entries, assigned, keep, usable, pinned, lineupOf, slateKey, fileContext);
-    const keepsCell = r.skipped.map((s) => byId.get(s.entryId)).filter((e) => !r.assign[e.entryId] && heldLineupKeys([e], {}).size > 0);
+    const keepsCell = r.skipped
+      .map((s) => byId.get(s.entryId))
+      .filter((e) => !r.assign[e.entryId] && heldLineupKeys([e], {}).size > 0);
     const fresh = keepsCell.filter((e) => !pinned.has(e.entryId));
     if (!fresh.length) return r;
     for (const e of fresh) pinned.add(e.entryId);
@@ -107,29 +109,62 @@ function restoreSkipped(entries, assign, skipped, old, usable, lineupOf, slateKe
 /** Fill: every selected row (in screen order) takes `lineup`, one per contest. `lineups`: every saved lineup of the file's slate, so a
  *  skipped row's old pick is checked by its players too (review round 2 finding 2 of 11-23). */
 export function fillRows({ entries, assigned, keep, ids, lineup, slateKey = "main", fileContext = [], lineups = [] }) {
-  return writePairs(entries, assigned, keep, (ids ?? []).map((id) => [id, lineup]), slateKey, fileContext, lineups);
+  return writePairs(
+    entries,
+    assigned,
+    keep,
+    (ids ?? []).map((id) => [id, lineup]),
+    slateKey,
+    fileContext,
+    lineups,
+  );
 }
 
 /**
  * Number in order: the selected rows in screen order take consecutive lineups of `list` (the tab's lineups in number order) from
  * `startId`. { unknown } when the start is not in the list; { short, have } when too few lineups follow it, and nothing changes then.
  */
-export function numberRows({ entries, assigned, keep, ids, list, startId, slateKey = "main", fileContext = [], lineups = [] }) {
+export function numberRows({
+  entries,
+  assigned,
+  keep,
+  ids,
+  list,
+  startId,
+  slateKey = "main",
+  fileContext = [],
+  lineups = [],
+}) {
   const order = (list ?? []).map((l) => String(l.id));
   const at = order.indexOf(String(startId));
   if (at < 0) return { unknown: String(startId) };
   const have = order.length - at;
   const rows = ids ?? [];
   if (rows.length > have) return { short: rows.length - have, have };
-  return writePairs(entries, assigned, keep, rows.map((id, i) => [id, list[at + i]]), slateKey, fileContext, lineups);
+  return writePairs(
+    entries,
+    assigned,
+    keep,
+    rows.map((id, i) => [id, list[at + i]]),
+    slateKey,
+    fileContext,
+    lineups,
+  );
 }
 
 /** The sentence after a bulk fill: what was written and what was skipped, each skipped row named by its contest's screen name
  *  (groupByContest displayName, review finding 6 of 11-23) and Entry ID, and a skipped row left empty said so (G62). */
 export function bulkSentence(label, r, entries) {
-  const nameOf = new Map(groupByContest(entries).flatMap((g) => g.entries.map((e) => [String(e.entryId), g.displayName])));
+  const nameOf = new Map(
+    groupByContest(entries).flatMap((g) => g.entries.map((e) => [String(e.entryId), g.displayName])),
+  );
   const head = `${label}: ${r.done.length} ${r.done.length === 1 ? "row" : "rows"} set`;
   if (!r.skipped.length) return `${head}.`;
-  const named = r.skipped.map((s) => `${nameOf.get(s.entryId) ?? "Contest"} ${s.entryId}${s.cleared ? " (now empty: its old lineup went to another row of the contest)" : ""}`).join("; ");
+  const named = r.skipped
+    .map(
+      (s) =>
+        `${nameOf.get(s.entryId) ?? "Contest"} ${s.entryId}${s.cleared ? " (now empty: its old lineup went to another row of the contest)" : ""}`,
+    )
+    .join("; ");
   return `${head}; ${r.skipped.length} skipped because ${r.skipped.length === 1 ? "its" : "their"} contest already has that lineup: ${named}.`;
 }

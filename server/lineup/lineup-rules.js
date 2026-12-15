@@ -84,7 +84,9 @@ function readThen(raw, N, ctx) {
   if (!OPS.includes(op)) return fail(`Rule ${N}'s THEN must say at least, at most or exactly.`);
   const cap = seatCap(ctx, seat.where);
   if (!Number.isInteger(n) || n < 0 || n > cap) {
-    return fail(`Rule ${N}'s number must be a whole number from 0 to ${cap} for ${SEAT_WORD[seat.where]}: ${String(n)}.`);
+    return fail(
+      `Rule ${N}'s number must be a whole number from 0 to ${cap} for ${SEAT_WORD[seat.where]}: ${String(n)}.`,
+    );
   }
   if (op !== "atMost" && n > list.who.length) {
     const size = list.who.length;
@@ -129,10 +131,16 @@ export function validateLineupRules(raw, ctx) {
   try {
     chars = JSON.stringify(raw).length;
   } catch (e) {
-    return { rules: null, error: `The lineup rules could not be read: ${e && e.message ? e.message : "not plain data"}.` };
+    return {
+      rules: null,
+      error: `The lineup rules could not be read: ${e && e.message ? e.message : "not plain data"}.`,
+    };
   }
   if (chars > MAX_RULES_CHARS) {
-    return { rules: null, error: `The lineup rules are too large to read (${chars.toLocaleString("en-US")} characters; at most ${MAX_RULES_CHARS.toLocaleString("en-US")}).` };
+    return {
+      rules: null,
+      error: `The lineup rules are too large to read (${chars.toLocaleString("en-US")} characters; at most ${MAX_RULES_CHARS.toLocaleString("en-US")}).`,
+    };
   }
   const rules = [];
   const people = new Set();
@@ -143,7 +151,10 @@ export function validateLineupRules(raw, ctx) {
     for (const p of [...(r.rule.if?.who ?? []), ...r.rule.then.who]) people.add(p);
   }
   if (people.size > MAX_PEOPLE) {
-    return { rules: null, error: `The lineup rules name ${people.size} different players; at most ${MAX_PEOPLE} are allowed.` };
+    return {
+      rules: null,
+      error: `The lineup rules name ${people.size} different players; at most ${MAX_PEOPLE} are allowed.`,
+    };
   }
   return { rules, error: null };
 }
@@ -167,7 +178,8 @@ function thenPhrase(then, nameOf) {
   const seatIs = then.where === "cpt" ? "Captain" : `in ${SEAT_WORD[then.where]}`;
   const suffix = then.where === "cpt" ? " as Captain" : then.where === "flex" ? " in FLEX" : "";
   const single = then.who.length === 1;
-  if (then.n === 0 && then.op !== "atLeast") return single ? `${names} may not be ${seatIs}` : `none of ${names}${suffix}`;
+  if (then.n === 0 && then.op !== "atLeast")
+    return single ? `${names} may not be ${seatIs}` : `none of ${names}${suffix}`;
   if (single && then.n === 1 && then.op !== "atMost") return `${names} must be ${seatIs}`;
   return `${OP_WORD[then.op]} ${then.n} of ${names}${suffix}`;
 }
@@ -205,7 +217,9 @@ function selfImpossible(rule, N, ctx, nameOf) {
   const ifScope = rule.if ? rule.if.where : "any";
   if (!fits(a, ifScope, 0, "any", seats)) return null; // its IF can never hold, so it never applies
   if (fits(a, ifScope, then.n, then.where, seats)) return null;
-  const why = rule.if ? "once its IF holds, the lineup has no seats left for it" : "the lineup has too few seats for it";
+  const why = rule.if
+    ? "once its IF holds, the lineup has no seats left for it"
+    : "the lineup has too few seats for it";
   return `Rule ${N} (${quote(rule, nameOf)}) can never be met: ${why}.`;
 }
 
@@ -229,8 +243,10 @@ function pairSentences(live, nameOf) {
       const pair = pairClash(A.rule, B.rule) ? [A, B] : pairClash(B.rule, A.rule) ? [B, A] : null;
       if (!pair) continue;
       const [p, q] = pair;
-      out.push(`Rule ${p.N} and Rule ${q.N} cannot both hold: Rule ${p.N} needs ${thenPhrase(p.rule.then, nameOf)}, ` +
-        `but Rule ${q.N} allows ${thenPhrase(q.rule.then, nameOf)}.`);
+      out.push(
+        `Rule ${p.N} and Rule ${q.N} cannot both hold: Rule ${p.N} needs ${thenPhrase(p.rule.then, nameOf)}, ` +
+          `but Rule ${q.N} allows ${thenPhrase(q.rule.then, nameOf)}.`,
+      );
     }
   }
   return out;
@@ -254,14 +270,18 @@ function lockSentences(live, ctx, nameOf) {
     }
     const locked = seatedIn(then.who, then.where);
     if (then.op !== "atLeast" && locked.length > then.n) {
-      out.push(`The locks break Rule ${N} (${quote(rule, nameOf)}): ${nameList(locked, nameOf)} ` +
-        `${plural(locked.length, "is", "are")} locked.`);
+      out.push(
+        `The locks break Rule ${N} (${quote(rule, nameOf)}): ${nameList(locked, nameOf)} ` +
+          `${plural(locked.length, "is", "are")} locked.`,
+      );
     } else if (then.op !== "atMost") {
       const open = then.who.filter((p) => !lockedAt.has(p)).length;
       const best = locked.length + Math.min(open, Math.max(0, free[then.where]));
       if (best < then.n) {
-        out.push(`The locks make Rule ${N} (${quote(rule, nameOf)}) impossible: at most ${best} of its players ` +
-          `can still be ${then.where === "cpt" ? "Captain" : `in ${SEAT_WORD[then.where]}`}.`);
+        out.push(
+          `The locks make Rule ${N} (${quote(rule, nameOf)}) impossible: at most ${best} of its players ` +
+            `can still be ${then.where === "cpt" ? "Captain" : `in ${SEAT_WORD[then.where]}`}.`,
+        );
       }
     }
   }
@@ -281,8 +301,10 @@ function unavailableSentences(live, ctx, nameOf) {
     const missing = then.who.filter((p) => gone.has(p));
     const left = then.who.length - missing.length;
     if (left >= then.n) continue;
-    out.push(`Rule ${N} (${quote(rule, nameOf)}) cannot be met while ${nameList(missing, nameOf)} ` +
-      `${plural(missing.length, "is", "are")} unavailable: only ${left} of its players ${plural(left, "is", "are")} left.`);
+    out.push(
+      `Rule ${N} (${quote(rule, nameOf)}) cannot be met while ${nameList(missing, nameOf)} ` +
+        `${plural(missing.length, "is", "are")} unavailable: only ${left} of its players ${plural(left, "is", "are")} left.`,
+    );
   }
   return out;
 }
@@ -302,13 +324,20 @@ function teamSentences(live, ctx) {
     for (const p of rule.then.who) bans[rule.then.where].set(p, [...(bans[rule.then.where].get(p) ?? []), N]);
   }
   const banners = (p) =>
-    bans.any.has(p) ? bans.any.get(p) : bans.cpt.has(p) && bans.flex.has(p) ? [...bans.cpt.get(p), ...bans.flex.get(p)] : null;
+    bans.any.has(p)
+      ? bans.any.get(p)
+      : bans.cpt.has(p) && bans.flex.has(p)
+        ? [...bans.cpt.get(p), ...bans.flex.get(p)]
+        : null;
   const out = [];
   for (const team of ctx.teams) {
     const men = ctx.people.map(String).filter((p) => ctx.teamOf(p) === team && !gone.has(p));
     if (men.length === 0 || !men.every((p) => banners(p))) continue;
     const nums = [...new Set(men.flatMap(banners))].sort((a, b) => a - b);
-    const who = nums.length === 1 ? `Rule ${nums[0]} keeps` : `Rules ${nums.slice(0, -1).join(", ")} and ${nums.at(-1)} together keep`;
+    const who =
+      nums.length === 1
+        ? `Rule ${nums[0]} keeps`
+        : `Rules ${nums.slice(0, -1).join(", ")} and ${nums.at(-1)} together keep`;
     out.push(`${who} every available ${team} player out of the lineup, but a lineup needs a player from each team.`);
   }
   return out;
@@ -330,7 +359,11 @@ export function staticContradictions(rules, ctx) {
     const s = selfImpossible(rule, N, ctx, nameOf);
     if (s) out.push(s);
   }
-  out.push(...pairSentences(firing, nameOf), ...lockSentences(firing, ctx, nameOf), ...unavailableSentences(firing, ctx, nameOf));
+  out.push(
+    ...pairSentences(firing, nameOf),
+    ...lockSentences(firing, ctx, nameOf),
+    ...unavailableSentences(firing, ctx, nameOf),
+  );
   out.push(...onceFiredSentences(firing, ctx, checker, nameOf), ...teamSentences(live, ctx));
   return out;
 }
@@ -355,7 +388,10 @@ function onceFiredSentences(firing, ctx, checker, nameOf) {
       if (lockedAt.size && locked + Math.min(unlocked.length, Math.max(0, free[then.where])) < then.n) continue; // lockSentences
       if (then.who.filter((p) => !gone.has(p)).length < then.n) continue; // unavailableSentences
       const can = locked + unlocked.filter((p) => canSit(p, then.where)).length;
-      if (can < then.n) out.push(`Rule ${N} (${quote(rule, nameOf)}) cannot be met: only ${can} of its players can be ${seatPhrase(then.where)}.`);
+      if (can < then.n)
+        out.push(
+          `Rule ${N} (${quote(rule, nameOf)}) cannot be met: only ${can} of its players can be ${seatPhrase(then.where)}.`,
+        );
       continue;
     }
     const fired = lockedIn(rule.if.who, rule.if.where).length;
@@ -364,7 +400,11 @@ function onceFiredSentences(firing, ctx, checker, nameOf) {
     let why = null;
     if (then.op !== "atLeast" && locked.length > then.n) {
       why = `the locked ${nameList(locked, nameOf)} ${plural(locked.length, "is", "are")} too many for it`;
-    } else if (then.op !== "atMost" && then.n > locked.length && then.who.filter((p) => !gone.has(p)).length >= then.n) {
+    } else if (
+      then.op !== "atMost" &&
+      then.n > locked.length &&
+      then.who.filter((p) => !gone.has(p)).length >= then.n
+    ) {
       const need = then.n - locked.length;
       const a = rule.if.match === "all" ? rule.if.who.filter((p) => !lockedAt.has(p)).length : 1;
       const open = then.who.filter((p) => !lockedAt.has(p) && canSit(p, then.where)).length;
@@ -416,7 +456,9 @@ function neverFiresWhy(rule, { canSit, lockedAt, free }, nameOf) {
   const open = who.filter((p) => !lockedAt.has(p)).length;
   if (match !== "all" || who.length === 1) {
     if (cant.length < who.length) return null;
-    return cant.length === 1 ? `${nameOf ? nameOf(cant[0]) : cant[0]} cannot be ${seatIs}` : `none of ${nameList(cant, nameOf)} can be ${seatIs}`;
+    return cant.length === 1
+      ? `${nameOf ? nameOf(cant[0]) : cant[0]} cannot be ${seatIs}`
+      : `none of ${nameList(cant, nameOf)} can be ${seatIs}`;
   }
   if (cant.length) return `${nameList(cant, nameOf)} cannot be ${seatIs}`;
   if (open > free[where]) return `${who.length} players cannot all be ${seatIs} at once`;
@@ -452,7 +494,10 @@ export function rulesBroken(seats, rules, nameOf) {
     const k = got.length;
     const { op, n } = rule.then;
     const ok = op === "atLeast" ? k >= n : op === "atMost" ? k <= n : op === "exactly" ? k === n : false;
-    if (!ok) out.push(`Rule ${i + 1} (${quote(rule, nameOf)}): this lineup has ${k}${k ? ` (${nameList(got, nameOf)})` : ""}.`);
+    if (!ok)
+      out.push(
+        `Rule ${i + 1} (${quote(rule, nameOf)}): this lineup has ${k}${k ? ` (${nameList(got, nameOf)})` : ""}.`,
+      );
   }
   return out;
 }
@@ -508,7 +553,7 @@ export function createRuleTracker(rules) {
         if (op === "atLeast" ? k < n : op === "atMost" ? k > n : k !== n) return false;
       }
       return true;
-    }
+    },
   };
 }
 

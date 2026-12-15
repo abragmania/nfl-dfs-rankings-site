@@ -10,7 +10,8 @@ import { cashBoardWithNotes } from "../showdown/override-tabs.js";
 import { warn } from "../lib/log.js";
 
 /** The note a board carries when the choices could not be applied and "Our sources" is served instead (the reason goes to the log). */
-export const APPLY_FALLBACK_NOTE = "The source choices could not be applied, so \"Our sources\" is shown; the reason is in the server log.";
+export const APPLY_FALLBACK_NOTE =
+  'The source choices could not be applied, so "Our sources" is shown; the reason is in the server log.';
 
 /**
  * The classic board for one set of choices. `base`: the cached build's inputs (board.js classicInputsOf); `twogun`: { load, snapshot, joined }
@@ -22,21 +23,47 @@ export const APPLY_FALLBACK_NOTE = "The source choices could not be applied, so 
 export function classicBoardOf({ base, twogun, edits, selection, storedGaps, preset, note, overrides, cash = null }) {
   // A week with no TwoGun snapshot shows no TwoGun card (as before) unless the choices tick him, when the card says why he is missing.
   const wanted = twogun.load.status !== "missing" || ticksTwoGun(selection.kinds, ["projection", "ownership"]);
-  const inputs = { ...base, ...(wanted ? { twogun } : {}), notes: [...(base.notes ?? []), ...(edits.note ? [edits.note] : [])] };
-  const opts = { selection, overrides, slateKind: "classic", backup: backupFor(selection), preset, note, edits: editsMapFor(edits.edits, inputs.rows), storedGaps };
+  const inputs = {
+    ...base,
+    ...(wanted ? { twogun } : {}),
+    notes: [...(base.notes ?? []), ...(edits.note ? [edits.note] : [])],
+  };
+  const opts = {
+    selection,
+    overrides,
+    slateKind: "classic",
+    backup: backupFor(selection),
+    preset,
+    note,
+    edits: editsMapFor(edits.edits, inputs.rows),
+    storedGaps,
+  };
   let board;
   try {
     board = applySources(inputs, opts);
   } catch (e) {
-    warn("board view: the source choices could not be applied; the Our sources board is served", { error: e?.message ?? String(e), stack: e?.stack });
+    warn("board view: the source choices could not be applied; the Our sources board is served", {
+      error: e?.message ?? String(e),
+      stack: e?.stack,
+    });
     const ours = applyPreset("ours", selection);
-    board = applySources(inputs, { ...opts, selection: ours, backup: backupFor(ours), preset: "ours", edits: undefined, note: APPLY_FALLBACK_NOTE });
+    board = applySources(inputs, {
+      ...opts,
+      selection: ours,
+      backup: backupFor(ours),
+      preset: "ours",
+      edits: undefined,
+      note: APPLY_FALLBACK_NOTE,
+    });
   }
   return cash ? cashBoardWithNotes(board, cash) : board;
 }
 
 /** The gaps a selection stores (`stored`: the selection as saved, before classicProjectionGaps reads a "blank" as "backup"), for classicBoardOf's storedGaps. */
-export const storedGapsOf = (stored) => ({ projection: stored?.kinds?.projection?.gaps ?? null, ownership: stored?.kinds?.ownership?.gaps ?? null });
+export const storedGapsOf = (stored) => ({
+  projection: stored?.kinds?.projection?.gaps ?? null,
+  ownership: stored?.kinds?.ownership?.gaps ?? null,
+});
 
 /** A short stable hash of a text (32-bit FNV-1a, 8 hex digits): the one copy, the public site's Sources pages key their stored choices with it too. */
 export function hashOf(text) {
@@ -52,6 +79,20 @@ export function hashOf(text) {
  * as read back from its JSON.
  */
 export function classicBoardKey(board) {
-  const rows = (board?.rows ?? []).map((r) => [r?.id ?? null, r?.proj ?? null, r?.own ?? null, r?.override ?? null, r?.starred ?? null]);
-  return hashOf(JSON.stringify([board?.generatedAt ?? null, board?.mode?.preset ?? null, board?.mode?.active ?? null, board?.recipes ?? null, rows]));
+  const rows = (board?.rows ?? []).map((r) => [
+    r?.id ?? null,
+    r?.proj ?? null,
+    r?.own ?? null,
+    r?.override ?? null,
+    r?.starred ?? null,
+  ]);
+  return hashOf(
+    JSON.stringify([
+      board?.generatedAt ?? null,
+      board?.mode?.preset ?? null,
+      board?.mode?.active ?? null,
+      board?.recipes ?? null,
+      rows,
+    ]),
+  );
 }

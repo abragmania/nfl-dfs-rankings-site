@@ -11,8 +11,10 @@ import { medianOf } from "./cash.js"; // pure; the cash build's median (cash mod
  * The one copy: optimize.js, multi.js, showdown.js and the routes use it.
  */
 export function retiredObjectiveNote(objective) {
-  if (objective === "lev") return "Leverage is no longer an objective (it has no measure yet), so these lineups maximise projection.";
-  if (objective === "projMinusOwn") return "Projection minus ownership is no longer an objective, so these lineups maximise projection.";
+  if (objective === "lev")
+    return "Leverage is no longer an objective (it has no measure yet), so these lineups maximise projection.";
+  if (objective === "projMinusOwn")
+    return "Projection minus ownership is no longer an objective, so these lineups maximise projection.";
   return null;
 }
 
@@ -21,7 +23,8 @@ export function retiredObjectiveNote(objective) {
 export const CEILING_REMOVED_SENTENCE = "Building by ceiling is no longer offered; build by projection.";
 
 /** The refusal when a median build is asked of a GPP board with no TwoGun median on any row (the cash twin is cash.js NO_MEDIAN_SENTENCE). */
-export const NO_MEDIAN_GPP_SENTENCE = "This board has no TwoGun medians, so lineups cannot be built by median; build by projection.";
+export const NO_MEDIAN_GPP_SENTENCE =
+  "This board has no TwoGun medians, so lineups cannot be built by median; build by projection.";
 
 /** The score one candidate adds: his projection, or for a cash "median" build TwoGun's published median (0 for a locked
  *  player without one, never an estimate; a typed projection never moves it). */
@@ -51,9 +54,13 @@ export function keptOutReason({ lateOut, sidelined, noProjection, needsNumber, a
 /** Global rule G62: the Optimizer note's one line on the unlocked players the pool left out, by reason ({reason: count}),
  *  most first: "212 players kept out: 180 no projection, 30 listed out, 2 no salary." Null when none was. */
 export function keptOutNote(counts) {
-  const parts = Object.entries(counts ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const parts = Object.entries(counts ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const total = parts.reduce((s, [, n]) => s + n, 0);
-  return total ? `${total} player${total === 1 ? "" : "s"} kept out: ${parts.map(([why, n]) => `${n} ${why}`).join(", ")}.` : null;
+  return total
+    ? `${total} player${total === 1 ? "" : "s"} kept out: ${parts.map(([why, n]) => `${n} ${why}`).join(", ")}.`
+    : null;
 }
 
 /** A figure build's notes: how many were left out for want of the figure, that typed projections do not move it, and how
@@ -61,12 +68,18 @@ export function keptOutNote(counts) {
  *  case the figures are no longer as he publishes them. `word` names the figure ("median", FIGURE_BUILDS). */
 export function ceilingNotes(leftOut, typed, notes, word = "median", bumped = 0) {
   if (leftOut > 0) {
-    notes.push(`${leftOut} player${leftOut === 1 ? "" : "s"} with no TwoGun ${word} ${leftOut === 1 ? "was" : "were"} left out of this ${word} build.`);
+    notes.push(
+      `${leftOut} player${leftOut === 1 ? "" : "s"} with no TwoGun ${word} ${leftOut === 1 ? "was" : "were"} left out of this ${word} build.`,
+    );
   }
   if (typed > 0) {
-    notes.push(`${typed} typed projection${typed === 1 ? "" : "s"} ${typed === 1 ? "does" : "do"} not change a ${word} build; it ranks by TwoGun's ${word}s${bumped > 0 ? "" : " as he publishes them"}.`);
+    notes.push(
+      `${typed} typed projection${typed === 1 ? "" : "s"} ${typed === 1 ? "does" : "do"} not change a ${word} build; it ranks by TwoGun's ${word}s${bumped > 0 ? "" : " as he publishes them"}.`,
+    );
   }
   if (bumped > 0) {
-    notes.push(`${bumped} player${bumped === 1 ? "'s" : "s'"} TwoGun ${word}${bumped === 1 ? " carries" : "s carry"} Adam's ± adjustment.`);
+    notes.push(
+      `${bumped} player${bumped === 1 ? "'s" : "s'"} TwoGun ${word}${bumped === 1 ? " carries" : "s carry"} Adam's ± adjustment.`,
+    );
   }
 }

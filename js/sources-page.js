@@ -51,7 +51,10 @@ async function parseResponse(res) {
 }
 
 const urlFor = (slate, route = "") => `/api/source-selection${route}?slate=${encodeURIComponent(slate)}`;
-const postJson = async (url, body) => parseResponse(await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+const postJson = async (url, body) =>
+  parseResponse(
+    await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  );
 export const defaultApi = {
   get: async (slate) => parseResponse(await fetch(urlFor(slate))),
   post: async (slate, change) => postJson(urlFor(slate), change),
@@ -85,12 +88,31 @@ export function tickedSourceIds(slate, kind) {
  */
 export function sectionSources(slate, kind) {
   const sec = known.get(slate)?.sections.find((s) => s.kind === kind);
-  return sec ? sec.sources.map((s) => ({ id: s.id, label: s.label, use: s.use, status: s.status, note: s.note ?? null })) : null;
+  return sec
+    ? sec.sources.map((s) => ({ id: s.id, label: s.label, use: s.use, status: s.status, note: s.note ?? null }))
+    : null;
 }
 
 function pageOf(container) {
   if (!pages.has(container)) {
-    pages.set(container, { data: null, key: null, slate: null, loadError: null, fetchingKey: null, hold: false, local: false, errors: new Map(), drafts: new Map(), timers: new Map(), savedKey: null, savedTimer: null, chain: Promise.resolve(), saveSeq: 0, lastSent: new Map(), openRecipes: new Set() });
+    pages.set(container, {
+      data: null,
+      key: null,
+      slate: null,
+      loadError: null,
+      fetchingKey: null,
+      hold: false,
+      local: false,
+      errors: new Map(),
+      drafts: new Map(),
+      timers: new Map(),
+      savedKey: null,
+      savedTimer: null,
+      chain: Promise.resolve(),
+      saveSeq: 0,
+      lastSent: new Map(),
+      openRecipes: new Set(),
+    });
   }
   return pages.get(container);
 }
@@ -106,12 +128,16 @@ export function forgetSiteProbes() {
   probing.clear();
 }
 // The page builds its selection from the board (no selection route) on sample data, when the caller says so, and on the public site for a slate whose choices are not kept in the browser.
-const fromBoard = (ctx) => Boolean(ctx.readOnly) || (onSitePage() && !siteLive(ctx)) || (typeof window !== "undefined" && isSampleMode());
+const fromBoard = (ctx) =>
+  Boolean(ctx.readOnly) || (onSitePage() && !siteLive(ctx)) || (typeof window !== "undefined" && isSampleMode());
 const isReadOnly = (st) => Boolean(st.ctx.readOnly) || st.data?.writable === false;
 const keyOf = (ctx) => `${ctx.slate}|${ctx.board?.generatedAt ?? ""}`;
 const rowKeyOf = (el) => `${el.dataset.kind}/${el.dataset.id}`;
 // A value inside a quoted attribute selector: CSS.escape where the browser has it, else the same backslash escapes.
-const cssEsc = (v) => (typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(String(v)) : String(v).replace(/[^\w-]/g, (c) => `\\${c}`));
+const cssEsc = (v) =>
+  typeof CSS !== "undefined" && typeof CSS.escape === "function"
+    ? CSS.escape(String(v))
+    : String(v).replace(/[^\w-]/g, (c) => `\\${c}`);
 
 function rememberFocus() {
   const a = typeof document !== "undefined" ? document.activeElement : null;
@@ -120,21 +146,33 @@ function rememberFocus() {
 
 function restoreFocus(st, f) {
   if (!f || typeof st.controlsEl.querySelector !== "function") return;
-  const el = st.controlsEl.querySelector(`[data-sp="${cssEsc(f.sp)}"][data-kind="${cssEsc(f.kind)}"][data-id="${cssEsc(f.id)}"]`);
+  const el = st.controlsEl.querySelector(
+    `[data-sp="${cssEsc(f.sp)}"][data-kind="${cssEsc(f.kind)}"][data-id="${cssEsc(f.id)}"]`,
+  );
   if (el && !el.disabled) el.focus({ preventScroll: true });
 }
 
 function viewOf(st) {
-  return { ro: isReadOnly(st), errors: st.errors, drafts: st.drafts, savedKey: st.savedKey, unmatched: unmatchedRows(st.ctx, st.data), openRecipes: st.openRecipes };
+  return {
+    ro: isReadOnly(st),
+    errors: st.errors,
+    drafts: st.drafts,
+    savedKey: st.savedKey,
+    unmatched: unmatchedRows(st.ctx, st.data),
+    openRecipes: st.openRecipes,
+  };
 }
 
 function pageHtml(st) {
   if (st.data) {
     // A failed re-read while the last read is still on screen says so (otherwise the page would look current).
-    const stale = st.loadError ? `<p class="sp-note sp-warn">Could not re-read the source settings: ${escapeHtml(st.loadError)}; showing the last read.</p>` : "";
+    const stale = st.loadError
+      ? `<p class="sp-note sp-warn">Could not re-read the source settings: ${escapeHtml(st.loadError)}; showing the last read.</p>`
+      : "";
     return `${stale}${selectionHtml(st.data, viewOf(st))}`;
   }
-  if (st.loadError) return `<p class="sp-note sp-warn">Could not read the source settings: ${escapeHtml(st.loadError)}. Nothing is assumed; the board keeps using what it had.</p>`;
+  if (st.loadError)
+    return `<p class="sp-note sp-warn">Could not read the source settings: ${escapeHtml(st.loadError)}. Nothing is assumed; the board keeps using what it had.</p>`;
   return `<p class="sp-note">Reading the source settings…</p>`;
 }
 
@@ -144,7 +182,8 @@ function draw(st) {
   st.controlsEl.innerHTML = pageHtml(st);
   restoreFocus(st, focus);
   // The page's height just changed, and the player table below it is sized from its top edge (app.js adjustScrollPanels listens for resize).
-  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("resize"));
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
+    window.dispatchEvent(new Event("resize"));
 }
 
 // ---------- saving ----------
@@ -152,7 +191,9 @@ function draw(st) {
 function markSaved(st, rowKey) {
   st.savedKey = rowKey;
   clearTimeout(st.savedTimer);
-  st.savedTimer = setTimeout(() => { st.savedKey = null; }, SAVED_MS);
+  st.savedTimer = setTimeout(() => {
+    st.savedKey = null;
+  }, SAVED_MS);
   st.savedTimer?.unref?.(); // a test process is not kept waiting for the check mark to fade
 }
 
@@ -169,7 +210,8 @@ async function repaintBoard(st, rowKey) {
 // keystrokes made while the save was in flight stay (a ".5" typed after "1" was sent must not be wiped by the answer for "1").
 function settleDraft(st, rowKey, change) {
   const draft = st.drafts.get(rowKey);
-  if (draft !== undefined && change.weight !== undefined && Number(draft) === change.weight && !st.timers.has(rowKey)) st.drafts.delete(rowKey);
+  if (draft !== undefined && change.weight !== undefined && Number(draft) === change.weight && !st.timers.has(rowKey))
+    st.drafts.delete(rowKey);
 }
 
 // The slate the answer belongs to is not the one on screen any more: its answer is dropped, and the page's own slate is read again.
@@ -224,7 +266,10 @@ function failSave(st, rowKey, e) {
 export function saveChange(st, change, rowKey, send) {
   const slate = st.ctx.slate;
   // The first catch only keeps one save's failure (already reported under its row) from stopping the saves queued behind it.
-  st.chain = st.chain.catch(() => undefined).then(() => doSave(st, change, rowKey, slate, send)).catch((e) => failSave(st, rowKey, e));
+  st.chain = st.chain
+    .catch(() => undefined)
+    .then(() => doSave(st, change, rowKey, slate, send))
+    .catch((e) => failSave(st, rowKey, e));
   return st.chain;
 }
 
@@ -238,7 +283,8 @@ export function applyAll(st) {
   }
   return saveChange(st, {}, "apply-all", async (slate) => {
     const next = await st.api.applyAll(slate);
-    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new CustomEvent(APPLIED_ALL_EVENT, { detail: { slate } }));
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
+      window.dispatchEvent(new CustomEvent(APPLIED_ALL_EVENT, { detail: { slate } }));
     return next;
   }).then(() => {
     // On the public site what the main slate could not take from the game's choices (its gaps rule, a source it does not have) is said beside the button (G62).
@@ -261,7 +307,8 @@ function clearTimer(st, rowKey) {
 
 // The server's own rule for a weight (server/sources/selection-core.js weightProblem), in the page's words; null when it is fine.
 function weightProblem(typed, weight) {
-  if (typed === "" || !Number.isFinite(weight) || weight < WEIGHT_MIN || weight > WEIGHT_MAX) return `A weight is a number from ${WEIGHT_MIN} to ${WEIGHT_MAX}.`;
+  if (typed === "" || !Number.isFinite(weight) || weight < WEIGHT_MIN || weight > WEIGHT_MAX)
+    return `A weight is a number from ${WEIGHT_MIN} to ${WEIGHT_MAX}.`;
   if (Math.abs(weight * 100 - Math.round(weight * 100)) > 1e-9) return "A weight can have at most two decimals.";
   return null;
 }
@@ -296,7 +343,9 @@ export function flushWeight(st, input) {
 function updateShares(st, kind) {
   const sec = st.data?.sections.find((s) => s.kind === kind);
   if (!sec || typeof st.controlsEl.querySelector !== "function") return;
-  const drafts = new Map([...st.drafts].filter(([k]) => k.startsWith(`${kind}/`)).map(([k, v]) => [k.slice(kind.length + 1), v]));
+  const drafts = new Map(
+    [...st.drafts].filter(([k]) => k.startsWith(`${kind}/`)).map(([k, v]) => [k.slice(kind.length + 1), v]),
+  );
   const shares = sharePercents(sec.sources, drafts);
   for (const s of sec.sources) {
     const el = st.controlsEl.querySelector(`[data-share="${cssEsc(`${kind}/${s.id}`)}"]`);
@@ -311,10 +360,13 @@ function onWeightInput(st, input) {
   updateShares(st, kind);
   clearTimer(st, rowKey);
   // The box can be redrawn (and replaced) before the timer fires, so the timer reads the draft the page keeps, not this element.
-  st.timers.set(rowKey, setTimeout(() => {
-    st.timers.delete(rowKey);
-    if (st.drafts.has(rowKey)) flushWeight(st, { dataset: { sp: "weight", kind, id }, value: st.drafts.get(rowKey) });
-  }, DEBOUNCE_MS));
+  st.timers.set(
+    rowKey,
+    setTimeout(() => {
+      st.timers.delete(rowKey);
+      if (st.drafts.has(rowKey)) flushWeight(st, { dataset: { sp: "weight", kind, id }, value: st.drafts.get(rowKey) });
+    }, DEBOUNCE_MS),
+  );
 }
 
 // A click or a change that says what the page already holds saves nothing.
@@ -341,7 +393,8 @@ function onChange(st, target) {
   if (isReadOnly(st) || target.disabled) return;
   if (sp === "use") {
     const use = Boolean(target.checked);
-    if (sourceOf(st, target.dataset.kind, target.dataset.id)?.use !== use) saveChange(st, { kind: target.dataset.kind, sourceId: target.dataset.id, use }, rowKeyOf(target));
+    if (sourceOf(st, target.dataset.kind, target.dataset.id)?.use !== use)
+      saveChange(st, { kind: target.dataset.kind, sourceId: target.dataset.id, use }, rowKeyOf(target));
   } else if (sp === "weight") flushWeight(st, target);
 }
 
@@ -349,18 +402,29 @@ function wire(st) {
   const el = st.controlsEl;
   el.addEventListener("click", (e) => onClick(st, e.target));
   el.addEventListener("change", (e) => onChange(st, e.target));
-  el.addEventListener("input", (e) => { if (e.target?.dataset?.sp === "weight" && !isReadOnly(st)) onWeightInput(st, e.target); });
-  el.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target?.dataset?.sp === "weight" && !isReadOnly(st)) flushWeight(st, e.target); });
-  el.addEventListener("focusout", (e) => { if (e.target?.dataset?.sp === "weight" && st.timers.has(rowKeyOf(e.target))) flushWeight(st, e.target); });
+  el.addEventListener("input", (e) => {
+    if (e.target?.dataset?.sp === "weight" && !isReadOnly(st)) onWeightInput(st, e.target);
+  });
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target?.dataset?.sp === "weight" && !isReadOnly(st)) flushWeight(st, e.target);
+  });
+  el.addEventListener("focusout", (e) => {
+    if (e.target?.dataset?.sp === "weight" && st.timers.has(rowKeyOf(e.target))) flushWeight(st, e.target);
+  });
   // A section's recipe opening or closing (sources-page-html.js methodHtml): kept across redraws, and the player table below is re-sized
   // from its new top edge. "toggle" does not bubble, so it is caught on the way down.
-  el.addEventListener("toggle", (e) => {
-    const kind = e.target?.dataset?.recipe;
-    if (!kind) return;
-    if (e.target.open) st.openRecipes.add(kind);
-    else st.openRecipes.delete(kind);
-    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("resize"));
-  }, true);
+  el.addEventListener(
+    "toggle",
+    (e) => {
+      const kind = e.target?.dataset?.recipe;
+      if (!kind) return;
+      if (e.target.open) st.openRecipes.add(kind);
+      else st.openRecipes.delete(kind);
+      if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
+        window.dispatchEvent(new Event("resize"));
+    },
+    true,
+  );
   st.headEl.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-players]");
     if (btn) st.ctx.onPlayersTab?.(btn.dataset.players);
@@ -386,7 +450,8 @@ async function load(st, key) {
   try {
     const data = await st.api.get(st.ctx.slate);
     if (st.fetchingKey !== key) return;
-    if (st.saveSeq !== seq) { // a save ran meanwhile; its answer is newer than this read
+    if (st.saveSeq !== seq) {
+      // a save ran meanwhile; its answer is newer than this read
       st.fetchingKey = null;
       return;
     }
@@ -405,8 +470,14 @@ function drawFromBoard(st, ctx) {
   st.local = true;
   st.api = ctx.api ?? siteApiFor(ctx);
   // A slate on the site says why it is read-only once its inputs were looked for (one without them: the probe's sentence); until then, that it is being read.
-  const siteGame = onSitePage() && !ctx.readOnly ? siteGames.get(ctx.slate) ?? { problem: ctx.showdown === true ? PROBING_NOTE : PROBING_MAIN_NOTE } : null;
-  st.data = selectionFromBoard(ctx.board, ctx.showdown, { edit: false, note: ctx.readOnly ? "The sources cannot be changed from here." : siteGame?.problem });
+  const siteGame =
+    onSitePage() && !ctx.readOnly
+      ? (siteGames.get(ctx.slate) ?? { problem: ctx.showdown === true ? PROBING_NOTE : PROBING_MAIN_NOTE })
+      : null;
+  st.data = selectionFromBoard(ctx.board, ctx.showdown, {
+    edit: false,
+    note: ctx.readOnly ? "The sources cannot be changed from here." : siteGame?.problem,
+  });
   st.slate = ctx.slate;
   draw(st);
 }
@@ -418,12 +489,19 @@ const PROBING_MAIN_NOTE = "Reading the main slate's source choices…";
 function probeSite(container, slate, api) {
   if (siteGames.has(slate) || probing.has(slate)) return;
   probing.add(slate);
-  api.probe(slate).then((answer) => answer, () => ({})).then((answer) => { // a probe that cannot run leaves the page read-only with its default sentence
-    siteGames.set(slate, answer);
-    probing.delete(slate);
-    const st = pages.get(container);
-    if (st?.ctx?.slate === slate) renderSourcesPage(container, st.ctx);
-  });
+  api
+    .probe(slate)
+    .then(
+      (answer) => answer,
+      () => ({}),
+    )
+    .then((answer) => {
+      // a probe that cannot run leaves the page read-only with its default sentence
+      siteGames.set(slate, answer);
+      probing.delete(slate);
+      const st = pages.get(container);
+      if (st?.ctx?.slate === slate) renderSourcesPage(container, st.ctx);
+    });
 }
 
 /**
@@ -438,10 +516,20 @@ export function renderSourcesPage(container, ctx) {
   mount(st, container);
   // item 7: the board's provenance, moved here from the main views; the public site's notes about its own browser (board.siteNotes: saved choices set aside, what a re-rank could not redo) join its Notes card (G62, G64)
   const siteNotes = Array.isArray(ctx.board?.siteNotes) ? ctx.board.siteNotes : [];
-  if (st.asOfEl) st.asOfEl.innerHTML = ctx.asOf ? dataAsOfHtml(ctx.board, siteNotes.length ? { ...ctx.asOf, lines: [...(ctx.asOf.lines ?? []), ...siteNotes] } : ctx.asOf) : "";
-  if (st.statusEl) st.statusEl.innerHTML = Array.isArray(ctx.board?.rows) ? playerStatusTableHtml(ctx.board.rows, { canWrite: Boolean(ctx.canSetStatus) }) : ""; // Adam 2026-11-12: who is in or out
+  if (st.asOfEl)
+    st.asOfEl.innerHTML = ctx.asOf
+      ? dataAsOfHtml(
+          ctx.board,
+          siteNotes.length ? { ...ctx.asOf, lines: [...(ctx.asOf.lines ?? []), ...siteNotes] } : ctx.asOf,
+        )
+      : "";
+  if (st.statusEl)
+    st.statusEl.innerHTML = Array.isArray(ctx.board?.rows)
+      ? playerStatusTableHtml(ctx.board.rows, { canWrite: Boolean(ctx.canSetStatus) })
+      : ""; // Adam 2026-11-12: who is in or out
   st.headEl.innerHTML = playersHeadHtml(ctx.activeKey);
-  if (onSitePage() && !ctx.readOnly) probeSite(container, ctx.slate, typeof ctx.api?.probe === "function" ? ctx.api : siteApiFor(ctx));
+  if (onSitePage() && !ctx.readOnly)
+    probeSite(container, ctx.slate, typeof ctx.api?.probe === "function" ? ctx.api : siteApiFor(ctx));
   if (fromBoard(ctx)) {
     drawFromBoard(st, ctx);
     return;
@@ -449,7 +537,8 @@ export function renderSourcesPage(container, ctx) {
   const wasLocal = st.local; // the board-built page was on screen (while the slate's inputs were being looked for): its data is not the slate's choices
   st.local = false;
   st.api = ctx.api ?? (siteLive(ctx) ? siteApiFor(ctx) : defaultApi);
-  if (wasLocal || (st.slate !== null && st.slate !== ctx.slate)) Object.assign(st, { data: null, key: null, loadError: null, fetchingKey: null }); // another slate's choices (or failed read) are never shown
+  if (wasLocal || (st.slate !== null && st.slate !== ctx.slate))
+    Object.assign(st, { data: null, key: null, loadError: null, fetchingKey: null }); // another slate's choices (or failed read) are never shown
   const key = keyOf(ctx);
   if (st.data && (st.key === key || st.hold)) {
     draw(st);

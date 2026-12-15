@@ -18,12 +18,17 @@ import { LOOK_SORT_KEYS, sortLineups } from "../lineup-sort.js";
 
 export const KEEP_BUILDS = 1; // per mode
 /** The Lineups tab's sorts, classic's own keys (lineup-sort.js LOOK_SORT_KEYS: Projection, Salary, Ownership, Newest, each with its first direction), so a second click reverses one exactly as classic's nextSort does (Adam yes 11:01 AM 11-10). */
-export const SORT_KEYS = Object.freeze(LOOK_SORT_KEYS.filter((k) => ["proj", "salary", "own", "built"].includes(k.key)));
+export const SORT_KEYS = Object.freeze(
+  LOOK_SORT_KEYS.filter((k) => ["proj", "salary", "own", "built"].includes(k.key)),
+);
 export const FIRST_SORT = Object.freeze({ key: "built", dir: "asc" }); // Newest: a build's own order, the saved list's most recent first
 export const KEY_PREFIX = "nfldfs.sdBuilds.v1.";
-export const NOTE_UNREADABLE = "The lineups kept for this game could not be read from this browser, so the list starts empty.";
-export const NOTE_BLOCKED = "This browser is not keeping lineups, so the ones shown stay only until this page is closed.";
-export const NOTE_NOT_WRITTEN = "These lineups could not be kept in this browser, so they stay only until this page is closed.";
+export const NOTE_UNREADABLE =
+  "The lineups kept for this game could not be read from this browser, so the list starts empty.";
+export const NOTE_BLOCKED =
+  "This browser is not keeping lineups, so the ones shown stay only until this page is closed.";
+export const NOTE_NOT_WRITTEN =
+  "These lineups could not be kept in this browser, so they stay only until this page is closed.";
 export const NOTE_TRIMMED = "This browser's storage is full, so the oldest kept build was dropped to make room.";
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -31,7 +36,19 @@ export const buildsKey = (game) => `${KEY_PREFIX}${game}`;
 
 // ---------- the slim shape ----------
 
-const SEAT_FIELDS = ["slot", "playerId", "personId", "name", "pos", "team", "salary", "proj", "own", "realPos", "median"];
+const SEAT_FIELDS = [
+  "slot",
+  "playerId",
+  "personId",
+  "name",
+  "pos",
+  "team",
+  "salary",
+  "proj",
+  "own",
+  "realPos",
+  "median",
+];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]));
 /** NBA parity batch 3: a build's NO names as kept: the non-empty strings of a list, null for none or a damaged value (an older build has none). */
 export const noNamesKept = (v) => {
@@ -48,14 +65,42 @@ export function slimMeter(m) {
 
 /** One lineup as kept: its seats with the figures the card shows, the median and the bent flag when the answer has them, the uid and the place in its build, the slim meter. */
 export function slimLineup(l) {
-  return { uid: l.uid, index: l.index, ...pick(l, ["median", "bent"]), slots: (l.slots ?? []).map((s) => pick(s, SEAT_FIELDS)), meter: slimMeter(l.meter) };
+  return {
+    uid: l.uid,
+    index: l.index,
+    ...pick(l, ["median", "bent"]),
+    slots: (l.slots ?? []).map((s) => pick(s, SEAT_FIELDS)),
+    meter: slimMeter(l.meter),
+  };
 }
 
 /** A build as kept: what resultsFromAnswer made, the lineups slim, and the projection and ownership source halves once for the build (the source line reads them), not once per lineup. */
 export function slimBuild(b) {
   const halves = isObject(b.meter) ? pick(b.meter, ["projection", "ownership"]) : null;
   const no = noNamesKept(b.no); // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO names, absent when it had none
-  return { ...pick(b, ["id", "at", "mode", "basis", "boardMode", "objective", "figuresKey", "projection", "ownership", "names", "boardBuiltAt", "notes", "bends", "made", "marks", "buildId"]), ...(no ? { no } : {}), meter: halves, lineups: (b.lineups ?? []).map(slimLineup) };
+  return {
+    ...pick(b, [
+      "id",
+      "at",
+      "mode",
+      "basis",
+      "boardMode",
+      "objective",
+      "figuresKey",
+      "projection",
+      "ownership",
+      "names",
+      "boardBuiltAt",
+      "notes",
+      "bends",
+      "made",
+      "marks",
+      "buildId",
+    ]),
+    ...(no ? { no } : {}),
+    meter: halves,
+    lineups: (b.lineups ?? []).map(slimLineup),
+  };
 }
 
 /**
@@ -90,9 +135,16 @@ export function fromStored(b) {
   return { ...rest, lineups };
 }
 
-const seatOk = (s) => isObject(s) && typeof s.slot === "string" && (typeof s.playerId === "string" || typeof s.playerId === "number");
-const lineupOk = (l) => isObject(l) && typeof l.uid === "string" && Array.isArray(l.slots) && l.slots.length > 0 && l.slots.every(seatOk);
-const buildOk = (b) => isObject(b) && typeof b.id === "string" && b.id !== "" && (b.mode === "cash" || b.mode === "gpp") && Array.isArray(b.lineups);
+const seatOk = (s) =>
+  isObject(s) && typeof s.slot === "string" && (typeof s.playerId === "string" || typeof s.playerId === "number");
+const lineupOk = (l) =>
+  isObject(l) && typeof l.uid === "string" && Array.isArray(l.slots) && l.slots.length > 0 && l.slots.every(seatOk);
+const buildOk = (b) =>
+  isObject(b) &&
+  typeof b.id === "string" &&
+  b.id !== "" &&
+  (b.mode === "cash" || b.mode === "gpp") &&
+  Array.isArray(b.lineups);
 
 /** A stored list made safe, with whether anything was dropped: only builds with an id, a mode and lineups whose every seat is an object with a string slot and a playerId; a damaged lineup or build goes. Never throws. */
 export function cleanBuildsReport(raw) {
@@ -100,7 +152,10 @@ export function cleanBuildsReport(raw) {
   const list = [];
   let dropped = false;
   for (const b of raw) {
-    if (!buildOk(b)) { dropped = true; continue; }
+    if (!buildOk(b)) {
+      dropped = true;
+      continue;
+    }
     const lineups = b.lineups.filter(lineupOk);
     if (lineups.length !== b.lineups.length) dropped = true;
     if (lineups.length) list.push({ ...b, lineups });
@@ -120,7 +175,8 @@ export function capPerMode(list) {
 
 /** The kept record of one finished build (optimizer-requests.js resultsFromAnswer's answer): slim, the lineups frozen as the answer made them, each with an id of its own that stays unique across builds and reloads. */
 export function makeBuild(results, nowMs = Date.now()) {
-  const id = typeof results.buildId === "string" && results.buildId ? results.buildId : `b${Math.floor(nowMs).toString(36)}`;
+  const id =
+    typeof results.buildId === "string" && results.buildId ? results.buildId : `b${Math.floor(nowMs).toString(36)}`;
   const lineups = (results.lineups ?? []).map((l, i) => ({ ...l, uid: `${id}.${i + 1}`, index: i }));
   return slimBuild({ ...results, id, at: new Date(nowMs).toISOString(), lineups, made: lineups.length });
 }
@@ -135,7 +191,9 @@ export const removeBuild = (list, id) => list.filter((b) => b.id !== id);
 
 /** The list without one card; a build left with no lineups goes too. */
 export function discardLineup(list, uid) {
-  return list.map((b) => (b.lineups.some((l) => l.uid === uid) ? { ...b, lineups: b.lineups.filter((l) => l.uid !== uid) } : b)).filter((b) => b.lineups.length > 0);
+  return list
+    .map((b) => (b.lineups.some((l) => l.uid === uid) ? { ...b, lineups: b.lineups.filter((l) => l.uid !== uid) } : b))
+    .filter((b) => b.lineups.length > 0);
 }
 
 export const countLineups = (list) => list.reduce((n, b) => n + b.lineups.length, 0);
@@ -170,20 +228,39 @@ export function slotFigures(slots) {
  * (a build's own order, or the saved list's most recent first). `figuresOf(item)` gives {used, proj, own}. Stable; a new array (lineup-sort.js sortLineups, the one sorter).
  */
 export function sortItems(items, sort, figuresOf) {
-  return sortLineups(items, sort?.key, sort?.dir, (item) => { const f = figuresOf(item); return { proj: f.proj, salary: f.used, own: f.own }; }, SORT_KEYS);
+  return sortLineups(
+    items,
+    sort?.key,
+    sort?.dir,
+    (item) => {
+      const f = figuresOf(item);
+      return { proj: f.proj, salary: f.used, own: f.own };
+    },
+    SORT_KEYS,
+  );
 }
 
 /** Whether any name matches the typed text (any man's name, case ignored); no text matches everything. */
 export function matchesText(names, text) {
-  const t = String(text ?? "").trim().toLowerCase();
-  return !t || (names ?? []).some((n) => String(n ?? "").toLowerCase().includes(t));
+  const t = String(text ?? "")
+    .trim()
+    .toLowerCase();
+  return (
+    !t ||
+    (names ?? []).some((n) =>
+      String(n ?? "")
+        .toLowerCase()
+        .includes(t),
+    )
+  );
 }
 
 /** The Mode switch: "All" passes every lineup, "Cash" or "GPP" only that mode. */
 export const modeMatches = (mode, filter) => filter === "All" || (filter === "Cash" ? "cash" : "gpp") === mode;
 
 /** The saved lineups' men as one set key each (Captain apart from the FLEX set); `personOf` is optimizer-state.js boardIndex's map. */
-export const savedKeySet = (saved, mode, personOf) => new Set((saved ?? []).filter((l) => lineupModeOf(l) === mode).map((l) => sdSetKey(l.slots, personOf)));
+export const savedKeySet = (saved, mode, personOf) =>
+  new Set((saved ?? []).filter((l) => lineupModeOf(l) === mode).map((l) => sdSetKey(l.slots, personOf)));
 
 /** Whether a built card's men, in the same seats, are already saved in its build's mode (its Saved ✓). */
 export const isSaved = (lineup, keys, personOf) => keys.has(sdSetKey(lineup.slots, personOf));
@@ -252,13 +329,26 @@ function serverIdOf(key) {
   return id && server.slot(id).backend !== "browser" ? id : null;
 }
 
-server.onChange((id) => { if (id.startsWith("sd-")) for (const fn of [...listeners]) fn(id.slice(3)); });
+server.onChange((id) => {
+  if (id.startsWith("sd-")) for (const fn of [...listeners]) fn(id.slice(3));
+});
 
 function markCopied(key) {
-  try { storageOf()?.setItem(`${COPIED_PREFIX}${key}`, new Date().toISOString()); } catch (e) { console.warn("Showdown Lineups: the copy-up mark could not be written; the next load asks again and the server keeps no second copy", e); }
+  try {
+    storageOf()?.setItem(`${COPIED_PREFIX}${key}`, new Date().toISOString());
+  } catch (e) {
+    console.warn(
+      "Showdown Lineups: the copy-up mark could not be written; the next load asks again and the server keeps no second copy",
+      e,
+    );
+  }
 }
 function copiedBefore(key) {
-  try { return Boolean(storageOf()?.getItem(`${COPIED_PREFIX}${key}`)); } catch { return false; }
+  try {
+    return Boolean(storageOf()?.getItem(`${COPIED_PREFIX}${key}`));
+  } catch {
+    return false;
+  }
 }
 
 /** After the first read: the site keeps the builds in the browser (any change made while reading is laid on the browser's list); the app copies this browser's old builds up once. */
@@ -267,7 +357,11 @@ function afterRead(key, id, s) {
     const local = readKept(key);
     kept.set(key, local);
     const waiting = s.waiting.splice(0);
-    if (waiting.length) commitList(key, waiting.reduce((list, w) => (w.apply ? w.apply(list) : list), local.list));
+    if (waiting.length)
+      commitList(
+        key,
+        waiting.reduce((list, w) => (w.apply ? w.apply(list) : list), local.list),
+      );
     for (const fn of [...listeners]) fn(key);
     return;
   }
@@ -276,7 +370,8 @@ function afterRead(key, id, s) {
   if (local.note === NOTE_UNREADABLE && !local.list.length) return; // nothing readable to copy; asked again next load
   const send = copyUpList(local.list.map(toStored), new Set(s.list.map((b) => b.id)));
   if (!send.length) return markCopied(key);
-  server.copyUp(id, send).then((answer) => { // one build a request (code review of batch 11, finding 6)
+  server.copyUp(id, send).then((answer) => {
+    // one build a request (code review of batch 11, finding 6)
     if (!answer.ok) return; // said by the client's note; asked again next load (the server keeps no second copy)
     markCopied(key);
     const words = copyUpWords(answer.report);
@@ -293,7 +388,11 @@ function ensureRead(key, id) {
 }
 
 const shown = (list) => {
-  if (!shownOf.has(list)) shownOf.set(list, list.map((b) => ({ ...fromStored(b), at: shownTime(b) }))); // a kept build's header shows the server's stamp (batch 11 review)
+  if (!shownOf.has(list))
+    shownOf.set(
+      list,
+      list.map((b) => ({ ...fromStored(b), at: shownTime(b) })),
+    ); // a kept build's header shows the server's stamp (batch 11 review)
   return shownOf.get(list);
 };
 
@@ -390,7 +489,12 @@ export function discardKeptLineup(key, uid) {
   const id = serverIdOf(key);
   if (!id) return commitList(key, discardLineup(keptBuilds(key), uid));
   const found = findLineup(keptBuilds(key), uid);
-  if (found) server.change(id, { discard: { id: found.build.id, index: [found.lineup.index] } }, { apply: (list) => discardLineup(list, uid) }); // a lineup is its index in its build (kept-builds-core.js)
+  if (found)
+    server.change(
+      id,
+      { discard: { id: found.build.id, index: [found.lineup.index] } },
+      { apply: (list) => discardLineup(list, uid) },
+    ); // a lineup is its index in its build (kept-builds-core.js)
 }
 export const findKept = (key, uid) => findLineup(keptBuilds(key), uid);
 export const newestKept = (key, mode) => newestOf(keptBuilds(key), mode);

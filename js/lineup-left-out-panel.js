@@ -19,7 +19,17 @@ const DELAY_MS = 600; // a run of padlock, exclude or typed-number clicks asks o
 const BUSY_RETRY_MS = 1500; // a Build of his is running: ask again after it, never in its place
 export const NOBODY_TEXT = "Nobody heavily owned is missing from your lineup.";
 
-const lo = { key: null, sig: null, seq: 0, timer: null, status: null, lineups: null, basis: "proj", error: null, older: false };
+const lo = {
+  key: null,
+  sig: null,
+  seq: 0,
+  timer: null,
+  status: null,
+  lineups: null,
+  basis: "proj",
+  error: null,
+  older: false,
+};
 let ask = (body) => postLineupGenerate(body);
 let delayMs = DELAY_MS;
 let inFlight = null; // the quiet request out now, which a Build waits for
@@ -40,13 +50,20 @@ const onCash = () => opt.mode === "cash";
 function slateSettings(board) {
   const inSlate = new Set(activeSlateRows(board).map((r) => String(r.id)));
   const gameIds = new Set(activeSlateGames(board).map((g) => String(g.id)));
-  return { locks: [...state.locks].filter((id) => inSlate.has(String(id))), excludes: [...state.excludes], avoidGames: opt.cash.avoid.filter((g) => gameIds.has(String(g))) };
+  return {
+    locks: [...state.locks].filter((id) => inSlate.has(String(id))),
+    excludes: [...state.excludes],
+    avoidGames: opt.cash.avoid.filter((g) => gameIds.has(String(g))),
+  };
 }
 
 /** The quiet build's body: the slate, the Cash tab's padlocks (never the men held in the slots), excludes, avoided games and Max per team, ten lineups. Pure of the page's other state. */
 export function leftOutBody(board) {
   const { locks, excludes, avoidGames } = slateSettings(board);
-  return { slate: slateKeyOf(board), settings: { ...buildCashSettings(opt.cash, { locks, excludes, avoidGames }), count: LEFT_OUT_COUNT } };
+  return {
+    slate: slateKeyOf(board),
+    settings: { ...buildCashSettings(opt.cash, { locks, excludes, avoidGames }), count: LEFT_OUT_COUNT },
+  };
 }
 
 /** What the optimal lineups depend on: the slate, the Cash board's build time (a typed number restamps it) and the settings the body sends. */
@@ -82,8 +99,12 @@ export async function buildAfterQuiet(post) {
 function rowHtml(e, i, rows, secondSlate) {
   const wayText = e.wayIn ? wayInText(e.wayIn, salaryLeftOf(rows, e.wayIn.seats), e.id) : "";
   const field = fieldText(e, secondSlate);
-  const swapBtn = e.wayIn ? `<button type="button" class="xf" style="grid-column:7" data-left-out-swap="${i}">Swap in</button>` : "";
-  const way = e.wayIn ? `<div class="way" title="${escapeHtml(wayText)}">${escapeHtml(wayText)}</div>` : `<div class="way lo-noway" title="${escapeHtml(e.reason ?? "")}">${escapeHtml(e.reason ?? "")}</div>`;
+  const swapBtn = e.wayIn
+    ? `<button type="button" class="xf" style="grid-column:7" data-left-out-swap="${i}">Swap in</button>`
+    : "";
+  const way = e.wayIn
+    ? `<div class="way" title="${escapeHtml(wayText)}">${escapeHtml(wayText)}</div>`
+    : `<div class="way lo-noway" title="${escapeHtml(e.reason ?? "")}">${escapeHtml(e.reason ?? "")}</div>`;
   const fig = (cls, label, text) => `<span class="${cls}"><i>${label}</i>${text ?? "—"}</span>`;
   return `<div class="crow noctl" data-card-id="${escapeHtml(e.id)}" style="${teamVars(e.team)}"><span class="sl">${escapeHtml(e.pos ?? "")}</span>${teamLogoHtml(e.team, "logo sm", 20)}<div class="sn"><div class="sn1"><button type="button" class="pn player-name">${escapeHtml(e.name)}</button></div><small title="${escapeHtml(`${field} (in ${e.inOptimal} of the ${e.optimalTotal} optimal lineups)`)}">${escapeHtml(field)}</small></div>${fig("ss", "Sal", money(e.salary))}${fig("sp", "Proj", dec1(e.proj))}${fig("so", "Own", pct1(e.fieldOwn))}${swapBtn}</div>${way}`;
 }
@@ -92,18 +113,36 @@ function rowHtml(e, i, rows, secondSlate) {
 export function leftOutHtml(v) {
   const quiet = (text, cls = "") => `<div class="lonote${cls}">${escapeHtml(text)}</div>`;
   let body;
-  if (v.lineups === null) body = v.status === "error" ? quiet(`Could not work out who is left out: ${v.error}`, " lo-err") : quiet("Finding the optimal Cash lineups...");
+  if (v.lineups === null)
+    body =
+      v.status === "error"
+        ? quiet(`Could not work out who is left out: ${v.error}`, " lo-err")
+        : quiet("Finding the optimal Cash lineups...");
   else {
-    const note = v.status === "error" ? quiet(`Could not re-read the optimal Cash lineups: ${v.error} The list is from the earlier read.`, " lo-err") : "";
+    const note =
+      v.status === "error"
+        ? quiet(`Could not re-read the optimal Cash lineups: ${v.error} The list is from the earlier read.`, " lo-err")
+        : "";
     const unjudged = v.unjudged ?? [];
-    const notJudged = unjudged.length ? quiet(`Not judged, ownership is not posted for ${unjudged.length} ${unjudged.length === 1 ? "man" : "men"} in the optimal lineups.`) : ""; // a count: before ownership posts this would be the whole optimal set
+    const notJudged = unjudged.length
+      ? quiet(
+          `Not judged, ownership is not posted for ${unjudged.length} ${unjudged.length === 1 ? "man" : "men"} in the optimal lineups.`,
+        )
+      : ""; // a count: before ownership posts this would be the whole optimal set
     let list;
-    if (!v.lineups.length) list = quiet("No optimal Cash lineup could be made with these padlocks and excludes, so nobody is listed.");
-    else if (v.entries.length) list = `<div class="lo${v.older ? " is-older" : ""}">${v.entries.map((e, i) => rowHtml(e, i, v.rows, v.secondSlate)).join("")}</div>`;
+    if (!v.lineups.length)
+      list = quiet("No optimal Cash lineup could be made with these padlocks and excludes, so nobody is listed.");
+    else if (v.entries.length)
+      list = `<div class="lo${v.older ? " is-older" : ""}">${v.entries.map((e, i) => rowHtml(e, i, v.rows, v.secondSlate)).join("")}</div>`;
     else list = unjudged.length ? "" : quiet(NOBODY_TEXT); // "nobody" only when every optimal man off the lineup could be judged
     body = note + list + notJudged;
   }
-  const sub = v.status === "loading" && v.lineups !== null ? `<span class="lo-sub">updating...</span>` : v.older ? `<span class="lo-sub">older</span>` : "";
+  const sub =
+    v.status === "loading" && v.lineups !== null
+      ? `<span class="lo-sub">updating...</span>`
+      : v.older
+        ? `<span class="lo-sub">older</span>`
+        : "";
   return `<section class="lobox" id="sd-left-out" aria-live="polite"><div class="sec">Left out${sub}</div>${v.lineups?.length ? `<div class="lonote">Heavily owned men in the optimal Cash lineups who are not in yours.</div>` : ""}${body}</section>`;
 }
 
@@ -112,10 +151,29 @@ export function leftOutPanelHtml(board) {
   if (!onCash()) return "";
   const rows = activeSlateRows(board);
   const report = lo.lineups?.length
-    ? leftOutReport({ rows, seats: state.slots, lockedIds: [...state.locks], excludedIds: [...state.excludes], avoidGames: slateSettings(board).avoidGames, optimalLineups: lo.lineups, maxPerTeam: opt.cash.maxPerTeam, basis: lo.basis, twoGun: isTwoGunMode(board) })
+    ? leftOutReport({
+        rows,
+        seats: state.slots,
+        lockedIds: [...state.locks],
+        excludedIds: [...state.excludes],
+        avoidGames: slateSettings(board).avoidGames,
+        optimalLineups: lo.lineups,
+        maxPerTeam: opt.cash.maxPerTeam,
+        basis: lo.basis,
+        twoGun: isTwoGunMode(board),
+      })
     : { entries: [], unjudged: [] };
   lastList = report.entries;
-  return leftOutHtml({ status: lo.status, error: lo.error, older: lo.older, lineups: lo.lineups, entries: report.entries, unjudged: report.unjudged, rows, secondSlate: Boolean(activeSlate(board)) });
+  return leftOutHtml({
+    status: lo.status,
+    error: lo.error,
+    older: lo.older,
+    lineups: lo.lineups,
+    entries: report.entries,
+    unjudged: report.unjudged,
+    rows,
+    secondSlate: Boolean(activeSlate(board)),
+  });
 }
 
 function repaint() {
@@ -172,7 +230,16 @@ export function syncLeftOut({ key, board, container = null, commit = () => {} })
   wireLeftOut(container);
   if (key !== lo.key) {
     if (lo.timer) clearTimeout(lo.timer);
-    Object.assign(lo, { key, sig: null, timer: null, status: null, lineups: null, basis: "proj", error: null, older: false });
+    Object.assign(lo, {
+      key,
+      sig: null,
+      timer: null,
+      status: null,
+      lineups: null,
+      basis: "proj",
+      error: null,
+      older: false,
+    });
     lo.seq++;
   }
   if (!onCash() || !key || !board) return;

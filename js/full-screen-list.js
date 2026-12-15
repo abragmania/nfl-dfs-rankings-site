@@ -22,14 +22,36 @@ export const fullScreenButtonHtml = (on = fullScreenIsOn()) =>
  * The strip's markup from what the hidden panel shows now: { modes: [{ m, label, on }], count, label, busy, status, stop, error, built }.
  * `count` null is no count yet (a dash); `status` is the panel's own building sentence; `stop` the Stop button's words while one is on offer; `error` a refusal's sentence; `built` the panel's link to the lineups.
  */
-export function stripHtml({ modes = [], count = null, label = "", busy = false, status = "", stop = "", error = "", built = "" } = {}) {
-  const seg = modes.length ? `<span class="osseg">${modes.map((x) => `<button type="button" data-fs-act="mode" data-m="${escapeHtml(x.m)}" class="${x.on ? "on" : ""}">${escapeHtml(x.label)}</button>`).join("")}</span>` : "";
-  const cnt = count === null ? `<span class="osmiss" title="the Optimizer panel has not drawn its count yet">Lineups &mdash;</span>` : `<span>Lineups <b>${escapeHtml(count)}</b></span>`;
-  const note = error ? `<span class="osmsg oserr" role="alert">${escapeHtml(error)}</span>` : status ? `<span class="osmsg">${escapeHtml(status)}</span>` : "";
-  const lineups = built ? `<button type="button" class="osbtn" data-fs-act="lineups">${escapeHtml(built)}</button>` : "";
+export function stripHtml({
+  modes = [],
+  count = null,
+  label = "",
+  busy = false,
+  status = "",
+  stop = "",
+  error = "",
+  built = "",
+} = {}) {
+  const seg = modes.length
+    ? `<span class="osseg">${modes.map((x) => `<button type="button" data-fs-act="mode" data-m="${escapeHtml(x.m)}" class="${x.on ? "on" : ""}">${escapeHtml(x.label)}</button>`).join("")}</span>`
+    : "";
+  const cnt =
+    count === null
+      ? `<span class="osmiss" title="the Optimizer panel has not drawn its count yet">Lineups &mdash;</span>`
+      : `<span>Lineups <b>${escapeHtml(count)}</b></span>`;
+  const note = error
+    ? `<span class="osmsg oserr" role="alert">${escapeHtml(error)}</span>`
+    : status
+      ? `<span class="osmsg">${escapeHtml(status)}</span>`
+      : "";
+  const lineups = built
+    ? `<button type="button" class="osbtn" data-fs-act="lineups">${escapeHtml(built)}</button>`
+    : "";
   const stopBtn = stop ? `<button type="button" class="osbtn" data-fs-act="stop">${escapeHtml(stop)}</button>` : "";
-  return `<b class="osh">OPTIMIZER</b>${seg}${cnt}${note}<span class="osgrow"></span>${lineups}<button type="button" class="osbtn oslu" data-fs-act="back" title="Show the Optimizer panel again, with the working lineup and the build settings">Working lineup and settings</button>`
-    + `${stopBtn}<button type="button" class="osbtn osgo" data-fs-act="build"${busy ? " disabled" : ""}>${escapeHtml(label || "Build lineups")}</button>`;
+  return (
+    `<b class="osh">OPTIMIZER</b>${seg}${cnt}${note}<span class="osgrow"></span>${lineups}<button type="button" class="osbtn oslu" data-fs-act="back" title="Show the Optimizer panel again, with the working lineup and the build settings">Working lineup and settings</button>` +
+    `${stopBtn}<button type="button" class="osbtn osgo" data-fs-act="build"${busy ? " disabled" : ""}>${escapeHtml(label || "Build lineups")}</button>`
+  );
 }
 
 const text = (el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -41,7 +63,11 @@ export function readPanel(root) {
   const now = go?.querySelector?.(".opt-go-now");
   const count = q("#opt-count, #opt-cash-count, #sd-opt-count")?.value?.trim() || null; // an empty box is no count: the strip shows a dash
   return {
-    modes: [...(root?.querySelectorAll?.("[data-opt-mode]") ?? [])].map((b) => ({ m: b.dataset.optMode, label: text(b), on: b.classList.contains("on") })),
+    modes: [...(root?.querySelectorAll?.("[data-opt-mode]") ?? [])].map((b) => ({
+      m: b.dataset.optMode,
+      label: text(b),
+      on: b.classList.contains("on"),
+    })),
     count,
     label: text(now ?? go),
     busy: Boolean(go?.disabled),
@@ -53,7 +79,14 @@ export function readPanel(root) {
 }
 
 /** Whether Escape should leave full screen now: it is on, the key is unhandled, no dialog (a player's card) is open, no list (Columns) is open and no typing box has focus. Pure. */
-export function escapeLeaves({ on, key, defaultPrevented = false, dialogOpen = false, popOpen = false, typing = false }) {
+export function escapeLeaves({
+  on,
+  key,
+  defaultPrevented = false,
+  dialogOpen = false,
+  popOpen = false,
+  typing = false,
+}) {
   return Boolean(on) && key === "Escape" && !defaultPrevented && !dialogOpen && !popOpen && !typing;
 }
 
@@ -100,10 +133,20 @@ function wireStrip(host, root) {
   let last = null;
   const draw = () => {
     const html = on ? stripHtml(readPanel(root)) : "";
-    if (html !== last) { host.innerHTML = html; last = html; }
+    if (html !== last) {
+      host.innerHTML = html;
+      last = html;
+    }
   };
   paints.add(draw);
-  if (typeof MutationObserver === "function") new MutationObserver(draw).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "disabled", "value", "hidden"], characterData: true });
+  if (typeof MutationObserver === "function")
+    new MutationObserver(draw).observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "disabled", "value", "hidden"],
+      characterData: true,
+    });
   host.addEventListener("click", (e) => {
     const b = e.target.closest?.("[data-fs-act]");
     if (!b || b.disabled) return;
@@ -134,12 +177,17 @@ export function installFullScreen(doc = typeof document === "undefined" ? null :
     const a = doc.activeElement;
     const onScreen = on && [...doc.querySelectorAll("[data-fs-strip]")].some((h) => h.offsetParent !== null); // the Optimizer is the screen shown: not the Lineups tab, not Compare
     const leave = escapeLeaves({
-      on: onScreen, key: e.key, defaultPrevented: e.defaultPrevented,
+      on: onScreen,
+      key: e.key,
+      defaultPrevented: e.defaultPrevented,
       dialogOpen: Boolean(doc.querySelector("dialog[open]")),
       popOpen: Boolean(doc.querySelector("[data-columns-pop]:not([hidden])")),
       typing: Boolean(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"),
     });
-    if (leave) { setOn(false); e.preventDefault(); }
+    if (leave) {
+      setOn(false);
+      e.preventDefault();
+    }
   });
   doc.querySelectorAll("[data-fs-strip]").forEach((host) => {
     const root = doc.getElementById(host.dataset.fsRoot ?? "");

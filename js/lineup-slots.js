@@ -161,7 +161,8 @@ export function pickPoolRow(row, action, rowById) {
   state.slots.forEach((s, i) => {
     const placedRow = s ? rowById.get(String(s.id)) : null;
     if (!placedRow || dkIdentity(placedRow) !== identity) return;
-    if (state.locks.has(String(s.id))) { // A18: a locked man is not taken out by a click (his row is greyed); Unlock does it
+    if (state.locks.has(String(s.id))) {
+      // A18: a locked man is not taken out by a click (his row is greyed); Unlock does it
       state.addErrorId = String(row.id);
       state.addTone = undefined;
       state.addError = `${row.name} is locked into your lineup. Unlock him first, or click his slot.`;
@@ -179,7 +180,9 @@ export function pickPoolRow(row, action, rowById) {
 export function placeBySlotName(entries) {
   const nextSlots = new Array(LINEUP_SLOTS.length).fill(null);
   for (const entry of entries) {
-    const slotName = String(entry?.slot ?? "").trim().toUpperCase();
+    const slotName = String(entry?.slot ?? "")
+      .trim()
+      .toUpperCase();
     const idx = LINEUP_SLOTS.findIndex((s, i) => s === slotName && nextSlots[i] === null);
     if (idx === -1) continue;
     nextSlots[idx] = { id: String(entry.id), slot: slotName };

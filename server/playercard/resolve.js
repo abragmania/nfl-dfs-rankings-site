@@ -6,14 +6,49 @@ import { nameKey, lastKey, firstKey } from "../lib/names.js";
 // Nicknames and the names they stand for, frozen. Tier B accepts a first-name difference only through this table or as a
 // prefix of three or more letters (Chig / Chigoziem); anything else is unknown, never a guess.
 const NICKNAMES = [
-  ["mike", "michael", "mikey"], ["nick", "nicholas", "nicolas", "nico"], ["gabe", "gabriel"], ["matt", "matthew"], ["chris", "christopher"],
-  ["joe", "joseph", "joey"], ["will", "william", "willie", "bill", "billy"], ["bob", "bobby", "rob", "robbie", "robert"], ["tom", "tommy", "thomas"],
-  ["tony", "anthony"], ["dan", "danny", "daniel"], ["dave", "david"], ["jim", "jimmy", "james"], ["jake", "jacob"], ["josh", "joshua"],
-  ["ben", "benny", "benjamin"], ["sam", "sammy", "samuel"], ["alex", "alexander"], ["andy", "drew", "andrew"], ["tim", "timothy"],
-  ["zach", "zack", "zachary"], ["jon", "jonathan"], ["nate", "nathan", "nathaniel"], ["rick", "ricky", "richard"], ["ed", "eddie", "edward"],
-  ["charlie", "chuck", "charles"], ["steve", "steven", "stephen"], ["ken", "kenny", "kenneth"], ["jeff", "jeffrey"], ["greg", "gregory"],
-  ["pat", "patrick"], ["pete", "peter"], ["phil", "philip"], ["ray", "raymond"], ["ron", "ronnie", "ronald"], ["don", "donald"], ["larry", "lawrence"],
-  ["jay", "jason"], ["cam", "cameron"], ["ty", "tyler"], ["trey", "tre"], ["dom", "dominic", "dominick"], ["cody", "codey"],
+  ["mike", "michael", "mikey"],
+  ["nick", "nicholas", "nicolas", "nico"],
+  ["gabe", "gabriel"],
+  ["matt", "matthew"],
+  ["chris", "christopher"],
+  ["joe", "joseph", "joey"],
+  ["will", "william", "willie", "bill", "billy"],
+  ["bob", "bobby", "rob", "robbie", "robert"],
+  ["tom", "tommy", "thomas"],
+  ["tony", "anthony"],
+  ["dan", "danny", "daniel"],
+  ["dave", "david"],
+  ["jim", "jimmy", "james"],
+  ["jake", "jacob"],
+  ["josh", "joshua"],
+  ["ben", "benny", "benjamin"],
+  ["sam", "sammy", "samuel"],
+  ["alex", "alexander"],
+  ["andy", "drew", "andrew"],
+  ["tim", "timothy"],
+  ["zach", "zack", "zachary"],
+  ["jon", "jonathan"],
+  ["nate", "nathan", "nathaniel"],
+  ["rick", "ricky", "richard"],
+  ["ed", "eddie", "edward"],
+  ["charlie", "chuck", "charles"],
+  ["steve", "steven", "stephen"],
+  ["ken", "kenny", "kenneth"],
+  ["jeff", "jeffrey"],
+  ["greg", "gregory"],
+  ["pat", "patrick"],
+  ["pete", "peter"],
+  ["phil", "philip"],
+  ["ray", "raymond"],
+  ["ron", "ronnie", "ronald"],
+  ["don", "donald"],
+  ["larry", "lawrence"],
+  ["jay", "jason"],
+  ["cam", "cameron"],
+  ["ty", "tyler"],
+  ["trey", "tre"],
+  ["dom", "dominic", "dominick"],
+  ["cody", "codey"],
 ].map((g) => Object.freeze(g));
 const NICKNAME_GROUP = new Map(NICKNAMES.flatMap((g, i) => g.map((n) => [n, i])));
 
@@ -32,7 +67,10 @@ const GROUPS = Object.freeze({ QB: "QB", RB: "RB", HB: "RB", FB: "RB", WR: "WR",
 
 /** QB, RB, WR or TE for a position text ("WR", "HB", "RB/WR"), or null for anything else (a defense, a kicker, a lineman). */
 export function positionGroup(pos) {
-  const first = String(pos ?? "").toUpperCase().split("/")[0].trim();
+  const first = String(pos ?? "")
+    .toUpperCase()
+    .split("/")[0]
+    .trim();
   return GROUPS[first] ?? null;
 }
 
@@ -59,7 +97,8 @@ export const NOT_FOUND_MESSAGES = Object.freeze({
   UNSUPPORTED_POSITION: "NFLDepthCharts has no player card for this position.",
   UNKNOWN_TEAM: "This team is not one of the 32 clubs NFLDepthCharts publishes.",
   NO_MATCH: "NFLDepthCharts does not list a player by this name and position on this club's file.",
-  AMBIGUOUS: "More than one player on this club's file could be him, so no card is shown rather than risk the wrong player.",
+  AMBIGUOUS:
+    "More than one player on this club's file could be him, so no card is shown rather than risk the wrong player.",
 });
 
 export const notFound = (reason) => ({ found: false, reason, message: NOT_FOUND_MESSAGES[reason] });

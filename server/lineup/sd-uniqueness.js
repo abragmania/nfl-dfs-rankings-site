@@ -59,8 +59,10 @@ export function normalizationZ(pool, { cap }) {
   const captains = [];
   for (const c of pool) {
     if (c.own === null || c.own === undefined) continue;
-    if (!isNum(c.own) || c.own < 0 || c.own > 1) throw new Error(`normalizationZ: ownership of ${c.personId} (${c.slot}) is not a fraction from 0 to 1`);
-    if (!Number.isInteger(c.salary) || c.salary <= 0) throw new Error(`normalizationZ: salary of ${c.personId} (${c.slot}) is not a whole number of dollars above 0`);
+    if (!isNum(c.own) || c.own < 0 || c.own > 1)
+      throw new Error(`normalizationZ: ownership of ${c.personId} (${c.slot}) is not a fraction from 0 to 1`);
+    if (!Number.isInteger(c.salary) || c.salary <= 0)
+      throw new Error(`normalizationZ: salary of ${c.personId} (${c.slot}) is not a whole number of dollars above 0`);
     (c.slot === "CPT" ? captains : flexAll).push(c);
   }
   const unit = flexAll.reduce((g, c) => gcd(g, c.salary), 0) || 100;
@@ -72,7 +74,10 @@ export function normalizationZ(pool, { cap }) {
     const budget = Math.floor((cap - capt.salary) / unit);
     const others = flex.filter((m) => m.personId !== capt.personId);
     const all = fiveSetSum(others, budget);
-    const ownTeam = fiveSetSum(others.filter((m) => m.team === capt.team), budget);
+    const ownTeam = fiveSetSum(
+      others.filter((m) => m.team === capt.team),
+      budget,
+    );
     Z += capt.own * (all - ownTeam);
     counted++;
   }
@@ -92,13 +97,16 @@ export function lineupUniqueness(lineup, Z, { field = DEFAULT_FIELD } = {}) {
   const men = [lineup.cpt, ...lineup.flex];
   const unposted = men.filter((m) => m.own === null || m.own === undefined).map((m) => m.name);
   if (unposted.length) return { unposted };
-  if (!Number.isInteger(field) || field < 1) throw new Error("lineupUniqueness: field must be a whole number of lineups, 1 or more");
+  if (!Number.isInteger(field) || field < 1)
+    throw new Error("lineupUniqueness: field must be a whole number of lineups, 1 or more");
   const bad = men.find((m) => !isOwn(m.own));
   if (bad) throw new Error(`lineupUniqueness: ownership of ${bad.name} is not a fraction from 0 to 1`);
   const w = men.reduce((a, m) => a * m.own, 1);
   if (!isNum(Z) || Z < 0) throw new Error("lineupUniqueness: Z must be a finite number, 0 or more");
-  if (w > 0 && Z === 0) throw new Error("lineupUniqueness: the lineup has weight but Z is 0, so it was not counted in Z");
-  if (w > 0 && w / Z > 1 + 1e-9) throw new Error("lineupUniqueness: the lineup weighs more than Z, so it was not counted in Z");
+  if (w > 0 && Z === 0)
+    throw new Error("lineupUniqueness: the lineup has weight but Z is 0, so it was not counted in Z");
+  if (w > 0 && w / Z > 1 + 1e-9)
+    throw new Error("lineupUniqueness: the lineup weighs more than Z, so it was not counted in Z");
   const p = w === 0 ? 0 : Math.min(1, w / Z); // a rounding crumb above 1 is 1
   return {
     w,
@@ -107,6 +115,6 @@ export function lineupUniqueness(lineup, Z, { field = DEFAULT_FIELD } = {}) {
     copies: field * p,
     aloneChance: p === 0 || field === 1 ? 1 : Math.exp((field - 1) * Math.log1p(-p)),
     oneIn: p === 0 ? null : 1 / p,
-    field
+    field,
   };
 }

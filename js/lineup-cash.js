@@ -22,8 +22,10 @@ export const OLD_DEFAULT_COUNT = "1";
 export const COUNT_DEFAULTS_VERSION = 5;
 // Copies of server/lineup/cash.js NO_MEDIAN_SENTENCE and UNKNOWN_MODE_SENTENCE (code review of a9455a0, MUST 1): the Optimizer's
 // Cash band shows the server's own refusal before Build is pressed. Change together; tests/cash-ui.test.mjs compares.
-export const CASH_NO_MEDIAN_TEXT = "TwoGun is the only projection source in use, but this board carries no TwoGun medians, so a cash lineup cannot be built by median; use another projection source to build by projection.";
-export const CASH_UNKNOWN_BASIS_TEXT = "The board was published without its Cash basis, so a cash lineup's basis cannot be picked.";
+export const CASH_NO_MEDIAN_TEXT =
+  "TwoGun is the only projection source in use, but this board carries no TwoGun medians, so a cash lineup cannot be built by median; use another projection source to build by projection.";
+export const CASH_UNKNOWN_BASIS_TEXT =
+  "The board was published without its Cash basis, so a cash lineup's basis cannot be picked.";
 
 export function defaultCashState() {
   return { ...CASH_DEFAULTS_BROWSER, avoid: [], want: {} };
@@ -32,7 +34,9 @@ export function defaultCashState() {
 /** D9: a remembered lineup count of 1 from before the defaults changed takes the new default once: `count` as stored, `savedVersion` the count-defaults
  *  version the stored state carried (null for an older one that carried none). Anything else, and a count of 1 stored after the change, is the user's own. Pure. */
 export function countAfterDefaultsChange(count, savedVersion) {
-  return savedVersion !== COUNT_DEFAULTS_VERSION && String(count).trim() === OLD_DEFAULT_COUNT ? CASH_DEFAULTS_BROWSER.count : count;
+  return savedVersion !== COUNT_DEFAULTS_VERSION && String(count).trim() === OLD_DEFAULT_COUNT
+    ? CASH_DEFAULTS_BROWSER.count
+    : count;
 }
 
 // Cash mode job 3b, 2026-10-17: what lineup.js hydrate accepts from storage; anything else falls back to the defaults. `savedVersion`: see countAfterDefaultsChange.
@@ -42,9 +46,15 @@ export function cleanCashState(raw, savedVersion = COUNT_DEFAULTS_VERSION) {
   const text = (v, fallback) => (typeof v === "string" || typeof v === "number" ? String(v) : fallback);
   const want = {};
   if (raw.want && typeof raw.want === "object" && !Array.isArray(raw.want)) {
-    for (const [slate, ids] of Object.entries(raw.want)) if (Array.isArray(ids)) want[slate] = [...new Set(ids.map(String))];
+    for (const [slate, ids] of Object.entries(raw.want))
+      if (Array.isArray(ids)) want[slate] = [...new Set(ids.map(String))];
   }
-  return { count: countAfterDefaultsChange(text(raw.count, base.count), savedVersion), maxPerTeam: text(raw.maxPerTeam, base.maxPerTeam), avoid: Array.isArray(raw.avoid) ? raw.avoid.map(String) : [], want };
+  return {
+    count: countAfterDefaultsChange(text(raw.count, base.count), savedVersion),
+    maxPerTeam: text(raw.maxPerTeam, base.maxPerTeam),
+    avoid: Array.isArray(raw.avoid) ? raw.avoid.map(String) : [],
+    want,
+  };
 }
 
 // D75: the one browser copy of the lineup-mode rule (entries-plan.js imports it); server/lineups/validate.js keeps the server's, a test checks they agree.
@@ -52,7 +62,13 @@ export function lineupModeOf(l) {
   return l && l.mode === "cash" ? "cash" : "gpp";
 }
 
-const emptyActive = () => ({ slots: new Array(SLOT_COUNT).fill(null), locks: [], excludes: [], loadedId: null, saveName: "" });
+const emptyActive = () => ({
+  slots: new Array(SLOT_COUNT).fill(null),
+  locks: [],
+  excludes: [],
+  loadedId: null,
+  saveName: "",
+});
 
 function copyActive(p) {
   const base = emptyActive();
@@ -81,7 +97,8 @@ export function cashChipHtml() {
 /** The GPP and Cash tabs of both Optimizers (optimizer standard Part F, Adam 5:12 PM 2026-11-04: separate tabs, each with its own settings, lineup and batch; style.css .sd-opt-tabs). The classic `.opt-tab` look; the buttons keep `data-opt-mode`, which each Optimizer's band wiring reads. */
 export function modeTabsHtml(mode) {
   const active = mode === "cash" ? "cash" : "gpp";
-  const tab = (value, inner, title) => `<button type="button" role="tab" class="opt-tab sd-opt-tab${active === value ? " active" : ""}" data-opt-mode="${value}" aria-selected="${active === value}" title="${escapeHtml(title)}">${inner}</button>`;
+  const tab = (value, inner, title) =>
+    `<button type="button" role="tab" class="opt-tab sd-opt-tab${active === value ? " active" : ""}" data-opt-mode="${value}" aria-selected="${active === value}" title="${escapeHtml(title)}">${inner}</button>`;
   return `<div class="opt-tabs sd-opt-tabs" role="tablist" aria-label="Lineup type">${tab("gpp", "GPP", "Tournament lineups: this tab's own settings, lineup and lineups")}${tab("cash", `${cashChipHtml()} Cash`, "Cash-game lineups: this tab's own settings, lineup and lineups")}</div>`;
 }
 

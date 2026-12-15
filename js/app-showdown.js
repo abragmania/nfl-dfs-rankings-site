@@ -2,7 +2,15 @@
 import { store, slateKeyFromHashString } from "./state.js";
 import { renderModeRow } from "./header.js";
 import { getShowdowns, postShowdownUpload } from "./showdown/api.js";
-import { renderShowdownView, showdownKeyFromHash, forceReloadShowdown, showUploadPills, openShowdownTab, setBoardShownHook, showdownGameLabel } from "./showdown/view.js";
+import {
+  renderShowdownView,
+  showdownKeyFromHash,
+  forceReloadShowdown,
+  showUploadPills,
+  openShowdownTab,
+  setBoardShownHook,
+  showdownGameLabel,
+} from "./showdown/view.js";
 import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js";
 import { renderShowdownTab } from "./showdown-tab.js";
 import { shownTab, onSitePage } from "./tabs.js";
@@ -78,7 +86,11 @@ export async function uploadShowdownText(text) {
 export async function uploadShowdownEntriesText(text) {
   const r = await uploadShowdownEntries(text);
   if (!r.ok) return r;
-  if (!r.key) return { ok: false, message: "The server saved the file but did not say which game it belongs to; open the game's Entries tab." };
+  if (!r.key)
+    return {
+      ok: false,
+      message: "The server saved the file but did not say which game it belongs to; open the game's Entries tab.",
+    };
   if (r.key !== showdownKeyFromHash()) window.location.hash = `sd=${encodeURIComponent(r.key)}`;
   openShowdownTab("entries");
   return r;
@@ -87,7 +99,10 @@ export async function uploadShowdownEntriesText(text) {
 export function renderModeRowNow() {
   const activeKey = showdownKeyFromHash();
   // The live list leaves out a played game (D30), and a game of another week is in neither list, but the one on screen always has its tile in the switch, so the switch shows where he is.
-  const onScreen = !activeKey || showdownList.some((s) => s.key === activeKey) ? [] : [showdownPlayed.find((p) => p?.key === activeKey) ?? { key: activeKey, gameId: showdownGameLabel() }];
+  const onScreen =
+    !activeKey || showdownList.some((s) => s.key === activeKey)
+      ? []
+      : [showdownPlayed.find((p) => p?.key === activeKey) ?? { key: activeKey, gameId: showdownGameLabel() }];
   renderModeRow(el.modeRow, {
     mainLabel: mainSlateLabel(),
     showdowns: [...showdownList, ...onScreen],
@@ -110,12 +125,23 @@ export function renderModeRowNow() {
 // The Showdown tab (ChatGPT wish t, Adam 2026-10-17): its games are the whole week's main-slate games (none before an upload,
 // whichever slate is on screen; 🔵 2026-10-17) plus the loaded showdowns.
 export function renderShowdownTabNow() {
-  renderShowdownTab(el.showdownPanel, { games: store.get().board?.slate?.games ?? [], showdowns: showdownList, played: showdownPlayed, listError: showdownListError, listRead: showdownListRead, onSite: onSitePage() }, {
-    onOpen: (key) => {
-      window.location.hash = `sd=${encodeURIComponent(key)}`;
+  renderShowdownTab(
+    el.showdownPanel,
+    {
+      games: store.get().board?.slate?.games ?? [],
+      showdowns: showdownList,
+      played: showdownPlayed,
+      listError: showdownListError,
+      listRead: showdownListRead,
+      onSite: onSitePage(),
     },
-    onUpload: uploadShowdownCsv,
-  });
+    {
+      onOpen: (key) => {
+        window.location.hash = `sd=${encodeURIComponent(key)}`;
+      },
+      onUpload: uploadShowdownCsv,
+    },
+  );
 }
 
 export async function loadShowdownList() {

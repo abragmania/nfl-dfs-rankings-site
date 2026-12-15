@@ -24,7 +24,7 @@ const NOT_READ = "A placed man is no longer on the board, so the lineup is not r
 /** 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 4 -> "4th", 11 -> "11th", 21 -> "21st". */
 export function ordinal(n) {
   const t = n % 100;
-  const suffix = t >= 11 && t <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[n % 10] ?? "th";
+  const suffix = t >= 11 && t <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
   return `${n}${suffix}`;
 }
 
@@ -84,7 +84,10 @@ export function fieldShare(board, team) {
   const other = otherTeam(board, team);
   if (!other) return null;
   const sumOf = (t) => {
-    const owns = (board.rows ?? []).filter((r) => r.team === t).map((r) => ownOf(board, r, false)).filter((v) => v !== null);
+    const owns = (board.rows ?? [])
+      .filter((r) => r.team === t)
+      .map((r) => ownOf(board, r, false))
+      .filter((v) => v !== null);
     return owns.length ? owns.reduce((a, b) => a + b, 0) : null;
   };
   const mine = sumOf(team);
@@ -117,7 +120,14 @@ function sideLine(board, seats) {
   if (most === 6) {
     const head = bold(`All six from ${heavy}`);
     if (share === null) return `${head}: this needs a ${esc(heavy)} blowout.`;
-    const company = share > 0.5 ? "shares its side with most of the field" : share < 0.35 ? "is where almost nobody is" : share === 0.5 ? "shares its side with half the field" : "sides with the smaller part of the field";
+    const company =
+      share > 0.5
+        ? "shares its side with most of the field"
+        : share < 0.35
+          ? "is where almost nobody is"
+          : share === 0.5
+            ? "shares its side with half the field"
+            : "sides with the smaller part of the field";
     return `${head}: the field has ${sharePct(share)} of its FLEX slots on ${esc(heavy)} men; this needs a ${esc(heavy)} blowout and ${company}.`;
   }
   if (light === null) return null;
@@ -129,9 +139,14 @@ function sideLine(board, seats) {
     return `${head}: the field leans ${esc(fieldSide)} (${sharePct(fieldShareOf)} of its FLEX slots), so the ${esc(less)} half is the part the field has less of.`;
   }
   const head = bold(most === 5 ? `Five ${heavy}, one ${light}` : `Four ${heavy}, two ${light}`);
-  if (share === null) return most === 5 ? `${head}: a ${esc(heavy)}-dominated game where ${esc(light)} gets little going.` : `${head}: leans ${esc(heavy)}.`;
-  if (share > 0.5) return `${head}. The field leans ${esc(heavy)} too (${sharePct(share)} of its FLEX slots on ${esc(heavy)} men): the side is not where this lineup separates.`;
-  if (share === 0.5) return `${head}. The field splits its FLEX slots evenly between the sides: the side is not where this lineup separates.`;
+  if (share === null)
+    return most === 5
+      ? `${head}: a ${esc(heavy)}-dominated game where ${esc(light)} gets little going.`
+      : `${head}: leans ${esc(heavy)}.`;
+  if (share > 0.5)
+    return `${head}. The field leans ${esc(heavy)} too (${sharePct(share)} of its FLEX slots on ${esc(heavy)} men): the side is not where this lineup separates.`;
+  if (share === 0.5)
+    return `${head}. The field splits its FLEX slots evenly between the sides: the side is not where this lineup separates.`;
   return `${head}. The field leans ${esc(light)} (${sharePct(1 - share)} of its FLEX slots), so siding with ${esc(heavy)} is where this lineup separates.${needsSentence(board, heavy)}`;
 }
 
@@ -142,7 +157,8 @@ function qbStack(rows, qb) {
   const catchers = receivers.length ? receivers : mates.filter((r) => r.pos === "RB");
   const bringBack = rows.filter((r) => r.team !== qb.team && CATCHERS.has(r.pos)).map((r) => esc(r.name));
   const back = bringBack.length ? ` from the other side (${joinWords(bringBack)})` : "";
-  if (catchers.length === 0) return `${bold(qb.name)} with none of his receivers: his points come alone${back ? `, with a bring-back${back}` : ""}.`;
+  if (catchers.length === 0)
+    return `${bold(qb.name)} with none of his receivers: his points come alone${back ? `, with a bring-back${back}` : ""}.`;
   const names = joinWords(catchers.map((r) => esc(r.name)));
   return `${bold(qb.name)} with ${COUNT_WORDS[catchers.length]} of his own pass catchers (${names}): a passing-game stack${back ? ` and a bring-back${back}` : ""}.`;
 }
@@ -153,7 +169,8 @@ function stackLine(seats) {
   const qbs = rows.filter((r) => r.pos === "QB");
   if (qbs.length === 0) {
     const catchers = rows.filter((r) => CATCHERS.has(r.pos)).map((r) => esc(r.name));
-    if (!catchers.length) return `${bold("No quarterback")}: a bet on rushing, defense and kicking rather than passing yards.`;
+    if (!catchers.length)
+      return `${bold("No quarterback")}: a bet on rushing, defense and kicking rather than passing yards.`;
     return `${bold("No quarterback")}: ${joinWords(catchers)} ${catchers.length === 1 ? "catches" : "catch"} passes from a quarterback you did not pay for.`;
   }
   if (qbs.length === 1) return qbStack(rows, qbs[0]);
@@ -176,17 +193,29 @@ function defenseLine(board, seats) {
       continue;
     }
     const against = seats.filter((s) => s.row.team === other && SKILL.has(s.row.pos)).length >= 3;
-    parts.push(`${name}: a bet on ${esc(other)} being held down${against ? `, which pulls against your ${esc(other)} pieces` : ""}.`);
+    parts.push(
+      `${name}: a bet on ${esc(other)} being held down${against ? `, which pulls against your ${esc(other)} pieces` : ""}.`,
+    );
   }
   for (const { row, cpt } of seats) {
-    if (row.pos === "K") parts.push(`${bold(`${row.name}${cpt ? " as Captain," : ""}`)} kicking: points from drives that stall near the goal line.`);
+    if (row.pos === "K")
+      parts.push(
+        `${bold(`${row.name}${cpt ? " as Captain," : ""}`)} kicking: points from drives that stall near the goal line.`,
+      );
   }
   return parts.length ? parts.join(" ") : `${bold("No defense or kicker")}: every slot is chasing touchdowns.`;
 }
 
 // ---------- the Captain's game script and the men who fit it (Adam 5:48 PM 2026-10-29: two more lines) ----------
 
-const POS_WORDS = { QB: "at quarterback", RB: "at running back", WR: "at wide receiver", TE: "at tight end", DST: "on defense", K: "kicking" };
+const POS_WORDS = {
+  QB: "at quarterback",
+  RB: "at running back",
+  WR: "at wide receiver",
+  TE: "at tight end",
+  DST: "on defense",
+  K: "kicking",
+};
 
 /** "favourite", "underdog" or null (no favourite on the board, or a team the game does not name). */
 function sideOf(board, team) {
@@ -245,7 +274,10 @@ function nameable(board, row) {
 /** Up to two men of the board not in the six who pass `test` and can be named, best projection first. */
 function addable(board, seats, test) {
   const inSix = new Set(seats.map((s) => s.row));
-  return (board.rows ?? []).filter((r) => !inSix.has(r) && test(r) && nameable(board, r)).sort((a, b) => num(b.proj) - num(a.proj)).slice(0, 2);
+  return (board.rows ?? [])
+    .filter((r) => !inSix.has(r) && test(r) && nameable(board, r))
+    .sort((a, b) => num(b.proj) - num(a.proj))
+    .slice(0, 2);
 }
 
 /** The Captain's script's three lists: { fits, fights, completes } as board rows (completes: men on the board, not in the six). */
@@ -257,7 +289,10 @@ function scriptFit(board, seats) {
   const theirDst = flex.filter((r) => theirs(r) && r.pos === "DST");
   if (cpt.pos === "QB") {
     return {
-      fits: [...flex.filter((r) => mine(r) && (CATCHERS.has(r.pos) || r.pos === "RB")), ...flex.filter((r) => theirs(r) && CATCHERS.has(r.pos))],
+      fits: [
+        ...flex.filter((r) => mine(r) && (CATCHERS.has(r.pos) || r.pos === "RB")),
+        ...flex.filter((r) => theirs(r) && CATCHERS.has(r.pos)),
+      ],
       fights: theirDst,
       completes: addable(board, seats, (r) => mine(r) && CATCHERS.has(r.pos)),
     };
@@ -272,13 +307,19 @@ function scriptFit(board, seats) {
   }
   if (cpt.pos === "RB") {
     const favourite = sideOf(board, cpt.team) === "favourite";
-    return { fits: flex.filter((r) => mine(r) && r.pos === "DST"), fights: theirDst, completes: favourite ? addable(board, seats, (r) => mine(r) && r.pos === "DST").slice(0, 1) : [] };
+    return {
+      fits: flex.filter((r) => mine(r) && r.pos === "DST"),
+      fights: theirDst,
+      completes: favourite ? addable(board, seats, (r) => mine(r) && r.pos === "DST").slice(0, 1) : [],
+    };
   }
   if (cpt.pos === "DST") {
     return {
       fits: flex.filter((r) => mine(r) && r.pos === "K"),
       fights: flex.filter((r) => theirs(r) && (r.pos === "QB" || CATCHERS.has(r.pos) || r.pos === "K")),
-      completes: flex.some((r) => mine(r) && r.pos === "K") ? [] : addable(board, seats, (r) => mine(r) && r.pos === "K").slice(0, 1),
+      completes: flex.some((r) => mine(r) && r.pos === "K")
+        ? []
+        : addable(board, seats, (r) => mine(r) && r.pos === "K").slice(0, 1),
     };
   }
   return { fits: [], fights: [], completes: [] };
@@ -291,7 +332,10 @@ function fitLine(board, seats) {
   const clauses = [
     ["Fits the script", fits.length ? names(fits) : null],
     ["Fights it", fights.length ? names(fights) : null],
-    ["Completes it", completes.length ? joinWords(completes.map((r) => `${esc(r.name)} (${money(flexPrice(r))})`)) : null],
+    [
+      "Completes it",
+      completes.length ? joinWords(completes.map((r) => `${esc(r.name)} (${money(flexPrice(r))})`)) : null,
+    ],
   ].filter(([, text]) => text);
   if (!clauses.length) return null;
   return clauses.map(([label, text], i) => `${i === 0 ? bold(label) : label}: ${text}.`).join(" ");
@@ -299,7 +343,11 @@ function fitLine(board, seats) {
 
 /** Line 5: the chalkiest and rarest pieces by their slot's ownership (Captain by ownCpt, FLEX by ownFlex). */
 function piecesLine(board, seats) {
-  const pieces = seats.map(({ row, cpt }) => ({ plain: row.name, name: `${row.name}${cpt ? " (Captain)" : ""}`, own: ownOf(board, row, cpt) }));
+  const pieces = seats.map(({ row, cpt }) => ({
+    plain: row.name,
+    name: `${row.name}${cpt ? " (Captain)" : ""}`,
+    own: ownOf(board, row, cpt),
+  }));
   const known = pieces.filter((p) => p.own !== null).sort((a, b) => b.own - a.own);
   const missing = pieces.filter((p) => p.own === null).map((p) => esc(p.name));
   const fig = (p) => `${esc(p.name)} ${pct(p.own)}`;
@@ -324,7 +372,10 @@ function piecesLine(board, seats) {
 
 /** Line 6: the salary left under the $50,000 cap, the priciest man and the cheapest; null when a price is missing. */
 function salaryLine(seats) {
-  const priced = seats.map(({ row, cpt }) => ({ name: `${row.name}${cpt ? " (Captain)" : ""}`, price: num(cpt ? row.cptSalary : row.salary) }));
+  const priced = seats.map(({ row, cpt }) => ({
+    name: `${row.name}${cpt ? " (Captain)" : ""}`,
+    price: num(cpt ? row.cptSalary : row.salary),
+  }));
   if (priced.some((p) => p.price === null)) return null;
   const left = SALARY_CAP - priced.reduce((sum, p) => sum + p.price, 0);
   let head;
@@ -369,5 +420,7 @@ export function lineupReadHtml(board, picks) {
   if (count < 6) return grey("Pick six men to read the lineup");
   const lines = lineupRead(board, picks);
   if (!lines.length) return grey(NOT_READ);
-  return panel(`<ul class="sd-read-lines">${lines.map((l) => `<li class="sd-read-line sd-read-${l.kind}">${l.html}</li>`).join("")}</ul>`);
+  return panel(
+    `<ul class="sd-read-lines">${lines.map((l) => `<li class="sd-read-line sd-read-${l.kind}">${l.html}</li>`).join("")}</ul>`,
+  );
 }

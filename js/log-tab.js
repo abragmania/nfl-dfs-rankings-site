@@ -11,28 +11,44 @@ const CHANGE_LOG_URL = "baked/change-log.json";
 async function fetchLog() {
   const res = await fetch(CHANGE_LOG_URL + "?t=" + Date.now(), { cache: "no-cache" });
   let data;
-  try { data = await res.json(); } catch { throw new Error(`the change log did not come back as JSON (status ${res.status})`); }
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`the change log did not come back as JSON (status ${res.status})`);
+  }
   if (!data || data.ok === false) throw new Error(data?.error?.message ?? "the change log could not be read");
   return data;
 }
 
 /** Draws the table and foot for the filters on show; the bar is drawn once per load, so the search box keeps its focus. */
 function drawBody(c) {
-  const all = c.data?.rows ?? [], rows = filterRows(all, { q: c.q, teams: c.on, by: c.by });
+  const all = c.data?.rows ?? [],
+    rows = filterRows(all, { q: c.q, teams: c.on, by: c.by });
   c.el.querySelector(".lg-body").innerHTML = tableHtml(rows, all[0]?.at ?? null);
   c.el.querySelector(".lg-foot").outerHTML = footHtml(footLines({ shown: rows.length, data: c.data ?? {} }));
-  for (const b of c.el.querySelectorAll("[data-lgteam]")) b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));
+  for (const b of c.el.querySelectorAll("[data-lgteam]"))
+    b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));
   for (const b of c.el.querySelectorAll("[data-lgby]")) b.classList.toggle("on", b.dataset.lgby === c.by);
 }
 
 function render(c) {
   if (!c.shown) return;
-  if (c.err) { c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">The Log could not load: ${escapeHtml(c.err)}</div></div>`; return; }
-  if (!c.data) { c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">Loading the log...</div></div>`; return; }
+  if (c.err) {
+    c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">The Log could not load: ${escapeHtml(c.err)}</div></div>`;
+    return;
+  }
+  if (!c.data) {
+    c.el.innerHTML = `<div class="lg-panel"><div class="lg-empty">Loading the log...</div></div>`;
+    return;
+  }
   const hadFocus = document.activeElement?.id === "lgSearch";
   c.el.innerHTML = `<div class="lg-panel">${barHtml({ q: c.q, teams: chipTeams(c.teams(), c.data.rows), on: c.on, by: c.by })}<div class="lg-body"></div><div class="lg-foot"></div></div>`;
   drawBody(c);
-  if (hadFocus) { const s = c.el.querySelector("#lgSearch"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+  if (hadFocus) {
+    const s = c.el.querySelector("#lgSearch");
+    s.focus();
+    s.setSelectionRange(s.value.length, s.value.length);
+  }
 }
 
 async function load(c) {
@@ -53,7 +69,12 @@ async function load(c) {
  */
 export function createLogTab({ el, teams = () => [] }) {
   const c = { el, teams, shown: false, slate: null, data: null, err: null, q: "", on: new Set(), by: "all" };
-  el.addEventListener("input", (e) => { if (e.target.id === "lgSearch") { c.q = e.target.value; drawBody(c); } });
+  el.addEventListener("input", (e) => {
+    if (e.target.id === "lgSearch") {
+      c.q = e.target.value;
+      drawBody(c);
+    }
+  });
   el.addEventListener("click", (e) => {
     const t = e.target.closest("[data-lgteam],[data-lgby]");
     if (!t) return;
@@ -66,10 +87,16 @@ export function createLogTab({ el, teams = () => [] }) {
   return {
     sync(active, slateKey) {
       const slateChanged = slateKey !== c.slate;
-      if (slateChanged) { Object.assign(c, { slate: slateKey, data: null, err: null }); c.on.clear(); }
+      if (slateChanged) {
+        Object.assign(c, { slate: slateKey, data: null, err: null });
+        c.on.clear();
+      }
       const comes = active && !c.shown;
       c.shown = active;
-      if (comes || (active && slateChanged)) { render(c); load(c); }
+      if (comes || (active && slateChanged)) {
+        render(c);
+        load(c);
+      }
     },
     refresh: () => (c.shown ? load(c) : Promise.resolve()),
   };

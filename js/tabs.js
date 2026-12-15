@@ -26,9 +26,10 @@ function floorNoteHtml(allRows, shownRows) {
   const hidden = allRows.length - shownRows.length;
   const showAll = Boolean(store.get().filters.showAllPlayers);
   if (hidden <= 0 && !showAll) return "";
-  const text = hidden > 0
-    ? `${shownRows.length} of ${allRows.length} shown` // item 7 (lead 3:10 PM 11-11): a few words; the floor is the hover
-    : `All ${allRows.length} shown`;
+  const text =
+    hidden > 0
+      ? `${shownRows.length} of ${allRows.length} shown` // item 7 (lead 3:10 PM 11-11): a few words; the floor is the hover
+      : `All ${allRows.length} shown`;
   const why = `Hidden: projected for ${CLASSIC_PROJ_FLOOR.toFixed(1)} points or fewer, or no projection.`;
   return `<p class="tab-note" title="${escapeHtml(why)}">${escapeHtml(text)} ${showAllToggleHtml(showAll, `data-action="show-all"`)}</p>`;
 }
@@ -78,15 +79,20 @@ export function visibleTabs() {
  *  Optimizer (an unknown key). */
 export function shownTab(activeTab, tabs = visibleTabs()) {
   const key = Object.prototype.hasOwnProperty.call(RETIRED_TABS, activeTab) ? RETIRED_TABS[activeTab] : activeTab;
-  return tabs.some((t) => t.key === key) || isSourcesTab(key) || key === INJURIES_TAB || HIDDEN_TAB_KEYS.includes(key) ? key : "lineup";
+  return tabs.some((t) => t.key === key) || isSourcesTab(key) || key === INJURIES_TAB || HIDDEN_TAB_KEYS.includes(key)
+    ? key
+    : "lineup";
 }
 
 /** `lineupsCount`: the lineups built on the Lineups tab (the approved look's count beside its label), or null for none. */
 export function renderTabs(container, activeTab, onTabClick, { lineupsCount = null } = {}) {
-  container.innerHTML = visibleTabs().map((t) => {
-    const count = t.key === "lineups" && lineupsCount ? ` <b id="lineups-tab-count">${escapeHtml(String(lineupsCount))}</b>` : "";
-    return `<button type="button" class="tab-btn${t.key === activeTab ? " active" : ""}" data-tab="${t.key}">${escapeHtml(t.label)}${count}</button>`;
-  }).join("");
+  container.innerHTML = visibleTabs()
+    .map((t) => {
+      const count =
+        t.key === "lineups" && lineupsCount ? ` <b id="lineups-tab-count">${escapeHtml(String(lineupsCount))}</b>` : "";
+      return `<button type="button" class="tab-btn${t.key === activeTab ? " active" : ""}" data-tab="${t.key}">${escapeHtml(t.label)}${count}</button>`;
+    })
+    .join("");
   container.querySelectorAll(".tab-btn").forEach((el) => {
     el.addEventListener("click", () => onTabClick(el.dataset.tab));
   });
@@ -116,7 +122,10 @@ const isProjectionNotUsed = (s) => !sourceIsTicked(s);
 
 // A source column that is not in the blend: dimmed by its class (style.css .sv-unused), never a "(not used)" word in the header
 // (👁 finding 7); its hover says it. Shared with the Showdown tables (showdown/tabs.js), which dim an unticked source the same way.
-export const UNUSED_COL = Object.freeze({ cls: "sv-unused", headTitle: "Not used: unticked on the Sources page, or at weight 0." });
+export const UNUSED_COL = Object.freeze({
+  cls: "sv-unused",
+  headTitle: "Not used: unticked on the Sources page, or at weight 0.",
+});
 export const unusedColumn = (key, label) => ({ key, label, ...UNUSED_COL });
 
 // Projections table columns (Adam, 2026-10-10: like Projected Ownership): Player, Proj (the blend), the sources
@@ -174,13 +183,16 @@ export function renderProjectionsPanel(container, board, callbacks) {
   const draw = () => {
     theadEl.innerHTML = sortableHeadHtml(cols, projSort, true);
     // A1: a player blended without a source that failed for his position says so beside his coverage.
-    tbodyEl.innerHTML = sortableBodyHtml(shownRows, cols, projSort, valueOf, (r) => sourceFailedMarkerHtml(r, board.sources));
+    tbodyEl.innerHTML = sortableBodyHtml(shownRows, cols, projSort, valueOf, (r) =>
+      sourceFailedMarkerHtml(r, board.sources),
+    );
     theadEl.querySelectorAll("th[data-col]").forEach((th) => {
       th.addEventListener("click", () => {
         const col = th.dataset.col;
-        projSort = projSort.col === col
-          ? { col, dir: projSort.dir === "asc" ? "desc" : "asc" }
-          : { col, dir: sortDefaultDir(col) };
+        projSort =
+          projSort.col === col
+            ? { col, dir: projSort.dir === "asc" ? "desc" : "asc" }
+            : { col, dir: sortDefaultDir(col) };
         draw();
       });
     });
@@ -261,7 +273,8 @@ export function sortableBodyHtml(rows, cols, sort, valueOf, covMark = () => "") 
           const v = valueOf(r, c.key);
           // D80: the shared row; "main" keeps the red OUT tag (Adam 2026-10-15). The cell carries data-card-id so the name opens his card (2026-10-18).
           // Adam 2026-10-18 Q10: the full matchup pill shows here too (the shared row's default).
-          if (c.key === "player") return `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${playerLineHtml(r, { tag: "main", pos: true, posHtml: posPillHtml })}</span></td>`;
+          if (c.key === "player")
+            return `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${playerLineHtml(r, { tag: "main", pos: true, posHtml: posPillHtml })}</span></td>`;
           if (c.key === "cov") return `<td>${v == null ? "—" : `${Math.round(v * 100)}%`}${covMark(r)}</td>`;
           return `<td${c.cls ? ` class="${escapeHtml(c.cls)}"` : ""}>${v == null ? "—" : dec1(v)}</td>`;
         })
@@ -321,9 +334,10 @@ export function renderOwnershipPanel(container, board, callbacks) {
     theadEl.querySelectorAll("th[data-col]").forEach((th) => {
       th.addEventListener("click", () => {
         const col = th.dataset.col;
-        ownSort = ownSort.col === col
-          ? { col, dir: ownSort.dir === "asc" ? "desc" : "asc" }
-          : { col, dir: sortDefaultDir(col) };
+        ownSort =
+          ownSort.col === col
+            ? { col, dir: ownSort.dir === "asc" ? "desc" : "asc" }
+            : { col, dir: sortDefaultDir(col) };
         draw();
       });
     });

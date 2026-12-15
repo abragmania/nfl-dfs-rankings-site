@@ -53,7 +53,17 @@ export function lookTotals(men, { cap = 50000, seats = 9 } = {}) {
   const value = proj !== null && used ? proj / (used / 1000) : null;
   const open = seats - list.length;
   const perOpen = left !== null && left >= 0 && open > 0 ? Math.floor(left / open) : null;
-  return { used, left, proj, own, value, perOpen, count: list.length, over: left !== null && left < 0, fillPct: used === null ? 0 : Math.max(0, Math.min(100, (used / cap) * 100)) };
+  return {
+    used,
+    left,
+    proj,
+    own,
+    value,
+    perOpen,
+    count: list.length,
+    over: left !== null && left < 0,
+    fillPct: used === null ? 0 : Math.max(0, Math.min(100, (used / cap) * 100)),
+  };
 }
 
 /** A man's exposure against the field: his share of these lineups minus his projected ownership, or null when ownership was not published for him. Pure. */

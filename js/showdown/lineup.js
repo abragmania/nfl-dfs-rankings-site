@@ -6,18 +6,51 @@
 // locks and excludes and replaced the placed men, is folded into it). The Optimizer's band heads the left column, its Build row ends it, and its batch is
 // drawn full width below both columns, above the swaps and the saved lineups.
 import { getShowdownLineups, postShowdownLineup, deleteShowdownLineup } from "./api.js";
-import { poolHtml, poolVisibleRows, paintPool, wirePool, setPoolControls, POOL_PICK_SKIP, poolMarksLive, poolViewFor, poolOutIds } from "./pool.js";
+import {
+  poolHtml,
+  poolVisibleRows,
+  paintPool,
+  wirePool,
+  setPoolControls,
+  POOL_PICK_SKIP,
+  poolMarksLive,
+  poolViewFor,
+  poolOutIds,
+} from "./pool.js";
 import { watchPoolMoves } from "../toast.js"; // NBA parity batch 5: the `Moved to Out` / `Moved to In` toast // the one player pool, the Rankings table with both roles on each row (Adam 2026-10-26)
 import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "../pick-rows.js"; // click-to-pick, the one wiring classic's Optimizer shares (D81)
 // The Showdown Optimizer (Adam 2026-10-19, sketch A): its band over the builder, its Make row under it, its batch full width below, its controls on the pool rows.
-import { syncOptimizer, optimizerState, optimizerLive, optimizerBandHeadHtml, optimizerBandBoxesHtml, optimizerGoRowHtml, optimizerResultsBlockHtml, optimizerExcludes, releaseAllLocks, releaseSeatLock, setOptimizerMode, poolControls, wirePoolControls, wireOptimizer, refreshBuildNotice, optimizerTabFor } from "./optimizer.js";
+import {
+  syncOptimizer,
+  optimizerState,
+  optimizerLive,
+  optimizerBandHeadHtml,
+  optimizerBandBoxesHtml,
+  optimizerGoRowHtml,
+  optimizerResultsBlockHtml,
+  optimizerExcludes,
+  releaseAllLocks,
+  releaseSeatLock,
+  setOptimizerMode,
+  poolControls,
+  wirePoolControls,
+  wireOptimizer,
+  refreshBuildNotice,
+  optimizerTabFor,
+} from "./optimizer.js";
 import { findKept } from "./lineups-store.js"; // the Lineups tab's kept builds: a built card's Load reads its lineup from here
 import { openShowdownTabKey } from "./lineups-nav.js"; // a Load goes back to the Optimizer tab, where the working lineup is
 import { lineupModeOf } from "../lineup-cash.js";
 import { loadModeSwitch } from "./lineups-load-mode.js";
 import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./pool-edit.js"; // B2, B3: the star, the typed Proj and Own
 import { editCtxFor, rowErrorIn } from "./pool-edit-ctx.js"; // what those cells write through, and a row's red message
-import { takeOpenLimit, restoreOpenLimit, limitRefusals, dropOlderLimitRefusals, noteLimitPress } from "../limit-box.js"; // A3: the pool's Min % and Max % boxes survive a redraw; a refused text is held
+import {
+  takeOpenLimit,
+  restoreOpenLimit,
+  limitRefusals,
+  dropOlderLimitRefusals,
+  noteLimitPress,
+} from "../limit-box.js"; // A3: the pool's Min % and Max % boxes survive a redraw; a refused text is held
 import { handBuild } from "../lineup-builds.js";
 import { statusBlockHtml, messageRowShown as messageRowShownIn, BUILD_STATUS_ID } from "./lineup-status.js"; // A14: the status block and the click's message beside its pool row
 import { requestFailureText } from "./read-json.js";
@@ -30,7 +63,14 @@ import { computeTotals, workingTotalsHtml } from "./working-totals.js"; // A11: 
 export { computeTotals, workingTotalsHtml }; // tests import them from here
 import { onSitePage } from "../tabs.js"; // the public site marks the page is-site: only a card saved on this device draws a letter select there (an app lineup's letter is changed in the app)
 export { savedLineupSlotHtml, savedProjTotal } from "./lineup-saved.js";
-import { syncSwaps, swapsPanelHtml, wireSwaps, seatsAfterSwap, holdSwapsHeight, setSwapsRefusal } from "./lineup-swaps.js"; // the uniqueness swaps, full width below both columns (Adam 2026-10-18); C22: a click on a swap makes it
+import {
+  syncSwaps,
+  swapsPanelHtml,
+  wireSwaps,
+  seatsAfterSwap,
+  holdSwapsHeight,
+  setSwapsRefusal,
+} from "./lineup-swaps.js"; // the uniqueness swaps, full width below both columns (Adam 2026-10-18); C22: a click on a swap makes it
 import { syncMeter, meterStripHtml, playerFigures } from "./lineup-meter.js"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
 import { lineupReadHtml } from "./lineup-read.js"; // the "Lineup read" sentences under the meter (Adam 2026-10-29 5:10 PM: "just make it not suck")
 import { showBand } from "../show-band.js"; // A12, A15: a Load brings the whole band into view
@@ -44,7 +84,25 @@ import { isAlreadySavedAnswer, alreadySavedText, loadedText } from "../save-outc
 import { wireStaleMessages } from "../stale-messages.js"; // item 17: a one-shot message goes at the next click on any control
 import { wireSavedActions } from "./lineups-saved-wire.js"; // A12: Download DK CSV for the saved lineups ticked, rename, the letter, Delete and Load: the saved cards' wiring, on the Lineups tab
 // The working lineup, its click rules, Lock/Unlock, Clear lineup and the saved-or-not question: ./seats.js (split out to keep this file under its cap).
-import { state, setSeatBoard, reseatStoredLocks, pickPoolRow, lineupPicks, listPlacement, lockSeat, unlockSeat, clearCaptain, clearFlex, clearAll, clearAllHasContent, workingUnsaved, rowIdOf, lockedSeatPositions, swapLockRefusal } from "./seats.js";export { pickPoolRow, lineupPicks };
+import {
+  state,
+  setSeatBoard,
+  reseatStoredLocks,
+  pickPoolRow,
+  lineupPicks,
+  listPlacement,
+  lockSeat,
+  unlockSeat,
+  clearCaptain,
+  clearFlex,
+  clearAll,
+  clearAllHasContent,
+  workingUnsaved,
+  rowIdOf,
+  lockedSeatPositions,
+  swapLockRefusal,
+} from "./seats.js";
+export { pickPoolRow, lineupPicks };
 
 let lastContainer = null;
 let lastBoard = null;
@@ -85,7 +143,11 @@ async function rereadSavedLineups(key) {
   try {
     const data = await getShowdownLineups(key);
     if (data && data.ok !== false && Array.isArray(data.lineups) && lastKey === key) state.savedLineups = data.lineups;
-    else if (!data || data.ok === false) console.warn("Showdown saved lineups: the list could not be read again after an already-saved answer", data?.error?.message ?? "");
+    else if (!data || data.ok === false)
+      console.warn(
+        "Showdown saved lineups: the list could not be read again after an already-saved answer",
+        data?.error?.message ?? "",
+      );
   } catch (e) {
     console.warn("Showdown saved lineups: the list could not be read again after an already-saved answer", e);
   }
@@ -133,7 +195,8 @@ async function doSaveLineup(key, name) {
   commit();
   try {
     const data = await postShowdownLineup(key, body);
-    if (isAlreadySavedAnswer(data)) { // the men are already saved in this mode: no refusal, no second copy; it says which saved lineup it is
+    if (isAlreadySavedAnswer(data)) {
+      // the men are already saved in this mode: no refusal, no second copy; it says which saved lineup it is
       const nameOf = () => state.savedLineups.find((l) => l.id === data.duplicateOf)?.name ?? null;
       if (!nameOf()) await rereadSavedLineups(key);
       state.saveName = "";
@@ -156,7 +219,15 @@ async function doSaveLineup(key, name) {
 // A saved card's one PUT, rename or letter (cardPutGuard): the answer's list replaces ours; a refusal shows on the card and the redraw resets the select.
 async function putCard(key, id, send) {
   const gameAtStart = lastKey;
-  await cardPuts.run(id, send, { redraw: commit, still: () => lastKey === gameAtStart, apply: (list) => { state.savedLineups = list; } }).catch((e) => cardPuts.fail(id, e)); // a throw past the guard shows on the card too
+  await cardPuts
+    .run(id, send, {
+      redraw: commit,
+      still: () => lastKey === gameAtStart,
+      apply: (list) => {
+        state.savedLineups = list;
+      },
+    })
+    .catch((e) => cardPuts.fail(id, e)); // a throw past the guard shows on the card too
   commit();
 }
 
@@ -176,7 +247,11 @@ async function doDeleteLineup(key, id) {
   commit();
 }
 
-const loadMode = loadModeSwitch((m) => { setOptimizerMode(m); const lost = showTabSeats(m); if (lost) state.addError = lost; }); // No or Esc on a Load's question puts the previous mode tab back (lineups-load-mode.js)
+const loadMode = loadModeSwitch((m) => {
+  setOptimizerMode(m);
+  const lost = showTabSeats(m);
+  if (lost) state.addError = lost;
+}); // No or Esc on a Load's question puts the previous mode tab back (lineups-load-mode.js)
 
 /** A Load (a saved card's, or a generated card's: A13): over slots that are not saved it asks `Replace your working lineup?` first (C11); `kind` "saved" or "result". */
 function requestLoad(kind, id) {
@@ -208,7 +283,10 @@ function doLoadLineup(kind, id) {
   state.flex = new Array(FLEX_COUNT).fill(null).map((_, i) => (flexSlots[i] ? { id: personOf(flexSlots[i]) } : null));
   state.addError = null;
   const kept = kind === "result" ? findKept(lastKey, id) : null;
-  state.saveConfirm = loadedText(kept ? `${kept.build.mode === "cash" ? "Cash" : "Lineup"} ${lineup.index + 1}` : lineup.name, optimizerState().ks?.mode); // a Load says where the lineup went (walkthrough friction)
+  state.saveConfirm = loadedText(
+    kept ? `${kept.build.mode === "cash" ? "Cash" : "Lineup"} ${lineup.index + 1}` : lineup.name,
+    optimizerState().ks?.mode,
+  ); // a Load says where the lineup went (walkthrough friction)
   releaseAllLocks(); // the whole lineup is replaced: every lock of the tab on screen goes (the other tab's are its own)
   commit();
   openShowdownTabKey("lineup"); // the cards are on the Lineups tab: the Optimizer tab comes up so the working lineup is in view
@@ -244,7 +322,13 @@ const slotsHtml = (board) => slotsMarkup(board, state); // the placed slots go i
 /** The working lineup (the classic's `.lu.wk`): its head, the six slots, the totals line and the meter strip under it. */
 function lineupHtml(board) {
   const filled = (state.cpt ? 1 : 0) + state.flex.filter(Boolean).length;
-  const head = lineupHeadHtml({ mode: optimizerLive() ? optimizerState().ks.mode : null, filled, seats: FLEX_COUNT + 1, locked: lockedSeatPositions().size, confirm: state.confirm });
+  const head = lineupHeadHtml({
+    mode: optimizerLive() ? optimizerState().ks.mode : null,
+    filled,
+    seats: FLEX_COUNT + 1,
+    locked: lockedSeatPositions().size,
+    confirm: state.confirm,
+  });
   return `<div class="lu wk" id="sd-lineup-wk">${head}${slotsHtml(board)}${workingTotalsHtml(board)}${meterStripHtml()}</div>`;
 }
 
@@ -269,7 +353,8 @@ function poolCtx(board) {
     board,
     placement: listPlacement,
     repaint: () => paintPool(lastContainer, poolCtx(board)), // a header click: only the pool's head and body
-    onRepaint: (poolEl, rows) => { // a repainted pool's buttons are new; and the click's message follows the rows now shown (a filter can hide its row)
+    onRepaint: (poolEl, rows) => {
+      // a repainted pool's buttons are new; and the click's message follows the rows now shown (a filter can hide its row)
       wireRowButtons(poolEl, board);
       repaintBuildStatus(board, rows);
       saveView(); // A9: a filter, a sort or a column change is remembered for this game
@@ -295,24 +380,45 @@ export function repaintShowdownPool() {
 }
 
 // The saved card with the panel's rename box, delete prompt and PUT state (lineup-saved.js draws it); `numbers`: numberLineups of this game's saved lineups.
-export function savedLineupCardHtml(lineup, board, figures = playerFigures, numbers = null, extra = {}) { // extra: { spotHtml } (NBA parity batch 12, the Lineups tab's spot chip)
-  return savedCardHtml(lineup, board, figures, { spotHtml: extra?.spotHtml ?? "", renamingId: state.renamingId, deleteConfirmId: state.deleteConfirmId, numbers, busy: cardPuts.busy.has(lineup.id), error: cardPuts.errors[lineup.id] ?? null, deleteError: state.deleteErrors[lineup.id] ?? null, editableTag: canDeleteSaved(lineup.id, onSitePage()), ticked: state.dkSelected.has(lineup.id), confirm: state.confirm, canDelete: canDeleteSaved(lineup.id, onSitePage()), justSaved: state.justSaved.has(lineup.id) });
+export function savedLineupCardHtml(lineup, board, figures = playerFigures, numbers = null, extra = {}) {
+  // extra: { spotHtml } (NBA parity batch 12, the Lineups tab's spot chip)
+  return savedCardHtml(lineup, board, figures, {
+    spotHtml: extra?.spotHtml ?? "",
+    renamingId: state.renamingId,
+    deleteConfirmId: state.deleteConfirmId,
+    numbers,
+    busy: cardPuts.busy.has(lineup.id),
+    error: cardPuts.errors[lineup.id] ?? null,
+    deleteError: state.deleteErrors[lineup.id] ?? null,
+    editableTag: canDeleteSaved(lineup.id, onSitePage()),
+    ticked: state.dkSelected.has(lineup.id),
+    confirm: state.confirm,
+    canDelete: canDeleteSaved(lineup.id, onSitePage()),
+    justSaved: state.justSaved.has(lineup.id),
+  });
 }
 
 // The saved cards are drawn on the Lineups tab now (lineups-screen.js); `lineupsHands` is what it reads and acts through, so their rename, Load, Download and Delete work as they did.
 export function lineupsHands(board, key) {
   return {
     saved: { loaded: state.savedLoaded, error: state.savedError, lineups: state.savedLineups },
-    setSaved: (list) => { state.savedLineups = list; },
+    setSaved: (list) => {
+      state.savedLineups = list;
+    },
     reread: () => rereadSavedLineups(key), // after an already-saved answer the list is read again, so the Saved view holds that lineup
-    markJustSaved: (ids) => { state.justSaved = new Set(ids); }, // Saved marks what the last Save or Save all saved
+    markJustSaved: (ids) => {
+      state.justSaved = new Set(ids);
+    }, // Saved marks what the last Save or Save all saved
     cardOf: (l, numbers, extra) => savedLineupCardHtml(l, board, undefined, numbers, extra),
     dk: { selected: state.dkSelected, status: state.dkStatus },
     confirm: state.confirm,
     busy: state.saving || optimizerState().generating,
     requestLoad: (uid) => requestLoad("result", uid),
     wireSaved: (root, shown) => wireLineupsSaved(root, board, key, shown),
-    focus: (root) => { focusOpenConfirm(root); focusOpenRename(root, state.renamingId); },
+    focus: (root) => {
+      focusOpenConfirm(root);
+      focusOpenRename(root, state.renamingId);
+    },
   };
 }
 
@@ -346,11 +452,18 @@ function optCtx(board, key) {
     key,
     commit,
     getSaved: () => state.savedLineups,
-    setSaved: (list) => { state.savedLineups = list; },
-    repaintPool: () => { if (lastContainer) paintPool(lastContainer, poolCtx(board)); },
+    setSaved: (list) => {
+      state.savedLineups = list;
+    },
+    repaintPool: () => {
+      if (lastContainer) paintPool(lastContainer, poolCtx(board));
+    },
     onLock: (row, kind, on) => (on ? lockSeat(row, kind) : unlockSeat(row, kind)), // D3: Lock seats the man; Unlock takes him out
     loadResult: (uid) => requestLoad("result", uid), // A13: a generated card into the builder's seats
-    boardWrite: (send, label) => (boardWrite ? boardWrite(send, label) : console.error("A Showdown board write was asked for, but view.js passed no board writer.")), // the ± bump (Adam 2026-10-22)
+    boardWrite: (send, label) =>
+      boardWrite
+        ? boardWrite(send, label)
+        : console.error("A Showdown board write was asked for, but view.js passed no board writer."), // the ± bump (Adam 2026-10-22)
     rowError, // B12: a failed write for a pool row is said beside that row, in red
   };
 }
@@ -359,7 +472,8 @@ function optCtx(board, key) {
 function wireRowButtons(container, board) {
   wirePoolControls(container, optCtx(board, lastKey));
   wirePoolEdits(container, editCtx(board)); // B2, B3: the star, the typed Proj and Own
-  wirePickRows(container, POOL_PICK_SKIP, (id, action) => { // a click on a pool row (D39): the man goes in or out, and the panel is redrawn
+  wirePickRows(container, POOL_PICK_SKIP, (id, action) => {
+    // a click on a pool row (D39): the man goes in or out, and the panel is redrawn
     pickPoolRow(findRow(board, id), action, board);
     commit();
   });
@@ -390,21 +504,36 @@ function applySwap(swap, panelEl) {
   state.addErrorId = null;
   commit();
   const after = lastContainer?.querySelector?.(".sd-swaps")?.getBoundingClientRect?.().top;
-  if (typeof top === "number" && typeof after === "number" && typeof window !== "undefined") window.scrollBy(0, after - top);
+  if (typeof top === "number" && typeof after === "number" && typeof window !== "undefined")
+    window.scrollBy(0, after - top);
 }
 
 /** The man a click on the Showdown panel is about (a row's Lock, In or Exclude, a filled seat, a pool row), as his board row id, or null. */
 function clickedManId(target) {
   const seat = target?.closest?.("[data-action='clear-cpt'], [data-action='clear-flex'][data-flex]");
-  const placed = seat ? (seat.dataset.action === "clear-cpt" ? state.cpt : state.flex[Number(seat.dataset.flex)]) : null;
-  const id = target?.closest?.("[data-sd-opt][data-id]")?.dataset.id ?? placed?.id ?? target?.closest?.("#sd-pool tr[data-id]")?.dataset.id ?? null;
-  return id == null ? null : findRow(lastBoard, id)?.id ?? null;
+  const placed = seat
+    ? seat.dataset.action === "clear-cpt"
+      ? state.cpt
+      : state.flex[Number(seat.dataset.flex)]
+    : null;
+  const id =
+    target?.closest?.("[data-sd-opt][data-id]")?.dataset.id ??
+    placed?.id ??
+    target?.closest?.("#sd-pool tr[data-id]")?.dataset.id ??
+    null;
+  return id == null ? null : (findRow(lastBoard, id)?.id ?? null);
 }
 let moveToastOn = false;
 /** NBA parity batch 5 (Adam 1:11 PM 11-29; NBA pick-clicks.js noteMove): `Moved to Out` / `Moved to In` when a click takes a man out of the view on show (toast.js). Once per page; the live app only. */
 function installMoveToast() {
   if (moveToastOn || typeof document === "undefined" || !poolMarksLive()) return;
-  moveToastOn = watchPoolMoves({ scope: "#sd-lineup-panel", idOf: clickedManId, view: () => (poolMarksLive() ? poolViewFor(lastBoard) : "all"), isOut: (id) => poolOutIds(lastBoard).has(String(id)), nameOf: (id) => findRow(lastBoard, id)?.name ?? null });
+  moveToastOn = watchPoolMoves({
+    scope: "#sd-lineup-panel",
+    idOf: clickedManId,
+    view: () => (poolMarksLive() ? poolViewFor(lastBoard) : "all"),
+    isOut: (id) => poolOutIds(lastBoard).has(String(id)),
+    nameOf: (id) => findRow(lastBoard, id)?.name ?? null,
+  });
 }
 
 function wire(container, board, key) {
@@ -423,10 +552,16 @@ function wire(container, board, key) {
   });
   wireConfirms(container);
   // A click (or Enter / Space) on a filled slot card takes his man out (D39, Adam 4:45 PM 2026-10-29: no Clear buttons); his name keeps opening his card.
-  const onSlot = (el, remove) => wirePick(el, SLOT_PICK_SKIP, () => { remove(); commit(); });
+  const onSlot = (el, remove) =>
+    wirePick(el, SLOT_PICK_SKIP, () => {
+      remove();
+      commit();
+    });
   const cptSlot = container.querySelector("[data-action='clear-cpt']");
   if (cptSlot) onSlot(cptSlot, clearCaptain);
-  container.querySelectorAll("[data-action='clear-flex']").forEach((el) => onSlot(el, () => clearFlex(Number(el.dataset.flex))));
+  container
+    .querySelectorAll("[data-action='clear-flex']")
+    .forEach((el) => onSlot(el, () => clearFlex(Number(el.dataset.flex))));
   wireRowButtons(container, board);
   const pool = container.querySelector("#sd-pool");
   if (pool) wirePool(pool, poolCtx(board)); // the Captain | FLEX switch and Columns are in the filter bar (filter-bar.js)
@@ -487,7 +622,10 @@ let focusedConfirm = null; // the confirm that last took the keyboard, so a redr
 /** A confirm that has just opened takes the keyboard on its safe button (No); Yes and No are in the tab order right after the control. */
 function focusOpenConfirm(container) {
   const key = state.confirm ?? (state.deleteConfirmId ? `delete:${state.deleteConfirmId}` : null);
-  const safe = key && key !== focusedConfirm ? container.querySelector(state.confirm ? "[data-confirm='no']" : "[data-action='sd-delete-no']") : null; // the confirm may hang in the Lineups tab's box, not this one: only a box that has the button takes it
+  const safe =
+    key && key !== focusedConfirm
+      ? container.querySelector(state.confirm ? "[data-confirm='no']" : "[data-action='sd-delete-no']")
+      : null; // the confirm may hang in the Lineups tab's box, not this one: only a box that has the button takes it
   safe?.focus?.();
   if (safe || !key) focusedConfirm = key;
 }
@@ -517,7 +655,12 @@ function dropStaleMessages(key) {
 // `onPoolCount(shown, total)`: view.js's writer of the filter bar's count. `onDrawn()`: view.js's step after each draw (the pool's Expand
 // bar and height, the sticky bar's height). `container` is the Optimizer tab's mount (#sd-lineup-mount): the game line and the filter bar
 // sit outside it, so a redraw here never replaces a box Adam is typing in.
-export function renderShowdownLineupPanel(container, board, key, { onBoardWrite = boardWrite, onPoolCount = poolCount, onDrawn = afterDraw } = {}) {
+export function renderShowdownLineupPanel(
+  container,
+  board,
+  key,
+  { onBoardWrite = boardWrite, onPoolCount = poolCount, onDrawn = afterDraw } = {},
+) {
   lastContainer = container;
   lastBoard = board;
   setSeatBoard(board);
@@ -550,19 +693,47 @@ export function renderShowdownLineupPanel(container, board, key, { onBoardWrite 
   }
   lastSeatBoard = board;
   syncOptimizer(key, board); // this showdown's Optimizer settings; another showdown's batch is dropped (first: the meter reads its excludes)
-  rememberedNote = [rememberedNote, showTabSeats(optimizerState().ks?.mode === "cash" ? "cash" : "gpp")].filter(Boolean).join(" "); // the tab on screen's own seats (a tab switch swaps them here)
+  rememberedNote = [rememberedNote, showTabSeats(optimizerState().ks?.mode === "cash" ? "cash" : "gpp")]
+    .filter(Boolean)
+    .join(" "); // the tab on screen's own seats (a tab switch swaps them here)
   dropStaleMessages(key);
   if (rememberedNote) state.addError = rememberedNote;
   rememberedNote = "";
   reseatStoredLocks(`${key}|${optimizerState().ks?.mode ?? ""}`); // stored locks get their seats (or are dropped, with a sentence) at a game's first draw and at a mode switch
   wireStaleMessages(container, {
     hasAny: () => Boolean(state.dkStatus || state.saveConfirm || state.addError || limitRefusals().length),
-    clear: () => { state.dkStatus = ""; state.saveConfirm = null; state.addError = null; state.addErrorId = null; state.addTone = undefined; dropOlderLimitRefusals(container); }, // a refused Min % / Max % text made in this very press stays (limit-box.js)
+    clear: () => {
+      state.dkStatus = "";
+      state.saveConfirm = null;
+      state.addError = null;
+      state.addErrorId = null;
+      state.addTone = undefined;
+      dropOlderLimitRefusals(container);
+    }, // a refused Min % / Max % text made in this very press stays (limit-box.js)
     press: noteLimitPress,
-    selector: ".dk-status, .row-msg-warn, .row-msg-notice, .lineup-status:not(.lineup-status-error):not(.lineup-status-warning)",
+    selector:
+      ".dk-status, .row-msg-warn, .row-msg-notice, .lineup-status:not(.lineup-status-error):not(.lineup-status-warning)",
   });
-  syncMeter({ board, key, cpt: state.cpt, flex: state.flex, container, excludes: optimizerExcludes(), onModes: repaintSlotFigures, tab: optimizerTabFor(key) }); // the meter (Part F: on the tab's own board) repaints only its own strip and the slots' notes; the on-screen mode's excludes, as a batch card's meter has them (🔵 866b0ce B1)
-  syncSwaps({ board, key, cpt: state.cpt, flex: state.flex, container, excludes: optimizerExcludes(), locked: lockedSeatPositions(), tab: optimizerTabFor(key) }); // after the meter: the swaps exist while it has a complete live lineup; the meter's excludes, so no excluded man is offered
+  syncMeter({
+    board,
+    key,
+    cpt: state.cpt,
+    flex: state.flex,
+    container,
+    excludes: optimizerExcludes(),
+    onModes: repaintSlotFigures,
+    tab: optimizerTabFor(key),
+  }); // the meter (Part F: on the tab's own board) repaints only its own strip and the slots' notes; the on-screen mode's excludes, as a batch card's meter has them (🔵 866b0ce B1)
+  syncSwaps({
+    board,
+    key,
+    cpt: state.cpt,
+    flex: state.flex,
+    container,
+    excludes: optimizerExcludes(),
+    locked: lockedSeatPositions(),
+    tab: optimizerTabFor(key),
+  }); // after the meter: the swaps exist while it has a complete live lineup; the meter's excludes, so no excluded man is offered
   syncLeftOut({ key, board, container, commit }); // Part F: the quiet Cash build behind Left out (Cash tab only); Swap in is wired on the mount
   const poolRows = poolVisibleRows(board);
   const openEdit = takePoolEdit(container); // a typed-number box, or a Min % / Max % box, that he is typing in survives the redraw with its text and focus (A3)

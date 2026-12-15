@@ -71,7 +71,9 @@ export function sourcesPageBelow(panelEl) {
   for (let el = panelEl; el && el !== panel; el = el.parentElement) {
     for (let s = el.nextElementSibling; s; s = s.nextElementSibling) below += s.getBoundingClientRect().height;
   }
-  const row = [...panel.parentElement.querySelectorAll(".sp-asof, .sp-shown, .sp-notes")].filter((c) => c.getClientRects().length > 0);
+  const row = [...panel.parentElement.querySelectorAll(".sp-asof, .sp-shown, .sp-notes")].filter(
+    (c) => c.getClientRects().length > 0,
+  );
   if (row.length) below += Math.max(...row.map((c) => c.getBoundingClientRect().height)) + remPx(24); // + the grid's row gap and the page's bottom padding
   return below;
 }

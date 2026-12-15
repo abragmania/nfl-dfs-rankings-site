@@ -23,7 +23,14 @@ export function poolSlates(slates) {
     const count = pooled.reduce((s, x) => s + x.rows[i].count, 0);
     return { label: r.label, kind: r.kind, maxSalary: r.maxSalary, count, percent: pct(count, lineups) };
   });
-  const part = (x) => ({ key: x.key, game: x.game, date: x.date, contestId: x.contestId, lineups: x.lineups, pricesFromDraftKings: x.pricesFromDraftKings === true });
+  const part = (x) => ({
+    key: x.key,
+    game: x.game,
+    date: x.date,
+    contestId: x.contestId,
+    lineups: x.lineups,
+    pricesFromDraftKings: x.pricesFromDraftKings === true,
+  });
   return { slateCount: pooled.length, lineups, rows, parts: pooled.map(part), excluded: excluded.map(part) };
 }
 
@@ -37,7 +44,7 @@ export function barsHtml(rows) {
       (r) =>
         `<div class="su-row${r.kind === "exact" || r.kind === "band" ? " su-exact" : ""}"><span class="su-label">${escapeHtml(r.label)}</span>` +
         `<span class="su-track"><span class="su-bar" style="width:${((r.count / max) * 100).toFixed(2)}%"></span></span>` +
-        `<span class="su-count">${fmt(r.count)}</span><span class="su-pct">${r.percent.toFixed(1)}%</span></div>`
+        `<span class="su-count">${fmt(r.count)}</span><span class="su-pct">${r.percent.toFixed(1)}%</span></div>`,
     )
     .join("");
 }
@@ -52,7 +59,9 @@ export function slateHtml(s) {
 }
 
 export function pooledHtml(p) {
-  const parts = p.parts.map((x) => `${escapeHtml(slateName(x))} (contest ${escapeHtml(x.contestId)}, ${fmt(x.lineups)} lineups)`).join("; ");
+  const parts = p.parts
+    .map((x) => `${escapeHtml(slateName(x))} (contest ${escapeHtml(x.contestId)}, ${fmt(x.lineups)} lineups)`)
+    .join("; ");
   const left = p.excluded.length
     ? `<p class="tab-note su-source">Left out of the pool because its rows differ from the first slate's: ${p.excluded.map((x) => escapeHtml(slateName(x))).join("; ")}.</p>`
     : "";
@@ -83,7 +92,7 @@ export function cameFromApp(referrer, origin, pagePath = "/showdown-salary.html"
 }
 
 /** A Showdown key, as server/showdown/parse.js reads one (2026-w06-SEADEN); the browser cannot import the server's copy. */
-export const SHOWDOWN_KEY_RE =/^\d{4}-w(\d{2}|XX)-[A-Z]{2,3}[A-Z]{2,3}$/;
+export const SHOWDOWN_KEY_RE = /^\d{4}-w(\d{2}|XX)-[A-Z]{2,3}[A-Z]{2,3}$/;
 
 /** Where "Back to the app" goes without history: that Showdown view when ?from=<key> is a valid key, else the app's front page. Relative, so it works on localhost and under the public site's sub-path. */
 export function backTarget(search) {
@@ -95,7 +104,8 @@ export function backTarget(search) {
 function wireBack(button) {
   if (!button) return;
   button.addEventListener("click", () => {
-    if (cameFromApp(document.referrer, window.location.origin, window.location.pathname) && window.history.length > 1) window.history.back();
+    if (cameFromApp(document.referrer, window.location.origin, window.location.pathname) && window.history.length > 1)
+      window.history.back();
     else window.location.assign(backTarget(window.location.search));
   });
 }
@@ -118,19 +128,31 @@ async function init() {
     view.innerHTML = `<p class="tab-note">No slate has salary-used figures yet (run tools/contest_salary_used.mjs for a contest).</p>`;
     return;
   }
-  const choices = [...slates.map((s) => ({ id: s.key, label: slateName(s), html: () => slateHtml(s) })), { id: "all", label: "All slates", html: () => pooledHtml(poolSlates(slates)) }];
+  const choices = [
+    ...slates.map((s) => ({ id: s.key, label: slateName(s), html: () => slateHtml(s) })),
+    { id: "all", label: "All slates", html: () => pooledHtml(poolSlates(slates)) },
+  ];
   const show = (id) => {
     const c = choices.find((x) => x.id === id) ?? choices[0];
     picker.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b.dataset.id === c.id));
     view.innerHTML = c.html();
   };
-  picker.innerHTML = choices.map((c) => `<button type="button" class="chip toggle-chip" data-id="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`).join("");
+  picker.innerHTML = choices
+    .map(
+      (c) =>
+        `<button type="button" class="chip toggle-chip" data-id="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`,
+    )
+    .join("");
   picker.addEventListener("click", (e) => {
     const b = e.target.closest(".chip");
     if (b) show(b.dataset.id);
   });
   show(choices[0].id);
-  if (data.unreadable) picker.insertAdjacentHTML("afterend", `<p class="tab-note">${data.unreadable} salary-used file(s) could not be read and are left out.</p>`);
+  if (data.unreadable)
+    picker.insertAdjacentHTML(
+      "afterend",
+      `<p class="tab-note">${data.unreadable} salary-used file(s) could not be read and are left out.</p>`,
+    );
 }
 
 if (typeof document !== "undefined" && document.getElementById("su-view")) {

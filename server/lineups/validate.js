@@ -23,7 +23,9 @@ export function validateLineupSlots(value) {
     if (typeof item !== "object" || item === null || Array.isArray(item)) {
       return { error: "each slot entry must be an object" };
     }
-    const slot = String(item.slot ?? "").trim().toUpperCase();
+    const slot = String(item.slot ?? "")
+      .trim()
+      .toUpperCase();
     if (!LINEUP_SLOT_NAMES.has(slot)) {
       return { error: `slot must be one of ${[...LINEUP_SLOT_NAMES].join(", ")}` };
     }
@@ -36,7 +38,10 @@ export function validateLineupSlots(value) {
     // The roster has this many of each slot (LINEUP_SLOT_COUNTS); a partly filled lineup may save fewer, never more.
     const used = (counts.get(slot) ?? 0) + 1;
     counts.set(slot, used);
-    if (used > LINEUP_SLOT_COUNTS[slot]) return { error: `a lineup has at most ${LINEUP_SLOT_COUNTS[slot]} ${slot} slot${LINEUP_SLOT_COUNTS[slot] === 1 ? "" : "s"}, so ${slot} is named too many times` };
+    if (used > LINEUP_SLOT_COUNTS[slot])
+      return {
+        error: `a lineup has at most ${LINEUP_SLOT_COUNTS[slot]} ${slot} slot${LINEUP_SLOT_COUNTS[slot] === 1 ? "" : "s"}, so ${slot} is named too many times`,
+      };
     slots.push({ slot, playerId });
   }
   return { slots };
@@ -90,7 +95,9 @@ const BUILD_NO_MAX = 300;
 const BUILD_NO_NAME_MAX = 80;
 function validateBuildNo(no) {
   if (no === undefined) return { no: undefined };
-  const bad = { error: `build.no must be a list of 1 to ${BUILD_NO_MAX} names, each 1 to ${BUILD_NO_NAME_MAX} characters` };
+  const bad = {
+    error: `build.no must be a list of 1 to ${BUILD_NO_MAX} names, each 1 to ${BUILD_NO_NAME_MAX} characters`,
+  };
   if (!Array.isArray(no) || no.length === 0 || no.length > BUILD_NO_MAX) return bad;
   const names = [];
   for (const n of no) {
@@ -103,23 +110,41 @@ function validateBuildNo(no) {
 export function validateLineupBuild(value, { objectives = OBJECTIVES, projection: allowProjection = false } = {}) {
   if (value === undefined || value === null) return { build: undefined };
   if (typeof value !== "object" || Array.isArray(value)) return { error: "build must be an object" };
-  for (const key of Object.keys(value)) if (!BUILD_KEYS.has(key) && !(allowProjection && SHOWDOWN_BUILD_KEYS.has(key))) return { error: `build has an unknown field ${JSON.stringify(key)}` };
+  for (const key of Object.keys(value))
+    if (!BUILD_KEYS.has(key) && !(allowProjection && SHOWDOWN_BUILD_KEYS.has(key)))
+      return { error: `build has an unknown field ${JSON.stringify(key)}` };
   const figuresKey = value.figuresKey ?? null;
-  if (figuresKey !== null && !(typeof figuresKey === "string" && figuresKey !== "" && figuresKey.length <= FIGURES_KEY_MAX)) {
+  if (
+    figuresKey !== null &&
+    !(typeof figuresKey === "string" && figuresKey !== "" && figuresKey.length <= FIGURES_KEY_MAX)
+  ) {
     return { error: `build.figuresKey must be a non-empty string of at most ${FIGURES_KEY_MAX} characters` };
   }
   const { kind, id, boardMode, objective, totalCeil, edited, no } = value;
-  const allowedObjectives = objectives === OBJECTIVES ? BUILD_OBJECTIVES : new Set([...objectives, ...RETIRED_BUILD_OBJECTIVES]);
+  const allowedObjectives =
+    objectives === OBJECTIVES ? BUILD_OBJECTIVES : new Set([...objectives, ...RETIRED_BUILD_OBJECTIVES]);
   if (kind !== "batch" && kind !== "hand") return { error: "build.kind must be batch or hand" };
-  if (kind === "batch" && !(typeof id === "string" && BUILD_ID.test(id))) return { error: "build.id must be 1 to 40 letters, digits, - or _" };
-  if (kind === "hand" && (id !== undefined || objective !== undefined || totalCeil !== undefined || edited !== undefined || no !== undefined)) return { error: "a build by hand has no id, objective, ceiling total, edited flag or NO list" };
+  if (kind === "batch" && !(typeof id === "string" && BUILD_ID.test(id)))
+    return { error: "build.id must be 1 to 40 letters, digits, - or _" };
+  if (
+    kind === "hand" &&
+    (id !== undefined || objective !== undefined || totalCeil !== undefined || edited !== undefined || no !== undefined)
+  )
+    return { error: "a build by hand has no id, objective, ceiling total, edited flag or NO list" };
   const noNames = validateBuildNo(no);
   if (noNames.error) return { error: noNames.error };
-  if (edited !== undefined && totalCeil !== undefined) return { error: "build.edited and build.totalCeil cannot both be set" };
-  if (boardMode !== undefined && !BUILD_MODES.has(boardMode)) return { error: "build.boardMode must be current, twogun or custom" };
-  if (objective !== undefined && !allowedObjectives.has(objective)) return { error: `build.objective must be one of ${[...allowedObjectives].join(", ")}` };
+  if (edited !== undefined && totalCeil !== undefined)
+    return { error: "build.edited and build.totalCeil cannot both be set" };
+  if (boardMode !== undefined && !BUILD_MODES.has(boardMode))
+    return { error: "build.boardMode must be current, twogun or custom" };
+  if (objective !== undefined && !allowedObjectives.has(objective))
+    return { error: `build.objective must be one of ${[...allowedObjectives].join(", ")}` };
   if (edited !== undefined && edited !== true) return { error: "build.edited must be true" };
-  if (totalCeil !== undefined && totalCeil !== null && !(typeof totalCeil === "number" && Number.isFinite(totalCeil) && totalCeil >= 0 && totalCeil <= CEIL_TOTAL_MAX)) {
+  if (
+    totalCeil !== undefined &&
+    totalCeil !== null &&
+    !(typeof totalCeil === "number" && Number.isFinite(totalCeil) && totalCeil >= 0 && totalCeil <= CEIL_TOTAL_MAX)
+  ) {
     return { error: `build.totalCeil must be a number from 0 to ${CEIL_TOTAL_MAX}, or null` };
   }
   const build = { kind };
@@ -149,7 +174,8 @@ export function applyLineupPatch(entry, patch) {
   if (typeof mode === "string" && mode !== "") next.mode = mode;
   if (tag === null) delete next.tag;
   else if (typeof tag === "string" && tag !== "") next.tag = tag;
-  if ([name, slots, salaryUsed, totalProj, slate, mode, tag].some((v) => v !== undefined)) next.updatedAt = new Date().toISOString();
+  if ([name, slots, salaryUsed, totalProj, slate, mode, tag].some((v) => v !== undefined))
+    next.updatedAt = new Date().toISOString();
   return next;
 }
 
@@ -191,7 +217,7 @@ export function findLineupSlate(slate, secondSlates) {
   let lineupSecondSlate = null;
   if (slate !== undefined && slate !== null) {
     if (slate !== "main") {
-      lineupSecondSlate = typeof slate === "string" ? secondSlates.find((s) => s.key === slate) ?? null : null;
+      lineupSecondSlate = typeof slate === "string" ? (secondSlates.find((s) => s.key === slate) ?? null) : null;
       if (!lineupSecondSlate) {
         return { error: `There is no second slate called ${JSON.stringify(slate)} for the loaded week.` };
       }
@@ -211,7 +237,9 @@ export function buildLineupSnapshot(slots, rowById, lineupSecondSlate) {
     const games = new Set(lineupSecondSlate.gameIds);
     const outside = slots.map((s) => rowById.get(s.playerId)).filter((r) => r && !games.has(r.gameId));
     if (outside.length) {
-      return { error: `${outside.map((r) => r.name).join(", ")} ${outside.length === 1 ? "is" : "are"} not in the ${lineupSecondSlate.label} games, so this lineup cannot be saved to that slate.` };
+      return {
+        error: `${outside.map((r) => r.name).join(", ")} ${outside.length === 1 ? "is" : "are"} not in the ${lineupSecondSlate.label} games, so this lineup cannot be saved to that slate.`,
+      };
     }
   }
   const snapshotSlots = [];
@@ -231,6 +259,8 @@ export function buildLineupSnapshot(slots, rowById, lineupSecondSlate) {
   }
   const salaryUsed = snapshotSlots.reduce((sum, s) => sum + (s.salary ?? 0), 0);
   // G62: a slot with no projection makes the total unknown (null), never a sum with that slot counted as 0.
-  const totalProj = snapshotSlots.every((s) => typeof s.proj === "number" && Number.isFinite(s.proj)) ? snapshotSlots.reduce((sum, s) => sum + s.proj, 0) : null;
+  const totalProj = snapshotSlots.every((s) => typeof s.proj === "number" && Number.isFinite(s.proj))
+    ? snapshotSlots.reduce((sum, s) => sum + s.proj, 0)
+    : null;
   return { slots: snapshotSlots, salaryUsed, totalProj };
 }

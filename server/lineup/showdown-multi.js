@@ -28,17 +28,56 @@ import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from 
 import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js";
 import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js";
 import { outReason, rosterTest, buildPool } from "./showdown-pool.js"; // the search pool and its notes
-import { readIncludes, withIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js"; // includes (Adam 2026-10-19)
+import {
+  readIncludes,
+  withIncludes,
+  noIncludeFitSentence,
+  roleMax,
+  captainSteer,
+  solveSteered,
+} from "./showdown-includes.js"; // includes (Adam 2026-10-19)
 import { warn } from "../lib/log.js";
 import { BUILD_CEILING_MS, stopSentence } from "./build-control.js"; // pure leaf: the ten minute limit's sentence
-import { resolveVariance, varianceIgnoredNotes, varianceNote, VARIANCE_CASH_SENTENCE, SHOWDOWN_VARIANCE_POSITIONS, lineupFactors, variedPool, realMen, byRealTotal } from "./sd-variance.js";
+import {
+  resolveVariance,
+  varianceIgnoredNotes,
+  varianceNote,
+  VARIANCE_CASH_SENTENCE,
+  SHOWDOWN_VARIANCE_POSITIONS,
+  lineupFactors,
+  variedPool,
+  realMen,
+  byRealTotal,
+} from "./sd-variance.js";
 import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js"; // R88 Max total own
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
-  SHOWDOWN_CAP, num, round2, cmpId, MAX_PER_TEAM_SENTENCE, maxPerTeamOk, lockedTeamBreak, slotKey, idList, showdownBoard,
-  checkShowdownLineup, pctMap, roleWord, projTotal, exposureOf
+  SHOWDOWN_CAP,
+  num,
+  round2,
+  cmpId,
+  MAX_PER_TEAM_SENTENCE,
+  maxPerTeamOk,
+  lockedTeamBreak,
+  slotKey,
+  idList,
+  showdownBoard,
+  checkShowdownLineup,
+  pctMap,
+  roleWord,
+  projTotal,
+  exposureOf,
 } from "./showdown-multi-board.js";
-export { SHOWDOWN_CAP, MAX_PER_TEAM_SENTENCE, maxPerTeamOk, lockedTeamBreak, slotKey, showdownBoard, checkShowdownLineup, exposureOf };
+export {
+  SHOWDOWN_CAP,
+  MAX_PER_TEAM_SENTENCE,
+  maxPerTeamOk,
+  lockedTeamBreak,
+  slotKey,
+  showdownBoard,
+  checkShowdownLineup,
+  exposureOf,
+};
 
 export const MAX_LINEUPS = 150;
 export const MAX_UNIQUE = SHOWDOWN_SLOTS.length; // six slots
@@ -77,7 +116,9 @@ export function generateShowdownLineups(args) {
     return runMode(args ?? {}, notes);
   } catch (e) {
     warn("showdown lineup: generate failed", { error: e && e.message });
-    notes.push("Could not make lineups: the engine hit an unexpected error; the detail is in the server log or the browser console."); // detail is in the log line above, never in the note
+    notes.push(
+      "Could not make lineups: the engine hit an unexpected error; the detail is in the server log or the browser console.",
+    ); // detail is in the log line above, never in the note
     return { lineups: [], exposure: [], notes, bends: [], problems: [], ruleWarnings: [], failed: true };
   }
 }
@@ -99,8 +140,13 @@ function runMode(args, notes) {
   }
   notes.push(...c.notes);
   if (resolveVariance(args.settings, SHOWDOWN_VARIANCE_POSITIONS)) notes.push(VARIANCE_CASH_SENTENCE);
-  const onLineup = args.onLineup && ((partial) => args.onLineup({ ...partial, mode: "cash", basis: c.settings.objective }));
-  return { ...build({ ...args, settings: c.settings, existing: [], onLineup }, notes), mode: "cash", basis: c.settings.objective };
+  const onLineup =
+    args.onLineup && ((partial) => args.onLineup({ ...partial, mode: "cash", basis: c.settings.objective }));
+  return {
+    ...build({ ...args, settings: c.settings, existing: [], onLineup }, notes),
+    mode: "cash",
+    basis: c.settings.objective,
+  };
 }
 
 function build({ rows, settings, existing, boardMode, onLineup, deadline: deadlineGiven }, notes) {
@@ -131,7 +177,9 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   let count = num(s.count) === null ? 1 : Math.trunc(s.count);
   if (count < 1 || count > MAX_LINEUPS) {
     const clamped = Math.min(MAX_LINEUPS, Math.max(1, count));
-    notes.push(`${count} lineups were asked for; the Optimizer makes between 1 and ${MAX_LINEUPS}, so it made up to ${clamped}.`);
+    notes.push(
+      `${count} lineups were asked for; the Optimizer makes between 1 and ${MAX_LINEUPS}, so it made up to ${clamped}.`,
+    );
     count = clamped;
   }
   let minUnique = num(s.minUnique) === null ? 1 : Math.trunc(s.minUnique);
@@ -151,7 +199,9 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       return none();
     }
     if (board.excluded.has(id) || num(c.salary) === null) {
-      notes.push(`${c.name} is locked${board.excluded.has(id) ? " and excluded" : " but has no price"}, so no lineups were made.`);
+      notes.push(
+        `${c.name} is locked${board.excluded.has(id) ? " and excluded" : " but has no price"}, so no lineups were made.`,
+      );
       return none();
     }
   }
@@ -159,12 +209,19 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   const lockedFlex = locks.filter((id) => board.byCand.get(id).pos !== "CPT");
   const lockedPeople = locks.map((id) => board.byCand.get(id).personId);
   if (lockedCpt.length > 1 || lockedFlex.length > 5 || new Set(lockedPeople).size !== lockedPeople.length) {
-    notes.push(lockedCpt.length > 1 ? "Two Captains are locked, so no lineups were made."
-      : lockedFlex.length > 5 ? "Six FLEX are locked, so no lineups were made."
-        : "A player is locked as both Captain and FLEX, so no lineups were made.");
+    notes.push(
+      lockedCpt.length > 1
+        ? "Two Captains are locked, so no lineups were made."
+        : lockedFlex.length > 5
+          ? "Six FLEX are locked, so no lineups were made."
+          : "A player is locked as both Captain and FLEX, so no lineups were made.",
+    );
     return none();
   }
-  const teamBreak = lockedTeamBreak(locks.map((id) => board.byCand.get(id).team), maxPerTeam);
+  const teamBreak = lockedTeamBreak(
+    locks.map((id) => board.byCand.get(id).team),
+    maxPerTeam,
+  );
   if (teamBreak) {
     notes.push(`${teamBreak} No lineups were made.`);
     return none();
@@ -173,17 +230,19 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   // Max % rounds up and Min % rounds down (D74, Adam 2026-10-17), Captain and FLEX each counted alone (Adam 2026-10-18).
   const maxes = new Map([
     ...pctMap(s.captainMaxExposure, "CPT", count, pctToLineups, board, "maximum", notes),
-    ...pctMap(s.flexMaxExposure, "FLEX", count, pctToLineups, board, "maximum", notes)
+    ...pctMap(s.flexMaxExposure, "FLEX", count, pctToLineups, board, "maximum", notes),
   ]);
   const mins = new Map([
     ...pctMap(s.captainMinExposure, "CPT", count, minLineups, board, "minimum", notes),
-    ...pctMap(s.flexMinExposure, "FLEX", count, minLineups, board, "minimum", notes)
+    ...pctMap(s.flexMinExposure, "FLEX", count, minLineups, board, "minimum", notes),
   ]);
   const lockedCapped = locks.filter((id) => maxes.has(id) && maxes.get(id).n < count);
   if (lockedCapped.length) {
     for (const id of lockedCapped) {
       const c = board.byCand.get(id);
-      notes.push(`Locked ${c.name} is capped at ${maxes.get(id).n} of ${count} lineups as ${roleWord(c)} (${maxes.get(id).pct}%); unlock him or raise his Max %.`);
+      notes.push(
+        `Locked ${c.name} is capped at ${maxes.get(id).n} of ${count} lineups as ${roleWord(c)} (${maxes.get(id).pct}%); unlock him or raise his Max %.`,
+      );
     }
     return none();
   }
@@ -214,7 +273,12 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     notes.push(`${ownRead.fatal} No lineups were made.`);
     return none();
   }
-  const ownGate = showdownOwnGate({ pool: buildPool(board, lockSet, objective, notes, boardMode, includeSet), limit: ownRead.limit, lockSet, includeSet });
+  const ownGate = showdownOwnGate({
+    pool: buildPool(board, lockSet, objective, notes, boardMode, includeSet),
+    limit: ownRead.limit,
+    lockSet,
+    includeSet,
+  });
   if (ownGate.fatal) {
     notes.push(`${ownGate.fatal} No lineups were made.`);
     return none();
@@ -229,7 +293,10 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   notes.push(...varianceIgnoredNotes(s, SHOWDOWN_VARIANCE_POSITIONS)); // the route refuses these first
   const variance = s.mode === "cash" ? null : resolveVariance(s, SHOWDOWN_VARIANCE_POSITIONS); // {pos: pct}, or null: off
   const poolById = variance ? new Map(pool.map((c) => [c.id, c])) : null;
-  const posOfPerson = (id) => String(board.rowOfPerson.get(id)?.pos ?? "").trim().toUpperCase(); // his DraftKings roster position, which picks his percent
+  const posOfPerson = (id) =>
+    String(board.rowOfPerson.get(id)?.pos ?? "")
+      .trim()
+      .toUpperCase(); // his DraftKings roster position, which picks his percent
   let factors = null;
 
   // Saved lineups, as man-and-slot pairs.
@@ -242,11 +309,22 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     for (const sl of list) {
       const person = board.personOf.get(String(sl?.playerId));
       if (person === undefined) unknown++;
-      else keys.add(slotKey(String(sl.slot ?? "").trim().toUpperCase(), person));
+      else
+        keys.add(
+          slotKey(
+            String(sl.slot ?? "")
+              .trim()
+              .toUpperCase(),
+            person,
+          ),
+        );
     }
     priors.push(keys);
   }
-  if (unknown) notes.push(`${unknown} player${unknown === 1 ? "" : "s"} in the saved lineups ${unknown === 1 ? "is" : "are"} not on this board; ${unknown === 1 ? "it does" : "they do"} not count for uniqueness.`);
+  if (unknown)
+    notes.push(
+      `${unknown} player${unknown === 1 ? "" : "s"} in the saved lineups ${unknown === 1 ? "is" : "are"} not on this board; ${unknown === 1 ? "it does" : "they do"} not count for uniqueness.`,
+    );
   const savedCount = priors.length;
   const keyOf = (c) => slotKey(c.pos, c.personId);
 
@@ -261,10 +339,22 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     }
     if (lockSet.has(id)) continue; // a locked man is in every lineup already
     const room = maxes.has(id) ? maxes.get(id).n : count;
-    const entry = { key: id, id, name: `${c.name} (${roleWord(c)})`, pct, asked: n, n: Math.min(n, room), why: null, out: null, pos: c.pos };
+    const entry = {
+      key: id,
+      id,
+      name: `${c.name} (${roleWord(c)})`,
+      pct,
+      asked: n,
+      n: Math.min(n, room),
+      why: null,
+      out: null,
+      pos: c.pos,
+    };
     if (n > room) entry.why = `his ${roleWord(c)} Max % allows only ${room}`;
-    if (!poolIds.has(id)) entry.out = ownGate.noOwn.has(id) ? `he has no ${roleWord(c)} ownership figure and Max total own is set` // R88
-      : `${outReason(c, board.rowOfPerson.get(c.personId), objective)}${board.excluded.has(id) ? "" : ", so he is not rostered unless locked"}`;
+    if (!poolIds.has(id))
+      entry.out = ownGate.noOwn.has(id)
+        ? `he has no ${roleWord(c)} ownership figure and Max total own is set` // R88
+        : `${outReason(c, board.rowOfPerson.get(c.personId), objective)}${board.excluded.has(id) ? "" : ", so he is not rostered unless locked"}`;
     plan.push(entry);
   }
   plan.sort((a, b) => cmpId(a.id, b.id));
@@ -276,17 +366,32 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   const lineups = [];
   const bends = [];
   const problems = [];
-  const madeBefore = () => (lineups.length ? `The ${lineups.length} made before it are returned.` : "No lineups were made.");
+  const madeBefore = () =>
+    lineups.length ? `The ${lineups.length} made before it are returned.` : "No lineups were made.";
   // The answer's order: made order, or best real total first on a varied batch.
-  const shown = () => (variance ? byRealTotal(lineups, bends, problems, objective) : { lineups: [...lineups], bends: [...bends], problems: [...problems] });
+  const shown = () =>
+    variance
+      ? byRealTotal(lineups, bends, problems, objective)
+      : { lineups: [...lineups], bends: [...bends], problems: [...problems] };
 
-  const named = (map) => [...map].map(([id, { pct }]) => ({ name: `${board.byCand.get(id).name} (${roleWord(board.byCand.get(id))})`, pct }));
+  const named = (map) =>
+    [...map].map(([id, { pct }]) => ({
+      name: `${board.byCand.get(id).name} (${roleWord(board.byCand.get(id))})`,
+      pct,
+    }));
   const shortNote = (made) => percentNote({}, named(maxes), named(mins), count, made);
   const capped = (c) => maxes.has(c.id) && !lockSet.has(c.id) && (counts.get(c.id) ?? 0) >= maxes.get(c.id).n;
   // Every solve, bends included, carries the lineup rules and the includes: they never bend (D81; Adam 2026-10-19).
   // `noRules` and `noIncludes` are the diagnoses only.
   let ranOut = false; // a solve reached the deadline
-  const solve = ({ capsOff = new Set(), forced = [], uniq = minUnique, noRules = false, noIncludes = false, steer = new Set() }) => {
+  const solve = ({
+    capsOff = new Set(),
+    forced = [],
+    uniq = minUnique,
+    noRules = false,
+    noIncludes = false,
+    steer = new Set(),
+  }) => {
     const search = pool.filter((c) => (!capped(c) || capsOff.has(c.id)) && !steer.has(c.id)); // steer: captainSteer's look-ahead
     const stats = {};
     const best = exactSearch(factors ? variedPool(search, factors) : search, {
@@ -298,7 +403,7 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       stats,
       ruleGate: noRules ? null : ruleGate,
       includePeople: noIncludes ? null : includeSet,
-      ownLimit // R88: never lifted, not even by a diagnosis
+      ownLimit, // R88: never lifted, not even by a diagnosis
     });
     if (stats.timedOut) ranOut = true;
     return { best: factors ? realMen(best, poolById) : best, timedOut: Boolean(stats.timedOut) }; // past the deadline `best` is null: a lineup not proven best is never served
@@ -359,7 +464,16 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
 
   for (let n = 0; n < count; n++) {
     if (variance) factors = lineupFactors(board.rowOfPerson.keys(), savedCount + n, variance, posOfPerson); // saved lineups move the draws, so a build after a save is no near-clone
-    const steer = captainSteer({ people: includeSet, board, pool, poolIds, maxes, counts, left: count - n, captainLocked: lockedCpt.length > 0 });
+    const steer = captainSteer({
+      people: includeSet,
+      board,
+      pool,
+      poolIds,
+      maxes,
+      counts,
+      left: count - n,
+      captainLocked: lockedCpt.length > 0,
+    });
     const forced = dueFor(n, steer);
     // The plain pass (steer off, after the steered one failed) has its own due men: a Captain row the steer left out is due again.
     const plainForced = steer.size ? dueFor(n, new Set()) : forced;
@@ -369,23 +483,33 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       const due = st.size ? forced : plainForced;
       const blocking = pool.filter((c) => capped(c) && !st.has(c.id)); // a row the steer leaves out cannot help this trial
       const trials = {
-        minForce: () => due.length
-          ? Array.from({ length: due.length }, (_, i) => due.length - 1 - i).map((k) => ({
-            label: `the Min % on ${listNames(due.slice(k).map((id) => board.byCand.get(id).name))}`,
-            run: () => solve({ forced: due.slice(0, k), steer: st }),
-            drop: due.slice(k)
-          })) : [],
-        playerMax: () => (blocking.length > 6
-          ? [{ label: "the players' Max % settings", run: () => solve({ forced: due, capsOff: new Set(blocking.map((c) => c.id)), steer: st }) }]
-          : blocking.map((c) => ({
-            label: `the ${roleWord(c)} Max % of ${maxes.get(c.id).pct}% on ${c.name}`,
-            run: () => solve({ forced: due, capsOff: new Set([c.id]), steer: st })
-          }))),
-        minUnique: () => (priors.length && minUnique > 1
-          ? Array.from({ length: minUnique - 1 }, (_, i) => minUnique - 1 - i).map((k) => ({
-            label: `minimum unique players (${minUnique}, lowered to ${k} for this lineup)`,
-            run: () => solve({ forced: due, uniq: k, steer: st })
-          })) : [])
+        minForce: () =>
+          due.length
+            ? Array.from({ length: due.length }, (_, i) => due.length - 1 - i).map((k) => ({
+                label: `the Min % on ${listNames(due.slice(k).map((id) => board.byCand.get(id).name))}`,
+                run: () => solve({ forced: due.slice(0, k), steer: st }),
+                drop: due.slice(k),
+              }))
+            : [],
+        playerMax: () =>
+          blocking.length > 6
+            ? [
+                {
+                  label: "the players' Max % settings",
+                  run: () => solve({ forced: due, capsOff: new Set(blocking.map((c) => c.id)), steer: st }),
+                },
+              ]
+            : blocking.map((c) => ({
+                label: `the ${roleWord(c)} Max % of ${maxes.get(c.id).pct}% on ${c.name}`,
+                run: () => solve({ forced: due, capsOff: new Set([c.id]), steer: st }),
+              })),
+        minUnique: () =>
+          priors.length && minUnique > 1
+            ? Array.from({ length: minUnique - 1 }, (_, i) => minUnique - 1 - i).map((k) => ({
+                label: `minimum unique players (${minUnique}, lowered to ${k} for this lineup)`,
+                run: () => solve({ forced: due, uniq: k, steer: st }),
+              }))
+            : [],
       };
       for (const kind of BEND_ORDER) {
         for (const t of trials[kind]()) {
@@ -394,7 +518,15 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
             // A dropped Min man the bent search takes on his own is not bent in this lineup: only those absent are named, none means no bend.
             const absent = (t.drop ?? []).filter((id) => !r.best.some((c) => c.id === id));
             const joined = t.drop && absent.length < t.drop.length;
-            return { result: r, bent: joined ? (absent.length ? `the Min % on ${listNames(absent.map((id) => board.byCand.get(id).name))}` : null) : t.label, dropped: t.drop ?? [] };
+            return {
+              result: r,
+              bent: joined
+                ? absent.length
+                  ? `the Min % on ${listNames(absent.map((id) => board.byCand.get(id).name))}`
+                  : null
+                : t.label,
+              dropped: t.drop ?? [],
+            };
           }
           if (r.timedOut) return { result: r, bent: null, dropped: [] };
         }
@@ -402,10 +534,16 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       return null;
     };
     let plainRan = false; // the plain pass is the one whose solve runs with no steer (solveSteered)
-    const { result, bent, dropped } = solveSteered((a) => {
-      if (!a.steer?.size) plainRan = true;
-      return solve(a);
-    }, forced, steer, bend, plainForced);
+    const { result, bent, dropped } = solveSteered(
+      (a) => {
+        if (!a.steer?.size) plainRan = true;
+        return solve(a);
+      },
+      forced,
+      steer,
+      bend,
+      plainForced,
+    );
     // Forced again, a man's older bend gives way (unmetMinNotes): only the men a pass that ran forced. The steered pass
     // runs first whenever there is a steer; the plain pass only after it found nothing.
     if (steer.size) for (const id of forced) bentKeys.delete(id);
@@ -417,14 +555,27 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       if (result.timedOut) {
         notes.push(ceilingNote());
       } else if (rulesExhausted()) {
-        notes.push(rulesShortNote({ made: lineups.length, count, saved: savedCount > 0, cap, rules: ruleSet.rules, nameOf: ruleSet.nameOf }));
+        notes.push(
+          rulesShortNote({
+            made: lineups.length,
+            count,
+            saved: savedCount > 0,
+            cap,
+            rules: ruleSet.rules,
+            nameOf: ruleSet.nameOf,
+          }),
+        );
       } else if (s.mode === "cash") {
         notes.push(cashRanOutNote(lineups.length, cap, includeNames)); // cash turns off Min %, Max % and minimum unique, so they are not named
       } else if (includesExhausted()) {
         const earlier = lineups.length || savedCount ? ", apart from the lineups before it" : "";
-        notes.push(`Lineup ${n + 1} of ${count} could not be made: ${noIncludeFitSentence(includeNames, cap, { rules: Boolean(ruleGate) })}${earlier}. ${madeBefore()}`);
+        notes.push(
+          `Lineup ${n + 1} of ${count} could not be made: ${noIncludeFitSentence(includeNames, cap, { rules: Boolean(ruleGate) })}${earlier}. ${madeBefore()}`,
+        );
       } else {
-        notes.push(`No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`);
+        notes.push(
+          `No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`,
+        );
       }
       if (ownRead.limit !== null && !result.timedOut) notes.push(limitShortNote(ownRead.limit)); // R88: the short count names the limit, which joins no bend
       if (ranOut && !result.timedOut) notes.splice(noteFrom, notes.length - noteFrom, ceilingNote()); // the diagnosis above ran into the deadline: its note would be wrong
@@ -437,23 +588,33 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       bentKeys.add(id);
       easedUntil.set(id, n + 2);
     }
-    const flexMen = result.best.filter((c) => c.pos !== "CPT")
+    const flexMen = result.best
+      .filter((c) => c.pos !== "CPT")
       .sort((a, b) => b.score - a.score || a.salary - b.salary || cmpId(a.id, b.id));
     const men = [result.best.find((c) => c.pos === "CPT"), ...flexMen];
     const lineup = {
       slots: men.map((c) => ({ slot: c.pos === "CPT" ? "CPT" : "FLEX", id: c.id, personId: c.personId })),
       salary: men.reduce((a, c) => a + c.salary, 0),
-      proj: objective === "proj" ? round2(men.reduce((a, c) => a + c.score, 0)) : projTotal(men)
+      proj: objective === "proj" ? round2(men.reduce((a, c) => a + c.score, 0)) : projTotal(men),
     };
     if (objective !== "proj") lineup[objective] = round2(men.reduce((a, c) => a + c.score, 0)); // the build's own total (median)
     if (bent !== null) {
       lineup.bent = bentUnderLimit(bent, ownRead.limit); // R88: the bend's words say the limit held (code review item 6)
       bends.push({ lineup: n + 1, label: lineup.bent });
     }
-    const broken = checkShowdownLineup(lineup, { board, cap, locks: lockSet, maxPerTeam, canRoster, includes: includeSet });
+    const broken = checkShowdownLineup(lineup, {
+      board,
+      cap,
+      locks: lockSet,
+      maxPerTeam,
+      canRoster,
+      includes: includeSet,
+    });
     // R88, re-proved as the hard rules are; `_recheckMaxTotalOwn` (tests only) re-checks against a lower limit than the search's, so a break can be reached.
-    const recheckCap = typeof s._recheckMaxTotalOwn === "number" ? ownUnits(s._recheckMaxTotalOwn) : ownLimit?.cap ?? null;
-    if (recheckCap !== null && men.reduce((a, c) => a + ownUnits(c.own), 0) > recheckCap) broken.push("the lineup is over the Max total own");
+    const recheckCap =
+      typeof s._recheckMaxTotalOwn === "number" ? ownUnits(s._recheckMaxTotalOwn) : (ownLimit?.cap ?? null);
+    if (recheckCap !== null && men.reduce((a, c) => a + ownUnits(c.own), 0) > recheckCap)
+      broken.push("the lineup is over the Max total own");
     if (broken.length) problems.push({ lineup: n + 1, problems: broken });
     assertKeepsRules(lineup, n + 1, ruleSet.rules, ruleSet.nameOf);
     priors.push(new Set(men.map(keyOf)));
@@ -464,12 +625,26 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       // A build ended early (site-src/site-worker.js, server/lib/app-build.js) is short of the lineups its percents were sized for, and says so.
       const short = lineups.length < count ? shortNote(lineups.length) : null;
       const now = shown();
-      onLineup({ lineups: now.lineups, exposure: exposureOf(lineups), notes: short ? [...notes, short] : [...notes], bends: now.bends, problems: now.problems, ruleWarnings });
+      onLineup({
+        lineups: now.lineups,
+        exposure: exposureOf(lineups),
+        notes: short ? [...notes, short] : [...notes],
+        bends: now.bends,
+        problems: now.problems,
+        ruleWarnings,
+      });
     }
   }
   notes.push(...unmetMinNotes(plan, counts, { complete: lineups.length === count, bentKeys, waits: new Map() }));
   const short = shortNote(lineups.length);
   if (short) notes.push(short);
   const answer = shown();
-  return { lineups: answer.lineups, exposure: exposureOf(lineups), notes, bends: answer.bends, problems: answer.problems, ruleWarnings };
+  return {
+    lineups: answer.lineups,
+    exposure: exposureOf(lineups),
+    notes,
+    bends: answer.bends,
+    problems: answer.problems,
+    ruleWarnings,
+  };
 }

@@ -76,21 +76,26 @@ export function pillHtml(status, note) {
 }
 
 const muted = (text) => `<span class="sp-muted">${esc(text)}</span>`;
-const pulledHtml = (ts) => (stampText(ts) ? `<span title="Eastern time (ET)">${esc(stampText(ts))}</span>` : muted("never"));
+const pulledHtml = (ts) =>
+  stampText(ts) ? `<span title="Eastern time (ET)">${esc(stampText(ts))}</span>` : muted("never");
 // The source's own stamp as it reads, up to its first " (": a stamp that explains itself in brackets ("Mon, Oct 19, 6:07 PM CT (the
 // Ceiling Board's UPDATED stamp ...)", 👁 round 2, V2) shows the stamp and keeps the brackets for the hover, which carries all of it and
 // where it was read from. A plain string cut, no time read (D30); the stamp stays on one line (style.css td.sp-c-posted).
 export function postedShown(text) {
   const s = String(text);
   const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(s) ? localStamp(s) : null;
-  if (iso) { // a raw ISO stamp (Sleeper's) reads in Eastern, 12-hour, like the other sources' stamps (lead 3:10 PM 11-11)
+  if (iso) {
+    // a raw ISO stamp (Sleeper's) reads in Eastern, 12-hour, like the other sources' stamps (lead 3:10 PM 11-11)
     const [h, m] = iso.clock.split(":").map(Number);
     return `${iso.monthDay}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"} ET`;
   }
   const cut = s.indexOf(" (");
   return cut > 0 ? s.slice(0, cut) : s;
 }
-const postedHtml = (p) => (p?.text ? `<span class="sp-posted-text" title="${esc(p.where ? `${p.text} (${p.where})` : p.text)}">${esc(postedShown(p.text))}</span>` : muted("not stated"));
+const postedHtml = (p) =>
+  p?.text
+    ? `<span class="sp-posted-text" title="${esc(p.where ? `${p.text} (${p.where})` : p.text)}">${esc(postedShown(p.text))}</span>`
+    : muted("not stated");
 const coverageHtml = (c) => (c ? `${esc(c.matched)} of ${esc(c.total)}` : muted("none"));
 // Why a box cannot be ticked, the server's words as sent (👁 finding 9); on the cell too, since a disabled box gets no hover of its own in every browser.
 const whyNotTitle = (s) => (!s.canTick && s.whyNot ? ` title="${esc(s.whyNot)}"` : "");
@@ -131,8 +136,12 @@ function rowHtml(kind, s, share, view) {
 // force (no `preset` in its data) draws no preset control rather than a wrong one.
 function presetSegHtml(data, view) {
   if (data.preset == null) return "";
-  const btn = (p) => `<button type="button" class="sp-seg-btn${data.preset === p.key ? " active" : ""}" data-sp="preset" data-preset="${p.key}"${view.ro ? " disabled" : ""} aria-pressed="${data.preset === p.key}">${esc(p.label)}</button>`;
-  const custom = data.preset === "custom" ? `<button type="button" class="sp-seg-btn active" disabled aria-pressed="true" title="The ticks below match neither preset.">Custom</button>` : "";
+  const btn = (p) =>
+    `<button type="button" class="sp-seg-btn${data.preset === p.key ? " active" : ""}" data-sp="preset" data-preset="${p.key}"${view.ro ? " disabled" : ""} aria-pressed="${data.preset === p.key}">${esc(p.label)}</button>`;
+  const custom =
+    data.preset === "custom"
+      ? `<button type="button" class="sp-seg-btn active" disabled aria-pressed="true" title="The ticks below match neither preset.">Custom</button>`
+      : "";
   return `<span class="sp-seg" role="group" aria-label="Preset">${PRESETS.map(btn).join("")}${custom}</span>`;
 }
 
@@ -146,7 +155,8 @@ export function presetsHtml(data, view) {
 
 /** The two-way "Players these sources miss" toggle; `gaps` is "backup" or "blank". */
 export function gapsHtml(kind, gaps, view) {
-  const btn = (value, label) => `<button type="button" class="sp-seg-btn${gaps === value ? " active" : ""}" data-sp="gaps" data-kind="${esc(kind)}" data-gaps="${value}"${view.ro ? " disabled" : ""} aria-pressed="${gaps === value}">${label}</button>`;
+  const btn = (value, label) =>
+    `<button type="button" class="sp-seg-btn${gaps === value ? " active" : ""}" data-sp="gaps" data-kind="${esc(kind)}" data-gaps="${value}"${view.ro ? " disabled" : ""} aria-pressed="${gaps === value}">${label}</button>`;
   const err = view.errors.get(`gaps:${kind}`);
   return `<div class="sp-gaps"><span class="sp-gaps-label">Players these sources miss:</span><span class="sp-seg">${btn("backup", "fill from Our sources")}${btn("blank", "leave blank")}</span>${err ? `<span class="sp-err" role="alert">${esc(err)}</span>` : ""}</div>`;
 }
@@ -170,7 +180,12 @@ export function methodHtml(sec, open = false) {
  */
 export function sectionHtml(sec, view, extra = "") {
   if (!sec.sources?.length) return "";
-  const shares = sharePercents(sec.sources, new Map([...view.drafts].filter(([k]) => k.startsWith(`${sec.kind}/`)).map(([k, v]) => [k.slice(sec.kind.length + 1), v])));
+  const shares = sharePercents(
+    sec.sources,
+    new Map(
+      [...view.drafts].filter(([k]) => k.startsWith(`${sec.kind}/`)).map(([k, v]) => [k.slice(sec.kind.length + 1), v]),
+    ),
+  );
   const head = `<th></th><th class="sp-th-title">Source</th>${HEAD_CELLS.map((h) => `<th>${esc(h)}</th>`).join("")}`;
   const rows = sec.sources.map((s) => rowHtml(sec.kind, s, shares.get(s.id), view)).join("");
   const method = methodHtml(sec, Boolean(view.openRecipes?.has(sec.kind)));
@@ -198,7 +213,8 @@ export function headerHtml(data, view, { inline = true } = {}) {
 }
 
 /** The pill's words for a game reading its default: "default (TwoGun only)" or "default (Our sources)". */
-export const defaultedPillText = (preset) => `default (${PRESETS.find((p) => p.key === preset)?.label ?? "Our sources"})`;
+export const defaultedPillText = (preset) =>
+  `default (${PRESETS.find((p) => p.key === preset)?.label ?? "Our sources"})`;
 
 /** "" unless the game reads its default; the hover is the server's reason ("TwoGun only: his file for this game is posted"). */
 export function defaultedPillHtml(defaulted) {
@@ -223,7 +239,12 @@ export function appliedLineText(applied) {
   const games = applied.scopes.filter((s) => s !== "classic").length;
   const parts = [`Applied to the main slate and ${plural(games, "game")}`];
   const by = (why) => (applied.skipped ?? []).filter((s) => s.why === why).map((s) => s.key);
-  const out = [["played", by("played")], ["could not be read", by("unreadable")]].filter(([, keys]) => keys.length).map(([why, keys]) => `${listed(keys)} (${why})`);
+  const out = [
+    ["played", by("played")],
+    ["could not be read", by("unreadable")],
+  ]
+    .filter(([, keys]) => keys.length)
+    .map(([why, keys]) => `${listed(keys)} (${why})`);
   if (out.length) parts.push(`not to ${out.join(" or ")}`);
   const lacking = (applied.lacking ?? []).map((l) => `${l.scope} lists no ${listed(l.ids)}`);
   return `${parts.join("; ")}.${lacking.length ? ` Not on a game's own list, so shown there to untick: ${lacking.join("; ")}.` : ""}`;
@@ -250,12 +271,14 @@ export function localNoteHtml(changed, view) {
 function slimToggleHtml(kind, s, view, named = true) {
   const disabled = view.ro || !s.canTick;
   const title = !s.canTick && s.whyNot ? ` title="${esc(s.whyNot)}"` : named ? "" : ` title="${esc(s.label)}"`;
-  const b = (on, label) => `<button type="button" class="sp-seg-btn${s.use === on ? " active" : ""}" data-sp="toggle" data-kind="${esc(kind)}" data-id="${esc(s.id)}" data-use="${on}"${disabled ? " disabled" : ""} aria-pressed="${s.use === on}">${label}</button>`;
+  const b = (on, label) =>
+    `<button type="button" class="sp-seg-btn${s.use === on ? " active" : ""}" data-sp="toggle" data-kind="${esc(kind)}" data-id="${esc(s.id)}" data-use="${on}"${disabled ? " disabled" : ""} aria-pressed="${s.use === on}">${label}</button>`;
   return `<span class="sp-slim-src"${title}>${named ? `<span class="sp-slim-name">${esc(s.label)}</span>` : ""}<span class="sp-seg">${b(true, "On")}${b(false, "Off")}</span></span>`;
 }
 
 function slimPickHtml(kind, sources, view) {
-  const b = (s) => `<button type="button" class="sp-seg-btn${s.use ? " active" : ""}" data-sp="toggle" data-kind="${esc(kind)}" data-id="${esc(s.id)}" data-use="true"${view.ro || !s.canTick ? " disabled" : ""}${!s.canTick && s.whyNot ? ` title="${esc(s.whyNot)}"` : ""} aria-pressed="${s.use}">${esc(s.label)}</button>`;
+  const b = (s) =>
+    `<button type="button" class="sp-seg-btn${s.use ? " active" : ""}" data-sp="toggle" data-kind="${esc(kind)}" data-id="${esc(s.id)}" data-use="true"${view.ro || !s.canTick ? " disabled" : ""}${!s.canTick && s.whyNot ? ` title="${esc(s.whyNot)}"` : ""} aria-pressed="${s.use}">${esc(s.label)}</button>`;
   return `<span class="sp-slim-src"><span class="sp-seg">${sources.map(b).join("")}</span></span>`;
 }
 
@@ -263,10 +286,15 @@ function slimPickHtml(kind, sources, view) {
 // beside the injury report's toggle, not beside TwoGun's calls). Lines' lead is the primary in use; the others' is their first source.
 function slimItemHtml(sec, view) {
   const lead = (sec.kind === "lines" ? sec.sources.find((s) => s.use) : null) ?? sec.sources[0];
-  const meta = lead ? `<span class="sp-slim-meta">${pulledHtml(lead.lastPulled)} ${pillHtml(lead.status, lead.note)}</span>` : "";
-  const controls = sec.kind === "lines"
-    ? `${slimPickHtml(sec.kind, sec.sources, view)}${meta}`
-    : sec.sources.map((s) => `${slimToggleHtml(sec.kind, s, view, sec.sources.length > 1)}${s === lead ? meta : ""}`).join("");
+  const meta = lead
+    ? `<span class="sp-slim-meta">${pulledHtml(lead.lastPulled)} ${pillHtml(lead.status, lead.note)}</span>`
+    : "";
+  const controls =
+    sec.kind === "lines"
+      ? `${slimPickHtml(sec.kind, sec.sources, view)}${meta}`
+      : sec.sources
+          .map((s) => `${slimToggleHtml(sec.kind, s, view, sec.sources.length > 1)}${s === lead ? meta : ""}`)
+          .join("");
   const errs = sec.sources.map((s) => view.errors.get(`${sec.kind}/${s.id}`)).filter(Boolean);
   return `<div class="sp-slim-item" data-kind="${esc(sec.kind)}" title="${esc(sec.method ?? "")}"><span class="sp-slim-title">${esc(sec.title)}</span>${controls}${errs.map((e) => `<span class="sp-err" role="alert">${esc(e)}</span>`).join("")}</div>`;
 }
@@ -274,7 +302,12 @@ function slimItemHtml(sec, view) {
 export function shownOnlyHtml(list) {
   if (!list?.length) return "";
   // Mock B: a card of its own at the foot of the page, one row per source: name, pulled, status.
-  const items = list.map((s) => `<tr class="sp-shown-item" title="${esc(s.note ?? "")}"><td class="sp-slim-name">${esc(s.label)}</td><td class="sp-shown-pulled">${pulledHtml(s.lastPulled)}</td><td class="sp-shown-status">${pillHtml(s.status, s.note)}</td></tr>`).join("");
+  const items = list
+    .map(
+      (s) =>
+        `<tr class="sp-shown-item" title="${esc(s.note ?? "")}"><td class="sp-slim-name">${esc(s.label)}</td><td class="sp-shown-pulled">${pulledHtml(s.lastPulled)}</td><td class="sp-shown-status">${pillHtml(s.status, s.note)}</td></tr>`,
+    )
+    .join("");
   return `<section class="sp-shown"><div class="sp-ch"><h2 class="sp-h sp-slim-title">Shown, not chosen</h2></div><table class="sp-shown-table"><tbody>${items}</tbody></table></section>`;
 }
 
@@ -289,7 +322,10 @@ export function selectionHtml(data, view) {
   // Mock B (Adam 12:44 PM 11-12), classic and Showdown alike: the Projections card at the left with the Figures presets in its header, the
   // ownership card (classic) or the FLEX and Captain cards (Showdown) stacked at its right.
   const [first, ...rest] = full;
-  const boxes = !first ? (presetsHtml(data, view) ? `<div class="sp-head">${presetsHtml(data, view)}</div>` : "") // no card to carry the presets: they still show
+  const boxes = !first
+    ? presetsHtml(data, view)
+      ? `<div class="sp-head">${presetsHtml(data, view)}</div>`
+      : "" // no card to carry the presets: they still show
     : `<div class="sp-top${rest.length ? "" : " sp-top-solo"}">${sectionHtml(first, view, presetsHtml(data, view))}${rest.length ? `<div class="sp-stack">${rest.map((s) => sectionHtml(s, view)).join("")}</div>` : ""}</div>`;
   return `${headerHtml(data, view, { inline: false })}${scopeLineHtml(data, view)}${note}${boardNote}${localNoteHtml(data.siteLocal?.changed, view)}
     ${boxes}
@@ -299,6 +335,9 @@ export function selectionHtml(data, view) {
 
 /** The "Players" heading and its Projections | Ownership switch; `activeKey` is the tab key showing ("projections" or "ownership"). */
 export function playersHeadHtml(activeKey) {
-  const btns = SOURCE_TABS.map((t) => `<button type="button" class="sp-seg-btn${t.key === activeKey ? " active" : ""}" data-players="${t.key}" data-tab="${t.key}" aria-pressed="${t.key === activeKey}">${esc(t.label)}</button>`).join("");
+  const btns = SOURCE_TABS.map(
+    (t) =>
+      `<button type="button" class="sp-seg-btn${t.key === activeKey ? " active" : ""}" data-players="${t.key}" data-tab="${t.key}" aria-pressed="${t.key === activeKey}">${esc(t.label)}</button>`,
+  ).join("");
   return `<h2 class="sp-h">Players</h2><span class="sp-seg" role="group" aria-label="Players table">${btns}</span>`;
 }

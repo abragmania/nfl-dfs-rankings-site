@@ -125,7 +125,7 @@ export function failure(message, cap) {
     totalOwn: 0,
     feasible: false,
     message,
-    notes: []
+    notes: [],
   };
 }
 
@@ -178,12 +178,13 @@ function run(rows, options, cap) {
   if (!OBJECTIVES.includes(objective)) {
     return failure(`Unknown objective "${objective}". Use proj.`, cap);
   }
-  const slots = (Array.isArray(options.slots) && options.slots.length ? options.slots : DEFAULT_SLOTS)
-    .map((s) => String(s).trim().toUpperCase());
+  const slots = (Array.isArray(options.slots) && options.slots.length ? options.slots : DEFAULT_SLOTS).map((s) =>
+    String(s).trim().toUpperCase(),
+  );
   if (!slots.length) return failure("The lineup has no slots to fill.", cap);
-  const flexPositions = (Array.isArray(options.flexPositions) && options.flexPositions.length
-    ? options.flexPositions
-    : DEFAULT_FLEX).map((p) => String(p).trim().toUpperCase());
+  const flexPositions = (
+    Array.isArray(options.flexPositions) && options.flexPositions.length ? options.flexPositions : DEFAULT_FLEX
+  ).map((p) => String(p).trim().toUpperCase());
   const maxFromTeam = num(options.maxFromTeam);
   const stackQbWith = Math.max(0, Math.trunc(num(options.stackQbWith) ?? 0));
 
@@ -202,20 +203,22 @@ function run(rows, options, cap) {
     const names = clash.map((id) => byId.get(id)?.name ?? id);
     return failure(
       `${names.join(", ")} ${clash.length > 1 ? "are" : "is"} both locked and excluded, so no lineup can satisfy both.`,
-      cap
+      cap,
     );
   }
   if (lockIds.length > slots.length) {
     return failure(
-      sentence(`${plural(lockIds.length, "player")} are locked but the lineup has only ${plural(slots.length, "slot")}.`),
-      cap
+      sentence(
+        `${plural(lockIds.length, "player")} are locked but the lineup has only ${plural(slots.length, "slot")}.`,
+      ),
+      cap,
     );
   }
   const missing = lockIds.filter((id) => !byId.has(id));
   if (missing.length) {
     return failure(
       `Locked player${missing.length > 1 ? "s" : ""} ${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} not on this slate.`,
-      cap
+      cap,
     );
   }
 
@@ -237,14 +240,14 @@ function run(rows, options, cap) {
       // at all, so a lineup containing him would be a lie about what it costs.
       return failure(
         `Locked ${row.name ?? key} has no salary in the DraftKings CSV, so he cannot be costed against the cap.`,
-        cap
+        cap,
       );
     }
     if (!locked) {
-      if (proj === null) continue;        // no projection: never auto-rostered (D27 keeps him visible on the board)
-      if (noProjection) continue;         // no source projected him (a listed-out man's 0 is not a projection)
-      if (rowIsOut(row)) continue;        // out / IR / doubtful / suspended: never auto-rostered
-      if (salary === null) continue;      // no price means he cannot be costed against the cap
+      if (proj === null) continue; // no projection: never auto-rostered (D27 keeps him visible on the board)
+      if (noProjection) continue; // no source projected him (a listed-out man's 0 is not a projection)
+      if (rowIsOut(row)) continue; // out / IR / doubtful / suspended: never auto-rostered
+      if (salary === null) continue; // no price means he cannot be costed against the cap
     }
     const positions = rowPositions(row);
     if (!positions.length) {
@@ -265,7 +268,7 @@ function run(rows, options, cap) {
       proj,
       own: num(row.own),
       score: scoreOf(row),
-      locked
+      locked,
     });
   }
 
@@ -277,7 +280,7 @@ function run(rows, options, cap) {
     stackQbWith,
     objective,
     lockIds,
-    lockNames: new Map(all.filter((c) => c.locked).map((c) => [c.id, c.name]))
+    lockNames: new Map(all.filter((c) => c.locked).map((c) => [c.id, c.name])),
   };
 
   // Prune: best TOP_PER_POS per position by the objective, plus the CHEAP_PER_POS cheapest per position so the
@@ -285,14 +288,12 @@ function run(rows, options, cap) {
   const pruned = prunePool(all);
   let ctx = makeCtx(pruned, base);
 
-  const empties = slots
-    .map((slot, i) => ({ slot, i }))
-    .filter(({ i }) => ctx.slotPool[i].length === 0);
+  const empties = slots.map((slot, i) => ({ slot, i })).filter(({ i }) => ctx.slotPool[i].length === 0);
   if (empties.length) {
     const names = [...new Set(empties.map((e) => e.slot))].join(", ");
     return failure(
       `No eligible player is available for the ${names} slot${empties.length > 1 ? "s" : ""} after exclusions, injuries and missing projections.`,
-      cap
+      cap,
     );
   }
 
@@ -303,7 +304,7 @@ function run(rows, options, cap) {
     const names = lost.map((id) => byId.get(id)?.name ?? id).join(", ");
     return failure(
       `Locked player${lost.length > 1 ? "s" : ""} ${names} ${lost.length > 1 ? "are" : "is"} not available to roster on this slate.`,
-      cap
+      cap,
     );
   }
   const seenDk = new Map();
@@ -328,15 +329,18 @@ function run(rows, options, cap) {
     for (const [team, n] of counts) {
       if (n > ctx.maxFromTeam) {
         return failure(
-          sentence(`${plural(n, "locked player")} are from ${team ?? "the same team"}, but at most ${plural(ctx.maxFromTeam, "player")} per team are allowed.`),
-          cap
+          sentence(
+            `${plural(n, "locked player")} are from ${team ?? "the same team"}, but at most ${plural(ctx.maxFromTeam, "player")} per team are allowed.`,
+          ),
+          cap,
         );
       }
     }
   }
 
   // ---- classic slots: the exact search ------------------------------------------------------------------
-  if (classicSlots(slots, flexPositions)) return exactClassic(all, byId, base, lockCands, notes, Date.now() + (num(options._ceilingMs) ?? BUILD_CEILING_MS));
+  if (classicSlots(slots, flexPositions))
+    return exactClassic(all, byId, base, lockCands, notes, Date.now() + (num(options._ceilingMs) ?? BUILD_CEILING_MS));
 
   // ---- build, then improve ------------------------------------------------------------------------------
   let starts = buildStarts(ctx, lockFit.slotToLock, lockCands);
@@ -396,7 +400,10 @@ function exactClassic(all, byId, base, lockCands, notes, deadline) {
   if (!found.ids) {
     const oneGame = bestClassicExact(rows, { ...settings, oneGameOk: true });
     if (oneGame.timedOut) return failure(singleBuildCeilingSentence(), cap);
-    return failure(oneGame.ids ? oneGameSentence(upperGame(byId.get(oneGame.ids[0]))) : infeasibleMessage(ctx, lockCands), cap);
+    return failure(
+      oneGame.ids ? oneGameSentence(upperGame(byId.get(oneGame.ids[0]))) : infeasibleMessage(ctx, lockCands),
+      cap,
+    );
   }
   const men = found.ids.map((id) => ctx.pool.find((c) => c.id === id));
   const seated = assignLocks(men, ctx);
@@ -409,7 +416,8 @@ function exactClassic(all, byId, base, lockCands, notes, deadline) {
   return present(lineup, ctx, notes);
 }
 
-const upperGame = (row) => (row.gameId === null || row.gameId === undefined ? "one game" : String(row.gameId).trim().toUpperCase());
+const upperGame = (row) =>
+  row.gameId === null || row.gameId === undefined ? "one game" : String(row.gameId).trim().toUpperCase();
 
 function buildStarts(ctx, slotToLock, lockCands) {
   const starts = [];
@@ -467,14 +475,14 @@ function assignLocks(lockCands, ctx) {
     ctx.slots
       .map((slot, i) => i)
       .filter((i) => eligibleForSlot(c, ctx.slots[i], ctx.flexPositions))
-      .sort((a, b) => ctx.slotPool[a].length - ctx.slotPool[b].length || a - b)
+      .sort((a, b) => ctx.slotPool[a].length - ctx.slotPool[b].length || a - b),
   );
 
   for (let i = 0; i < lockCands.length; i++) {
     if (eligible[i].length === 0) {
       return {
         ok: false,
-        message: `Locked player ${lockCands[i].name} (${lockCands[i].pos}) does not fit any slot in this lineup.`
+        message: `Locked player ${lockCands[i].name} (${lockCands[i].pos}) does not fit any slot in this lineup.`,
       };
     }
   }
@@ -517,10 +525,12 @@ function hallMessage(lockCands, ctx, seenLocks, seenSlots) {
   const names = locks.map((c) => c.name).join(", ");
   if (positions.length === 1 && uniqueSlots.length === 1) {
     return sentence(
-      `${plural(locks.length, positions[0])} locked (${names}) but only ${plural(slotNames.length, `${uniqueSlots[0]} slot`)} available.`
+      `${plural(locks.length, positions[0])} locked (${names}) but only ${plural(slotNames.length, `${uniqueSlots[0]} slot`)} available.`,
     );
   }
-  return sentence(`${plural(locks.length, "locked player")} (${names}) fit only ${plural(slotNames.length, "slot")} (${uniqueSlots.join(", ")}).`);
+  return sentence(
+    `${plural(locks.length, "locked player")} (${names}) fit only ${plural(slotNames.length, "slot")} (${uniqueSlots.join(", ")}).`,
+  );
 }
 
 // --------------------------------------------------------------------------------------------------------
@@ -635,9 +645,7 @@ function buildWith(ctx, slotToLock, lockCands, mode, forcedQb) {
 
 function sortByMode(list, mode) {
   if (mode === "score") return list;
-  return [...list].sort(
-    (a, b) => modeScore(b, mode) - modeScore(a, mode) || a.salary - b.salary || cmpId(a.id, b.id)
-  );
+  return [...list].sort((a, b) => modeScore(b, mode) - modeScore(a, mode) || a.salary - b.salary || cmpId(a.id, b.id));
 }
 
 function teamOk(teams, team, maxFromTeam) {
@@ -710,7 +718,9 @@ function violation(lineup, ctx) {
   if (ctx.maxFromTeam !== null) {
     for (const [team, n] of teams) {
       if (n > ctx.maxFromTeam) {
-        return sentence(`${plural(n, "player")} from ${team} exceeds the limit of ${plural(ctx.maxFromTeam, "player")} per team.`);
+        return sentence(
+          `${plural(n, "player")} from ${team} exceeds the limit of ${plural(ctx.maxFromTeam, "player")} per team.`,
+        );
       }
     }
   }
@@ -728,9 +738,7 @@ function violation(lineup, ctx) {
 }
 
 function infeasibleMessage(ctx, lockCands) {
-  const cheapest = ctx.slots
-    .map((s, i) => i)
-    .sort((a, b) => ctx.slotPool[a].length - ctx.slotPool[b].length || a - b);
+  const cheapest = ctx.slots.map((s, i) => i).sort((a, b) => ctx.slotPool[a].length - ctx.slotPool[b].length || a - b);
   const test = completableFromEmpty(ctx, cheapest);
   if (ctx.stackQbWith > 0) {
     return `No legal lineup fits these locks and exclusions with ${plural(ctx.stackQbWith, "RB/WR/TE teammate")} stacked with the quarterback under the ${money(ctx.cap)} cap.`;
@@ -885,7 +893,7 @@ function present(lineup, ctx, notes) {
       pos: c.pos,
       salary: c.salary,
       proj: c.proj,
-      own: c.own
+      own: c.own,
     });
   }
   const outNotes = [...notes];
@@ -897,6 +905,6 @@ function present(lineup, ctx, notes) {
     totalOwn: ownMissing ? null : round2(totalOwn),
     feasible: true,
     message: "",
-    notes: outNotes
+    notes: outNotes,
   };
 }

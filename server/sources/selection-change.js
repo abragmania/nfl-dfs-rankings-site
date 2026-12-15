@@ -6,23 +6,45 @@
 //   {kind, sourceId, weight: number}       a ticked or unticked source's weight, WEIGHT_MIN (0.25) up to WEIGHT_MAX (10), two decimals
 //   {kind, gaps: "backup" | "blank"}       what happens to a player the ticked sources miss
 //   {kind: "sdOwnFlex", method: "d41" | "weighted"}   how Showdown FLEX ownership is combined
-import { applyPreset, classicProjectionGaps, decide, weightProblem, KNOWN_IDS, KINDS, SOURCE_KINDS, GAPS, METHODS, PRESETS, PRESET_LABELS, KIND_LABELS as KIND_NAMES, TWOGUN_ID, LINE_PRIMARIES } from "./selection-core.js";
+import {
+  applyPreset,
+  classicProjectionGaps,
+  decide,
+  weightProblem,
+  KNOWN_IDS,
+  KINDS,
+  SOURCE_KINDS,
+  GAPS,
+  METHODS,
+  PRESETS,
+  PRESET_LABELS,
+  KIND_LABELS as KIND_NAMES,
+  TWOGUN_ID,
+  LINE_PRIMARIES,
+} from "./selection-core.js";
 
 const fail = (error) => ({ error });
 const SHOWDOWN_ONLY = new Set(["sdOwnFlex", "sdOwnCpt"]);
 
 function sourceProblem(kind, sourceId, showdownIds, listUnread) {
   if (typeof sourceId !== "string" || !sourceId.trim()) return "Say which source (sourceId).";
-  if (KNOWN_IDS[kind]) return KNOWN_IDS[kind].includes(sourceId) ? null : `"${sourceId}" is not a source this app knows for ${KIND_NAMES[kind]}.`;
+  if (KNOWN_IDS[kind])
+    return KNOWN_IDS[kind].includes(sourceId)
+      ? null
+      : `"${sourceId}" is not a source this app knows for ${KIND_NAMES[kind]}.`;
   if (sourceId === TWOGUN_ID) return null;
-  if (listUnread) return "This game's ownership list could not be read just now, so of its ownership rows only TwoGun's can be changed.";
+  if (listUnread)
+    return "This game's ownership list could not be read just now, so of its ownership rows only TwoGun's can be changed.";
   if ((showdownIds ?? null) === null || showdownIds.includes(sourceId)) return null;
   return `"${sourceId}" is not a source on this game's ownership list.`;
 }
 
 function setSource(sel, kind, sourceId, patch) {
   const next = structuredClone(sel);
-  const base = decide(sel.kinds, kind, sourceId) ?? { use: false, weight: PRESETS.ours[kind].sources[sourceId]?.weight ?? 1 };
+  const base = decide(sel.kinds, kind, sourceId) ?? {
+    use: false,
+    weight: PRESETS.ours[kind].sources[sourceId]?.weight ?? 1,
+  };
   next.kinds[kind].sources[sourceId] = { ...base, ...patch };
   return { selection: next };
 }
@@ -30,10 +52,15 @@ function setSource(sel, kind, sourceId, patch) {
 function setSwitch(sel, kind, sourceId, use) {
   const next = structuredClone(sel);
   if (kind === "lines") {
-    if (!LINE_PRIMARIES.includes(sourceId)) return fail(`"${sourceId}" is not a line source; pick the ESPN scoreboard or TwoGun.`);
+    if (!LINE_PRIMARIES.includes(sourceId))
+      return fail(`"${sourceId}" is not a line source; pick the ESPN scoreboard or TwoGun.`);
     next.kinds.lines.primary = use ? sourceId : LINE_PRIMARIES.find((id) => id !== sourceId);
   } else if (sourceId !== TWOGUN_ID) {
-    return fail(kind === "injuries" ? "ESPN's injury report is always used (Sleeper fills in when it is down); only TwoGun's calls can be switched." : `"${sourceId}" is not a TwoGun extra.`);
+    return fail(
+      kind === "injuries"
+        ? "ESPN's injury report is always used (Sleeper fills in when it is down); only TwoGun's calls can be switched."
+        : `"${sourceId}" is not a TwoGun extra.`,
+    );
   } else if (kind === "injuries") next.kinds.injuries.twogunCalls = use;
   else next.kinds.extras.twogun = use;
   return { selection: next };
@@ -71,20 +98,31 @@ export function applyChange(stored, body, { showdownIds = null, listUnread = fal
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("Send the change as an object.");
   if ("preset" in body) {
     if (Object.keys(body).length !== 1) return fail("A preset change takes only the preset.");
-    return Object.hasOwn(PRESETS, body.preset) ? { selection: applyPreset(body.preset, stored, showdown ? "showdown" : "classic") } : fail(`The preset must be "twogun" (${PRESET_LABELS.twogun}) or "ours" (${PRESET_LABELS.ours}).`);
+    return Object.hasOwn(PRESETS, body.preset)
+      ? { selection: applyPreset(body.preset, stored, showdown ? "showdown" : "classic") }
+      : fail(`The preset must be "twogun" (${PRESET_LABELS.twogun}) or "ours" (${PRESET_LABELS.ours}).`);
   }
   // The page draws what the board reads, so a classic change starts from that view, never from a "blank" the file still holds (Adam 2026-11-02).
   const current = showdown ? stored : { ...stored, kinds: classicProjectionGaps(stored.kinds) };
   const { kind } = body;
-  if (!["gaps", "method", "use", "weight"].some((k) => k in body)) return fail("Say what to change: a preset, a source's use or weight, the gaps or the method.");
+  if (!["gaps", "method", "use", "weight"].some((k) => k in body))
+    return fail("Say what to change: a preset, a source's use or weight, the gaps or the method.");
   if (!KINDS.includes(kind)) return fail(`"${kind}" is not a section on this page.`);
-  if (SHOWDOWN_ONLY.has(kind) && !showdown) return fail(`${KIND_NAMES[kind]} is changed from a Showdown game's Sources page, not from the main slate's.`);
+  if (SHOWDOWN_ONLY.has(kind) && !showdown)
+    return fail(`${KIND_NAMES[kind]} is changed from a Showdown game's Sources page, not from the main slate's.`);
   if ("gaps" in body) {
     if (!SOURCE_KINDS.includes(kind)) return fail(`${KIND_NAMES[kind]} has no missing-player choice.`);
     if (!GAPS.includes(body.gaps)) return fail('gaps must be "backup" or "blank".');
     // Adam 2026-11-02: the classic board reads this as "backup" anyway (classicProjectionGaps), so a click must not say it was saved.
-    if (!showdown && kind === "projection" && body.gaps === "blank" && decide(current.kinds, "projection", TWOGUN_ID)?.use === true) {
-      return fail("With TwoGun ticked on the main slate, a player he does not project is always filled from Our sources.");
+    if (
+      !showdown &&
+      kind === "projection" &&
+      body.gaps === "blank" &&
+      decide(current.kinds, "projection", TWOGUN_ID)?.use === true
+    ) {
+      return fail(
+        "With TwoGun ticked on the main slate, a player he does not project is always filled from Our sources.",
+      );
     }
     const next = structuredClone(current);
     next.kinds[kind].gaps = body.gaps;
