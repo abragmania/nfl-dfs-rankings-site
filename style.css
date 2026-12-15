@@ -2131,6 +2131,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-asof-stamps td { padding: 0.125rem 0; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .sp-asof-stamps tr.stamp-missing td { color: var(--danger); }
 .sp-asof-notes { margin: 0.25rem 0 0; padding: 0 1.125rem 0 2.25rem; display: flex; flex-direction: column; gap: 0.125rem; }
+.sp-asof-notes li.sp-alarm { color: var(--danger); }
 .sp-shown-table { width: 100%; border-collapse: collapse; }
 .sp-shown-table td { padding: 0.3125rem 0.75rem; border-bottom: 1px solid var(--border); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sp-shown-table tr:last-child td { border-bottom: 0; }

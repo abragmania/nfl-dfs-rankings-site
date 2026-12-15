@@ -95,7 +95,7 @@ import { delegateBumpClicks, bumpPatch } from "./js/bump-control.js"; // Adam 20
 import { delegateRowReset } from "./js/row-reset.js"; // B12: the pool's row reset (typed numbers and bump)
 import { delegateStatusClicks, statusPatch } from "./js/status-switch.js"; // Adam 2026-11-12: In / Out / Auto per man
 import { stickyHeights } from "./js/build-notice.js"; // A15: the sticky stack's heights, the notice a layer of it
-import { staleLineText, ownCoverageLine, selfCheckLines } from "./js/data-as-of.js"; // item 7: the main view's one short stale line; the rest is the Sources page's Data as of block
+import { staleLineText, ownCoverageLine, selfCheckLines, sourceAlarmLines } from "./js/data-as-of.js"; // item 7: the main view's one short stale line; the rest is the Sources page's Data as of block
 
 const el = {
   modeRow: document.getElementById("mode-row"),
@@ -586,6 +586,7 @@ function renderDynamic() {
         twoGunCoverageText(board.mode),
         ownCoverageLine(slateRows),
         board.injuryNote,
+        ...sourceAlarmLines(board),
         ...selfCheckLines(board),
       ].filter(Boolean),
     }; // item 7: what the Optimizer's banner and the line under the top bar said, here in short lines

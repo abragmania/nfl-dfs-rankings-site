@@ -264,6 +264,7 @@ export function boardFor(payload, selection, tab, bakedBoard, { at = null, statu
     generatedAt: laterOf(bakedBoard?.generatedAt ?? payload.generatedAt, at),
     mode: board.mode,
     slates: payload.served.slates ?? [],
+    ...(payload.served.sourceAlarm ? { sourceAlarm: payload.served.sourceAlarm } : {}),
   };
 }
 

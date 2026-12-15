@@ -20,6 +20,15 @@ export function selfCheckLines(board) {
   return [...failures, ...notes].map((l) => String(l ?? "")).filter(Boolean);
 }
 
+/** The stale-source alarm (server/sources/freshness.js): one line per source past its window or with no copy this week, for the Notes card; [] when none. A check that could not run says so. */
+export function sourceAlarmLines(board) {
+  const a = board?.sourceAlarm;
+  const items = Array.isArray(a?.items) ? a.items.map((i) => i?.line) : [];
+  return [...items, a?.failed].map((l) => String(l ?? "")).filter(Boolean);
+}
+
+const ALARM_LINE = /^(Stale source|No copy this week): /;
+
 // The injury note's stale sentences in a few words (lead 3:10 PM 11-11): the board's own wording is matched, and anything else is kept as written.
 const SHORTER = [
   [
@@ -74,7 +83,7 @@ export function dataAsOfHtml(board, { games = null, lines = [] } = {}) {
     .join("");
   const notes = lines
     .flatMap(noteLines)
-    .map((l) => `<li>${escapeHtml(l)}</li>`)
+    .map((l) => `<li${ALARM_LINE.test(l) ? ` class="sp-alarm"` : ""}>${escapeHtml(l)}</li>`)
     .join("");
   // Mock B (Adam 12:44 PM 11-12): two cards in the page's bottom row, the stamps and the notes (counts, coverage, injury lines).
   return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<section class="sp-notes" aria-label="Notes"><div class="sp-ch"><h3 class="sp-asof-title">Notes</h3></div><ul class="sp-asof-notes">${notes}</ul></section>` : ""}`;
