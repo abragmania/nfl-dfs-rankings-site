@@ -8,7 +8,7 @@
 // re-exports the moved public names so every caller still imports from here.
 import { store, activeSlate, activeSlateRows, activeSlateGames, slateDisplayName } from "./state.js";
 import { newBuildId } from "./lineup-builds.js";
-import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Own vs field` key is stored as "geo"
+import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
 import { compareState } from "./lineup-filter.js";
 import { wireQbStacks } from "./lineup-qb-stacks.js";
 import { postLineupGenerate, stopLineupGenerate, canStopLineupGenerate } from "./api.js";

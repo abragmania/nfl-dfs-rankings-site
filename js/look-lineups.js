@@ -16,7 +16,7 @@ import {
   LOOK_SORT_KEYS,
   lookSortKeysFor,
 } from "./lineup-sort.js";
-import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js"; // Adam 2026-11-04: the GPP Stack / Rest / Own vs field read on a card
+import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js"; // Adam 2026-11-04: the GPP popularity read on a card
 import {
   filterLineups,
   filterBarHtml,
@@ -591,9 +591,9 @@ export function exposureHtml(entries, label, marks, pick, rowById = currentRowBy
 const exposureToggleHtml = () =>
   `<button type="button" class="lt-extog" data-action="lt-exposure-toggle" aria-expanded="${ltState.exposureOpen}">${ltState.exposureOpen ? "Hide exposure" : "Show exposure"}</button>`;
 
-/** What the Own vs field bar on a GPP card means, once per screen in plain words (the words themselves: lineup-contrarian.js). */
-// Item 7 (G64, Adam 2:49 PM 11-11): one line under the cards, never a paragraph above them.
-const READ_LEGEND = `<div class="lt-legend">Own vs field: Super unique to Super chalky; the tick is a typical lineup. Stack = your QB and teammates, Rest = everyone else.</div>`;
+/** What the popularity line on a GPP card compares, once per screen in plain words (the line itself: lineup-contrarian.js). */
+// Adam 2:49 PM 11-11: one line under the cards, never a paragraph above them.
+const READ_LEGEND = `<div class="lt-legend">Popularity: the nine men's total Own against the field's total.</div>`;
 
 const opponentWords = (opp) => {
   const m = /^(vs|@)\s*(.+)$/i.exec(String(opp).trim());
@@ -699,7 +699,7 @@ export function lineupsScreenHtml(rowById) {
           `<button type="button" role="tab" class="${view === k ? "on" : ""}" data-action="opt-tab" data-tab="${k}" aria-selected="${view === k}">${t}${n ? ` <b>${n}</b>` : ""}</button>`,
       )
       .join("")}</span>`;
-    const keys = lookSortKeysFor(hasMedianKey, opt.mode !== "cash"); // Own vs field is a GPP reading
+    const keys = lookSortKeysFor(hasMedianKey, opt.mode !== "cash"); // Popularity is a GPP reading
     const current = effectiveSort(view === "new" ? opt.sort.new : opt.sort.saved, keys);
     const label = (k) => (k.key === "built" && view === "saved" ? "Number" : k.label); // the Saved list's first order is lineup number (byAge), the numbers Entries shows
     const sortBtns = keys

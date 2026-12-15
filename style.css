@@ -1375,21 +1375,9 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .lt-fig b.lt-dash { color: var(--text-dim); cursor: help; }
 .lt-over b { color: var(--danger); }
 .lt-extra { font-size: 0.75rem; color: var(--text-dim); }
-/* The own-vs-field read (lineup-contrarian.js, Adam 2026-11-04: "much less loud"): two quiet lines under a GPP card's totals. A thin neutral bar with a faint centre tick and a small
-   neutral marker between faint end labels, then the verdict in plain small text with the Stack and Rest bars beside it. No chip, no border, no saturated colour; no figures (they are on the hovers). */
+/* The popularity read (lineup-contrarian.js): one quiet line under a GPP card's totals, its parts on the hover; the same size and weight as the card's other labels (.lt-extra). */
 .lt-read { margin-top: 0.1875rem; }
-.cv { display: flex; flex-direction: column; gap: 0.1875rem; min-width: 0; padding: 0 0.25rem; box-sizing: border-box; font-size: 0.625rem; color: var(--text-dim); cursor: help; } /* the padding keeps a marker at either end inside the card */
-.cv-bar, .cv-foot { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
-.cv-end { flex: none; opacity: 0.75; }
-.cv-track { position: relative; display: block; flex: 1 1 auto; min-width: 0; height: 0.1875rem; border-radius: 0.125rem; background: linear-gradient(90deg, rgba(122, 146, 176, 0.4), var(--border) 42%, var(--border) 58%, rgba(176, 148, 112, 0.4)); } /* faint cool to faint warm: unique to chalky */
-.cv-small { flex: 1 1 1.125rem; height: 2px; }
-.cv-tick { position: absolute; left: 50%; top: -0.1875rem; bottom: -0.1875rem; width: 1px; margin-left: -0.5px; background: var(--text-dim); opacity: 0.45; }
-.cv-marker { position: absolute; top: 50%; width: 0.4375rem; height: 0.4375rem; margin: -0.2188rem 0 0 -0.2188rem; border-radius: 50%; background: var(--text-muted); }
-.cv-foot { gap: 0.625rem; }
-.cv-word { flex: none; font-size: 0.75rem; color: var(--text-dim); } /* the same size and weight as the card's other labels (.lt-extra) */
-.cv-mini { display: flex; align-items: center; gap: 0.3125rem; flex: 1 1 0; min-width: 0; padding-right: 0.25rem; } /* room for a marker at the chalky end */
-.cv-label { flex: none; }
-.cv-dash { font-size: 0.75rem; color: var(--text-dim); cursor: help; }
+.cv, .cv-dash { font-size: 0.75rem; color: var(--text-dim); cursor: help; }
 .opt-card > .lt, .saved-lineup-card > .lt { margin: 0; padding-top: var(--sp-1); border-top: 1px solid var(--border); }
 
 .saved-lineup-actions { display: flex; gap: var(--sp-2); align-items: center; }

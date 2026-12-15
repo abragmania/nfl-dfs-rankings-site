@@ -2,7 +2,9 @@
 // computer the app runs on (server/pullnow/route.js). Shows "Pulling..." and stays disabled while a run is going, whether the press
 // started it or the scheduled cycle did. Beside it, NBA's freshness tag (NBA b430e7c board/pull-now.js freshnessOf; ARCHIVE.md "Monday 11-23 complaints"
 // item 3): green when current, amber or red when not, the reason its hover; the button's outline turns amber or red with it.
-// On the public site the button keeps its place disabled with the sentence that it runs in the app (D71; site-src/api.js answers site: true).
+// The tag is the header's one clock. In the app it says when the last FULL update finished (pulls, save and site publish), or since when updates have been
+// blocked; on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
+// both red on a game day. On the site the button starts the cloud pull (D71).
 import { getPullStatus, postPullNow } from "./api.js";
 import { localStamp, escapeHtml } from "./format.js";
 import { store } from "./state.js";
@@ -25,14 +27,63 @@ export function firstKickoffMsOf(games) {
   return t.length ? Math.min(...t) : null;
 }
 
-/** An age as words: "just now", "3 min ago", "1 h 20 min ago" (NBA's ageWords). Pure. */
-export function ageWords(ms) {
+/** The latest kickoff among `games` as an instant, or null when none can be read. Pure. */
+export function lastKickoffMsOf(games) {
+  const t = kickoffsOf(games);
+  return t.length ? Math.max(...t) : null;
+}
+
+// Red past 4 hours since the last update, from 4 hours before a game day's first kickoff until its last one; the rest of the week an old age is only said.
+export const OLD_MS = 4 * 3_600_000;
+export const GAME_DAY_LEAD_MS = 4 * 3_600_000;
+
+/** Every readable kickoff among `games` as instants (a slate's game or a listed Showdown: its stored kickoffUtc, else its Eastern stamp with its offset). Pure. */
+export function kickoffsOf(games) {
+  return (Array.isArray(games) ? games : [])
+    .map((g) => Date.parse(g?.kickoffUtc ?? g?.kickoffEt))
+    .filter(Number.isFinite);
+}
+
+const ET_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+/** True from 4 hours before the first kickoff of an Eastern day until that day's last kickoff. Pure. */
+export function onGameDay(kickoffsMs, nowMs) {
+  const days = new Map();
+  for (const k of kickoffsMs ?? []) {
+    const day = ET_DATE.format(new Date(k));
+    days.set(day, [...(days.get(day) ?? []), k]);
+  }
+  return [...days.values()].some((d) => nowMs >= Math.min(...d) - GAME_DAY_LEAD_MS && nowMs <= Math.max(...d));
+}
+
+/** The one rule for an update too old to trust, for the app and the site alike: more than 4 hours since it, on a game day. Pure. */
+export const updateIsOld = ({ atMs, nowMs, kickoffsMs }) => nowMs - atMs > OLD_MS && onGameDay(kickoffsMs, nowMs);
+
+/** How long, as words: "3 min", "1 h 20 min", from two days on "2 days". Pure. */
+export function spanWords(ms) {
   const m = Math.floor(Math.max(0, ms) / 60_000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60),
     r = m % 60;
-  return `${h} h${r ? ` ${r} min` : ""} ago`;
+  if (h >= 48) return `${Math.floor(h / 24)} days`;
+  return `${h} h${r ? ` ${r} min` : ""}`;
+}
+
+/** An age as words: "just now", "3 min ago", "1 h 20 min ago" (NBA's ageWords). Pure. */
+export const ageWords = (ms) => (ms < 60_000 ? "just now" : `${spanWords(ms)} ago`);
+
+const ET_CLOCK = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+/** "Tue 12:04 PM" in Eastern time, with the date ("Tue 12/8 12:04 PM") once the weekday alone could mean another week. Pure. */
+export function dayClock(ms, nowMs) {
+  const p = Object.fromEntries(ET_CLOCK.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const date = nowMs - ms >= 6 * 24 * 3_600_000 ? `${p.month}/${p.day} ` : "";
+  return `${p.weekday} ${date}${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
 
 const shortReason = (t) => {
@@ -49,18 +100,69 @@ function stampOf(ms, withDay) {
   return t ? `${withDay ? `${t.monthDay} ` : ""}${t.clock}` : "an unknown time";
 }
 
+const IDLE = Object.freeze({ label: "Pull now", disabled: false, site: false });
+const plainWords = (t) =>
+  String(t ?? "no reason given")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** The site's tag: the published data's own read time. Red by updateIsOld; green while under 4 hours old; older on another day, plain (level "old"). Pure. */
+function siteView(status, { nowMs, kickoffsMs }) {
+  const { atMs, publishedMs } = status.data;
+  const published = Number.isFinite(publishedMs) ? `Published ${dayClock(publishedMs, nowMs)} ET` : null;
+  const say = (level, info, ...why) => ({
+    ...IDLE,
+    info,
+    title: [...why, published].filter(Boolean).join(". "),
+    level,
+  });
+  if (status.last && status.last.result !== "ok") {
+    const reason = plainWords(status.last.reason);
+    return say("red", `Pull had a problem: ${shortReason(reason)}`, `Pull had a problem: ${reason}`);
+  }
+  if (!Number.isFinite(atMs)) return say("unk", "Data time unknown", "The site does not say when its data was read");
+  const when = `Data as of ${dayClock(atMs, nowMs)} (${ageWords(nowMs - atMs)})`;
+  const note = "A check that finds nothing new does not publish, so the data may have been checked since";
+  if (updateIsOld({ atMs, nowMs, kickoffsMs }))
+    return say("red", `Old: data is from ${spanWords(nowMs - atMs)} ago`, `${when}: over 4 hours, on a game day`, note);
+  return say(nowMs - atMs > OLD_MS ? "old" : "green", when, when, note);
+}
+
+/** The tag while something is held back: since when and why in a few words, the whole reason on the hover. Pure. */
+function blockedView(block, nowMs, fullWords) {
+  const since = `Updates blocked since ${dayClock(block.sinceMs, nowMs)}`;
+  return {
+    ...IDLE,
+    info: `${since}: ${block.short}`,
+    title: `${since}: ${plainWords(block.reason)}. ${fullWords}`,
+    level: "red",
+  };
+}
+
 /**
- * The words for a status answer: { label, disabled, info, title, site, level }. level (NBA's freshness tag): "green" | "amber" | "red" for a known last pull,
- * "busy" while one runs, "unk" when the status or the last pull is unknown, "" on the site. Red: the last pull had problems, or it is over 60 min old from
- * 2 hours before the first kickoff on; amber: 30 to 60 min old in that window; green otherwise. clock: { nowMs, firstKickoffMs } (null: no age limit). Pure.
+ * The words for a status answer: { label, disabled, info, title, site, level }. level (NBA's freshness tag): "green" | "amber" | "red" for a known last update,
+ * "busy" while one runs, "unk" when the status or the last update is unknown. The time shown is the last full update's (status.full; a status without that
+ * field reads its last pull). Red, in this order: updates are blocked (status.block), the last pull had problems, the update is over 60 min old from 2 hours
+ * before the slate's first kickoff until its last, or over 4 hours old on a game day (updateIsOld). Amber: 30 to 60 min old in that 2-hour window; green
+ * otherwise. clock: { nowMs, firstKickoffMs, lastKickoffMs (the slate on screen; null: no limit), kickoffsMs (the slate's and the listed Showdowns') }. Pure.
  */
-export function pullView(status, { nowMs = Date.now(), firstKickoffMs = null } = {}) {
+export function pullView(
+  status,
+  { nowMs = Date.now(), firstKickoffMs = null, lastKickoffMs = null, kickoffsMs = [] } = {},
+) {
   if (status?.running) {
     const by = status.running.by === "cycle" ? "The scheduled update is running." : "A pull is running.";
     return { label: "Pulling…", disabled: true, info: "Pulling… don't press", title: by, site: false, level: "busy" };
   }
+  if (status?.data) return siteView(status, { nowMs, kickoffsMs });
   const last = status?.last;
-  const idle = { label: "Pull now", disabled: false, site: false };
+  const idle = IDLE;
+  const fullMs = status && "full" in status ? (status.full?.atMs ?? null) : (last?.atMs ?? null);
+  const fullWords =
+    fullMs === null
+      ? "No full update is on record"
+      : `Last full update ${stampOf(fullMs, true)} ET (${ageWords(nowMs - fullMs)})`;
+  if (status?.block) return blockedView(status.block, nowMs, fullWords);
   if (status?.skippedBusyMs && (!last || status.skippedBusyMs > last.atMs))
     return {
       ...idle,
@@ -71,27 +173,38 @@ export function pullView(status, { nowMs = Date.now(), firstKickoffMs = null } =
   if (!last)
     return {
       ...idle,
-      info: "Last pull unknown",
+      info: "Last update unknown",
       title: status?.lastWhy ?? "Runs the TwoGun pulls, a refresh, the save and the site publish.",
       level: "unk",
     };
-  const age = Math.max(0, nowMs - last.atMs),
-    ageW = ageWords(age);
-  const detail = `Last pull ${stampOf(last.atMs, true)} ET (${ageW}): ${last.result === "ok" ? "ok" : "problems"}`;
-  const mk = (level, info, why) => ({ ...idle, info, title: [why, detail].filter(Boolean).join(". "), level });
+  const detail = `Last pull ${stampOf(last.atMs, true)} ET (${ageWords(nowMs - last.atMs)}): ${last.result === "ok" ? "ok" : "problems"}`;
+  const mk = (level, info, why) => ({
+    ...idle,
+    info,
+    title: [why, detail, fullWords].filter(Boolean).join(". "),
+    level,
+  });
   if (last.result !== "ok")
     return mk(
       "red",
       `Pull had a problem: ${shortReason(last.reason ?? "no reason given")}`,
-      last.reason ? `Pull had a problem: ${String(last.reason).replace(/\s+/g, " ").trim()}` : null,
+      last.reason ? `Pull had a problem: ${plainWords(last.reason)}` : null,
     );
-  const inWindow = Number.isFinite(firstKickoffMs) && nowMs >= firstKickoffMs - FRESH_WINDOW_MS;
+  if (fullMs === null) return mk("unk", "Last full update unknown", null);
+  const age = Math.max(0, nowMs - fullMs),
+    ageW = ageWords(age);
+  const inWindow =
+    Number.isFinite(firstKickoffMs) &&
+    nowMs >= firstKickoffMs - FRESH_WINDOW_MS &&
+    !(Number.isFinite(lastKickoffMs) && nowMs > lastKickoffMs);
   if (inWindow && age > FRESH_RED_MS)
     return mk(
       "red",
-      `Stale: last pull ${ageW}`,
-      "More than 60 minutes since the last pull, and the first kickoff is within 2 hours",
+      `Stale: updated ${ageW}`,
+      "More than 60 minutes since the last full update, and the first kickoff is within 2 hours or past",
     );
+  if (updateIsOld({ atMs: fullMs, nowMs, kickoffsMs }))
+    return mk("red", `Stale: updated ${ageW}`, "More than 4 hours since the last full update, on a game day");
   const light = status?.light; // NBA parity batch 9 (NBA freshnessOf): the light check naming a change since the pull is amber, after red and before the age amber
   if (light?.state === "changed" && light.changes?.length)
     return mk(
@@ -102,10 +215,10 @@ export function pullView(status, { nowMs = Date.now(), firstKickoffMs = null } =
   if (inWindow && age >= FRESH_AMBER_MS)
     return mk(
       "amber",
-      `Pulled ${ageW}: press Pull now`,
-      "30 to 60 minutes since the last pull, and the first kickoff is within 2 hours",
+      `Updated ${ageW}: press Pull now`,
+      "30 to 60 minutes since the last full update, and the first kickoff is within 2 hours or past",
     );
-  return mk("green", `Up to date · pulled ${stampOf(last.atMs, age >= 24 * 3_600_000)} (${ageW})`, lightTitle(light));
+  return mk("green", `Updated ${dayClock(fullMs, nowMs)} (${ageW})`, lightTitle(light));
 }
 
 export const LIGHT_AMBER = "TwoGun updated since your pull: press Pull now";
@@ -145,8 +258,16 @@ export function pullTagHtml(v) {
   return v.info ? `<i class="pndot"></i><span class="pntext">${escapeHtml(v.info)}</span>` : "";
 }
 
+let listedGames = [];
+const redraws = []; // one per wired header
+/** app-showdown.js names the listed Showdown games here as it reads the list, so both headers' tags know every game day. */
+export function setListedGames(games) {
+  listedGames = Array.isArray(games) ? games : [];
+  for (const redraw of redraws) redraw();
+}
+
 /**
- * Wires the button. els: { btn, infoEl }. api: { getStatus, post, now, firstKickoffMs } (the real ones unless a test injects); panel: { kind, key() } for the
+ * Wires the button. els: { btn, infoEl }. api: { getStatus, post, now, slateGames() (the games on screen) } (the real ones unless a test injects); panel: { kind, key() } for the
  * detail panel the tag opens (NBA parity batch 9, ./pull-panel.js). Returns { refresh, stop }.
  */
 export function wirePullNow(
@@ -157,7 +278,7 @@ export function wirePullNow(
     setTimer = setTimeout,
     clearTimer = clearTimeout,
     now = Date.now,
-    firstKickoffMs = () => firstKickoffMsOf(store.get().board?.games),
+    slateGames = () => store.get().board?.games,
     panel: panelOpts = { kind: "classic", key: () => null },
   } = {},
 ) {
@@ -168,7 +289,8 @@ export function wirePullNow(
     lastView = null,
     lastStatus = null,
     lastError = null,
-    wasRunning = false;
+    wasRunning = false,
+    drawnFor = null; // the kickoffs the tag on screen was judged by; null while it shows something other than a read status
   const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
   const paint = (v) => {
     lastView = v;
@@ -190,14 +312,33 @@ export function wirePullNow(
         : null,
     );
   };
-  const clock = () => ({ nowMs: now(), firstKickoffMs: firstKickoffMs() });
+  const clock = () => ({
+    nowMs: now(),
+    firstKickoffMs: firstKickoffMsOf(slateGames()),
+    lastKickoffMs: lastKickoffMsOf(slateGames()),
+    kickoffsMs: [...kickoffsOf(store.get().board?.games), ...kickoffsOf(slateGames()), ...kickoffsOf(listedGames)],
+  });
+  // The status usually arrives before the board and the Showdown list: the tag is judged again the moment their kickoffs are known, not at the next poll.
+  const redraw = () => {
+    if (drawnFor === null || pressing || stopped) return;
+    const c = clock(),
+      key = c.kickoffsMs.join();
+    if (key === drawnFor) return;
+    drawnFor = key;
+    paint(pullView(lastStatus, c));
+  };
+  store.subscribe(redraw);
+  redraws.push(redraw);
   const refresh = async () => {
     clearTimer(timer);
     let v;
+    drawnFor = null;
     try {
       lastStatus = await getStatus();
       lastError = null;
-      v = pullView(lastStatus, clock());
+      const c = clock();
+      v = pullView(lastStatus, c);
+      drawnFor = c.kickoffsMs.join();
       rememberPull(panelOpts.kind, lastStatus);
     } catch (e) {
       forgetPull(panelOpts.kind);
@@ -222,6 +363,7 @@ export function wirePullNow(
   btn.addEventListener("click", async () => {
     if (btn.disabled || pressing) return;
     pressing = true;
+    drawnFor = null;
     paint({
       label: "Pulling…",
       disabled: true,

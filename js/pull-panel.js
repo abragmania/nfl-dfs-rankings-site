@@ -121,6 +121,22 @@ function gameHtml(s) {
   return out.join("");
 }
 
+/** The tag's clock in full: when the last full update finished and, while something is held back, since when and why. Empty for a status that carries neither. Pure. */
+function updatesHtml(s) {
+  if (!("full" in s)) return "";
+  const out = ["<h5>Updates</h5>"];
+  if (s.block) out.push(kv("Blocked since", whenText(s.block.sinceMs), "bad"), det(s.block.reason, "bad"));
+  out.push(kv("Last full update", s.full ? whenText(s.full.atMs) : "none on record", s.full ? "" : "miss"));
+  return out.join("");
+}
+
+/** The public site's panel: its data's read time and its publish time, the two facts it has; the cycle's own rows are the app's. Pure. */
+function siteHtml(s) {
+  const problem = s.last && s.last.result !== "ok" ? s.last.reason : null;
+  const time = (ms) => [whenText(ms), Number.isFinite(ms) ? "" : "miss"];
+  return `<div class="pnin"><h5>This site's data</h5>${kv("Data as of", ...time(s.data.atMs))}${kv("Published", ...time(s.data.publishedMs))}${det("A check that finds nothing new does not publish, so the data may have been checked since.")}${problem ? kv("Last press here", "problems", "bad") : ""}${det(problem, "bad")}</div>`;
+}
+
 /**
  * The panel's markup for a status answer. o: { kind: "classic" | "showdown", key (the Showdown game), error (why the last status read failed, or null) }.
  * The classic answer's last pull is the cycle's; the Showdown answer's is the game's copy, with the cycle's in cycleLast. Pure.
@@ -128,8 +144,10 @@ function gameHtml(s) {
 export function pullPanelHtml(s, { kind = "classic", key = null, error = null } = {}) {
   if (!s)
     return `<div class="pnin">${kv("Status", error ? "unknown" : "checking…", error ? "miss" : "")}${det(error, "miss")}</div>`;
+  if (s.data) return siteHtml(s);
   const out = [];
   if (kind === "showdown") out.push(gameHtml(s));
+  out.push(updatesHtml(s));
   const cycle = kind === "showdown" ? s.cycleLast : s.last;
   out.push("<h5>Most recent pull (the update cycle)</h5>");
   if (cycle)

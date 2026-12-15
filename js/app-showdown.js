@@ -15,6 +15,7 @@ import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdow
 import { renderShowdownTab } from "./showdown-tab.js";
 import { shownTab, onSitePage } from "./tabs.js";
 import { syncExpandUi } from "./expand.js";
+import { setListedGames } from "./pull-now.js";
 
 // What the moved code used to close over in app.js: the element map and three app.js functions.
 let el;
@@ -161,6 +162,7 @@ export async function loadShowdownList() {
     showdownPlayed = [];
     showdownListError = e?.message || "the server did not return the list"; // a thrown value with no message is still unknown, never "none loaded" (🔵 low)
   }
+  setListedGames(showdownList); // the freshness tag's game day counts the listed Showdown games' kickoffs
   showdownListRead = true; // 🔵 2026-10-17 (cold read is unknown): the first read has returned, by success or failure
   renderModeRowNow();
   if (shownTab(store.get().activeTab) === "showdown") renderShowdownTabNow(); // the list arrives after the first draw

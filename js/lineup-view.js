@@ -4,7 +4,7 @@ import { buildingHtml, goLabelHtml, buildingRowClass, goWordsFor } from "./lineu
 import { escapeHtml, money } from "./format.js";
 import { store, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js";
 import { perSpotText } from "./totals.js";
-import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js"; // Adam 2026-11-04: the GPP Stack / Rest / Own vs field read
+import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js"; // Adam 2026-11-04: the GPP popularity read
 import { OPT_POSITIONS } from "./lineup-exposure.js";
 import { statusLineHtml, statusToneClass, TONE_WARN, TONE_NOTICE } from "./row-message.js";
 import { paletteForRows } from "./team-palette.js";
@@ -367,7 +367,7 @@ function workingLineupHtml(rowById, board) {
     </div>`;
 }
 
-/** The working lineup's one totals line (the approved look): Salary left, Per open slot, Salary used, Proj, Value, Own at card-footer size; a figure a man lacks is a dash, never zero. Then the GPP own-vs-field read. */
+/** The working lineup's one totals line (the approved look): Salary left, Per open slot, Salary used, Proj, Value, Own at card-footer size; a figure a man lacks is a dash, never zero. Then the GPP popularity read. */
 function totalsHtml(men, board, filled) {
   const t = board
     ? lookTotals(men, { cap: SALARY_CAP, seats: LINEUP_SLOTS.length })
@@ -388,7 +388,7 @@ function totalsHtml(men, board, filled) {
           }),
           basis,
         );
-  const readLine = read?.ok ? contrarianHtml(read) : ""; // C2: nothing until the lineup can be read (all nine men in); item 7 (G64): its explaining sentence is gone, the bar's own ends say it
+  const readLine = read?.ok ? contrarianHtml(read) : ""; // C2: nothing until the lineup can be read (all nine men in)
   const perOpenText = perSpotText(t.left, LINEUP_SLOTS.length - filled) ?? ""; // Adam 2026-10-18: salary per remaining spot; "" when full or over
   return `${lookCapHtml(t, { cap: SALARY_CAP, why, perOpen: t.perOpen !== null ? money(t.perOpen) : null, perOpenTitle: perOpenText })}${readLine ? `<div class="lt-read">${readLine}</div>` : ""}`;
 }

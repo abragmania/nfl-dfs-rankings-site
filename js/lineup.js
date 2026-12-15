@@ -39,7 +39,7 @@ import {
   droppedMenSentence,
   currentMemoryKey,
 } from "./lineup-memory-sync.js"; // A9: the browser's memory of the settings and the working lineups, per slate
-import { cleanSortState } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Own vs field` key is stored as "geo"
+import { cleanSortState } from "./lineup-sort.js"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
 import {
   optExposureHtml,
   exposureLimit,

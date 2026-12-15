@@ -1,12 +1,13 @@
-// Sort options for the New and Saved lineups lists, and the GPP `Own vs field` sort (Adam 2026-10-17: sort by proj, own% and median; the readings
+// Sort options for the New and Saved lineups lists, and the GPP `Popularity` sort (Adam 2026-10-17: sort by proj, own% and median; the readings
 // themselves are lineup-contrarian.js). Pure; lineup.js imports it and holds the state. Nothing here reads the server.
 import { shownTotal } from "./totals.js";
 import { escapeHtml, dec1 } from "./format.js";
 
 const finite = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const POPULARITY_TITLE = "The nine men's total Own against the field's; least popular first";
 
 /** A lineup's sort figures {proj, own, median, geo} from its players; each is null when any player lacks it, never a partial sum.
- *  `geo` (the stored key of the `Own vs field` sort) is `read.value`, the main bar's position from the caller's contrarianRead; null with no read. */
+ *  `geo` (the stored key of the `Popularity` sort) is `read.value`, the nine's Own total as a multiple of the field's from the caller's contrarianRead; null with no read. */
 export function lineupFigures(players, read) {
   const list = players ?? [];
   const every = (key) => list.length > 0 && list.every((p) => finite(p?.[key]) !== null);
@@ -18,8 +19,8 @@ export function lineupFigures(players, read) {
   };
 }
 
-/** The sort keys in drawn order with their starting direction (own and `Own vs field` lowest first); "built" keeps the incoming order.
- *  `Own vs field` is stored as `geo` so a remembered sort still works. */
+/** The sort keys in drawn order with their starting direction (own and `Popularity` lowest first); "built" keeps the incoming order.
+ *  `Popularity` is stored as `geo` so a remembered sort still works. */
 export const SORT_KEYS = [
   { key: "built", label: "As built", dir: "asc", title: "The order the lineups were made or saved" },
   { key: "proj", label: "Proj", dir: "desc", title: "Projected total" },
@@ -32,13 +33,13 @@ export const SORT_KEYS = [
   { key: "median", label: "Median", dir: "desc", title: "TwoGun's median total" },
   {
     key: "geo",
-    label: "Own vs field",
+    label: "Popularity",
     dir: "asc",
-    title: "Where the lineup sits on the Own vs field bar (its Stack and Rest against the field); most unique first",
+    title: POPULARITY_TITLE,
   },
 ];
 
-/** The keys offered: cash gets As built, Proj, Own and (when `hasMedian`) Median; GPP the same plus Own vs field. */
+/** The keys offered: cash gets As built, Proj, Own and (when `hasMedian`) Median; GPP the same plus Popularity. */
 export function sortKeysFor(mode, hasMedian) {
   return SORT_KEYS.filter((k) => (k.key === "median" ? Boolean(hasMedian) : k.key === "geo" ? mode !== "cash" : true));
 }
@@ -57,13 +58,13 @@ export const LOOK_SORT_KEYS = Object.freeze([
   { key: "median", label: "Median", dir: "desc", title: "TwoGun's median total" },
   {
     key: "geo",
-    label: "Own vs field",
+    label: "Popularity",
     dir: "asc",
-    title: "Where the lineup sits on the Own vs field bar; most unique first",
+    title: POPULARITY_TITLE,
   },
 ]);
 
-/** The Lineups tab's keys on offer: Median on a board with medians, Own vs field where GPP lineups are shown (cash has none). */
+/** The Lineups tab's keys on offer: Median on a board with medians, Popularity where GPP lineups are shown (cash has none). */
 export function lookSortKeysFor(hasMedian, hasGeo) {
   return LOOK_SORT_KEYS.filter((k) =>
     k.key === "median" ? Boolean(hasMedian) : k.key === "geo" ? Boolean(hasGeo) : true,
@@ -102,7 +103,7 @@ export function cleanSortState(raw, keys = SORT_KEYS) {
   return { new: cleanOne(raw?.new, keys), saved: cleanOne(raw?.saved, keys) };
 }
 
-/** The sort in force for the keys on offer: the chosen one, or As built when it is not on offer here (Own vs field in cash,
+/** The sort in force for the keys on offer: the chosen one, or As built when it is not on offer here (Popularity in cash,
  *  Median on a board with none). */
 export function effectiveSort(current, keys) {
   return keys.some((k) => k.key === current?.key) ? current : { key: "built", dir: "asc" };

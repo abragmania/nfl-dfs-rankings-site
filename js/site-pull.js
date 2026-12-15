@@ -5,7 +5,8 @@
 // by the site repo's baked/meta.json (public, read without the key) being newer than before the press, never by a step's conclusion. A newer publish is waited for
 // until the site's own page serves it, then the page reloads (this site's data layer reads one meta per page load, site-fetch.js, so a reload is how new data comes
 // in). A run that finished but published nothing says why from the step the workflow names "Site not published — <why>" (G62: nothing silent). The runner is
-// called "cloud" in every sentence. A leaf module (imports nothing); the pure parts are tested in tests/site-pull.test.mjs.
+// called "cloud" in every sentence. Imports only the page load's one meta read; the pure parts are tested in tests/site-pull.test.mjs.
+import { publishMeta } from "./site-fetch.js";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -165,7 +166,7 @@ const etNow = (t) =>
 
 /**
  * The site's runner. deps: { fetchImpl, store, now, sleep, ask(text) (resolves the pasted key or null), line(text, actions) (the pull line's words),
- * pagesMeta() (the site page's own baked/meta.json), reload() }. Returns { press, status, actions }.
+ * pagesMeta() (the site page's own baked/meta.json, read now), shownMeta() (the one this page was loaded from), reload() }. Returns { press, status, actions }.
  */
 export function createSitePull({
   fetchImpl = (url, init = {}) => fetch(url, { ...init, cache: "no-cache" }),
@@ -175,6 +176,7 @@ export function createSitePull({
   ask,
   line = () => {},
   pagesMeta = () => Promise.resolve(null),
+  shownMeta = pagesMeta,
   reload = () => globalThis.location?.reload(),
 } = {}) {
   let pressing = false,
@@ -400,26 +402,36 @@ export function createSitePull({
       : [forget];
   }
 
-  /** The status wirePullNow reads: the last press's problem when it had one, else the site's last publish as the last pull. Never throws. */
+  /**
+   * The status wirePullNow reads: `data` is when the published data was read from its sources (meta.dataReadAt) and when it was published, never the one for
+   * the other: a publish can carry older data, and a check that finds nothing new publishes nothing. `last` is the last press's problem when it had one, else
+   * the data's read. Never throws.
+   */
   async function status() {
     if (pressing) return { ok: true, running: { by: "press" }, last: null };
-    if (outcome && !outcome.ok)
-      return { ok: true, running: null, last: { atMs: outcome.atMs, result: "problems", reason: outcome.reason } };
     let m = null;
     try {
-      m = await pagesMeta();
+      m = (await shownMeta()) ?? (await pagesMeta()); // the data on the page is the page load's: a publish since then shows after a reload
     } catch {
       m = null;
     }
-    const at = ms(m?.publishedAt);
-    return at === null
+    const data = { atMs: ms(m?.dataReadAt), publishedMs: ms(m?.publishedAt) };
+    if (outcome && !outcome.ok)
+      return {
+        ok: true,
+        running: null,
+        data,
+        last: { atMs: outcome.atMs, result: "problems", reason: outcome.reason },
+      };
+    return data.atMs === null
       ? {
           ok: true,
           running: null,
+          data,
           last: null,
-          lastWhy: "The site's publish time could not be read; Pull now starts the cloud pull.",
+          lastWhy: "The site does not say when its data was read; Pull now starts the cloud pull.",
         }
-      : { ok: true, running: null, last: { atMs: at, result: "ok" } };
+      : { ok: true, running: null, data, last: { atMs: data.atMs, result: "ok" } };
   }
 
   return { press, status, actions, hasKey: () => Boolean(store.get()) };
@@ -498,6 +510,7 @@ export function sitePull() {
       ask: askPanel(),
       line: lineWriter(),
       pagesMeta: async () => (await fetch(`${META_FILE}?t=${Date.now()}`, { cache: "no-cache" })).json(),
+      shownMeta: publishMeta,
     });
   }
   return shared;
