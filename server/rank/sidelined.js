@@ -53,8 +53,8 @@ export function pickInjuryReport(espnState, sleeperState, ages = {}) {
   return { state: "missing", source: null, parts };
 }
 
-// The source order (step 4): Sleeper's entries carry no date, so no game-day inactive can be read from them and its tags hide no one.
-const SLEEPER_FLAG_NOTE = " Game-day inactives cannot be read; Sleeper's tags are flags only.";
+// The source order (step 4): Sleeper's entries carry no date, so no game-day inactive can be read from them and its weekly tags hide no one; its list words (IR and the like) do (listHold).
+const SLEEPER_FLAG_NOTE = " Game-day inactives cannot be read; Sleeper's weekly tags are flags only.";
 
 export function injuryReportNote({ state, source, parts = null, espnAge = null, sleeperAge = null }) {
   if (state === "missing")
@@ -74,13 +74,13 @@ export function injuryReportNote({ state, source, parts = null, espnAge = null, 
       : parts?.sleeper === "stale"
         ? `Sleeper fills only the men ESPN has no word on (from a saved Sleeper copy${sleeperAge ? `, ${sleeperAge}` : ""})`
         : null;
-  if (state !== "stale") return parts?.sleeper === "stale" ? `${sleeper}; its tags are flags only.` : null;
+  if (state !== "stale") return parts?.sleeper === "stale" ? `${sleeper}; its weekly tags are flags only.` : null;
   const espn = `ESPN injury report is a saved copy${espnAge ? ` (${espnAge})` : ""} because the live fetch failed: injury statuses may be out of date.`;
-  return sleeper ? `${espn} ${sleeper}; its tags are flags only.` : espn;
+  return sleeper ? `${espn} ${sleeper}; its weekly tags are flags only.` : espn;
 }
 
 /** G68, D45: Sleeper's sidelined word on a man ESPN holds a record on, when it differs from ESPN's word, as row.injury.otherFeed ({ source: "Sleeper", status });
- *  else null. Both words are kept: ESPN's stands on the row, Sleeper's is a flag only and never hides. Pure. */
+ *  else null. Both words are kept: ESPN's stands on the row; whether Sleeper's holds him out is listHold's to say. Pure. */
 export function otherFeedOf(espnWord, sleeperWord) {
   const s = typeof sleeperWord === "string" ? sleeperWord.trim() : "";
   if (!s || !isSidelined(s)) return null;
@@ -115,12 +115,84 @@ function feedMeaning(word) {
   return FEED_MEANING[w] ?? w;
 }
 
+// The season-type lists: a man on one is not on the active roster, so he is out until a feed shows him activated. Every other injury word is a weekly one. The value is how a reason names the list.
+const LIST_WORDS = Object.freeze({
+  IR: "on injured reserve",
+  PUP: "on the physically unable to perform list",
+  NFI: "on the non-football injury list",
+  SUSPENDED: "suspended",
+});
+
+/** "IR", "PUP", "NFI" or "SUSPENDED" when the feed's word is one of the season-type lists (any spelling above), else null. Pure. */
+export function listMeaningOf(word) {
+  const meaning = feedMeaning(word);
+  return Object.hasOwn(LIST_WORDS, meaning) ? meaning : null;
+}
+
+/**
+ * Whether a season-type list holds a man out: { list, status } (the list's meaning, and the holding feed's own word) or null. The one copy, for both boards.
+ * `espn`: ESPN's record on him ({ status, date: ISO }) or null; `sleeper`: Sleeper's ({ status, newsUpdated: epoch ms }) or null. A record with a blank status is still a record.
+ *  - ESPN has none: Sleeper's list word holds him.
+ *  - ESPN has a list word: it holds him, unless Sleeper has him blank or Questionable in news later than ESPN's entry. A missing date never releases him: ESPN can list a man hours
+ *    before Sleeper does.
+ *  - ESPN has a weekly word that keeps him out (Out, Doubtful, Inactive): Sleeper's list word holds him, as neither feed shows him active.
+ *  - ESPN has anything else (Active, Questionable, day-to-day): that is the activation sign, so nothing holds him.
+ * Pure.
+ */
+export function listHold({ espn = null, sleeper = null } = {}) {
+  const sleeperList = sleeper ? listMeaningOf(sleeper.status) : null;
+  const bySleeper = sleeperList ? { list: sleeperList, status: String(sleeper.status).trim() } : null;
+  if (!espn) return bySleeper;
+  const espnList = listMeaningOf(espn.status);
+  if (espnList) {
+    const news = typeof sleeper?.newsUpdated === "number" ? sleeper.newsUpdated : NaN;
+    const entry = typeof espn.date === "string" ? Date.parse(espn.date) : NaN;
+    const offTheList = Boolean(sleeper) && ["", "QUESTIONABLE"].includes(feedMeaning(sleeper.status));
+    return offTheList && news > entry ? null : { list: espnList, status: String(espn.status).trim() }; // NaN compares false, so a missing date holds
+  }
+  return ["OUT", "DOUBTFUL", "INACTIVE"].includes(feedMeaning(espn.status)) ? bySleeper : null;
+}
+
+/** The list that holds a board row's man out (row.injury.list, set only by the board builders, who read both feeds), else null. A row kept from before the key existed has none and reads as it did. */
+export function rowList(row) {
+  const list = row?.injury?.list;
+  return typeof list === "string" && Object.hasOwn(LIST_WORDS, list) ? list : null;
+}
+
+/** The feed whose word put him on that list ("ESPN injuries" or "Sleeper"), else null: the row's own feed, unless only the other feed has the list word. */
+export function listFeedOf(row) {
+  const list = rowList(row);
+  if (!list) return null;
+  return listMeaningOf(row.injury.status) !== list && listMeaningOf(row.injury.otherFeed?.status) === list
+    ? (row.injury.otherFeed.source ?? null)
+    : (row.injury.source ?? null);
+}
+
+const FEED_NAME = Object.freeze({ "ESPN injuries": "ESPN", Sleeper: "Sleeper" });
+
+/** "on injured reserve (ESPN)": the list and who says so, for the words a hide is said in; null for a man no list holds. Pure. */
+export function listWordsOf(row) {
+  const list = rowList(row);
+  if (!list) return null;
+  const feed = listFeedOf(row);
+  return `${LIST_WORDS[list]}${feed ? ` (${FEED_NAME[feed] ?? feed})` : ""}`;
+}
+
+/** The sentence a Showdown row's projection note gains for a man a list holds (both the built and the served board add it), "" for anyone else. It stays true once Adam puts him back. Pure. */
+export function listHoldHow(row) {
+  const listed = listWordsOf(row);
+  return listed ? ` ${row.name} is ${listed}, so he is out unless you mark him In or type a projection.` : "";
+}
+
 /** G68, D32: the injury note's count of men the two feeds disagree on, never their names, e.g. "Sleeper disagrees with ESPN on 3 men; ESPN's word stands (Injuries tab)."; null when none.
- *  The names show on the Injuries tab (row.injury.otherFeed). `conflicts`: [{ name, sleeper, espn }]; `espnStale`: ESPN's part is its saved copy. Pure. */
+ *  The names show on the Injuries tab (row.injury.otherFeed). `conflicts`: [{ name, sleeper, espn, held }]; `held`: Sleeper's list word holds him out beside ESPN's weekly word, so there
+ *  ESPN's does not stand alone; `espnStale`: ESPN's part is its saved copy. Pure. */
 export function feedConflictNote(conflicts, espnStale) {
   const n = conflicts?.length ?? 0;
   if (!n) return null;
-  return `Sleeper disagrees with ${espnStale ? "ESPN's saved copy" : "ESPN"} on ${n} ${n === 1 ? "man" : "men"}; ESPN's word stands (Injuries tab).`;
+  const held = conflicts.filter((c) => c.held).length;
+  const but = held ? `, except that Sleeper's injured reserve or other list holds ${held} of them out` : "";
+  return `Sleeper disagrees with ${espnStale ? "ESPN's saved copy" : "ESPN"} on ${n} ${n === 1 ? "man" : "men"}; ESPN's word stands${but} (Injuries tab).`;
 }
 
 export function entriesInjuryProblem(report) {
@@ -128,14 +200,14 @@ export function entriesInjuryProblem(report) {
   if (state === "ok" && report.source === "Sleeper") {
     return {
       warning:
-        "Injury status comes from Sleeper, whose tags are flags only (it dates no game-day inactive), so a man ruled out would not show as sidelined; check the lineup's players before you submit.",
+        "Injury status comes from Sleeper, whose weekly tags are flags only (it dates no game-day inactive), so a man ruled out would not show as sidelined; check the lineup's players before you submit.",
     };
   }
   if (state === "ok") return null;
   if (state === "stale") {
     const from = report.source === "Sleeper" ? "Sleeper" : "ESPN";
     return {
-      warning: `Injury status comes from a saved ${from} copy because the live fetch failed, so a player ruled out since then would not show as sidelined.${from === "Sleeper" ? " Its tags are flags only." : ""}`,
+      warning: `Injury status comes from a saved ${from} copy because the live fetch failed, so a player ruled out since then would not show as sidelined.${from === "Sleeper" ? " Its weekly tags are flags only." : ""}`,
     };
   }
   if (state === "missing") {
@@ -148,10 +220,10 @@ export function entriesInjuryProblem(report) {
 }
 
 // ---- Who is out: the source order (Adam 2026-11-12; PROJECT.md D45 as amended) ----
-// 1. Adam's own In / Out. 2. The game-day inactives and an ESPN note ruling him out of this game may hide a man.
-// 3. TwoGun sets the number; his OUT call counts where his numbers are in use. 4. An outside feed's tag alone (ESPN, the Sleeper
-// backup) is only a flag: row.injury.flagOnly, never a status, a zero or a hide. 5. The 11-02 outAfterStamp path hides only what rowIsInactive says: a game-day inactive or a weekday
-// "ruled out" (isRuledOutForGame).
+// 1. Adam's own In / Out. 2. The game-day inactives, an ESPN note ruling him out of this game and a season-type list (listHold: IR, PUP, NFI, suspended) may hide a man.
+// 3. TwoGun sets the number; his OUT call counts where his numbers are in use. 4. An outside feed's weekly tag alone (ESPN, the Sleeper
+// backup) is only a flag: row.injury.flagOnly, never a status, a zero or a hide. 5. The 11-02 outAfterStamp path hides only what rowIsInactive says: a game-day inactive, a weekday
+// "ruled out" (isRuledOutForGame) or a man a list holds (row.injury.list).
 // Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources. DraftKings' Status column is never read as a status.
 // No imports: the browser loads this file as it is.
 const ESPN_FEED = "ESPN injuries";
@@ -381,13 +453,15 @@ export function feedHideKind(entry) {
   return isRuledOutForGame(entry) ? "ruled-out" : null;
 }
 
-/** feedHideKind off a board row (row.injury with its date, the row's DraftKings kickoff and the team's previous game, row.prevGameUtc). Hide decision and self-check read this. */
+/** Whether a feed rule hides this row (rowHideKind): the list on row.injury, else feedHideKind off the row (row.injury with its date, the DraftKings kickoff and the team's previous game,
+ *  row.prevGameUtc). Hide decision and self-check read this. */
 export function rowIsInactive(row) {
   return rowHideKind(row) !== null;
 }
 
-/** "inactive", "ruled-out" or null: which feed rule hides this row (for the words a hide is said in). */
+/** "list", "inactive", "ruled-out" or null: which feed rule hides this row (for the words a hide is said in). A list comes first: it is the lasting reason. */
 export function rowHideKind(row) {
+  if (rowList(row)) return "list";
   const i = row?.injury;
   return i
     ? feedHideKind({
@@ -443,9 +517,13 @@ export function flagOnlyNote(rows) {
     byWord.get(word).push(r);
   }
   if (!byWord.size) return null;
+  // A list word is only a flag when Sleeper's newer word took him off the list (listHold), so that is the reason given for it.
+  const whyFlag = (word) =>
+    listMeaningOf(word)
+      ? "Sleeper's newer word has him off the list"
+      : "no game-day inactive or note ruling him out of this game";
   const parts = [...byWord].map(
-    ([word, list]) =>
-      `Flag only (feed says ${word}; no game-day inactive or note ruling him out of this game): ${list.map((r) => r.name).join(", ")}.`,
+    ([word, list]) => `Flag only (feed says ${word}; ${whyFlag(word)}): ${list.map((r) => r.name).join(", ")}.`,
   );
   // G62: a weekday "ruled out" that could not be taken stays a flag, and the true reason is said (no previous game on file, or no date on the note).
   const reasons = new Map();
@@ -487,10 +565,11 @@ export function ruledOutUnconfirmed(row) {
   return Number.isFinite(Date.parse(i.date ?? "")) ? null : "since the note carries no date";
 }
 
-/** What the injury sources let hide a man (steps 2 and 4): the feed's word only for a game-day inactive or a weekday "ruled out" for this game. `flagOnly`: the feed has a word
- *  that hides no one. Returns { status, by: "inactive" | "ruled-out" | null, flagOnly }. DraftKings' Status column is never an input (Adam 12:13 AM 11-26: only salaries come from
- *  the DraftKings upload; injuries come from injury sources). */
-export function injuryRuling({ feedStatus = null, inactive = false, ruledOut = false } = {}) {
+/** What the injury sources let hide a man (steps 2 and 4): a season-type list (`hold`, listHold's answer), else the feed's word only for a game-day inactive or a weekday "ruled out" for
+ *  this game. `flagOnly`: the feed has a word that hides no one. Returns { status, by: "list" | "inactive" | "ruled-out" | null, flagOnly }. DraftKings' Status column is never an input
+ *  (Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources). */
+export function injuryRuling({ feedStatus = null, inactive = false, ruledOut = false, hold = null } = {}) {
+  if (hold) return { status: hold.status, by: "list", flagOnly: false };
   const word = typeof feedStatus === "string" && feedStatus.trim() ? feedStatus : null;
   if (word && inactive && isSidelined(word)) return { status: word, by: "inactive", flagOnly: false };
   if (word && ruledOut && isSidelined(word)) return { status: word, by: "ruled-out", flagOnly: false }; // a weekday "ruled out" (isRuledOutForGame)

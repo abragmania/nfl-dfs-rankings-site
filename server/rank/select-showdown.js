@@ -8,7 +8,16 @@
 import { blendProjections } from "./blend.js";
 import { mergeOverridesIntoRows, EMPTY_OVERRIDES } from "../overrides/merge.js";
 import { overrideHow } from "../overrides/how.js";
-import { zeroOutRows, rowIsOut, isSidelined, statusWordOf, rowHideKind } from "./sidelined.js";
+import {
+  zeroOutRows,
+  rowIsOut,
+  isSidelined,
+  statusWordOf,
+  rowHideKind,
+  rowList,
+  listWordsOf,
+  listHoldHow,
+} from "./sidelined.js";
 import { valueOf, toNumber } from "./value-core.js";
 import { combineKickerPoints, scoreKickers } from "../sources/projections/kickers-core.js";
 import {
@@ -19,7 +28,7 @@ import {
   judgeCoverage,
 } from "../showdown/ownership-core.js";
 import { upper, fmt, offenceHow, showdownRecipe } from "../showdown/offence-how.js";
-import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords } from "../twogun/overlay.js";
+import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords, listHeldWords } from "../twogun/overlay.js";
 import { TWOGUN_ID, APPLIES_TO_SHOWDOWN, ANY, decide, ticksOnlyTwoGunProjection } from "../sources/selection-core.js";
 import {
   kindsOf,
@@ -160,9 +169,9 @@ function showdownPlan(inputs, opts) {
   const kinds = kindsOf(opts.selection);
   const tg = twogunInput(inputs.twogun);
   // Who is out follows the source order (rank/sidelined.js): the board builder already left a row's status to a game-day inactive or a
-  // note ruling him out of this game (never DraftKings' Status column: Adam 12:13 AM 11-26, only salaries come from the DraftKings upload;
-  // injuries come from injury sources); an outside feed's tag alone is a flag (row.injury.flagOnly) and hides no one. On a board that ticks
-  // TwoGun: his CSV marks a man "(assumed playing)" (load.playingIds: { board id: the status he quoted }), and a game-day inactive stays out with "outAfterStamp" (he projected the man before the inactives came, as
+  // note ruling him out of this game, or a season-type list (never DraftKings' Status column: Adam 12:13 AM 11-26, only salaries come from the DraftKings upload;
+  // injuries come from injury sources); an outside feed's weekly tag alone is a flag (row.injury.flagOnly) and hides no one. On a board that ticks
+  // TwoGun: his CSV marks a man "(assumed playing)" (load.playingIds: { board id: the status he quoted }), and a game-day inactive or a man on a list stays out with "outAfterStamp" (he projected the man before the inactives came, as
   // classic does, twogun/overlay.js applyCall). A man his CSV lists out with no call (load.listedOutIds) is out by his word, his
   // number notwithstanding (step 3), unless Adam marked him In. A lock still forces; row.injury keeps the feed's record.
   const ticked = tg.usable && TWOGUN_ID in tickedWeights(kinds, "projection", [TWOGUN_ID]);
@@ -170,14 +179,15 @@ function showdownPlan(inputs, opts) {
   const hisOut = ticked ? new Map(Object.entries(tg.load?.listedOutIds ?? {})) : new Map();
   const hisNumber = (r) =>
     toNumber(applyEdits(r.projBySource ?? {}, editsOf(opts.edits, r.id, "projection")).values[TWOGUN_ID]) !== null;
-  const movedAfterStamp = new Map(); // row id -> the status he quoted, for men he called playing who are game-day inactives
+  const movedAfterStamp = new Map(); // row id -> the status he quoted, for men he called playing whom a feed rule holds out
   const calledOut = new Map(); // row id -> the out word his CSV lists
   // His numbers count only while his board is usable (one twogun shape, select.js).
   const rowsIn = (inputs.rows ?? [])
     .map((r) => (tg.usable ? r : withoutTwoGun(r)))
     .map((r) => {
       const id = String(r.id);
-      if (!isSidelined(r.status) && hisOut.has(id)) {
+      // His own out word stands on a man a list holds too, as classic's OUT call does, so Adam's In on him still reads his figure as it does for any man he lists out.
+      if ((!isSidelined(r.status) || rowList(r)) && hisOut.has(id)) {
         calledOut.set(r.id, hisOut.get(id));
         return { ...r, status: hisOut.get(id) };
       }
@@ -279,16 +289,20 @@ function baseRow(c, p) {
   if (p.cptId === null || p.cptId === undefined) flags.push("no Captain row");
   if (isSidelined(p.status) && !flags.includes("injured")) flags.push("injured");
   const quoted = c.movedAfterStamp.get(p.id); // what he quoted, for a man the report moved to another out status after his stamp
-  const heldOut = quoted !== undefined && rowHideKind(p) === "ruled-out" && normStatus(quoted) === normStatus(p.status); // he quoted this very word and still called PLAY: nothing moved after his stamp
+  const listed = listWordsOf(p); // the season-type list that holds him: his PLAY call never puts such a man back
+  const heldOut =
+    quoted !== undefined && (listed || rowHideKind(p) === "ruled-out") && normStatus(quoted) === normStatus(p.status); // he quoted this very word and still called PLAY: nothing moved after his stamp
   if (c.movedAfterStamp.has(p.id) && !heldOut) flags.push("outAfterStamp");
   const projHow =
     calledOutWord !== undefined
-      ? `${out.projHow} TwoGun's board lists ${p.name} ${calledOutWord}, so he is out.`
-      : heldOut
-        ? `${out.projHow} ${ruledOutHeldWords(quoted, p.injury?.date)} He stays out.`
-        : quoted !== undefined
-          ? `${out.projHow} TwoGun listed ${p.name} as playing${quoted ? ` (he quoted ${quoted})` : ""}, but the injury report now has him ${p.status} ${rowHideKind(p) === "ruled-out" ? "as ruled out for this game" : "as a game-day inactive"}, so he stays out.`
-          : out.projHow;
+      ? `${out.projHow}${listHoldHow(p)} TwoGun's board lists ${p.name} ${calledOutWord}, so he is out.`
+      : listed
+        ? `${out.projHow}${listHoldHow(p)}${quoted !== undefined ? ` ${listHeldWords(quoted, "PLAY", listed)}` : ""}`
+        : heldOut
+          ? `${out.projHow} ${ruledOutHeldWords(quoted, p.injury?.date)} He stays out.`
+          : quoted !== undefined
+            ? `${out.projHow} TwoGun listed ${p.name} as playing${quoted ? ` (he quoted ${quoted})` : ""}, but the injury report now has him ${p.status} ${rowHideKind(p) === "ruled-out" ? "as ruled out for this game" : "as a game-day inactive"}, so he stays out.`
+            : out.projHow;
   const { kickerRecords: _records, ...row } = p;
   return {
     ...row,

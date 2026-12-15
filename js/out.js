@@ -8,18 +8,43 @@ import {
   adamTouched,
   projWithoutOut,
   rowHideKind,
+  rowList,
+  listMeaningOf,
+  listWordsOf,
 } from "../server/rank/sidelined.js";
 
-export { twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION, unusedTypedProj, adamTouched, projWithoutOut, rowHideKind }; // the page reads the server's pure tests through this one module (it is the page module the site build rewrites)
+export {
+  twogunCallsOut,
+  inNeedsNumber,
+  TYPE_A_PROJECTION,
+  unusedTypedProj,
+  adamTouched,
+  projWithoutOut,
+  rowHideKind,
+  rowList,
+  listMeaningOf,
+}; // the page reads the server's pure tests through this one module (it is the page module the site build rewrites)
 
 // TwoGun's callText already starts with its own "[lean] " tag; the tag is printed once, so that prefix is dropped.
 export const untagged = (text) => (text ? String(text).replace(/^\[[^\]]*\]\s*/, "") : "");
+
+/** "On injured reserve (ESPN)" for a man a season-type list holds out (server/rank/sidelined.js), else "". The one copy of the page's short reason. */
+export function listReason(row) {
+  const words = listWordsOf(row);
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "";
+}
+
+/** The same as a full sentence, for a hover. */
+export const listReasonText = (row) =>
+  rowList(row) ? `${listReason(row)}: projection 0 until a feed shows him activated.` : "";
 
 export function twoGunOutReason(row) {
   const flags = Array.isArray(row?.flags) ? row.flags : [];
   if (flags.includes("revived") || statusSetting(row) === "in") return null;
   const parts = [];
-  if (flags.includes("outAfterStamp")) {
+  if (flags.includes("outAfterStamp") && rowList(row)) {
+    parts.push(listReasonText(row)); // the list is the reason, not a ruling for this game
+  } else if (flags.includes("outAfterStamp")) {
     parts.push("Ruled out after TwoGun's board was made (the injury report now lists him out). Projection 0.");
   }
   if (row?.tg?.heldOut) parts.push(row.tg.heldOut); // he quoted the same word and called PLAY; the weekday "ruled out" note still holds him (overlay.js ruledOutHeldWords)

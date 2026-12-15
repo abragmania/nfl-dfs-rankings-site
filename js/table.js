@@ -4,7 +4,16 @@
 // (D27); a player nobody published an ownership number for shows an em dash in Own (still click-to-type, D28); the app never estimates one. There is no Lev column (A2).
 import { escapeHtml, money, dec1, dec2 } from "./format.js";
 import { store } from "./state.js";
-import { twoGunOutReason, rowIsOut, untagged, revivedStatusTitle, twogunCallsOut } from "./out.js";
+import {
+  twoGunOutReason,
+  rowIsOut,
+  untagged,
+  revivedStatusTitle,
+  twogunCallsOut,
+  rowList,
+  listMeaningOf,
+  listReasonText,
+} from "./out.js";
 
 // TwoGun mode only (D25 as amended 2026-10-15: his published figures used as he publishes them): four more columns after Val, each read from row.tg and sortable (state.js sortValue). Current
 // mode never shows them. The Ceil and Ceil/$ columns were removed (optimizer standard A21, 2026-11-03).
@@ -61,6 +70,11 @@ export function lineupOutTagHtml(row) {
 export function outReasonText(row) {
   if (row?.override?.status === "out") return YOURS_OUT_TITLE; // his own Out (2026-11-12)
   const title = twoGunOutReason(row) ?? (twogunCallsOut(row) ? "TwoGun's board lists him out: projection 0." : null); // a served Showdown row carries no tg.call, only the status his word set
+  const listed = listReasonText(row); // a season-type list: said as that list, with TwoGun's part after it
+  if (listed) {
+    const comment = (row.injury?.comment ?? "").trim();
+    return [title?.startsWith(listed) ? "" : listed, title ?? "", comment].filter(Boolean).join(" ");
+  }
   if (title) return title;
   const raw = (row.status || row.injury?.status || "").trim();
   const word = raw ? (STATUS_INFO[raw.toLowerCase()]?.label ?? raw) : "out";
@@ -292,7 +306,8 @@ export function statusTagsHtml(row) {
   const same =
     injuryStatus &&
     (injuryStatus.toLowerCase() === key ||
-      (STATUS_INFO[key] && STATUS_INFO[key].label === STATUS_INFO[injuryStatus.toLowerCase()]?.label));
+      (STATUS_INFO[key] && STATUS_INFO[key].label === STATUS_INFO[injuryStatus.toLowerCase()]?.label) ||
+      (rowList(row) && listMeaningOf(key) === rowList(row))); // the badge already names the list that holds him; the other feed's weekly word is on the Injuries tab
   // The outside feed's word, when it is not what the board carries, is only a flag (source order, step 4): muted, never the coloured badge a hiding or TwoGun status gets.
   // With a board status of its own, its badge carries the comment (R7): the flag does not repeat it.
   const injuryHtml =
@@ -308,7 +323,8 @@ export function feedFlagHtml(row) {
   const feed = row.injury.source ?? "The injury report";
   const comment = (row.injury.comment ?? "").trim();
   const playsOnHisWord = row?.src?.status === "twogun" && !twogunCallsOut(row) ? " TwoGun lists him as playing." : "";
-  const title = `${feed} lists him ${info?.label ?? raw}. Only a flag: it does not hide him or change his projection.${comment ? ` ${comment}` : ""}${playsOnHisWord}`;
+  const effect = listReasonText(row) || "Only a flag: it does not hide him or change his projection."; // beside TwoGun's own OUT badge the list still holds him
+  const title = `${feed} lists him ${info?.label ?? raw}. ${effect}${comment ? ` ${comment}` : ""}${playsOnHisWord}`;
   return `<span class="status-badge status-flag" title="${escapeHtml(title)}">${escapeHtml(info?.short ?? raw)}</span>`;
 }
 

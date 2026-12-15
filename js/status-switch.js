@@ -5,7 +5,7 @@
 // Markup, the cycle and the write's wiring only; the writes are the callers' (app.js, showdown/pool-edit-ctx.js, the Sources page).
 import { escapeHtml } from "./format.js";
 import { rowIsOut, STATUS_INFO } from "./table.js";
-import { untagged, twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION } from "./out.js";
+import { untagged, twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION, rowList } from "./out.js";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 
@@ -44,11 +44,16 @@ export function sourceStatusWord(row) {
     return s ? (STATUS_INFO[s.toLowerCase()]?.label ?? s) : "";
   };
   add(label(row?.status));
-  // An outside feed's word that is not what the board carries is only a flag (source order, step 4); it is said so.
+  // An outside feed's word that is not what the board carries is only a flag (source order, step 4); it is said so. A man a season-type list holds is no flag, nor ruled out for one game.
   const feed = label(row?.injury?.status);
-  add(feed && feed !== label(row?.status) ? `${feed} (${row.injury.source ?? "feed"}, flag only)` : feed);
+  const onList = rowList(row) !== null;
+  add(
+    feed && feed !== label(row?.status)
+      ? `${feed} (${row.injury.source ?? "feed"}${onList ? "" : ", flag only"})`
+      : feed,
+  );
   if (twogunCallsOut(row) && row?.tg?.call === "OUT") add("TwoGun: OUT");
-  if ((row?.flags ?? []).includes("outAfterStamp")) add("Ruled out after TwoGun's board");
+  if ((row?.flags ?? []).includes("outAfterStamp") && !onList) add("Ruled out after TwoGun's board");
   if (!words.length && (row?.flags ?? []).includes("injured")) add("Injured");
   return words.join(" · ");
 }

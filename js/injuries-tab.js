@@ -6,7 +6,7 @@
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
 import { escapeHtml, money, dec1 } from "./format.js";
 import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged } from "./out.js";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listMeaningOf } from "./out.js";
 import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
@@ -45,15 +45,19 @@ export function sourceCells(row) {
           : ""; // his calls are made only on men an injury report lists
   const kind = rowHideKind(row);
   const flags = row?.flags ?? [];
-  const rule = flags.includes("outAfterStamp")
-    ? "Ruled out after TwoGun's board"
-    : kind === "inactive"
-      ? "Game-day inactive"
-      : kind === "ruled-out"
-        ? "Ruled out (ESPN note)"
-        : flags.includes("heldOut")
-          ? "Held out (ESPN note)"
-          : "";
+  const rule =
+    kind === "list"
+      ? listReason(row)
+      : flags.includes("outAfterStamp")
+        ? "Ruled out after TwoGun's board"
+        : kind === "inactive"
+          ? "Game-day inactive"
+          : kind === "ruled-out"
+            ? "Ruled out (ESPN note)"
+            : flags.includes("heldOut")
+              ? "Held out (ESPN note)"
+              : "";
+  const sleeperHolds = Boolean(other) && rowList(row) !== null && listMeaningOf(inj.status) === null; // ESPN's word is a weekly one, so Sleeper's list word is the one that holds him
   return {
     espn: { text: espn, title: fromEspn ? note(inj) : "" },
     sleeper: {
@@ -61,7 +65,9 @@ export function sourceCells(row) {
       title: fromSleeper
         ? note(inj)
         : other
-          ? "Sleeper's word differs from ESPN's; ESPN's stands and Sleeper's is a flag only."
+          ? sleeperHolds
+            ? "Sleeper's word differs from ESPN's; Sleeper has him on a list and ESPN does not show him active, so Sleeper's holds him out."
+            : "Sleeper's word differs from ESPN's; ESPN's stands and Sleeper's is a flag only."
           : "",
     },
     twogun: {
@@ -87,15 +93,17 @@ export function hiddenCell(row) {
     const short =
       statusSettingOf(row) === "out"
         ? "You marked him Out"
-        : flags.includes("outAfterStamp")
-          ? "Ruled out after TwoGun's board"
-          : twogunCallsOut(row)
-            ? "TwoGun: OUT"
-            : kind === "inactive"
-              ? "Game-day inactive"
-              : kind === "ruled-out"
-                ? "Ruled out (ESPN note)"
-                : `Listed ${label(row?.status) || "injured"}`;
+        : kind === "list"
+          ? listReason(row)
+          : flags.includes("outAfterStamp")
+            ? "Ruled out after TwoGun's board"
+            : twogunCallsOut(row)
+              ? "TwoGun: OUT"
+              : kind === "inactive"
+                ? "Game-day inactive"
+                : kind === "ruled-out"
+                  ? "Ruled out (ESPN note)"
+                  : `Listed ${label(row?.status) || "injured"}`;
     return { hidden: true, short, why: outReasonText(row) };
   }
   if (statusSettingOf(row) === "in" && listedOut(row))
@@ -111,7 +119,11 @@ export function hiddenCell(row) {
       why: "A projection you typed above 0 puts him back in (D45).",
     };
   if (row?.injury?.flagOnly)
-    return { hidden: false, short: "Shown: a flag only", why: "An outside feed's tag alone hides no one (D45)." };
+    return {
+      hidden: false,
+      short: "Shown: a flag only",
+      why: "An outside feed's weekly tag alone hides no one (D45).",
+    };
   return { hidden: false, short: "Shown", why: "" };
 }
 

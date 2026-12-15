@@ -15,7 +15,14 @@
 import { remergeOverrides } from "../rank/remerge.js";
 import { spreadForTeam } from "../rank/games.js";
 import { toNumber } from "../rank/value-core.js";
-import { rowIsInactive, rowHideKind, isSidelined, uploadStampText } from "../rank/sidelined.js";
+import {
+  rowIsInactive,
+  rowHideKind,
+  isSidelined,
+  uploadStampText,
+  listWordsOf,
+  listFeedOf,
+} from "../rank/sidelined.js";
 import { noLocalPaths } from "../lib/notes.js";
 import { EMPTY_OVERRIDES } from "../overrides/merge.js";
 import { TWOGUN_ID } from "../sources/selection-core.js";
@@ -102,7 +109,7 @@ export function tgOf(player, call) {
     callText: call?.text ?? player?.injury ?? null,
     official: call?.official ?? quotedOnRecord(player?.injury) ?? null,
     outAfterStamp: false,
-    heldOut: null, // the sentence for a man he quoted Out, called PLAY, and the feed still holds out (applyCall)
+    heldOut: null, // the sentence for a man he quoted Out, called PLAY, and the feed still holds out, or one a list holds out whom he plays or projects (applyCall)
   };
   // G68: his ownership board's spelling of a man joined to the classic list as a close match; present only then, so the shape is unchanged for every other man.
   if (typeof player?.ownClose === "string" && player.ownClose) tg.ownClose = player.ownClose;
@@ -179,9 +186,22 @@ export function inactiveHeldWords(quoted) {
   return `TwoGun quoted ${quoted ?? "Out"} and still called PLAY; ESPN's game-day inactives list him, so he stays out.`;
 }
 
-export function applyCall(r, src, { tg, projected, espn, inactive = false, ruledOut = false }) {
-  // Source order (rank/sidelined.js): `espn` is the feed's word only for a game-day inactive (hideStatusOf), else null, because an outside
-  // feed's tag alone is a flag and hides no one (step 4). DraftKings' Status column is never read
+/** The same for a man a season-type list holds (`listed`, sidelined.js listWordsOf): "TwoGun quoted IR and still called PLAY; he is on injured reserve (ESPN), so he stays out."
+ *  `call`: TwoGun's call, or null when he only projects the man. */
+export function listHeldWords(quoted, call, listed) {
+  const his =
+    call !== "PLAY"
+      ? "TwoGun projects him"
+      : quoted
+        ? `TwoGun quoted ${quoted} and still called PLAY`
+        : "TwoGun called PLAY";
+  return `${his}; he is ${listed}, so he stays out.`;
+}
+
+/** `listed`: the list that holds him (sidelined.js listWordsOf), else null; his PLAY call and his projection never put such a man back, even when he quoted the same word. */
+export function applyCall(r, src, { tg, projected, espn, inactive = false, ruledOut = false, listed = null }) {
+  // Source order (rank/sidelined.js): `espn` is the feed's word only for a man a feed rule hides (hideStatusOf: a game-day inactive, a note ruling him out, a list), else null, because an
+  // outside feed's weekly tag alone is a flag and hides no one (step 4). DraftKings' Status column is never read
   // (Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources).
   const outNow = OUT_NOW.has(normStatus(espn));
   if (tg.call === "OUT") {
@@ -204,6 +224,7 @@ export function applyCall(r, src, { tg, projected, espn, inactive = false, ruled
       tg.heldOut = ruledOut ? ruledOutHeldWords(tg.official, r.injury?.date) : inactiveHeldWords(tg.official);
       addFlag(r.flags, "heldOut");
     }
+    if (listed) tg.heldOut = listHeldWords(tg.official, tg.call, listed); // the list is the reason, whatever he quoted
     return;
   }
   if (tg.call === "PLAY") {
@@ -231,17 +252,19 @@ export function statusChanged(tg, { espn }) {
 export const espnStatusOf = (row) =>
   Object.hasOwn(INJURY_SOURCE_LABEL, row.injury?.source) ? (row.injury.status ?? null) : null;
 
-/** The word that hides a man on a row the board builder has ruled (sidelined.js injuryRuling leaves a status only for a game-day inactive or a note ruling
- *  him out of this game; an outside feed's tag alone is a flag and leaves none), else null. For applyCall. */
+/** The word that hides a man on a row the board builder has ruled (sidelined.js injuryRuling leaves a status only for a game-day inactive, a note ruling
+ *  him out of this game or a season-type list; an outside feed's weekly tag alone is a flag and leaves none), else null. For applyCall. */
 export const hideStatusOf = (row) => (isSidelined(row.status) ? row.status : null);
 
-/** row.src for a figure set that is all current: the status is the injury report's where it has a word that counts (R82; a flag-only tag is no status source), else null. */
+/** row.src for a figure set that is all current: the status is the injury report's where it has a word that counts (R82; a flag-only tag is no status source), else null.
+ *  A man a list holds names the feed whose word that list is. */
 export function currentSrc(row) {
   return {
     proj: "current",
     own: "current",
     salary: "dk",
-    status: espnStatusOf(row) && !row.injury.flagOnly ? INJURY_SOURCE_LABEL[row.injury.source] : null,
+    status:
+      espnStatusOf(row) && !row.injury.flagOnly ? INJURY_SOURCE_LABEL[listFeedOf(row) ?? row.injury.source] : null,
     line: "espn",
   };
 }
@@ -297,6 +320,7 @@ function patchRow(row, entry, { line }) {
     espn: hideStatusOf(row),
     inactive: rowIsInactive(row),
     ruledOut: rowHideKind(row) === "ruled-out",
+    listed: listWordsOf(row),
   });
   if (!tg.outAfterStamp && statusChanged(tg, { espn })) addFlag(r.flags, "statusChangedAfterStamp");
   r.tg = tg;
