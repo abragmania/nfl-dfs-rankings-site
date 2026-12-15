@@ -1,5 +1,5 @@
 // The Entries screen's frame in NBA's look (NBA lsw-main.js barHtml, lsw-upload.js uploadHtml, lsw-export.js exportHtml and lsw-maps.js
-// tabStatus, copied and turned to NFL's entries; PROJECT.md Part 4 "Monday 11-23 complaints" item 7): the top bar with the figures and
+// tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
 import { escapeHtml, dec1 } from "./format.js";

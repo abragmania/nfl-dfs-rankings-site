@@ -13,7 +13,7 @@
 // server/lineup/showdown.js's exact search then overrules.
 //
 // It never throws. Bad input, impossible locks, or a cap that cannot be met all come back as
-// { feasible: false, message, notes: [] } with a sentence a human can act on (PROJECT.md Part 4, Lineup Builder
+// { feasible: false, message, notes: [] } with a sentence a human can act on (PROJECT.md Part 4, Optimizer
 // screen: "infeasibility explained in a sentence"). A successful build carries its remarks in `notes` and leaves
 // `message` empty, so the UI can show the infeasibility sentence and the remarks in different places.
 import { warn } from "../lib/log.js";

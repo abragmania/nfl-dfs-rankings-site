@@ -1,5 +1,5 @@
 // The Entries tab (PROJECT.md Part 4 "Optimizer", step 5; DECISIONS.md D56, D57, D43, D75; its own tab since the rules repo's 2026-10-17 ruling),
-// drawn as NBA's Entries screen (PROJECT.md Part 4 "Monday 11-23 complaints" item 7): a top bar with the figures and Download, three
+// drawn as NBA's Entries screen (ARCHIVE.md "Monday 11-23 complaints" item 7): a top bar with the figures and Download, three
 // numbered steps (1 Upload file, 2 Entries → Lineups, 3 Download; entries-screen.js), and in step 2 the rows grouped by contest under
 // a GPP and a Cash tab, each contest suggested that class's saved lineups 1..k (D75) with Confirm per tab, rows selectable for a bulk
 // Fill or Number in order (entries-bulk.js), and every row's own picker. The picks are kept in localStorage per uploaded file name.

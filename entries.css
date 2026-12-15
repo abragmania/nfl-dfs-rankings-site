@@ -1,5 +1,5 @@
 /* The Entries screen in NBA's look: the rules of NBA's server/board/lsw.css (pinned commit b430e7c) this screen uses, copied, scoped under .ent
-   (entries.js entriesSectionHtml) and turned to NFL's rows (PROJECT.md Part 4 "Monday 11-23 complaints" item 7). The palette is the .nl look's
+   (entries.js entriesSectionHtml) and turned to NFL's rows (ARCHIVE.md "Monday 11-23 complaints" item 7). The palette is the .nl look's
    (public/look/board.css, theme-light.css), set here because the Entries panels are not inside .nl. Colour rules, as NBA's: pink means
    will change, amber means waiting for you, red means a problem (no lineup, a refusal, locked). */
 .ent{--bg:#050506;--p:#0c0c0e;--p2:#121215;--ln:#222227;--tx:#ececec;--mu:#8a8a93;--dim:#6c6c75;--am:#ffb000;--gr:#39e58c;--rd:#ff4d5e;--bl:#6aa8ff;--hl:#ff3dcb;--rd2:#ff4d5e;

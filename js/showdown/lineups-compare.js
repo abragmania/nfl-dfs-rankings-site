@@ -1,6 +1,6 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Showdown Lineups tab's Compare screen, the same screen as classic's (../lineup-compare.js,
 // ../lineup-compare-view.js) for a game's lineups. A man is one row of the grid however he is seated, his Captain and FLEX counted apart, as the exposure
-// table counts them; a Captain seat is marked C. The state is per game and page-only; a new Build resets it (Adam 12:36 PM, PROJECT.md Part 4 item 9).
+// table counts them; a Captain seat is marked C. The state is per game and page-only; a new Build resets it (Adam 12:36 PM, ARCHIVE.md "Monday 11-09 orders" item 9).
 // lineups-view.js hands over what it shows (its own lists and filter bar), so this file never imports it.
 import { freshCompare, newBuildSeen } from "../lineup-compare.js";
 import { compareHtml, compareSwitchHtml } from "../lineup-compare-view.js";

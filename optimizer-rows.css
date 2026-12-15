@@ -1,4 +1,4 @@
-/* The Optimizer player list's row controls and the header's Pull now tag, in NBA's look (PROJECT.md Part 4 Monday 11-23 items 3, 4, 5; NBA b430e7c
+/* The Optimizer player list's row controls and the header's Pull now tag, in NBA's look (ARCHIVE.md "Monday 11-23 complaints" items 3, 4, 5; NBA b430e7c
    board.css .pnstat and no-picks.css). Loaded after the look sheets, scoped under .nl as they are. */
 
 /* Item 3: the Pull now freshness tag (pull-now.js pullTagHtml) sits in the header row directly right of the button, in flow as NBA's .pngroup/.pnbox does (b430e7c board.css), so it never overlaps the page. */

@@ -249,7 +249,7 @@ export function compareClick(ds, state) {
   }
 }
 
-/** Adam's ruling (12:36 PM, PROJECT.md Part 4 item 9): a new Build resets Compare. `seen`: the build ids the screen last drew (a Set, or null before the
+/** Adam's ruling (12:36 PM, ARCHIVE.md "Monday 11-09 orders" item 9): a new Build resets Compare. `seen`: the build ids the screen last drew (a Set, or null before the
  *  first draw); `ids`: the builds now. A build id not seen before is a new Build: { reset: true }. Removing a build, or the first draw, is not. */
 export function newBuildSeen(seen, ids) {
   const now = new Set((ids ?? []).filter((x) => x != null).map(String));

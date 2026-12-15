@@ -1,5 +1,5 @@
 // The Entries screen's row selection and its two bulk fills, NBA's way (NBA lsw-maps.js rangeBetween and numberInOrder, copied and
-// turned from spots to saved lineups; PROJECT.md Part 4 "Monday 11-23 complaints" item 7). Pure: the wire (entries-wire.js) holds the
+// turned from spots to saved lineups; ARCHIVE.md "Monday 11-23 complaints" item 7). Pure: the wire (entries-wire.js) holds the
 // selection and the one-step undo. A bulk fill is a hand pick of every row it fills (D75: the planner never proposes over it), and a
 // row whose contest already holds the lineup is skipped and named, never silently dropped (G62).
 import { lineupBlockedFor, groupByContest, heldLineupKeys } from "./entries-plan.js";

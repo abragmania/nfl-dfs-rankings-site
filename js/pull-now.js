@@ -1,6 +1,6 @@
 // The header's Pull now button (Adam 11-06, copied from NBA 179cfd9 and a26ec65, app half): one press runs the unattended cycle on the
 // computer the app runs on (server/pullnow/route.js). Shows "Pulling..." and stays disabled while a run is going, whether the press
-// started it or the scheduled cycle did. Beside it, NBA's freshness tag (NBA b430e7c board/pull-now.js freshnessOf; PROJECT.md Part 4 Monday 11-23
+// started it or the scheduled cycle did. Beside it, NBA's freshness tag (NBA b430e7c board/pull-now.js freshnessOf; ARCHIVE.md "Monday 11-23 complaints"
 // item 3): green when current, amber or red when not, the reason its hover; the button's outline turns amber or red with it.
 // On the public site the button keeps its place disabled with the sentence that it runs in the app (D71; site-src/api.js answers site: true).
 import { getPullStatus, postPullNow } from "./api.js";

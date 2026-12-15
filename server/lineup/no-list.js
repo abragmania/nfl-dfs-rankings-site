@@ -1,4 +1,4 @@
-// NO ("build without him", PROJECT.md Part 4 Monday 11-23 item 4; NBA b430e7c lineup/no-list.js applyNo, Adam's rule there of 6:16 and 6:19 PM 11-19):
+// NO ("build without him", ARCHIVE.md "Monday 11-23 complaints" item 4; NBA b430e7c lineup/no-list.js applyNo, Adam's rule there of 6:16 and 6:19 PM 11-19):
 // the open mode's NO men are left out of what the optimizer picks on its own, and nothing else. A NO man who is locked (a filled seat is a
 // lock, D70; a QB stack's "Lock" teammate whose quarterback is usable is passed in as one, qb-stacks.js heldStackLocks) is used as he chose, with no note and no refusal. A NO man whose Min % comes to
 // at least one lineup of this build is held to it: his Max % for this build is the share of exactly those lineups, or his own Max when lower

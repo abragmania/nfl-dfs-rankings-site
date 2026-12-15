@@ -73,7 +73,7 @@ export function createEntriesWire(config = {}) {
     sortRead: false,
     busyFile: null,
     storageWarning: null, // set once when localStorage throws; kept across weeks (it is the browser, not the file)
-    // NBA's screen (PROJECT.md Part 4 "Monday 11-23 complaints" item 7); all memory only.
+    // NBA's screen (ARCHIVE.md "Monday 11-23 complaints" item 7); all memory only.
     screen: "entries", // "upload" | "entries" | "export"; with no file the Upload screen shows whatever this says
     active: null, // the file on show when the week has two slates' files; null = the first
     sel: {}, // file name -> Set of selected entry ids (step 2's boxes)

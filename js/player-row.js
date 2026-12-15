@@ -103,7 +103,7 @@ export function matchupPillHtml(row) {
 }
 
 /**
- * The pool rows' matchup (the Player cell's `.l2`, classic and Showdown; Adam 10:01 AM 11-15 and 1:21 PM 11-16, PROJECT.md Part 4 Monday 11-16 item 7): the opponent as its own narrow column
+ * The pool rows' matchup (the Player cell's `.l2`, classic and Showdown; Adam 10:01 AM 11-15 and 1:21 PM 11-16, ARCHIVE.md "Monday 11-16 orders" item 7): the opponent as its own narrow column
  * in the Player cell (look.css lays `.l1` and `.l2` side by side from 901px up, so every row's matchup starts at one left edge; under the name on a narrow screen). `opp` is opponentLabel's
  * text ("v KC", "@LV", or "").
  */

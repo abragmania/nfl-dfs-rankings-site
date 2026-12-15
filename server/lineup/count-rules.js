@@ -1,4 +1,4 @@
-// Count rules for the classic GPP Optimizer (Adam 11:24 AM to 1:03 PM 11-16, PROJECT.md Part 4 "Monday 11-16 orders" items 8 and 9; built the way NBA's
+// Count rules for the classic GPP Optimizer (Adam 11:24 AM to 1:03 PM 11-16, ARCHIVE.md "Monday 11-16 orders" items 8 and 9; built the way NBA's
 // settings panel does it: its Low-owned chips and its team and game limits). Each rule counts the men of one set in a lineup and asks for at least or at most N of them:
 //   { kind: "team", team: "KC", op, n }            the men of one team (the defense is a man of his team)
 //   { kind: "game", game: "KC@BUF", op, n }        the men of either team in one game

@@ -1,5 +1,5 @@
 // The Entries screen's own controls, NBA's way (NBA lsw-main.js onClick: go, pick, pickGroup, pickAll, selectUnmapped, fill,
-// numberInOrder, undoFill, resetEntries, dismissMsg and the drop; PROJECT.md Part 4 "Monday 11-23 complaints" item 7). Split from
+// numberInOrder, undoFill, resetEntries, dismissMsg and the drop; ARCHIVE.md "Monday 11-23 complaints" item 7). Split from
 // entries-wire.js for size; createEntriesWire hands in its state and its own functions, so one tab's controls never reach another's.
 import { FILL_DEFAULT } from "./entries-fill.js";
 import { effectiveAssignments, rowHolds } from "./entries-plan.js";

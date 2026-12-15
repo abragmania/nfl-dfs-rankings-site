@@ -1,4 +1,4 @@
-// Optimizer tab (PROJECT.md D21/D32, D70, Part 4 Lineup Builder screen): the main screen since Optimizer-first step 4 (D21's
+// Optimizer tab (PROJECT.md D21/D32, D70, Part 4 Screens): the main screen since Optimizer-first step 4 (D21's
 // "secondary section" wording is amended by step 6's documents). Top: the Optimizer band (its max-per-team and D73 QB-stack controls included). Left column: the
 // nine DraftKings classic slots (D1), a salary bar, totals, Clear lineup and Save lineup. Right column: the same rows the ranked list
 // below is showing — same store, same filters (the one filter bar above sets them, Optimizer-first step 4), same sort (its headers

@@ -1,4 +1,4 @@
-// The classic GPP Optimizer's team, game and ownership rules, the screen side (PROJECT.md Part 4 "Monday 11-16 orders" items 8 and 9; NBA's Low-owned control and team limits, pinned
+// The classic GPP Optimizer's team, game and ownership rules, the screen side (ARCHIVE.md "Monday 11-16 orders" items 8 and 9; NBA's Low-owned control and team limits, pinned
 // commit a39b37e, server/board/settings-panel.js lowOwnedHtml, addLowRule and lowRuleOk): a line of chips with × to remove each, a "+ rule" button and a small form with Add and Cancel.
 // The rule logic itself (what counts, the limits, the contradictions, why a lineup is impossible) is server/lineup/count-rules.js, run by the Build's request check and the engine on the
 // app and on the site alike; this file imports the chip text, the limits and validateCountRules from it (served to the page through server.js SHARED_SERVER_FILES and copied to the site through

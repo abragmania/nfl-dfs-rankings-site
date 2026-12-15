@@ -1,4 +1,4 @@
-// The NO list on the classic Optimizer's player list (PROJECT.md Part 4 Monday 11-23 item 4; NBA b430e7c board/no-picks.js, Adam's NO of 11-19):
+// The NO list on the classic Optimizer's player list (ARCHIVE.md "Monday 11-23 complaints" item 4; NBA b430e7c board/no-picks.js, Adam's NO of 11-19):
 // a NO button between Lock and Exclude, the row kept in view with a pink tint and a NO tag, and a red chip over the list naming the open mode's
 // NO men (each with its own ✕, and clear all). NO is "build without him" for the open mode only (GPP and Cash keep their own lists); it never
 // touches his exclude, projection or exposures. A build sends the list (noForRequest) and the engine applies NBA's rule (server/lineup/no-list.js).
