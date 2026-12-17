@@ -1,15 +1,15 @@
 {
-  "publishedAt": "2026-12-17T22:23:08.057Z",
+  "publishedAt": "2026-12-17T22:23:40.539Z",
   "season": 2026,
   "week": 15,
   "boardGeneratedAt": "2026-12-17T16:20:51.632Z",
-  "latestBoardAt": "2026-12-17T22:22:58.808Z",
+  "latestBoardAt": "2026-12-17T22:23:27.209Z",
   "dataReadAt": "2026-12-17T16:20:51.647Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w15-SFLAC"
   ],
-  "sourceCommit": "913361e6ca99d4fe2d0f6d4c4d00e4c4d8f32325",
+  "sourceCommit": "d89d75ab81fdb5a5af3ee9898b6a468502276e7f",
   "appCommit": "f7e26f9a888d78d55d333bfd74e349be8f923051",
   "machine": "desktop",
   "matchups": true
