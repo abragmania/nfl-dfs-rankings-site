@@ -2,7 +2,7 @@
 // react to a change without the callers having to know who else cares, and the pure filter/sort
 // helpers the table and game strip both need.
 
-const POSITION_CHIPS = ["All", "QB", "RB", "WR", "TE", "DST", "FLEX"];
+const POSITION_CHIPS = ["All", "QB", "RB", "WR", "TE", "FLEX", "DST"];
 const FLEX_POS = new Set(["RB", "WR", "TE"]);
 
 // Star and every numeric column default to descending on the first click of a new column; text columns
