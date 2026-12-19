@@ -1,0 +1,2568 @@
+/* One spacing scale, one type scale, CSS variables theme both light and dark. LIGHT is the plain
+   :root default (kept pixel-for-pixel identical to the previous look) so it still renders correctly
+   with no JS and as the explicit "Light" choice. DARK is the palette the app actually shows by
+   default: index.html's inline bootstrap script sets <html data-theme="dark"> before first paint
+   unless localStorage has a saved "light" choice, so :root[data-theme="dark"] wins in the normal
+   case; the @media (prefers-color-scheme: dark) block below is only the no-JS/first-paint fallback
+   for whichever theme the OS prefers, guarded so a saved "light" choice always overrides it. The
+   header's toggle button (public/js/header.js wireThemeToggle) flips data-theme and saves the choice
+   (localStorage key "nfldfs-theme", wrapped in try/catch). Dark values match the hosted sheets' own
+   palette (see tools/build_classic_sheet.mjs): bg #0e1116, surfaces #151a22, lines #232a36, text
+   #e7e9ee, muted #8d95a3, accent gold #f0b429 (the app's existing --amber token — already the CPT/
+   showdown-band/mode-tile gold, D39), chalk red #b23a3a, value green #2f8f5b, leverage blue #3b74c9
+   (the app's existing --accent token, used for buttons/active states so white button text keeps
+   working — gold was reserved for headline/CPT accents only, not solid button fills). */
+:root {
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.375rem;
+
+  --row-fill-a: 85%; /* Team rows round 6: the lineup rows' one flat fill opacity (team-palette.js ROW_FILL pins it) */
+
+  --bg: #f4f5f7;
+  --bg-elevated: #ffffff;
+  --bg-elevated-2: #eef0f3;
+  --border: #d8dce2;
+  --text: #1b1e23;
+  --text-muted: #565d68;
+  --text-dim: #646b76; /* 5.38:1 on white, 4.71:1 on the pill grey (wish v) */
+  --accent: #2f5cd6;
+  --accent-hover: #24489f;
+  --accent-rgb: 47, 92, 214;
+  --accent-text: #2f5cd6; /* accent used as text colour on a card: 5.8:1 on white (D77) */
+  --danger: #c8323b;
+  --danger-rgb: 200, 50, 59;
+  --success: #1f8a3b;
+  --success-rgb: 31, 138, 59;
+  --cash: #1f8a3b; /* cash mode job 3b: the value green already in use (--grade-v1), for the $ chip, badge and Cash controls */
+  --cash-rgb: 31, 138, 59;
+  --info: #1c6ea6;
+  --amber: #9a6a10;
+  --amber-rgb: 154, 106, 16;
+  --row-hover: #eef0f3;
+  --row-dim-text: #9aa2ad;
+
+  /* D33 grading (Adam 2026-10-15): v1 = 1.5+ SD above the position's mean, v5 = 1.5+ below (grade.js); v2/v4 rely on the tint. */
+  --grade-v1: #1f8a3b;
+  --grade-v2: #6fb98a;
+  --grade-v5: #c8323b;
+  --grade-v4: #d98d92;
+  --grade-v1-bg: rgba(31, 138, 59, 0.16);
+  --grade-v2-bg: rgba(111, 185, 138, 0.18);
+  --grade-v4-bg: rgba(200, 50, 59, 0.13);
+  --grade-v5-bg: rgba(200, 50, 59, 0.20);
+
+  --status-out: #c8323b;
+  --status-amber: #9a6a10;
+  --status-grey: #6b7280;
+  --status-grey-rgb: 107, 114, 128;
+
+  /* Position pills/chips (showdown D41): one muted colour per position, used identically for the small
+     position pill next to a team chip and the matching filter chip, on both Rankings and Lineup Builder
+     (showdown side). Each position also carries an -rgb tuple for a translucent pill background, same
+     pattern as --danger-rgb/--amber-rgb above. Light-theme values are darker (readable on a pale card);
+     dark-theme values (below, :root[data-theme="dark"]) are lighter pastels (readable on a dark card). */
+  --pos-qb: #6b46c1;
+  --pos-qb-rgb: 107, 70, 193;
+  --pos-rb: #1f7a5c;
+  --pos-rb-rgb: 31, 122, 92;
+  --pos-wr: #2b6cb0;
+  --pos-wr-rgb: 43, 108, 176;
+  --pos-te: #b5651d;
+  --pos-te-rgb: 181, 101, 29;
+  --pos-k: #a23e6b;
+  --pos-k-rgb: 162, 62, 107;
+  --pos-dst: #4a5568;
+  --pos-dst-rgb: 74, 85, 104;
+
+  /* Tells Chromium to draw native UI (scrollbar thumbs/tracks, form controls, selects) in the matching
+     palette instead of the OS default (round-2 fix, coordinator). */
+  color-scheme: light;
+}
+
+:root:is([data-theme="dark"], [data-theme="navy"]) { /* NBA parity batch 13: Navy is a dark theme; it takes every dark value here and settles its own surfaces and muted text in the block below */
+  --row-fill-a: 60%;
+  --bg: #0e1116;
+  --bg-elevated: #151a22;
+  --bg-elevated-2: #1b212b;
+  --border: #232a36;
+  --text: #e7e9ee;
+  --text-muted: #a3abb8; /* 7.54:1 on the dark card (wish v) */
+  --text-dim: #808997; /* 4.94:1 on the dark card, 5.35:1 on the page (wish v) */
+  --accent: #3b74c9;
+  --accent-hover: #2e5da3;
+  --accent-rgb: 59, 116, 201;
+  --accent-text: #6b9bec; /* 6.3:1 on the dark card (#151a22) */
+  --danger: #b23a3a;
+  --danger-rgb: 178, 58, 58;
+  --success: #2f8f5b;
+  --success-rgb: 47, 143, 91;
+  --cash: #2f8f5b;
+  --cash-rgb: 47, 143, 91;
+  --info: #4fa8e0;
+  --amber: #f0b429;
+  --amber-rgb: 240, 180, 41;
+  --row-hover: #1b212b;
+  --row-dim-text: #4d5566;
+
+  --grade-v1: #2f8f5b;
+  --grade-v2: #5fae82;
+  --grade-v5: #b23a3a;
+  --grade-v4: #c97272;
+  --grade-v1-bg: rgba(47, 143, 91, 0.42);
+  --grade-v2-bg: rgba(47, 143, 91, 0.20);
+  --grade-v4-bg: rgba(178, 58, 58, 0.18);
+  --grade-v5-bg: rgba(178, 58, 58, 0.40);
+
+  --status-out: #b23a3a;
+  --status-amber: #f0b429;
+  --status-grey: #99a1ae;
+  --status-grey-rgb: 153, 161, 174;
+
+  --pos-qb: #a78bfa;
+  --pos-qb-rgb: 167, 139, 250;
+  --pos-rb: #4fd1a5;
+  --pos-rb-rgb: 79, 209, 165;
+  --pos-wr: #6fa8dc;
+  --pos-wr-rgb: 111, 168, 220;
+  --pos-te: #e0975a;
+  --pos-te-rgb: 224, 151, 90;
+  --pos-k: #d883ab;
+  --pos-k-rgb: 216, 131, 171;
+  --pos-dst: #9aa5b8;
+  --pos-dst-rgb: 154, 165, 184;
+
+  color-scheme: dark;
+}
+
+/* NBA parity batch 13 (rules repo 1:17 PM 11-29): Navy, the third theme. The surfaces and lines are NBA's Navy (board.css body.navy: #070b18, #0c1224, #111a30, #1e2942); the muted and dim text are NBA's hues lifted
+   until they read 4.5:1 or better on the page, the card and the raised grey (NBA's dim #6a7595 read 3.8:1 on its raised plate); the pill colours, grades and red/amber states are the dark theme's, which read on navy as they do on black. */
+:root[data-theme="navy"] {
+  --bg: #070b18;
+  --bg-elevated: #0c1224;
+  --bg-elevated-2: #111a30;
+  --border: #1e2942;
+  --text-muted: #a1aac6; /* 8.1:1 on the card, 7.5:1 on the raised plate */
+  --text-dim: #8089ab; /* 5.3:1 on the card, 4.9:1 on the raised plate */
+  --row-hover: #16213d;
+  --row-dim-text: #5a6685;
+  --status-grey: #9aa3be;
+  --status-grey-rgb: 154, 163, 190;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="navy"]) {
+    --bg: #0e1116;
+    --bg-elevated: #151a22;
+    --bg-elevated-2: #1b212b;
+    --border: #232a36;
+    --text: #e7e9ee;
+    --text-muted: #a3abb8;
+    --text-dim: #808997;
+    --accent: #3b74c9;
+    --accent-hover: #2e5da3;
+    --accent-rgb: 59, 116, 201;
+    --accent-text: #6b9bec;
+    --danger: #b23a3a;
+    --danger-rgb: 178, 58, 58;
+    --success: #2f8f5b;
+    --success-rgb: 47, 143, 91;
+    --cash: #2f8f5b;
+    --cash-rgb: 47, 143, 91;
+    --info: #4fa8e0;
+    --amber: #f0b429;
+    --amber-rgb: 240, 180, 41;
+    --row-hover: #1b212b;
+    --row-dim-text: #4d5566;
+
+    --grade-v1: #2f8f5b;
+    --grade-v2: #5fae82;
+    --grade-v5: #b23a3a;
+    --grade-v4: #c97272;
+    --grade-v1-bg: rgba(47, 143, 91, 0.42);
+    --grade-v2-bg: rgba(47, 143, 91, 0.20);
+    --grade-v4-bg: rgba(178, 58, 58, 0.18);
+    --grade-v5-bg: rgba(178, 58, 58, 0.40);
+
+    --status-out: #b23a3a;
+    --status-amber: #f0b429;
+    --status-grey: #99a1ae;
+    --status-grey-rgb: 153, 161, 174;
+
+    --pos-qb: #a78bfa;
+    --pos-qb-rgb: 167, 139, 250;
+    --pos-rb: #4fd1a5;
+    --pos-rb-rgb: 79, 209, 165;
+    --pos-wr: #6fa8dc;
+    --pos-wr-rgb: 111, 168, 220;
+    --pos-te: #e0975a;
+    --pos-te-rgb: 224, 151, 90;
+    --pos-k: #d883ab;
+    --pos-k-rgb: 216, 131, 171;
+    --pos-dst: #9aa5b8;
+    --pos-dst-rgb: 154, 165, 184;
+
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* G71: every size is rem off this root, which grows with the window between 14px and 22px (16px at 1920, 21.33px at 2560), so a wider screen shows the 1920 page scaled up; a phone pins it at 16px. */
+html { font-size: clamp(14px, 0.8333vw, 22px); }
+@media (max-width: 899px) { html { font-size: 16px; } }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+body { font-size: var(--fs-base); }
+
+/* ---------- Header ---------- */
+.header {
+  width: 100%;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  /* Side padding grows on wide screens so the header's contents line up with the width-capped .main. */
+  padding: var(--sp-3) max(var(--sp-5), calc((100% - 97.5rem) / 2 + var(--sp-5)));
+}
+
+/* Wraps (👁 Sources fix 1): where the Sources button makes the row too wide, the action buttons drop to their own line as a group,
+   pushed right as they were (margin-left: auto on .header-actions). */
+.header-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  width: 100%;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.slate-line {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+}
+/* A7: "SAMPLE DATA · nothing is saved" on a ?sample=1 page (header.js renderSlateLine). */
+.sample-tag {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--danger) 80%, var(--text)); /* toward the text colour: lighter on the dark theme, darker on the light one (👁 contrast finding 2026-10-17) */
+  border: 1px solid var(--danger);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  margin-right: var(--sp-2);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+#classic-header .header-actions { margin-left: auto; } /* stays right when the row wraps; the showdown header keeps Refresh beside its band */
+
+.upload-btn {
+  cursor: pointer;
+  background: var(--accent);
+  color: #ffffff;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: 0.375rem;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.upload-btn:hover { background: var(--accent-hover); }
+
+.upload-info {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+/* Pull now with its "Last pull ...: ok" line under it in small type, so the line takes no width from the header's left group. */
+.pull-group { display: inline-flex; flex-direction: column; align-items: center; gap: 0.0625rem; }
+.pull-group .upload-info { font-size: 0.6563rem; line-height: 1.1; width: 0; display: flex; justify-content: center; white-space: nowrap; } /* centred under the button, adding nothing to the header's width */
+.pull-group .upload-info:empty { display: none; }
+
+.refresh-btn,
+.sources-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: 0.375rem;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.refresh-btn:hover,
+.sources-btn:hover,
+.sources-btn.active { border-color: var(--accent); }
+.sources-btn.active { color: var(--accent); }
+
+/* Dark/Light toggle (header, both themes): same shape as .refresh-btn but a fixed width so flipping
+   between the sun and moon glyph never shifts anything else in .header-actions. */
+.theme-toggle-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-base);
+  width: 2.5rem;
+  text-align: center;
+}
+.theme-toggle-btn:hover { border-color: var(--accent); }
+
+.pills-row { margin-top: var(--sp-2); }
+/* The row under the main-slate title: the source pills and the TwoGun status pill side by side (Sources fix round 3), the pill
+   wrapping below only when the two do not fit; each child carries its own top margin so a hidden one leaves no gap. */
+.header-sub { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--sp-3); }
+.tg-pill { margin-top: var(--sp-2); white-space: nowrap; }
+.tg-pill[hidden] { display: none; }
+.pills-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.pill {
+  display: inline-block;
+  border-radius: 62.4375rem;
+  padding: 0.1875rem 0.625rem;
+  font-size: var(--fs-sm);
+}
+.pill-warning {
+  background: rgba(var(--amber-rgb), 0.15);
+  color: var(--amber);
+  border: 1px solid rgba(var(--amber-rgb), 0.4);
+}
+/* The source pills fold into one summary chip (header.js renderPills). */
+.pills-summary { padding: 0; background: var(--bg-elevated-2); color: var(--text-muted); border-color: var(--border); }
+.pills-toggle { background: none; border: 0; color: inherit; font: inherit; padding: 0.1875rem 0.625rem; cursor: pointer; }
+.pills-toggle::after { content: " \25B8"; }
+.pills-toggle[aria-expanded="true"]::after { content: " \25BE"; }
+.pills-list:not(.open) > .pill:not(.pills-summary) { display: none; }
+
+/* TwoGun mode box (header.js renderModeBox, merge plan 2026-10-15): the Current / TwoGun switch after the slate line;
+   the board-stamp pill sits in #tg-pill in .header-sub. Same pill shape as the source pills; the stamp pill is neutral, a stale or missing
+   TwoGun board uses the amber .pill-warning. */
+.tg-mode { display: flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.tg-mode[hidden] { display: none; }
+.tg-mode-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 0.375rem; overflow: hidden; }
+.tg-mode-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  color: var(--text-muted);
+  border: 0;
+  padding: 0.25rem 0.625rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.tg-mode-btn + .tg-mode-btn { border-left: 1px solid var(--border); }
+.tg-mode-btn.active { background: var(--accent); color: #ffffff; cursor: default; }
+.tg-mode-btn:disabled:not(.active) { cursor: progress; opacity: 0.7; }
+.pill-mode { background: var(--bg-elevated-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+/* ---------- Main layout ---------- */
+/* The page does not have to fill a wide screen (Adam): past 1560px the game strip, filters and table stop
+   growing and sit centred together, so columns never drift apart and everything keeps one left edge. */
+.main {
+  width: 100%;
+  padding: var(--sp-4) var(--sp-5);
+  max-width: min(100vw, 97.5rem);
+  margin: 0 auto;
+}
+
+.status {
+  min-height: 1.125rem;
+  margin-bottom: var(--sp-2);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.status.error { color: var(--danger); }
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--sp-4);
+}
+.tab-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.tab-btn.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.tab-btn:hover { color: var(--text); }
+/* The Sources view's sub-tab row (Projections, Projected Ownership), under the main tabs while the header's Sources link is on. */
+
+.panel { width: 100%; }
+
+/* Shared internal-scroll, sticky-header table treatment (rankings table plus the Projections/Ownership
+   tabs' source-value tables). app.js sets max-height inline per element so each fills whatever room is
+   actually left below it instead of a fixed guess that only fit one window size. */
+.scroll-panel {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+/* ---------- Expand / Minimize on the player tables (public/js/expand.js) ----------
+   A thin right-aligned bar above each table holds the Expand button. Expanded, the bar becomes a fixed top strip
+   (title on the left, Minimize on the right) and the table's scroll panel fills the rest of the window; a
+   placeholder the same size as the pair keeps the page from jumping. */
+.expand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  margin-bottom: var(--sp-1);
+}
+.expand-bar[hidden] { display: none; }
+.expand-title { display: none; font-weight: 600; font-size: var(--fs-md); color: var(--text); }
+.expand-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 0.1875rem var(--sp-3);
+}
+.expand-btn:hover { color: var(--text); }
+body.table-expanded { overflow: hidden; }
+.expand-bar.is-expanded {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  height: 3rem;
+  max-width: none;
+  margin: 0;
+  padding: 0 var(--sp-3);
+  justify-content: space-between;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+.expand-bar.is-expanded .expand-title { display: inline; }
+.expand-bar.is-expanded .expand-btn { padding: 0.375rem var(--sp-4); color: var(--text); }
+.scroll-panel.is-expanded {
+  position: fixed;
+  top: 3rem;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  max-height: none !important; /* beats the height app.js's adjustScrollPanels sets inline */
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  overscroll-behavior: contain;
+}
+@media (max-width: 700px) {
+  .expand-btn { padding: 0.375rem var(--sp-3); }
+
+  /* Phone page width (Adam 2026-10-10): the page must be exactly the screen wide, never zoomed out. The header
+     row and the tabs wrap, and the game strip becomes one sideways-scrolling row inside its own box. */
+  .header { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .header-top { flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
+  .slate-line { flex: 1 1 100%; order: 3; white-space: normal; }
+  .tg-mode { flex: 1 1 100%; order: 3; flex-wrap: wrap; white-space: normal; }
+  .tg-pill { white-space: normal; }
+  .header-actions { order: 4; flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-2); }
+  .upload-info { white-space: normal; }
+  .main { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .tabs { flex-wrap: wrap; }
+}
+
+/* ---------- Filter bar ---------- */
+.filterbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.chip-group { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* Team chips: tight enough padding and gap that all 32 fit on one row at 1366px and up without a
+   horizontal scrollbar (coordinator round 2: the scrollable-row approach painted a bright native
+   scrollbar on the dark page). Wrap is the fallback, not the plan, for anything narrower. */
+#team-chips {
+  flex-wrap: wrap;
+  gap: 0.1875rem;
+}
+#team-chips .team-chip { flex: 0 0 auto; padding: 0.1875rem 0.375rem; }
+.chip {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  border-radius: 62.4375rem;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.pos-chip.active, .toggle-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+/* Inactive team chips stay at full team colour (contrast picked per-chip by textColourFor in
+   filterbar.js) with a desaturating filter rather than opacity, which would fade the label text below
+   the readable-contrast threshold along with the background. */
+/* text-shadow (not a theme colour: a fixed dark shadow that keeps whichever text colour
+   textColourFor picked readable against the chip's own team colour, independent of page theme, same
+   reasoning as the team-colour literals themselves) keeps the abbreviation legible on both themes. */
+.team-chip { border: 2px solid transparent; font-weight: 700; filter: saturate(0.6); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); }
+.team-chip:hover { filter: saturate(0.85); }
+/* A fixed white-then-dark double ring reads as "active" against any team's own colour (dark chips like
+   BAL/CHI/PIT/NYJ/LV were invisible against a --text-coloured border alone, 👁 visual-qa). */
+.team-chip.active {
+  filter: saturate(1);
+  border-color: transparent;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 0.25rem #14161a;
+}
+
+.filter-summary-row { color: var(--text-muted); font-size: var(--fs-sm); }
+.filter-count { font-weight: 600; }
+.filter-qb-note { color: var(--text-muted); } /* the Starred QBs only chip's count line, amber at 0 (.opt-warn) */
+.filterbar .chip[hidden] { display: none; }
+.link-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 0;
+}
+.link-btn:hover { color: var(--accent-hover); }
+.active-game-chip {
+  border: 1px solid var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent);
+}
+
+.filter-search input, .filter-salary input {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--fs-base);
+}
+.filter-search input { width: 9.375rem; } /* A1: the search box is 150px wide */
+.filter-salary { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); }
+.opt-p .pos-mini { font-size: 0.6875rem; font-weight: 600; line-height: 0.9375rem; padding: 0 0.25rem; border: 1px solid var(--border); border-radius: 0.25rem; color: var(--text-muted); }
+.filter-salary input { width: 5.625rem; }
+
+.reset-btn {
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--danger);
+  color: color-mix(in srgb, var(--danger) 80%, var(--text)); /* toward the text colour: lighter on the dark theme, darker on the light one (👁 contrast finding 2026-10-17) */
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  margin-left: auto;
+}
+.reset-btn:hover { background: rgba(var(--danger-rgb), 0.1); }
+/* Muted and inert when nothing exists to reset (👁 visual-qa third pass: no row has an override, star or
+   note yet the button still read as an urgent live action). */
+.reset-btn:disabled {
+  cursor: default;
+  border-color: var(--border);
+  color: var(--text-dim);
+  background: none;
+}
+.reset-btn:disabled:hover { background: none; }
+
+/* ---------- Rankings table ---------- */
+.table-wrap {
+  width: 100%;
+  max-width: 78.125rem;
+  margin-left: auto;
+  margin-right: auto;
+  /* max-height is set inline by app.js's adjustScrollPanels() (see .scroll-panel above). */
+}
+.table-legend {
+  margin-top: var(--sp-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+/* The ownership note (#own-banner) sits under the filter bar, full width like the bar (Optimizer-first step 4). */
+/* (The Showdown Optimizer's pool is the classic pool since 2026-11-13: its table, head, cells and rows are drawn by public/look/look.css.) */
+
+.player-cell { display: flex; align-items: center; gap: var(--sp-2); }
+.player-logo { width: 1.25rem; height: 1.25rem; border-radius: 0.25rem; display: block; } /* G71: was the img's width="20" attribute */
+.player-name { font-weight: 600; }
+.team-chip-mini {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+
+.star-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: var(--fs-md);
+}
+.star-btn.active { color: var(--amber); }
+.star-btn:disabled { cursor: default; opacity: 0.4; }
+
+.editable-cell { position: relative; display: flex; align-items: center; gap: 0.25rem; cursor: text; }
+.cell-value { min-width: 2ch; }
+.cell-edit-wrap { position: relative; display: inline-flex; }
+.cell-edit-input {
+  width: 3.625rem;
+  box-sizing: border-box;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.25rem;
+  font: inherit; /* the table's own size, so the row keeps its 30px (26px on short screens) while editing */
+  line-height: 1.2;
+}
+/* A cell with an open editor lets its validation message show: table cells clip their content. */
+.lineup-pool-table td:has(.cell-edit-wrap) { overflow: visible; }
+/* Positioned so an invalid entry never grows the 30px row (finding: validation message under the cell,
+   editor stays open with focus). Anchored to the right edge so it grows leftwards over the Player column,
+   not off the right of the table (Proj and Own% are right-aligned). */
+.cell-edit-error {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+  margin-top: 0.125rem;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--danger);
+  color: color-mix(in srgb, var(--danger) 80%, var(--text)); /* toward the text colour: lighter on the dark theme, darker on the light one (👁 contrast finding 2026-10-17) */
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+/* ChatGPT wish q, Adam 2026-10-17: how to save or cancel an open Proj or Own% editor, in the quiet hint colour; positioned like
+   the message so it never grows the row, and gone while a message shows (table.js startEdit). */
+.cell-edit-hint {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+  margin-top: 0.125rem;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The last row of a table has nothing under it to show the hint on (it was clipped), so the hint opens above the cell there. */
+tr:last-child .cell-edit-hint, tr:last-child .cell-edit-error { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 0.125rem; } /* round 4 item 13: the message and `Not saved` of the last row, or of a row alone, open upward too */
+.row-flag-marker { font-size: var(--fs-sm); margin-left: 0.0625rem; color: var(--amber); cursor: default; }
+
+.grade-cell { padding: 0.0625rem 0.3125rem; border-radius: 0.1875rem; }
+.grade-v1 { background: var(--grade-v1-bg); color: var(--grade-v1); font-weight: 700; }
+.grade-v2 { background: var(--grade-v2-bg); color: var(--text); }
+.grade-v3 { color: var(--text); }
+.grade-v4 { background: var(--grade-v4-bg); color: var(--text); }
+.grade-v5 { background: var(--grade-v5-bg); color: var(--grade-v5); font-weight: 700; }
+/* Dark theme: the green and red figure on its own 42% / 40% tint read 2.4:1 and 2.1:1 (the grade text colours are the tint's own hue); a pale tone of the same hue reads 6.1:1 or better on the card, the page and a hovered row (Round 2 fix 22). */
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.grade-v1, .bump-fig.bump-up) { color: #8fe3b5; }
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.grade-v5, .bump-fig.bump-down) { color: #ffb3b3; }
+
+.status-badge {
+  display: inline-block;
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+.status-out { background: rgba(var(--danger-rgb), 0.18); color: var(--status-out); }
+.status-doubtful, .status-questionable { background: rgba(var(--amber-rgb), 0.18); color: var(--status-amber); }
+.status-ir, .status-other { background: rgba(var(--status-grey-rgb), 0.18); color: var(--status-grey); }
+/* A listed-out player brought back by a typed projection (flag "revived"): muted, not the out colour; the reason is its hover. */
+.status-flag { background: none; border: 1px dashed var(--status-grey); padding: 0 0.3125rem; color: var(--text-dim); cursor: default; font-weight: 600; }
+.status-revived { background: none; border: 1px dashed var(--status-grey); padding: 0 0.3125rem; color: var(--text-dim); cursor: default; }
+/* A number Adam typed on a man he marked Out (D45): kept and shown, struck through because it is not used while he is Out (bump-control.js UNUSED_TITLE). */
+.proj-unused { text-decoration: line-through; color: var(--text-dim); }
+
+/* Adam 2026-10-15 (TwoGun merge, adjustment 1): "put a red 'OUT' tag or something obvious" beside the name of a
+   player ruled out after TwoGun's board, or one TwoGun calls OUT, on every main-slate list (table.js outTagHtml). */
+.out-tag {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.25rem;
+  background: var(--status-out);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1rem;
+  vertical-align: middle;
+  cursor: default;
+}
+
+/* Adam 2026-11-12: his In / Out / Auto on the status badge (status-switch.js). The button is the badge itself, no bigger; a click cycles it.
+   Auto with no badge is a faint ring that shows on the row's hover. His own IN and OUT are solid pills with a pale inner ring, so they
+   read apart from a source's badge. The Sources page's Player status card is a short table that scrolls past about eight men. */
+.st-sw { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 0.25rem; line-height: 1; }
+.st-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.st-sw > :is(.status-badge, .out-tag) { margin: 0; cursor: pointer; }
+.st-sw:hover > :is(.status-badge, .out-tag, .st-pill) { box-shadow: 0 0 0 1px var(--accent); }
+.st-ghost { display: inline-flex; align-items: center; justify-content: center; height: 1.125rem; min-width: 1.125rem; color: var(--text-dim); font-size: 0.6875rem; opacity: 0; }
+tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
+.st-pill { display: inline-flex; align-items: center; justify-content: center; height: 1.125rem; padding: 0 0.3125rem; border-radius: 0.25rem; color: #ffffff; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.04em; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.st-pill-out { background: var(--status-out); }
+.st-pill-in { background: var(--success); }
+@media (max-width: 900px) { .nl #tbody td.pl .l1 > .st-sw { position: absolute; left: 0; top: 1.125rem; } .nl #tbody td.pl .l1 > .st-sw > * { font-size: 0.5938rem; height: 0.75rem; min-width: 0; padding: 0 0.1875rem; } }
+.sources-panel:not([hidden]) .sp-status-host { display: contents; }
+.sources-panel:not([hidden]) .sp-status { order: 3; grid-column: 1 / -1; }
+.sp-status .st-scroll { max-height: 18.5rem; overflow-y: auto; } /* UI sweep 12-06 item 9: the pinned header (about 1.6rem) plus nine whole 1.875rem rows, so no row is cut in half */
+.st-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.st-table th { position: sticky; top: 0; background: var(--bg-elevated); text-align: left; padding: 0.3125rem 0.75rem; font-size: 0.7188rem; text-transform: uppercase; letter-spacing: 0.05rem; color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.st-table td { padding: 0.1875rem 0.75rem; height: 1.875rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.st-table tr:last-child td { border-bottom: 0; }
+.st-table :is(th, td):first-child { padding-left: 1.125rem; }
+.st-table td.st-c-name { font-weight: 600; color: var(--text); width: 30%; }
+.st-table td.st-c-src { color: var(--text-muted); width: 30%; }
+.st-table .sp-seg-btn { padding: 0.125rem 0.625rem; }
+.st-counts { font-weight: 700; }
+.st-counts-out { color: var(--status-out); }
+.st-counts-in { color: var(--success); }
+/* The Injuries tab (injuries-tab.js): the Player status table's look, every column whole; the search box in the card head. */
+.inj-table td.st-c-name { width: auto; }
+.inj-table .inj-c-num { text-align: right; font-variant-numeric: tabular-nums; }
+.inj-table .inj-c-src { color: var(--text-muted); }
+.inj-table .inj-c-proj { font-variant-numeric: tabular-nums; }
+.inj-table .inj-missing { color: var(--status-out); font-weight: 600; }
+.inj-search { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.25rem 0.625rem; width: 15rem; font-size: var(--fs-sm); }
+.inj-search:focus { outline: none; border-color: var(--accent); }
+.sp-status .st-none { padding: 0.5rem 1.125rem; }
+
+/* The classic pool's extra columns (round 5, C9 and C17: what the ranked list had, offered through the Columns list): TwoGun's Med, Nuke, 3x% and 4x% (table.js TG_COLUMNS) on a TwoGun board, Pos and Tags.
+   Numbers right-align like every figure; a Tags cell holds a pill or two (the reasons are hover-only, .tag-reason below). */
+.lineup-pool-table th.tg-col, .lineup-pool-table td.tg-col { padding-left: 0.375rem; padding-right: 0.375rem; }
+.lineup-pool-table th .sort-arrow { font-size: 0.5625rem; }
+.lineup-pool-table td.tags-cell { line-height: 1.6; }
+/* A15 (round 5): the table always fits its wrapper, whatever columns are ticked and however long a tag is, so the page never scrolls sideways (1760px and wider, where the pool has no margin to spare). The
+   cells that can hold long text wrap instead of widening the column: the matchup line under a name, the tags (a pill wraps inside its own box and is never cut). The name
+   line (logo, name, position, injury letter) never wraps: the name alone ends in an ellipsis, its full name the hover. */
+.lineup-pool-table td.lp-name { white-space: normal; }
+.lineup-pool-table td.lp-name .lp-l1 { white-space: nowrap; flex-wrap: nowrap; max-width: var(--lp-name-max, 100%); } /* one line, never wrapped */
+.lineup-pool-table td.lp-name .lp-l1 .player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lineup-pool-table .lp-l2 .meta-pill { white-space: normal; }
+.lineup-pool-table td.tags-cell { white-space: normal; max-width: 12.5rem; }
+.lineup-pool-table td.tags-cell .tag-item { max-width: 100%; }
+.lineup-pool-table td.tags-cell .tag-pill { white-space: normal; overflow-wrap: break-word; max-width: 100%; line-height: 1.25; padding: 0.125rem 0.3125rem; } /* wraps at its spaces, so the column is never narrower than the longest word */
+.lineup-pool-table .opt-input.lineup-min-input, .lineup-pool-table .opt-input.lineup-max-input { width: 3.2em; } /* "33.5" fits at 14px; two boxes a row give back the room the extra columns need */
+/* The Player cell never clips the red OUT tag or the team chip (visual QA V1): every item keeps its size and only the
+   name shrinks, with an ellipsis (its full text on hover). */
+.player-cell:has(.out-tag) { gap: 0.25rem; min-width: 0; }
+.player-cell:has(.out-tag) > * { flex-shrink: 0; }
+.player-cell:has(.out-tag) > .player-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* An edited Proj/Own% number: coloured, no word beside it; the small x puts the original back. */
+.cell-value.is-override { color: var(--amber); font-weight: 600; }
+.reset-icon {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+  line-height: 1;
+  padding: 0 0.0625rem;
+  opacity: 0.7;
+}
+.reset-icon:hover, .reset-icon:focus-visible { color: var(--text); opacity: 1; }
+/* In the table the x sits in the cell's right padding, just after the number, so an edited number stays lined
+   up with the others in its column. */
+.editable-cell .reset-icon {
+  position: absolute;
+  right: -0.625rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.625rem;
+  text-align: center;
+}
+
+.tag-pill {
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.4375rem;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin: 0.125rem 0.25rem 0.125rem 0;
+  white-space: nowrap;
+}
+/* Same translucent tint tokens the grade cells use (--grade-v5-bg/--grade-v1-bg), not a separate
+   weaker alpha of the raw colour: at a low flat alpha the saturated text read as glowing neon on the
+   near-black dark background instead of a filled badge (coordinator round 2). */
+.tag-chalk { background: var(--grade-v5-bg); color: var(--danger); }
+.tag-value { background: var(--grade-v1-bg); color: var(--success); }
+.tag-other { background: var(--bg-elevated-2); color: var(--text-muted); }
+.tag-item { display: inline-block; }
+/* The reason is hover-only now (the pill's own title, plus the tags-cell <td> title carry the full text,
+   👁 visual-qa fourth pass / D-spec "pills with reason and source on hover"): printing it inline next to
+   every pill is what was ballooning the Tags column to a third of the table width (Adam, laptop
+   complaint), so it's removed from the flowed layout entirely rather than just visually hidden. */
+.tag-reason { display: none; }
+
+/* ---------- Empty / loading state ---------- */
+.empty-state {
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+/* ---------- Projections / Ownership tabs ---------- */
+.tab-note { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--sp-3); }
+.tab-note .toggle-chip { margin-left: var(--sp-2); } /* the "Show all players" button after a list's hidden-count note */
+/* A Showdown's Projections and Ownership notes start with that button (showdown/tabs.js), so it sits on the page's left edge, not 8px in (👁 round 4, V4). */
+:is(#sd-projections-panel, #sd-ownership-panel) .tab-note .toggle-chip { margin-left: 0; }
+
+.source-unmatched { font-size: var(--fs-sm); color: var(--text-dim); margin-top: var(--sp-1); }
+.source-unmatched summary { cursor: pointer; color: var(--text-muted); }
+
+.paste-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+/* Collapsed by default behind <details> (👁 visual-qa third pass): the paste box previously always ate a
+   fixed block of height above the source-value table, which is the room the table itself needs most. */
+.paste-box summary { cursor: pointer; font-weight: 700; font-size: var(--fs-md); color: var(--text); margin-bottom: var(--sp-2); }
+.paste-box[open] summary { margin-bottom: var(--sp-2); }
+.paste-box-controls { display: flex; gap: var(--sp-2); margin: var(--sp-2) 0; }
+.paste-box textarea {
+  width: 100%;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.375rem;
+  padding: var(--sp-2);
+  font-family: monospace;
+  font-size: var(--fs-sm);
+}
+.paste-result { font-size: var(--fs-sm); color: var(--text-muted); margin-top: var(--sp-2); }
+
+.tab-table-wrap { width: 100%; max-height: calc(100vh - 26.25rem); }
+.source-value-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.source-value-table th, .source-value-table td {
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.source-value-table thead { position: sticky; top: 0; background: var(--bg-elevated-2); }
+/* Projections and Projected Ownership headers sort on click, same look as the Rankings headers (muted, full text when sorted). */
+.source-value-table th.sortable { cursor: pointer; user-select: none; color: var(--text-muted); }
+.source-value-table th.sorted { color: var(--text); }
+/* Every numeric column (each source's own value plus Blended) right-aligns with tabular figures (👁
+   visual-qa third pass); Player/Team stay left, Coverage stays as printed (a mix of "%" and words like
+   "estimate" that don't want right-alignment). */
+.source-value-table th:nth-child(n+3):not(:last-child),
+.source-value-table td:nth-child(n+3):not(:last-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Classic's two Sources tables (.sv-classic) have no Team column (D80's player line shows it), so the second column is already a number,
+   and a long source header ("Stokastic DK cheat sheet (not used)") wraps onto two lines so the table fits its panel (Adam 2026-10-18, round 3). */
+.source-value-table.sv-classic th:nth-child(2), .source-value-table.sv-classic td:nth-child(2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.source-value-table.sv-classic th { white-space: normal; vertical-align: bottom; }
+/* The table takes the width its columns need and the wrapper shrinks to it, so Player stays as wide as its longest name with chips
+   (about 470px) and the numbers sit beside the names instead of 300px right of them; when the headers need more than the page
+   holds, the table fills the page and the long headers wrap (Adam 2026-10-18, round 4). */
+.tab-table-wrap:not(.is-expanded):has(> .source-value-table.sv-classic) { width: fit-content; max-width: 100%; } /* not while expanded: the full-screen panel is 100% wide (D80, 🔵 round 5) */
+.source-value-table.sv-classic { width: auto; }
+#ownership-panel .source-value-table.sv-classic th, #ownership-panel .source-value-table.sv-classic td { padding-left: 0.25rem; padding-right: 0.25rem; }
+/* D80 round 6: one width for every source column of Projected Ownership (was a width per source: 104, 137, 139, 134, 134px), so a new source needs no new rule.
+   Five sources at 130px keep the table inside the 1286px a 1366 screen holds; the two longest headers ("RotoWire projected roster %", "Footballguys percent rostered") may take a third line. */
+#ownership-panel .source-value-table.sv-classic th[data-col^="src:"] { width: 8.125rem; }
+/* Quoted coverage (the last column) starts 14px in, so the right-aligned "—" of the last source is not read as part of "100%" (round 6). */
+#ownership-panel .source-value-table.sv-classic th:last-child, #ownership-panel .source-value-table.sv-classic td:last-child { padding-left: 0.875rem; }
+/* The sort arrow on these two tables is the same 9px span as on Rankings; an unsorted header keeps its width, hidden, so a sort click moves no column (round 6). */
+.source-value-table th .sort-arrow { font-size: 0.5625rem; }
+.sort-arrow.is-idle { visibility: hidden; }
+/* The Expand bar sits in the same group as the table, so its right edge follows the table's right edge, as on Rankings (round 6). */
+.tab-table-group { width: fit-content; max-width: 100%; }
+
+/* ---------- Lineup builder ---------- */
+/* Left column (slots, salary bar, controls) is a fixed width so the right column (the rankings rows,
+   reused read-only) gets the rest of the 1440px viewport instead of a cramped fixed panel. */
+.lineup-layout { display: flex; gap: var(--sp-5); align-items: flex-start; }
+.lineup-right { flex: 1; min-width: 0; }
+.lineup-right-title { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--text-muted); }
+.lineup-pos-chips { margin-bottom: var(--sp-2); }
+.lineup-rows-table th.sortable { cursor: pointer; user-select: none; color: var(--text-muted); }
+.lineup-rows-table th.sorted { color: var(--text); }
+
+/* ---------- The Optimizer screen (Optimizer-first step 4: Rankings folded into the Optimizer tab) ----------
+   The filter bar stays at the top of the window while the tab scrolls. The page has no fixed header (the classic header and the
+   mode row scroll away with the page), so the bar sticks at top 0; it is opaque with a bottom rule so the builder and both
+   lists pass under it, and sits above the ranked list's sticky header (z-index 2) and the Build footer (5). The game strip
+   is not sticky. */
+#lineup-panel > .filterbar {
+  position: sticky;
+  top: var(--tabs-h, 0px); /* under the sticky tab row */
+  z-index: 10;
+  background: var(--bg);
+  padding: var(--sp-2) 0;
+  margin-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+/* A scroll to an element of the Optimizer's part lands below the sticky bar: Build scrolls to #opt-results (lineup-optimizer.js), the
+   ?scrollTo= dev link to a saved-lineups container by its id, and a keyboard focus on one of the part's boxes (the save name, the
+   Optimizer's number boxes) is kept clear of the bar too. Only the mount's elements, never the bar's own controls: a margin on the
+   search box made Tab into it scroll the page by the bar's height (👁 step 4). app.js keeps --filterbar-h on #lineup-panel to the
+   bar's height while it sticks, else 0. */
+#lineup-mount [id] { scroll-margin-top: calc(var(--filterbar-h, 0px) + var(--sp-2)); }
+#lineup-mount .lineup-slots { scroll-margin-top: calc(var(--filterbar-h, 0px) + var(--sp-2)); } /* A12: a Load brings the slots into view below the sticky bar */
+/* On a phone the bar stays in the page: one rule for both slates' bars, after the Showdown bar's sticky rule (the Showdown Optimizer
+   screen, below). */
+/* A15 (round 5): the screen is one page that scrolls: the settings and the Build row, the lineup and the pool, and the results directly below the pool. No player table is a scroll box. The ranked list is
+   retired (the pool holds every column and control), and so is the Build footer's sticky place: the Build row sits under the settings (.opt-footer, static). The sticky layers, top to bottom of the window:
+   the filter bar (z 10), the `Build finished.` notice under it (z 9), then the lineup band beside the pool (z 6, 1760px and wider) and the pool's head (z 3), both under the filter bar. */
+#lineup-mount { display: block; }
+/* The notice (build-notice.js) is a layer of the sticky stack: it sits under the filter bar (--filterbar-bar-h, the bar alone) and the table head and the lineup band sit under both (--filterbar-h = bar + notice,
+   kept by app.js and showdown/view.js), so it never covers either. It has no outer margin, so its height is the room it takes. */
+.build-notice { position: sticky; top: var(--filterbar-bar-h, 0px); z-index: 9; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding: var(--sp-1) var(--sp-3); margin: 0; border: 1px solid var(--accent); border-radius: 0 0 0.375rem 0.375rem; background: var(--bg-elevated); color: var(--text); font-size: var(--fs-sm); font-weight: 600; box-shadow: 0 0.375rem 0.875rem -0.5rem rgba(0, 0, 0, 0.45); }
+.build-notice[hidden] { display: none; }
+.build-notice .link-btn { font-size: var(--fs-sm); }
+.build-notice-sub { color: var(--text-muted); font-weight: 500; }
+.build-notice.is-failed { border-color: var(--danger); }
+.build-notice.is-failed .build-notice-text { color: var(--danger); }
+.build-notice.is-warn { border-color: var(--amber); }
+.build-notice.is-warn .build-notice-text { color: var(--amber); }
+.build-notice .build-notice-error { color: var(--danger); font-weight: 500; }
+.build-notice .build-notice-stop { font-weight: 700; }
+.opt-done { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+
+.lineup-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.lineup-control { display: flex; flex-direction: column; gap: 0.125rem; font-size: var(--fs-sm); color: var(--text-muted); }
+.lineup-control select {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--fs-base);
+}
+.lineup-build-btn {
+  cursor: pointer;
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 0.375rem;
+  padding: 0.375rem 1.125rem;
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+.lineup-build-btn:hover { background: var(--accent-hover); }
+.lineup-build-btn:disabled { opacity: 0.6; cursor: default; }
+.lineup-clear-all-btn {
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--danger);
+  color: color-mix(in srgb, var(--danger) 80%, var(--text)); /* toward the text colour: lighter on the dark theme, darker on the light one (👁 contrast finding 2026-10-17) */
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+.lineup-clear-all-btn:hover { background: rgba(var(--danger-rgb), 0.1); }
+
+.lineup-slots { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.lineup-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: var(--sp-2) var(--sp-3);
+}
+.lineup-slot-label { width: 2.75rem; flex: 0 0 2.75rem; font-weight: 700; color: var(--text-muted); }
+.lineup-slot-player { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); color: var(--text); }
+.lineup-slot-player.lineup-slot-empty { color: var(--text-dim); font-style: italic; }
+.lineup-slot-hint { font-size: 0.6875rem; font-style: normal; } /* how to fill an empty seat (walkthrough friction) */
+.lineup-slot-player.lineup-slot-missing { color: var(--danger); font-style: italic; }
+
+/* ---------- Showdown meter strip (Adam 2026-10-18; public/js/showdown/lineup-meter.js) ----------
+   Under the six slots: the Unique and Good verdicts first (their block is below, after .sd-meter-error), then the expected
+   copies on a red-amber-green log scale with a marker at the lineup's copies; the sources and the calculation are on the
+   panel's hover. Lives in the fixed-width left column, so nothing here sets a width of its own; text wraps instead of
+   widening the panel. */
+.sd-meter, .sd-swaps { /* the swaps panel (below) wears the same box; it has its own class so the meter's repaint never finds it */
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* Adam 2026-10-20: "the number is spread too far to the right": the label and the number sit together on one line, left-aligned. */
+.sd-meter-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 0.625rem; }
+/* The Showdown header's sources pill (#sd-figures-pill) is a button that opens the Sources page: the pill's own look, no button chrome. */
+.sd-figures-pill { background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; }
+.sd-figures-pill:hover .pill { border-color: var(--accent); }
+.sd-meter-label { color: var(--text); font-weight: 600; min-width: 0; }
+.sd-meter-big { font-size: 1.375rem; font-weight: 700; line-height: 1.1; white-space: nowrap; flex: none; }
+.sd-meter-scale { margin: var(--sp-2) 0; }
+.sd-meter-track { position: relative; height: 0.75rem; border-radius: 62.4375rem; border: 1px solid var(--border); }
+.sd-meter-marker {
+  position: absolute;
+  top: -0.3125rem;
+  width: 0.375rem;
+  height: 1.25rem;
+  margin-left: -0.1875rem;
+  border-radius: 0.1875rem;
+  border: 2px solid var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--text-muted);
+  box-sizing: border-box;
+}
+.sd-meter-ends { display: flex; justify-content: space-between; margin-top: 0.1875rem; font-size: 0.6875rem; color: var(--text-dim); }
+.sd-meter-ends > span { display: flex; flex-direction: column; } /* the end word and, under it, the answer's anchor ("100 or more", "about 2 copies"; D82) */
+.sd-meter-ends > span:last-child { align-items: flex-end; }
+.sd-meter-end-note { font-size: 0.625rem; }
+.sd-est { margin-left: 0.25rem; font-size: 0.625rem; font-weight: 400; font-style: italic; color: var(--text-dim); white-space: nowrap; cursor: help; } /* the "estimate" label on a figure under 10 copies and on a swap row with one */
+.sd-est.sd-est-slot { visibility: hidden; } /* a swap fold with no label keeps its place, so the fold figures end at one x (lineup-swaps.js LABEL_SLOT) */
+.sd-meter-proj { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-muted); }
+.sd-meter-none { color: var(--text-dim); font-size: var(--fs-sm); }
+.sd-meter-error { color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
+/* The meter's two verdicts (Adam 2026-10-29 5:08 PM: "is this a good lineup / is this a unique lineup", lineup-meter.js meterHtml):
+   each one big line led by its coloured word (the scale's palette), the Unique line's small facts under it; the copies figure and
+   its scale follow, quieter than the verdicts. The sources and the calculation are on the panel's hover. */
+.sd-verdict { font-size: 1rem; font-weight: 600; line-height: 1.3; color: var(--text); }
+.sd-verdict-word { font-weight: 800; }
+.sd-verdict-good { margin-top: var(--sp-1); }
+.sd-verdict-sub { font-size: 0.75rem; color: var(--text-muted); }
+.sd-meter .sd-meter-head { margin-top: var(--sp-2); }
+.sd-meter .sd-meter-head .sd-meter-label { font-weight: 400; color: var(--text-muted); font-size: 0.75rem; }
+.sd-meter .sd-meter-head .sd-meter-big { font-size: 0.9375rem; }
+/* Showdown lineup read (Adam 2026-10-29) */
+/* lineup-read.js: plain sentences that read the six-man lineup, a thin card under the meter strip in the same box, its title in the
+   meter head's label style, its lines at the meter's small size with the lead words bold. Lives in the left column: no width of its own. */
+.sd-read { margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.375rem; min-width: 0; font-variant-numeric: tabular-nums; }
+#sd-read-holder .sd-read { max-width: 56.25rem; margin-top: var(--sp-3); } /* A15: the read sits under the two columns, so the lineup band beside the pool stays short enough for the window */
+.sd-read-head { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.125rem; }
+.sd-read-none { color: var(--text-dim); font-size: 0.75rem; }
+.sd-read-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.1875rem; }
+.sd-read-line { font-size: 0.75rem; line-height: 1.35; color: var(--text); }
+.sd-read-line b { font-weight: 700; }
+
+.salary-bar-track {
+  height: 0.875rem;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  border-radius: 62.4375rem;
+  overflow: hidden;
+}
+.salary-bar-fill { height: 100%; background: var(--success); }
+.salary-bar-fill.over { background: var(--danger); }
+
+.lineup-status { font-size: var(--fs-sm); color: var(--text-muted); margin-top: var(--sp-2); }
+.lineup-status-error { color: var(--danger); font-weight: 600; }
+.lineup-status-warning { color: var(--amber); }
+/* A message beside the clicked pool row (public/js/row-message.js, optimizer standard A14): under the name, wrapping; red only for an error. */
+.row-msg { display: block; margin-top: 0.125rem; font-size: var(--fs-sm); line-height: 1.25; white-space: normal; }
+.row-msg-warn { color: var(--amber); }
+.row-msg-error { color: var(--danger); font-weight: 600; }
+.row-msg-notice { color: var(--text-muted); }
+.lineup-note { font-size: var(--fs-sm); color: var(--amber); margin-top: 0.125rem; }
+
+.lineup-rows-wrap { width: 100%; }
+.lineup-rows-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+/* The pool: one text size on every row (D11, 14px with the Showdown pool), the system sans of the page on its buttons and boxes too; separate borders so a sticky head keeps its seams (as the Showdown pool's). */
+.lineup-pool-table { border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+.lineup-pool-table :is(input, button) { font-family: inherit; }
+.lineup-pool-table .opt-input.lineup-min-input, .lineup-pool-table .opt-input.lineup-max-input { font-size: 0.875rem; } /* D11: the Min % and Max % boxes are one size, 14px, on both Optimizers' rows */
+.lineup-pool-table .editable-cell { justify-content: flex-end; }
+.lineup-pool-table .editable-cell .reset-icon { position: static; transform: none; width: auto; margin-left: 0.125rem; }
+.lineup-rows-table th, .lineup-rows-table td {
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.lineup-rows-table thead { position: sticky; top: var(--filterbar-h, 0px); z-index: 3; background: var(--bg-elevated-2); } /* under the filter bar, which is sticky too (A15) */
+/* Salary/Proj/Own%/Value right-align with tabular figures, same treatment as the Rankings table (👁 visual-qa
+   third pass). The Showdown pool's columns: 1 Player, 2 FLEX $, 3 CPT $, 4 Proj, 5 Own FLEX. The Optimizer pool
+   (.lineup-pool-table, Adam 2026-10-17): 1 star, 2 Player (logo, name, status tag, team chip, position chip, matchup pill),
+   3 Sal, 4 Proj, 5 Own%, 6 Value, 7 Min %, 8 Max %, then actions; its own rules follow the Showdown ones. */
+.lineup-rows-table:where(:not(.lineup-pool-table)) th:nth-child(3), .lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(3),
+.lineup-rows-table:where(:not(.lineup-pool-table)) th:nth-child(4), .lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(4),
+.lineup-rows-table:where(:not(.lineup-pool-table)) th:nth-child(5), .lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(5),
+.lineup-pool-table th.lp-num, .lineup-pool-table td.lp-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lineup-pool-table .lineup-star-col { width: 1%; padding-left: 0.25rem; padding-right: 0.125rem; text-align: center; }
+.lineup-pool-table .star-btn { padding: 0 0.125rem; line-height: 1; }
+.player-cell .team-chip-mini { min-width: 2.5rem; box-sizing: border-box; text-align: center; } /* "WAS" is 27.2px plus 12px padding */
+.lineup-pool-table td.lineup-pool-empty { text-align: center; color: var(--text-muted); padding: var(--sp-3) var(--sp-2); }
+/* Min % and Max %: narrow boxes (three digits), centred under their headers; the headers are plain text, not a sort. */
+.lineup-rows-table th.lineup-min-head, .lineup-rows-table td.lineup-min-cell,
+.lineup-rows-table th.lineup-max-head, .lineup-rows-table td.lineup-max-cell { text-align: center; padding-left: 0.125rem; padding-right: 0.125rem; }
+.lineup-rows-table th.lineup-min-head, .lineup-rows-table th.lineup-max-head,
+.lineup-rows-table th.lineup-thumbs-head, .lineup-rows-table th.lineup-lock-head, .lineup-rows-table th.lineup-exclude-head { color: var(--text-muted); font-weight: 600; }
+.lineup-rows-table th.lineup-thumbs-head, .lineup-rows-table th.lineup-lock-head, .lineup-rows-table th.lineup-exclude-head { text-align: center; white-space: nowrap; cursor: default; }
+.lineup-rows-table td.lineup-min-cell, .lineup-rows-table td.lineup-max-cell { padding-top: 0.0625rem; padding-bottom: 0.0625rem; }
+.opt-input.lineup-min-input, .opt-input.lineup-max-input { width: 3.6em; padding: 0.0625rem 0.25rem; text-align: right; font-size: var(--fs-sm); }
+.opt-input.lineup-min-input.invalid, .opt-input.lineup-max-input.invalid { border-color: var(--danger); background: rgba(var(--danger-rgb), 0.12); }
+/* The pool keeps its 30px rows; Sal, Proj and Own% read bold. */
+.lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(3), .lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(4), .lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(5),
+.lineup-pool-table td.lp-num { font-size: 0.875rem; font-weight: 700; }
+.lineup-pool-table td.lp-num.lp-val { font-weight: 400; }
+.lineup-rows-table:where(:not(.lineup-pool-table)) td:nth-child(2) { font-weight: 400; color: var(--text-muted); }
+/* A1 (2026-11-03): the name column is as wide as its longest name needs (no fixed width) and every column packs left beside it, in Adam's order (columns.js); the empty last column takes the slack so the
+   table still spans the panel. The name cell is two lines: logo, name, position and injury letter, then the matchup in small type. */
+.lineup-pool-table th.lp-fill, .lineup-pool-table td.lp-fill { width: 100%; padding: 0; }
+.lineup-pool-table td.lp-name { padding-top: 0.25rem; padding-bottom: 0.25rem; } /* the logo and the position box clear the row's line (Round 2 fix 22) */
+.lineup-pool-table .player-cell { display: inline-flex; gap: 0.375rem; min-width: 0; }
+.lineup-pool-table .lp-l2 { display: block; margin-top: 0.0625rem; text-align: left; }
+.lineup-pool-table .lp-l2 .meta-pill { padding: 0; border: 0; background: none; font-size: 0.6875rem; line-height: 0.8125rem; }
+.lineup-pool-table .lp-name .row-msg { max-width: 18.75rem; }
+.lineup-pool-table th:not(.lp-fill), .lineup-pool-table td:not(.lp-fill) { padding-left: 0.25rem; padding-right: 0.25rem; }
+.lineup-pool-table :is(th, td):is(.tags-cell) { padding-left: 0.1875rem; padding-right: 0.1875rem; }
+.lineup-pool-table :is(th, td).tg-col { padding-left: 0.125rem; padding-right: 0.125rem; } /* the extra columns sit tight, so every column ticked still fits the pool's width beside the band (A15 round 5) */
+.lineup-pool-table .lineup-thumbs-cell { padding-left: 0.125rem; padding-right: 0.125rem; }
+.lineup-pool-table .lineup-row-btn:not(.row-ico) { padding: 0.125rem 0.3125rem; }
+/* A20: the list's rows carry the team's colour as a much lighter flare than the lineup's rows (.opt-p): the lineup's 8% gradient and 3px stripe become 3% over the first 120px and a 2px stripe at 45%; B8: a row lights up
+   under the pointer in the team's colour (7%, 10% on the light theme). */
+/* --tcv: the team colour every tint and stripe below is drawn in: the team's own (--tc) on the light theme, the colour lifted until it reads on the dark card (--tcd, team-palette.js liftForDark) on the dark one. */
+:is(.opt-p, .lineup-pool-table tbody tr.lineup-row) { --tcv: var(--tc); }
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.opt-p, .lineup-pool-table tbody tr.lineup-row) { --tcv: var(--tcd, var(--tc)); }
+.lineup-pool-table tbody tr.lineup-row { background-image: linear-gradient(90deg, color-mix(in srgb, var(--tcv) 3%, transparent) 0, transparent 7.5rem); }
+.lineup-pool-table tbody tr.lineup-row > td:first-child { box-shadow: inset 2px 0 color-mix(in srgb, var(--tcv) 45%, transparent); }
+/* The hover is the Showdown pool's neutral lift (--row-hover) with the team's tint over it, so a dark team still lights up (round 2 fix 17). */
+.lineup-pool-table tbody tr.lineup-row:hover { background-color: var(--row-hover); background-image: linear-gradient(color-mix(in srgb, var(--tcv) 7%, transparent), color-mix(in srgb, var(--tcv) 7%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--tcv) 3%, transparent) 0, transparent 7.5rem); }
+:root[data-theme="light"] .lineup-pool-table tbody tr.lineup-row:hover { background-image: linear-gradient(color-mix(in srgb, var(--tcv) 10%, transparent), color-mix(in srgb, var(--tcv) 10%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--tcv) 3%, transparent) 0, transparent 7.5rem); }
+.lineup-right-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+.lineup-right-head .lineup-right-title { margin: 0; }
+/* A17: the Columns button and its list (columns.js): a small panel under the button with a handle and a tick box for every column. */
+.colsw { position: relative; display: inline-block; }
+.columns-btn { cursor: pointer; }
+.colpop { position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 30; min-width: 11.875rem; padding: var(--sp-2); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35); }
+.colpop[hidden] { display: none; }
+.collist { list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.colrow { display: flex; align-items: center; gap: var(--sp-2); padding: 0.125rem 0.25rem; border-radius: 0.25rem; border-top: 2px solid transparent; border-bottom: 2px solid transparent; }
+.colrow label { display: flex; align-items: center; gap: 0.375rem; cursor: pointer; font-size: var(--fs-sm); color: var(--text); }
+.colrow .hnd { cursor: grab; color: var(--text-dim); padding: 0 0.25rem; border: 1px solid transparent; border-radius: 0.25rem; user-select: none; }
+.colrow .hnd:hover, .colrow .hnd:focus-visible { color: var(--text); border-color: var(--accent); outline: none; }
+.colrow.over { background: rgba(var(--accent-rgb), 0.12); border-top-color: var(--accent); }
+.colrow.over.down { border-top-color: transparent; border-bottom-color: var(--accent); }
+.colreset { cursor: pointer; width: 100%; background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text); border-radius: 0.25rem; padding: 0.1875rem 0.5rem; font-size: var(--fs-sm); }
+.colreset:hover { border-color: var(--accent); }
+/* The status tag is a square the height of the team chip (chip = 13px text + 2px padding = 18px). */
+.player-cell .status-badge, .player-cell .out-tag {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 1.125rem; min-width: 1.125rem; padding: 0 0.25rem; line-height: 1; margin: 0;
+}
+.player-cell .out-tag { font-size: 0.6875rem; }
+.player-cell .pos-mini { font-size: 0.75rem; font-weight: 600; line-height: 1rem; padding: 0 0.3125rem; border: 1px solid var(--border); border-radius: 0.25rem; color: var(--text-muted); }
+.meta-pill { font-size: var(--fs-sm); font-weight: 400; color: var(--text-muted); background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 0.625rem; padding: 0 0.5rem; line-height: 1.0625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lineup-pool-table tr.row-dimmed .meta-pill, .lineup-pool-table tr.row-dimmed .pos-mini { color: var(--row-dim-text); }
+.lineup-rows-table tbody tr.row-dimmed td, .lineup-rows-table tbody tr.lineup-row-excluded td { color: inherit; }
+.lineup-row.lineup-row-locked { background: rgba(var(--accent-rgb), 0.1); }
+/* An excluded row is greyed like any other (round 3 fixes): the cells carry the opacity (the round 3 block at the end), not the row, so it never stacks with the greyed one and the Exclude button, the way back, stays at full strength. */
+/* Same out/doubtful/IR dimming as the Rankings table (public/js/table.js's row-dimmed), reused here since
+   the pool reuses the Rankings rows read-only (🔵 finding 8). */
+.lineup-rows-table tbody tr.row-dimmed { color: var(--row-dim-text); }
+.lineup-rows-table tbody tr.row-dimmed .team-chip-mini { opacity: 0.6; }
+/* Adam 2026-10-22: the thumbs bump in both Optimizer pools' projection cell (bump-control.js bumpControlHtml): a thumbs-down and a
+   thumbs-up button (16px tall, 11px thumbs, one filled thumb per step, green up and red down, one grey outline thumb when the side is
+   off, several fanned over each other so the thumbs span at most 23px and a button, with its 1px padding and border, 27px; the pair sits right-aligned in a fixed 43px slot, the widest pair, so a press never shifts a column), then the figure in a fixed 4-digit slot, so every figure
+   ends at the cell's right edge under the Proj header and the column keeps its width (👁); a bumped figure wears the tag tints
+   (.tag-value up, .tag-chalk down), its percent in the hover. */
+.bump-ctl { display: inline-flex; justify-content: flex-end; width: 3.25rem; align-items: center; gap: 0.0625rem; margin-right: 0.125rem; vertical-align: middle; } /* 52px: the widest pair, 27 + 1 gap + 24 (a button is at least 24px square to press, Round 2 fix 22) */
+.bump-btn { display: inline-flex; align-items: center; justify-content: center; height: 1.5rem; min-width: 1.5rem; padding: 0 0.0625rem; border: 1px solid var(--border); border-radius: 0.1875rem; background: var(--bg-elevated-2); color: var(--text-muted); line-height: 1; cursor: pointer; }
+.bump-btn:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+.bump-btn:disabled { opacity: 0.4; cursor: default; }
+.bump-btn.is-on:disabled { opacity: 1; }
+.bump-btn .thumb { width: 0.6875rem; height: 0.6875rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none; }
+.bump-btn[data-action="bump-down"] .thumb { transform: rotate(180deg); }
+.bump-btn .thumb + .thumb { margin-left: calc(var(--fan, 0px) - 0.6875rem); }
+.bump-btn.is-on .thumb { stroke: var(--bg-elevated-2); stroke-width: 6.5; paint-order: stroke; } /* 6.5 viewBox units at 11px/24 is about 3px, half of it visible: a 1.5px ring */
+.bump-btn.is-on[data-action="bump-up"] .thumb { fill: var(--success); }
+.bump-btn.is-on[data-action="bump-down"] .thumb { fill: var(--danger); }
+.bump-fig { display: inline-block; min-width: 4ch; padding: 0 0.0625rem; border-radius: 0.1875rem; text-align: right; font-variant-numeric: tabular-nums; vertical-align: baseline; }
+.bump-fig.bump-up { background: var(--grade-v1-bg); color: var(--success); }
+.bump-fig.bump-down { background: var(--grade-v5-bg); color: var(--danger); }
+.bump-fig .bump-from { display: block; font-size: 0.5938rem; line-height: 0.625rem; font-weight: 500; color: var(--text-dim); white-space: nowrap; } /* what a bumped figure was bumped from (walkthrough friction) */
+.lineup-row-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.lineup-row-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.lineup-row-btn.active.danger { background: var(--danger); border-color: var(--danger); }
+.lineup-row-btn:disabled { opacity: 0.4; cursor: default; color: var(--text-dim); }
+
+/* Classic pool click-to-pick (D81 counterpart of 336c1f5) */
+/* A click on a pool row puts the man in or takes him out, and a click on a filled slot takes him out (lineup-view.js classicPickAction,
+   lineup.js pickPoolRow and removeSlot; Adam 5:00 PM 2026-10-29): each is a pointer and a keyboard stop, as Showdown's pool rows and
+   .sd-slot-removable. An excluded man's row carries no pick, so it keeps the plain cursor. */
+.lineup-pool-table tbody tr.lineup-pool-pick { cursor: pointer; }
+.lineup-pool-table tbody tr.lineup-pool-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lineup-slots .lineup-slot-removable { cursor: pointer; }
+.lineup-slots .lineup-slot-removable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.lineup-save-name-input {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--fs-base);
+  width: 10rem;
+}
+
+/* ---------- Saved lineups (Adam's "draw up a lineup, press Save, see it in a list") ---------- */
+/* Full width of the tab (below the two-column builder above it); the saved cards sit in four equal columns. */
+.saved-lineups { width: 100%; margin-top: var(--sp-5); }
+.saved-lineups-title { margin: 0 0 var(--sp-2); font-size: var(--fs-md); color: var(--text-muted); }
+.saved-lineups-empty, .saved-lineups-loading { color: var(--text-dim); font-size: var(--fs-base); font-style: italic; }
+.saved-lineups-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); /* Adam 2026-10-18: a consistent 4 across, one flat grid (kept at A5: the card row wraps its figures to a second line where the card is narrow) */
+  gap: var(--sp-3);
+}
+@media (max-width: 1279px) { .saved-lineups-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 959px) { .saved-lineups-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .saved-lineups-list { grid-template-columns: minmax(0, 1fr); } }
+.saved-lineup-card {
+  container-type: inline-size; /* the card row's narrow layout and short-name rules read the card's own width (.opt-p, below) */
+  min-width: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.saved-lineup-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.saved-lineup-name-btn {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: var(--fs-base);
+  padding: 0;
+  text-decoration: underline dotted;
+}
+.saved-lineup-time { color: var(--text-dim); font-size: var(--fs-sm); }
+.saved-lineup-badge {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+}
+.saved-lineup-badge-warning { color: var(--amber); background: rgba(var(--amber-rgb), 0.15); }
+.saved-lineup-badge-danger { color: var(--danger); background: rgba(var(--danger-rgb), 0.15); }
+.saved-lineup-badge-loaded { color: var(--accent-text); background: rgba(var(--accent-rgb), 0.15); }
+.saved-lineup-badge-cash { color: color-mix(in srgb, var(--cash) 70%, var(--text)); background: rgba(var(--cash-rgb), 0.16); } /* cash mode job 3b: the green "$ Cash" badge */
+/* ChatGPT wish g, Adam 2026-10-17: each card carries its own build badge (lineup.js savedLineupCardHtml); no build sections or headers (Adam 2026-10-18). */
+.saved-lineup-badge-build { color: var(--text-muted); background: var(--bg-elevated-2); font-weight: 600; }
+.saved-lineup-rename { display: flex; align-items: center; gap: var(--sp-1); }
+.saved-lineup-rename-input {
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  font-size: var(--fs-base);
+}
+.saved-lineup-mini-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  font-size: var(--fs-sm);
+}
+.saved-lineup-mini-btn.danger { border-color: var(--danger); color: var(--danger); }
+
+/* A19 (2026-11-03): a saved card's slots are one column, top to bottom, the same card row as the builder and the new cards (A5), the totals block under the last slot. */
+.saved-lineup-slots { display: flex; flex-direction: column; gap: 0.125rem; }
+/* A11 (lineup-totals.js): the cap bar, then Salary used, Salary left, Proj and Own, a figure with its label before it; a dash has its reason on hover. Under the builder's slots, every new card and every saved card. */
+.lt { display: flex; flex-direction: column; gap: 0.25rem; margin: var(--sp-2) 0; font-size: var(--fs-sm); color: var(--text-muted); container-type: inline-size; }
+/* The four figures stay on one line at any card width (the 4-across saved cards wrapped Own): the type shrinks with the block when 13px does not fit. */
+.lt-figs { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 0.125rem 0.375rem; white-space: nowrap; font-size: min(var(--fs-sm), 3.2cqw); }
+.lt-fig i { font-style: normal; color: var(--text-dim); margin-right: 0.125rem; }
+.lt-fig b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.lt-fig b.lt-dash { color: var(--text-dim); cursor: help; }
+.lt-over b { color: var(--danger); }
+.lt-extra { font-size: 0.75rem; color: var(--text-dim); }
+/* The popularity read (lineup-contrarian.js): one quiet line under a GPP card's totals, its parts on the hover; the same size and weight as the card's other labels (.lt-extra). */
+.lt-read { margin-top: 0.1875rem; }
+.cv, .cv-dash { font-size: 0.75rem; color: var(--text-dim); cursor: help; }
+.opt-card > .lt, .saved-lineup-card > .lt { margin: 0; padding-top: var(--sp-1); border-top: 1px solid var(--border); }
+
+.saved-lineup-actions { display: flex; gap: var(--sp-2); align-items: center; }
+.saved-lineup-btn {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.25rem;
+  padding: 0.1875rem 0.625rem;
+  font-size: var(--fs-sm);
+}
+.saved-lineup-btn.danger { border-color: var(--danger); color: var(--danger); }
+.saved-lineup-confirm { display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--amber); }
+
+/* ---------- Short-viewport chrome compaction (👁 visual-qa: 1366x768 needs the table to show >=12 rows
+   without scrolling the page) ---------- */
+@media (max-height: 820px) {
+  .header { padding: var(--sp-1) var(--sp-5); }
+  .main { padding: var(--sp-1) var(--sp-5); }
+  .tabs { margin-bottom: var(--sp-1); }
+  .tab-btn { padding: 0.125rem var(--sp-3) var(--sp-1); }
+  .gamestrip { margin-bottom: var(--sp-1); }
+  .gamestrip-toggle-row { margin-bottom: 0.125rem; }
+  .filterbar { gap: 0.125rem; margin-bottom: var(--sp-1); }
+  .chip { padding: 0.125rem 0.625rem; }
+  /* Rows shrink from the default 30px so full rows still fit the shrunk vertical budget at 1366x768 (👁
+     visual-qa third pass, widened again by 🎨 polish for the larger type scale); app.js's
+     adjustScrollPanels() rounds the panel's maxHeight down to a whole multiple of whatever the rendered
+     row height actually is, so a partial next row is never shown. */
+  .lineup-pool-table td { height: 1.625rem; }
+}
+
+/* ============================================================================================
+   Showdown (D39/D40). Everything below is additive: no existing selector above this line is
+   touched, so the classic screen is unchanged except for the "MAIN SLATE" label (.mode-tag) and
+   the mode row itself sitting above the classic header.
+   ============================================================================================ */
+
+/* ---------- Mode row ---------- */
+.mode-row {
+  width: 100%;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  padding: 0.375rem max(var(--sp-5), calc((100% - 97.5rem) / 2 + var(--sp-5)));
+}
+.mode-row-inner { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.mode-tile {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 62.4375rem;
+  padding: 0.25rem 0.875rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mode-tile:hover { border-color: var(--accent); color: var(--text); }
+.mode-tile.active { border-color: var(--amber); color: var(--amber); background: rgba(var(--amber-rgb), 0.12); }
+.mode-upload-tile { cursor: pointer; background: none; border-style: dashed; }
+
+/* ---------- Showdown tab (ChatGPT wish t, Adam 2026-10-17): game chips in the mode-tile look ---------- */
+.sd-game-tiles { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
+.sd-game-tile {
+  cursor: pointer;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 62.4375rem;
+  padding: 0.25rem 0.875rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sd-game-tile:hover { border-color: var(--accent); color: var(--text); }
+.sd-game-loaded { border-color: var(--amber); color: var(--amber); }
+.sd-game-missing { border-style: dashed; border-color: var(--text-dim); } /* 👁 2026-10-17: the dashes were invisible (1.12:1) */
+.sd-game-tile.selected { border-color: var(--amber); color: var(--amber); background: rgba(var(--amber-rgb), 0.12); }
+.sd-game-loaded .sd-loaded-mark { color: var(--text-muted); font-weight: 400; } /* 👁 2026-10-17: text-dim was 2.97:1 */
+.sd-tab-empty { margin-top: var(--sp-3); max-width: 47.5rem; } /* 👁 2026-10-17: one sentence and a button, not the full width */
+.sd-tab-empty p { margin: 0 0 var(--sp-3); }
+.sd-tab-empty .upload-btn { margin-top: 0; display: inline-block; } /* 👁 2026-10-17: 12px sentence to button, 8px to the note */
+.sd-tab-empty .tab-note { margin: var(--sp-2) 0 0; }
+
+/* "MAIN SLATE" label next to the classic title. */
+.mode-tag {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  white-space: nowrap;
+}
+
+/* ---------- Showdown Captain columns (the Optimizer's pool, once the Rankings table) ---------- */
+/* 👁 visual-qa: !important kept the gold CPT tint bright even on a dimmed (Out/IR) row; a dedicated dimmed
+   rule for row-dimmed lets the ordinary dimming win there while every other row still reads gold. */
+.sd-cpt-col { color: var(--amber); }
+.rank-row.row-dimmed .sd-cpt-col { color: var(--row-dim-text); }
+th.sd-cpt-col.sorted { color: var(--amber); }
+/* Position pill (D41): replaces the old plain-text "QB"/"RB"/etc next to the team chip with a small
+   coloured pill, one colour per position (tokens above), used identically in the Rankings table, the
+   Lineup Builder pool and the CPT/FLEX slots (showdown side only — the classic screen's plain .pos-chip
+   filter and table cell are untouched). display:inline-block plus the pill padding/radius are shared;
+   each pos-specific rule only sets colour + translucent background, same pattern as .status-badge. */
+.sd-pos {
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin-right: 0.375rem;
+  color: var(--text-muted);
+  /* Adam: the pill was getting hard-clipped mid-glyph, never shrunk or ellipsised, whenever the Player
+     cell's whole row (logo/name/team chip/pill/status) ran wider than the column. flex-shrink:0 plus a
+     fixed min-width (comfortably fits "DST", the widest label, at 12px) keep the pill itself full size in
+     every flex context it sits in (Rankings row, Lineup Builder pool row, Lineup Builder CPT/FLEX slot);
+     the player name is the only thing that ever truncates now (see .nl .l1 .name
+     in look/look.css), and text-align:center keeps every position's pill visually the same width. */
+  flex-shrink: 0;
+  min-width: 2.125rem;
+  text-align: center;
+}
+.sd-pos-qb { background: rgba(var(--pos-qb-rgb), 0.18); color: var(--pos-qb); }
+.sd-pos-rb { background: rgba(var(--pos-rb-rgb), 0.18); color: var(--pos-rb); }
+.sd-pos-wr { background: rgba(var(--pos-wr-rgb), 0.18); color: var(--pos-wr); }
+.sd-pos-te { background: rgba(var(--pos-te-rgb), 0.18); color: var(--pos-te); }
+.sd-pos-k { background: rgba(var(--pos-k-rgb), 0.18); color: var(--pos-k); }
+.sd-pos-dst { background: rgba(var(--pos-dst-rgb), 0.18); color: var(--pos-dst); }
+
+/* ---------- The Showdown Optimizer screen (2026-11-13: the classic look, public/look/look.css; what is left here is what the screen's own pieces still need) ----------
+   A scroll to an element of the Optimizer's part (#sd-lineup-mount: Make's results, the saved lineups, a focused box) lands below the sticky bar;
+   showdown/view.js keeps --filterbar-h on the panel to the bar's height while it sticks, else 0. */
+#sd-lineup-mount [id] { scroll-margin-top: calc(var(--filterbar-h, 0px) + var(--sp-2)); }
+.sd-filter-note { color: var(--amber); font-size: var(--fs-sm); font-weight: 600; margin-left: var(--sp-1); } /* 🔵 R3: "Min is above Max" */
+/* B11, C26: the four as-of stamps (stamps.js), one quiet line of small type; a stamp with no time reads `missing` in the amber emphasis, never as a guess. */
+.stamps-host:empty { display: none; }
+.stamps-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem var(--sp-3); font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--sp-2); }
+.stamps-line .stamp i { font-style: normal; color: var(--text-dim); font-weight: 600; }
+.stamps-line .stamp-missing { color: var(--amber); }
+.stamps-line .link-btn { margin-left: 0; font-size: var(--fs-sm); }
+
+/* ---------- Showdown Projected Ownership tab ---------- */
+/* The two figure columns (Own FLEX, Own CPT): right-aligned whether or not a Kind column follows; the shared numeric rule above spares the last column. */
+.source-value-table th.sd-own-num, .source-value-table td.sd-own-num { text-align: right; font-variant-numeric: tabular-nums; }
+.sd-kicker-paste { margin-top: var(--sp-3); }
+
+/* ---------- Optimizer (Lineup Builder tab: controls band first, the nine slots under it, results and exposure below) ---------- */
+.opt-panel {
+  margin-bottom: var(--sp-5);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.opt-title { margin: 0; font-size: var(--fs-md); color: var(--text-muted); display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
+.opt-sub { font-size: var(--fs-sm); font-weight: 400; color: var(--text-dim); }
+.opt-input {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.375rem;
+  padding: 0.1875rem 0.375rem;
+  font-size: var(--fs-base);
+  text-align: center;
+}
+.opt-input-num { width: 3.375rem; }
+.opt-input-pct { width: 3.25rem; }
+select.opt-input { text-align: left; padding: 0.1875rem 0.25rem; }
+.opt-select-n { width: 2.875rem; }
+.opt-go { padding: 0.25rem 1.125rem; }
+.opt-warn { color: var(--amber); font-size: var(--fs-sm); }
+.opt-lockinfo { color: var(--text-muted); font-size: var(--fs-sm); }
+.opt-set-hint.opt-lockinfo { line-height: 1.5; min-height: 1.5em; } /* A15 (round 5): Showdown's included / locked line holds one line's room when it is empty (is-empty hides the words only), so the first man in moves nothing */
+.opt-lockinfo.is-empty { visibility: hidden; }
+.opt-form-error { margin-top: 0; }
+.opt-go-error { flex: 0 1 auto; min-width: 0; font-size: var(--fs-sm); text-align: right; }
+/* The settings panel (lineup-settings.js): three titled groups side by side, Pool, Stacks, Build (ChatGPT wish i, Adam 2026-10-17). */
+.opt-settings-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.opt-settings-head .opt-title { margin-right: auto; }
+.opt-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+/* The Build row (the summary and the button) ends the settings panel, in the page's flow: A15 (round 5) retired the sticky Build footer, so a build that ends with its button off screen says so (.build-notice). */
+.opt-footer { background: none; border-top: 1px solid var(--border); padding: var(--sp-2) 0 0; margin-top: var(--sp-2); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; scroll-margin-top: calc(var(--filterbar-h, 0px) + var(--sp-2)); } /* scroll-margin: the failure notice's link brings the Build row in below the sticky layers */
+.opt-summary { color: var(--text-muted); font-size: var(--fs-sm); min-width: 0; }
+.opt-form-error-footer { flex: 1 1 100%; margin: 0; } /* the refusal sits on its own row above the summary and Build */
+/* A build past its first second (public/js/lineup-stop.js): the footer stays one row at its idle height and Build where it was; the summary gives up the room. */
+.opt-footer.is-building { flex-wrap: nowrap; }
+.opt-footer.is-building .opt-summary { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt-footer.is-building > .lineup-build-btn { flex: none; }
+/* A long summary has the button on its own line when idle: the build keeps those two lines, its group on the button's line. */
+.opt-footer.is-building-below { justify-content: flex-start; }
+.opt-footer.is-building-below > .lineup-build-btn { flex: none; }
+.opt-footer.is-building-below > .opt-building { order: 1; flex: 1 1 0; }
+.opt-footer .lineup-status { margin-top: 0; }
+.opt-building { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.opt-building .lineup-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.opt-building .lineup-build-btn { flex: none; }
+/* A Stop the server did not hear (D18): its sentence, whole, in the error colour, on a full-width line of its own under the whole build row. */
+.opt-footer .opt-stop-error { order: 9; flex: 1 1 100%; min-width: 0; text-align: left; white-space: normal; margin: 0; } /* its own full-width line under the whole row */
+.opt-footer.is-building:has(.opt-stop-error) { flex-wrap: wrap; }
+.lineup-build-btn:has(.opt-go-now) { position: relative; }
+.opt-go-hold { visibility: hidden; }
+.opt-go-now { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.opt-go-big { padding: 0.5rem 1.75rem; font-size: var(--fs-md); font-weight: 700; }
+.opt-subtitle { margin: var(--sp-2) 0 0.125rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.opt-set-chips { padding: 0.1875rem 0 var(--sp-1); }
+/* The five position caps in one row of small boxes (QB RB WR TE DST). */
+.opt-cap-row { display: flex; gap: var(--sp-2); margin: 0.125rem 0 var(--sp-1); }
+.opt-cap { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; flex: 1 1 0; min-width: 0; }
+.opt-cap-pos { font-size: var(--fs-sm); color: var(--text-muted); font-weight: 600; }
+.opt-settings .opt-cap .opt-input { width: 100%; min-width: 0; text-align: center; } /* beats .opt-settings .opt-input-pct (right-aligned) */
+.opt-cap .opt-numbox { width: 100%; }
+@media (max-width: 1100px) { .opt-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .opt-groups { grid-template-columns: minmax(0, 1fr); } }
+.opt-group { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; padding: var(--sp-2) var(--sp-3) var(--sp-1); }
+.opt-group-title { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.opt-set { padding: 0.1875rem 0; }
+.opt-set + .opt-set { border-top: 1px solid var(--border); }
+.opt-set-main { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 1.625rem; }
+.opt-set-label { font-size: var(--fs-sm); color: var(--text); display: inline-block; }
+.opt-set-label::first-letter { text-transform: uppercase; }
+.opt-set-ctl { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.opt-set-hint { margin-top: 0.0625rem; font-size: var(--fs-sm); color: var(--text-dim); }
+.opt-set-hint.opt-warn { color: var(--amber); }
+.opt-group-note { margin: -0.125rem 0 var(--sp-1); }
+.opt-row-inert { opacity: 0.45; } /* the Default stack rows when every QB in play has his own numbers; the controls stay enabled */
+.opt-settings .opt-input { font-size: var(--fs-sm); padding: 0.125rem 0.375rem; }
+.opt-settings .opt-input-num, .opt-settings .opt-input-pct { text-align: right; font-variant-numeric: tabular-nums; }
+.opt-numbox { display: inline-flex; align-items: center; gap: 0.25rem; }
+.opt-unit.opt-unit-note { min-width: 7.5em; } /* "Maximum 150" and "Maximum 8" take one width, so the count and unique boxes line up */
+.opt-unit { min-width: 1.2em; font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; } /* "Maximum 150" beside the count boxes (C16) */
+.opt-toggle { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; color: var(--text-muted); font: inherit; font-size: var(--fs-sm); }
+.opt-toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+.opt-switch { position: relative; flex: 0 0 auto; width: 1.75rem; height: 1rem; border-radius: 62.4375rem; background: var(--bg-elevated-2); border: 1px solid var(--border); transition: background 0.12s, border-color 0.12s; }
+.opt-switch::after { content: ""; position: absolute; top: 0.125rem; left: 0.125rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--text-dim); transition: transform 0.12s, background 0.12s; }
+.opt-switch.on, .opt-toggle input:checked + .opt-switch { background: rgba(var(--accent-rgb), 0.3); border-color: var(--accent); }
+.opt-switch.on::after, .opt-toggle input:checked + .opt-switch::after { transform: translateX(0.75rem); background: var(--accent-text); }
+.opt-toggle:focus-visible .opt-switch, .opt-toggle input:focus-visible + .opt-switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opt-toggle-words { display: inline-grid; }
+.opt-toggle-words > .opt-toggle-text { grid-area: 1 / 1; }
+.opt-toggle input:checked ~ .opt-toggle-words .opt-text-off, .opt-toggle input:not(:checked) ~ .opt-toggle-words .opt-text-on { visibility: hidden; }
+.opt-group-wide { grid-column: 1 / -1; }
+.opt-group-wide .opt-chips { padding-bottom: var(--sp-1); }
+.opt-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.opt-chip { padding: 0.125rem 0.625rem; }
+.opt-chip.toggle-chip.active::before { content: "\2713\00a0"; }
+.opt-avoid-chip.active { background: rgba(var(--danger-rgb), 0.15); border-color: var(--danger); color: var(--danger); }
+.opt-toggle { white-space: nowrap; }
+/* Per-QB stack settings (lineup-qb-stacks.js): a list in the Stacking card, a full-width panel under the cards for each open QB. */
+.qbs-item { padding: 0.125rem 0; }
+.qbs-toggle { display: flex; align-items: center; gap: 0.375rem; width: 100%; min-height: 1.5rem; padding: 0; color: var(--text); font-size: var(--fs-sm); text-align: left; } /* A7: a row; the name opens his card, only the Set up button inside it opens the panel */
+.qbs-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.qbs-vs, .qbs-set { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; }
+.qbs-set { margin-left: auto; }
+.qbs-set { color: var(--accent); }
+button.qbs-set { border: 0; background: none; padding: 0.125rem 0.25rem; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.qbs-set:focus-visible, .qbs-seg-btn:focus-visible, .qbs-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qbs-sum { display: inline-block; margin: 0 0 0.125rem; padding: 0 0.4375rem; border-radius: 62.4375rem; background: rgba(var(--accent-rgb), 0.16); border: 1px solid var(--accent); font-size: 0.75rem; line-height: 1rem; color: var(--text); white-space: nowrap; }
+.qbs-sum[hidden], .qbs-reset[hidden] { display: none; }
+.qbs-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-1); max-width: calc(2 * 27.5rem + var(--sp-5)); }
+.qbs-head-name { font-weight: 700; font-size: 0.875rem; }
+.qbs-head .qbs-sum { margin: 0; }
+.qbs-link { border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-sm); color: var(--accent); cursor: pointer; text-decoration: underline; }
+.qbs-grow { flex: 1 1 auto; }
+.qbs-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: var(--sp-2) var(--sp-5); padding: 0.1875rem 0 var(--sp-2); }
+.qbs-opt { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.qbs-opt-side { flex-direction: column; align-items: flex-start; gap: 0.0625rem; }
+.qbs-side-hint { margin-top: 0; }
+.opt-settings .opt-input.qbs-num { width: 3.25rem; }
+.qbs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.75rem, 27.5rem)); gap: var(--sp-5); padding-bottom: var(--sp-2); }
+.qbs-col-title { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0; margin-bottom: 0.125rem; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); }
+.qbs-pl { display: flex; align-items: center; gap: 0.375rem; min-height: 1.5rem; font-size: var(--fs-sm); }
+.qbs-pl + .qbs-pl { border-top: 1px solid var(--border); }
+.qbs-pos { flex: 0 0 1.375rem; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); }
+.qbs-pname { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qbs-sal { margin-left: auto; }
+.qbs-sal, .qbs-proj { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.qbs-sal { min-width: 2.75rem; }
+.qbs-proj { min-width: 1.875rem; }
+.qbs-out { opacity: 0.55; }
+.qbs-toggle .meta-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.qbs-out .qbs-pname { flex: 0 1 auto; }
+.qbs-out .qbs-sal { margin-left: auto; }
+.qbs-ph { visibility: hidden; }
+.qbs-ro .qbs-seg-btn { cursor: default; }
+.qbs-seg { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--border); border-radius: 0.375rem; overflow: hidden; }
+.qbs-seg-btn { border: 0; border-left: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); padding: 0.0625rem 0.4375rem; font: inherit; font-size: 0.75rem; font-weight: 600; line-height: 1rem; cursor: pointer; }
+.qbs-seg-btn:first-child { border-left: 0; }
+.qbs-seg-btn.on { background: var(--bg-elevated-2); color: var(--text); }
+.qbs-seg-btn.on.qbs-must { background: rgba(var(--success-rgb), 0.22); color: var(--success); }
+.qbs-seg-btn.on.qbs-no { background: rgba(var(--danger-rgb), 0.18); color: var(--danger); }
+
+.opt-results { width: 100%; margin-top: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-2); }
+.opt-results-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.opt-note { font-size: var(--fs-sm); color: var(--text-dim); }
+.opt-bends { font-size: var(--fs-sm); color: var(--text-muted); }
+/* A card is at least 440px (A5, 2026-11-03: the row ends in three labelled figures, Sal, Proj and Own): three across from a 1400px content width up. Showdown's cards too. */
+.opt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(25rem, 100%), 1fr)); gap: var(--sp-3); }
+.opt-card {
+  container-type: inline-size; /* the short-name rule below reads the card's own width */
+  min-width: 0; /* a grid item may shrink below its unwrapped rows, so the player name truncates instead of the card overflowing */
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.opt-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.opt-card-title { font-weight: 700; font-size: var(--fs-base); }
+.opt-card-actions { display: inline-flex; gap: var(--sp-2); align-items: center; }
+.opt-card-players { display: flex; flex-direction: column; gap: 0.125rem; }
+/* D54 (Adam 2026-10-16): a card row is 50px; its fixed parts take 186px (card padding and border 26, row padding and border 10, slot, badge or logo (38px) and figures 126, three gaps 24), so a name has 214px at the narrowest card (400px); fixed 2026-10-17, the new-player dot removed 2026-10-18. */
+.opt-p { display: flex; align-items: center; gap: 0.5rem; min-height: 3.125rem; font-size: var(--fs-sm); white-space: nowrap; }
+.opt-p-slot { width: 1.875rem; flex: 0 0 1.875rem; font-weight: 700; color: var(--text-muted); }
+.opt-p-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.opt-p-line1 { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.opt-p-name { flex: 0 1 auto; min-width: 0; font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.opt-p-line2 { display: flex; align-items: center; gap: 0.375rem; min-width: 0; color: var(--text-muted); }
+/* A5 (2026-11-03): the one lineup row ends in three labelled figures, Sal, Proj and Own (lineup-card.js cardPlayerRowHtml), right-aligned, a missing one a dash. */
+/* Fixed-width columns (a grid), so Sal, Proj and Own line up vertically from row to row (Round 2 fix 14); a blank Own is a dash that takes its column. */
+.opt-p-figs { flex: 0 0 auto; display: grid; grid-template-columns: 3.375rem 2.375rem 3rem; align-items: start; column-gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.opt-p-fig { display: flex; flex-direction: column; align-items: flex-end; gap: 0.0625rem; line-height: 1.15; }
+.opt-p-fig i { font-style: normal; font-size: 0.625rem; letter-spacing: 0.04em; color: var(--text-dim); }
+.opt-p-fig b { font-size: 0.8125rem; font-weight: 700; }
+.opt-p-proj b, .opt-p-own b { font-weight: 600; color: var(--text-muted); }
+/* A card narrower than 420px of content (four across on a 1920 page; the saved and the Showdown result cards): the row gives its name the whole width and the three figures go on a line of their
+   own under the matchup, label beside value, still in fixed columns, so nothing is cut and the rows stay one vertical column. */
+@container (max-width: 26.1875rem) {
+  .opt-card .opt-p, .saved-lineup-card .opt-p { display: grid; grid-template-columns: 1.875rem 2.375rem minmax(0, 1fr); grid-template-areas: "slot logo body" "slot logo figs"; align-items: center; column-gap: 0.5rem; row-gap: 0.125rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .opt-card .opt-p-slot, .saved-lineup-card .opt-p-slot { grid-area: slot; }
+  .opt-card .opt-p > :is(.opt-p-logo, .player-badge), .saved-lineup-card .opt-p > :is(.opt-p-logo, .player-badge) { grid-area: logo; align-self: center; }
+  .opt-card .opt-p-body, .saved-lineup-card .opt-p-body { grid-area: body; }
+  .opt-card .opt-p-figs, .saved-lineup-card .opt-p-figs { grid-area: figs; grid-template-columns: 4.875rem 4.125rem 5rem; column-gap: 0.25rem; justify-self: start; }
+  .opt-card .opt-p-fig, .saved-lineup-card .opt-p-fig { flex-direction: row; align-items: baseline; gap: 0.25rem; }
+}
+.opt-p-empty { padding: 0.125rem 0.5rem; color: var(--text-dim); }
+.opt-p-empty-text { font-style: italic; }
+.opt-p-missing { opacity: 0.65; }
+.opt-p-note { color: var(--danger); font-style: italic; font-size: 0.6875rem; }
+.player-badge { flex: 0 0 2.375rem; width: 2.375rem; height: 2.375rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; font-weight: 800; letter-spacing: 0.02em; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.4); } /* the ring keeps a navy or black badge a disc on the dark card */
+.player-badge.player-badge-3 { font-size: 0.75rem; letter-spacing: 0; }
+/* The short name ("M. Stafford") replaces the full one on a tagged row under 300px and on every row under 280px of card: a card under 420px gives the name its whole line (the figures sit on a line of their own), so the full name fits above that. */
+.nm-short { display: none; }
+@container (max-width: 18.6875rem) { .opt-p:has(.opt-p-tags) .nm-full { display: none; } .opt-p:has(.opt-p-tags) .nm-short { display: inline; } }
+@container (max-width: 17.4375rem) { .opt-p .nm-full { display: none; } .opt-p .nm-short { display: inline; } }
+.opt-p-tags { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.1875rem; }
+.opt-p-tags .out-tag { margin-left: 0; }
+.opt-card-stack { margin: 0 auto 0 var(--sp-2); padding: 0 0.375rem; border-radius: 0.25rem; border: 1px solid var(--border); background: var(--bg-elevated-2); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 700; line-height: 1rem; cursor: default; }
+.role-tag { --c: var(--text-muted); display: inline-block; flex: 0 0 auto; margin-left: 0.3125rem; padding: 0 0.25rem; border-radius: 0.1875rem; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); font-size: 0.625rem; font-weight: 800; letter-spacing: 0.04em; line-height: 0.8125rem; vertical-align: middle; cursor: default; }
+.role-stack { --c: var(--accent-text); }
+.role-runback { --c: var(--pos-rb); }
+.role-mini-0 { --c: var(--pos-qb); }
+.role-mini-1 { --c: var(--info); }
+.role-mini-2 { --c: var(--pos-dst); }
+.opt-p-line2 .role-tag, .opt-p-line1 .role-tag { margin-left: 0; }
+:root:is([data-theme="dark"], [data-theme="navy"]) .role-tag { background: color-mix(in srgb, var(--c) 16%, var(--bg-elevated)); } /* opaque on dark: a tint over the wash could drop the tag text under 4.5:1; all six read 4.85 or better on it (a test) */
+/* Team rows round 2, Adam 2026-10-17: each row wears its team's colours (--tc, --tc2 alt, from team-palette.js) over the card. Also the Saved rows. Round 6's flat solid fill is replaced by A20 below. */
+/* A20 (Adam, 2:07 PM EST 2026-11-03): the lineup rows (the builder's slots, the new cards, the saved cards) carry the full team treatment at the strength of NBA's .crow.tm:
+   a gradient from the team's colour (--tc, the slate palette's, team-palette.js) at 8% through 3.5% to its alt colour (--tc2) at 2.5%, and a 3px stripe of the colour. The list's rows wear a
+   much lighter version of the same (.lineup-row), so the team shows there only as a small flare. Text stays the theme's own. */
+.opt-p { padding: 0.125rem 0.5rem 0.125rem 0.6875rem; border-radius: 0.25rem; background-image: linear-gradient(90deg, color-mix(in srgb, var(--tcv) 8%, transparent) 0, color-mix(in srgb, var(--tcv) 3.5%, transparent) 32%, color-mix(in srgb, var(--tc2) 2.5%, transparent) 100%); box-shadow: inset 0.1875rem 0 var(--tcv); }
+:root[data-theme="light"] .opt-p { background-image: linear-gradient(90deg, color-mix(in srgb, var(--tc) 14%, transparent) 0, color-mix(in srgb, var(--tc) 6%, transparent) 32%, color-mix(in srgb, var(--tc2) 4%, transparent) 100%); }
+.opt-p-slot, .opt-p-line2 { color: var(--text-muted); }
+.opt-p-line2 { font-weight: 400; }
+.opt-p-slot { font-weight: 600; }
+.opt-p .out-tag { font-weight: 600; border-radius: 0.1875rem; }
+.opt-p > img { filter: none; }
+/* Team rows round 3, Adam 2026-10-17: the team logo fills the badge's 38px box (same size, so the fixed-parts figure above holds); a Saved row's is 16px, the row's text height. */
+.opt-p-logo { flex: 0 0 2.375rem; width: 2.375rem; height: 2.375rem; box-sizing: border-box; padding: 0.125rem; object-fit: contain; display: block; }
+.opt-p .team-chip-mini { flex: 0 0 auto; }
+.opt-p .meta-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 👁 2026-10-18 round 6, Adam 2026-10-18 9:41 PM: in both themes every team-row logo sits on a pale round plate, so a mark the colour of its row still reads. */
+.opt-p-logo { background: rgba(255, 255, 255, 0.9); border-radius: 50%; padding: 0.125rem; }
+/* 👁 2026-10-25 (team chip removed from rows with a logo, so the logo alone names the team): player-row.js logoToneClass flags a team whose dark-theme art is extreme (teams-data.js logoTone).
+   A light mark (the Jets' white one) takes the team's own colour for its plate instead of the pale one; a dark mark (the Panthers') on a pool or list row gets a faint light edge. */
+.opt-p-logo.logo-tone-light { background: var(--tc, #333333); }
+.player-logo.logo-tone-dark { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.6)); }
+/* Optimizer-first step 5 (Adam 2026-10-18: "formatted the same way as the smaller ones ... just bigger"; D54, D70): the builder's nine slots draw the card row at 64px
+   (the cards' 50px): logo 48px, name 16px, line 2 13px, figures 15px. A filled slot (.lineup-slot-card) is just that row (no Clear button since 2026-10-29: a click on it takes
+   the man out); an Empty or "Not on this slate" slot keeps its label and the same 64px, so the column does not jump. Scoped to .lineup-slot-big: classic's nine slots and, since D81, Showdown's six.
+   The filled row spans the whole slot (the empty box's outer edges) and its figures end a slot gap (12px) before its right edge. */
+.lineup-slots .lineup-slot.lineup-slot-big { box-sizing: border-box; min-height: 4rem; }
+.lineup-slots .lineup-slot.lineup-slot-card { position: relative; padding: 0; border: 0; background: none; gap: var(--sp-2); container-type: inline-size; } /* a container, so the cards' short-name rules (.nm-short under .opt-card) also switch a narrow (phone) slot */
+.lineup-slots .opt-p-big.opt-p-short .nm-full { display: none; } /* the first line is about 176px: a name that cannot fit shows the card's short form (lineup-card.js bigNameNeedsShort); one that fits stays full */
+.lineup-slots .opt-p-big.opt-p-short .nm-short { display: inline; }
+.lineup-slots .lineup-slot-card > .opt-p.opt-p-big { flex: 1 1 auto; min-width: 0; padding-right: var(--sp-3); }
+.lineup-slots .opt-p.opt-p-big { box-sizing: border-box; min-height: 4rem; gap: 0.5rem; padding: 0.1875rem 0 0.1875rem 0.75rem; font-size: 0.8125rem; border-radius: 0.25rem; }
+.lineup-slots .opt-p-big .opt-p-slot { width: 2.375rem; flex: 0 0 2.375rem; font-size: 0.875rem; }
+.lineup-slots .opt-p-big :is(.opt-p-logo, .player-badge) { flex: 0 0 3rem; width: 3rem; height: 3rem; }
+.lineup-slots .opt-p-big .opt-p-body { gap: 0.1875rem; }
+.lineup-slots .opt-p-big .opt-p-name { font-size: 1rem; }
+.lineup-slots .opt-p-big .opt-p-line2, .lineup-slots .opt-p-big .meta-pill { font-size: 0.8125rem; }
+.lineup-slots .opt-p-big .opt-p-line2 { gap: 0.25rem; } /* the matchup pill beside "Own 12.3%" needs about 256px of the body: the numbers column (72 to 62px) and the gaps (10 to 8px) give it back */
+.lineup-slots .opt-p-big .opt-p-figs { gap: 0.625rem; }
+.lineup-slots .opt-p-big .opt-p-fig b { font-size: 0.875rem; }
+@media (max-width: 700px) { .lineup-slots .opt-p.opt-p-big { gap: 0.375rem; padding-left: 0.5rem; } .lineup-slots .opt-p-big .opt-p-slot { width: 2rem; flex-basis: 2rem; } }
+/* Saved (or the same nine players as a saved lineup): the Save button becomes a disabled "Saved ✓". */
+.opt-card.opt-card-saved { border-color: rgba(var(--success-rgb), 0.6); }
+.saved-lineup-btn.opt-saved-btn:disabled { border-color: var(--success); color: var(--success); background: rgba(var(--success-rgb), 0.12); opacity: 1; cursor: default; font-weight: 600; }
+/* One fixed line height for the card buttons, so the ✓ glyph's font cannot make "Saved ✓" taller than Save. */
+.opt-card-actions .saved-lineup-btn { line-height: 1rem; }
+/* D74: New lineups / Saved lineups tabs over the results; each tab has its own exposure tables. */
+.opt-tabs { display: flex; gap: var(--sp-1); border-bottom: 1px solid var(--border); }
+.opt-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.opt-tab:hover { color: var(--text); }
+.opt-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.opt-tab-n { margin-left: 0.25rem; padding: 0 0.375rem; border-radius: 0.5625rem; font-size: var(--fs-sm); background: var(--bg-elevated-2); color: var(--text-muted); }
+.opt-tab.active .opt-tab-n { background: rgba(var(--accent-rgb), 0.15); color: var(--accent); }
+/* Adam 2026-10-17: the sort line above the New and Saved cards, quiet like the exposure header's sort arrow; the active key in the accent. */
+.opt-sort { display: flex; align-items: center; flex-wrap: wrap; gap: 0.125rem var(--sp-1); margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+.opt-sort-label { font-weight: 600; margin-right: 0.125rem; }
+.opt-sort-btn { background: none; border: none; padding: 0.0625rem 0.375rem; font: inherit; font-size: var(--fs-sm); color: var(--text-muted); cursor: pointer; border-radius: 0.25rem; }
+.opt-sort-btn:hover { color: var(--text); }
+.opt-sort-btn.active { color: var(--accent-text); font-weight: 600; }
+.opt-tab-panel { display: flex; flex-direction: column; gap: var(--sp-2); }
+.opt-tab-panel .saved-lineups { margin-top: 0; }
+/* Phone: the fixed columns give back a little room so the player name keeps more than a few letters. */
+@media (max-width: 700px) {
+  .opt-card { padding: var(--sp-2); }
+  /* Phone: the bar's 4px plus 1px border and 3px of air before the slot label, so names keep their letters. */
+  .opt-p { gap: 0.25rem; padding-left: 0.5rem; }
+  .opt-p-slot { width: 1.75rem; flex-basis: 1.75rem; }
+}
+
+.opt-exposure { margin: var(--sp-2) 0 var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.saved-lineups > .opt-exposure { margin-bottom: var(--sp-4); } /* Saved view: 16px below the exposure block */
+/* A10 (round 5): ONE exposure table per optimizer (classic: Exposure, Player, Pos, Matchup, Own; Showdown: CPT, FLEX, Player, Pos, Own, CPT Own), every column sortable, a Pos (Seat) filter above it. No inner scroll box:
+   the table is as tall as its rows, and its head stays with it. */
+.opt-exp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
+.opt-exp-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+.opt-exp-filter-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); margin-right: 0.125rem; }
+.opt-exp-chip { padding: 0.125rem 0.625rem; }
+.opt-exp-box { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; padding: var(--sp-2) var(--sp-3); max-width: 55rem; }
+.opt-exp-table { border-collapse: collapse; font-size: var(--fs-sm); white-space: nowrap; width: 100%; }
+.opt-exp-table th { background: var(--bg-elevated); color: var(--text-muted); font-weight: 600; font-size: 1em; text-align: left; padding: 0.0625rem 0.5rem 0.1875rem; border-bottom: 1px solid var(--border); }
+.opt-exp-table th.sortable { cursor: pointer; user-select: none; }
+.opt-exp-table th.sorted { color: var(--text); }
+.opt-exp-table td { padding: 0.125rem 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+.opt-exp-table th:first-child, .opt-exp-table td:first-child { padding-left: 0; }
+.opt-exp-table th:last-child, .opt-exp-table td:last-child { padding-right: 0; }
+.opt-exp-table tr.exp-off td.opt-exp-pct, .opt-exp-table td.exp-off { color: rgba(var(--amber-rgb), 0.7); }
+.opt-exp-name { font-weight: 600; width: 100%; }
+td.opt-exp-opp { color: var(--text-muted); } /* the cells only: the Matchup head keeps the header colour */
+.opt-exp-table :is(th, td):is(.opt-exp-own, .opt-exp-ownCpt, .opt-exp-pct, .opt-exp-cpt, .opt-exp-flex) { text-align: right; font-variant-numeric: tabular-nums; }
+.opt-exp-table td.opt-exp-own { color: var(--text-muted); }
+.opt-exp-table td.opt-exp-pct { font-weight: 600; }
+.opt-exp-table td.opt-exp-none { color: var(--text-dim); font-weight: 400; }
+.opt-exp-table td.opt-exp-pos .sd-pos, .opt-exp-table td.opt-exp-pos .pos-mini { font-size: 0.6875rem; }
+.opt-exp-table td .opt-filter-btn { vertical-align: middle; }
+.opt-exp-table td.opt-exp-pct .opt-pick.opt-filter-btn { display: inline-block; margin-left: 0.375rem; padding: 0 0.375rem; font-size: 0.6875rem; font-weight: 600; line-height: 1rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--bg-elevated-2); color: var(--text-muted); }
+.opt-exp-table td.opt-exp-pct .opt-pick.opt-filter-btn.opt-pick-on { background: var(--am, #ffb000); border-color: var(--am, #ffb000); color: #000000; } /* lit = NBA's amber (.opt .xf.on, a39b37e), Adam 2026-11-15 */
+.opt-exp-table td.opt-exp-pct .opt-pick.opt-filter-btn:hover { border-color: var(--accent); color: var(--text); text-decoration: none; }
+.opt-exp-table th.sd-cpt-col, .opt-exp-table td.sd-cpt-col { color: var(--amber); }
+.opt-exp-count { font-weight: 400; color: var(--text-dim); }
+.opt-exp-empty { color: var(--text-dim); font-size: var(--fs-sm); font-style: italic; }
+
+/* "Only lineups with" (Adam 2026-10-11): a player's name on a card or in an exposure row is a button that adds him to
+   the filter; it looks like the plain name until hovered or focused, and shows the accent colour while he is chosen. */
+.opt-pick {
+  display: block; max-width: 100%; padding: 0; margin: 0; border: 0; background: none;
+  font: inherit; font-weight: inherit; color: inherit; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.opt-exp-name .opt-pick { display: inline; overflow: visible; }
+.opt-pick:hover { color: var(--accent); text-decoration: underline; }
+.opt-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 0.125rem; }
+.opt-pick.opt-pick-on { color: var(--accent-text); }
+/* A7 (2026-11-03): in an exposure row the name opens his player card and the only-lineups-with filter is this small separate button beside it. */
+.opt-exp-name .opt-pick.opt-filter-btn { display: inline-block; flex: 0 0 auto; margin-left: 0.375rem; padding: 0 0.375rem; font-size: 0.6875rem; font-weight: 600; line-height: 1rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--bg-elevated-2); color: var(--text-muted); text-decoration: none; }
+.opt-exp-name .opt-pick.opt-filter-btn:hover { border-color: var(--accent); color: var(--text); text-decoration: none; }
+.opt-exp-name .opt-pick.opt-filter-btn.opt-pick-on { background: var(--am, #ffb000); border-color: var(--am, #ffb000); color: #000000; }
+html[data-theme="light"] .nl .opt-exp-table .opt-pick.opt-filter-btn.opt-pick-on { color: #ffffff; } /* the light theme's --am is a dark amber (theme-light.css) */
+/* NBA parity batch 1 (rules repo 1:17 PM 11-29), NBA's .lt-chips look (lineups.css 129-138, no-picks.css 34-41): amber bar, chips with a x, `Without` in red with struck chips, the count, Compare, Clear all. */
+.opt-must-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.625rem; padding: 0.5rem 0.75rem; border: 1px solid var(--am, #ffb000); background: color-mix(in srgb, var(--am, #ffb000) 6%, transparent); }
+.opt-must-bar em { font-style: normal; font-size: 0.6875rem; color: var(--text-muted); }
+.opt-must-bar .lt-chip { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0.125rem 0.625rem; border: 1px solid var(--am, #ffb000); background: var(--bg-elevated); }
+.opt-must-bar .lt-chip b { font-size: 0.7813rem; font-weight: 600; color: var(--text); }
+.opt-must-bar .lt-chip button { background: none; border: 0; color: var(--am, #ffb000); font-size: 1rem; font-weight: 800; line-height: 1; padding: 0 0.375rem; cursor: pointer; }
+.opt-must-bar .lt-chip button:hover { color: var(--danger); }
+.opt-must-bar .lt-count { margin-left: 0.375rem; font-size: 0.75rem; font-weight: 800; color: var(--am, #ffb000); }
+.opt-must-bar .lt-clear { margin-left: auto; }
+.opt-must-bar.wo-only { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.opt-must-bar em.lt-wo { color: var(--danger); font-weight: 700; margin-left: 0.25rem; }
+.opt-must-bar .lt-chip.wo { border-color: var(--danger); }
+.opt-must-bar .lt-chip.wo b { text-decoration: line-through; text-decoration-color: var(--danger); text-decoration-thickness: 0.125rem; }
+.opt-must-bar .lt-chip.wo button { color: var(--danger); }
+.opt-must-bar .lt-chip.wo button:hover { color: var(--text); }
+.lt-empty .lt-clear, .saved-lineups-empty .lt-clear { margin-left: 0.625rem; }
+/* The w/o (Without) button after Filter on an exposure row: the shared table's small button, and the classic Lineups look's `.xf.xw`; lit red while the man is left out. */
+.opt-exp-table .opt-without.opt-wo-btn { display: inline-block; flex: 0 0 auto; margin-left: 0.25rem; padding: 0 0.375rem; font-size: 0.6875rem; font-weight: 600; line-height: 1rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--bg-elevated-2); color: var(--text-muted); cursor: pointer; vertical-align: middle; }
+.opt-exp-table .opt-without.opt-wo-btn:hover { border-color: var(--danger); color: var(--danger); }
+.opt-exp-table .opt-without.opt-wo-btn.opt-without-on { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+.nl #lineups .lt-ex .ext td.ex-f .xf { display: inline-block; width: auto; } /* Filter and w/o side by side (the look's .xf is display:block) */
+.nl #lineups .lt-ex .ext .xf.xw { margin-left: 0.125rem; }
+.nl #lineups .lt-ex .ext .xf.xw:hover { border-color: var(--danger); color: var(--danger); }
+.nl .opt .xf.xw.on { background: var(--danger); border-color: var(--danger); color: #000000; }
+/* The Without chips and bar at the look's own specificity (NBA no-picks.css 34-41), so the look's amber chip rules do not win. */
+.nl #lineups .lt-chips.wo-only { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.nl #lineups .lt-chips em.lt-wo { color: var(--danger); font-weight: 700; margin-left: 0.25rem; }
+.nl #lineups .lt-chip.wo { border-color: var(--danger); }
+.nl #lineups .lt-chip.wo b { text-decoration: line-through; text-decoration-color: var(--danger); text-decoration-thickness: 0.125rem; }
+.nl #lineups .lt-chip.wo button { color: var(--danger); }
+.nl #lineups .lt-chip.wo button:hover { color: var(--text); }
+/* Compare (lineup-filter.js applyCompare): the held men's rows recede, still readable; a lit Filter button stays full strength. */
+.opt-compare.opt-compare-on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.crow.cmp-held > *, .opt-p.cmp-held > * { opacity: .4; }
+tr.cmp-held > td { opacity: .4; }
+tr.cmp-held > td.ex-f { opacity: 1; }
+
+/* ---------- Showdown swaps panel (Adam 2026-10-18 9:09 PM: "make it ... good like the classic one at least"; public/js/showdown/lineup-swaps.js) ----------
+   Round 2 (Adam 2026-10-18): a full-width section below both columns, so the salary bar and totals stay under the meter. The seats sit in a grid of cards
+   (two across, three from 2200px, one on a narrow window); a card is a head (its slot, CPT in gold as on the slot, the man being replaced with his position
+   and team chips, his projection and ownership at the right) and one line per swap on the card's own column tracks (subgrid, so every row of a card
+   lines up): man in, salary, points, copies before and after, how many times more unique, chips. Only a name ever truncates. The chips are the slots'
+   and lists' own (.sd-pos, .team-chip-mini). */
+.sd-swaps { margin-top: var(--sp-4); font-size: var(--fs-sm); }
+.sd-swaps-title { margin-bottom: var(--sp-2); }
+.sd-swaps-title b { font-size: var(--fs-base); }
+.sd-swaps-sub { margin-left: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); }
+.sd-swaps-line { margin-bottom: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); } /* the game-script and not-offered lines: whole sentences, no ellipsis */
+.sd-swaps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+@media (max-width: 1100px) { .sd-swaps-grid { grid-template-columns: minmax(0, 1fr); } }
+.sd-swaps-seat { display: grid; grid-template-columns: minmax(0, 1fr) 3.5rem 3.875rem 9rem 10.375rem max-content; /* copies and fold sized from the longest real strings, measured: "about 300 → about 9 copies" 137px, "no copies expected" + label 158px */ column-gap: 0.5rem; padding: 0.375rem; border: 1px solid var(--border); border-radius: 0.375rem; }
+.sd-swaps-seat > * { grid-column: 1 / -1; }
+.sd-swaps-seat-head { display: flex; align-items: center; gap: 0.375rem; min-width: 0; padding: 0.1875rem 0.375rem; background: var(--bg-elevated-2); border-radius: 0.25rem; }
+.sd-swaps-best { white-space: nowrap; }
+.sd-swaps-slot { flex: 0 0 auto; box-sizing: border-box; min-width: 2.375rem; padding: 0 0.3125rem; text-align: center; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; line-height: 1rem; border: 1px solid var(--border); border-radius: 0.1875rem; background: var(--bg-elevated); color: var(--text-muted); }
+.sd-swaps-slot-cpt { background: var(--amber); border-color: var(--amber); color: var(--bg-elevated); }
+.sd-swaps-in { display: flex; align-items: center; gap: 0.375rem; min-width: 0; white-space: nowrap; }
+.sd-swaps-seat-head .sd-swaps-in { flex: 0 1 auto; }
+.sd-swaps-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+.sd-swaps-arrow { flex: 0 0 auto; color: var(--text-dim); }
+.sd-swaps-state { flex: 0 0 auto; font-size: 0.6875rem; font-weight: 700; color: var(--danger); }
+.sd-swaps .sd-pos { flex: 0 0 auto; box-sizing: border-box; min-width: 1.875rem; margin-right: 0; padding: 0 0.25rem; font-size: 0.6875rem; line-height: 1rem; }
+.sd-swaps .team-chip-mini { flex: 0 0 auto; box-sizing: border-box; min-width: 2.25rem; padding: 0 0.3125rem; text-align: center; font-size: 0.6875rem; line-height: 1rem; }
+.sd-swaps-seat-figs { flex: 0 100 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6875rem; color: var(--text-muted); }
+.sd-swaps-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 0.1875rem 0.375rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+/* C22: a click on a swap row makes the swap (lineup-swaps.js wireSwaps); the row is a pointer and a keyboard stop, lit under the pointer like a pool row. */
+.sd-swaps-row.sd-swaps-pick { cursor: pointer; }
+.sd-swaps-row.sd-swaps-pick:hover { background: var(--row-hover); }
+.sd-swaps-row.sd-swaps-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sd-swaps-fold, .sd-swaps-copies, .sd-swaps-pts, .sd-swaps-sal { text-align: right; white-space: nowrap; }
+.sd-swaps-fold { font-weight: 700; color: var(--text); }
+.sd-swaps-copies { font-size: 0.6875rem; color: var(--text-dim); }
+.sd-swaps-pts, .sd-swaps-sal { font-size: 0.75rem; color: var(--text-muted); }
+.sd-swaps-pts.sd-swaps-gain { color: var(--cash); font-weight: 600; }
+.sd-swaps-tags { display: flex; gap: 0.25rem; white-space: nowrap; }
+.sd-swaps-tag { box-sizing: border-box; padding: 0 0.5rem; font-size: 0.6875rem; line-height: 1rem; color: var(--text-muted); background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 0.625rem; }
+.sd-swaps-empty { padding: 0.1875rem 0.375rem; }
+.sd-swaps-more { display: block; margin: 0.1875rem 0.375rem 0 auto; padding: 0 0.5rem; font-size: 0.6875rem; line-height: 1.125rem; color: var(--accent-text); background: none; border: 1px solid var(--border); border-radius: 0.25rem; cursor: pointer; }
+.sd-swaps-more:hover { background: var(--bg-elevated-2); }
+
+/* ---------- Entries (its own tab, rules repo 2026-10-17): Adam's DraftKings entries file, one picker per entry ---------- */
+.entries-section { width: 100%; display: flex; flex-direction: column; gap: var(--sp-2); } /* 👁 2026-10-17: no top rule or gap now that it opens a tab */
+.entries-title { margin: 0; font-size: var(--fs-md); color: var(--text-muted); display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
+.entries-upload-row { display: flex; align-items: center; gap: var(--sp-2); }
+.entries-empty { color: var(--text-dim); font-size: var(--fs-base); font-style: italic; }
+.entries-file { max-width: 65rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.entries-file-head { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.entries-slate { font-weight: 700; font-size: var(--fs-base); }
+.entries-file-name { color: var(--text-dim); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.entries-count { color: var(--text-muted); font-size: var(--fs-sm); }
+.entries-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.entries-table th, .entries-table td { padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.entries-table thead { background: var(--bg-elevated-2); }
+.entries-table th:first-child { width: 6.875rem; }
+.entries-table th:nth-child(2) { width: 34%; }
+.entries-fee, .entries-id { font-variant-numeric: tabular-nums; color: var(--text-muted); }
+/* Contest groups (D75): one header row per contest, its entries below. */
+.entries-contest-head td { background: var(--bg-elevated-2); padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.entries-contest-group + .entries-contest-group .entries-contest-head td { border-top: 2px solid var(--border); }
+.entries-contest-line { display: flex; align-items: baseline; gap: var(--sp-3); white-space: normal; }
+.entries-contest-name { font-weight: 700; color: var(--text); }
+.entries-contest-status { font-size: var(--fs-sm); color: var(--text-dim); }
+.entries-contest-status.some { color: var(--text); font-weight: 600; }
+/* Fold button (Adam 2026-10-17): leads the contest line; a folded contest keeps only its header. */
+.entries-fold { flex: 0 0 auto; align-self: center; width: 1.25rem; padding: 0; border: 0; background: none; color: var(--text); font-size: 1.125rem; line-height: 1.25rem; cursor: pointer; }
+.entries-fold:hover { color: var(--text); }
+/* 👁 2026-10-17 (F7): a folded contest reads as folded by its muted name beside the bright ▸ button. */
+.entries-contest-group.folded .entries-contest-name { color: var(--text-muted); }
+.entries-clear { margin-left: auto; align-self: center; padding: 0.0625rem 0.625rem; }
+.entries-section .saved-lineup-btn:disabled { opacity: 0.5; cursor: default; }
+/* Fill strip (D75 as amended 2026-10-17, entries fill plan): Cash Lineups | GPP lineups, the contest buttons, the lead
+   dropdown, then Confirm / Discard and the proposal's notes. */
+.entries-fill { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 0.375rem; }
+.entries-fill-lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2) var(--sp-5); }
+.entries-fill-col { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.entries-fill-head, .entries-fill-bar, .entries-fill-go { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.entries-fill-sort { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; }
+.entries-fill-head .saved-lineup-btn, .entries-fill-bar .saved-lineup-btn { padding: 0.0625rem 0.5rem; background: var(--bg-elevated); }
+.entries-fill-title { font-weight: 700; font-size: var(--fs-sm); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-right: var(--sp-1); }
+.entries-fill-list { display: flex; flex-direction: column; gap: 0.0625rem; }
+/* About 8 rows, then its own scroll; All / None / "N of M" sit above it and stay in view. */
+.entries-fill-scroll { max-height: 11.25rem; overflow-y: auto; overflow-x: hidden; }
+.entries-fill-list .entries-check { user-select: none; }
+.entries-check { display: flex; align-items: center; gap: 0.375rem; font-size: var(--fs-sm); cursor: pointer; min-width: 0; padding: 0.0625rem 0; }
+.entries-check input { margin: 0; flex: 0 0 auto; }
+.entries-check > span:first-of-type { min-width: 0; }
+.entries-fill-list .entries-check > span:first-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.entries-fill-lead { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); min-width: 0; }
+.entries-fill-select { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text); border-radius: 0.25rem; padding: 0.1875rem 0.375rem; font-size: var(--fs-sm); max-width: 100%; min-width: 0; }
+.entries-fill-notes { display: flex; flex-direction: column; gap: 0.125rem; }
+/* Contest header: the "takes part" tick, the GPP | Cash chips and the dot that marks a changed class. */
+.entries-take { margin: 0; align-self: center; flex: 0 0 auto; }
+.entries-class { display: inline-flex; align-items: center; gap: 0.125rem; align-self: center; }
+.entries-class .chip { padding: 0 0.5rem; font-size: var(--fs-sm); }
+.entries-class-dot { width: 0.4375rem; height: 0.4375rem; margin-left: 0.1875rem; border-radius: 50%; background: var(--amber); }
+/* Row tags: proposed (dashed), assigned (solid), left as is (quiet). 👁 2026-10-17: one fixed-width tag cell on every row
+   (empty when no tag) and the picker shrinks, never the tag, so every picker ends at the same x. */
+.entries-pick-wrap { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.entries-pick-wrap .entries-pick { flex: 1 1 auto; min-width: 0; }
+.entries-tag { flex: 0 0 4.75rem; box-sizing: border-box; text-align: center; padding: 0 0.375rem; border-radius: 0.625rem; font-size: var(--fs-sm); line-height: 1.125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entries-tag-proposed { border: 1px dashed var(--text-dim); color: var(--text-dim); }
+.entries-tag-assigned { border: 1px solid var(--accent); color: var(--accent-text); background: rgba(var(--accent-rgb), 0.12); }
+.entries-tag-kept { color: var(--text-dim); font-style: italic; }
+.entries-row.proposed .entries-pick { border-style: dashed; }
+.saved-lineup-prefix { font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.saved-lineup-tag { background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text); border-radius: 0.25rem; padding: 0.0625rem 0.25rem; font-size: var(--fs-sm); max-width: 5.625rem; }
+.entries-now { color: var(--text-muted); }
+.entries-now.blank { color: var(--text-dim); font-style: italic; }
+.entries-row.assigned { background: rgba(var(--accent-rgb), 0.08); }
+.entries-pick { width: 100%; min-width: 17.5rem; background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text); border-radius: 0.25rem; padding: 0.1875rem 0.375rem; font-size: var(--fs-sm); }
+.entries-pick option:disabled { color: var(--text-dim); }
+.entries-download-row { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.entries-quiet { font-size: var(--fs-sm); color: var(--text-dim); }
+.entries-error { margin-top: 0; }
+
+/* Cash mode: the GPP | Cash switch, the $ chip, the pool column and the unused-cap chip. --cash is the value green. */
+.cash-chip { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 1rem; height: 1rem; border-radius: 50%; background: var(--cash); color: #ffffff; font-size: 0.6875rem; font-weight: 800; line-height: 1; }
+.tg-mode-btn.active .cash-chip { box-shadow: 0 0 0 1.5px #ffffff; }
+.lineup-rows-table th.lineup-cash-head, .lineup-rows-table td.lineup-cash-cell { text-align: center; padding-left: 0.125rem; padding-right: 0.125rem; }
+.lineup-rows-table th.lineup-cash-head { color: var(--text-muted); font-weight: 600; }
+.lineup-rows-table td.lineup-cash-cell { padding-top: 0.0625rem; padding-bottom: 0.0625rem; }
+.opt-groups.opt-groups-cash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) { .opt-groups.opt-groups-cash { grid-template-columns: minmax(0, 1fr); } }
+.cash-basis { font-size: var(--fs-sm); color: var(--text); text-align: right; }
+.cash-unused-chip { display: inline-block; margin-left: var(--sp-1); padding: 0 0.375rem; border-radius: 0.25rem; color: var(--amber); background: rgba(var(--amber-rgb), 0.15); font-weight: 700; line-height: 1rem; cursor: default; }
+.saved-lineups-other { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-dim); }
+
+/* The Showdown's batch (Adam 2026-10-19 11:17 PM: "generated lineups should go 4 across"): the cards in one flat grid of four, stepping down as the saved grid does, and the
+   Captain and FLEX exposure tables side by side above them, each as tall as its rows (👁 V2: a fixed height sliced the last row). The Optimizer panel itself is the classic's (look.css). */
+.sd-opt-results .opt-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1279px) { .sd-opt-results .opt-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 959px) { .sd-opt-results .opt-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The exposure table below is the batch's (.sd-opt-results) and the saved section's (#sd-saved-lineups, D77): the one table of A10 (the rules above), one for each. */
+/* A GPP card's meter strip: copies, likely range, gap to best; the dot ends the group before it, as .opt-nowrap's. The not-on-TwoGun's-board names may wrap. */
+.sd-card-meter { display: flex; flex-wrap: wrap; gap: 0 var(--sp-1); font-size: var(--fs-sm); color: var(--text-muted); }
+.sd-card-meter > span { white-space: nowrap; }
+.sd-card-meter > span.sd-card-offboard { white-space: normal; }
+.sd-card-meter > span:not(:last-child)::after { content: " \00b7"; }
+/* The Showdown's other tabs (Lineups, Entries, Sources) on the app's own page: the page grows with the window up to 2480px (classic keeps its 1560px). */
+#showdown-main { max-width: min(100vw, 155rem); }
+#showdown-main { padding-top: var(--sp-2); } /* item 7 (lead 3:10 PM 11-11): no tall empty band between the header and the tabs */
+#showdown-main > #sd-status:empty { min-height: 0; margin: 0; }
+/* 👁 V5: the Showdown saved list mixes GPP and Cash cards, and the "$ Cash" badge (13px text plus 1px padding, 19px) is 2px taller
+   than the name (17px), so cards in one row sat 2px apart; every head is at least the badge's height. */
+#sd-saved-lineups .saved-lineup-card-head { min-height: 1.25rem; }
+@media (max-width: 700px) {
+  .sd-opt-results .opt-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- A15 (round 5): the lineup band, the stacked lineup, one page that scrolls ----------
+   1760px and wider: the lineup column (controls, slots, totals) is a compact band that sticks under the filter bar, so the lineup fills in front of him while he clicks men far down the pool
+   (the column is one vertical stack of slots, A19; the matchup line goes, the logo and figures shrink). Under 1760px the lineup stacks above the pool with no band, its slots at full size.
+   The classic layout is the pool beside the lineup; Showdown's builder column holds the same band (its settings and Make row sit above both columns, like classic's). */
+@media (max-width: 1759px) {
+  .lineup-layout { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .lineup-layout > .lineup-left { flex: 0 0 auto; width: 100%; max-width: 35rem; }
+  .lineup-layout > .lineup-right { flex: 0 0 auto; width: 100%; max-width: 100%; }
+}
+@media (min-width: 1760px) {
+  .lineup-layout > .lineup-left { position: sticky; top: calc(var(--filterbar-h, 0px) + var(--sp-2)); z-index: 6; align-self: flex-start; }
+  .lineup-layout .lineup-slots { gap: 0.25rem; margin-bottom: var(--sp-2); }
+  .lineup-layout .lineup-slots .lineup-slot.lineup-slot-big { min-height: 2.5rem; }
+  .lineup-layout .lineup-slots .opt-p.opt-p-big { min-height: 2.5rem; gap: 0.375rem; padding: 0.0625rem 0 0.0625rem 0.625rem; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-slot { width: 2.25rem; flex-basis: 2.25rem; font-size: 0.8125rem; }
+  .lineup-layout .lineup-slots .opt-p-big :is(.opt-p-logo, .player-badge) { flex-basis: 1.875rem; width: 1.875rem; height: 1.875rem; font-size: 0.75rem; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-name { font-size: 0.875rem; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-line2 { display: none; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-figs { gap: 0.5rem; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-fig { flex-direction: row; align-items: baseline; gap: 0.1875rem; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-figs { grid-template-columns: 3.875rem 2.75rem 3.875rem; }
+  .lineup-layout .lineup-slots .opt-p-big .opt-p-fig b { font-size: 0.8125rem; }
+}
+
+/* Phone (Adam 2026-10-10): the Lineup Builder stacks (lineup above the player table) and its controls wrap, so the
+   page stays exactly the screen wide. Placed last so it wins at equal specificity. */
+@media (max-width: 700px) {
+  .lineup-layout { flex-direction: column; align-items: stretch; }
+  .lineup-left { flex: 0 0 auto; max-width: 100%; width: 100%; }
+  .lineup-right { width: 100%; }
+  /* Entries (D75): GPP lineups stack under Cash Lineups; the table drops "In the file now" so nothing scrolls sideways. */
+  .entries-fill-lists { grid-template-columns: minmax(0, 1fr); }
+  .entries-fill-head .entries-quiet { white-space: nowrap; }
+  .entries-fill-sort { margin-left: 0; }
+  .entries-pick-wrap { flex-wrap: wrap; }
+  .entries-tag { max-width: 100%; }
+  .entries-tag:empty { display: none; }
+  .entries-table th:nth-child(2), .entries-table td.entries-now { display: none; }
+  .entries-table th:first-child { width: auto; }
+  .entries-pick { width: 100%; min-width: 0; }
+  .entries-contest-line { flex-wrap: wrap; }
+  /* The sticky Build bar keeps its summary to one line so it never takes a third of a phone screen (🔵 d842f0b). */
+  .opt-summary { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ---------- The Sources page (public/js/sources-page.js, sources-page-html.js; Adam 2026-10-18) ----------
+   One screen for classic and Showdown: a header line with the presets, the choice tables (classic: Projections | Ownership; Showdown:
+   Projections across, then Ownership FLEX | Captain), a slim row, then the "Players" heading with the Projections | Ownership switch above the
+   per-player table. Compact (👁 finding 1, 2026-10-19: at 1920x947 the first player rows show without a scroll): each table's title sits in
+   its header row, rows are 25px. A source name wraps to a second line where it needs it (👁 round 2: nothing is cut mid-word); a Posted
+   stamp stays on one line (👁 round 4) and carries its full text as its hover; for the method note, the short note fits one line, a longer
+   one wraps, and the whole sentence is the hover. */
+.sources-page { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* Item 7 (Adam 2:48 PM 11-11): Data as of, the board's stamps and counts moved off the main views; a short table and terse lines. */
+/* Mock B: Data as of, Shown not chosen and Notes are three cards in the page's bottom row (the grid rules at the end of this section). */
+.sp-asof, .sp-notes, .sp-shown { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; padding-bottom: 0.375rem; min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.sp-asof-title { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.sp-asof-stamps { border-collapse: collapse; margin: 0.25rem 1.125rem 0; }
+.sp-asof-stamps th { text-align: left; font-weight: 400; color: var(--text-dim); padding: 0.125rem var(--sp-4) 0.125rem 0; width: 5.625rem; }
+.sp-asof-stamps td { padding: 0.125rem 0; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.sp-asof-stamps tr.stamp-missing td { color: var(--danger); }
+.sp-asof-notes { margin: 0.25rem 0 0; padding: 0 1.125rem 0 2.25rem; display: flex; flex-direction: column; gap: 0.125rem; }
+.sp-asof-notes li.sp-alarm { color: var(--danger); }
+.sp-shown-table { width: 100%; border-collapse: collapse; }
+.sp-shown-table td { padding: 0.3125rem 0.75rem; border-bottom: 1px solid var(--border); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-shown-table tr:last-child td { border-bottom: 0; }
+.sp-shown-table td:first-child { padding-left: 1.125rem; font-weight: 600; color: var(--text); }
+.sp-shown-table td.sp-shown-pulled { text-align: right; }
+.sp-shown-table td.sp-shown-status { padding-right: 1.125rem; width: 5.625rem; }
+.sd-stamps .stale-line, #sd-stamps .stale-line { color: var(--amber); font-size: 0.75rem; }
+.sp-controls { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.sp-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.sp-title { margin: 0; font-size: var(--fs-lg); line-height: 1.1; }
+.sp-h { margin: 0; font-size: var(--fs-md); }
+.sp-quiet { color: var(--text-dim); font-size: var(--fs-sm); }
+.sp-note { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.sp-warn { color: var(--text); border-left: 0.1875rem solid var(--amber); padding-left: var(--sp-2); }
+.sp-muted { color: var(--text-dim); }
+.sp-err { color: var(--text); font-size: var(--fs-sm); border-left: 0.1875rem solid var(--danger); padding-left: var(--sp-2); white-space: normal; }
+/* The segmented control: presets, gaps, On | Off, primary line source and the Players switch. */
+.sp-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 0.375rem; overflow: hidden; vertical-align: middle; }
+.sp-seg-btn { cursor: pointer; background: var(--bg-elevated-2); color: var(--text-muted); border: 0; padding: 0.25rem 0.75rem; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
+.sp-seg-btn + .sp-seg-btn { border-left: 1px solid var(--border); }
+.sp-seg-btn:hover:not(:disabled):not(.active) { color: var(--text); }
+.sp-seg-btn.active { background: var(--accent); color: #ffffff; cursor: default; }
+.sp-seg-btn:disabled:not(.active) { cursor: default; opacity: 0.55; }
+/* Two columns at both detected sizes; one column when the window is narrower than 1100px. Each box is as tall as its own table and note
+   (👁 round 4, V2: held to one height, opening one box's recipe made the other box grow and left an empty band under its table). */
+/* Mock B (Adam 12:44 PM 11-12): the Projections card at the left, the ownership card(s) stacked at its right; one column under 1100px. */
+.sp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
+/* The Sources page is wider than the other screens (its two source cards need about 1800px to show every column whole). */
+:is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { max-width: min(100vw, 125rem); }
+:is(#classic-main, #showdown-main):has(> #injuries-panel:not([hidden])) { max-width: min(100vw, 125rem); } /* UI sweep 12-06 item 8: the Injuries table fills the content width as Sources does, no centred 97.5rem card */
+.sp-top-solo { grid-template-columns: minmax(0, 1fr); }
+.sp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
+@media (max-width: 1100px) { .sp-top { grid-template-columns: minmax(0, 1fr); } }
+.sp-panel { display: flex; flex-direction: column; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0 0 0.25rem; min-width: 0; overflow-x: auto; }
+/* One card header for every card of the page (the title at the left, its controls at the right). */
+.sp-ch { display: flex; align-items: center; gap: var(--sp-3); min-height: 2.75rem; padding: 0.375rem 1.125rem; background: var(--bg-elevated-2); border-bottom: 1px solid var(--border); flex: 0 0 auto; }
+.sp-ch .sp-h { font-size: var(--fs-md); font-weight: 700; white-space: nowrap; }
+.sp-ch-r { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); color: var(--text-muted); }
+.sp-figures { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+/* One set of column widths for every choice table (sources-page-html.js COLGROUP), so tables side by side or stacked line up column for column
+   (👁 finding 6); the name column takes the rest, never less than the table's min-width leaves it. */
+.sp-table { --w-tick: 2.75rem; --w-weight: 5rem; --w-share: 4.5rem; --w-pulled: 7.5rem; --w-posted: 11.875rem; --w-cov: 6.25rem; --w-status: 7.75rem;
+  width: 100%; min-width: 56.25rem; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-sm); }
+/* The cards at the right: the same columns, a little tighter. Every column holds its header and its figure whole (nothing is cut with an ellipsis); a card too narrow for them scrolls sideways instead. */
+.sp-stack .sp-table { --w-tick: 2.5rem; --w-posted: 11.5rem; min-width: 55.625rem; }
+.sp-w-tick { width: var(--w-tick); }
+.sp-w-name { width: var(--w-name, auto); }
+.sp-w-weight { width: var(--w-weight); }
+.sp-w-share { width: var(--w-share); }
+.sp-w-pulled { width: var(--w-pulled); }
+.sp-w-posted { width: var(--w-posted); }
+.sp-w-cov { width: var(--w-cov); }
+.sp-w-status { width: var(--w-status); }
+.sp-table th { text-align: left; padding: 0.375rem 0.75rem; font-size: 0.7188rem; text-transform: uppercase; letter-spacing: 0.05rem; color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-table th.sp-th-title { color: var(--text-muted); padding-left: 0; }
+.sp-table td { padding: 0 0.75rem; height: 2.125rem; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-table td.sp-c-tick, .sp-table th:first-child { padding-left: 1.125rem; padding-right: 0; }
+.sp-table th:last-child, .sp-table td:last-child { padding-right: 1.125rem; }
+/* A name wraps to a second line rather than being cut (👁 round 2, findings 2 and 3); the whole text stays the hover. A source's own Posted
+   stamp never wraps (👁 round 4, V1: "...12:42 PM" / "GMT" made one row 33px against 17px); the column is wide enough for the longest one seen. */
+.sp-table td.sp-c-name { white-space: nowrap; text-overflow: clip; line-height: 1.2; padding-left: 0; }
+.sp-table td.sp-c-posted { white-space: nowrap; text-overflow: ellipsis; }
+.sp-table tbody tr:last-child td { border-bottom: 0; }
+.sp-table :is(th:nth-child(n+3):nth-child(-n+7), td.sp-c-weight, td.sp-c-share, td.sp-c-pulled, td.sp-c-posted, td.sp-c-cov) { text-align: right; font-variant-numeric: tabular-nums; }
+/* Last pulled in tabular figures, so the times line up down the column (👁 finding 11). */
+.sp-table td.sp-c-pulled { font-variant-numeric: tabular-nums; }
+.sp-c-name { font-weight: 600; color: var(--text); }
+.sp-row.is-off .sp-c-name { color: var(--text-muted); font-weight: 500; }
+/* The status cell's saved check sits inside the cell's right edge (it stuck out 7px past the row, and so past its table: 👁 round 2, finding 3). */
+.sp-table td.sp-c-status { overflow: visible; }
+.sp-tick-box { width: 1rem; height: 1rem; cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+/* A box that cannot be ticked looks it in both themes (👁 finding 9): the app's disabled look, its reason on hover. */
+.sp-tick-box:disabled { cursor: not-allowed; opacity: 0.4; }
+/* The weight is a control to grab: a boxed number field in the app's input tokens (👁 finding 8), sunk into the box so it reads in dark; no
+   spin arrows (the up and down keys still step it by 0.25); its live share is the next column. */
+.sp-weight-input { width: 2.75rem; box-sizing: border-box; text-align: center; font-variant-numeric: tabular-nums; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.125rem 0.375rem; font-size: var(--fs-sm); font-weight: 600; -moz-appearance: textfield; appearance: textfield; }
+.sp-weight-input:hover:not(:disabled), .sp-weight-input:focus { border-color: var(--accent); }
+.sp-weight-input:focus { outline: 2px solid rgba(var(--accent-rgb), 0.45); outline-offset: 0; }
+.sp-weight-input::-webkit-inner-spin-button, .sp-weight-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sp-weight-input:disabled { cursor: not-allowed; opacity: 0.4; }
+.sp-row.is-off .sp-weight-input:not(:disabled) { color: var(--text-muted); }
+.sp-share { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+/* The status pill: a tinted background and a solid dot carry the colour; the words stay in the normal text colour so they read in both themes. */
+.sp-pill { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.375rem; border-radius: 62.4375rem; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.sp-pill::before { content: ""; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--text-dim); }
+.sp-pill-ok { background: rgba(var(--success-rgb), 0.18); border-color: rgba(var(--success-rgb), 0.5); }
+.sp-pill-ok::before { background: var(--success); }
+.sp-pill-stale { background: rgba(var(--amber-rgb), 0.18); border-color: rgba(var(--amber-rgb), 0.55); }
+.sp-pill-stale::before { background: var(--amber); }
+.sp-pill-failed { background: rgba(var(--danger-rgb), 0.2); border-color: rgba(var(--danger-rgb), 0.6); }
+.sp-pill-failed::before { background: var(--danger); }
+.sp-pill-none { background: var(--bg-elevated-2); color: var(--text-muted); }
+/* Mock B: a status is a dot and its word, aligned down the column, no pill (the default-choices note keeps its pill). */
+:is(.sp-c-status, .sp-shown-status) .sp-pill { background: none; border: 0; padding: 0; gap: 0.4375rem; font-size: inherit; font-weight: 400; }
+:is(.sp-c-status, .sp-shown-status) .sp-pill::before { width: 0.5rem; height: 0.5rem; }
+/* "saved": a check that shows when a row has just been saved and fades out. */
+.sp-c-status { position: relative; }
+.sp-saved { position: absolute; right: 0; top: 50%; margin-top: -0.5625rem; line-height: 1.125rem; color: var(--success); font-weight: 700; opacity: 0; }
+.sp-row.is-saved .sp-saved { animation: sp-saved-fade 1.6s ease-out forwards; }
+@keyframes sp-saved-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.sp-err-row td { height: auto; padding: 0.125rem 0.3125rem 0.375rem; white-space: normal; }
+/* The names a source gave that matched nobody on the slate: small expanders on one line under the source's row (unmatched.js; one
+   line until one is opened). */
+.sp-um-row td { height: auto; padding: 0 0.3125rem 0.0625rem 1.375rem; white-space: normal; line-height: 0.9375rem; }
+.sp-um-row .source-unmatched { display: inline-block; vertical-align: top; margin: 0 var(--sp-4) 0 0; font-size: 0.6875rem; }
+.sp-um-row .source-unmatched[open] { display: block; margin-right: 0; }
+.sp-row:has(+ .sp-um-row) td, .sp-err-row:has(+ .sp-um-row) td { border-bottom: 0; }
+.sp-local { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+/* The foot of a box: the method note (the short note fits one line; a longer one wraps; the whole sentence is the hover) and the gaps toggle at its right. */
+.sp-foot { display: flow-root; margin-top: auto; padding: 0.25rem 1.125rem 0; }
+/* The method is never cut (👁 round 2, finding 8): the short note fits one line; a longer one wraps; the whole sentence is the hover. It runs inline and the gaps toggle floats right after it, so the toggle sits at
+   the end of the method's last line when there is room (the Showdown Projections box: one line; a half-filled last line), else on the line below. */
+.sp-method { display: inline; margin: 0; font-size: 0.75rem; line-height: 1.4; color: var(--text-dim); }
+.sp-gaps { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
+.sp-gaps .sp-seg-btn { padding: 0.125rem 0.625rem; }
+/* The method note with the board's recipe behind it (sources-page-html.js methodHtml): a block that comes after the floated gaps toggle, so
+   the closed disclosure's summary runs on the toggle's line (👁 round 2, V1); opened, the recipe wraps beside the toggle and under it. */
+.sp-method.sp-recipe-box { display: block; line-height: 1.5rem; }
+.sp-recipe-box > summary { cursor: pointer; }
+.sp-recipe-box > summary:hover { color: var(--text-muted); }
+.sp-recipe { margin: 0 0 0.125rem; line-height: 1.4; white-space: normal; }
+.sp-slim { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-sm); }
+.sp-slim { padding: 0.25rem var(--sp-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.5rem; }
+.sp-slim .sp-seg-btn { padding: 0.125rem 0.5rem; }
+.sp-slim-item, .sp-slim-src { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-slim-title { font-weight: 700; color: var(--text); }
+.sp-slim-name { color: var(--text-muted); }
+.sp-slim-meta { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text-muted); }
+/* Mock B: "Players" with its Projections | Ownership switch is the header of the card the per-player table fills (the grid rules below put the table's panel directly under it). */
+.sp-players-head { display: flex; align-items: center; gap: var(--sp-3); height: 2.75rem; padding: 0 1.125rem; background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 0.5rem 0.5rem 0 0; }
+/* An unused source's column in the per-player tables (classic and Showdown; tabs.js UNUSED_COL): dimmed, never a "(not used)" word (👁 finding 7). */
+.source-value-table th.sv-unused, .source-value-table td.sv-unused { color: var(--text-dim); font-weight: 400; }
+/* The classic per-player tables' headers stay on one line (👁 finding 7); the table scrolls sideways in its panel instead. */
+.source-value-table.sv-classic th { white-space: nowrap; }
+/* Except Ownership, whose six source names are long ("Footballguys percent rostered"): at 1920 on one line the table was 1527px in a 1510px panel
+   (👁 round 2, finding 4). Its source columns are 130px (above), so those headers take two lines, bottom-aligned, and "Quoted coverage" with them. */
+#ownership-panel .source-value-table.sv-classic th { white-space: normal; }
+.sp-players-head .sp-h { margin: 0; }
+/* Under the Sources page the closed paste box is one slim line, so the player rows start higher (👁 finding 1); opened, it is the usual box. */
+/* Mock B: the paste box is the foot of the Players card, one slim line when closed. */
+:is(#projections-panel, #sd-projections-panel) .paste-box { background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 0.5rem 1.125rem; margin: 0; }
+:is(#projections-panel, #sd-projections-panel) .paste-box summary { font-size: var(--fs-sm); font-weight: 600; }
+:is(#projections-panel, #sd-projections-panel) .paste-box:not([open]) summary { margin-bottom: 0; }
+:is(#projections-panel, #sd-projections-panel) .sd-kicker-paste { margin-top: 0; }
+
+/* ---- Mock B's page grid (Adam 12:44 PM 11-12). While a Sources page shows, its <main> is a three-column grid and the page's pieces (the top
+   row of source cards, the Players card, the bottom row of three cards) are its direct items: the Sources panel, its page and its two hosts
+   are display:contents, and `order` sets the sequence the markup does not have (the per-player table's panel is a sibling of the Sources
+   panel, not inside it). Everything else in the <main> spans the row. ---- */
+:is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); column-gap: var(--sp-2); row-gap: var(--sp-2); align-content: start; }
+:is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > * { grid-column: 1 / -1; }
+.sources-panel:not([hidden]), .sources-panel:not([hidden]) :is(.sources-page, .sp-controls, .sp-asof-host) { display: contents; }
+.sources-panel:not([hidden]) :is(.sp-head, .sp-note, .sp-local) { order: 1; grid-column: 1 / -1; }
+.sources-panel:not([hidden]) .sp-top { order: 2; grid-column: 1 / -1; }
+.sources-panel:not([hidden]) .sp-slim { order: 3; grid-column: 1 / -1; }
+.sources-panel:not([hidden]) .sp-players-head { order: 4; grid-column: 1 / -1; margin-bottom: calc(-1 * var(--sp-2)); }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel):not([hidden]) { order: 5; position: relative; background: var(--bg-elevated); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 0.5rem 0.5rem; }
+/* "dense": the Shown card (after the two others in the markup) goes back into the row's middle column instead of starting a row of its own. */
+:is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-auto-flow: row dense; }
+.sources-panel:not([hidden]) .sp-asof { order: 6; grid-column: 1; }
+.sources-panel:not([hidden]) .sp-shown { order: 6; grid-column: 2; }
+.sources-panel:not([hidden]) .sp-notes { order: 6; grid-column: 3; }
+/* A phone (390 wide): the Sources page is one column, each card's header row and the slim line wrap, and a table wider than its card scrolls inside the card, never the page. */
+@media (max-width: 700px) {
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .sources-panel:not([hidden]) :is(.sp-asof, .sp-shown, .sp-notes) { grid-column: 1 / -1; }
+  .sp-ch { flex-wrap: wrap; }
+  .sp-ch-r { margin-left: 0; justify-content: flex-start; }
+  .sp-gaps, .sp-figures { flex-wrap: wrap; white-space: normal; }
+  .sp-slim-item, .sp-slim-src { flex-wrap: wrap; white-space: normal; }
+  .sp-shown { overflow-x: auto; }
+}
+/* The header at 1920 to 2100 wide (look.css makes it one nowrap row whose stamps shrink to an ellipsis): it wraps to a second row instead, and the stamps keep their full text. */
+@media (min-width: 1900px) {
+  header.nl#classic-header .top { flex-wrap: wrap; }
+  header.nl#classic-header .top .stamps { flex: 0 0 auto; overflow: visible; }
+  header.nl#classic-header .top .stamps span { flex: 0 0 auto; overflow: visible; text-overflow: clip; }
+}
+/* The "N shown / Show all players" note rides in the Players card's header, at its right. */
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-note:has([data-action="show-all"]) { position: absolute; top: -2.75rem; right: 1.125rem; height: 2.75rem; margin: 0; display: flex; align-items: center; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-note { margin-left: 1.125rem; margin-right: 1.125rem; }
+/* The per-player table: full width of its card, tighter columns, figures right-aligned, the blend's column bold, headers in the cards' small capitals. */
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded):has(> .source-value-table.sd-fit) { width: 100%; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: 100%; }
+:is(#ownership-panel) .source-value-table.sv-classic th[data-col^="src:"] { width: auto; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-group,
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded):has(> .source-value-table.sv-classic) { width: 100%; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td) { padding: 0.1875rem 0.875rem; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):first-child { padding-left: 1.125rem; min-width: 0; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):last-child { padding-right: 1.125rem; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table th { font-size: 0.7188rem; text-transform: uppercase; letter-spacing: 0.05rem; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td).sd-kind { text-align: left; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table td:nth-child(2):not(.sd-kind) { color: var(--text); font-weight: 700; }
+:is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table .sd-pos { min-width: 2.125rem; font-size: 0.6875rem; line-height: 1rem; padding: 0 0.375rem; margin: 0 0 0 0.25rem; }
+/* The per-player table under the page keeps a usable height even when the choice tables above it take most of a short window; the page scrolls instead. */
+#projections-panel .scroll-panel, #ownership-panel .scroll-panel, #sd-projections-panel .scroll-panel, #sd-ownership-panel .scroll-panel { min-height: 10rem; } /* mock B: the table gives way so the bottom row of cards stays on screen (scroll-panels.js sourcesPageBelow) */
+/* The Showdown Projections and Ownership tables (public/js/showdown/tabs.js): as wide as their columns (like classic's Projections table), left-aligned;
+   every column after Player is a right-aligned number, except a Kind column, which is words. */
+.tab-table-wrap:not(.is-expanded):has(> .source-value-table.sd-fit) { width: fit-content; max-width: 100%; }
+.source-value-table.sd-fit { width: auto; }
+.source-value-table.sd-fit th:not(:first-child), .source-value-table.sd-fit td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.source-value-table.sd-fit th.sd-kind, .source-value-table.sd-fit td.sd-kind { text-align: left; }
+.source-value-table.sd-fit th:first-child, .source-value-table.sd-fit td:first-child { min-width: 18.75rem; }
+
+/* ---------- The Showdown pool's seat tags (the pool's table is the classic's, public/look/look.css) ---------- */
+/* C20 and C21: the seat tag (CPT in gold, FLEX) beside the name of a man in the lineup, and the padlock of a locked man. */
+.sd-seat { display: inline-flex; align-items: center; height: 1.125rem; padding: 0 0.3125rem; border: 1px solid var(--border); border-radius: 0.25rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text-muted); }
+.sd-seat.sd-seat-cpt { color: var(--amber); border-color: var(--amber); }
+.sd-lock-ico { display: inline-flex; align-items: center; gap: 0.125rem; color: var(--accent-text); }
+.sd-lock-seat { font-size: 0.5625rem; font-weight: 700; letter-spacing: 0.03em; color: var(--amber); } /* C21: the padlock of a Captain lock says CPT beside it */
+#sd-table .sd-lock-ico svg { width: 0.8125rem; height: 0.8125rem; }
+/* The classic pool's cell on a phone (the table scrolls sideways in its box, look.css): every name shows the cards' short name ("D. Prescott"), so none is cut mid-word; the hover has it whole (👁 V1). */
+@media (max-width: 700px) {
+  #sd-table .nm-full { display: none; }
+  #sd-table .nm-short { display: inline; }
+}
+/* The classic bar's chip groups under 600px (Phase B item 6): each is one line that scrolls sideways inside the bar; the rest wraps under them. */
+@media (max-width: 600px) {
+  #pos-chips, #team-chips { display: flex; flex: 0 0 100%; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: var(--sp-2); }
+  :is(#pos-chips, #team-chips) > * { flex: 0 0 auto; }
+}
+
+/* ---------- Optimizer standard round 3: controls ---------- */
+/* A18: a pool row that cannot go into the lineup being built is greyed (its figures stay readable, its name still opens his card, the reason is its hover);
+   the row's own buttons and boxes (Lock, Exclude, In, thumbs, Min % and Max %) keep their full strength, since unlocking or un-excluding is how a greyed man gets back. */
+.lineup-pool-table tbody tr:is(.lineup-row-greyed, .lineup-row-excluded) > td:not(.lineup-row-actions, .lineup-thumbs-cell, .lineup-min-cell, .lineup-max-cell, .lineup-cash-cell, .lp-fill, .lp-name) { opacity: 0.5; } /* an excluded row is the same grey (item 14); the star is a control, kept at full strength like the buttons */
+/* A refused click's message in a greyed row keeps full strength (the name cell's other children are dimmed, not the cell) and stays on one line when the cell has room. */
+.lineup-pool-table tbody tr:is(.lineup-row-greyed, .lineup-row-excluded) > td.lp-name > :not(.row-msg) { opacity: 0.5; }
+.lineup-pool-table .lp-name .row-msg { width: max-content; max-width: min(40rem, 60vw); }
+#sd-table td.pl .row-msg { width: 0; min-width: 100%; max-width: none; } /* polish 11-29: a refused act's sentence wraps inside the name cell and adds nothing to the column's width (max-content widened the table 261 px under the Optimizer panel) */
+.lineup-pool-table tbody tr.lineup-row-greyed { cursor: not-allowed; }
+.lineup-pool-table tbody tr.lineup-row-greyed .player-name { cursor: pointer; }
+/* D3: a man clicked into the lineup (not locked) wears the same light tint as a locked one, so the list shows who is in. */
+.lineup-row.lineup-row-in { background: rgba(var(--accent-rgb), 0.1); }
+
+/* The row controls (row-controls.js): one small square button in both Optimizers; the head over the column says the word. */
+.lineup-pool-table .lineup-row-btn.row-ico { margin-right: 0; }
+.lineup-pool-table td.lineup-row-actions { text-align: center; padding-left: 0.25rem; padding-right: 0.25rem; }
+.lineup-pool-table th.lineup-lock-head, .lineup-pool-table th.lineup-exclude-head { padding-left: 0.25rem; padding-right: 0.25rem; }
+
+/* B12: the row's reset x sits in the projection cell's right padding, just after the figure, as the ranked list's does (.editable-cell .reset-icon). */
+.lineup-pool-table td.lp-proj, #sd-table td:has(.row-reset) { position: relative; } /* the x is inside the figure's span in Showdown: not a direct child of the cell */
+.row-reset.reset-icon { position: absolute; right: -0.125rem; top: 50%; transform: translateY(-50%); width: 0.625rem; text-align: center; padding: 0; }
+/* Classic's x: a bigger target (16px by 24px) and a gap from the bumped figure, which keeps 18px of the cell's right side for it in every row so the figures stay in line. */
+.lineup-pool-table td.lp-proj { padding-right: 1.125rem; }
+.lineup-pool-table td.lp-proj .row-reset.reset-icon { right: 0; width: 1rem; height: 1.5rem; font-size: 0.9375rem; display: inline-flex; align-items: center; justify-content: center; }
+/* Showdown's x: the same room beside the bumped figure's chip (it overlapped the green chip), kept in every row's projection cell (the cell of the figure), so the figures stay in line. */
+#sd-table td:is(:has(.bump-fig), :has(.row-reset)) { padding-right: 1.125rem; }
+/* A3, B3: the typed-number boxes, a Min % / Max % box's hint and any `Not saved` hang under their cell, so the pool's cells let them show (the table's cells clip their content). */
+#sd-table td:is(:has(.cell-edit-wrap), :has(.cell-not-saved), :has(.limit-hint)) { overflow: visible; }
+#sd-table td.lim { position: relative; }
+#sd-table td .row-reset.reset-icon { right: 0; width: 1rem; height: 1.5rem; font-size: 0.9375rem; display: inline-flex; align-items: center; justify-content: center; }
+.row-reset.reset-icon:disabled { opacity: 0.3; cursor: default; }
+
+/* A3: a refused number on a click away shows "Not saved" under the cell, as the editor's own message does (.cell-edit-error). */
+.lineup-pool-table td:has(.cell-not-saved) { overflow: visible; }
+.lineup-pool-table td.lineup-min-cell, .lineup-pool-table td.lineup-max-cell { position: relative; } /* the Min % and Max % boxes' hint and "Not saved" hang under the cell (limit-box.js) */
+
+/* B13, A6, C11: the confirm beside the control that asked (confirm-inline.js). */
+.inline-confirm { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: var(--sp-2); padding: 0.125rem 0.5rem; font-size: var(--fs-sm); color: var(--amber); background: var(--bg-elevated-2); border: 1px solid var(--amber); border-radius: 0.375rem; white-space: nowrap; }
+.inline-confirm-text { margin-right: var(--sp-1); }
+.filterbar .inline-confirm, .sd-filterbar .inline-confirm { margin-left: 0; }
+.button-error { display: inline-block; margin-left: var(--sp-2); }
+.saved-lineup-actions { flex-wrap: wrap; } /* a card is narrow: Load, Delete and a question wrap rather than run past its edge */
+.saved-lineup-actions .inline-confirm { margin-left: 0; }
+.saved-lineup-actions .row-msg-error { margin-top: 0; align-self: center; color: color-mix(in srgb, var(--danger) 55%, var(--text)); } /* a failed delete: one red sentence, lighter toward the text colour so it reads on both themes */
+.filterbar .inline-confirm, .sd-filterbar .inline-confirm { margin-right: var(--sp-2); }
+/* The confirm floats right under the control that asked (confirm-inline.js anchorHtml): positioned, so it never grows the bar or the row it sits in and never shifts the page. */
+.confirm-anchor { position: relative; display: inline-block; }
+.filter-row > .confirm-anchor:has(> .reset-btn) { margin-left: auto; }
+.confirm-anchor > .inline-confirm { position: absolute; top: calc(100% + 0.25rem); margin: 0; z-index: 40; box-shadow: 0 0.25rem 0.875rem rgba(0, 0, 0, 0.3); }
+.confirm-right > .inline-confirm { right: 0; }
+.confirm-left > .inline-confirm { left: 0; }
+/* Round 4 item 16: Clear lineup's question takes the button's own place (the button steps aside while it is open), so it covers neither the CPT slot's label nor Save working lineup. */
+/* Item 15: a write is out: the figure or star is dimmed and pulses until the answered board redraws it (a refusal puts it back with the red message). */
+.is-pending { opacity: 0.5; animation: sd-pending 1s ease-in-out infinite; }
+@keyframes sd-pending { 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .is-pending { animation: none; } }
+/* Item 14: nothing moves when a box opens or a man is seated. The
+   seat tag and padlock have a place of their own that is held whether they are drawn or not, so seating a man shifts no column. */
+/* The typed-number box is the classic pool's, one set of rules (.cell-edit-input above): Adam 2026-11-13, the same box on both Optimizers; no Showdown-only size or alignment. */
+.limit-cross { color: var(--amber); border-color: var(--amber); right: 0; z-index: 4; } /* item 18: `Min is above Max` under the Max box of a crossed man */
+.confirm-swap > .inline-confirm { position: static; margin: 0; box-shadow: none; }
+.confirm-swap:has(> .inline-confirm) > :not(.inline-confirm) { display: none; }
+/* Yes reads on the dark card: the danger colour lifted toward the text colour (as Clear lineup's own), on a faint danger wash. */
+.inline-confirm .saved-lineup-mini-btn.danger { color: color-mix(in srgb, var(--danger) 45%, var(--text)); background: rgba(var(--danger-rgb), 0.16); font-weight: 600; }
+
+/* A12: the Cash or GPP mark on every saved card, the tick box and the Download DK CSV bar. */
+.saved-lineup-badge-gpp { color: var(--text-muted); background: var(--bg-elevated-2); font-weight: 600; }
+.dk-pick { display: inline-flex; align-items: center; }
+.dk-pick input { margin: 0; cursor: pointer; }
+.dk-download { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+.dk-download .saved-lineup-btn:disabled { opacity: 0.5; cursor: default; }
+.dk-status { color: var(--text); flex: 1 1 14rem; min-width: 0; }
+.dk-status-line { display: block; }
+.dk-status-bad { color: var(--danger); }
+.dk-status-note { color: var(--amber); }
+.link-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- The Variance % row (2026-11-13: the Showdown's panel is the classic's, public/look/look.css) ---------- */
+/* The Variance % row (GPP only, classic and Showdown; public/js/variance-pos.js): the label, then one small box per position under its name, in one line. */
+.opt-var-row { display: flex; align-items: flex-end; gap: var(--sp-3); }
+.opt-var-label { font-size: var(--fs-sm); color: var(--text); white-space: nowrap; padding-bottom: 0.25rem; }
+.opt-var-boxes { display: flex; gap: 0.375rem; }
+.opt-var-cell { display: flex; flex-direction: column; align-items: center; gap: 0.0625rem; }
+.opt-var-pos { font-size: 0.6563rem; font-weight: 600; color: var(--text-muted); }
+.opt-input.opt-var-input { width: 2.75rem; text-align: center; font-variant-numeric: tabular-nums; }
+.opt-input.opt-var-input.invalid { border-color: var(--danger); background: rgba(var(--danger-rgb), 0.12); }
+
+/* ---------- The Lineups tab (Adam 2026-11-05; public/js/showdown/lineups-screen.js, lineups-view.js) ----------
+   The NBA optimizer's Lineups screen look (Adam 2:37 PM, from its 2560 and 1920 renders): a flat control bar of small monospace buttons with the active one filled amber, a narrow exposure column
+   on the left and the cards in an auto-fill grid on the right, each build under a one-line header with Download and Remove build at its right. Every rule is scoped to #sd-lineups-panel. */
+#sd-lineups-panel { --sdl-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; padding-top: var(--sp-3); }
+#sd-lineups-panel .sdl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-3); font-family: var(--sdl-mono); }
+#sd-lineups-panel .sdl-views, #sd-lineups-panel .sdl-group { display: inline-flex; align-items: center; gap: 0; }
+#sd-lineups-panel .sdl-group { gap: var(--sp-1); }
+#sd-lineups-panel .sdl-label { font-size: 0.6875rem; color: var(--text-dim); margin-right: var(--sp-1); }
+#sd-lineups-panel .sdl-btn { font: inherit; font-size: 0.75rem; font-weight: 600; line-height: 1rem; padding: 0.25rem 0.75rem; border: 1px solid var(--border); border-radius: 0; background: var(--bg-elevated); color: var(--text); cursor: pointer; }
+#sd-lineups-panel .sdl-views .sdl-btn + .sdl-btn { border-left: 0; }
+#sd-lineups-panel .sdl-btn:hover { border-color: var(--amber); }
+#sd-lineups-panel .sdl-btn.active { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+#sd-lineups-panel .sdl-btn b { margin-left: 0.375rem; }
+#sd-lineups-panel .sdl-filter { width: 11.25rem; box-sizing: border-box; font: inherit; font-size: 0.75rem; line-height: 1rem; padding: 0.25rem 0.625rem; border: 1px solid var(--border); border-radius: 0; background: var(--bg-elevated); color: var(--text); }
+#sd-lineups-panel .sdl-filter::placeholder { color: var(--text-dim); }
+#sd-lineups-panel .sdl-grid { display: grid; grid-template-columns: fit-content(41rem) minmax(0, 1fr); gap: var(--sp-4); align-items: start; } /* NBA parity batch 2: the cap holds the table with its Salary, Proj and Value and leaves three classic-width cards (77.375rem) at 1920 and 2560. Fix 7 item 5: 38.5rem was 0.5rem short of the Saved view's table (its CPT and FLEX cells read "25% (2) [Filter]"), whose Value column crossed the box's border; 41rem holds it and the three cards still fit (their columns' floor is 24rem each) */
+#sd-lineups-panel .sdl-exposure { min-width: 0; }
+@media (min-width: 1101px) { #sd-lineups-panel .sdl-exposure { min-width: 30rem; } } /* NBA parity batch 2 item 5: classic's floor for the exposure column (look.css .lt-body), so a short table never lets a fourth card in */
+#sd-lineups-panel .sdl-exposure .opt-exposure { margin: 0; }
+/* NBA parity batch 2 items 2 and 6: the exposure table at classic's metrics (lineups.css .ext: 0.75rem, each cell padded on its right only), so Salary, Proj and Value fit beside three cards;
+   the logo 0.375rem before the name, as classic's name cell (look.css .exn). */
+#sd-lineups-panel .opt-exp-table { font-size: 0.75rem; }
+#sd-lineups-panel .opt-exp-table :is(th, td) { padding: 0.125rem 0.25rem 0.125rem 0; }
+#sd-lineups-panel .opt-exp-table td.opt-exp-name .player-cell { gap: 0.375rem; }
+#sd-lineups-panel .opt-exp-table :is(th, td).ex-fig { padding-left: 0.25rem; text-align: right; font-variant-numeric: tabular-nums; } /* classic's .ext .ex-fig (look.css) */
+#sd-lineups-panel .opt-exp-table :is(.opt-filter-btn, .opt-wo-btn) { padding: 0 0.25rem; font-size: 0.625rem; } /* classic's .ext .xf (lineups.css) */
+/* NBA parity batch 2 item 5 (Adam 4:03 PM 11-29: the names sat in grey boxes): the card row's name is plain text, as classic's (board.css `.nl .opt .pn`, whose scope the Showdown Lineups panel is not in). */
+#sd-lineups-panel .sd-look .crow .pn { font: 600 0.8125rem "Space Grotesk", sans-serif; background: none; border: 0; border-radius: 0; padding: 0; color: var(--tx); text-align: left; cursor: pointer; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sd-lineups-panel .sd-look .crow .pn:hover { color: var(--am); text-decoration: underline; }
+#sd-lineups-panel .sdl-main { min-width: 0; }
+#sd-lineups-panel .sdl-build + .sdl-build { margin-top: var(--sp-4); }
+#sd-lineups-panel .sdl-build-head { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); }
+#sd-lineups-panel .sdl-build-title { font-size: 0.75rem; font-weight: 700; color: var(--text); }
+#sd-lineups-panel .sdl-build-head > :is(.sdl-mini:not(.sdl-exp-btn), .sdl-remove-ask) { margin-left: auto; }
+#sd-lineups-panel .sdl-mini.sdl-exp-btn { margin-left: var(--sp-2); }
+#sd-lineups-panel .sdl-mini.sdl-exp-btn.active { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+#sd-lineups-panel .sdl-exp-title { font-family: var(--sdl-mono); font-size: 0.75rem; font-weight: 700; color: var(--text); margin: 0 0 var(--sp-1); }
+#sd-lineups-panel .sdl-mini { font: inherit; font-size: 0.6875rem; font-weight: 700; line-height: 0.875rem; padding: 0.1875rem 0.625rem; border: 1px solid var(--amber); border-radius: 0; background: transparent; color: var(--amber); cursor: pointer; }
+#sd-lineups-panel .sdl-mini.danger { border-color: var(--danger); color: var(--danger); }
+#sd-lineups-panel .sdl-remove-ask { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: 0.6875rem; color: var(--text-muted); }
+#sd-lineups-panel :is(.sdl-build-note, .sdl-build .opt-note) { margin: 0 0 var(--sp-2); } /* fix 7 item 6: the server's notes under the build line (the Max total own ones) carry the same gap, so the last never sits tight on the cards */
+/* NBA parity batch 2 item 5 (rules repo 1:17 PM 11-29): the built and saved cards at classic's count per row (three to a row, 0.625rem apart, as classic's look.css .lt-cards: columns of at least 24rem that
+   share the width), in classic's card frame (board.css and lineups.css .lc: square, its padding); the rows are classic's card rows (card-rows.js), packed as classic's.
+   Hotfix 11-29 (Adam 7:29 PM: two across): the cards flex, they are no longer a fixed 25.375rem. The page is always 120rem wide and a real vertical scrollbar takes about 15px of it, which a fixed three-card row
+   beside the exposure column could not spare; min(24rem, 100%) keeps a window narrower than one card working. */
+#sd-lineups-panel .sdl-cards, #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 0.625rem; }
+#sd-lineups-panel .sdl-cards :is(.opt-card, .saved-lineup-card) { border-radius: 0; padding: 0.375rem 0.5rem 0.5rem; gap: 0.25rem; }
+#sd-lineups-panel .sd-look { gap: 0; }
+/* NBA parity batch 7 (NBA lineups.css .lt-bad, classic's look/lineups.css): the red line on a Showdown card holding a man who is Out or off the board; the card's own gap spaces it. */
+.opt-card > .lt-bad, .saved-lineup-card > .lt-bad { margin: 0; padding: 0.125rem 0.375rem; background: color-mix(in srgb, var(--danger) 13%, transparent); border: 1px solid var(--danger); color: var(--danger); font-family: "Space Grotesk", sans-serif; font-size: 0.6875rem; font-weight: 700; }
+#sd-lineups-panel .sdl-empty { padding: var(--sp-4) 0; }
+#sd-lineups-panel #sd-saved-lineups .saved-lineup-card-head { min-height: 1.25rem; }
+#sd-lineups-panel .sdl-actions { display: flex; justify-content: flex-end; margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); } /* Save all unsaved (N), classic's Lineups button (PROJECT.md Part 4 item 5) */
+#sd-lineups-panel .sdl-actions .sdl-btn:disabled { opacity: .5; cursor: default; }
+#sd-lineups-panel #sdl-body > .lineup-status { margin: 0 0 var(--sp-2); } /* a save's words stand apart from the column under them */
+.saved-lineup-card.just-saved { border-color: var(--success); } /* Saved marks what the last Save or Save all saved */
+.saved-lineup-badge-new { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); }
+@media (max-width: 1100px) { #sd-lineups-panel .sdl-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Part F: the Cash tab's Left out panel (left-out-panel.js), under the two columns as the Lineup read is (A15: the sticky lineup band must fit the window): at most three men, two lines
+   each, nothing wrapping (a long line is cut, its whole text on hover); its sentences wrap. */
+.sd-left-out { max-width: 56.25rem; margin: var(--sp-3) 0; padding: var(--sp-2) var(--sp-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.375rem; min-width: 0; font-variant-numeric: tabular-nums; }
+.sd-lo-head { display: flex; align-items: baseline; gap: var(--sp-2); margin-bottom: var(--sp-1); }
+.sd-lo-title { font-weight: 700; color: var(--text); }
+.sd-lo-sub { font-size: 0.6875rem; color: var(--text-dim); }
+.sd-lo-quiet { color: var(--text-dim); font-size: var(--fs-sm); } /* a whole sentence: it wraps, never cut */
+.sd-lo-quiet + .sd-lo-quiet, .sd-lo-list + .sd-lo-quiet { margin-top: 0.25rem; }
+.sd-lo-quiet.sd-lo-error { color: var(--danger); font-weight: 600; }
+.sd-lo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.375rem; }
+.sd-lo-list.is-older { opacity: 0.6; }
+.sd-lo-row { min-width: 0; }
+.sd-lo-row + .sd-lo-row { border-top: 1px solid var(--border); padding-top: 0.375rem; }
+.sd-lo-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; white-space: nowrap; font-size: var(--fs-sm); }
+.sd-lo-line2 { margin-top: 0.125rem; }
+.sd-lo-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.sd-lo-field { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); }
+.sd-lo-figs { flex: 0 0 auto; display: flex; gap: 0.625rem; }
+.sd-lo-fig { display: flex; align-items: baseline; gap: 0.1875rem; }
+.sd-lo-fig i { font-style: normal; font-size: 0.625rem; letter-spacing: 0.04em; color: var(--text-dim); }
+.sd-lo-fig b { font-weight: 700; }
+.sd-lo-way { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; } /* wraps, never cut: it is the whole answer to "how does he get in" */
+#opt-panel .opt-lockinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* classic's held line in the Build box, as .sd-opt-build's: one line, the hover has the full text (A15) */
+.sd-lo-noway { color: var(--text-dim); }
+.sd-lo-swap { flex: 0 0 auto; font-weight: 600; }
+/* A window too narrow for the panel's 900px: the field sentence takes a line of its own under the name, so no name or sentence is cut. */
+@media (max-width: 1099px) {
+  .sd-lo-line:first-child { flex-wrap: wrap; row-gap: 0.125rem; }
+  .sd-lo-line:first-child .sd-lo-figs { margin-left: auto; }
+  .sd-lo-field { order: 3; flex: 1 0 100%; }
+}
+/* Phone, classic pool and both tab rows (👁 QA at 390): the pool shows the cards' short name as Showdown's does; the matchup line stays one line;
+   the four tabs fit one line; the sticky tab row's background runs across the page margin (the main's 12px side padding) so no cell shows beside it. Placed last. */
+@media (max-width: 700px) {
+  .main { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .lineup-pool-table .nm-full { display: none; }
+  .lineup-pool-table .nm-short { display: inline; }
+  .lineup-pool-table td.lp-name .lp-l1 { max-width: none; }
+  .lineup-pool-table td.lp-name .lp-l2, .lineup-pool-table td.lp-name .lp-l2 .meta-pill { white-space: nowrap; }
+  #classic-main > .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 0; margin-left: calc(-1 * var(--sp-3)); margin-right: calc(-1 * var(--sp-3)); padding-left: var(--sp-3); padding-right: var(--sp-3); }
+  .is-site #classic-main > .tabs { flex-wrap: wrap; max-width: 100vw; }
+  .tabs .tab-btn { padding-left: var(--sp-2); padding-right: var(--sp-2); }
+  /* Classic's pool on a phone (PROJECT.md Part 4, phone table columns): Player, Sal, Proj, Val, Own and nothing beside them; a tap on a row still puts the man in the lineup, and Columns still chooses the rest on a wider screen. */
+  .lineup-pool-table :is(th, td):is(.lineup-star-col, .lineup-thumbs-head, .lineup-thumbs-cell, .lineup-lock-head, .lineup-exclude-head, .lineup-row-actions, .lineup-min-head, .lineup-max-head, .lineup-min-cell, .lineup-max-cell, .lineup-cash-head, .lineup-cash-cell, .pos-col, .tags-cell, .tg-col, .lp-fill) { display: none; }
+  .lineup-pool-table th:not(.lp-fill), .lineup-pool-table td:not(.lp-fill) { padding-left: 0.125rem; padding-right: 0.125rem; }
+  .lineup-pool-table td.lp-num { font-size: 0.8125rem; }
+  /* The Player cell is the one that gives: the figures keep their width and it takes what is left, its name and matchup cut at the end. */
+  .lineup-pool-table td.lp-name { width: 100%; max-width: 0; overflow: hidden; }
+  .lineup-pool-table td.lp-name .lp-l1 { max-width: 100%; }
+  .lineup-pool-table td.lp-name .lp-l2 { overflow: hidden; text-overflow: ellipsis; }
+  /* Left out: the figures on their own line in every row, so the rows line up. */
+  .sd-lo-line:first-child .sd-lo-figs { order: 4; flex: 1 0 100%; margin-left: 0; }
+  /* The Build row: the summary reads whole on its own line beside nothing (the row has not been sticky since A15). */
+  .opt-footer > .opt-summary { flex: 1 1 100%; white-space: normal; overflow: visible; }
+  #opt-panel .opt-set-label { white-space: nowrap; flex: none; }
+  /* The Max % boxes: the placeholder fits with less side padding. */
+  .opt-settings .opt-cap .opt-input { padding-left: 0.125rem; padding-right: 0.125rem; }
+  .opt-settings .opt-cap .opt-input::placeholder { font-size: 0.6875rem; }
+  /* The exposure table keeps to the screen: the position and matchup go and anything still wide scrolls inside the box, never the page. */
+  .opt-exp-table :is(th, td):is(.opt-exp-opp, .opt-exp-pos) { display: none; }
+  .opt-exp-box { overflow-x: auto; }
+}
+/* NBA parity batch 8 (rules repo 1:17 PM 11-29; NBA lineups.css "Starred men" at b430e7c): the Showdown Lineups tab's star strip (every starred man, "in N of M lineups"; "in 0" red), a starred man's card row lit
+   gold, "same as Cash N" after a card's title and the stale-pull note on a build header: classic's marks (look.css) in this page's tokens. */
+#sd-lineups-panel .lt-stars { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.5rem 0; }
+#sd-lineups-panel .stc { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.1875rem 0.625rem; border: 1px solid var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); font-size: 0.7813rem; white-space: nowrap; }
+#sd-lineups-panel .stc i { font-style: normal; color: var(--amber); }
+#sd-lineups-panel .stc .pn { font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; }
+#sd-lineups-panel .stc em { font-style: normal; font-weight: 700; color: var(--amber); }
+#sd-lineups-panel .stc.zero { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#sd-lineups-panel .stc.zero em { color: var(--danger); }
+#sd-lineups-panel .sd-look .crow.starred { background-color: color-mix(in srgb, var(--am) 20%, transparent); box-shadow: inset 0.1875rem 0 var(--am); }
+#sd-lineups-panel .lt-same { margin-left: 0.375rem; font-size: 0.6563rem; font-weight: 700; color: var(--amber); white-space: nowrap; }
+#sd-lineups-panel .lt-bp { flex: none; margin-left: var(--sp-2); font-size: 0.6875rem; font-weight: 700; color: var(--amber); white-space: nowrap; }
+/* The page's foot: a saved setting that could not be read and was reset (storage-damage.js). */
+.storage-foot { padding: 0.5rem 1.125rem 0.875rem; font-size: var(--fs-sm); color: var(--text-muted); }
+.storage-foot[hidden] { display: none; }

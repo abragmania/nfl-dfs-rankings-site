@@ -1,6 +1,6 @@
 // The mode row, the Showdown list and upload, and applyMode (moved out of public/app.js unchanged; app.js calls configureShowdown first).
 import { store, slateKeyFromHashString } from "./state.js";
-import { renderModeRow } from "./header.js";
+import { renderModeRow, sideSlateHrefs } from "./header.js";
 import { getShowdowns, postShowdownUpload } from "./showdown/api.js";
 import {
   renderShowdownView,
@@ -109,6 +109,12 @@ export function renderModeRowNow() {
     showdowns: [...showdownList, ...onScreen],
     activeKey,
     slates: store.get().board?.slates ?? [],
+    sideSlate: store.get().board?.sideSlate ?? null,
+    sideHrefs: sideSlateHrefs({
+      onSite: onSitePage(),
+      protocol: window.location.protocol,
+      hostname: window.location.hostname,
+    }),
     activeSlateKey: store.get().activeSlateKey,
     onSelectMain: () => {
       window.location.hash = "";

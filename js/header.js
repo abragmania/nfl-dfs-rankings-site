@@ -449,6 +449,20 @@ export function kickoffDateAndClock(kickoffEt) {
   return [datePart, clock].filter(Boolean).join(" ");
 }
 
+// The side slate (Saturday's own two-game slate, a separate copy of the app): where the two apps are. Locally they are two ports of this machine's host; on
+// the public site the side build sits in saturday/ beside the main page, so the two are relative.
+export function sideSlateHrefs({ onSite, protocol = "http:", hostname = "localhost" } = {}) {
+  return onSite
+    ? { main: "../", side: "saturday/" }
+    : { main: `${protocol}//${hostname}:8713/`, side: `${protocol}//${hostname}:8716/` };
+}
+
+/** The tile text of the side slate: "Saturday · 2 games". */
+export function sideSlateTileText(side) {
+  const n = side?.games ?? 0;
+  return `${side?.label ?? "Side slate"} · ${n} game${n === 1 ? "" : "s"}`;
+}
+
 // Second slates (D57): `slates` is the board's list (a missing list is empty), one tile each right after the
 // main-slate tile, "Afternoon · 4 games"; `activeSlateKey` is the one on screen (null = the main slate) and
 // `onSelectSlate(key)` is its click. They stay in the classic app; only the showdown tiles leave it.
@@ -464,6 +478,9 @@ export function renderModeRow(
     slates = [],
     activeSlateKey = null,
     onSelectSlate,
+    sideSlate = null,
+    sideHrefs = null,
+    onNavigate = (href) => window.location.assign(href),
   } = {},
 ) {
   const slateList = Array.isArray(slates) ? slates : [];
@@ -484,9 +501,23 @@ export function renderModeRow(
       return `<button type="button" class="mode-tile${active ? " active" : ""}" data-sd-key="${escapeHtml(sd.key)}">${text}</button>`;
     })
     .join("");
+  // In the side app its own slate is the "main" tile under the side slate's name, and a plain Main slate tile leads back to the main app.
+  const side = sideSlate && sideHrefs ? sideSlate : null;
+  const onSide = side?.role === "side";
+  const navTile = (href, text) =>
+    `<button type="button" class="mode-tile" data-nav-href="${escapeHtml(href)}">${escapeHtml(text)}</button>`;
+  const mainTileHtml = onSide
+    ? navTile(sideHrefs.main, "Main slate")
+    : `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(mainLabel ?? "Main slate")}</button>`;
+  const sideTileHtml = !side
+    ? ""
+    : onSide
+      ? `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(sideSlateTileText(side))}</button>`
+      : navTile(sideHrefs.side, sideSlateTileText(side));
   container.innerHTML = `
     <div class="mode-row-inner">
-      <button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(mainLabel ?? "Main slate")}</button>
+      ${mainTileHtml}
+      ${sideTileHtml}
       ${slateTilesHtml}
       ${showdownTilesHtml}
       <label class="mode-tile mode-upload-tile">
@@ -495,6 +526,9 @@ export function renderModeRow(
       </label>
     </div>`;
   container.querySelector('[data-mode="main"]')?.addEventListener("click", () => onSelectMain?.());
+  container.querySelectorAll("[data-nav-href]").forEach((el) => {
+    el.addEventListener("click", () => onNavigate(el.dataset.navHref));
+  });
   container.querySelectorAll("[data-slate-key]").forEach((el) => {
     el.addEventListener("click", () => onSelectSlate?.(el.dataset.slateKey));
   });

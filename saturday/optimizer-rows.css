@@ -1,0 +1,120 @@
+/* The Optimizer player list's row controls and the header's Pull now tag, in NBA's look (ARCHIVE.md "Monday 11-23 complaints" items 3, 4, 5; NBA b430e7c
+   board.css .pnstat and no-picks.css). Loaded after the look sheets, scoped under .nl as they are. */
+
+/* Item 3: the Pull now freshness tag (pull-now.js pullTagHtml) sits in the header row directly right of the button, in flow as NBA's .pngroup/.pnbox does (b430e7c board.css), so it never overlaps the page. */
+.nl .header-actions .pull-group{position:relative;flex-direction:row;align-items:center;gap:0.5rem}
+/* NBA parity batch 2 item 4: the Showdown header's button and tag (#sd-pull-now-btn, #sd-pull-info, showdown/pull-now.js) wear the same rules. */
+.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info){position:static;left:auto;right:auto;top:auto;width:auto;display:inline-flex;align-items:center;gap:0.375rem;margin-top:0;font-size:0.6875rem;line-height:1rem;white-space:nowrap}
+.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info):empty{display:none}
+.nl :is(#pull-info,#sd-pull-info) .pndot{flex:none;width:0.4375rem;height:0.4375rem;border-radius:50%;background:var(--dim)}
+.nl :is(#pull-info,#sd-pull-info).fbusy{color:var(--am);font-weight:700}
+.nl :is(#pull-info,#sd-pull-info).fbusy .pndot{background:var(--am);animation:pnpulse 1.2s ease-in-out infinite}
+.nl :is(#pull-info,#sd-pull-info):is(.fgreen,.famber,.fred){padding:0.0625rem 0.5rem;font-weight:700;border:1px solid var(--tg);background:color-mix(in srgb,var(--tg) 14%,transparent);color:var(--tg)}
+.nl :is(#pull-info,#sd-pull-info).fgreen{--tg:var(--gr)}.nl :is(#pull-info,#sd-pull-info).famber{--tg:var(--am)}.nl :is(#pull-info,#sd-pull-info).fred{--tg:var(--rd)}
+.nl :is(#pull-info,#sd-pull-info):is(.fgreen,.famber,.fred) .pndot{background:var(--tg)}
+.nl :is(#pull-now-btn,#sd-pull-now-btn).fa{border-color:var(--am);color:var(--am)}
+.nl :is(#pull-now-btn,#sd-pull-now-btn).fr{border-color:var(--rd);color:var(--rd)}
+@media (prefers-reduced-motion:reduce){.nl :is(#pull-info,#sd-pull-info).fbusy .pndot{animation:none}}
+@media (max-width:900px){.nl .header-actions .pull-group :is(#pull-info,#sd-pull-info){position:static;margin-top:0.125rem}}
+/* NBA parity batch 9 (rules repo 1:17 PM 11-29): the tag is NBA's toggle (b430e7c board.css .pnsum, .pncaret) and opens the detail panel under the header
+   (pull-panel.js; board.css .nl .top .pnpanel and .pnrow are NBA's own rules). The panel opens leftward from the group's right edge, as the group ends the row. */
+.nl :is(#pull-info,#sd-pull-info) .pnsum{display:inline-flex;align-items:center;gap:0.375rem;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+.nl :is(#pull-info,#sd-pull-info) .pncaret{flex:none;width:0;height:0;border-left:0.25rem solid transparent;border-right:0.25rem solid transparent;border-top:0.3125rem solid currentColor}
+.nl :is(#pull-info,#sd-pull-info) .pnsum[aria-expanded="true"] .pncaret{border-top:0;border-bottom:0.3125rem solid currentColor}
+.nl .header-actions .pull-group .pnpanel{left:auto;right:0;width:max-content;min-width:24rem;max-width:min(40rem,90vw);max-height:calc(100vh - 6rem);overflow-y:auto;text-align:left;font-weight:400;line-height:1.35}
+.nl .header-actions .pull-group .pnpanel[hidden]{display:none}
+.nl .top .pnpanel .pnrow b.pnbad{color:var(--rd)}
+.nl .top .pnpanel .pndet{color:var(--dim);font-size:0.6563rem;padding:0 0 0.125rem 0.75rem}
+.nl .top .pnpanel .pndet.pnmiss{color:var(--am)}
+.nl .top .pnpanel .pndet.pnbad{color:var(--rd)}
+
+/* Item 4: NBA's NO (no-picks.css): the row's NO button, the pink row and its tag, the red pulsing chip over the list. One colour, --no, legible on dark and light. */
+.nl{--no:#ff2e63}
+html[data-theme="light"] .nl{--no:#c2185b}
+.nl .ctl .nob{font-size:0.5625rem;font-weight:800;letter-spacing:0.02em;font-family:inherit} /* the pool's 24px square, as Lock and Exclude (look.css) */
+.nl .ctl .nob:hover{border-color:var(--no)}
+.nl .ctl .nob.on{background:var(--no);border-color:var(--no);color:#fff}
+.nl .ctl .nob.on:hover{color:#fff;border-color:var(--tx)}
+.nl tr.isno td{background-color:color-mix(in srgb,var(--no) 8%,transparent)}
+.nl tr.isno:hover td{background-color:color-mix(in srgb,var(--no) 13%,transparent)}
+.nl .notag{display:inline-block;background:var(--no);color:#fff;font-size:0.625rem;font-weight:800;line-height:1.35;padding:0 0.3125rem;letter-spacing:0.03em}
+.nl .nobar{margin:0 0 0.5rem}
+.nl .nochip{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0.375rem;padding:0.125rem 0.5rem;border:2px solid var(--no);background:color-mix(in srgb,var(--no) 18%,transparent);color:var(--tx);font-size:0.75rem;font-weight:800;letter-spacing:0.02em;animation:nopulse 1.6s ease-in-out infinite}
+.nl .nochip .nolbl{color:var(--no);white-space:nowrap}
+.nl .nochip .nonm{display:inline-flex;align-items:center;gap:0.125rem;padding:0 0 0 0.375rem;background:var(--bg);border:1px solid var(--no);color:var(--tx);white-space:nowrap}
+.nl .nochip .nox{background:none;border:0;padding:0 0.3125rem;color:var(--no);font:inherit;font-weight:800;cursor:pointer;line-height:1.4}
+.nl .nochip .nox:hover{color:var(--tx)}
+.nl .nochip .nogone{color:var(--mu);font-weight:400}
+.nl .nochip .noclr{background:none;border:0;padding:0 0 0 0.125rem;color:var(--mu);font:inherit;font-weight:400;text-decoration:underline;cursor:pointer}
+.nl .nochip .noclr:hover{color:var(--tx)}
+/* Room for NO (lead's option a, Monday 11-23): the TwoGun columns' sides 0.375rem (6px at 1920) instead of 0.5625rem, so the classic pool fits its box. */
+@media (min-width:901px){.nl #thead th.k-tg,.nl #tbody td.tg-col{padding-left:0.375rem;padding-right:0.375rem}}
+@keyframes nopulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--no) 55%,transparent)}50%{box-shadow:0 0 0 0.3rem transparent}}
+@media (prefers-reduced-motion:reduce){.nl .nochip{animation:none}}
+
+/* UI sweep 12-06 (Adam's order 9:34 AM), CSS only. Loaded after look.css, so these win at equal weight. */
+/* 1. Game strip: one grid rule at every width (the 11-across rule above 2560 clipped the score cells); the box's grid children may shrink, so a score is never cut. */
+.nl .games{grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}
+@media (min-width:2561px){.nl .games{grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}}
+.nl .game .side>*{min-width:0}
+/* 2. Filter bar: the first row never wraps, so Columns stays beside the chips; the search box gives way first. */
+@media (min-width:901px){
+  .nl #filterbar .tools{flex-wrap:nowrap}
+  .nl #filterbar #search-input{flex:0 1 auto;min-width:3rem}
+  .nl #filterbar .tools>:not(#search-input){flex-shrink:0}
+}
+/* 3. The last column, Tags, takes the slack as look.css designs (wider in Current mode, without the TwoGun columns), and its header and cells read from the left so the width reads as the Tags column, not a gap (UI sweep 12-06, finding 4). A fixed Player width was tried and dropped the same day: with the TwoGun columns on at 2560 it pushed the table past its panel. */
+@media (min-width:901px){
+  .nl #thead th.k-tags,.nl #tbody td.tags-cell{text-align:left}
+}
+/* 4. Lineup cards: the salary column holds a five-digit salary ("$10,000") with room before Proj in every row state, and the status badge (Q) is the part that gives way, so a long name keeps its room. */
+.nl #lineups .crow.lead.lr{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 3.125rem 2rem 2.5rem;gap:0.1875rem;padding-right:0.125rem} /* the slot box and the gaps give back what the salary column takes, so the name cell is no narrower than before */
+.nl #lineups .crow.lead.lr.hasswap{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 1.375rem 3.125rem 2rem 2.5rem}
+.nl #lineups .crow.lead .sn1 .tagw{flex:0 99 auto;min-width:1.125rem;overflow:hidden}
+/* 10. Light theme only: a darker amber and grey for the quiet lines, a heavier green for the locked note, and a faint dark backing and shadow on chip and strip logos so pale crests (DEN, NYG) read on white. */
+html[data-theme="light"] .nl .updline .own-banner.stale-line{color:#7a4500}
+html[data-theme="light"] .nl .gs-toggle{color:#45454d}
+html[data-theme="light"] .nl tr.locked td.pl :is(.l3,.l3 .blk-why){color:#0a5f35;font-weight:700}
+html[data-theme="light"] .nl :is(.tchip,.chips,.tchips) .logo{background:#1c1c2220;border-radius:50%;filter:drop-shadow(0 0 1px #000000a0)}
+html[data-theme="light"] .nl .side .logo.lg{background:#1c1c2224;box-shadow:0 0 0 1px #00000038;filter:drop-shadow(0 0 1px #000000a0)}
+/* 5. A locked row's note fits the standard row: name line and note line together are no taller than the 1.5rem logo, so the row does not grow. */
+@media (min-width:901px){
+  .nl td.pl .whot:has(>.l3)>.l1{line-height:0.875rem}
+  .nl td.pl .whot>.l3{font-size:0.6875rem;line-height:0.6875rem;font-weight:600}
+  .nl td.pl .whot:has(>.l3)>.l1{line-height:0.8125rem}
+}
+
+/* Team chips on one row at every desktop width (Adam 12:58 PM 12-06): the chips share the row's width and shrink to fit every team instead of wrapping; the phone keeps its wrap (look.css, max-width 900px). */
+@media (min-width:901px){
+  .nl .tchips{flex-wrap:nowrap;min-width:0;gap:0.125rem}
+  .nl .tchip{flex:1 1 0;min-width:0;justify-content:center;padding:0.125rem 0.1875rem;overflow:hidden;white-space:nowrap;font-size:clamp(0.5625rem,0.5vw,0.6875rem)}
+  .nl .tchip .logo{flex:none}
+}
+
+/* Build settings panel polish (Adam 12-06 1:07 PM, "make it nice and easy to use"): one label size (0.75rem+), one control height, group headings that read as headings; look only. */
+.nl .opt .setop-fold{background:var(--p2);color:var(--tx);font-size:0.875rem;letter-spacing:0.02rem}
+.nl .opt .setop{display:flex;align-items:baseline;gap:0.625rem;padding:0.4375rem 1rem;font-size:0.8125rem;color:var(--tx);border-left:0.1875rem solid transparent}
+.nl .opt .setop[aria-expanded="true"]{border-left-color:var(--am)}
+.nl .opt .setop em{flex:1 1 auto;min-width:0;margin-left:0;font-size:0.75rem;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl .opt .setop span{float:none;margin-left:auto}
+.nl .opt .setop-fold span{margin-left:0.375rem}
+.nl .opt .setop:hover{background:var(--p2)}
+.nl .set4{padding:0.25rem 0}
+.nl .set4 label{padding:0.375rem 0.75rem;font-size:0.75rem;color:var(--mu)}
+.nl .set4 input,.nl .set4 select{height:1.75rem;margin-top:0.25rem;font-size:0.875rem}
+.nl .set4 .opt-numbox{margin-top:0.25rem}
+.nl .set4 .opt-unit-note,.nl .cntrow .opt-unit-note{font-size:0.6875rem}
+.nl .opt-var-line{padding:0.5rem 1rem}
+.nl .opt-var-line .opt-var-label{font-size:0.75rem;font-weight:700;color:var(--tx)}
+.nl .opt-var-line .opt-var-pos{font-size:0.6875rem;color:var(--mu)}
+.nl .opt-var-line .opt-var-input{width:3rem;height:1.75rem;font-size:0.875rem}
+.nl .opt .setopb{padding:0.625rem 1rem 0.75rem 1.1875rem;background:var(--p2)}
+.nl .opt .setopb .opt-set{padding:0.3125rem 0}
+.nl .opt .setopb .opt-set-label{font-size:0.8125rem}
+.nl .opt .setopb .opt-set-hint{font-size:0.75rem}
+.nl .opt .setopb .opt-input{min-height:1.75rem;padding:0.125rem 0.5rem;font-size:0.8125rem;box-sizing:border-box}
+.nl .opt .setopb .opt-cap{font-size:0.75rem}
+.nl .opt .setopb .chip{min-height:1.75rem;padding:0.25rem 0.625rem;font-size:0.75rem}
+.nl .opt .setopb .opt-chips{gap:0.375rem}
+.nl .opt .setopb .opt-subtitle{font-size:0.75rem;margin:0.25rem 0 0.375rem}
+.nl .opt .setopb .opt-set + .opt-set{border-top:1px solid var(--ln)}
