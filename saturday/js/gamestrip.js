@@ -107,6 +107,22 @@ function gameBoxHtml(game, activeGameId, maxPopValue, collapsed, tiers) {
   return `<button type="button" class="game game-box${activeGameId === game.id ? " sel" : ""}" data-game-id="${escapeHtml(String(game.id))}"><div class="gh"><span class="tip">${escapeHtml(kickoffClockPart(game.kickoffEt).replace(/ PM$/, ""))}</span>${total}</div>${sideHtml(game.away, game.impliedTotal?.away, lineMissing, spreadLabel(game, game.away), tiers)}${sideHtml(game.home, game.impliedTotal?.home, lineMissing, spreadLabel(game, game.home), tiers)}${bottom}</button>`;
 }
 
+const GAME_MIN_REM = 12.4; // a tile's content at full size (the team line, then the weather line)
+const GAME_MAX_REM = 14.75;
+
+/** Every game on one row (NBA's games-fit.js): a tile is at most its natural width, left-aligned, so a few games never stretch; with many, all tiles share the row and their contents scale down together. */
+export function fitGameStrip(el) {
+  const n = el?.children.length;
+  if (!n || !el.clientWidth) return;
+  const phone = getComputedStyle(el).display === "flex"; // the phone's sideways row keeps its own tile size
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const width = Math.min(GAME_MAX_REM, (el.clientWidth / rem - (n - 1) * 0.5) / n);
+  el.style.setProperty("--gz", phone ? "1" : Math.max(0.5, Math.min(1, width / GAME_MIN_REM)).toFixed(3));
+  el.style.gridTemplateColumns = `repeat(${n}, ${Math.floor(width * 100) / 100}rem)`;
+}
+
+let fitWatcher = null; // one watcher, moved to the strip drawn last
+
 /** `collapsed`, `onToggleCollapse`: the bottom line of each tile on or off; the toggle's words say which. */
 export function renderGameStrip(
   container,
@@ -123,6 +139,13 @@ export function renderGameStrip(
     .sort((a, b) => b - a);
   const boxes = games.map((g) => gameBoxHtml(g, activeGameId, maxPopValue, collapsed, tiers)).join("");
   container.innerHTML = `<div class="games">${boxes}</div><button type="button" id="gamestrip-toggle" class="gs-toggle">${collapsed ? "Show game details" : "Hide game details"}</button>`;
+  const strip = container.querySelector(".games");
+  fitGameStrip(strip);
+  if (typeof ResizeObserver !== "undefined" && strip) {
+    fitWatcher?.disconnect();
+    fitWatcher = new ResizeObserver(() => fitGameStrip(strip));
+    fitWatcher.observe(strip);
+  }
   container.querySelectorAll(".game-box").forEach((el) => {
     el.addEventListener("click", () => onGameClick(el.dataset.gameId));
   });

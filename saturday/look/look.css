@@ -52,8 +52,7 @@ body:not(.nl-page) #classic-header{padding:0 var(--sp-5)}
 .nl .gs-toggle:hover{color:var(--mu)}
 .nl .game.game-box{display:block;width:100%;text-align:left;color:inherit;font:inherit}
 .nl .tot.line-unknown{color:var(--dim)}
-.nl .games{grid-template-columns:repeat(auto-fill,minmax(12.8125rem,1fr));margin:0.5rem 0 0.375rem}
-@media (min-width:2561px){.nl .games{grid-template-columns:repeat(11,minmax(0,1fr))}}
+.nl .games{margin:0.5rem 0 0.375rem}
 /* The approved mock-up's own rules (look-copy/look.css). */
 .nl .popbar{display:block;height:0.1875rem;background:#ffffff0d;margin-top:0.25rem}
 .nl .gh2{justify-content:space-between;margin:0.1875rem 0 0;font-size:0.6875rem}

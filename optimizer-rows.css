@@ -53,9 +53,11 @@ html[data-theme="light"] .nl{--no:#c2185b}
 @media (prefers-reduced-motion:reduce){.nl .nochip{animation:none}}
 
 /* UI sweep 12-06 (Adam's order 9:34 AM), CSS only. Loaded after look.css, so these win at equal weight. */
-/* 1. Game strip: one grid rule at every width (the 11-across rule above 2560 clipped the score cells); the box's grid children may shrink, so a score is never cut. */
-.nl .games{grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}
-@media (min-width:2561px){.nl .games{grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}}
+/* 1. Game strip: always one row, never stretched; gamestrip.js fitGameStrip sets the tile width and --gz, the scale of a tile's contents. The weather has its own line, so every tile is the same height. */
+.nl #gamestrip .game{zoom:var(--gz,1);padding:0.3125rem 0.4375rem;white-space:nowrap}
+.nl #gamestrip .side{gap:0.25rem;padding:0.0625rem 0.375rem}
+.nl #gamestrip .gh2{flex-direction:column;align-items:flex-start;gap:0}
+.nl #gamestrip .gh2 .wx:empty::before{content:"\00a0"}
 .nl .game .side>*{min-width:0}
 /* 2. Filter bar: the first row never wraps, so Columns stays beside the chips; the search box gives way first. */
 @media (min-width:901px){
