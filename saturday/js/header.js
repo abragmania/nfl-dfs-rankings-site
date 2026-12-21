@@ -368,8 +368,18 @@ export function wireUpload(
       setStatus(message, false);
       onUploaded?.(data);
       return { ok: true, kind: "classic", message };
+    } else if (data.ok && (data.sideSlate || data.viaMain)) {
+      // A slate with its own games, or a file taken from a side slate's page: this page's slate is untouched; the caller goes to the file's own tab.
+      const message = data.sideSlate
+        ? `Saved as its own slate: ${sideSlateTileText(data.sideSlate)}.`
+        : `Uploaded ${file.name} as the main slate.`;
+      setStatus(message, false);
+      onUploaded?.(data, message);
+      return { ok: true, kind: "classic", message };
     } else if (data.ok) {
-      const message = `Uploaded ${file.name}.`;
+      const message = data.movedSlate
+        ? `Uploaded ${file.name} as the main slate, the week's biggest. ${sideSlateTileText(data.movedSlate)} keeps its own tab.`
+        : `Uploaded ${file.name}.`;
       setStatus(message, false);
       const uploadedClock = localStamp(data.uploadedAt)?.clock;
       // Short, so the top bar's Season, Week, Salaries and Cap never truncate after an upload (walkthrough friction): the file's name is on the bar already; its saved path is the hover.
@@ -379,7 +389,7 @@ export function wireUpload(
       // Show the warning chips of this response immediately, before the board reloads. The per-source chips (data.stale) are off the
       // classic header (optimizer standard C30, 2026-11-03).
       renderPills(pillsRow, { warnings: data.warnings });
-      onUploaded?.(data);
+      onUploaded?.(data, message);
       return { ok: true, kind: "classic", message };
     }
     return fail("classic", data.error?.message ?? "unknown error");
@@ -449,15 +459,27 @@ export function kickoffDateAndClock(kickoffEt) {
   return [datePart, clock].filter(Boolean).join(" ");
 }
 
-// The side slate (Saturday's own two-game slate, a separate copy of the app): where the two apps are. Locally they are two ports of this machine's host; on
-// the public site the side build sits in saturday/ beside the main page, so the two are relative.
-export function sideSlateHrefs({ onSite, protocol = "http:", hostname = "localhost" } = {}) {
-  return onSite
-    ? { main: "../", side: "saturday/" }
-    : { main: `${protocol}//${hostname}:8713/`, side: `${protocol}//${hostname}:8716/` };
+// The side slates (Saturday's own two-game slate, say, each a separate copy of the app): where the apps are, as { main, side(slate) }. Locally each is a port of
+// this machine's host; on the public site each side build sits in its own folder beside the main page (saturday/), so all are relative. `sides`: the board's list,
+// which marks the one this page belongs to; `mainPort`: the main app's, which a side app's board carries.
+export function sideSlateHrefs({
+  sides = [],
+  onSite,
+  protocol = "http:",
+  hostname = "localhost",
+  mainPort = 8713,
+} = {}) {
+  if (!onSite) {
+    return {
+      main: `${protocol}//${hostname}:${mainPort}/`,
+      side: (s) => `${protocol}//${hostname}:${s.port}/`,
+    };
+  }
+  const up = sides.some((s) => s?.current) ? "../" : "";
+  return { main: "../", side: (s) => `${up}${encodeURIComponent(s.key)}/` };
 }
 
-/** The tile text of the side slate: "Saturday · 2 games". */
+/** The tile text of a side slate: "Saturday · 2 games". */
 export function sideSlateTileText(side) {
   const n = side?.games ?? 0;
   return `${side?.label ?? "Side slate"} · ${n} game${n === 1 ? "" : "s"}`;
@@ -478,7 +500,7 @@ export function renderModeRow(
     slates = [],
     activeSlateKey = null,
     onSelectSlate,
-    sideSlate = null,
+    sideSlates = [],
     sideHrefs = null,
     onNavigate = (href) => window.location.assign(href),
   } = {},
@@ -501,23 +523,25 @@ export function renderModeRow(
       return `<button type="button" class="mode-tile${active ? " active" : ""}" data-sd-key="${escapeHtml(sd.key)}">${text}</button>`;
     })
     .join("");
-  // In the side app its own slate is the "main" tile under the side slate's name, and a plain Main slate tile leads back to the main app.
-  const side = sideSlate && sideHrefs ? sideSlate : null;
-  const onSide = side?.role === "side";
+  // In a side app its own slate is the "main" tile under the side slate's name, and a plain Main slate tile leads back to the main app.
+  const sides = sideHrefs && Array.isArray(sideSlates) ? sideSlates : [];
+  const onSide = sides.some((s) => s.current);
   const navTile = (href, text) =>
     `<button type="button" class="mode-tile" data-nav-href="${escapeHtml(href)}">${escapeHtml(text)}</button>`;
   const mainTileHtml = onSide
     ? navTile(sideHrefs.main, "Main slate")
     : `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(mainLabel ?? "Main slate")}</button>`;
-  const sideTileHtml = !side
-    ? ""
-    : onSide
-      ? `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(sideSlateTileText(side))}</button>`
-      : navTile(sideHrefs.side, sideSlateTileText(side));
+  const sideTilesHtml = sides
+    .map((s) =>
+      s.current
+        ? `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(sideSlateTileText(s))}</button>`
+        : navTile(sideHrefs.side(s), sideSlateTileText(s)),
+    )
+    .join("");
   container.innerHTML = `
     <div class="mode-row-inner">
       ${mainTileHtml}
-      ${sideTileHtml}
+      ${sideTilesHtml}
       ${slateTilesHtml}
       ${showdownTilesHtml}
       <label class="mode-tile mode-upload-tile">

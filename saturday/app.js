@@ -15,6 +15,7 @@ import { createViewMemory, uniqueTeams } from "./js/classic-view-memory.js"; // 
 import {
   getBoard,
   getSlate,
+  getSideSlate,
   postRefresh,
   putOverrides,
   deleteAllOverrides,
@@ -38,6 +39,7 @@ import {
   wireSourcesLink,
   wireTrackedLink,
 } from "./js/header.js";
+import { followSideSlate } from "./js/slate-landing.js"; // an uploaded slate with its own games opens on its own page once it is ready
 import { wirePullNow } from "./js/pull-now.js";
 import { uploadEntriesText, setUploadRouter } from "./js/entries-wire.js"; // Adam 2026-10-18: one upload for every DraftKings export
 import { showdownKeyFromHash, showdownRowById, showdownBoardAsOf, showdownBoardNow } from "./js/showdown/view.js";
@@ -47,6 +49,7 @@ import {
   uploadShowdownText,
   uploadShowdownEntriesText,
   renderModeRowNow,
+  slateHrefsNow,
   renderShowdownTabNow,
   loadShowdownList,
   applyMode,
@@ -674,17 +677,31 @@ const { handleFile } = wireUpload(
       },
       showEntriesTab: () => onTabClick("entries"),
     }),
-    onUploaded: async (data) => {
+    onUploaded: async (data, message) => {
       try {
         await loadBoard();
       } catch (e) {
         // /api/board may not be live yet; the upload's own status/pills are already shown.
       }
-      // D57: the file was saved as a second slate. Switch to its tile, and put the message back (the board
-      // reload above clears #status).
-      if (data?.secondSlate) {
-        window.location.hash = `slate=${encodeURIComponent(data.secondSlate.key)}`;
+      // D57: the page goes to the tab of the slate the file was saved as, and the message is put back (the board reload above clears #status).
+      const slateHash = data?.secondSlate ? `slate=${encodeURIComponent(data.secondSlate.key)}` : "";
+      if (data?.sideSlate) {
+        const from = window.location.hash;
+        setUploadStatus(message, false);
+        await followSideSlate(data.sideSlate, {
+          getSide: getSideSlate,
+          say: setUploadStatus,
+          open: () => window.location.assign(slateHrefsNow().side(data.sideSlate)),
+          moved: () => window.location.hash !== from,
+        });
+      } else if (data?.viaMain) {
+        window.location.assign(`${slateHrefsNow().main}${slateHash ? `#${slateHash}` : ""}`);
+      } else if (data?.secondSlate) {
+        window.location.hash = slateHash;
         setStatusMessage(secondSlateSavedText(data.secondSlate), false);
+      } else {
+        window.location.hash = "";
+        setStatusMessage(message ?? "", false);
       }
     },
   },

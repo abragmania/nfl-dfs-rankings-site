@@ -97,6 +97,18 @@ export async function uploadShowdownEntriesText(text) {
   return r;
 }
 
+/** Where the week's other copies of the app are, as { main, side(slate) }: the tiles' links and the page an upload lands on. */
+export function slateHrefsNow() {
+  const board = store.get().board;
+  return sideSlateHrefs({
+    sides: board?.sideSlates ?? [],
+    onSite: onSitePage(),
+    protocol: window.location.protocol,
+    hostname: window.location.hostname,
+    mainPort: board?.mainPort,
+  });
+}
+
 export function renderModeRowNow() {
   const activeKey = showdownKeyFromHash();
   // The live list leaves out a played game (D30), and a game of another week is in neither list, but the one on screen always has its tile in the switch, so the switch shows where he is.
@@ -109,12 +121,8 @@ export function renderModeRowNow() {
     showdowns: [...showdownList, ...onScreen],
     activeKey,
     slates: store.get().board?.slates ?? [],
-    sideSlate: store.get().board?.sideSlate ?? null,
-    sideHrefs: sideSlateHrefs({
-      onSite: onSitePage(),
-      protocol: window.location.protocol,
-      hostname: window.location.hostname,
-    }),
+    sideSlates: store.get().board?.sideSlates ?? [],
+    sideHrefs: slateHrefsNow(),
     activeSlateKey: store.get().activeSlateKey,
     onSelectMain: () => {
       window.location.hash = "";
