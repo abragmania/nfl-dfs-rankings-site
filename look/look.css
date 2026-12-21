@@ -560,10 +560,13 @@ body[data-view="showdown"] [data-only="classic"],body:not([data-view="showdown"]
 body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 #sd-status:empty{display:none}
 /* The Main slate / Showdown switch: one segmented control, the screen on view amber; Upload Showdown CSV stands apart. */
-.nl .mode-row-inner{flex-wrap:nowrap;gap:0}
+.nl #top-slates{max-width:100%;min-width:0}
+.nl .mode-row-inner{flex-wrap:wrap;gap:0.25rem 0;padding-left:1px} /* any number of slates: tiles go onto another line, never past the screen's edge */
 .nl .mode-tile{background:none}
 .nl .mode-tile.active{background:var(--am);border-color:var(--am);color:#000}
-.nl .mode-tile+.mode-tile:not(.mode-upload-tile){border-left-width:0}
+.nl .mode-tile{margin-left:-1px}
+@media (min-width:901px){.nl .top>:is(.grow,#top-slates,#tg-mode,.header-actions){order:1}.nl .top .themes{margin-left:auto}} /* the theme switch ends the first line, so more slates never push it onto a third */
+@media (max-width:900px){.nl .mode-tile{font-size:0.75rem;padding:0.4375rem 0.5rem}.nl .mode-upload-tile{margin-left:-1px}}
 .nl .mode-upload-tile{margin-left:0.5rem}
 /* The Showdown's one game tile (showdown/game-tile.js) and the quiet line under it. */
 .nl .games.sd-games{grid-template-columns:14.75rem;margin:0.5rem 0}
