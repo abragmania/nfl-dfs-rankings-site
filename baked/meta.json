@@ -1,15 +1,15 @@
 {
-  "publishedAt": "2026-12-21T00:20:39.039Z",
+  "publishedAt": "2026-12-21T01:06:57.033Z",
   "season": 2026,
   "week": 15,
   "boardGeneratedAt": "2026-12-21T00:20:13.753Z",
-  "latestBoardAt": "2026-12-21T00:20:25.925Z",
+  "latestBoardAt": "2026-12-21T00:44:56.164Z",
   "dataReadAt": "2026-12-21T00:20:13.757Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w15-DETMIN"
   ],
-  "sourceCommit": "5d6f7b34e026092e748ea681cf1b706e116b74e3",
+  "sourceCommit": "4ffab4d4589d4fec2eb743c55bc3842a4a17f578",
   "appCommit": "88c0a19c4e8bf07c008ef11ce0467b5949fb31ab",
   "machine": "desktop",
   "matchups": true
