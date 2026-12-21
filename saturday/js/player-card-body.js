@@ -159,8 +159,8 @@ function figureLineOf(what, ids, { nameOf, stampOf, own = false }) {
   return `${what}: a blend of ${sayList(ids.map(nameOf))}, ${asOf(oldestShort(whens))}`;
 }
 
-/** A classic row's line: names from board.sources, stamps from each card's pull and TwoGun's own posted times (board.mode.twogun). */
-function classicFigureLine(what, ids, board, kind) {
+/** A classic row's line: names from board.sources, stamps from each card's pull and TwoGun's own posted times (board.mode.twogun, or the man's own on row.tg when his game had started at the pull). */
+function classicFigureLine(what, ids, board, kind, tg = null) {
   const twogun = board?.mode?.twogun;
   return figureLineOf(what, ids, {
     own: kind === "ownership",
@@ -169,8 +169,8 @@ function classicFigureLine(what, ids, board, kind) {
       asOf:
         id === "twogun"
           ? kind === "ownership"
-            ? twogun?.ownershipUpdated
-            : twogun?.boardUpdated
+            ? (tg?.ownershipFiledEt ?? twogun?.ownershipUpdated)
+            : (tg?.boardFiledEt ?? twogun?.boardUpdated)
           : fetchedOf(board, id, kind),
       asOfFrom: null,
     }),
@@ -236,10 +236,12 @@ export function figureSources(row, board) {
   const own =
     row?.own == null && row?.override?.own == null
       ? "Ownership: no source"
-      : classicFigureLine("Ownership", used ? (used.own ?? null) : null, board, "ownership");
+      : classicFigureLine("Ownership", used ? (used.own ?? null) : null, board, "ownership", row?.tg);
   return {
     sal,
-    proj: projWith(() => classicFigureLine("Projection", used ? (used.proj ?? null) : null, board, "projection")),
+    proj: projWith(() =>
+      classicFigureLine("Projection", used ? (used.proj ?? null) : null, board, "projection", row?.tg),
+    ),
     own: `${own}.${typed(row?.override?.own)}`,
   };
 }

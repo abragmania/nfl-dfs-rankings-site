@@ -113,6 +113,8 @@ export function tgOf(player, call) {
   };
   // G68: his ownership board's spelling of a man joined to the classic list as a close match; present only then, so the shape is unchanged for every other man.
   if (typeof player?.ownClose === "string" && player.ownClose) tg.ownClose = player.ownClose;
+  // A man whose game had started at the pull keeps older numbers (held-games.js): their own filing times, for his card; present only then.
+  for (const f of ["boardFiledEt", "ownershipFiledEt"]) if (typeof player?.[f] === "string") tg[f] = player[f];
   return tg;
 }
 
