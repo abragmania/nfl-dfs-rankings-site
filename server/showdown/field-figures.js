@@ -34,6 +34,7 @@ export function fieldPool(rows, own, proj, exponents) {
   return own.pool.map((c) => ({
     personId: String(c.personId),
     team: c.team,
+    pos: c.pos ?? null,
     slot: c.slot,
     salary: c.salary,
     own: seatOwnership(c.own, c.slot === "CPT" ? exponents.captain : exponents.flex),
@@ -54,6 +55,29 @@ function seatOf(row, slot, own, proj, exponent) {
 
 /** A blank answer: no figures, the names, and the one sentence why. Test for figures with "w" in the answer. */
 const blank = (unposted, unprojected, reason) => ({ unposted, unprojected, reason });
+
+/** What the past-night ratios of curves with build terms were tested on, as the hover words it. */
+export const WALK_FORWARD_WORDS =
+  "each night tested with captain-build effects learned only from the nights before it; the salary and projection effects were learned from every night";
+
+/** The past-night bands behind the estimate labels: { bands }, the held-out nights of the curves, or, for curves with build
+ *  terms, { bands, bandsTested }, the build terms' own walk-forward nights and what that test was (the curves' held-out nights
+ *  were measured without the build, so they say nothing about these copies). */
+function pastBands(curves) {
+  const plain = (bands) => bands.map((b) => ({ band: b.band, share: b.share, ratio: b.ratio, judged: b.judged }));
+  if (!curves.builds)
+    return {
+      bands: curves.heldOut.swaps.map((s) => ({ train: s.train ?? null, test: s.test, bands: plain(s.bands) })),
+    };
+  return {
+    bands: (curves.builds.walkForward ?? []).map((w) => ({
+      train: null,
+      test: w.test,
+      bands: plain(w.model.bands),
+    })),
+    bandsTested: WALK_FORWARD_WORDS,
+  };
+}
 
 /**
  * The model's facts for one board, curves and field (section 8): { model, scale, spread }. model: the fit date and clock,
@@ -107,11 +131,7 @@ export function modelFacts(curves, { board, field }) {
       ownershipBasis: two.ownOnly ? "twogun" : "other",
       estimate: reasons.length > 0,
       estimateNote,
-      bands: curves.heldOut.swaps.map((s) => ({
-        train: s.train ?? null,
-        test: s.test,
-        bands: s.bands.map((b) => ({ band: b.band, share: b.share, ratio: b.ratio, judged: b.judged })),
-      })),
+      ...pastBands(curves),
       ownershipExponents: seatExponents(curves),
     },
     scale: {
@@ -132,7 +152,8 @@ export function modelFacts(curves, { board, field }) {
  * (ownershipOnly, withLeft, withGap: expected copies by ownership alone, then also counting salary left, then also the
  * gap; withGap is copies), left { dollars, factor }, gap { belowPts, belowPct (two decimals; how far under the FIELD's
  * best, positive when under), factor }, fieldBestProj (that best, two decimals; the displayed best may differ by Adam's
- * excludes), and modelFacts's model, scale and spread.
+ * excludes), and modelFacts's model, scale and spread. With curves that carry build terms the copies are parts.withBuild and
+ * the answer also has build (lineupFigures's: the factor, the terms this lineup has, the men whose position is not known).
  */
 export function fieldUniqueness({ board, own, proj, curves, field, cpt, flex, fieldFor }) {
   if (!curves) return blank([], [], NO_CURVES_SENTENCE);
@@ -178,6 +199,7 @@ export function fieldUniqueness({ board, own, proj, curves, field, cpt, flex, fi
       belowPct: u.gap.belowPct === null ? null : round2(u.gap.belowPct),
       factor: u.gap.factor,
     },
+    ...(u.build ? { build: u.build } : {}),
     fieldBestProj: round2(f.best),
     ...modelFacts(curves, { board, field: u.field }),
   };

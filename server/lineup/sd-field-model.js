@@ -16,17 +16,24 @@
 // in as a value; nothing is imported from that file), each cell read at the one point histogramCells gives; a lineup's
 // own factor reads its exact table points, which the caller computes (tablePoints) and passes in. A table-unit file never
 // falls back to the field table (plan section 6, "a silent downgrade").
+// The build factor (schema 4): a third factor h reads how the lineup is built around its captain (./sd-field-builds.js holds
+// the terms, the curves file their sizes). It is a per-lineup property too, so its average is taken over every legal lineup
+// and Z is the two-factor Z times that average.
 import { CPT_MULTIPLIER, optimizeShowdown, showdownCandidates } from "./showdown.js";
 import { DEFAULT_FIELD } from "./sd-uniqueness.js";
 import { fieldRefusal } from "./sd-field-dp.js"; // a table that does not fit the lineup or curves is a plain refusal, not a bug
 import { TABLE_RULE } from "./sd-field-swaps.js"; // the table-points definition a table-unit file must name (imports nothing from here)
+import { BUILD_TERMS, buildsError, boardBuilds } from "./sd-field-builds.js"; // version 4's third factor: how the field builds around its captain (imports nothing from here)
 
 // Version 2 (2026-10-26, the rare-end diagnosis step 2): the seat pair ownershipExponents { captain, flex } replaces version
 // 1's single ownershipExponent. Version 3 (2026-10-26, the table-points plan step 2) adds the gap unit "table" with its
 // tableStep, tableSeatWeights and tableRule; a version 3 file in pct, points or rank is read exactly as version 2. All
 // three versions are read (a version 1 file is both seats at its one exponent); the fit tool writes version 3 only.
+// Version 4 (2026-12-21) is version 3 plus `builds`, the sizes of the build terms (./sd-field-builds.js), written by
+// tools/sd_build_fit.mjs only.
 export const CURVES_SCHEMA_VERSION = 3;
-const READ_VERSIONS = [1, 2, 3];
+export const BUILDS_SCHEMA_VERSION = 4;
+const READ_VERSIONS = [1, 2, 3, BUILDS_SCHEMA_VERSION];
 const TABLE_FROM_VERSION = 3; // the first version that may name the table unit
 // Section 3 experiment a: percent of the best (default), points, rank; the table-points plan's table (schema 3 on).
 export const GAP_UNITS = ["pct", "points", "rank", "table"];
@@ -58,9 +65,21 @@ function knotsError(knots, name, label = CURVE_NAMES[name]) {
   return null;
 }
 
+/** Whether checked curves carry the build factor. */
+const hasBuilds = (curves) => curves.schemaVersion === BUILDS_SCHEMA_VERSION;
+
+/** What only a version 4 file can have wrong: another gap unit than pct (the build terms were fitted beside no other), or
+ *  its builds (./sd-field-builds.js buildsError); one plain sentence, or null. */
+function buildPartError(curves, buildTerms) {
+  if (!hasBuilds(curves)) return null;
+  if (curves.gapUnit !== "pct")
+    return `The field curves carry build terms and measure the gap by "${curves.gapUnit}"; build terms go only with a gap in pct.`;
+  return buildsError(curves.builds, MAX_LOG_FACTOR, buildTerms);
+}
+
 /** The part of a curves object the model reads (fieldZ and lineupFigures check this much on every call): one plain
- *  sentence, or null. */
-function shapeError(curves) {
+ *  sentence, or null. `buildTerms`: the build term table a version 4 file is checked against. */
+function shapeError(curves, buildTerms = BUILD_TERMS) {
   if (!curves || typeof curves !== "object" || Array.isArray(curves)) return "The field curves are not an object.";
   if (!READ_VERSIONS.includes(curves.schemaVersion))
     return `The field curves file is schema version ${String(curves.schemaVersion)}; this app reads versions ${READ_VERSIONS.slice(0, -1).join(", ")} and ${READ_VERSIONS[READ_VERSIONS.length - 1]}.`;
@@ -94,7 +113,7 @@ function shapeError(curves) {
   if (!Array.isArray(p) || p.length === 0 || !p.every((n) => n && typeof n === "object" && !Array.isArray(n))) {
     return "The field curves carry no provenance (one entry for each night they were fitted on).";
   }
-  return null;
+  return buildPartError(curves, buildTerms);
 }
 
 /** The table unit's own settings (plan section 3) of a schema 3 file naming it (shapeError refuses the unit in schemas
@@ -171,9 +190,13 @@ export function spreadError(spread) {
  * seat's ownership is raised to its seat's exponent before the product, seatOwnership below) and the optional
  * gapUnitChoice record. fieldZ and lineupFigures
  * check only the part they read (the shape up to the provenance), so the fit's in-memory curves need no spread or exponent.
+ * A version 4 file's builds are checked too (buildPartError); the terms it lists are the ones in use, so a term of the
+ * table it does not list is simply not in the estimate, while a key the table does not know is refused. `buildTerms`: the
+ * term table, ./sd-field-builds.js's own unless a test passes another.
  */
-export function validateCurves(curves) {
-  const e = shapeError(curves) ?? spreadError(curves.spread) ?? exponentsError(curves) ?? choiceError(curves);
+export function validateCurves(curves, { buildTerms = BUILD_TERMS } = {}) {
+  const e =
+    shapeError(curves, buildTerms) ?? spreadError(curves.spread) ?? exponentsError(curves) ?? choiceError(curves);
   if (e) return { error: e };
   return { ok: true };
 }
@@ -307,8 +330,8 @@ function checkBest(best, unit) {
 }
 
 /** The curves checked and matched to the table, or a thrown plain sentence. The table unit reads no projection step. */
-function checkedCurves(table, curves) {
-  const e = shapeError(curves);
+function checkedCurves(table, curves, buildTerms = BUILD_TERMS) {
+  const e = shapeError(curves, buildTerms);
   if (e) throw new Error(e);
   if (curves.gapUnit !== "table" && curves.projStep !== table.projStep) {
     throw fieldRefusal(
@@ -452,9 +475,14 @@ function tableZ(table, curves, best, histogram) {
  * tableStep and tableSeatWeights, is required (a refusal without it, never the field table instead); the sums run over
  * histogramCells, best may be null (it is not read), ranks is null, and the answer also carries the histogram. A
  * histogram passed with pct, points or rank curves is refused.
+ * Version 4 (the build factor): `pool`, the pool the table was built from with each entry's `pos`, is required (a plain
+ * refusal without it, never the estimate without builds). Every legal lineup is visited to average h, and Z is Z2 times
+ * that average, so with every size 0 it is version 3's Z to the last digit; the answer also carries the pool and builds
+ * (boardBuilds's answer). `game`: { total, spread, favorite }, or null when the caller has no line; only a term that needs
+ * one asks for it. `buildTerms` as validateCurves takes it. The other versions read none of the three.
  */
-export function fieldZ(table, curves, { best, histogram }) {
-  checkedCurves(table, curves);
+export function fieldZ(table, curves, { best, histogram, pool = null, game = null, buildTerms = BUILD_TERMS }) {
+  checkedCurves(table, curves, buildTerms);
   checkBest(best, curves.gapUnit);
   if (curves.gapUnit === "table") return tableZ(table, curves, best, checkedHistogram(histogram, table, curves));
   if (!isBlank(histogram)) throw fieldRefusal(histogramWithOldUnit(curves.gapUnit));
@@ -473,7 +501,24 @@ export function fieldZ(table, curves, { best, histogram }) {
     Z1 += f * c.w;
     Z2 += f * c.w * curveFactor(curves.gap, c.x);
   }
-  return { Z0, Z1, Z2, Z: Z2, ranks, table, curves, best };
+  const z = { Z0, Z1, Z2, Z: Z2, ranks, table, curves, best };
+  return hasBuilds(curves) ? withBuilds(z, { pool, game, buildTerms }) : z;
+}
+
+/** fieldZ's answer with the build factor counted in Z. */
+function withBuilds(z, { pool, game, buildTerms }) {
+  const { table, curves, best } = z;
+  if (!Array.isArray(pool))
+    throw fieldRefusal(
+      "The field curves count how a lineup is built, so Z needs this board's pool with every player's position; the field table alone cannot stand in for it.",
+    );
+  const builds = boardBuilds({ table, pool }, curves.builds.terms, {
+    leftFactor: (left) => curveFactor(curves.left, left),
+    gapFactor: (proj) => curveFactor(curves.gap, gapX(proj, curves.gapUnit, best, table, null)),
+    game,
+    table: buildTerms,
+  });
+  return { ...z, Z: z.Z2 * builds.mean, pool, game, builds };
 }
 
 /** The six men's blanks by name: { unposted, unprojected } (both lists), or null when every figure is there. */
@@ -519,47 +564,41 @@ function checkMan(m, slot, table) {
  * gap.factor is for the old units, so ownershipOnly x left.factor x table.factor = copies), curveFactor (the
  * table-points curve's own factor at points), seat, slot, outIdx, inIdx, bySeat }, the rest copied from tablePts, whose
  * seatWeights must be the curves' (tableSeatWeights). With pct, points or rank curves a histogram or tablePts is refused.
+ * Version 4 (the build factor): `pool`, `game` and `buildTerms` go to fieldZ when no z is given (a z made for another pool
+ * or game is refused). The men's positions are read from that pool by person id, so a lineup need not carry them. w, p
+ * and copies count h; parts gains withBuild (copies), withGap staying the figure before the build is counted; and the
+ * answer gains build { factor (h against the average legal lineup as weighted at the step before, so ownershipOnly x
+ * left.factor x gap.factor x build.factor = copies), curveFactor (h itself), terms (the ones this lineup has: { key,
+ * label, count, logFactor, factor }), unknownPositions (names of its men whose position is not known: they count in no
+ * position) }.
  */
 export function lineupFigures(
   lineup,
-  { table, curves, best, field = DEFAULT_FIELD, z = null, histogram = null, tablePts = null },
+  {
+    table,
+    curves,
+    best,
+    field = DEFAULT_FIELD,
+    z = null,
+    histogram = null,
+    tablePts = null,
+    pool = null,
+    game = null,
+    buildTerms = BUILD_TERMS,
+  },
 ) {
-  if (!lineup || typeof lineup !== "object" || !lineup.cpt || typeof lineup.cpt !== "object")
-    throw new Error("lineupFigures: a Showdown lineup has a Captain.");
-  if (
-    !Array.isArray(lineup.flex) ||
-    lineup.flex.length !== 5 ||
-    !lineup.flex.every((m) => m && typeof m === "object")
-  ) {
-    throw new Error("lineupFigures: a Showdown lineup has five FLEX.");
-  }
-  const men = [lineup.cpt, ...lineup.flex];
-  const ids = new Set();
-  for (const m of men) {
-    if (ids.has(String(m.personId)))
-      throw new Error(`lineupFigures: ${m.name} is in the lineup twice; a Showdown lineup has six different players.`);
-    ids.add(String(m.personId));
-  }
+  const men = menOf(lineup);
   const blanks = blanksOf(men);
   if (blanks) return blanks;
   if (!Number.isInteger(field) || field < 1)
     throw new Error("lineupFigures: field must be a whole number of lineups, 1 or more.");
   men.forEach((m, i) => checkMan(m, i === 0 ? "CPT" : "FLEX", table));
-  checkedCurves(table, curves);
+  checkedCurves(table, curves, buildTerms);
   checkBest(best, curves.gapUnit);
   const byTable = curves.gapUnit === "table";
   checkTableInputs(curves, histogram, tablePts);
-  if (
-    z &&
-    (z.table !== table ||
-      z.curves !== curves ||
-      (byTable ? !isBlank(histogram) && z.histogram !== histogram : !Object.is(z.best, best)))
-  ) {
-    throw fieldRefusal(
-      `lineupFigures: the z passed in was computed for another table, other curves or ${byTable ? "another table-points histogram" : "another best projection"}; compute it with fieldZ for this one.`,
-    );
-  }
-  const zz = z ?? fieldZ(table, curves, { best, histogram });
+  if (z) checkGivenZ(z, { table, curves, best, histogram, pool, game });
+  const zz = z ?? fieldZ(table, curves, { best, histogram, pool, game, buildTerms });
   if (!(zz.Z0 > 0))
     throw fieldRefusal(
       "lineupFigures: the field table holds no weighted lineup, so no lineup can be measured against it.",
@@ -577,20 +616,28 @@ export function lineupFigures(
   const g = curveFactor(curves.gap, x);
   const leftFactor = f * (zz.Z0 / zz.Z1);
   const gapFactor = g * (zz.Z1 / zz.Z2);
-  const w = own * f * g;
-  const p = w === 0 ? 0 : Math.min(1, w / zz.Z2); // a stepping crumb above 1 is 1
+  const plainW = own * f * g;
+  const plainP = plainW === 0 ? 0 : Math.min(1, plainW / zz.Z2); // a stepping crumb above 1 is 1
+  const build = zz.builds ? buildOf(men, zz.builds) : null;
+  const w = build ? plainW * build.curveFactor : plainW;
+  const p = !build ? plainP : w === 0 ? 0 : Math.min(1, w / zz.Z);
   const ownershipOnly = own === 0 ? 0 : field * Math.min(1, own / zz.Z0);
   const belowPts = isNum(best) ? best - proj : null; // always a number for pct, points and rank (checkBest)
   return {
     w,
-    Z: zz.Z2,
+    Z: zz.Z,
     p,
     copies: field * p,
     aloneChance: p === 0 || field === 1 ? 1 : Math.exp((field - 1) * Math.log1p(-p)),
     oneIn: p === 0 ? null : 1 / p,
     field,
     proj,
-    parts: { ownershipOnly, withLeft: ownershipOnly * leftFactor, withGap: field * p },
+    parts: {
+      ownershipOnly,
+      withLeft: ownershipOnly * leftFactor,
+      withGap: field * plainP,
+      ...(build ? { withBuild: field * p } : {}),
+    },
     left: { dollars, factor: leftFactor },
     gap: {
       belowPts,
@@ -612,6 +659,60 @@ export function lineupFigures(
           },
         }
       : {}),
+    ...(build ? { build } : {}),
+  };
+}
+
+/** A lineup's six men, the captain first, or a thrown plain sentence for one that is not six different men. */
+function menOf(lineup) {
+  if (!lineup || typeof lineup !== "object" || !lineup.cpt || typeof lineup.cpt !== "object")
+    throw new Error("lineupFigures: a Showdown lineup has a Captain.");
+  if (
+    !Array.isArray(lineup.flex) ||
+    lineup.flex.length !== 5 ||
+    !lineup.flex.every((m) => m && typeof m === "object")
+  ) {
+    throw new Error("lineupFigures: a Showdown lineup has five FLEX.");
+  }
+  const men = [lineup.cpt, ...lineup.flex];
+  const ids = new Set();
+  for (const m of men) {
+    if (ids.has(String(m.personId)))
+      throw new Error(`lineupFigures: ${m.name} is in the lineup twice; a Showdown lineup has six different players.`);
+    ids.add(String(m.personId));
+  }
+  return men;
+}
+
+/** Refuses a z computed for anything but this call's own table, curves, best, histogram, pool or game. */
+function checkGivenZ(z, { table, curves, best, histogram, pool, game }) {
+  const byTable = curves.gapUnit === "table";
+  if (
+    z.table !== table ||
+    z.curves !== curves ||
+    (byTable ? !isBlank(histogram) && z.histogram !== histogram : !Object.is(z.best, best))
+  ) {
+    throw fieldRefusal(
+      `lineupFigures: the z passed in was computed for another table, other curves or ${byTable ? "another table-points histogram" : "another best projection"}; compute it with fieldZ for this one.`,
+    );
+  }
+  if (z.builds && ((!isBlank(pool) && z.pool !== pool) || (!isBlank(game) && z.game !== game))) {
+    throw fieldRefusal(
+      "lineupFigures: the z passed in was computed for another pool or another game line; compute it with fieldZ for this one.",
+    );
+  }
+}
+
+/** lineupFigures' build step: the six men's (the captain first) build factor and terms, from fieldZ's builds. */
+function buildOf(men, builds) {
+  const cls = builds.classes.classOfIds(men.map((m) => m.personId));
+  const h = builds.hOf(cls);
+  const unknown = new Set(builds.classes.unknown.map((u) => u.personId));
+  return {
+    factor: h / builds.mean,
+    curveFactor: h,
+    terms: builds.hitsOf(cls),
+    unknownPositions: men.filter((m) => unknown.has(String(m.personId))).map((m) => m.name),
   };
 }
 

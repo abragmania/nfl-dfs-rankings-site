@@ -79,7 +79,7 @@ export const FALLBACK_UNIQUE_END = 1;
 export const FALLBACK_CHALKY_END = 100;
 
 /** Every figure under this many copies is labelled an estimate (the plan, section 8; the held-out ratios behind it, worst at the
- *  rare end, are in data/showdown-field/curves.json under heldOut and reach the screen as the answer's model.bands). */
+ *  rare end, are in data/showdown-field/curves.json under heldOut, or builds.walkForward when it has build terms, and reach the screen as the answer's model.bands). */
 export const ESTIMATE_BELOW = 10;
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -126,7 +126,8 @@ export function bestWords(fieldBestProj, bestProj) {
  * Counting 1.4 points under the best: 38." Salary left first, then the gap, as the model applies them; figures are the
  * headline's own two-figure text, so the last step equals the headline. The straight ownership product appears here and
  * nowhere else (never as a headline). `bestProj`: the best the strip shows (the answer's, with excludes), to word the gap's
- * "best" (bestWords). null when the answer lacks `parts`, `left` or `gap` (an older answer, or a lineup with no figures).
+ * "best" (bestWords). An answer that counts how the lineup is built gets that step after the gap (buildSentence), whose
+ * figure is then the headline's. null when the answer lacks `parts`, `left` or `gap` (an older answer, or a lineup with no figures).
  */
 export function calcSentence(u, bestProj = null) {
   const parts = u?.parts;
@@ -136,7 +137,41 @@ export function calcSentence(u, bestProj = null) {
   const below = u.gap.belowPts;
   const best = bestWords(u.fieldBestProj, bestProj);
   const gapWords = below < 0 ? `${dec1(-below)} points over${best}` : `${dec1(below)} points under${best}`;
-  return `Ownership alone says ${alone === "1" ? "1 copy" : `${alone} copies`}. Counting ${money(u.left.dollars)} left: ${copiesText(parts.withLeft)}. Counting ${gapWords}: ${copiesText(parts.withGap)}.`;
+  const build = buildSentence(u);
+  return `Ownership alone says ${alone === "1" ? "1 copy" : `${alone} copies`}. Counting ${money(u.left.dollars)} left: ${copiesText(parts.withLeft)}. Counting ${gapWords}: ${copiesText(parts.withGap)}.${build ? ` ${build}` : ""}`;
+}
+
+const BUILD_REASONS = 3; // the terms named: the ones that move this lineup most
+
+/**
+ * The calculation's last step on an answer that counts the build (u.build, the server's terms with their own labels):
+ * "Counting how it is built against the average lineup: 95. More copied for receiver or tight end captain with his own
+ * quarterback; less copied for each kicker." The figure is parts.withBuild, the headline. null when the answer has none.
+ */
+export function buildSentence(u) {
+  const b = u?.build;
+  if (!b || !isNum(u.parts?.withBuild)) return null;
+  const terms = (Array.isArray(b.terms) ? b.terms : [])
+    .filter((t) => isNum(t?.logFactor) && t.logFactor !== 0 && typeof t.label === "string")
+    .sort((x, y) => Math.abs(y.logFactor) - Math.abs(x.logFactor))
+    .slice(0, BUILD_REASONS);
+  const names = (list) =>
+    list
+      .map((t) => `${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}${t.count > 1 ? ` (${t.count})` : ""}`)
+      .join(", ");
+  const more = terms.filter((t) => t.logFactor > 0);
+  const less = terms.filter((t) => t.logFactor < 0);
+  const why = [more.length && `more copied for ${names(more)}`, less.length && `less copied for ${names(less)}`].filter(
+    Boolean,
+  );
+  const reasons = why.length
+    ? capital(why.join("; "))
+    : "It has none of the captain pairings and counts the field leans toward or away from";
+  const unknown = Array.isArray(b.unknownPositions) ? b.unknownPositions.filter(Boolean) : [];
+  const lost = unknown.length
+    ? ` No position is known for ${unknown.join(", ")}, so the build is counted without it.`
+    : "";
+  return `Counting how it is built against the average lineup: ${copiesText(u.parts.withBuild)}. ${reasons}.${lost}`;
 }
 
 /**
@@ -157,7 +192,7 @@ export function scaleAnchors(scale) {
 export function scaleEndNotes(scale) {
   const a = scaleAnchors(scale);
   if (a.fallback) return null;
-  const unique = a.unique < 1 ? "under 1 copy" : `${aboutCopies(a.unique)} copies`;
+  const unique = aboutCopiesWords(a.unique);
   const chalky = a.chalky < 1 ? null : `${aboutNumber(a.chalky)} or more`;
   return chalky === null ? null : { unique, chalky };
 }
@@ -230,6 +265,10 @@ export function bandBasis(copies, model, field = null) {
   return ratio ? `on past nights lineups predicted at ${band.band} copies really ran about ${ratio} this` : null;
 }
 
+/** What that past-night test was, as one sentence, when the answer says (model.bandsTested); null otherwise. */
+const testedNote = (model) =>
+  typeof model?.bandsTested === "string" && model.bandsTested ? `That test: ${sentence(model.bandsTested)}` : null;
+
 /** Whether a figure of `copies` carries the estimate label: under 10 copies as the figure is shown (two significant figures, so
  *  9.97, shown "10", carries none and 9.94, shown "9.9", does). (The answer's own estimate flag, model.estimate, is true whenever
  *  the field entered is not one of the fitted sizes, which the app's 100,000 never is: it goes to the hover as modelNote, not
@@ -257,6 +296,7 @@ export function estimateTitle(copies, model, field = null) {
   const bits = [];
   const basis = bandBasis(copies, model, field);
   if (basis) bits.push(sentence(capital(basis)));
+  if (basis && testedNote(model)) bits.push(testedNote(model));
   if (model?.estimate === true && modelNote(model)) bits.push(modelNote(model));
   if (!bits.length)
     bits.push(`Under ${ESTIMATE_BELOW} copies is an estimate: this answer carried no past-night ratio for this range.`);
@@ -281,6 +321,7 @@ export function swapEstimateTitle(before, after, model, field = null) {
     const basis = bandBasis(n, model, field);
     if (basis) bits.push(`${capital(word)}, ${aboutCopiesWords(n)}: ${basis}.`);
   }
+  if (testedNote(model) && [before, after].some((n) => bandBasis(n, model, field))) bits.push(testedNote(model));
   if (model?.estimate === true && modelNote(model)) bits.push(modelNote(model));
   if (!bits.length || (bits.length === 1 && b !== null && a !== null))
     bits.push(

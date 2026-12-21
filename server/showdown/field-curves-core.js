@@ -15,8 +15,9 @@ const CANNOT = "so uniqueness can't be measured";
  * What the meter's answer reads beyond validateCurves, checked here so a file without it is refused rather than shown
  * blank: a fit date; each provenance night's key and counted entries (a whole number above 0: the fitted field sizes);
  * the held-out swaps, each naming its test night and carrying its calibration bands ({ band, share, ratio (a number, or
- * null for an empty band), judged }), the basis of the screen's estimate labels (the lead's applied default, Q3). Returns
- * one plain sentence, or null. Pure.
+ * null for an empty band), judged }), the basis of the screen's estimate labels (the lead's applied default, Q3); and, on
+ * curves with build terms, the same band tables of their walk-forward test when there is one. Returns one plain sentence,
+ * or null. Pure.
  */
 export function fieldCurvesError(curves) {
   const v = validateCurves(curves);
@@ -29,14 +30,23 @@ export function fieldCurvesError(curves) {
   const swaps = curves.heldOut?.swaps;
   if (!Array.isArray(swaps) || swaps.length === 0)
     return "The field curves carry no held-out results (the band ratios the screen's estimate labels rest on).";
-  for (const [i, s] of swaps.entries()) {
-    const okBand = (b) =>
-      b && isText(b.band) && isNum(b.share) && (b.ratio === null || isNum(b.ratio)) && typeof b.judged === "boolean";
-    if (!s || !isText(s.test) || !Array.isArray(s.bands) || s.bands.length === 0 || !s.bands.every(okBand)) {
-      return `The field curves' held-out result ${i + 1} has no test night or no complete band table.`;
-    }
-  }
-  return null;
+  const badSwap = swaps.findIndex((s) => !okBands(s?.test, s?.bands));
+  if (badSwap >= 0)
+    return `The field curves' held-out result ${badSwap + 1} has no test night or no complete band table.`;
+  const walk = curves.builds?.walkForward;
+  if (walk === undefined) return null; // too few nights for that test: the labels then carry no past-night ratio
+  if (!Array.isArray(walk)) return "The field curves' walk-forward test of the build terms is not a list of nights.";
+  const badWalk = walk.findIndex((w) => !okBands(w?.test, w?.model?.bands));
+  return badWalk < 0
+    ? null
+    : `The field curves' walk-forward result ${badWalk + 1} has no test night or no complete band table.`;
+}
+
+/** Whether a past-night result names its night and carries a complete band table. */
+function okBands(test, bands) {
+  const okBand = (b) =>
+    b && isText(b.band) && isNum(b.share) && (b.ratio === null || isNum(b.ratio)) && typeof b.judged === "boolean";
+  return isText(test) && Array.isArray(bands) && bands.length > 0 && bands.every(okBand);
 }
 
 /** The sentence for a curves file that is not there. */

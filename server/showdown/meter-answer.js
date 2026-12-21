@@ -210,7 +210,14 @@ export function ownershipHalf(rows, { generatedAt = null, ownershipSources = [],
       const slot = c.pos === "CPT" ? "CPT" : "FLEX";
       const pct = ownOf(row, slot);
       if (pct === null) unposted[slot === "CPT" ? "cpt" : "flex"].push(row.name);
-      pool.push({ personId: c.personId, team: c.team, slot, salary: c.salary, own: pct === null ? null : pct / 100 });
+      pool.push({
+        personId: c.personId,
+        team: c.team,
+        pos: row.pos ?? null, // his football position; the candidate's own pos is the slot
+        slot,
+        salary: c.salary,
+        own: pct === null ? null : pct / 100,
+      });
     }
   }
   const postedIn = (slot) => pool.some((c) => c.slot === slot && c.own !== null);
@@ -337,17 +344,18 @@ export function zFor(board, own, proj, curves, cap = SHOWDOWN_CAP) {
   const ex = seatExponents(curves);
   const key = `${own.cacheKey}|${proj.cacheKey}|${cap}|${curves.projStep}|${ex.captain}|${ex.flex}|${curves.gapUnit === "rank" ? "counts" : ""}`;
   const { entry, cached: hit } = cached(zCache, board, key, () => {
-    const table = fieldTable(fieldPool(proj.rowsForBest, own, proj, ex), {
+    const pool = fieldPool(proj.rowsForBest, own, proj, ex); // kept with its table: curves with build terms read the positions from it
+    const table = fieldTable(pool, {
       cap,
       projStep: curves.projStep,
       counts: curves.gapUnit === "rank",
     });
-    return { entry: { table, ms: table.ms, zs: new WeakMap() } };
+    return { entry: { table, pool, ms: table.ms, zs: new WeakMap() } };
   });
   let z = entry.zs.get(curves);
   if (!z || !Object.is(z.best, best)) {
     const started = performance.now();
-    z = fieldZ(entry.table, curves, { best });
+    z = fieldZ(entry.table, curves, { best, pool: entry.pool });
     entry.zs.set(curves, z);
     if (!hit) entry.ms += performance.now() - started; // the cold time is the table and its first Z together
   }
