@@ -18,7 +18,9 @@
 // falls back to the field table (plan section 6, "a silent downgrade").
 // The build factor (schema 4): a third factor h reads how the lineup is built around its captain (./sd-field-builds.js holds
 // the terms, the curves file their sizes). It is a per-lineup property too, so its average is taken over every legal lineup
-// and Z is the two-factor Z times that average.
+// and Z is the two-factor Z times that average. A file whose builds carry ownCap (./sd-field-builds.js OWN_CAP) also
+// shrinks each lineup by its size per nat of ownership product above the board's own threshold, worked out in the same
+// pass over the legal lineups; without ownCap the cap is off and the file reads exactly as before.
 import { CPT_MULTIPLIER, optimizeShowdown, showdownCandidates } from "./showdown.js";
 import { DEFAULT_FIELD } from "./sd-uniqueness.js";
 import { fieldRefusal } from "./sd-field-dp.js"; // a table that does not fit the lineup or curves is a plain refusal, not a bug
@@ -519,6 +521,7 @@ function withBuilds(z, { pool, game, buildTerms }) {
     gapFactor: (proj) => curveFactor(curves.gap, gapX(proj, curves.gapUnit, best, table, null)),
     game: read,
     table: buildTerms,
+    ownCap: curves.builds.ownCap ?? null, // absent in a file fitted before the cap went live: the cap is off
   });
   return { ...z, Z: z.Z2 * builds.mean, pool, game, builds };
 }
@@ -620,7 +623,7 @@ export function lineupFigures(
   const gapFactor = g * (zz.Z1 / zz.Z2);
   const plainW = own * f * g;
   const plainP = plainW === 0 ? 0 : Math.min(1, plainW / zz.Z2); // a stepping crumb above 1 is 1
-  const build = zz.builds ? buildOf(men, zz.builds) : null;
+  const build = zz.builds ? buildOf(men, zz.builds, own) : null;
   const w = build ? plainW * build.curveFactor : plainW;
   const p = !build ? plainP : w === 0 ? 0 : Math.min(1, w / zz.Z);
   const ownershipOnly = own === 0 ? 0 : field * Math.min(1, own / zz.Z0);
@@ -705,15 +708,32 @@ function checkGivenZ(z, { table, curves, best, histogram, pool, game }) {
   }
 }
 
-/** lineupFigures' build step: the six men's (the captain first) build factor and terms, from fieldZ's builds. */
-function buildOf(men, builds) {
+/** lineupFigures' build step: the six men's (the captain first) build factor and terms, from fieldZ's builds. `own`: the
+ *  lineup's ownership product as the model weighs it (each seat at its exponent), read by the ownership cap; the cap's
+ *  part shows as one more term whose count is the nats above the board's threshold (not a whole number, so the meter
+ *  prints no count beside its name: public/js/showdown/field-explain.js buildSentence). */
+function buildOf(men, builds, own) {
   const cls = builds.classes.classOfIds(men.map((m) => m.personId));
-  const h = builds.hOf(cls);
+  const cap = builds.ownCap;
+  const excess = cap ? cap.excessOf(own) : 0;
+  const capTerm =
+    excess > 0
+      ? [
+          {
+            key: cap.key,
+            label: cap.label,
+            count: excess,
+            logFactor: excess * cap.logFactor,
+            factor: Math.exp(excess * cap.logFactor),
+          },
+        ]
+      : [];
+  const h = builds.hOf(cls) * (capTerm.length ? capTerm[0].factor : 1);
   const unknown = new Set(builds.classes.unknown.map((u) => u.personId));
   return {
     factor: h / builds.mean,
     curveFactor: h,
-    terms: builds.hitsOf(cls),
+    terms: [...builds.hitsOf(cls), ...capTerm],
     unknownPositions: men.filter((m) => unknown.has(String(m.personId))).map((m) => m.name),
   };
 }

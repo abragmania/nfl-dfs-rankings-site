@@ -162,6 +162,81 @@ export const SPLIT51_GAME = [
   },
 ];
 
+/**
+ * The ownership soft cap (live since Adam's word of 4:01 PM 12-22, re-tested at every re-fit): the field enters its
+ * chalkiest lineups less often than their ownership product says (held out on 21 nights, 100+ predicted copies came in at
+ * 0.75x without it), so each nat of a lineup's log ownership product above the night's own threshold carries one size.
+ * The threshold is the board's own `quantile` of the log ownership product over every legal lineup, each weighed by its
+ * ownership product x the salary-left and gap factors (the build factor left out, so it does not move with its own size),
+ * read off a histogram on the fixed grid of `width`-wide bins (gridThreshold); never a fixed number. Not a build term:
+ * it reads each lineup's own ownership, which no build class carries, so its size sits in the curves file's
+ * builds.ownCap ({ key, logFactor, quantile, width }) and a file without it reads with the cap off. `step`: the width
+ * (nats) of the excess bins the fit groups lineups by (tools/sd_build_fit.mjs), never read by the app.
+ */
+export const OWN_CAP = {
+  key: "ownAboveQ90",
+  label: "Each nat of ownership product above the night's 90th percentile",
+  quantile: 0.9,
+  width: 0.01,
+  step: 0.05,
+};
+
+/**
+ * The threshold off a weight histogram on the fixed grid of `width`-wide bins (bin k holds values from k x width up to
+ * (k + 1) x width; bins[i] is bin first + i): the upper edge of the bin where the running weight reaches `quantile` of the
+ * total, never above `hi` (the largest value with weight). Returns { q, at (the index into bins of that bin) }. The one
+ * copy: the app (boardBuilds) and the fit (tools/sd_build_fit.mjs) both call it, on bins summed in the same order, so the
+ * two thresholds are the same number.
+ */
+export function gridThreshold(bins, first, width, quantile, hi) {
+  let total = 0;
+  for (let i = 0; i < bins.length; i++) total += bins[i];
+  if (!(total > 0)) throw new Error("gridThreshold: no weight to take a quantile of.");
+  let run = 0;
+  for (let i = 0; i < bins.length; i++) {
+    run += bins[i];
+    if (run >= quantile * total) return { q: Math.min(hi, (first + i + 1) * width), at: i };
+  }
+  return { q: hi, at: bins.length - 1 };
+}
+
+/**
+ * The grid bins a board's log ownership products can fall in: { first (the lowest bin's number), n (how many) }, from the
+ * pool's smallest and largest Captain ownership and five smallest and largest FLEX ownerships (men at 0 or without a
+ * figure are never in a legal lineup the table weighs), one spare bin either side for rounding.
+ */
+export function ownGrid(pool, width) {
+  const logs = (slot) =>
+    pool
+      .filter((c) => c.slot === slot && isNum(c.own) && c.own > 0)
+      .map((c) => Math.log(c.own))
+      .sort((a, b) => a - b);
+  const cpt = logs("CPT");
+  const flex = logs("FLEX");
+  if (!cpt.length || flex.length < 5) return { first: 0, n: 1 };
+  const sum = (a) => a.reduce((s, v) => s + v, 0);
+  const lo = cpt[0] + sum(flex.slice(0, 5));
+  const hi = cpt[cpt.length - 1] + sum(flex.slice(-5));
+  const first = Math.floor(lo / width) - 1;
+  return { first, n: Math.floor(hi / width) - first + 2 };
+}
+
+/** The `builds.ownCap` part of a curves file: one plain sentence for what is wrong with it, or null; absent is the cap off. */
+export function ownCapError(ownCap, maxLog) {
+  if (ownCap === undefined) return null;
+  if (!ownCap || typeof ownCap !== "object" || Array.isArray(ownCap))
+    return "The field curves' ownership cap (builds.ownCap) is not an object { key, logFactor, quantile, width }.";
+  if (ownCap.key !== OWN_CAP.key)
+    return `The field curves' ownership cap is "${String(ownCap.key)}"; this app reads only "${OWN_CAP.key}".`;
+  if (!isNum(ownCap.logFactor) || Math.abs(ownCap.logFactor) > maxLog)
+    return `The field curves' ownership cap has a log factor that is not a finite number within plus or minus ${maxLog}.`;
+  if (!isNum(ownCap.quantile) || !(ownCap.quantile > 0) || !(ownCap.quantile < 1))
+    return "The field curves' ownership cap has a quantile that is not a number between 0 and 1.";
+  if (!isNum(ownCap.width) || !(ownCap.width > 0) || ownCap.width > 0.1)
+    return "The field curves' ownership cap has a histogram width that is not a number of nats above 0 and at most 0.1.";
+  return null;
+}
+
 /** Every term a curves file may size: the meter's table (the model's default), BUILD_TERMS plus the 5-1 terms above. */
 export const METER_TERMS = [...BUILD_TERMS, ...SPLIT51_BY_CAPTAIN, ...SPLIT51_GAME];
 const GAME_KEYS = new Set(SPLIT51_GAME.map((t) => t.key));
@@ -244,6 +319,8 @@ export function buildsError(builds, maxLog, table = BUILD_TERMS) {
     if (!c || !isNum(c.spread) || !isNum(c.total))
       return "The field curves size the 5-1 game terms but carry no gameCentre (the fit nights' mean spread and total) to centre them on.";
   }
+  const capError = ownCapError(builds.ownCap, maxLog);
+  if (capError) return capError;
   if (!isNum(builds.ridge) || builds.ridge < 0)
     return "The field curves' builds carry no ridge (a number, 0 or more) saying how the terms were fitted.";
   const nights = builds.provenance?.nights;
@@ -280,9 +357,11 @@ function kindSets(nKinds) {
  * pool indices, the captain's first), classOfIds(six person ids, the captain's first), men(class) (its six { pos, team },
  * the captain first), unknown (each man whose position is not known, { personId, pos }) }. A man whose position is not
  * known is carried: he counts in no position. When that is more than half of the men the board has no positions to speak
- * of, and it is refused.
+ * of, and it is refused. `tagOf(entry)` (optional; the build fit's candidate terms): a small extra fact about a man, such
+ * as whether he is among the night's top-owned, that splits his kind ({ pos, team, tag }); a man's two seats must answer
+ * the same. Without it a kind is { pos, team } and the classes are the app's.
  */
-export function buildClasses(pool) {
+export function buildClasses(pool, { tagOf = null } = {}) {
   const kinds = [];
   const kindAt = new Map();
   const kindOfId = new Map();
@@ -290,21 +369,23 @@ export function buildClasses(pool) {
   const kindOf = Int32Array.from(pool, (c) => {
     const pos = buildPosition(c.pos);
     if (pos === null) unknown.set(String(c.personId), { personId: String(c.personId), pos: c.pos ?? null });
-    const key = `${pos}|${c.team}`;
-    if (!kindAt.has(key)) kindAt.set(key, kinds.push({ pos, team: c.team }) - 1);
-    kindOfId.set(String(c.personId), kindAt.get(key));
+    const tag = tagOf ? tagOf(c) : null;
+    const key = tagOf ? `${pos}|${c.team}|${tag}` : `${pos}|${c.team}`;
+    if (!kindAt.has(key)) kindAt.set(key, kinds.push(tagOf ? { pos, team: c.team, tag } : { pos, team: c.team }) - 1);
+    const id = String(c.personId);
+    if (kindOfId.has(id) && kindOfId.get(id) !== kindAt.get(key))
+      throw new Error(`buildClasses: player ${id}'s two seats read as different kinds; a tag must be the man's own.`);
+    kindOfId.set(id, kindAt.get(key));
     return kindAt.get(key);
   });
   if (unknown.size > kindOfId.size / 2)
     throw fieldRefusal(
       `buildClasses: ${unknown.size} of this board's ${kindOfId.size} players have no position the estimate knows, so how a lineup is built can't be read.`,
     );
-  const K = kinds.length;
-  const { sets, next } = kindSets(K);
-  const S = sets.length;
-  const file = (c, a, b, d, e, g) => c * S + next[next[next[next[next[a] * K + b] * K + d] * K + e] * K + g];
+  const { count, file, men } = classesOfKinds(kinds);
   return {
-    count: K * S,
+    count,
+    kinds,
     unknown: [...unknown.values()],
     classOf: (six) =>
       file(kindOf[six[0]], kindOf[six[1]], kindOf[six[2]], kindOf[six[3]], kindOf[six[4]], kindOf[six[5]]),
@@ -317,63 +398,142 @@ export function buildClasses(pool) {
         );
       return file(...k);
     },
+    men,
+  };
+}
+
+/** The class numbering of a list of kinds: { count, file(captain kind, five FLEX kinds in any order) -> class, men(class)
+ *  (its six kinds, the captain first) }. Deterministic in the kinds' order, so a saved kind list numbers classes again
+ *  exactly as when it was saved (tools/sd_build_fit.mjs keeps each night's grouped lineups by class number). */
+export function classesOfKinds(kinds) {
+  const K = kinds.length;
+  const { sets, next } = kindSets(K);
+  const S = sets.length;
+  return {
+    count: K * S,
+    file: (c, a, b, d, e, g) => c * S + next[next[next[next[next[a] * K + b] * K + d] * K + e] * K + g],
     men: (cls) => [kinds[Math.floor(cls / S)], ...sets[cls % S].map((k) => kinds[k])],
   };
 }
 
 /**
- * The weight of every legal lineup of a night summed by class: { mass (by class number), total, lineups }. `night`: {
+ * The weight of every legal lineup of a night summed by class: { mass (by class number), total, lineups, grid }. `night`: {
  * table, pool }, as forEachLegalLineup takes it; a lineup weighs its ownership product x leftFactor(dollars left) x
  * gapFactor(projection). Refused past `maxLineups` legal lineups, and when the pool's ownership is not the table's.
+ * `ownCap` (optional, the app's soft cap: { width, logFactor, hOf(class) }): the same pass also sums, on the fixed grid of
+ * `width`-wide bins of the log ownership product (ownGrid), each bin's weight (H), weight x h (B) and weight x h x
+ * exp(logFactor x the lineup's log ownership above its bin's lower edge) (A); grid is then { first, width, H, B, A, hi
+ * (the largest log ownership product) }, else null. `each(w, own, cls)` (optional, the build fit's own grouping): called
+ * with every lineup's weight, ownership product and class, so the fit weighs lineups by this one copy of the formula.
  */
-export function classMasses(night, classes, { leftFactor, gapFactor, maxLineups = MAX_ENUM_LINEUPS }) {
+export function classMasses(
+  night,
+  classes,
+  { leftFactor, gapFactor, maxLineups = MAX_ENUM_LINEUPS, ownCap = null, each = null },
+) {
   const { leftStep, nLeft, total: tableTotal } = night.table;
   const f = Float64Array.from({ length: nLeft }, (_, i) => leftFactor(i * leftStep));
   const mass = new Float64Array(classes.count);
   const { classOf } = classes;
   let owned = 0;
-  const lineups = forEachLegalLineup(
-    night,
-    (own, left, proj, _cpt, _flex, six) => {
+  let grid = null;
+  let visit = (own, left, proj, _cpt, _flex, six) => {
+    owned += own;
+    mass[classOf(six)] += own * f[left / leftStep] * gapFactor(proj);
+  };
+  if (each)
+    visit = (own, left, proj, _cpt, _flex, six) => {
       owned += own;
-      mass[classOf(six)] += own * f[left / leftStep] * gapFactor(proj);
-    },
-    { maxLineups },
-  );
+      const cls = classOf(six);
+      const w = own * f[left / leftStep] * gapFactor(proj);
+      mass[cls] += w;
+      each(w, own, cls);
+    };
+  else if (ownCap) {
+    const { width, logFactor, hOf } = ownCap;
+    const { first, n } = ownGrid(night.pool, width);
+    grid = { first, width, H: new Float64Array(n), B: new Float64Array(n), A: new Float64Array(n), hi: -Infinity };
+    const { H, B, A } = grid;
+    visit = (own, left, proj, _cpt, _flex, six) => {
+      owned += own;
+      const cls = classOf(six);
+      const w = own * f[left / leftStep] * gapFactor(proj);
+      mass[cls] += w;
+      if (!(own > 0)) return;
+      const L = Math.log(own);
+      const k = Math.floor(L / width) - first;
+      if (!(k >= 0 && k < n))
+        throw new Error(`classMasses: a lineup's log ownership ${L} falls outside the grid sized from its pool.`);
+      if (L > grid.hi) grid.hi = L;
+      const hw = w * hOf(cls);
+      H[k] += w;
+      B[k] += hw;
+      A[k] += hw * Math.exp(logFactor * (L - (k + first) * width));
+    };
+  }
+  const lineups = forEachLegalLineup(night, visit, { maxLineups });
   if (Math.abs(owned - tableTotal) > 1e-6 * tableTotal)
     throw fieldRefusal(
       "classMasses: the pool's ownership is not the field table's, so the two were built from different boards.",
     );
-  return { mass, total: mass.reduce((a, b) => a + b, 0), lineups };
+  return { mass, total: mass.reduce((a, b) => a + b, 0), lineups, grid };
 }
 
 /**
  * The build factor of one board. `sizes`: the curves file's builds.terms; `game`: { total, spread, favorite } or null;
- * the rest as classMasses. Returns { classes, mean (the average h over the legal lineups, each weighed as classMasses
- * weighs it: Z with h is Z without it times this), hOf(class), hitsOf(class) (the terms that class has: { key, label,
- * count, logFactor (count x the term's size), factor }), lineups, ms }.
+ * `ownCap`: the curves file's builds.ownCap, or null for the cap off; the rest as classMasses. Returns { classes, mean (the
+ * average h over the legal lineups, each weighed as classMasses weighs it: Z with h is Z without it times this; with the
+ * cap, h is the class's factor times the lineup's cap factor), hOf(class) (the class's factor, the cap left out),
+ * hitsOf(class) (the terms that class has: { key, label, count, logFactor (count x the term's size), factor }), ownCap
+ * (null when off, else { key, label, logFactor, quantile, q (this board's threshold, in log ownership), excessOf(own)
+ * (nats above it, 0 at or under it), factorOf(own) }), lineups, ms }. The threshold is worked out in the same single pass
+ * as the class weights, so it costs one exp per lineup and is kept with the board's Z (the meter's cache).
  */
 export function boardBuilds(
   night,
   sizes,
-  { leftFactor, gapFactor, game = null, table = BUILD_TERMS, maxLineups } = {},
+  { leftFactor, gapFactor, game = null, table = BUILD_TERMS, maxLineups, ownCap = null } = {},
 ) {
   const started = performance.now();
   const terms = termsInUse(sizes, table);
   const classes = buildClasses(night.pool);
-  const { mass, total, lineups } = classMasses(night, classes, { leftFactor, gapFactor, maxLineups });
   const valuesOf = (cls) => termValues(buildContext(classes.men(cls), game), terms);
   const h = new Float64Array(classes.count).fill(NaN); // NaN: not read yet
   const hOf = (cls) => {
     if (Number.isNaN(h[cls])) h[cls] = Math.exp(valuesOf(cls).reduce((a, v, i) => a + v * terms[i].logFactor, 0));
     return h[cls];
   };
+  const s = ownCap ? ownCap.logFactor : 0;
+  const { mass, total, lineups, grid } = classMasses(night, classes, {
+    leftFactor,
+    gapFactor,
+    maxLineups,
+    ownCap: ownCap ? { width: ownCap.width, logFactor: s, hOf } : null,
+  });
   let weighted = 0;
   let plain = 0; // summed beside `weighted`, in the same order, so an h of 1 everywhere averages to exactly 1
   for (let c = 0; c < mass.length; c++) {
     if (mass[c] === 0) continue;
     weighted += mass[c] * hOf(c);
     plain += mass[c];
+  }
+  let cap = null;
+  if (ownCap && total > 0) {
+    const { q, at } = gridThreshold(grid.H, grid.first, grid.width, ownCap.quantile, grid.hi);
+    // Every lineup in a bin above the threshold's is above it by (its bin's lower edge - q) + (its own place in the bin),
+    // so its cap factor is exp(s x the first) x the factor A summed: the cap's change to the weighted sum, exactly.
+    for (let k = at + 1; k < grid.H.length; k++)
+      if (grid.B[k] !== 0) weighted += grid.A[k] * Math.exp(s * ((k + grid.first) * grid.width - q)) - grid.B[k];
+    const excessOf = (own) => (own > 0 ? Math.max(0, Math.log(own) - q) : 0);
+    cap = {
+      key: OWN_CAP.key,
+      label: OWN_CAP.label,
+      logFactor: s,
+      quantile: ownCap.quantile,
+      q,
+      excessOf,
+      factorOf: (own) => Math.exp(s * excessOf(own)),
+    };
   }
   return {
     classes,
@@ -386,6 +546,7 @@ export function boardBuilds(
           return { key, label, count, logFactor: count * logFactor, factor: Math.exp(count * logFactor) };
         })
         .filter((t) => t.count !== 0),
+    ownCap: cap,
     lineups,
     ms: performance.now() - started,
   };

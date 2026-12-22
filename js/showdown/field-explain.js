@@ -157,7 +157,12 @@ export function buildSentence(u) {
     .slice(0, BUILD_REASONS);
   const names = (list) =>
     list
-      .map((t) => `${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}${t.count > 1 ? ` (${t.count})` : ""}`)
+      // A count is printed only when it is a whole number above 1 ("each running back (2)"); the ownership soft cap's count
+      // is nats above the board's threshold, which reads as nothing beside its name.
+      .map(
+        (t) =>
+          `${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}${Number.isInteger(t.count) && t.count > 1 ? ` (${t.count})` : ""}`,
+      )
       .join(", ");
   const more = terms.filter((t) => t.logFactor > 0);
   const less = terms.filter((t) => t.logFactor < 0);
