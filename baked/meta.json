@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-22T01:05:37.835Z",
+  "publishedAt": "2026-12-22T01:05:55.458Z",
   "season": 2026,
   "week": 15,
   "boardGeneratedAt": "2026-12-22T01:05:21.771Z",
@@ -9,7 +9,7 @@
   "showdowns": [
     "2026-w15-NEKC"
   ],
-  "sourceCommit": "83fc0458884cb6a323187e307e2a52c7fdf59b46",
+  "sourceCommit": "e15c9a7417b1bad70a0949e7201b014441d77473",
   "appCommit": "51c897f47c1f4e4a5b526886833d01af6ac61b08",
   "machine": "desktop",
   "matchups": true
