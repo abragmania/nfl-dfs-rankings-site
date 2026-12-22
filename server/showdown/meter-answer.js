@@ -355,7 +355,8 @@ export function zFor(board, own, proj, curves, cap = SHOWDOWN_CAP) {
   let z = entry.zs.get(curves);
   if (!z || !Object.is(z.best, best)) {
     const started = performance.now();
-    z = fieldZ(entry.table, curves, { best, pool: entry.pool });
+    // The board's line: the 5-1 game terms read it when the curves size them (no line, they read 0); nothing else does.
+    z = fieldZ(entry.table, curves, { best, pool: entry.pool, game: board.game ?? null });
     entry.zs.set(curves, z);
     if (!hit) entry.ms += performance.now() - started; // the cold time is the table and its first Z together
   }

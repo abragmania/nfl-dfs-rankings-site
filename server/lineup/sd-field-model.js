@@ -23,7 +23,7 @@ import { CPT_MULTIPLIER, optimizeShowdown, showdownCandidates } from "./showdown
 import { DEFAULT_FIELD } from "./sd-uniqueness.js";
 import { fieldRefusal } from "./sd-field-dp.js"; // a table that does not fit the lineup or curves is a plain refusal, not a bug
 import { TABLE_RULE } from "./sd-field-swaps.js"; // the table-points definition a table-unit file must name (imports nothing from here)
-import { BUILD_TERMS, buildsError, boardBuilds } from "./sd-field-builds.js"; // version 4's third factor: how the field builds around its captain (imports nothing from here)
+import { METER_TERMS, buildsError, boardBuilds, usesGameTerms, split51GameOf } from "./sd-field-builds.js"; // version 4's third factor: how the field builds around its captain (imports nothing from here)
 
 // Version 2 (2026-10-26, the rare-end diagnosis step 2): the seat pair ownershipExponents { captain, flex } replaces version
 // 1's single ownershipExponent. Version 3 (2026-10-26, the table-points plan step 2) adds the gap unit "table" with its
@@ -79,7 +79,7 @@ function buildPartError(curves, buildTerms) {
 
 /** The part of a curves object the model reads (fieldZ and lineupFigures check this much on every call): one plain
  *  sentence, or null. `buildTerms`: the build term table a version 4 file is checked against. */
-function shapeError(curves, buildTerms = BUILD_TERMS) {
+function shapeError(curves, buildTerms = METER_TERMS) {
   if (!curves || typeof curves !== "object" || Array.isArray(curves)) return "The field curves are not an object.";
   if (!READ_VERSIONS.includes(curves.schemaVersion))
     return `The field curves file is schema version ${String(curves.schemaVersion)}; this app reads versions ${READ_VERSIONS.slice(0, -1).join(", ")} and ${READ_VERSIONS[READ_VERSIONS.length - 1]}.`;
@@ -194,7 +194,7 @@ export function spreadError(spread) {
  * table it does not list is simply not in the estimate, while a key the table does not know is refused. `buildTerms`: the
  * term table, ./sd-field-builds.js's own unless a test passes another.
  */
-export function validateCurves(curves, { buildTerms = BUILD_TERMS } = {}) {
+export function validateCurves(curves, { buildTerms = METER_TERMS } = {}) {
   const e =
     shapeError(curves, buildTerms) ?? spreadError(curves.spread) ?? exponentsError(curves) ?? choiceError(curves);
   if (e) return { error: e };
@@ -330,7 +330,7 @@ function checkBest(best, unit) {
 }
 
 /** The curves checked and matched to the table, or a thrown plain sentence. The table unit reads no projection step. */
-function checkedCurves(table, curves, buildTerms = BUILD_TERMS) {
+function checkedCurves(table, curves, buildTerms = METER_TERMS) {
   const e = shapeError(curves, buildTerms);
   if (e) throw new Error(e);
   if (curves.gapUnit !== "table" && curves.projStep !== table.projStep) {
@@ -479,9 +479,9 @@ function tableZ(table, curves, best, histogram) {
  * refusal without it, never the estimate without builds). Every legal lineup is visited to average h, and Z is Z2 times
  * that average, so with every size 0 it is version 3's Z to the last digit; the answer also carries the pool and builds
  * (boardBuilds's answer). `game`: { total, spread, favorite }, or null when the caller has no line; only a term that needs
- * one asks for it. `buildTerms` as validateCurves takes it. The other versions read none of the three.
+ * one asks for it (the 5-1 game terms read 0 without one, sd-field-builds.js split51GameOf). `buildTerms` as validateCurves takes it. The other versions read none of the three.
  */
-export function fieldZ(table, curves, { best, histogram, pool = null, game = null, buildTerms = BUILD_TERMS }) {
+export function fieldZ(table, curves, { best, histogram, pool = null, game = null, buildTerms = METER_TERMS }) {
   checkedCurves(table, curves, buildTerms);
   checkBest(best, curves.gapUnit);
   if (curves.gapUnit === "table") return tableZ(table, curves, best, checkedHistogram(histogram, table, curves));
@@ -512,10 +512,12 @@ function withBuilds(z, { pool, game, buildTerms }) {
     throw fieldRefusal(
       "The field curves count how a lineup is built, so Z needs this board's pool with every player's position; the field table alone cannot stand in for it.",
     );
+  // The 5-1 game terms read the board's line centred on the fit nights' means; with no line they read 0, as in the fit.
+  const read = usesGameTerms(curves.builds.terms) ? split51GameOf(game, curves.builds.gameCentre) : game;
   const builds = boardBuilds({ table, pool }, curves.builds.terms, {
     leftFactor: (left) => curveFactor(curves.left, left),
     gapFactor: (proj) => curveFactor(curves.gap, gapX(proj, curves.gapUnit, best, table, null)),
-    game,
+    game: read,
     table: buildTerms,
   });
   return { ...z, Z: z.Z2 * builds.mean, pool, game, builds };
@@ -584,7 +586,7 @@ export function lineupFigures(
     tablePts = null,
     pool = null,
     game = null,
-    buildTerms = BUILD_TERMS,
+    buildTerms = METER_TERMS,
   },
 ) {
   const men = menOf(lineup);

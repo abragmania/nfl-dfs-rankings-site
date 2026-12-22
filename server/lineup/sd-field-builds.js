@@ -40,6 +40,11 @@ export function gameValue(ctx, name) {
 }
 
 const captainIs = (pos) => (ctx) => (ctx.captain.pos === pos ? 1 : 0);
+/** A 5-1 team split (five men from one team, the captain's or the other) with the captain at one of `positions`. */
+const split51With =
+  (...positions) =>
+  (ctx) =>
+    (ctx.captainTeamMen === 5 || ctx.captainTeamMen === 1) && positions.includes(ctx.captain.pos) ? 1 : 0;
 /** Whether the captain has a man of his own team at one of `positions` in FLEX. */
 const ownMate = (ctx, ...positions) =>
   ctx.captain.team !== null && ctx.flex.some((m) => m.team === ctx.captain.team && positions.includes(m.pos));
@@ -95,6 +100,92 @@ export const BUILD_TERMS = [
   },
 ];
 
+/**
+ * The 5-1 split by the captain's position (Adam 2:59 PM 12-22): five terms that together are split51, fitted in its place,
+ * never beside it (buildsError refuses a file with both). Kicker and defense captains share one. Not in BUILD_TERMS, so
+ * the build-fit tool's default fit is unchanged; METER_TERMS, the table the meter reads a curves file by, holds them, so a
+ * file that sizes them is read with them and one that sizes split51 reads as it always has.
+ */
+export const SPLIT51_BY_CAPTAIN = [
+  { key: "split51WR", label: "Five men from one team, receiver captain", read: split51With("WR") },
+  { key: "split51TE", label: "Five men from one team, tight end captain", read: split51With("TE") },
+  { key: "split51RB", label: "Five men from one team, running back captain", read: split51With("RB") },
+  { key: "split51QB", label: "Five men from one team, quarterback captain", read: split51With("QB") },
+  { key: "split51KDST", label: "Five men from one team, kicker or defense captain", read: split51With("K", "DST") },
+];
+
+/** The team with five of the six men, or null when the split is not 5-1. */
+const fiveSide = (ctx) => {
+  if (ctx.captainTeamMen === 5) return ctx.captain.team;
+  if (ctx.captainTeamMen !== 1) return null;
+  return ctx.flex.find((m) => m.team !== ctx.captain.team)?.team ?? null;
+};
+/** A game term of a 5-1 lineup: `value(game, side)` when the split is 5-1 and the game's line is known; 0 off a 5-1 split.
+ *  `game` (split51GameOf's answer): { favorite, spread (its size, 0 or more), total, centre: { spread, total } (the fit nights' means) } or { noLine:
+ *  true } for a night whose line was not saved, where the term is 0: that night's 5-1 lineups take the captain term alone. */
+const split51Game = (value) => (ctx) => {
+  const side = fiveSide(ctx);
+  if (side === null) return 0;
+  if (ctx.game?.noLine === true) return 0;
+  return value(
+    {
+      favorite: gameValue(ctx, "favorite"),
+      spread: gameValue(ctx, "spread"),
+      total: gameValue(ctx, "total"),
+      centre: gameValue(ctx, "centre"),
+    },
+    side,
+  );
+};
+
+/**
+ * On test with SPLIT51_BY_CAPTAIN (Adam 3:02 PM 12-22: a 5-1 in a close, high-total game is not a 5-1 in a lopsided,
+ * low-total one): the 5-1 split's game environment, each per point. The five-man side's spread (points it is favoured by,
+ * negative for the underdog), the spread's size and the total, the last two centred on the fit nights' means so the captain
+ * terms keep the average game's size. The side's implied total (total / 2 + side spread / 2) is a sum of these.
+ */
+export const SPLIT51_GAME = [
+  {
+    key: "split51SideSpread",
+    label: "Five men from one team, per point the five-man side is favoured by",
+    read: split51Game((g, side) => (side === g.favorite ? g.spread : -g.spread)),
+  },
+  {
+    key: "split51AbsSpread",
+    label: "Five men from one team, per point of spread beyond the average",
+    read: split51Game((g) => g.spread - g.centre.spread),
+  },
+  {
+    key: "split51Total",
+    label: "Five men from one team, per point of game total beyond the average",
+    read: split51Game((g) => g.total - g.centre.total),
+  },
+];
+
+/** Every term a curves file may size: the meter's table (the model's default), BUILD_TERMS plus the 5-1 terms above. */
+export const METER_TERMS = [...BUILD_TERMS, ...SPLIT51_BY_CAPTAIN, ...SPLIT51_GAME];
+const GAME_KEYS = new Set(SPLIT51_GAME.map((t) => t.key));
+const BY_CAPTAIN_KEYS = new Set(SPLIT51_BY_CAPTAIN.map((t) => t.key));
+
+/** Whether a file's build sizes ([{ key }]) use a 5-1 game term, so the board's line and the file's gameCentre are read. */
+export const usesGameTerms = (sizes) => sizes.some((s) => GAME_KEYS.has(s.key));
+
+/**
+ * The game the 5-1 game terms read, from the board's line ({ favorite, spread (points, either sign), total }, as the Showdown
+ * board's `game` carries it) and the curves file's builds.gameCentre: { favorite, spread, total, centre }, or { noLine: true }
+ * when the line is not known (no total or no spread, or no favourite off a pick'em), where those terms read 0, as in the fit.
+ * A missing line is never read as a spread or total of 0.
+ */
+export function split51GameOf(line, centre) {
+  if (!isNum(line?.total) || !isNum(line?.spread)) return { noLine: true };
+  // The app's board carries the favourite's spread as negative ("DET -7" is -7, server/lib/odds.js); the favourite names
+  // the side, so only the size is read.
+  const spread = Math.abs(line.spread);
+  const favorite = line.favorite ?? (spread === 0 ? "" : null); // a pick'em needs no favourite: either side reads 0
+  if (favorite === null) return { noLine: true };
+  return { favorite, spread, total: line.total, centre };
+}
+
 /** What a term reads, from six men { pos, team } with the captain first (positions as buildPosition gives them). */
 export function buildContext(men, game = null) {
   const [captain, ...flex] = men;
@@ -145,6 +236,13 @@ export function buildsError(builds, maxLog, table = BUILD_TERMS) {
       return `The field curves' build term "${t.key}" has a log factor that is not a finite number.`;
     if (Math.abs(t.logFactor) > maxLog)
       return `The field curves' build term "${t.key}" has a log factor beyond plus or minus ${maxLog}, which no fitted term needs.`;
+  }
+  if (seen.has("split51") && [...seen].some((k) => BY_CAPTAIN_KEYS.has(k) || GAME_KEYS.has(k)))
+    return 'The field curves size both "split51" and the 5-1 terms by captain or game, which are fitted in its place, never beside it.';
+  if (usesGameTerms(builds.terms)) {
+    const c = builds.gameCentre;
+    if (!c || !isNum(c.spread) || !isNum(c.total))
+      return "The field curves size the 5-1 game terms but carry no gameCentre (the fit nights' mean spread and total) to centre them on.";
   }
   if (!isNum(builds.ridge) || builds.ridge < 0)
     return "The field curves' builds carry no ridge (a number, 0 or more) saying how the terms were fitted.";
