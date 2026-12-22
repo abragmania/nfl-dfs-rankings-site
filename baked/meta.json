@@ -1,16 +1,16 @@
 {
-  "publishedAt": "2026-12-22T00:16:33.997Z",
+  "publishedAt": "2026-12-22T00:37:49.221Z",
   "season": 2026,
   "week": 15,
-  "boardGeneratedAt": "2026-12-22T00:15:45.056Z",
-  "latestBoardAt": "2026-12-22T00:16:04.662Z",
-  "dataReadAt": "2026-12-22T00:15:45.067Z",
+  "boardGeneratedAt": "2026-12-22T00:37:42.974Z",
+  "latestBoardAt": "2026-12-22T00:37:47.849Z",
+  "dataReadAt": "2026-12-22T00:37:42.980Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w15-NEKC"
   ],
-  "sourceCommit": "7986de859c173784fa23f293d7342f5c8aab2e87",
-  "appCommit": "0ca286b22d3870b1d8f592832bb5eaa958ecd2ee",
+  "sourceCommit": "51c897f47c1f4e4a5b526886833d01af6ac61b08",
+  "appCommit": "51c897f47c1f4e4a5b526886833d01af6ac61b08",
   "machine": "desktop",
   "matchups": true
 }

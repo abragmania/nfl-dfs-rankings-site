@@ -488,7 +488,8 @@ export function injuryNotes(ids, pool, { statusById, sidelinedIds, revived, flag
         `${describe(pool, id)} is listed ${statusText || "injured"}; kept because you typed ${typed} after he was ruled out.`,
       );
     } else if (isSidelined(statusText) || inSet(sidelinedIds, id)) {
-      errors.push(
+      // A warning, never a refusal: Adam exports a ruled-out man when he chooses to (7:36 PM 12-21).
+      warnings.push(
         `${describe(pool, id)} is sidelined${statusText ? ` (status ${statusText})` : " (flagged injured on the board)"}.`,
       );
     } else if (["Q", "QUESTIONABLE"].includes(statusText.toUpperCase())) {
