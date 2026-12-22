@@ -89,6 +89,7 @@ export function wire(container) {
       state.dkStatus = text;
     },
     redraw: () => commit(),
+    deleteOne: (id) => doDeleteLineup(id),
   });
 
   // A click (or Enter / Space) on a filled slot card takes his man out (D81 counterpart of 336c1f5: no Clear buttons); his name keeps opening his card.

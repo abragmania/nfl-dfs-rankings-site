@@ -17,6 +17,7 @@ export function wireSavedActions(root, board, key, shown, d) {
       state.dkStatus = text;
     },
     redraw: commit,
+    deleteOne: (id) => d.doDeleteLineup(key, id),
   });
   wireSavedCards(root, {
     renameStart: (id) => {
