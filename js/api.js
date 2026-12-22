@@ -325,6 +325,9 @@ export async function getPullStatus() {
   return sitePull().status();
 }
 
+/** The site makes no TwoGun read, so a hidden page changes nothing (public/js/api.js's twin). */
+export const pageIsHidden = () => false;
+
 export async function getMode() {
   return { ok: true, mode: await activeMode() };
 }

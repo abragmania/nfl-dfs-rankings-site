@@ -164,7 +164,7 @@ function twogunRow(base, card, load, total, stampKey, where) {
     posted: posted(load?.[stampKey], where),
     coverage: null,
     status: STATUS[status] ?? "not fetched",
-    note: load ? text(twogunNote(load, status)) : null,
+    note: load ? text(twogunNote(load)) : null,
   };
 }
 

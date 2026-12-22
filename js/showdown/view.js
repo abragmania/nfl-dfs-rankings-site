@@ -684,6 +684,9 @@ const sdPull = wireShowdownPullNow(
     key: () => state.boardKey ?? state.requestedKey,
     board: () => state.board,
     onPulled: () => els.refreshBtn?.click(),
+    onNewBoard: () => {
+      if (state.boardKey) loadBoard(state.boardKey);
+    },
   },
 );
 

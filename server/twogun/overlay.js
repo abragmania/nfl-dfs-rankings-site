@@ -10,8 +10,8 @@
 // Rules carried here: D25 as amended (his published DraftKings points used exactly as published, a published 0
 // kept); D13 (row.salary is always DraftKings'; his salary sits in row.tg.salary, flagged when different);
 // D27 (his unmatched names listed under board.unmatched.bySource.twogun); D29 (his ownership is a published number;
-// a player he lists none for keeps the current number or a blank); D30 as amended (the 36-hour stale banner,
-// worked out from load.ageAtLockH, never from a clock read here); R82 (row.src.status is "twogun", "espn", "sleeper" or null); D40 (the recipes say where every figure came from); D52 (a player he projects loses the blend's "no projection" flags so he is not hidden or left out).
+// a player he lists none for keeps the current number or a blank); D30 (stale only when TwoGun has something up that the
+// app does not hold, never by an age); R82 (row.src.status is "twogun", "espn", "sleeper" or null); D40 (the recipes say where every figure came from); D52 (a player he projects loses the blend's "no projection" flags so he is not hidden or left out).
 import { remergeOverrides } from "../rank/remerge.js";
 import { spreadForTeam } from "../rank/games.js";
 import { toNumber } from "../rank/value-core.js";
@@ -25,13 +25,11 @@ import {
 } from "../rank/sidelined.js";
 import { noLocalPaths } from "../lib/notes.js";
 import { EMPTY_OVERRIDES } from "../overrides/merge.js";
+import { easternClockText } from "../lib/et.js";
 import { TWOGUN_ID } from "../sources/selection-core.js";
 
 export { TWOGUN_ID }; // the one copy lives in selection-core.js
 export const TWOGUN_LABEL = "TwoGun";
-// D30 as amended 2026-10-15: past 36 hours between his board stamp and the first DraftKings kickoff, every TwoGun
-// figure carries the stale banner (basis: he updates Thursday and Sunday morning; the longest normal gap is ~34 h).
-export const STALE_AFTER_H = 36;
 // Adjustment 4 (Adam's yes, 2026-10-15): a game line is flagged when either team's implied total differs from
 // ESPN's by 1.0 point or more (a half-point move shifts an implied total 0.25-0.5).
 export const LINE_DIFF_MIN = 1.0;
@@ -341,36 +339,37 @@ export function markTeammatesAndStale(rows, stale) {
 }
 
 /**
- * "ok", "stale", "missing" or "failed", from the loader's result (server/twogun/load.js contract). Stale (adjustment 3,
- * D30 as amended) when: the loader served an older snapshot because the newest failed (its own "stale"); his board
- * time could not be read (ageAtLockH null: never taken as fresh); he stamped it after the first kickoff (negative);
- * or it is more than 36 hours older than the first kickoff.
+ * "ok", "stale", "missing" or "failed", from the loader's result (server/twogun/load.js contract). Stale (D30) only when TwoGun has something up that the
+ * app does not hold: the loader served an older snapshot because the newest failed (its own "stale"), or the last contact saw a newer board (load.up.newer,
+ * up-record.js). No hour figure decides it.
  */
 export function twogunStatus(load) {
   if (!load || load.status === "missing") return load ? "missing" : "failed";
   if ((load.status !== "ok" && load.status !== "stale") || !load.snapshot) return "failed";
-  return load.status === "stale" || ageReason(load) ? "stale" : "ok";
+  return load.status === "stale" || load.up?.newer ? "stale" : "ok";
 }
 
-/** Why his board's age makes it stale, as a plain sentence, or null when the age is known and within 36 hours. */
-export function ageReason(load) {
-  const age = toNumber(load?.ageAtLockH);
-  if (age === null) return "TwoGun's board time could not be read, so every TwoGun figure is marked stale.";
-  if (age < 0)
-    return `TwoGun's board is stamped after lock (${Math.abs(age)} hours after the first kickoff), so every TwoGun figure is marked stale.`;
-  if (age > STALE_AFTER_H)
-    return `TwoGun's board is ${age} hours older than the first kickoff (over ${STALE_AFTER_H}), so every TwoGun figure is marked stale.`;
-  return null;
+const checkedText = (load) => easternClockText(Date.parse(load.up.checkedAt));
+
+/**
+ * The sentence naming what TwoGun has up that the app does not hold, or null. `checked: false` leaves out when it was seen, for the recipes: they are part of
+ * a served board's key (classic-serve.js classicBoardKey), which a later check must not move.
+ */
+export function newerReason(load, { checked = true } = {}) {
+  if (!load?.up?.newer) return null;
+  const { board, ownership } = load.up;
+  const what = !ownership ? "a newer board" : board ? "a newer board and newer ownership" : "newer ownership";
+  const when = checked ? ` (checked ${checkedText(load)})` : "";
+  return `TwoGun has ${what} up${when} than ${ownership ? "the app holds" : "the one the app holds"}; Pull now loads it.`;
 }
 
 /**
  * board.mode.twogun.note and the card note: the loader's note (no folder paths; when the loader itself served an
- * older snapshot as "stale", its note says why) plus why his board's age makes it stale, if it does.
+ * older snapshot as "stale", its note says why), then the newer board seen up or else when TwoGun was last checked.
  */
-export function twogunNote(load, status) {
-  const parts = [load?.note ? noLocalPaths(load.note) : null, status === "stale" ? ageReason(load) : null].filter(
-    Boolean,
-  );
+export function twogunNote(load) {
+  const checked = load?.up && !load.up.newer ? `TwoGun last checked for a newer board ${checkedText(load)}.` : null;
+  const parts = [load?.note ? noLocalPaths(load.note) : null, newerReason(load) ?? checked].filter(Boolean);
   return parts.length ? parts.join(" ") : null;
 }
 
@@ -403,7 +402,7 @@ export function twogunCards(load, status, joined, rows, players) {
     status: status === "ok" ? "file" : status === "stale" ? "stale" : "failed",
     fetchedAt: toNumber(load?.mtimeMs) !== null ? new Date(load.mtimeMs).toISOString() : null,
     // G62: the snapshot's own warnings (load.js warningsNote) after the loader's note, on both of his cards.
-    note: [twogunNote(load, status), load?.warningsNote].filter(Boolean).join(" ") || null,
+    note: [twogunNote(load), load?.warningsNote].filter(Boolean).join(" ") || null,
     missingPositions: [],
     unmatched: joined ? joined.unmatched.length : null,
   };
@@ -438,7 +437,7 @@ export function recipesFor(board, status, summary, load) {
   }
   const staleText =
     status === "stale"
-      ? ` ${ageReason(load) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
+      ? ` ${newerReason(load, { checked: false }) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
       : "";
   recipes.projection =
     `TwoGun mode: Proj is TwoGun's own DraftKings projection for the ${summary.covered} players he projects (board updated ${load?.boardUpdated ?? "at an unknown time"}), used exactly as he publishes it; his game lines replace ESPN's where he has one.${staleText} The other ${summary.fallback} players keep the current projection: ${recipes.projection ?? ""}`.trim();
@@ -456,10 +455,11 @@ export function summaryOf(rows, status, load) {
     ownershipUpdated: load?.ownershipUpdated ?? null,
     ageAtLockH: toNumber(load?.ageAtLockH),
     stale: status === "stale",
+    ...(load?.up?.newer ? { newerUp: true } : {}),
     covered,
     fallback: rows.length - covered,
     ownCovered: rows.filter((r) => r.src?.own === "twogun").length,
-    note: twogunNote(load, status),
+    note: twogunNote(load),
   };
 }
 

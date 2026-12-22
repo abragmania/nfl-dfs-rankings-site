@@ -279,6 +279,7 @@ export function wirePullNow(
     clearTimer = clearTimeout,
     now = Date.now,
     slateGames = () => store.get().board?.games,
+    onNewBoard = () => {},
     panel: panelOpts = { kind: "classic", key: () => null },
   } = {},
 ) {
@@ -290,6 +291,7 @@ export function wirePullNow(
     lastStatus = null,
     lastError = null,
     wasRunning = false,
+    seenNew = "", // the copies the light check last named as having a newer board up
     drawnFor = null; // the kickoffs the tag on screen was judged by; null while it shows something other than a read status
   const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
   const paint = (v) => {
@@ -340,6 +342,11 @@ export function wirePullNow(
       v = pullView(lastStatus, c);
       drawnFor = c.kickoffsMs.join();
       rememberPull(panelOpts.kind, lastStatus);
+      // A board or ownership newer than the copy just seen: the page re-reads its board once, so the stale banner appears without a reload.
+      const light = lastStatus?.light;
+      const newer = (light?.changes ?? []).map((x) => `${x.source} ${x.text}`).join();
+      if (newer && newer !== seenNew) onNewBoard();
+      if (newer || light?.state === "same") seenNew = newer;
     } catch (e) {
       forgetPull(panelOpts.kind);
       lastError = e.message;

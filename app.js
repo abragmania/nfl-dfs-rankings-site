@@ -715,7 +715,11 @@ wireSourcesLink(el.sourcesBtn, { onOpen: onSourcesOpen });
 wireSourcesLink(el.injuriesBtn, { onOpen: () => onTabClick(INJURIES_TAB) });
 // The Tracked button sits on both headers (main slate and Showdown); both are in index.html, so both are wired here.
 wireTrackedLink(document.getElementById("tracked-btn"));
-wirePullNow({ btn: document.getElementById("pull-now-btn"), infoEl: document.getElementById("pull-info") }); // the Pull now button (Adam 11-06)
+// The Pull now button (Adam 11-06); a newer TwoGun board seen by the light check re-reads the board for its stale banner.
+wirePullNow(
+  { btn: document.getElementById("pull-now-btn"), infoEl: document.getElementById("pull-info") },
+  { onNewBoard: () => loadBoard({ okOnly: true }) },
+);
 wireTrackedLink(document.getElementById("sd-tracked-btn"), showdownKeyFromHash); // ?from= brings the page's back link to this game
 
 wireRefresh(

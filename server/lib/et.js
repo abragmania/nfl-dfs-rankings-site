@@ -61,8 +61,8 @@ export function easternDateStamp(kickoffUtc) {
   return `${y}${m}${day}`;
 }
 
-// RULES.md D30 (amended 2026-10-15): the one extra time helper, used only for TwoGun's board age at the slate's
-// first kickoff (the stale banner past 36 hours). His board stamps and kickoffs are Central time, written
+// TwoGun's board age at the slate's first kickoff (a shown fact, never what makes his figures stale, D30) and whether a
+// board he has up was filed after the one held. His board stamps and kickoffs are Central time, written
 // "Thu, Oct 15, 8:32 AM CT" (his ownership board drops the commas: "Thu Oct 15 8:32 AM CT"; both are read). The
 // text carries no year: January and February belong to season + 1, every other month to the season. Central clock
 // time is Eastern minus one hour on the same DST dates (on the changeover Sunday the hour decides, centralIsDst below);
@@ -175,6 +175,14 @@ function easternOffsetAtUtcMs(ms) {
 export function easternTimeStamp(ms) {
   const et = new Date(ms - easternOffsetAtUtcMs(ms) * 3600000).toISOString(); // its UTC fields now read as Eastern
   return `${et.slice(0, 10).replace(/-/g, "")}-${et.slice(11, 19).replace(/:/g, "")}`;
+}
+
+/** A UTC instant as Eastern text, "Tue, Dec 22, 2:09 PM ET" (the shape centralStampToEasternText gives his stamps). */
+export function easternClockText(ms) {
+  const et = new Date(ms - easternOffsetAtUtcMs(ms) * 3600000); // its UTC fields now read as Eastern
+  const h = et.getUTCHours();
+  const clock = `${h % 12 === 0 ? 12 : h % 12}:${String(et.getUTCMinutes()).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"} ET`;
+  return `${DAY_NAMES[et.getUTCDay()]}, ${MONTH_NAMES[et.getUTCMonth()]} ${et.getUTCDate()}, ${clock}`;
 }
 
 /** A UTC instant as its Eastern ISO time with the offset ("2026-10-11T20:20:00-04:00"), exact to the hour on the changeover Sundays. */

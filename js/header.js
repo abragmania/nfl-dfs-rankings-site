@@ -162,9 +162,8 @@ export function secondSlateSavedText(secondSlate) {
 // every section of the main slate's own choices), so what it covers is the board's own mode.appliesTo ("classic slates"), worded from it and never
 // written here: a mode without it draws no scope and no "Applies to". Mode "custom" (the saved ticks match neither preset)
 // lights neither side of the switch and gets its own pill. One pill only: the board stamp when TwoGun's board
-// is fresh; one amber stale pill instead when it is stale for any reason (D30 as amended: stamped after lock, over 36
-// hours old at lock, its time unreadable, or an older file in use), its sentence in the hover; a missing or failed
-// board says the current numbers are showing.
+// is fresh; one amber stale pill instead when it is stale (D30: TwoGun has a newer board up than the app holds, or an
+// older file is in use), its sentence in the hover; a missing or failed board says the current numbers are showing.
 const appliesText = (scope) => (scope ? ` Applies to ${scope}.` : "");
 
 export function modePillHtml(cls, text, title) {
@@ -172,27 +171,12 @@ export function modePillHtml(cls, text, title) {
   return `<span class="pill ${cls}" title="${escapeHtml(title || text)}">${escapeHtml(text)}</span>`;
 }
 
-/** Why a TwoGun board is stale, as {text, sentence}, or null when it is fresh. Age is hours from his stamp to the
- *  first kickoff (server/lib/et.js, worked out on the server); nothing here reads a clock. */
+/** Why a TwoGun board is stale, as {text, sentence}, or null when it is fresh. The server decides (D30: TwoGun has
+ *  something up that the app does not hold); nothing here reads a clock or his board's age. */
 export function staleTwoGun(tg) {
-  const age =
-    typeof tg?.ageAtLockH === "number" && Number.isFinite(tg.ageAtLockH) ? Math.round(tg.ageAtLockH * 10) / 10 : null;
-  if (age !== null && age < 0)
-    return {
-      text: "TwoGun board stamped after lock",
-      sentence: "TwoGun's board is stamped after the slate's first kickoff.",
-    };
   if (tg?.status !== "stale" && !tg?.stale) return null;
-  if (age !== null && age > 36)
-    return {
-      text: `TwoGun board ${age} h old at lock`,
-      sentence: `TwoGun's board was made ${age} hours before the first kickoff (over 36), so every TwoGun figure may be out of date.`,
-    };
-  if (age === null)
-    return {
-      text: "TwoGun board time unknown",
-      sentence: "TwoGun's board time could not be read, so it is treated as stale.",
-    };
+  // The note after this sentence says when it was checked and what to press.
+  if (tg.newerUp) return { text: "Newer TwoGun numbers up", sentence: "TwoGun's figures here are stale." };
   return {
     text: "Older TwoGun file in use",
     sentence: "An older TwoGun file is in use: the newest one could not be read.",

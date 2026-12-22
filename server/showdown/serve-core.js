@@ -75,8 +75,8 @@ const tenths = (h) => (h < 0 ? Math.floor(h * 10) / 10 : Math.round(h * 10) / 10
 /** His board's age at this game's kickoff (D30), from the files the board actually uses: each posted file that is ticked (`ticks`:
  *  { projection, ownership }, both when absent; when none is ticked the posted files, so a board that does not use him still
  *  states his true age). A projections file's stamp is its meta board stamp (a file time is no board time). Every stamp is read by
- *  et.js (the one copy); any that cannot be read makes the age null (the 36-hour rule then reads it unknown, stale). Otherwise the oldest
- *  age, except that a stamp after the kickoff (a negative age) is the one reported, since it is stale whatever the other says. */
+ *  et.js (the one copy); any that cannot be read makes the age null. Otherwise the oldest
+ *  age, except that a stamp after the kickoff (a negative age) is the one reported. */
 function ageAtKickoffH(tp, tg, { kickoffEt, season, ticks = { projection: true, ownership: true } }) {
   const posted = [
     { used: ticks.projection, stamp: tp?.posted ? (tp.asOfFrom === "meta" ? tp.asOf : null) : undefined },
@@ -110,7 +110,8 @@ export function twogunInputOf(tp, tg, note = null, when = {}) {
     // His stamps are Central text; what is served reads Eastern (the age above was read from the Central text, and nothing parses these again).
     boardUpdated: tp?.posted && tp.asOfFrom === "meta" ? centralStampToEasternText(tp.asOf, when.season) : null,
     ownershipUpdated: tg?.posted ? centralStampToEasternText(tg.asOf, when.season) : null,
-    ageAtLockH: ageAtKickoffH(tp, tg, when), // null when no stamp reads as Central time: the 36-hour rule (D30) then reads the age as unknown
+    ageAtLockH: ageAtKickoffH(tp, tg, when), // null when no stamp reads as Central time; a shown fact only, never what makes it stale (D30)
+    ...(tp?.posted && tp.up ? { up: tp.up } : {}), // what TwoGun had up at the last contact
     // { board id: the status he quoted } for the men his CSV marks "(assumed playing)": his call that a man the injury report lists out plays (select-showdown.js).
     playingIds: tp?.posted ? Object.fromEntries(tp.playingIds ?? []) : {},
     // { board id: his own plain out word } for the men his CSV lists out with no call: out by his word where his numbers are in use (select-showdown.js).

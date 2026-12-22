@@ -39,7 +39,7 @@ import {
   summaryOf,
   twogunStatus,
   twogunNote,
-  ageReason,
+  newerReason,
 } from "../twogun/overlay.js";
 import {
   ANY,
@@ -176,7 +176,8 @@ export function modeOf(preset, load, status, summary, note = null, kinds, applie
       stale: status === "stale",
       covered: summary ? summary.covered : null,
       fallback: summary ? summary.fallback : null,
-      note: summary ? summary.note : twogunNote(load, status),
+      ...(load?.up?.newer ? { newerUp: true } : {}),
+      note: summary ? summary.note : twogunNote(load),
     },
   };
 }
@@ -541,7 +542,7 @@ function blankProjection(c, s) {
     return `TwoGun only is chosen, but TwoGun's board could not be used, and ${why}, so no player is filled from other sources: ${rule}`;
   const stale =
     c.tg.status === "stale"
-      ? ` ${ageReason(c.tg.load) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
+      ? ` ${newerReason(c.tg.load, { checked: false }) ?? "An older TwoGun snapshot is served because the newest could not be used, so every TwoGun figure is marked stale."}`
       : "";
   return `TwoGun only: Proj is TwoGun's own DraftKings projection for the ${s.covered} players he projects (board updated ${c.tg.load?.boardUpdated ?? "at an unknown time"}), used exactly as he publishes it.${stale} The other ${s.fallback} players are not filled from other sources (${why}), so ${rule}`;
 }
