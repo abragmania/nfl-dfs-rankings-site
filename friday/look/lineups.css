@@ -1,0 +1,157 @@
+/* The NFL app's own copy of NBA's server/board/lineups.css, pinned at NBA commit a39b37e (never a live link); every rule scoped under .nl, the look's root. Generated once; NFL's own additions are in look.css. */
+/* The Lineups tab (lineups-tab.js) and the player list's slimmer optimizer panel (panel.js). The tab is the .opt panel's own look, full width. */
+/* Exposure table's you-vs-field bar and diff; the swap button and its panel on a built lineup's slot (swap-list.js). */
+.nl .opt .ext .ex-bar{width:5.625rem;padding-right:0.5rem}.nl .opt .xb{position:relative;display:block;height:0.5rem;background:#1b1b20}.nl .opt .xb i{display:block;height:100%;background:var(--am)}.nl .opt .xb u{position:absolute;top:-0.125rem;bottom:-0.125rem;width:2px;background:var(--bl);text-decoration:none}
+.nl .opt .ext td.ex-diff{text-align:right;color:var(--tx);font-variant-numeric:tabular-nums}
+.nl .opt .swb{width:1.5rem;height:1.5rem;padding:0;background:none;border:1px solid #2a2a30;color:var(--mu);font-size:0.8125rem;line-height:1}.nl .opt .swb:hover:not(:disabled),.nl .opt .swb.on{color:var(--am);border-color:var(--am)}.nl .opt .swb:disabled{opacity:.35;cursor:not-allowed}
+.nl .opt .swp{border:1px solid var(--am);background:var(--p);padding:0.375rem 0.625rem 0.5rem;margin:0.125rem 0 0.375rem;font-size:0.75rem}
+.nl .opt .swh{display:flex;justify-content:space-between;color:var(--mu);font-size:0.7188rem;padding-bottom:0.25rem}.nl .opt .swh span{color:var(--dim)}.nl .opt .swh b{color:var(--tx)}
+.nl .opt .swt{width:100%;border-collapse:collapse;white-space:nowrap}.nl .opt .swt th{background:none;color:var(--dim);font-size:0.6563rem;text-align:right;padding:0.125rem 0.375rem 0.1875rem 0;cursor:default}.nl .opt .swt td{text-align:right;padding:0.1875rem 0.375rem 0.1875rem 0;color:var(--mu);border-bottom:1px solid #18181c;font-variant-numeric:tabular-nums}
+.nl .opt .swt th.swl,.nl .opt .swt td.swl{text-align:left;width:99%;color:var(--tx)}.nl .opt .swt .swpj{color:var(--am);font-weight:700}.nl .opt .swt .swo{color:var(--bl)}.nl .opt .swt b.neg{color:var(--rd)}.nl .opt .swt b.pos0{color:var(--gr)}
+.nl .opt .swn{color:var(--rd);font-size:0.7188rem;padding:0.25rem 0}
+
+
+.nl #lineups.opt{border:0;box-shadow:none;background:none;padding:0}
+ /* the tab ends at its scrolling boxes, sized to the screen (lineups-panel.js sizeBoxes): no band under them */
+.nl #lineups[hidden]{display:none}
+.nl .top{gap:0.625rem 0.75rem} /* the Player list / Lineups switch joins the first header line at the wide size */
+.nl .vtabs{display:flex;border:1px solid var(--ln)}
+.nl .vtabs button:last-child{min-width:6.5rem;text-align:center} /* the count appearing or not never moves the header */
+.nl .vtabs button{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.75rem;font-weight:700;font-size:0.75rem;color:var(--mu)}
+.nl .vtabs button:last-child{border-right:0}
+.nl .vtabs button.on{background:var(--am);color:#000}
+.nl .vtabs b{font-weight:800}
+/* The player list's panel: count beside Build, the other settings one click away. */
+.nl .opt .cntrow{padding:0.3125rem 1rem;border-bottom:1px solid var(--ln)}
+.nl .opt .cntrow label{display:flex;align-items:center;gap:0.75rem;font-size:0.6875rem;color:var(--mu)}
+.nl .opt .cntrow input{width:4rem;height:1.5rem;background:var(--p2);border:1px solid var(--ln);padding:0 0.5rem;font-size:0.875rem;text-align:right}
+.nl .opt .cntrow input.bad{border-color:var(--rd)}
+.nl .opt .setop{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:0.3125rem 1rem;font-size:0.6875rem;font-weight:700;color:var(--mu)}
+.nl .opt .setop:hover{color:var(--tx)}
+.nl .set.two{grid-template-columns:repeat(2,1fr)}
+/* The summary strip, the switch / filter / sort row, the body. */
+.nl #lineups .lt-top{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin:0.5rem 0 0.5rem}
+.nl #lineups .lt-sum{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ln);background:var(--p)}
+.nl #lineups .lt-sum div{padding:0.25rem 1.125rem 0.25rem 0.75rem;border-right:1px solid var(--ln)}
+.nl #lineups .lt-sum div:last-child{border-right:0}
+.nl #lineups .lt-sum small{display:block;font-size:0.625rem;color:var(--dim);letter-spacing:0.025rem;margin-bottom:0.125rem}
+.nl #lineups .lt-sum b{font:700 0.9375rem "Space Grotesk",sans-serif;color:var(--tx);white-space:nowrap}
+.nl #lineups .lt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem 0.875rem;margin-bottom:0.5rem}
+.nl #lineups .lt-tabs{display:flex;border:1px solid var(--am)}
+.nl #lineups .lt-tabs button{background:none;border:0;padding:0.25rem 0.75rem;font-weight:800;font-size:0.75rem;color:var(--am)}
+.nl #lineups .lt-tabs button.on{background:var(--am);color:#000}
+.nl #lineups .lt-q{width:14.375rem;height:1.75rem}
+.nl #lineups .lt-sort{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem}
+.nl #lineups .lt-sort em{font-style:normal;font-size:0.6563rem;color:var(--dim);margin-right:0.25rem}
+.nl #lineups .lt-sort button{background:none;border:1px solid var(--ln);padding:0.1875rem 0.625rem;font-weight:700;font-size:0.7188rem;color:var(--mu)}
+.nl #lineups .lt-sort button:hover{color:var(--tx)}
+.nl #lineups .lt-sort button.on{background:var(--am);border-color:var(--am);color:#000}
+.nl #lineups .lt-dl{flex-shrink:0;width:auto;padding:0.25rem 0.75rem;background:none;border:1px solid var(--am);color:var(--am);font-weight:800;font-size:0.75rem}
+.nl #lineups .lt-dl:disabled{opacity:.4;cursor:not-allowed}
+.nl #lineups .lt-run{display:flex;align-items:center;gap:0.75rem;margin:0.75rem 0;padding:0.5rem 0.75rem;border:1px solid var(--am);font-size:0.75rem;color:var(--am)}
+.nl #lineups .lt-empty{padding:1.875rem;color:var(--dim);font-size:0.8125rem}
+.nl #lineups .lt-body{display:grid;grid-template-columns:minmax(30rem,31.25rem) minmax(0,1fr);gap:0.875rem;align-items:start}
+.nl #lineups .lt-ex{border:1px solid var(--ln);background:var(--p);padding:0.5rem 0}
+.nl #lineups .lt-exh{padding:0.125rem 1rem 0.5rem;font-size:0.6563rem;letter-spacing:0.05rem;text-transform:uppercase;color:var(--dim)}
+.nl #lineups .lt-ex .sec{display:none}
+.nl #lineups .lt-ex .exl{padding:0 0.75rem 0.25rem}
+.nl #lineups .lt-ex .ext th:nth-child(4),.nl #lineups .lt-ex .ext td:nth-child(4){display:none}
+.nl #lineups .lt-ex .ext .ex-bar{width:2.5rem}
+.nl #lineups .lt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(21.875rem,1fr));gap:0.625rem;align-items:start}
+.nl #lineups .lt-ex .ext td,.nl #lineups .lt-ex .ext th{padding-right:0.25rem}
+.nl #lineups .lt-ex .ext .xf{padding:0 0.375rem}
+/* NBA parity batch 2 items 5 and 6: the card-row rules below also dress the Showdown Lineups cards' rows (#sd-lineups-panel .sd-look, showdown/card-rows.js); :is keeps classic's specificity. */
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead .pn{font-size:0.8125rem}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead .sn1{gap:0.25rem}
+.nl #lineups .lc{padding:0.375rem 0.5rem 0.5rem}
+.nl #lineups .lt-at{font-size:0.6563rem;color:var(--dim);padding:0 0 0.25rem}
+/* NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under a card's heading, NBA's #lineups .lt-no (no-picks.css at b430e7c); the Showdown cards wear the same in the app's muted text. */
+.nl #lineups .lt-no{font-size:0.6563rem;color:var(--dim);padding:0 0 0.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#sd-lineups-panel,#sd-lineup-panel) .lt-no{font-size:0.6563rem;color:var(--text-dim);padding:0 0 0.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl #lineups .lt-sw{font-size:0.6563rem;color:var(--am);padding:0 0 0.25rem}
+.nl #lineups .lt-sw.ill{color:var(--rd)}
+.nl #lineups .lc.swapped{border-color:#ffb00099}
+.nl #lineups .lch .md{margin-left:0.375rem}
+.nl #lineups .lt-title{display:inline-flex;align-items:center;gap:0.375rem;min-width:0}
+.nl #lineups .lt-title .rn{background:none;border:0;color:var(--dim);font-size:0.6875rem;padding:0 0.125rem}
+.nl #lineups .lt-title .rn:hover{color:var(--am)}
+.nl #lineups .lt-name{width:9.375rem;background:var(--p);border:1px solid var(--am);color:var(--tx);padding:0.125rem 0.375rem;font-size:0.7813rem}
+.nl #lineups .lt-at{display:flex;flex-wrap:wrap;align-items:center;gap:0.125rem 0.1875rem;min-height:1.5rem;overflow:visible;white-space:nowrap} /* fix 7 item 1: a crowded line (badges, the site's "saved on this device") goes to a second line whole, never cut */
+.nl #lineups .lt-at .md{margin-right:0;flex-shrink:0}
+.nl #lineups .lt-time{flex:0 0 auto} /* the time is shown whole (fix 7 item 1) */
+.nl #lineups .lt-bad{margin:0 0 0.25rem;padding:0.125rem 0.375rem;background:#ff4d5e22;border:1px solid var(--rd);color:var(--rd);font-size:0.6875rem;font-weight:700}
+/* A build's header over its cards (Recently generated), and the filtered men as chips. */
+.nl #lineups .lt-bh{grid-column:1/-1;display:flex;align-items:center;gap:0.875rem;padding:0.5rem 0.125rem 0.25rem;margin-top:0.375rem;border-bottom:1px solid var(--ln)}
+.nl #lineups .lt-bh:first-child{margin-top:0}
+.nl #lineups .lt-bh b{font:700 0.8125rem "Space Grotesk",sans-serif;color:var(--tx)}
+.nl #lineups .lt-bh button{margin-left:auto;background:none;border:1px solid #ff4d5e66;color:var(--rd);font-size:0.6563rem;font-weight:800;padding:0.1875rem 0.625rem}
+.nl #lineups .lt-chips{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;margin:0 0 0.625rem;padding:0.5rem 0.75rem;border:1px solid var(--am);background:#ffb00010}
+.nl #lineups .lt-chips em{font-style:normal;font-size:0.6875rem;color:var(--mu)}
+.nl #lineups .lt-chip{display:inline-flex;align-items:center;gap:0.375rem;padding:0.125rem 0.25rem 0.125rem 0.625rem;border:1px solid var(--am);background:var(--p)}
+.nl #lineups .lt-chip b{font-size:0.7813rem;color:var(--tx)}
+.nl #lineups .lt-chip button{background:none;border:0;color:var(--am);font-size:1rem;font-weight:800;line-height:1;padding:0 0.375rem;cursor:pointer}
+.nl #lineups .lt-chip button:hover{color:var(--rd)}
+.nl #lineups .lt-count{margin-left:0.375rem;font-size:0.75rem;font-weight:800;color:var(--am)}
+.nl #lineups .lt-clear{margin-left:auto;background:none;border:1px solid var(--am);color:var(--am);font-weight:800;font-size:0.7188rem;padding:0.25rem 0.75rem;width:auto}
+.nl #lineups .lt-empty .lt-clear{margin-left:0.625rem}
+/* The banner's buttons are live buttons: Undo the primary, Keep beside it. */
+.nl #lineups .lt-run button{padding:0.375rem 1rem;font-weight:800;font-size:0.75rem;width:auto;cursor:pointer;opacity:1}
+.nl #lineups .lt-run button[data-op="orderundo"]{background:var(--am);border:1px solid var(--am);color:#000}
+.nl #lineups .lt-run button[data-op="orderundo"]:hover{filter:brightness(1.12)}
+.nl #lineups .lt-run button[data-op="orderokay"]{background:none;border:1px solid var(--am);color:var(--am)}
+.nl #lineups .lt-run button:not([data-op="orderundo"]):hover{background:#ffb00022}
+.nl #lineups .lt-ordwarn{margin:0 0 0.625rem}
+.nl #lineups .lt-ordwarn ul{margin:0.25rem 0 0 1rem;padding:0;font-weight:600;color:var(--tx)}
+.nl #lineups .lch button.sm{padding:0.125rem 0.4375rem}
+/* A card row: team logo first, the team's tint (.crow.tm), the slot as small muted text, a CORR chip on a game stack. */
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead{grid-template-columns:1.25rem minmax(0,1fr) 1.375rem 2.875rem 2rem 2.5rem;gap:0.25rem;padding:0.0625rem 0.25rem 0.0625rem 0.375rem;min-height:1.75rem}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead :is(.logo.sm,.chipx.sm){width:1.25rem;height:1.25rem}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow.lead.tm{background-image:linear-gradient(90deg,color-mix(in srgb,var(--t1) 24%,transparent) 0,color-mix(in srgb,var(--t1) 10%,transparent) 45%,color-mix(in srgb,var(--t2) 6%,transparent) 100%)}
+.nl #lineups .swb{width:1.375rem;height:1.375rem}
+.nl #lineups .capt{flex-wrap:nowrap;justify-content:space-between;gap:0.5rem;font-size:0.6875rem;white-space:nowrap}
+/* Adam 3:25 PM 11-29 (a cash card's `$800 unused` badge pushed Own past the card's edge): on a card the four figures hold the first line; the median words and the badge go last and drop to a second line only when they do not fit (the same rule as board.css for the Optimizer's cards). */
+.nl #lineups .lc .capt{flex-wrap:wrap;row-gap:0.125rem;column-gap:0.25rem;font-size:0.625rem}.nl #lineups .lc .capt .lt-med{order:1}
+/* Code review of batch 6, item 8: a built or saved card's figures and its median words fit one line for any salary left (Left up to $27,500 measured at 1920 and 2560, three cards across); a cash badge may still drop to a second line. */
+.nl #lineups .lch{flex-wrap:wrap;gap:0.25rem 0.5rem}
+.nl #lineups .lch button.sm{white-space:nowrap;font-size:0.625rem;padding:0.125rem 0.375rem}
+.nl #lineups .lt-ex .ext .ex-bar{width:2rem;padding-right:0.25rem}
+.nl #lineups .lt-ex .ext .ex-n{font-size:0.625rem}
+.nl #lineups .lt-ex .ext td.ex-f{padding-right:0.25rem}
+.nl #lineups .lt-ex .ext .xf{padding:0 0.25rem;font-size:0.625rem}
+.nl #lineups .lt-ex{overflow:hidden}
+.nl #lineups .swt .pos,.nl #lineups .swt small{display:none}
+.nl #lineups .swt td.swl{white-space:normal}
+.nl #lineups .crow.lead .sn small,.nl #lineups .crow.lead i,.nl #lineups .crow.lead .pos{display:none}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow .slt{flex-shrink:0;font-size:0.625rem;font-weight:600;color:var(--mu);margin-left:auto;min-width:2.125rem;text-align:right}
+.nl #lineups .crow .corr{margin-left:auto}.nl #lineups .crow .corr + .slt{margin-left:0}
+.nl #lineups .crow .corr{flex-shrink:0;font-size:0.5625rem;font-weight:800;letter-spacing:0.0313rem;padding:0.0625rem 0.25rem;background:var(--cc);color:#000;line-height:1.2}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow .so{font-size:0.7188rem}
+:is(.nl #lineups,#sd-lineups-panel .sd-look) .crow .ss{font-size:0.75rem}
+.nl #lineups .swp{overflow-x:auto;margin:0.125rem 0 0.375rem;font-size:0.6875rem}
+.nl #lineups .swt td,.nl #lineups .swt th{padding-right:0.3125rem}
+.nl #lineups .swh{display:block}
+.nl #lineups .swh span{display:block}
+/* A build of up to 150 lineups (Adam, 2026-11-07): the exposure table, the cards and Compare's tables each scroll in their own box,
+   sized by lineups-panel.js (sizeBoxes) to the room left below its top, so at the top of the page the whole box is on screen and
+   the page never stretches to the last card. The max-height here is only the fallback before that runs. Each box keeps its title
+   and its table head in view. */
+@media (min-width:600px){
+  .nl #lineups .lt-ex,.nl #lineups .lt-cards,.nl #lineups .cp-scroll{max-height:calc(100dvh - 0.75rem);overflow-y:auto;overscroll-behavior:contain}
+  .nl #lineups .lt-ex{padding-top:0}
+  .nl #lineups .lt-exh{position:sticky;top:0;z-index:3;height:1.625rem;box-sizing:border-box;padding:0.5rem 1rem 0;background:var(--p)}
+  .nl #lineups .lt-ex .ext thead th{position:sticky;top:1.625rem;z-index:2;background:var(--p);box-shadow:inset 0 -1px var(--ln)}
+  .nl #lineups .cp-scroll thead tr:not(.cp-cap) th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px var(--ln)}
+}
+/* The exposure table fits its column: a long name ends in an ellipsis, so the Filter buttons are never cut off. */
+.nl #lineups .lt-ex .ext td.ex-name{max-width:0;overflow:hidden;text-overflow:ellipsis}
+.nl #lineups .lt-ex .ext td.ex-name>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The spot filter: each button on one line; the row wraps between buttons. */
+.nl #lineups .lt-sort button{white-space:nowrap}
+/* NBA parity batch 12: the spot filter, the spot chip and its menu are in spots.css (classic and Showdown alike). */
+/* Phone: the summary tiles wrap two or three to a row and the download button takes its own row. */
+@media (max-width:599px){
+  .nl #lineups .lt-top{flex-direction:column;align-items:stretch}
+  .nl #lineups .lt-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nl #lineups .lt-sum div{border-bottom:1px solid var(--ln)}
+  .nl #lineups .lt-dl{width:100%;min-height:2.25rem}
+}

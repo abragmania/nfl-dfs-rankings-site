@@ -1,0 +1,17 @@
+/* NBA parity batch 13 (rules repo 1:17 PM 11-29), item 13: the third theme, Navy. NBA's board.css `body.navy` block is the source for the surfaces and lines (--bg #070b18, --p #0c1224, --p2 #111a30,
+   --ln #1e2942) and its page glow; the muted and dim text are NBA's hues lifted until they read 4.5:1 or better on all four surfaces (NBA's --dim #6a7595 read 3.8:1 on --p2, the small grey text Adam
+   complains of), and everything the dark look sets that NBA's Navy does not define (the amber, green, red, blue, orange, the position chips, the team tints) is the dark theme's, which reads on navy as it does on
+   black. Navy is a dark theme: the places that branch on `[data-theme="light"]` stay untouched and the places that assume dark (style.css `:is([data-theme="dark"], [data-theme="navy"])`) include it.
+   html[data-theme] plus the class beats the earlier sheets' plain rules, so this file needs no !important. The root variables the Showdown salary and Tracked pages use are in style.css. */
+html[data-theme="navy"] .nl{--bg:#070b18;--p:#0c1224;--p2:#111a30;--ln:#1e2942;--mu:#98a1bd;--dim:#7b86a6;color-scheme:dark}
+/* The Entries screen sits outside .nl and carries its own copy of the look's palette (entries.css). */
+html[data-theme="navy"] .ent{--bg:#070b18;--p:#0c1224;--p2:#111a30;--ln:#1e2942;--mu:#98a1bd;--dim:#7b86a6;--row:#1e2942}
+html[data-theme="navy"] body.nl-page{background-color:#070b18;background-image:radial-gradient(75rem 31.25rem at 15% -10%,#18235099 0,transparent 60%),linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:auto,3rem 3rem,3rem 3rem}
+html[data-theme="navy"]:has(body.nl-page){background:#070b18}
+/* The dark look spells some neutral greys (#2a2a30, #34343c, #18181c, #1d1d23, #222227: board.css, lineups.css, look.css) for the edges of row buttons and boxes, the row rules and the solid slot badges; on navy a grey edge
+   reads as a stray, so each takes a navy of the same weight. :where() keeps the selector lists at no specificity, so every hover, on and invalid state the sheets set for these controls still wins. */
+html[data-theme="navy"] .nl :where(.ctl button, .opt .lkb, .bump-btn, .ovt button, .limb, .hnd, .opt .xf, .tbl td.lim input, .ctl .row-ico, .ctl .star-btn, .opt .swb) { border-color: #2b3956; }
+html[data-theme="navy"] .nl :where(.opt .act .two .ol, .opt .lch button.sm, #lineups .lt-bh button.lt-bdl, #lineups .lt-dl, .opt .act button.ol, #lineups .lt-clear, .opt .lch button.sm.x, #lineups .lt-bh button.sm.x) { border-color: #34456a; }
+html[data-theme="navy"] .nl :where(td, .log td, .opt .swt td) { border-bottom-color: #141c32; }
+html[data-theme="navy"] .nl :where(.crow) { border-bottom-color: #1b2540; }
+html[data-theme="navy"] :is(.nl #lineups, #sd-lineups-panel .sd-look) :where(.crow.lr > .sl), html[data-theme="navy"] .nl :where(.opt .lo .crow .sl) { background: #18223c; }

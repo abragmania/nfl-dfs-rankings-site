@@ -1,0 +1,563 @@
+// The Showdown Optimizer's settings (Adam 2026-10-19 10:31 PM, sketch A: one screen under the Showdown Optimizer tab with a
+// GPP | Cash switch; PROJECT.md Part 4 "Showdown Optimizer port"): what Adam has set, kept per showdown key in localStorage,
+// and the request body it makes for POST /api/showdown/<key>/lineup/generate. Pure apart from the storage it is handed: no
+// DOM, no network. The classic twin is public/js/lineup.js (opt, buildGenerateSettings, savePersisted); this file keeps its
+// rules: typed text is kept as typed, a blank Max % is no cap, a Min % of 0 is none, a box that is not a percent blocks Make.
+//
+// Per mode, as classic's stash keeps each mode's own build: GPP {count, minUnique, objective, maxPerTeam, locks, includes,
+// excludes, cptMax, cptMin, flexMax, flexMin}; Cash {count, maxPerTeam, locks, includes, excludes}. A lock is a candidate id
+// (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
+// exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
+// 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js";
+import { limitsCrossed, crossedSentence } from "../limit-cross.js"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js";
+import {
+  SHOWDOWN_VARIANCE_POSITIONS,
+  blankVariancePos,
+  cleanVariancePos,
+  variancePosSettings,
+  variancePosProblem,
+  varianceSummary,
+} from "../variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
+
+export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
+export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
+export const MAX_UNIQUE = 6; // showdown-multi.js MAX_UNIQUE: six slots
+export const TEAM_OPTIONS = ["3", "4", "5"]; // Adam 2026-10-18: Max per team 3, 4 or 5; 5 is DraftKings' own rule
+export const DEFAULT_MAX_PER_TEAM = "5";
+// Classic's defaults (lineup.js OPT_DEFAULT_COUNT, lineup-cash.js CASH_DEFAULTS_BROWSER): five lineups in both modes, one unique player between any two
+// (optimizer standard D9, round 3; cash was one lineup). A remembered count of 1 from before takes the new five once (cleanKeyState).
+const DEFAULTS = Object.freeze({ gppCount: "5", cashCount: "5", minUnique: "1" });
+export const OBJECTIVES = Object.freeze([
+  { value: "proj", label: "Projection" },
+  { value: "median", label: "Median" },
+]); // Ceiling was removed (optimizer standard A21, 2026-11-03); a remembered "ceil" is not in this list, so cleanModeState reads it as Projection
+export const MODES = Object.freeze(["gpp", "cash"]);
+const CAP_FIELDS = Object.freeze(["cptMax", "cptMin", "flexMax", "flexMin"]);
+
+/** A fresh mode state. */
+export function defaultModeState(mode) {
+  const base = {
+    count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount,
+    maxPerTeam: DEFAULT_MAX_PER_TEAM,
+    locks: [],
+    includes: [],
+    excludes: [],
+    no: [],
+  }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
+  return mode === "cash"
+    ? base
+    : {
+        ...base,
+        minUnique: DEFAULTS.minUnique,
+        maxTotalOwn: "",
+        objective: "proj",
+        cptMax: {},
+        cptMin: {},
+        flexMax: {},
+        flexMin: {},
+      }; // maxTotalOwn: R88, GPP only, as typed (blank none)
+}
+
+/** A fresh state for one showdown: GPP on screen, both modes at their defaults, every Variance % box blank (GPP builds only; one setting for the showdown, not per mode; ../variance-pos.js). */
+export function defaultKeyState() {
+  return {
+    mode: "gpp",
+    countsV: COUNT_DEFAULTS_VERSION,
+    variancePos: blankVariancePos(SHOWDOWN_VARIANCE_POSITIONS),
+    gpp: defaultModeState("gpp"),
+    cash: defaultModeState("cash"),
+  };
+}
+
+const strList = (v) =>
+  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" || typeof x === "number").map(String))] : [];
+const textOr = (v, fallback) => (typeof v === "string" ? v : fallback);
+
+function cleanTextMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, text] of Object.entries(raw)) if (typeof text === "string" && text.trim() !== "") out[id] = text;
+  return out;
+}
+
+/** One mode's state as storage gives it back: anything unreadable falls back to the default, never thrown. `savedVersion`: the count-defaults version the
+ *  stored showdown carried (lineup-cash.js countAfterDefaultsChange: an older state's remembered count of 1 takes the new default once). */
+export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION) {
+  const d = defaultModeState(mode);
+  if (!raw || typeof raw !== "object") return d;
+  const out = {
+    ...d,
+    count: countAfterDefaultsChange(textOr(raw.count, d.count), savedVersion),
+    maxPerTeam: TEAM_OPTIONS.includes(String(raw.maxPerTeam)) ? String(raw.maxPerTeam) : d.maxPerTeam,
+    locks: strList(raw.locks),
+    includes: strList(raw.includes),
+    excludes: strList(raw.excludes),
+    no: strList(raw.no),
+  };
+  if (mode === "gpp") {
+    out.minUnique = textOr(raw.minUnique, d.minUnique);
+    out.maxTotalOwn = textOr(raw.maxTotalOwn, d.maxTotalOwn); // R88
+    out.objective = OBJECTIVES.some((o) => o.value === raw.objective) ? raw.objective : "proj";
+    for (const f of CAP_FIELDS) out[f] = cleanTextMap(raw[f]);
+  }
+  return out;
+}
+
+/** A showdown's state as storage gives it back. Variance % (cleanVariancePos): a state stored before it existed reads blank; one stored with the older one-percent switch On fills every box with that percent. */
+export function cleanKeyState(raw) {
+  if (!raw || typeof raw !== "object") return defaultKeyState();
+  return {
+    mode: raw.mode === "cash" ? "cash" : "gpp",
+    countsV: COUNT_DEFAULTS_VERSION,
+    variancePos: cleanVariancePos(raw.variancePos, SHOWDOWN_VARIANCE_POSITIONS, raw.variance),
+    gpp: cleanModeState(raw.gpp, "gpp", raw.countsV ?? null),
+    cash: cleanModeState(raw.cash, "cash", raw.countsV ?? null),
+  }; // null: stored before the count defaults changed (D9)
+}
+
+/** Every showdown's saved state, {key: state}; {} when storage is empty, blocked or unreadable. */
+export function readAll(getStorage) {
+  let raw;
+  try {
+    raw = getStorage().getItem(STORAGE_KEY);
+  } catch (e) {
+    return {}; // storage blocked: the settings last for this page view only
+  }
+  if (!raw) return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    parsed = undefined;
+  }
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+  noteUnreadable("Showdown optimizer settings", STORAGE_KEY); // a value is there but unusable: named at the page's foot
+  return {};
+}
+
+/** One showdown's state from storage. A showdown's entry that is there but not an object is named (not a missing one). */
+export function readKeyState(getStorage, key) {
+  const entry = readAll(getStorage)[key];
+  if (entry !== undefined && (entry === null || typeof entry !== "object" || Array.isArray(entry)))
+    noteUnreadable("Showdown optimizer settings", STORAGE_KEY);
+  return cleanKeyState(entry);
+}
+
+/** Saves one showdown's state beside the others; false when storage is blocked (the settings then last for this page view). */
+export function writeKeyState(getStorage, key, keyState) {
+  try {
+    const all = readAll(getStorage);
+    all[key] = keyState;
+    getStorage().setItem(STORAGE_KEY, JSON.stringify(all));
+    clearUnreadable(STORAGE_KEY); // saved again: the damaged copy is replaced
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export const POOL_TAB_KEY = "nfldfs.sdPoolTab.v1"; // the player pool's Captain | FLEX tab (D39): one choice for every showdown, browser-only, never sent to the server
+
+/** The pool tab kept in the browser, "flex" or "cpt"; "flex" when nothing is kept or storage is blocked; a stored value that is neither is named at the page's foot. */
+export function readPoolTab(getStorage) {
+  try {
+    const v = getStorage().getItem(POOL_TAB_KEY);
+    if (v !== null && v !== undefined && v !== "cpt" && v !== "flex") noteUnreadable("Showdown pool tab", POOL_TAB_KEY);
+    return v === "cpt" ? "cpt" : "flex";
+  } catch (e) {
+    return "flex"; // storage blocked or unreadable: the tab lasts for this page view only
+  }
+}
+
+/** Keeps the pool tab; false when storage is blocked (the tab then lasts for this page view). */
+export function writePoolTab(getStorage, tab) {
+  try {
+    getStorage().setItem(POOL_TAB_KEY, tab === "cpt" ? "cpt" : "flex");
+    clearUnreadable(POOL_TAB_KEY);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Drops every stored showdown whose key is not in `keepKeys` (🔵 866b0ce B11); resolves the dropped keys. Blocked or unreadable
+ *  storage drops nothing. The caller decides what is loaded; an empty `keepKeys` drops nothing (never "none loaded"). */
+export function dropStoredKeysExcept(getStorage, keepKeys) {
+  const keep = new Set((keepKeys ?? []).map(String));
+  if (!keep.size) return [];
+  try {
+    const all = readAll(getStorage);
+    const gone = Object.keys(all).filter((k) => !keep.has(k));
+    if (!gone.length) return [];
+    for (const k of gone) delete all[k];
+    getStorage().setItem(STORAGE_KEY, JSON.stringify(all));
+    return gone;
+  } catch (e) {
+    return []; // storage blocked: nothing can be tidied this page view, and nothing is lost
+  }
+}
+
+// ---------- the board's ids ----------
+
+/** Lookups over the board rows: person id for a FLEX id or a Captain id, and each candidate id's {person, role}. */
+export function boardIndex(board) {
+  const personOf = new Map();
+  const candOf = new Map();
+  const rowOf = new Map();
+  for (const r of board?.rows ?? []) {
+    if (!r || r.id == null) continue;
+    const person = String(r.id);
+    rowOf.set(person, r);
+    personOf.set(person, person);
+    candOf.set(person, { person, role: "FLEX" });
+    if (r.cptId != null && String(r.cptId) !== "") {
+      personOf.set(String(r.cptId), person);
+      candOf.set(String(r.cptId), { person, role: "CPT" });
+    }
+  }
+  return { personOf, candOf, rowOf };
+}
+
+/** The mode state with every id the board no longer has dropped (classic validateAgainstBoard's rule: a stale id never survives). */
+export function pruneToBoard(ms, board, mode) {
+  const { candOf, rowOf } = boardIndex(board);
+  if (!rowOf.size) return ms;
+  const out = {
+    ...ms,
+    locks: ms.locks.filter((id) => candOf.has(id)),
+    excludes: ms.excludes.filter((id) => candOf.has(id)),
+    includes: ms.includes.filter((id) => rowOf.has(id)),
+    no: (ms.no ?? []).filter((id) => rowOf.has(id)),
+  };
+  if (mode === "gpp")
+    for (const f of CAP_FIELDS)
+      out[f] = Object.fromEntries(Object.entries(ms[f] ?? {}).filter(([id]) => rowOf.has(id)));
+  return out;
+}
+
+// ---------- the pool rows' lock / In / exclude ----------
+
+const cptIdOf = (row) => (row?.cptId == null ? null : String(row.cptId));
+const candIdOf = (row, kind) => (kind === "cpt" ? cptIdOf(row) : String(row.id));
+
+/** Whether this list's row is locked in its own role (the Captain list's lock is his Captain id, the FLEX list's his FLEX id). */
+export function isLocked(ms, row, kind) {
+  const id = candIdOf(row, kind);
+  return id !== null && ms.locks.includes(id);
+}
+
+export function isIncluded(ms, row) {
+  return ms.includes.includes(String(row.id));
+}
+
+/** {on, whole}: whether this list's row is excluded, and whether the man is out of every lineup (excluded by his FLEX id). */
+export function excludeState(ms, row, kind) {
+  const whole = ms.excludes.includes(String(row.id));
+  const cpt = cptIdOf(row);
+  return { on: whole || (kind === "cpt" && cpt !== null && ms.excludes.includes(cpt)), whole };
+}
+
+/** Lock or unlock this list's row in its role. A lineup has one Captain, so a new Captain lock replaces the last; a man fills one
+ *  spot, so his lock in the other role goes. A man out of every lineup cannot be locked (the button is off); his Captain exclude goes with a Captain lock. */
+export function toggleLock(ms, row, kind, board) {
+  const id = candIdOf(row, kind);
+  if (id === null || excludeState(ms, row, kind).whole) return ms;
+  if (ms.locks.includes(id)) return { ...ms, locks: ms.locks.filter((x) => x !== id) };
+  const { candOf } = boardIndex(board); // a Captain id is told from a FLEX id by the board, never by its shape
+  const other = kind === "cpt" ? String(row.id) : cptIdOf(row);
+  let locks = ms.locks.filter((x) => x !== other);
+  if (kind === "cpt") locks = locks.filter((x) => candOf.get(x)?.role !== "CPT");
+  const cpt = cptIdOf(row);
+  return {
+    ...ms,
+    locks: [...locks, id],
+    excludes: kind === "cpt" ? ms.excludes.filter((x) => x !== cpt) : ms.excludes,
+  };
+}
+
+/** Include or drop him (any role); a man out of every lineup cannot be included. */
+export function toggleInclude(ms, row) {
+  const id = String(row.id);
+  if (ms.includes.includes(id)) return { ...ms, includes: ms.includes.filter((x) => x !== id) };
+  if (excludeState(ms, row, "flex").whole) return ms;
+  return { ...ms, includes: [...ms.includes, id] };
+}
+
+/** Exclude or restore this list's row. The FLEX list's exclude takes the man out of every lineup (his locks and his include go);
+ *  the Captain list's only his Captain spot (his Captain lock goes). With the man out of every lineup the Captain list's button is off. */
+export function toggleExclude(ms, row, kind) {
+  const id = String(row.id);
+  const cpt = cptIdOf(row);
+  if (kind === "cpt") {
+    if (cpt === null || ms.excludes.includes(id)) return ms;
+    if (ms.excludes.includes(cpt)) return { ...ms, excludes: ms.excludes.filter((x) => x !== cpt) };
+    return { ...ms, excludes: [...ms.excludes, cpt], locks: ms.locks.filter((x) => x !== cpt) };
+  }
+  if (ms.excludes.includes(id)) return { ...ms, excludes: ms.excludes.filter((x) => x !== id) };
+  return {
+    ...ms,
+    excludes: [...ms.excludes.filter((x) => x !== cpt), id],
+    locks: ms.locks.filter((x) => x !== id && x !== cpt),
+    includes: ms.includes.filter((x) => x !== id),
+  };
+}
+
+/** NBA parity batch 2 item 1 (classic no-picks.js): whether the man is on this mode's NO list. NO is per man (his FLEX id), so a Captain NO is a FLEX NO. */
+export const isNo = (ms, row) => (ms.no ?? []).includes(String(row?.id));
+
+/** NO on or off for the man (either list's button); it never touches his locks, include, exclude or limits (classic's rule). */
+export function toggleNo(ms, row) {
+  const id = String(row.id);
+  const list = ms.no ?? [];
+  return { ...ms, no: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] };
+}
+
+/** What a pool control's press leaves (optimizer.js wirePoolControls): "lock", "include", "exclude", "no", or "no-clear" (the NO chip's clear all). */
+export function poolOptNext(action, ms, row, kind, board) {
+  if (action === "lock") return toggleLock(ms, row, kind, board);
+  if (action === "include") return toggleInclude(ms, row);
+  if (action === "no") return toggleNo(ms, row);
+  if (action === "no-clear") return (ms.no ?? []).length ? { ...ms, no: [] } : ms;
+  return toggleExclude(ms, row, kind);
+}
+
+/** The line under the heading: "2 included: Jayden Daniels, Brock Purdy · 1 locked: George Kittle" (a Captain lock reads
+ *  "Brock Purdy (CPT)"); "" when nobody is included or locked. */
+export function statusLineText(ms, board, seated = []) {
+  const { candOf, rowOf } = boardIndex(board);
+  const nameOf = (person) => rowOf.get(person)?.name ?? person;
+  const label = (id) => {
+    const c = candOf.get(id);
+    return `${nameOf(c.person)}${c.role === "CPT" ? " (CPT)" : ""}`;
+  };
+  const parts = [];
+  const inc = ms.includes.filter((id) => rowOf.has(id));
+  if (inc.length) parts.push(`${inc.length} included: ${inc.map(nameOf).join(", ")}`);
+  // Round 3 fix batch (item 11), the classic Optimizer's words: a man clicked into the lineup is held by the Build and said as in the lineup; a padlock only as locked.
+  const padlocked = new Set(ms.locks);
+  const inLineup = seated.filter((id) => candOf.has(id) && !padlocked.has(id));
+  if (inLineup.length) parts.push(`${inLineup.length} in the lineup: ${inLineup.map(label).join(", ")}`);
+  const locks = ms.locks.filter((id) => candOf.has(id)).map(label);
+  if (locks.length) parts.push(`${locks.length} locked: ${locks.join(", ")}`);
+  return parts.join(" · ");
+}
+
+/** The candidate ids a Build keeps (item 11, classic's rule: the slots he has filled are held, locked or not): the padlocks and the seated men, a man excluded in this mode left out
+ *  (the picker keeps an excluded man out of a seat; one excluded after he sat is not forced). Each once. */
+export function heldCandidates(ms, seated = []) {
+  const excluded = new Set(ms.excludes);
+  return [...new Set([...ms.locks, ...seated.filter((id) => !excluded.has(id))])];
+}
+
+// ---------- the request ----------
+
+/** Whether any board row carries TwoGun's `field` ("median") on row.tg (generate-request.js withTwoGunFigures, applied in board-view.js, puts them there while
+ *  his file is posted). */
+export function boardHasTg(board, field) {
+  return (board?.rows ?? []).some((r) => typeof r?.tg?.[field] === "number" && Number.isFinite(r.tg[field]));
+}
+
+/** The objective a GPP build uses: Adam's pick, except Median on a board with no row carrying a median of TwoGun's:
+ *  it is greyed then and the build is by projection; any other value, a remembered "ceil" included, is projection. */
+export function effectiveObjective(picked, board) {
+  if (picked === "median") return boardHasTg(board, picked) ? picked : "proj";
+  return "proj";
+}
+
+/** {id: {pct}} for the boxes holding a percent; `positiveOnly` (the Min % boxes) leaves out a 0, as classic does. */
+function pctsOf(map, positiveOnly) {
+  const out = {};
+  for (const [id, text] of Object.entries(map ?? {})) {
+    const pct = parsePct(text);
+    if (pct === null || Number.isNaN(pct) || (positiveOnly && !(pct > 0))) continue;
+    out[String(id)] = { pct };
+  }
+  return out;
+}
+
+const CAP_KEYS = Object.freeze([
+  { field: "cptMax", key: "captainMaxExposure", role: "Captain", word: "Max %", none: "no cap", positiveOnly: false },
+  { field: "cptMin", key: "captainMinExposure", role: "Captain", word: "Min %", none: "none", positiveOnly: true },
+  { field: "flexMax", key: "flexMaxExposure", role: "FLEX", word: "Max %", none: "no cap", positiveOnly: false },
+  { field: "flexMin", key: "flexMinExposure", role: "FLEX", word: "Min %", none: "none", positiveOnly: true },
+]);
+
+/** The first Max % or Min % box that is neither blank nor a percent from 0 to 100, as classic's sentence (lineup.js
+ *  playerMaxProblem) naming the man and the role, else null; it blocks Make, as in classic. Cash has no boxes. */
+export function capProblem(ms, mode, board) {
+  if (mode !== "gpp") return null;
+  const { rowOf } = boardIndex(board);
+  for (const c of CAP_KEYS) {
+    for (const [id, text] of Object.entries(ms[c.field] ?? {})) {
+      if (Number.isNaN(parsePct(text)))
+        return `${rowOf.get(id)?.name ?? id}'s ${c.role} ${c.word} must be a percent from 0 to 100, or blank for ${c.none}.`;
+    }
+  }
+  // Item 18: a man whose Min % is above his Max % for one seat is refused by name, as the row already says.
+  for (const [role, min, max] of [
+    ["FLEX", "flexMin", "flexMax"],
+    ["Captain", "cptMin", "cptMax"],
+  ]) {
+    for (const [id, minText] of Object.entries(ms[min] ?? {})) {
+      const maxText = ms[max]?.[id];
+      if (maxText !== undefined && limitsCrossed(minText, maxText, parsePct))
+        return crossedSentence(rowOf.get(id)?.name ?? id, minText, maxText, role);
+    }
+  }
+  return null;
+}
+
+/** The sentence when a Variance % box is not a percent from 0 to 100 (it blocks Make, as a bad Max % does); null otherwise. GPP only: Cash never sends it. */
+export function varianceProblem(variancePos, mode) {
+  return mode === "gpp" ? variancePosProblem(variancePos, SHOWDOWN_VARIANCE_POSITIONS) : null;
+}
+
+/** R88: the sentence when the Max total own box is not a percent from 0 to 600 (it blocks Build, as a bad Variance % box does); null otherwise. GPP only. */
+export function maxOwnProblem(ms, mode) {
+  return mode === "gpp" ? maxTotalOwnProblem(ms?.maxTotalOwn, MAX_UNIQUE) : null;
+}
+
+/** The lineup count sent for the count box's text: blank is the mode's default, past 150 is 150. */
+export function requestCount(text, mode) {
+  return parseWhole(text, 1, MAX_COUNT, Number(mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount));
+}
+
+/** settings for the generate route. GPP: count, minUnique, locks, excludes, objective, maxPerTeam, mode and the four Max % / Min %
+ *  maps, each always sent ({} when no box holds a percent, as the spec's body has them; 🔵 866b0ce B6). Cash: count, locks,
+ *  excludes, maxPerTeam and mode only (the server refuses the GPP-only settings in
+ *  cash with classic's sentences). includes only when someone is included (the engine's key is new, so an empty list is never
+ *  sent; the server's sentence is shown when it refuses it). `board`: the served board, whose rows say whether Median
+ *  can be built (effectiveObjective). `variancePos`: the showdown's Variance % boxes {QB, ..., K}; a GPP body carries `variancePos: {pos: percent}` only for boxes
+ *  holding a percent above 0 (blank and 0 send nothing), and a Cash body never does. */
+export function buildSettings(ms, mode, board, seated = [], variancePos = null) {
+  const cash = mode === "cash";
+  const settings = {
+    count: requestCount(ms.count, mode),
+    locks: heldCandidates(ms, seated), // the padlocks and the men in the seats (item 11)
+    excludes: [...ms.excludes],
+    maxPerTeam: Number(TEAM_OPTIONS.includes(String(ms.maxPerTeam)) ? ms.maxPerTeam : DEFAULT_MAX_PER_TEAM),
+    mode: cash ? "cash" : "gpp",
+  };
+  if (!cash) {
+    settings.minUnique = parseWhole(ms.minUnique, 1, MAX_UNIQUE, Number(DEFAULTS.minUnique));
+    const maxTotalOwn = parseMaxTotalOwn(ms.maxTotalOwn, MAX_UNIQUE); // R88: six seats, 0 to 600; sent only when the box holds one
+    if (maxTotalOwn !== null && !Number.isNaN(maxTotalOwn)) settings.maxTotalOwn = maxTotalOwn;
+    settings.objective = effectiveObjective(ms.objective, board);
+    for (const c of CAP_KEYS) settings[c.key] = pctsOf(ms[c.field], c.positiveOnly);
+    const byPos = variancePosSettings(variancePos, SHOWDOWN_VARIANCE_POSITIONS);
+    if (byPos) settings.variancePos = byPos;
+  }
+  if (ms.includes.length) settings.includes = [...ms.includes];
+  if ((ms.no ?? []).length) settings.no = [...ms.no]; // NBA parity batch 2 item 1: sent only when someone is on NO, as includes
+  return settings;
+}
+
+/** The whole body: {settings}. No boardMode: the server builds on this game's served board and takes its reading from the board
+ *  (optimizer-routes.js noteModeOf: board.mode.cashMode). */
+export function buildGenerateBody(ms, mode, board, seated = [], variancePos = null) {
+  return { settings: buildSettings(ms, mode, board, seated, variancePos) };
+}
+
+const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
+const OBJECTIVE_WORD = { proj: "projection", median: "median" };
+
+/** The basis a cash build is made by, as the server picks it (server/lineup/cash.js cashBasis) from the board's mode.cashMode:
+ *  TwoGun's median while TwoGun is this game's only ticked projection source ("twogun"), else the projection. */
+export function cashBasisText(cashMode) {
+  return cashMode === "twogun" ? "TwoGun's median" : "Projection";
+}
+
+/** The one-line summary beside Make (classic optSummaryText): "20 lineups by projection, 2 unique players between any two · max 4
+ *  per team · caps on 3 players"; cash "1 lineup by TwoGun's median · max 5 per team". `board`: the served board. */
+export function summaryText(ms, mode, board, variancePos = null) {
+  const s = buildSettings(ms, mode, board, [], variancePos);
+  if (mode === "cash")
+    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · max ${s.maxPerTeam} per team`;
+  const parts = [
+    `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
+  ];
+  if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
+  parts.push(`max ${s.maxPerTeam} per team`);
+  const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
+  if (capped.size) parts.push(`caps on ${plural(capped.size, "player")}`);
+  if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0
+  return parts.join(" · ");
+}
+
+// ---------- the answer ----------
+
+/** A lineup's Captain-aware set key from its slots ([{slot, playerId}], ids of either role): the same six men under another
+ *  Captain are another lineup (server/showdown/lineup-checks.js showdownLineupKey). */
+export function sdSetKey(slots, personOf) {
+  const person = (id) => personOf?.get(String(id)) ?? String(id);
+  const cpt = (slots ?? []).filter((s) => String(s?.slot ?? "").toUpperCase() === "CPT").map((s) => person(s.playerId));
+  const flex = (slots ?? [])
+    .filter((s) => String(s?.slot ?? "").toUpperCase() !== "CPT")
+    .map((s) => person(s.playerId))
+    .sort();
+  return `${cpt.join(",")}|${flex.join(",")}`;
+}
+
+/** The Captain table and the FLEX table over a set of lineups (the cards on screen), never summed: each man's count and percent
+ *  (one decimal, as the server's) in that role, his ownership in that role as the lineups carry it. Rows {person, name, count, pct, own}. */
+export function exposureTables(lineups) {
+  const list = (lineups ?? []).filter((l) => Array.isArray(l?.slots) && l.slots.length);
+  const tables = { cpt: new Map(), flex: new Map() };
+  for (const l of list) {
+    for (const s of l.slots) {
+      const role = s.slot === "CPT" ? "cpt" : "flex";
+      const person = String(s.personId ?? s.playerId);
+      const hit = tables[role].get(person);
+      if (hit) hit.count++;
+      else tables[role].set(person, { person, name: s.name ?? person, count: 1, own: s.own ?? null });
+    }
+  }
+  const pct = (n) => (list.length ? Math.round((n / list.length) * 1000) / 10 : 0);
+  const rows = (m) => [...m.values()].map((r) => ({ ...r, pct: pct(r.count) }));
+  return { cpt: rows(tables.cpt), flex: rows(tables.flex) };
+}
+
+/** The role-aware key a Showdown lineup's slot is matched on by the "only lineups with" filter (RULES.md D77, D81): "cpt:<person>"
+ *  for the Captain, "flex:<person>" for a FLEX spot, the same keys the exposure tables and their Min / Max marks use. */
+export function sdPickKey(slot, person) {
+  return `${String(slot ?? "").toUpperCase() === "CPT" ? "cpt" : "flex"}:${String(person)}`;
+}
+
+/** A lineup's men as lineup-filter.js's pure functions read them ({id}): one entry per slot, keyed by role. Passed as `playersOf`
+ *  to filterLineups / bulkUids, so a chosen Captain-table row means "lineups with him as Captain" and a FLEX row "at FLEX". */
+export function sdPlayersOf(lineup) {
+  return (lineup?.slots ?? []).map((s) => ({ id: sdPickKey(s?.slot, s?.personId ?? s?.playerId) }));
+}
+
+/** NBA parity batch 1 (rules repo 1:17 PM 11-29): a lineup's men by PERSON ({id: person}), one entry per slot, whichever seat he holds. The Without side reads this, so a man left out is
+ *  out of every lineup holding him as Captain or at FLEX (the Filter side keeps sdPlayersOf's role-aware keys). */
+export function sdPersonsOf(lineup) {
+  return (lineup?.slots ?? []).map((s) => ({ id: String(s?.personId ?? s?.playerId) }));
+}
+
+/** NBA parity batch 1: whether a Filter key ("cpt:<person>" / "flex:<person>") and a Without key (a person) are one man; nextSides' `same`. */
+export const sdSameMan = (heldKey, personKey) => String(heldKey).replace(/^(cpt|flex):/, "") === String(personKey);
+
+/** A chip's words for a chosen exposure row: "Quinn Alpha (CPT)" or "Quinn Alpha (FLEX)", so the Captain table's man and the same
+ *  man in the FLEX table read apart. */
+export function pickChipName(key, name) {
+  const seat = String(key).startsWith("cpt:") ? "CPT" : "FLEX";
+  const text = String(name ?? key);
+  return text.endsWith(` (${seat})`) ? text : `${text} (${seat})`; // the seats table's Filter button already names its seat (round 5), so never twice
+}
+
+/** The Min / Max marks of a batch in role-aware keys ("cpt:<id>", "flex:<id>"), from the settings it was made with (lineup-exposure.js exposureMark). */
+export function exposureMarks(settings) {
+  const marks = { asked: settings?.count ?? 0, min: {}, max: {} };
+  const put = (map, role, into) => {
+    for (const [id, v] of Object.entries(map ?? {})) into[`${role}:${id}`] = v.pct;
+  };
+  put(settings?.captainMinExposure, "cpt", marks.min);
+  put(settings?.flexMinExposure, "flex", marks.min);
+  put(settings?.captainMaxExposure, "cpt", marks.max);
+  put(settings?.flexMaxExposure, "flex", marks.max);
+  return marks;
+}

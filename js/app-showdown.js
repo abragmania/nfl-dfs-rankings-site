@@ -40,6 +40,12 @@ let showdownPlayed = []; // GET /api/showdown's `played`: this week's played gam
 let showdownListError = null; // 🔵 2026-10-17: a failed list read is "unknown" (the message), never an empty list shown as "none loaded"
 let showdownListRead = false; // 🔵 2026-10-17 (cold read is unknown): false until the first list read returns, so the tab says "reading", not "none loaded"
 
+/** The loaded slate's first kickoff in ms, or null: where the main tile sits in the start-order tile row. */
+function firstKickoffMs(games) {
+  const ks = (games ?? []).map((g) => Date.parse(g?.kickoffUtc ?? g?.kickoffEt)).filter(Number.isFinite);
+  return ks.length ? Math.min(...ks) : null;
+}
+
 function mainSlateLabel() {
   const games = store.get().board?.slate?.games?.length;
   return games != null ? `Main slate · ${games} game${games === 1 ? "" : "s"}` : "Main slate";
@@ -123,6 +129,7 @@ export function renderModeRowNow() {
     slates: store.get().board?.slates ?? [],
     sideSlates: store.get().board?.sideSlates ?? [],
     sideHrefs: slateHrefsNow(),
+    mainFirstKickoffMs: firstKickoffMs(store.get().board?.games),
     activeSlateKey: store.get().activeSlateKey,
     onSelectMain: () => {
       window.location.hash = "";

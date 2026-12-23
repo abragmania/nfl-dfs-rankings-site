@@ -1,0 +1,90 @@
+/* NBA parity batch 10 (rules repo 1:17 PM 11-29): the Lineups tab's Compare screen (public/js/lineup-compare-view.js), classic's (#lineups) and Showdown's (.cp-sd),
+   after NBA's server/board/lineups-compare.css at commit b430e7c. Sizes in rem off the root size (G71); hairlines stay px. Each table scrolls inside its own box, never the
+   page sideways; every head stays in view, and the grid's and head to head's Man column stays put while the lineups scroll past it. Both themes through the look's tokens.
+   Each table is as wide as its columns need (👁 findings 1 and 6), its box hugging it; the grid takes the room head to head leaves. */
+:is(#lineups,.cp-sd) .cp{display:flex;flex-direction:column;gap:1rem;margin-top:0.375rem;min-width:0}
+:is(#lineups,.cp-sd) .cp section{min-width:0}
+:is(#lineups,.cp-sd) .cp-h3{display:flex;align-items:center;gap:0.75rem;min-height:1.625rem;margin-bottom:0.25rem;white-space:nowrap}
+:is(#lineups,.cp-sd) .cp h3{margin:0;font-size:0.6875rem;letter-spacing:0.05rem;text-transform:uppercase;color:var(--mu);font-weight:700}
+:is(#lineups,.cp-sd) .cp-n{font-size:0.75rem;color:var(--mu)}
+:is(#lineups,.cp-sd) .cp-back{margin-left:auto}
+:is(#lineups,.cp-sd) .cp .ol.sm{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6875rem;font-weight:700;padding:0.125rem 0.625rem;line-height:1.25rem}
+:is(#lineups,.cp-sd) .cp .ol.sm:hover{color:var(--tx);border-color:var(--am)}
+:is(#lineups,.cp-sd) .cp-none{padding:1.25rem;color:var(--mu);font-size:0.8125rem}
+/* Each box at most the screen less the sticky page header (lineup-compare-wire.js sizeCompareBoxes sets the grid's and head to head's to the room left below them);
+   the lineup table shorter, so the grid starts on the first screen. */
+:is(#lineups,.cp-sd) .cp .cp-scroll{overflow:auto;overscroll-behavior:contain;border:1px solid var(--ln);background:var(--p);max-height:calc(100dvh - 8rem);width:fit-content;max-width:100%}
+:is(#lineups,.cp-sd) .cp .cp-tbox{max-height:min(22rem,42dvh)}
+:is(#lineups,.cp-sd) .cp .cp-gbox,:is(#lineups,.cp-sd) .cp .cp-hbox{scrollbar-gutter:stable} /* a box fitted to its table keeps room for its own scrollbar, so the scrollbar never pushes a column out */
+:is(#lineups,.cp-sd) .cp-t{width:auto;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:0.75rem;font-variant-numeric:tabular-nums}
+:is(#lineups,.cp-sd) .cp-t th,:is(#lineups,.cp-sd) .cp-t td{padding:0.25rem 0.625rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 65%,transparent);color:var(--tx);text-align:right;background-clip:padding-box}
+:is(#lineups,.cp-sd) .cp-t thead th{position:sticky;top:0;z-index:2;font-size:0.6875rem;font-weight:700;color:var(--mu);background:var(--p2);vertical-align:bottom;line-height:1.2;box-shadow:inset 0 -1px var(--ln);cursor:default}
+:is(#lineups,.cp-sd) .cp-t .tx{text-align:left}
+:is(#lineups,.cp-sd) .cp-t th button{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;white-space:nowrap}
+:is(#lineups,.cp-sd) .cp-t th button:hover,:is(#lineups,.cp-sd) .cp-t th.on button{color:var(--am)}
+:is(#lineups,.cp-sd) .cp-t th i{font-style:normal;font-size:0.5rem;margin-left:0.1875rem}
+:is(#lineups,.cp-sd) .cp-t .pk{width:1.75rem;padding:0 0.125rem 0 0.375rem;text-align:center}
+:is(#lineups,.cp-sd) .cp-t .pk input{margin:0;vertical-align:middle;accent-color:var(--am);cursor:pointer}
+:is(#lineups,.cp-sd) .cp-t .miss{color:var(--mu)}
+:is(#lineups,.cp-sd) .cp-t .over{color:var(--rd)}
+:is(#lineups,.cp-sd) .cp-t tbody tr:hover td{background:var(--p2)}
+/* A. the table of lineups */
+:is(#lineups,.cp-sd) .cp-l tbody tr{cursor:pointer}
+:is(#lineups,.cp-sd) .cp-l td.best{background:color-mix(in srgb,var(--am) 14%,var(--p));color:var(--am);font-weight:700}
+:is(#lineups,.cp-sd) .cp-l td.na{color:var(--mu);font-size:0.6875rem;font-style:italic}
+:is(#lineups,.cp-sd) .cp .cp-l td.zero,:is(#lineups,.cp-sd) .cp .cp-l th.zero{color:var(--mu)} /* a column of nothing but zeros has nothing to say */
+:is(#lineups,.cp-sd) .cp-l tr.hl td{background:color-mix(in srgb,var(--bl) 13%,var(--p))}
+:is(#lineups,.cp-sd) .cp-l tr.pk-on td.c-name{box-shadow:inset 2px 0 var(--am)}
+:is(#lineups,.cp-sd) .cp-tag{display:inline-block;min-width:2.25rem;margin-right:0.375rem;color:var(--am);font-weight:800}
+:is(#lineups,.cp-sd) .cp-l td.c-name{font-weight:600}
+:is(#lineups,.cp-sd) .cp-pc{color:var(--mu);font-weight:600;margin-left:0.375rem}
+:is(#lineups,.cp-sd) .cp-nm{display:inline}
+:is(#lineups,.cp-sd) .cp .pn{background:none;border:0;padding:0;font:600 0.75rem "Space Grotesk",sans-serif;color:var(--tx);cursor:pointer;text-align:left;white-space:nowrap}
+:is(#lineups,.cp-sd) .cp .pn:hover{color:var(--am);text-decoration:underline}
+/* B and C side by side where the page is wide (NBA's cp-row): head to head as wide as it needs, the grid the rest; stacked with many lineups (cp-stack) or below 1500px */
+:is(#lineups,.cp-sd) .cp-row{display:grid;grid-template-columns:minmax(0,max-content) auto;justify-content:start;gap:1.25rem;align-items:start}
+:is(#lineups,.cp-sd) .cp-row.cp-stack{display:flex;flex-direction:column;align-items:stretch} /* stretch: each section held to the page width, so the grid scrolls inside its box */
+@media (max-width:1500px){:is(#lineups,.cp-sd) .cp-row{display:flex;flex-direction:column;align-items:stretch}}
+/* The man's cells: the sticky first column with his logo, name and position, as wide as the longest name */
+:is(#lineups,.cp-sd) .cp-t .mn{position:sticky;left:0;z-index:1;background:var(--p);text-align:left;box-shadow:inset -1px 0 var(--ln)}
+:is(#lineups,.cp-sd) .cp .cp-scroll .cp-t thead tr th.mn{z-index:3;background:var(--p2);box-shadow:inset -1px 0 var(--ln),inset 0 -1px var(--ln)} /* above the lineup heads that scroll under it (beats lineups.css's z-index 2 for .cp-scroll heads) */
+:is(#lineups,.cp-sd) .cp-t tbody tr:hover td.mn{background:var(--p2)}
+:is(#lineups,.cp-sd) .cp-man{display:flex;align-items:center;gap:0.375rem}
+:is(#lineups,.cp-sd) .cp-man .logo.sm,:is(#lineups,.cp-sd) .cp-man .chipx.sm{flex:none;width:1.125rem;height:1.125rem}
+:is(#lineups,.cp-sd) .cp-man small{font-size:0.625rem;font-weight:700;color:var(--mu)}
+/* B. the grid: a bright mark for a lineup holding him (Showdown's Captain seat the same mark with a dark C), a soft grey one for a man in every lineup */
+:is(#lineups,.cp-sd) .cp-g td,:is(#lineups,.cp-sd) .cp-g th{padding-top:0.1875rem;padding-bottom:0.1875rem}
+:is(#lineups,.cp-sd) .cp-g th.g,:is(#lineups,.cp-sd) .cp-g td.g{min-width:1.625rem;width:1.625rem;padding:0;text-align:center;border-left:1px solid color-mix(in srgb,var(--ln) 65%,transparent)}
+:is(#lineups,.cp-sd) .cp-g th.g button{width:100%;padding:0.3125rem 0.125rem;font-size:0.625rem;text-align:center}
+:is(#lineups,.cp-sd) .cp-g th.g.gc button{color:var(--gr)}
+:is(#lineups,.cp-sd) .cp-g td.g.in{background:var(--am);box-shadow:inset 0 0 0 2px var(--p)}
+:is(#lineups,.cp-sd) .cp-g td.g.in.c{color:#000;font-size:0.75rem;font-weight:900;line-height:1}
+:is(#lineups,.cp-sd) .cp-g td.g.hl,:is(#lineups,.cp-sd) .cp-g th.g.hl{background:color-mix(in srgb,var(--bl) 16%,var(--p))}
+:is(#lineups,.cp-sd) .cp-g td.g.in.hl{background:var(--bl)}
+:is(#lineups,.cp-sd) .cp-g tr.all td{color:color-mix(in srgb,var(--tx) 72%,var(--p))}
+:is(#lineups,.cp-sd) .cp-g tr.all .pn{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--p))}
+:is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:var(--mu)}
+html[data-theme="light"] :is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:#d2d2cb} /* light: behind the marks, never heavier than them */
+:is(#lineups,.cp-sd) .cp .cp-g td.ct,:is(#lineups,.cp-sd) .cp .cp-g th.ct{color:var(--mu);padding-left:0.375rem;padding-right:0.5rem}
+/* C. head to head */
+:is(#lineups,.cp-sd) .cp-cap{font-size:0.75rem;color:var(--mu);margin:0 0 0.25rem}
+:is(#lineups,.cp-sd) .cp-cap b{color:var(--tx)}
+:is(#lineups,.cp-sd) .cp-h th.hd small{display:block;font-size:0.6875rem;font-weight:600;color:var(--mu);white-space:nowrap}
+:is(#lineups,.cp-sd) .cp-h th.hd{color:var(--am);font-size:0.75rem;text-align:center;min-width:4.5rem}
+:is(#lineups,.cp-sd) .cp-h td.cp-st{text-align:center;font-size:0.6875rem}
+:is(#lineups,.cp-sd) .cp-h td.cp-st.in{background:color-mix(in srgb,var(--am) 14%,var(--p));color:var(--am);font-weight:800}
+:is(#lineups,.cp-sd) .cp-h td.cp-st.in.c{background:color-mix(in srgb,var(--am) 30%,var(--p))}
+:is(#lineups,.cp-sd) .cp-h tr.shared td{color:color-mix(in srgb,var(--tx) 72%,var(--p))}
+:is(#lineups,.cp-sd) .cp-h tr.shared .pn{font-weight:400;color:color-mix(in srgb,var(--tx) 72%,var(--p))}
+:is(#lineups,.cp-sd) .cp-h tr.shared td.cp-st.in{background:none;color:var(--mu)}
+:is(#lineups,.cp-sd) .cp-h tr.diff .pn{color:var(--am)}
+:is(#lineups,.cp-sd) .cp-h tr.tot td{border-top:1px solid var(--ln);font-weight:700;background:var(--p2)}
+:is(#lineups,.cp-sd) .cp-h tr.tot td.mn{font-size:0.75rem;color:var(--mu);background:var(--p2)}
+:is(#lineups,.cp-sd) .cp-h tr.tot em{font-style:normal;font-weight:600;font-size:0.6875rem;color:var(--mu);margin-left:0.375rem}
+:is(#lineups,.cp-sd) .cp-h tr.tot em.up{color:var(--gr)}
+:is(#lineups,.cp-sd) .cp-h tr.tot em.dn{color:var(--rd)}
+/* The foot: what the screen's marks mean (G64), at the small body size */
+:is(#lineups,.cp-sd) .cp-foot{display:flex;flex-direction:column;gap:0.1875rem;padding-top:0.5rem;border-top:1px solid var(--ln);font-size:0.75rem;color:var(--mu)}
+/* Showdown's box carries the look's tokens (.nl), not its page colour */
+.cp-sd{background:none;color:var(--tx);margin-top:0.25rem}
+html[data-theme="light"] .nl.cp-sd{background:none}

@@ -469,8 +469,8 @@ export function sideSlateTileText(side) {
   return `${side?.label ?? "Side slate"} · ${n} game${n === 1 ? "" : "s"}`;
 }
 
-// Second slates (D57): `slates` is the board's list (a missing list is empty), one tile each right after the
-// main-slate tile, "Afternoon · 4 games"; `activeSlateKey` is the one on screen (null = the main slate) and
+// Second slates (D57): `slates` is the board's list (a missing list is empty), one tile each, "Afternoon · 4 games",
+// every tile in start order (`mainFirstKickoffMs`, each side's firstKickoffMs, each showdown's kickoffEt); `activeSlateKey` is the one on screen (null = the main slate) and
 // `onSelectSlate(key)` is its click. They stay in the classic app; only the showdown tiles leave it.
 export function renderModeRow(
   container,
@@ -486,27 +486,24 @@ export function renderModeRow(
     onSelectSlate,
     sideSlates = [],
     sideHrefs = null,
+    mainFirstKickoffMs = null,
     onNavigate = (href) => window.location.assign(href),
   } = {},
 ) {
   const slateList = Array.isArray(slates) ? slates : [];
   const slateOnScreen = activeKey == null ? (slateList.find((s) => s && s.key === activeSlateKey) ?? null) : null;
   const mainActive = activeKey == null && !slateOnScreen;
-  const slateTilesHtml = slateList
-    .map(
-      (s) =>
-        `<button type="button" class="mode-tile${s === slateOnScreen ? " active" : ""}" data-slate-key="${escapeHtml(s.key)}">${escapeHtml(slateTileText(s))}</button>`,
-    )
-    .join("");
-  const showdownTilesHtml = showdowns
-    .map((sd) => {
-      const active = sd.key === activeKey;
-      const gameLabel = sd.gameId ?? sd.key;
-      const when = kickoffDateAndClock(sd.kickoffEt);
-      const text = `Showdown &middot; ${escapeHtml(gameLabel)}${when ? ` &middot; ${escapeHtml(when)}` : ""}`;
-      return `<button type="button" class="mode-tile${active ? " active" : ""}" data-sd-key="${escapeHtml(sd.key)}">${text}</button>`;
-    })
-    .join("");
+  const slateTilesHtml = slateList.map(
+    (s) =>
+      `<button type="button" class="mode-tile${s === slateOnScreen ? " active" : ""}" data-slate-key="${escapeHtml(s.key)}">${escapeHtml(slateTileText(s))}</button>`,
+  );
+  const showdownTilesHtml = showdowns.map((sd) => {
+    const active = sd.key === activeKey;
+    const gameLabel = sd.gameId ?? sd.key;
+    const when = kickoffDateAndClock(sd.kickoffEt);
+    const text = `Showdown &middot; ${escapeHtml(gameLabel)}${when ? ` &middot; ${escapeHtml(when)}` : ""}`;
+    return `<button type="button" class="mode-tile${active ? " active" : ""}" data-sd-key="${escapeHtml(sd.key)}">${text}</button>`;
+  });
   // In a side app its own slate is the "main" tile under the side slate's name, and a plain Main slate tile leads back to the main app.
   const sides = sideHrefs && Array.isArray(sideSlates) ? sideSlates : [];
   const onSide = sides.some((s) => s.current);
@@ -515,19 +512,29 @@ export function renderModeRow(
   const mainTileHtml = onSide
     ? navTile(sideHrefs.main, "Main slate")
     : `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(mainLabel ?? "Main slate")}</button>`;
-  const sideTilesHtml = sides
-    .map((s) =>
-      s.current
-        ? `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(sideSlateTileText(s))}</button>`
-        : navTile(sideHrefs.side(s), sideSlateTileText(s)),
-    )
+  const sideTilesHtml = sides.map((s) =>
+    s.current
+      ? `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(sideSlateTileText(s))}</button>`
+      : navTile(sideHrefs.side(s), sideSlateTileText(s)),
+  );
+  // Every slate in the order it starts (Adam 12-23): a tile with no known start keeps the place of the one before it.
+  const ms = (v) => (Number.isFinite(v) ? v : null);
+  const items = [
+    { ms: ms(mainFirstKickoffMs), html: mainTileHtml },
+    ...sides.map((s, i) => ({ ms: ms(s.firstKickoffMs), html: sideTilesHtml[i] })),
+    ...slateList.map((s, i) => ({ ms: ms(s.firstKickoffMs), html: slateTilesHtml[i] })),
+    ...showdowns.map((sd, i) => ({ ms: ms(Date.parse(sd.kickoffEt)), html: showdownTilesHtml[i] })),
+  ];
+  let last = -Infinity;
+  for (const it of items) last = it.ms = it.ms ?? last;
+  const tilesHtml = items
+    .map((it, i) => ({ ...it, i }))
+    .sort((a, b) => a.ms - b.ms || a.i - b.i)
+    .map((it) => it.html)
     .join("");
   container.innerHTML = `
     <div class="mode-row-inner">
-      ${mainTileHtml}
-      ${sideTilesHtml}
-      ${slateTilesHtml}
-      ${showdownTilesHtml}
+      ${tilesHtml}
       <label class="mode-tile mode-upload-tile">
         Upload Showdown CSV
         <input type="file" id="sd-csv-input" accept=".csv,text/csv" hidden />
