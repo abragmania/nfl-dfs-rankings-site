@@ -158,23 +158,27 @@ const plain = (s) =>
     .toLowerCase();
 
 /** The rows the tab lists: every tagged or set man, or with `search` every man whose name (or team code) matches. One row per man; hidden first, then tagged, then the rest, each by salary high to low. */
-export function injuryRows(rows, { search = "" } = {}) {
+export function injuryRows(rows, { search = "", keepOrder = null } = {}) {
   const q = plain(search).trim();
+  const held = keepOrder ? new Map(keepOrder.map((id, i) => [String(id), i])) : null;
   const seen = new Set();
   const out = [];
   for (const r of rows ?? []) {
     if (!r || r.id == null || seen.has(String(r.id))) continue;
-    const keep = q ? plain(r.name).includes(q) || plain(r.team) === q : isTagged(r);
+    // A man already on screen stays listed even if a click untagged him, so the rows under him never move up between clicks.
+    const keep = held?.has(String(r.id)) || (q ? plain(r.name).includes(q) || plain(r.team) === q : isTagged(r));
     if (!keep) continue;
     seen.add(String(r.id));
     out.push(r);
   }
-  return out.sort(
-    (a, b) =>
-      weight(a) - weight(b) ||
-      (Number(b.salary) || 0) - (Number(a.salary) || 0) ||
-      String(a.name ?? "").localeCompare(String(b.name ?? "")),
-  );
+  const sorted = (a, b) =>
+    weight(a) - weight(b) ||
+    (Number(b.salary) || 0) - (Number(a.salary) || 0) ||
+    String(a.name ?? "").localeCompare(String(b.name ?? ""));
+  if (!held) return out.sort(sorted);
+  // Q74 (Adam's yes 2:20 PM 12-23): an Out click re-sorted the table, so a quick second click hit the wrong man; rows on screen keep their places, newcomers go below.
+  const pos = (r) => held.get(String(r.id)) ?? Infinity;
+  return out.sort((a, b) => pos(a) - pos(b) || sorted(a, b));
 }
 
 const cellHtml = (cls, { text, title }) =>
@@ -208,8 +212,8 @@ const HEAD = [
 ];
 
 /** The table and its count line for `rows` (the slate on screen's board rows). */
-export function injuriesTableHtml(rows, { search = "", canWrite = true } = {}) {
-  const list = injuryRows(rows, { search });
+export function injuriesTableHtml(rows, { search = "", canWrite = true, keepOrder = null } = {}) {
+  const list = injuryRows(rows, { search, keepOrder });
   const hidden = list.filter((r) => rowIsOut(r)).length;
   const mine = list.filter((r) => statusSettingOf(r)).length;
   const q = String(search ?? "").trim();
@@ -248,8 +252,16 @@ export function renderInjuriesPanel(container, rows, { canWrite = true } = {}) {
   draw(container, host, rows ?? [], canWrite);
 }
 
+const orderOf = new WeakMap(); // container -> { search, ids } last drawn: a redraw with the same search keeps those rows in place (Q74)
+
 function draw(container, host, rows, canWrite) {
-  host.innerHTML = injuriesTableHtml(rows, { search: searchOf.get(container) ?? "", canWrite });
+  const search = searchOf.get(container) ?? "";
+  const last = orderOf.get(container);
+  // Held only while the tab is on screen: a redraw behind another tab sorts afresh, so a new Out still comes back to the top next time he opens it.
+  const onScreen = container.offsetParent !== null;
+  const keepOrder = onScreen && last && last.search === search ? last.ids : null;
+  host.innerHTML = injuriesTableHtml(rows, { search, canWrite, keepOrder });
+  orderOf.set(container, { search, ids: [...host.querySelectorAll("tr[data-id]")].map((tr) => tr.dataset.id) });
   const count = host.querySelector("[data-inj-count]");
   const countHost = container.querySelector("[data-inj-count-host]");
   if (count && countHost) {
