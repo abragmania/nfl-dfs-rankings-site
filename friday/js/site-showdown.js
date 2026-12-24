@@ -36,12 +36,24 @@ import { meterAnswer, validateMeterBody, halvesOf, zFor } from "../server/showdo
 import { swapsAnswer } from "../server/showdown/swaps.js";
 import { gppHintAnswer } from "../server/showdown/gpp-hint.js"; // the GPP hint's answer, the app route's own copy (D71)
 import { gppFillAnswer } from "../server/showdown/gpp-fill.js"; // GPP fill the rest's answer, the app route's own copy (D71)
-import { generateBodyCheck, generateAnswer, WEEK_UNKNOWN_SAVED_NOTE } from "../server/showdown/generate-answer.js";
+import {
+  generateBodyCheck,
+  generateAnswer,
+  generateRun,
+  WEEK_UNKNOWN_SAVED_NOTE,
+} from "../server/showdown/generate-answer.js";
 import {
   curvesFromText,
   curvesMissingSentence,
   curvesUnreadableSentence,
 } from "../server/showdown/field-curves-core.js";
+import {
+  trackedShapesFromText,
+  shapesMissingSentence,
+  shapesUnreadableSentence,
+  gppRunFrom,
+} from "../server/showdown/gpp-shapes-core.js"; // the GPP build mode's shapes, checked and read as the app's route does (D71)
+import { gppEngineArgs } from "../server/showdown/gpp-copies.js"; // the copies dial, built as the app's build worker builds it
 import { envelope, errorBody } from "./site-generate.js";
 import { createWorkerRunner, endedSiteResult } from "./site-worker.js";
 import { validateLineupName, validateLineupBuild, validateLineupMode } from "../server/lineups/validate.js";
@@ -138,6 +150,21 @@ export function bakedCurvesRead({ status = null, text = "", failure = null } = {
   return curvesFromText(text);
 }
 
+/** Where the GPP build mode's tracked shapes are baked (tools/publish.mjs SHAPES_BAKED_FILE), relative to the page. */
+export const BAKED_SHAPES_URL = "baked/showdown-field/gpp-tracked-shapes.json";
+
+/**
+ * The baked shapes file's read, as the app's loadTrackedShapes reads its own (server/showdown/gpp-shapes-file.js): { file,
+ * dropped } or { error } with the same sentences. Arguments as bakedCurvesRead's; a 404 is a missing file (the build then
+ * makes nothing in GPP build mode and says why, never builds without the shapes).
+ */
+export function bakedShapesRead({ status = null, text = "", failure = null } = {}) {
+  if (failure !== null) return { error: shapesUnreadableSentence(failure) };
+  if (status === 404) return { error: shapesMissingSentence() };
+  if (!(status >= 200 && status < 300)) return { error: shapesUnreadableSentence(`status ${status}`) };
+  return trackedShapesFromText(text);
+}
+
 /** A route answer (meterAnswer, swapsAnswer, generateAnswer) as the route sends it: its body in the envelope, or the refusal. */
 function routeBody(a, board) {
   if (a.log) console.error(a.log.message, a.log.extra);
@@ -151,16 +178,14 @@ export function showdownMeterResponse(board, payload, curvesRead) {
 }
 
 /** POST .../lineup/gpp-hint on the baked GPP board, the app route's answer (server/showdown/gpp-hint.js); `curvesRead` as the
- *  meter's. The page does not ask for it on the site yet (the hint is desktop only, Adam 12-24); the answer is here so the
- *  site's port is only the page's switch. */
+ *  meter's. */
 export function showdownGppHintResponse(board, payload, curvesRead) {
   if (!usableBoard(board)) return noBoardAnswer(board);
   return routeBody(gppHintAnswer(board, payload, { loadCurves: () => curvesRead }), board);
 }
 
 /** POST .../lineup/gpp-fill on the baked GPP board, the app route's answer (server/showdown/gpp-fill.js); `curvesRead` as the
- *  meter's. The page does not ask for it on the site yet (desktop only, Adam 12-24); the answer is here so the site's port is
- *  only the page's switch. */
+ *  meter's. */
 export function showdownGppFillResponse(board, payload, curvesRead) {
   if (!usableBoard(board)) return noBoardAnswer(board);
   return routeBody(gppFillAnswer(board, payload, { loadCurves: () => curvesRead }), board);
@@ -196,44 +221,55 @@ export const SHOWDOWN_GENERATE_BUSY = () =>
  * early (site-worker.js endedSiteResult), answered in place of a search.
  * Returns the route's body. Runs in opt-worker.js (runShowdownGenerate) or on the page.
  */
-/** The site builds without the GPP build mode (the app's alone until the site's task brings its shapes and copies inputs):
- *  a body carrying its three settings, from a page state stored as on, is built as a plain GPP build. Pure. */
-export function withoutGppMode(body) {
-  const keys = ["gppMode", "gppWithinPct", "gppMaxCopies"];
-  const s = body?.settings;
-  if (!s || typeof s !== "object" || !keys.some((k) => k in s)) return body;
-  return { ...body, settings: Object.fromEntries(Object.entries(s).filter(([k]) => !keys.includes(k))) };
-}
+/** The refusal for a GPP build mode request whose shapes or copies inputs cannot be had, as the app's route sends it. */
+export const GPP_MODE_UNAVAILABLE = (sentence) => errorBody("GPP_MODE_UNAVAILABLE", sentence);
 
+// The GPP build mode (Adam 12-24) runs as the app's route runs it (server/showdown/optimizer-routes.js runGenerate): the
+// settings checked first, then, with gppMode on, the tracked shapes (`shapesRead`, bakedShapesRead's answer, asked only for
+// such a build) and the field curves made into the engine's copies dial (gpp-copies.js gppEngineArgs, the build worker's
+// step); either missing builds nothing and says why.
 export function showdownGenerateResponse({
   board,
   body: rawBody,
   saved = [],
   curvesRead = null,
+  shapesRead = null,
   onLineup,
   deadline,
   partial,
 }) {
-  const body = withoutGppMode(rawBody ?? {});
+  const body = rawBody ?? {};
   if (!usableBoard(board)) return noBoardAnswer(board);
   const checked = generateBodyCheck(body);
   if (checked.error) return errorBody("VALIDATION_ERROR", checked.error);
   const week = board.slate?.week;
+  // Cash counts no saved lineup (the engine hands Cash no existing lineups), so its answer carries no saved-lineups note.
+  const readSaved = () =>
+    Number.isInteger(week)
+      ? {
+          saved: Array.isArray(saved) ? saved : [],
+          ...(body.settings?.mode === "cash" ? {} : { note: SITE_SAVED_NOTE }),
+        }
+      : { saved: [], note: WEEK_UNKNOWN_SAVED_NOTE };
+  const loadCurves = () => curvesRead ?? { error: curvesMissingSentence() };
+  let gpp = null;
+  if (!partial && generateRun({ board, body, readSaved }).run?.settings?.gppMode) {
+    gpp = gppRunFrom(shapesRead ?? { error: shapesMissingSentence() }, loadCurves(), board, checked.field);
+    if (gpp.error) return GPP_MODE_UNAVAILABLE(gpp.error);
+  }
+  const engine = (run) => {
+    if (!gpp) return generateShowdownLineups({ ...run, onLineup, deadline });
+    if (gpp.note) run.settings.notes.push(gpp.note);
+    return generateShowdownLineups({ ...gppEngineArgs({ ...run, gpp: gpp.run }), onLineup, deadline });
+  };
   return routeBody(
     generateAnswer({
       board,
       body,
       field: checked.field,
-      generate: partial ? () => partial : (run) => generateShowdownLineups({ ...run, onLineup, deadline }),
-      // Cash counts no saved lineup (the engine hands Cash no existing lineups), so its answer carries no saved-lineups note.
-      readSaved: () =>
-        Number.isInteger(week)
-          ? {
-              saved: Array.isArray(saved) ? saved : [],
-              ...(body.settings?.mode === "cash" ? {} : { note: SITE_SAVED_NOTE }),
-            }
-          : { saved: [], note: WEEK_UNKNOWN_SAVED_NOTE },
-      loadCurves: () => curvesRead ?? { error: curvesMissingSentence() },
+      generate: partial ? () => partial : engine,
+      readSaved,
+      loadCurves,
     }),
     board,
   );

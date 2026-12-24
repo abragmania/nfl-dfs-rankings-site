@@ -49,7 +49,6 @@ import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js"
 import { crossedNoteHtml } from "../limit-cross.js"; // item 18
 import { refusalNoteHtml } from "../limit-box.js"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
 import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js"; // the Variance % row, classic's too
-import { onSitePage } from "../tabs.js"; // the one is-site check: the GPP build mode is the app's alone for now
 
 // Classic's words (lineup-view.js NO_MATCH_TEXT) for a filter no lineup passes.
 export const NO_MATCH_TEXT = "No lineups here have all of the chosen players."; // the saved section's too (optimizer.js optimizerSavedFilter)
@@ -174,7 +173,7 @@ export function bandBoxesHtml(v) {
     </div>`;
   const teams = teamLimitsHtml(v.ms, v.board);
   const variance = cash ? "" : sdVarianceRowHtml(v.variancePos); // Cash has no Variance row and takes no height (2026-11-13)
-  const gppRow = cash || onSitePage() ? "" : sdGppRowHtml(v.ms); // the GPP build mode, GPP only, the app only (the site's is a later task)
+  const gppRow = cash ? "" : sdGppRowHtml(v.ms); // the GPP build mode, GPP only
   return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${teams}${variance}${gppRow}${lockLine}</div>`;
 }
 

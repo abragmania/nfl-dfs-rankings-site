@@ -13,7 +13,6 @@
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
 import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js";
 import { noteUnreadable, clearUnreadable } from "../storage-damage.js";
-import { onSitePage } from "../tabs.js"; // the one is-site check: the GPP build mode is never sent from the site
 import { limitsCrossed, crossedSentence } from "../limit-cross.js"; // item 18: Min % above Max % is refused by name
 import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js";
 import {
@@ -598,8 +597,7 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
     // The GPP build mode: sent only while switched on and both dials read (a bad dial blocks Build, gppModeProblem).
     const within = parseGppWithin(ms.gppWithin);
     const copies = parseGppCopies(ms.gppCopies);
-    // Never from the public site, even when a stored state says on: the site has no shapes or copies inputs (a later task).
-    if (ms.gppOn && !onSitePage() && !Number.isNaN(within) && !Number.isNaN(copies)) {
+    if (ms.gppOn && !Number.isNaN(within) && !Number.isNaN(copies)) {
       settings.gppMode = true;
       settings.gppWithinPct = within;
       settings.gppMaxCopies = copies;

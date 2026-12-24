@@ -29,6 +29,8 @@ import {
   readShowdownDeviceLineups,
   bakedCurvesRead,
   BAKED_CURVES_URL,
+  bakedShapesRead,
+  BAKED_SHAPES_URL,
   SHOWDOWN_GENERATE_FAILED,
   showdownBoardWithEdits,
   putShowdownEdits,
@@ -376,6 +378,22 @@ async function fieldCurves() {
   return read;
 }
 
+// The GPP build mode's baked tracked shapes, read as the app reads its file (site-showdown.js bakedShapesRead); a good read is
+// kept for the page, a failure is not (the next build tries again).
+let shapesKept = null;
+async function fieldShapes() {
+  if (shapesKept) return shapesKept;
+  let read;
+  try {
+    const res = await fetch(versionedUrl(BAKED_SHAPES_URL, await publishStamp()), FRESH_FETCH);
+    read = bakedShapesRead({ status: res.status, text: res.ok ? await res.text() : "" });
+  } catch (e) {
+    read = bakedShapesRead({ failure: e?.message ?? String(e) });
+  }
+  if (read.file) shapesKept = read;
+  return read;
+}
+
 // Body and answer as POST /api/showdown/<key>/lineup/meter ({cpt, flex, excludes?, field?}). Never throws: a failure is the
 // route's own LINEUP_METER_FAILED.
 // `tab` (Part F): the Cash tab's lineup is measured on the Cash board, as the route's `?tab=` (absent: GPP).
@@ -404,8 +422,8 @@ export async function postShowdownLineupSwaps(key, payload, _fetchImpl, tab) {
   }
 }
 
-// Body and answer as POST /api/showdown/<key>/lineup/gpp-hint, on the baked GPP board. Never throws. The page does not ask for it
-// on the site yet (the hint is desktop only, Adam 12-24; public/js/showdown/gpp-hint.js); the answer runs here as the app's does.
+// Body and answer as POST /api/showdown/<key>/lineup/gpp-hint, on the baked GPP board (public/js/showdown/gpp-hint.js asks). Never
+// throws; the answer runs here as the app's does.
 export async function postShowdownGppHint(key, payload) {
   try {
     const [board, curves] = await Promise.all([fieldBoard(key, "gpp"), fieldCurves()]);
@@ -416,8 +434,8 @@ export async function postShowdownGppHint(key, payload) {
   }
 }
 
-// Body and answer as POST /api/showdown/<key>/lineup/gpp-fill, on the baked GPP board. Never throws. The page does not ask for it
-// on the site yet (GPP fill the rest is desktop only, Adam 12-24; public/js/showdown/gpp-fill.js); the answer runs here as the app's does.
+// Body and answer as POST /api/showdown/<key>/lineup/gpp-fill, on the baked GPP board (public/js/showdown/gpp-fill.js asks). Never
+// throws; the answer runs here as the app's does.
 export async function postShowdownGppFill(key, payload) {
   try {
     const [board, curves] = await Promise.all([fieldBoard(key, "gpp"), fieldCurves()]);
@@ -471,12 +489,14 @@ export async function postShowdownLineupGenerate(key, payload) {
   try {
     return await runShowdownGenerate(async () => {
       // A Cash build runs on the Cash tab's board, a GPP build (or one with no mode) on GPP's, as the route does.
-      const [board, curvesRead] = await Promise.all([
+      // The GPP build mode's tracked shapes are read only for a build that asks for it (the file is large).
+      const [board, curvesRead, shapesRead] = await Promise.all([
         fieldBoard(key, tabOfMode(payload?.settings?.mode)),
         fieldCurves(),
+        payload?.settings?.gppMode === true ? fieldShapes() : null,
       ]);
       const saved = readShowdownDeviceLineups(pageStorage(), key);
-      return { board, body: payload, saved, curvesRead };
+      return { board, body: payload, saved, curvesRead, shapesRead };
     });
   } catch (e) {
     console.error("showdown generate: failed", e);
