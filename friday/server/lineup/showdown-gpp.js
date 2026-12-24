@@ -138,20 +138,11 @@ export function outsideNotes(g, o) {
 
 function gppPlanNotes(g, skips, { best }) {
   const out = [];
-  const totalText = g.total === null ? "no game total on the board" : `game total ${g.total}`;
-  const from = g.group === null ? `all nights (${totalText})` : `${GROUP_WORD[g.group]} nights (${totalText})`;
+  // One short line: the long per-shape list read as filler on the lineup screen (Adam 6:37 PM 12-24).
+  const skipped = skips.length ? ` · ${skips.length} shape${skips.length === 1 ? "" : "s"} skipped` : "";
   out.push(
-    `GPP build mode: shapes in proportion to the tracked players' builds on ${from}; each lineup the best of its shape within ${g.withinPct}% of the best (${best === null ? "none" : round2(best)})${g.maxCopies === null ? "" : ` and at most ${g.maxCopies} copies`}.`,
+    `GPP build mode · within ${g.withinPct}% of best (${best === null ? "none" : round2(best)})${g.maxCopies === null ? "" : ` · max ${g.maxCopies} copies`}${skipped}`,
   );
-  if (skips.length) {
-    const moved = skips.reduce((a, k) => a + k.moved, 0);
-    const list = skips
-      .map((k) => `${k.words}${k.moved ? ` (${k.moved} to ${k.toWords ?? "no shape left"})` : ""}`)
-      .join("; ");
-    out.push(
-      `${skips.length} shape${skips.length === 1 ? " had" : "s had"} no lineup passing the dials and your settings, so ${moved} draw${moved === 1 ? "" : "s"} went to the next shape: ${list}.`,
-    );
-  }
   return out;
 }
 
