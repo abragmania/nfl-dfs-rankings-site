@@ -16,12 +16,12 @@ export function stripName(name) {
 }
 
 /** `chips`: [{ slot, key, name }] (name null = an empty seat); `left` and `proj` null read as a dash, never zero. */
-export function lineupStripHtml({ chips, left, proj }) {
+export function lineupStripHtml({ chips, left, proj, extra = "" }) {
   const chip = ({ slot, key, name }) =>
     name === null
       ? `<span class="lus-chip"><i>${escapeHtml(slot)}</i><b>—</b></span>`
       : `<button type="button" class="lus-chip on" data-strip-remove="${escapeHtml(String(key))}" title="Tap to remove ${escapeHtml(name)}" aria-label="Remove ${escapeHtml(name)}"><i>${escapeHtml(slot)}</i><b>${escapeHtml(stripName(name))}</b></button>`;
-  return `<div class="lus-chips">${chips.map(chip).join("")}</div><div class="lus-figs"><span>Left <b${left < 0 ? ` class="over"` : ""}>${left === null ? "—" : money(left)}</b></span><span>Proj <b>${proj === null ? "—" : dec1(proj)}</b></span></div>`;
+  return `<div class="lus-chips">${chips.map(chip).join("")}</div><div class="lus-figs"><span>Left <b${left < 0 ? ` class="over"` : ""}>${left === null ? "—" : money(left)}</b></span><span>Proj <b>${proj === null ? "—" : dec1(proj)}</b></span>${extra}</div>`;
 }
 
 /** Draws the strip into `el`; `remove(key)` takes the tapped chip's man out. The one listener is set again on each draw, never added. */
@@ -31,6 +31,9 @@ export function paintLineupStrip(el, data, remove) {
   el.onclick = (event) => {
     const chip = event.target?.closest?.("[data-strip-remove]");
     if (chip) remove(chip.getAttribute("data-strip-remove"));
+    // Fill the rest from the bar: the page's fill listener asks; the folded panel opens so its finishes show.
+    if (event.target?.closest?.("[data-open-panel]"))
+      document.querySelector("[data-sd-panel-toggle][aria-expanded='false']")?.click();
   };
 }
 

@@ -129,6 +129,15 @@ function seatListTop(container, focus) {
   paintSdStrip();
 }
 
+/** The pinned bar's Fill the rest button: only while the panel is folded (open, the panel shows its own); "" when no fill applies. */
+function stripFillHtml() {
+  if (panelOpen || !lastBoard) return "";
+  const ask = fillAskHtml(lastKey, lastBoard);
+  return ask.includes("sd-fill-ask")
+    ? `<button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" data-open-panel>Fill the rest</button>`
+    : "";
+}
+
 /** The strip is put back after the filter bar rebuilds its insides (view.js renderFilterBar). */
 export function paintSdStrip() {
   if (!sdBar || !sdStrip || !lastBoard) return;
@@ -143,7 +152,13 @@ export function paintSdStrip() {
   const chips = [seat("CPT", "cpt", state.cpt), ...state.flex.map((s, i) => seat("FLEX", i, s))];
   paintLineupStrip(
     sdStrip,
-    { chips, left: totals.salaryLeft, proj: totals.filled ? totals.totalProj : null },
+    {
+      chips,
+      left: totals.salaryLeft,
+      proj: totals.filled ? totals.totalProj : null,
+      // Fill the rest in the pinned bar too: on a tablet the panel holding it starts folded (Adam 6:41 PM 12-24); its press opens the panel to show the finishes.
+      extra: stripFillHtml(),
+    },
     (key) => {
       if (key === "cpt") clearCaptain();
       else clearFlex(Number(key));
