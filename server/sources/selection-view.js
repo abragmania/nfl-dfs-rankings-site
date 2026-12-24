@@ -458,11 +458,18 @@ export function showdownSelectionBody(c, head) {
     sources: [...c.sources.map((s) => sdFileRow(c, kind, s)), ...unlistedRows(c, kind), sdTwoGunRow(c, kind)],
   });
   const { method } = c.kinds.sdOwnFlex;
+  // A game whose files list no Stokastic has nothing to stand: the short note then says what is done, a weighted average.
+  const noStokastic = !c.boardFailed && !c.sources.some((s) => s.id === "stokastic");
   return unknownWhenFailed(c, {
     ...head,
     sections: [
       sdProjection(c),
-      own("sdOwnFlex", "Ownership, FLEX", flexShort(method, c.agreeWithin), flexMethod(method, c.agreeWithin)),
+      own(
+        "sdOwnFlex",
+        "Ownership, FLEX",
+        flexShort(noStokastic ? "weighted" : method, c.agreeWithin),
+        flexMethod(method, c.agreeWithin),
+      ),
       own("sdOwnCpt", "Ownership, Captain", METHOD_SHORT.sdOwnCpt, METHOD.sdOwnCpt),
     ],
     shownOnly: shownOnly(c),

@@ -184,6 +184,7 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl .tbl td.lim input:focus{outline:none;border-color:var(--am)}
 .nl .tbl td.lim input.invalid{border-color:var(--rd)}
 .nl #thead th{top:calc(var(--filterbar-h,0px) - 1px)}
+@media (max-width:1300px){.nl #thead th{top:0;z-index:2}} /* the table scrolls in its own box here (board.css), so its heads stick to the box's top, not the filter bar's height down it, and over the pinned name cells */
 .nl .fbar{top:var(--tabs-h,0px)}
 .nl .who{display:flex;align-items:center;gap:0.5rem;min-width:0}
 .nl .who .whot{min-width:0}
@@ -443,7 +444,7 @@ html[data-theme="light"] .nl .opt .lch button.sm,html[data-theme="light"] .nl #l
 @media (min-width:1900px){.nl .top{flex-wrap:nowrap}.nl .top .stamps{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}.nl .top .stamps span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.nl .top .grow{flex:0 1 0.5rem;min-width:0}.nl .top .mode-tag{display:none}}
 html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtabs button.active,html[data-theme="light"] .nl .opt .act .go,html[data-theme="light"] .nl .go,html[data-theme="light"] .nl #lineups .lt-tabs .on,html[data-theme="light"] .nl #lineups .lt-sort button.on,html[data-theme="light"] .nl .opt .xf.on{color:#fff}
 /* Phone: no sideways scroll; the pool keeps Lock, Exclude and Cash chips. */
-@media (max-width:1830px){.nl .work{grid-template-columns:minmax(0,1fr) minmax(26.25rem,32.5rem)}}
+@media (max-width:1830px){.nl .work{grid-template-columns:minmax(0,1fr)}} /* one column: the pool and the panel share column 1 here (board.css), so a second column only squeezes both */
 @media (max-width:900px){
   body.nl-page{padding:0 0.5rem 2.5rem;overflow-x:clip}
   body:not(.nl-page) #classic-header{padding:0 0.5rem}
@@ -676,7 +677,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .set4.set2{grid-template-columns:repeat(2,1fr)} /* the Showdown Cash tab: Lineups to make and Build by (the team limits grid is its own row under them) */
 .nl .set4.set5{grid-template-columns:1.15fr 1.15fr 0.9fr 1.25fr} /* Showdown GPP: Lineups, Min unique, Max total own (R88) and Build by on one row (the team limits grid is its own row under them); Build by keeps the room its Projection | Median segment had */
 @media (max-width:900px){.nl .set4.set5{grid-template-columns:1fr 1fr}} /* a phone: two to a row, as the four-box row */
-.nl .sd-opt .opt-lockinfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl .sd-opt .opt-lockinfo{white-space:normal} /* the men held in the lineup are shown whole, on as many lines as they take */
 .nl .sd-opt .act-status:empty{display:none}
 .nl .sd-opt .sd-opt-head .lineup-status{margin:0.25rem 1rem}
 .nl .sd-opt .sd-opt-go{margin-bottom:0.375rem}

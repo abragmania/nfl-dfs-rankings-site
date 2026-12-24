@@ -17,6 +17,13 @@
 #log-panel .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;background:var(--p)}
 #log-panel .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
 #log-panel .lg-t .lg-n{text-align:right}
+#log-panel .lg-t td.lg-why{white-space:normal;overflow:visible;text-overflow:clip} /* the reason is read whole */
+/* A tablet: the fixed columns are narrower, so Why keeps room; a name or a from-to wraps rather than being cut. */
+@media (min-width:701px) and (max-width:1300px){
+  #log-panel .lg-t .c-at{width:8.25rem}#log-panel .lg-t .c-tm{width:4.25rem}#log-panel .lg-t .c-nm{width:9.5rem}#log-panel .lg-t .c-ps{width:2.75rem}#log-panel .lg-t .c-wh{width:6.75rem}#log-panel .lg-t .c-ft{width:9rem}#log-panel .lg-t .c-mv{width:3.25rem}#log-panel .lg-t .c-bw{width:4.5rem}
+  #log-panel .lg-t td,#log-panel .lg-t th{padding-left:0.375rem;padding-right:0.375rem}
+  #log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-wh,#log-panel .lg-t td.lg-ft{white-space:normal;overflow:visible;text-overflow:clip}
+}
 #log-panel .lg-mv{font-weight:600}
 /* A change's size (log-view.js changeSize): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
 #log-panel .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}

@@ -17,6 +17,8 @@ export function gameTileHtml(game) {
     return `${img}<b>${escapeHtml(abbr)}</b>${spread ? `<span class="sd-gl-mu">${escapeHtml(spread)}</span>` : ""}<b class="sd-gl-implied">${escapeHtml(implied)}</b>`;
   };
   const total = lineMissing ? "—" : dec1(game.total);
-  const wx = weatherText(game).replaceAll(" · ", " ") || "weather —"; // an outdoor game with no forecast says so
+  // The Showdown board's game carries the roof only on its weather record, not as the classic board's `roof`.
+  const roof = game.roof ?? (game.weather?.indoor === true ? "indoor" : undefined);
+  const wx = weatherText({ ...game, roof }).replaceAll(" · ", " ") || "weather —"; // an outdoor game with no forecast says so
   return `<span class="sd-gl" id="sd-game-tile">${team(game.away)}<span class="sd-gl-mu">@</span>${team(game.home)}<span class="sd-gl-mu">· O/U</span><b>${escapeHtml(total)}</b><span class="sd-gl-mu">· ${escapeHtml(wx)}</span></span>`;
 }

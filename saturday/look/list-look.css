@@ -48,3 +48,19 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 .fs-strip .osgo:disabled { opacity: 0.6; cursor: progress; }
 .fs-strip .osmsg { color: var(--tx); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fs-strip .osmsg.oserr { color: var(--rd); }
+
+/* ---- Touch screens (an iPad): the row buttons, thumbs and chips are 2.5625rem (36px on a portrait iPad) to tap; a mouse keeps the dense sizes. A phone has its own sizes (look.css). ---- */
+@media (pointer: coarse) and (min-width: 901px) {
+  .nl .ctl button, .nl .ctl .row-ico, .nl .ctl .star-btn { width: 2.5625rem; height: 2.5625rem; }
+  .nl .bump-btn { min-width: 2.5625rem; height: 2.5625rem; }
+  .nl .bump-ctl { width: auto; gap: 0.125rem; }
+  .nl .chip, .nl .tchip, .nl .tabs button, .nl .pview .pv { min-height: 2.5625rem; }
+  .nl .tchip { min-width: 2.5625rem; }
+  .nl #tbody td.ctl:not(:first-child), .nl #sd-tbody td.ctl:not(:first-child), .nl #thead th.ctl:not(:first-child), .nl #sd-thead th.ctl:not(:first-child) { padding-left: 0.0625rem; padding-right: 0.0625rem; }
+  .nl #tbody td.bmp, .nl #sd-tbody td.bmp, .nl #thead th.bmp, .nl #sd-thead th.bmp { padding-left: 0.125rem; padding-right: 0.125rem; }
+}
+/* A portrait tablet: the figures sit closer, so the bigger buttons do not push the last columns off the screen. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1100px) {
+  .nl #thead th.num, .nl #tbody td.num, .nl #sd-thead th.num, .nl #sd-tbody td.num { padding-left: 0.125rem; padding-right: 0.125rem; }
+  .nl td.own .b { width: 1.25rem; margin-right: 0.1875rem; }
+}
