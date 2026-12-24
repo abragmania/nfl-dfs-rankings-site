@@ -595,6 +595,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .work.sd-work{grid-template-columns:minmax(0,1fr) 36rem} /* the panel is one fixed width and never stretches; the pool has all the rest */
 .nl .sd-work .opt{top:var(--filterbar-h,0px);max-height:calc(100vh - var(--filterbar-h,0px) - 0.5rem)}
 @media (max-width:1830px){.nl .work.sd-work{grid-template-columns:minmax(0,1fr)}} /* a laptop: the panel above the pool, as on the classic screen (board.css) */
+/* Stacked above the pool the panel scrolls with the page: kept sticky with its own scroll box it pinned over the pool once it grew to the screen's height (GPP fill the rest), covering the Players | Swaps switch and cutting its own foot. */
+@media (max-width:1830px){.nl .sd-work .opt{position:static;max-height:none;overflow:visible}}
 /* The Showdown panel beside its pool: the lineup box, the settings and the totals are sized for the panel's 36rem, not the classic panel's wider column. The pool's spare width is shared by its columns. */
 @media (min-width:1831px){
   .nl .sd-work #sd-thead th:last-child,.nl .sd-work #sd-tbody td:last-child{width:auto}

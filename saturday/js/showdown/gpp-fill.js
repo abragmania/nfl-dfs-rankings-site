@@ -4,11 +4,13 @@
 // lineup carries a "Fill the rest" button; its answer (POST .../lineup/gpp-fill, server/showdown/gpp-fill.js) is drawn in the
 // right-hand column directly under the working lineup, as NBA's "Suggested finishes" column is (Adam 12-24: the full-width
 // cards were "spread out too wide... not attractive, not that helpful, not that intuitive... look to NBA for visual
-// inspiration"): compact cards stacked from the highest-projected finish down to the most unique one within the Within % dial,
-// each a title line (points given up in red, copies in green), a two-way bar (points lost to the left of a centre tick,
-// uniqueness to the right) and one wrapped line of only the men the finish adds; his locked men are named once in the heading.
-// The top card is outlined in amber like NBA's "Best fit" (it is only the top projection; no other judgement is made). Hovering
-// or focusing a card previews its men, ghosted, in the working lineup's empty seats; Load commits it.
+// inspiration"). Adam 5:35 PM 12-24: "I want to see the optimal v unique tradeoffs of the lineup. Visually and clearly. No
+// bullshit explanatory text keep it looking sleek... make it clear what I'm looking at... And # of copies per 100k". So: one
+// small chart (projected points across, copies per 100,000 entries up on a log scale, fewer copies higher), each finish a
+// numbered dot on the frontier line; under it one tight row per finish with the same number: the men it adds, its projection,
+// points off the top, copies per 100k, Load. His locked men are named once in the heading. The top finish is amber (it is only
+// the top projection; no other judgement is made). Hovering or focusing a row or its dot lights both and previews its men,
+// ghosted, in the working lineup's empty seats; Load commits it.
 // Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
@@ -23,6 +25,7 @@ import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js"
 import { findRow, SALARY_CAP } from "./lineup-saved.js";
 import { showdownPalette } from "./lineup-look.js";
 import { slotPlayerHtml } from "./lineup-slots.js";
+import { shortName } from "../lineup-card.js";
 
 export const FILL_TITLE = "GPP · suggested finishes: optimal → unique";
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -130,45 +133,33 @@ export function fillAskHtml(key, board) {
   return `<div class="sd-gpp-fill-ask"><span>GPP · ${n} locked</span><button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" title="Around your locked seats: the highest-projected finish, then the best finish at each lower copies level, to see what each step of uniqueness costs in points">Fill the rest</button></div>`;
 }
 
-const copiesWords = (c) => {
+/** A copies figure as the rows show it: "42 / 100k", "<0.01 / 100k", or "—" when there is none. The fill body sends no field,
+ *  so the server counts copies in its default field of 100,000 entries (server/lineup/sd-uniqueness.js DEFAULT_FIELD): the
+ *  figure already is copies per 100,000 and is shown as it comes. */
+export function per100kText(c) {
   const t = copiesText(c);
-  return t === null ? "copies unknown" : `${t} ${t === "1" ? "copy" : "copies"}`;
-};
-
-/** How many times more unique `c` is than `first` (copies, floored at the meter's smallest figure), as "9.2× more unique"
- *  (the swaps panel's wording), or "". */
-function timesWords(c, first) {
-  if (typeof c !== "number" || typeof first !== "number") return "";
-  if (c < COPIES_FLOOR) return ""; // under the meter's smallest figure the ratio is not a real number; "<0.01 copies" says it
-  const x = Math.max(first, COPIES_FLOOR) / Math.max(c, COPIES_FLOOR);
-  if (x < 1.05) return "";
-  return `${x >= 10 ? Math.round(x) : x.toFixed(1)}× more unique`;
+  return t === null ? "—" : `${t} / 100k`;
 }
 
-/** A man's opponent as the working slots name it: "@PHI" away, "v HOU" at home; "" when the game is not known. */
-function oppWords(team, game) {
-  if (!team || !game?.away || !game?.home) return "";
-  if (team === game.away) return `@${game.home}`;
-  if (team === game.home) return `v ${game.away}`;
-  return "";
-}
-
-/** Only the men a finish adds (his locks are named once in the heading), as one wrapped line: the seat label where it changes,
- *  then "Name POS @OPP" each, then the salary the finish leaves and its projection. */
-function addsHtml(step, board) {
-  let seat = null;
-  const men = step.slots
+/** Only the men a finish adds (his locks are named once in the heading), short names, "CPT" before an added Captain. */
+function addsHtml(step) {
+  return step.slots
     .filter((s) => !s.locked)
-    .map((s) => {
-      const label = s.slot === "CPT" ? "CPT" : "FLEX";
-      const lead = label !== seat ? `<span class="sd-gpp-fill-seat">${label}</span> ` : "";
-      seat = label;
-      const opp = oppWords(s.team, board?.game);
-      return `<span class="sd-gpp-fill-man">${lead}<b>${escapeHtml(s.name ?? "")}</b> <span class="sd-gpp-fill-pos">${escapeHtml(s.pos ?? "")}${opp ? ` ${escapeHtml(opp)}` : ""}</span></span>`;
-    })
+    .map(
+      (s) =>
+        `<span class="sd-gpp-fill-man">${s.slot === "CPT" ? `<span class="sd-gpp-fill-seat">CPT</span> ` : ""}<b>${escapeHtml(shortName(s.name, s.pos))}</b> <span class="sd-gpp-fill-pos">${escapeHtml(s.pos ?? "")}</span></span>`,
+    )
     .join(`<span class="sd-gpp-fill-dot"> · </span>`);
+}
+
+/** A row's hover title: the salary the finish leaves and the full names of the men it adds. */
+function rowTitle(step) {
   const left = typeof step.salary === "number" ? `${money(SALARY_CAP - step.salary)} left` : "salary unknown";
-  return `${men}<span class="sd-gpp-fill-dot"> · </span><span class="sd-gpp-fill-left">${escapeHtml(left)} · ${escapeHtml(step.proj.toFixed(2))} pts</span>`;
+  const names = step.slots
+    .filter((s) => !s.locked)
+    .map((s) => `${s.name ?? ""}${s.slot === "CPT" ? " (CPT)" : ""}`)
+    .join(", ");
+  return `${names} · ${left}`;
 }
 
 function loadHtml(e, i, confirm) {
@@ -178,58 +169,126 @@ function loadHtml(e, i, confirm) {
   return anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align: "right" });
 }
 
-/** A step's points-given-up words, read from its figure, not its place: "top" only when it gives nothing up (when the top
- *  finish has no copies figure the first step is lower than it and says by how much). */
+/** A step's points-off-the-top words, read from its figure, not its place: "top" only when it gives nothing up (when the top
+ *  finish has no copies figure the first step is lower than it and says by how much), else "−3.1". */
 export function stepLostWords(step) {
-  return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(2)} pts` : "top";
+  return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(1)}` : "top";
 }
 
-/** The two-way bar: points given up grow left from the centre tick in red, uniqueness grows right in green. */
-const twoWayHtml = (lostPct, uniqPct) =>
-  `<div class="sd-gpp-fill-two" aria-hidden="true"><span class="sd-gpp-fill-half sd-gpp-fill-half-lost"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-lost" style="width:${lostPct.toFixed(1)}%"></span></span><span class="sd-gpp-fill-tick"></span><span class="sd-gpp-fill-half"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-uniq" style="width:${uniqPct.toFixed(1)}%"></span></span></div>`;
-
-/** One step's compact card: the title line with Load, the two-way bar, the men it adds. The top card carries the amber outline. */
-function stepHtml(e, board, step, i, scale, confirm) {
-  const lostPct = scale.maxLost > 0 ? Math.min(100, (step.lost / scale.maxLost) * 100) : 0;
-  const uniq =
-    scale.span > 0 && typeof step.copies === "number"
-      ? Math.min(100, (Math.log(scale.first / Math.max(step.copies, COPIES_FLOOR)) / scale.span) * 100)
-      : 0;
+/** One step's row: its number (the chart dot's), the men it adds, its projection, points off the top, copies per 100k, Load.
+ *  The top row is amber. */
+function stepHtml(e, step, i, confirm) {
   const lostWords = stepLostWords(step);
-  const times = timesWords(step.copies, scale.firstCopies);
-  const pts =
+  const off =
     lostWords === "top"
-      ? `<span class="sd-gpp-fill-top">Top · ${escapeHtml(step.proj.toFixed(2))} pts</span>`
+      ? `<span class="sd-gpp-fill-top">Top</span>`
       : `<span class="sd-gpp-fill-lost">${escapeHtml(lostWords)}</span>`;
-  const dot = `<span class="sd-gpp-fill-dot"> · </span>`;
-  const title = `${pts}${dot}<span class="sd-gpp-fill-copies">${escapeHtml(copiesWords(step.copies))}</span>${times ? `${dot}<span class="sd-gpp-fill-times">${escapeHtml(times)}</span>` : ""}`;
   const id = `${e.id}:${i}`;
-  return `<div class="sd-gpp-fill-card${i === 0 ? " sd-gpp-fill-best" : ""}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="Hover to preview this GPP finish in your empty seats">
-    <div class="sd-gpp-fill-head"><span class="sd-gpp-fill-title">${title}</span>${loadHtml(e, i, confirm)}</div>
-    ${twoWayHtml(lostPct, uniq)}
-    <div class="sd-gpp-fill-adds">${addsHtml(step, board)}</div>
-  </div>`;
+  return `<div class="sd-gpp-fill-card${i === 0 ? " sd-gpp-fill-best" : ""}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(rowTitle(step))}"><span class="sd-gpp-fill-n">${i + 1}</span><span class="sd-gpp-fill-adds">${addsHtml(step)}</span><span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>${off}<span class="sd-gpp-fill-copies">${escapeHtml(per100kText(step.copies))}</span>${loadHtml(e, i, confirm)}</div>`;
 }
 
-function footHtml(d, withinPct) {
+/** Tick values for the copies axis (log10 bounds lo..hi): whole decades when the range spans two or more, else 1, 2 and 5 of
+ *  each decade; at most five. */
+function copiesTicks(lo, hi) {
+  const decades = Math.floor(hi) - Math.ceil(lo) + 1;
+  const mults = decades >= 2 ? [1] : [1, 2, 5];
+  const out = [];
+  for (let k = Math.floor(lo); k <= Math.ceil(hi); k++)
+    for (const m of mults) {
+      const v = m * 10 ** k;
+      const l = Math.log10(v);
+      if (l >= lo - 1e-9 && l <= hi + 1e-9) out.push(v);
+    }
+  if (out.length <= 5) return out;
+  const every = Math.ceil(out.length / 5);
+  return out.filter((_, i) => i % every === 0);
+}
+
+const tickText = (v) => (v >= 1000 ? `${Number((v / 1000).toPrecision(2))}k` : String(Number(v.toPrecision(2))));
+
+function niceStep(span, n) {
+  const raw = span / n;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+
+// The chart's drawing box in its own units (the SVG scales with the panel's width, so its text scales with it).
+const CH = { w: 360, h: 118, l: 30, r: 10, t: 16, b: 24 };
+
+/** The trade-off chart: projected points across (higher right), copies per 100,000 up on a log scale (fewer copies higher),
+ *  each step a numbered dot on the frontier line; the top step amber. Hover a dot to light its row. */
+function chartHtml(e, d, steps) {
+  const pw = CH.w - CH.l - CH.r;
+  const ph = CH.h - CH.t - CH.b;
+  const projs = steps.map((s) => s.proj);
+  const logs = steps.map((s) => Math.log10(Math.max(s.copies, COPIES_FLOOR)));
+  let xLo = Math.min(...projs);
+  let xHi = Math.max(...projs);
+  const xPad = Math.max((xHi - xLo) * 0.08, 0.5);
+  xLo -= xPad;
+  xHi += xPad;
+  let yLo = Math.min(...logs);
+  let yHi = Math.max(...logs);
+  const yPad = Math.max((yHi - yLo) * 0.12, 0.15);
+  yLo -= yPad;
+  yHi += yPad;
+  const x = (p) => CH.l + ((p - xLo) / (xHi - xLo)) * pw;
+  const y = (l) => CH.t + ((l - yLo) / (yHi - yLo)) * ph;
+  const f = (n) => n.toFixed(1);
+  const ticks = copiesTicks(yLo, yHi);
+  // A narrow range can hold no 1, 2 or 5: the highest and lowest figures are marked instead.
+  const marks = ticks.length ? ticks : [...new Set([Math.max(...logs), Math.min(...logs)])].map((l) => 10 ** l);
+  const grid = marks
+    .map((v) => {
+      const yy = f(y(Math.log10(v)));
+      return `<line class="sd-gpp-fill-grid" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${yy}" y2="${yy}"/><text class="sd-gpp-fill-tk" x="${CH.l - 4}" y="${yy}" text-anchor="end" dominant-baseline="middle">${escapeHtml(tickText(v))}</text>`;
+    })
+    .join("");
+  const step = niceStep(xHi - xLo, 5);
+  const xTicks = [];
+  for (let v = Math.ceil(xLo / step) * step; v <= xHi + 1e-9; v += step) xTicks.push(v);
+  const base = CH.t + ph;
+  const xAxis = `<line class="sd-gpp-fill-axis" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${base}" y2="${base}"/>${xTicks
+    .map(
+      (v) =>
+        `<text class="sd-gpp-fill-tk" x="${f(x(v))}" y="${base + 10}" text-anchor="middle">${escapeHtml(v.toFixed(step < 1 ? 1 : 0))}</text>`,
+    )
+    .join("")}`;
+  const labels = `<text class="sd-gpp-fill-ax" x="${CH.l - 4}" y="8" text-anchor="start">Copies / 100k</text><text class="sd-gpp-fill-ax" x="${CH.w - CH.r}" y="${CH.h - 2}" text-anchor="end">Proj pts</text>`;
+  const pts = steps.map((s, i) => [x(s.proj), y(logs[i])]);
+  const line = `<polyline class="sd-gpp-fill-line" points="${pts.map(([a, b]) => `${f(a)},${f(b)}`).join(" ")}"/>`;
+  const dots = steps
+    .map((s, i) => {
+      const id = `${e.id}:${i}`;
+      const [cx, cy] = pts[i];
+      return `<g class="sd-gpp-fill-pt${i === 0 ? " sd-gpp-fill-best" : ""}" data-fill-dot="${escapeHtml(id)}"><title>${escapeHtml(`${i + 1} · ${s.proj.toFixed(1)} pts · ${per100kText(s.copies)}`)}</title><circle cx="${f(cx)}" cy="${f(cy)}" r="5.5"/><text x="${f(cx)}" y="${f(cy)}" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`;
+    })
+    .join("");
+  // How the steps were found goes to the chart's hover only (Adam 5:35 PM 12-24: no explanatory text on the face).
+  const found = d.frontierSize ?? steps.length;
+  const how = `Each step is the highest projection with at most 90% of the copies of the step before it; ${steps.length === found ? `${found} found` : `${steps.length} of ${found} shown, spread evenly by copies`}, down to within ${e.body.withinPct}% of the top${typeof d.floor === "number" ? ` (${d.floor.toFixed(2)} pts)` : ""}. Copies are the lineup meter's estimate in a field of 100,000 entries.`;
+  return `<svg class="sd-gpp-fill-chart" viewBox="0 0 ${CH.w} ${CH.h}" role="img" aria-label="GPP finishes: projected points against copies per 100,000 entries"><title>${escapeHtml(how)}</title>${grid}${xAxis}${labels}${line}${dots}</svg>`;
+}
+
+/** The column heads over the rows, short. */
+const COLS_HTML = `<div class="sd-gpp-fill-cols" aria-hidden="true"><span>#</span><span>Adds</span><span>Proj</span><span>Off top</span><span>Copies</span><span></span></div>`;
+
+/** The foot: only what applies, each one short muted line (search stopped early, a team limit lifted, seats with no ownership);
+ *  "" when nothing applies. */
+function footHtml(d) {
   const lines = [];
-  const found = d.frontierSize ?? 0;
-  const shown = d.steps?.length ?? 0;
-  lines.push(
-    `Each GPP step is the highest projection with fewer estimated copies than the step before it (each at most 90% of its copies); ${shown === found ? `${shown} found` : `${shown} of ${found} found, spread evenly by copies`}, down to within ${withinPct}% of the top${typeof d.floor === "number" ? ` (${d.floor.toFixed(2)} pts)` : ""}. Points are tonight's board projections; copies are the lineup meter's estimate. The amber card is the top projection, nothing more.`,
-  );
-  if (d.stoppedBy === "time")
-    lines.push("The search stopped at its time limit: finishes more unique than the last step were not searched.");
-  if (d.stoppedBy === "steps") lines.push("The search stopped at its step limit: more unique finishes may exist.");
-  for (const n of Array.isArray(d.notes) ? d.notes : []) if (typeof n === "string" && n) lines.push(n); // a team limit his locked men passed, lifted for these finishes
+  if (d.stoppedBy === "time") lines.push(escapeHtml("Search hit its time limit: more unique finishes may exist."));
+  if (d.stoppedBy === "steps") lines.push(escapeHtml("Search hit its step limit: more unique finishes may exist."));
+  for (const n of Array.isArray(d.notes) ? d.notes : []) if (typeof n === "string" && n) lines.push(escapeHtml(n)); // a team limit his locked men passed, lifted for these finishes
   const blanks = Array.isArray(d.blanks) ? d.blanks : [];
   if (blanks.length) {
     const names = blanks.map((b) => `${b.name} (${b.seat === "CPT" ? "Captain" : "FLEX"})`).join(", ");
     lines.push(
-      `<span title="${escapeHtml(names)}">${blanks.length} seat${blanks.length === 1 ? "" : "s"} with no ownership or no projection never appear on the ladder (no copies figure).</span>`,
+      `<span title="${escapeHtml(names)}">${blanks.length} seat${blanks.length === 1 ? "" : "s"} with no ownership or projection left out</span>`,
     );
   }
-  return `<div class="sd-gpp-fill-foot">${lines.map((l) => (l.startsWith("<span") ? l : escapeHtml(l))).join("<br>")}</div>`;
+  return lines.length ? `<div class="sd-gpp-fill-foot">${lines.join("<br>")}</div>` : "";
 }
 
 function panelInner(e, board, confirm) {
@@ -246,22 +305,13 @@ function panelInner(e, board, confirm) {
     return `${head}<div class="sd-gpp-hint-error">GPP fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
   const d = e.data ?? {};
   const steps = Array.isArray(d.steps) ? d.steps : [];
+  const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm) : "";
   if (!steps.length) {
-    const unknown = d.unknownTop ? unknownHtml(e, board, d.unknownTop, confirm) : "";
-    return `${head}<div class="sd-gpp-fill-note">GPP: ${escapeHtml(d.reason ?? "No finish was found.")}</div>${unknown}`;
+    const rows = unknown ? `<div class="sd-gpp-fill-cards">${COLS_HTML}${unknown}</div>` : "";
+    return `${head}<div class="sd-gpp-fill-note">GPP: ${escapeHtml(d.reason ?? "No finish was found.")}</div>${rows}${footHtml(d)}`;
   }
-  const firstCopies = steps[0].copies;
-  const last = steps[steps.length - 1];
-  const first = Math.max(firstCopies ?? COPIES_FLOOR, COPIES_FLOOR);
-  const scale = {
-    maxLost: Math.max(...steps.map((s) => s.lost)),
-    firstCopies,
-    first,
-    span: Math.log(first / Math.max(last.copies ?? first, COPIES_FLOOR)),
-  };
-  const cards = steps.map((s, i) => stepHtml(e, board, s, i, scale, confirm)).join("");
-  const unknown = d.unknownTop ? unknownHtml(e, board, d.unknownTop, confirm) : "";
-  return `${head}<div class="sd-gpp-fill-cards">${cards}</div>${unknown}${footHtml(d, e.body.withinPct)}`;
+  const cards = steps.map((s, i) => stepHtml(e, s, i, confirm)).join("");
+  return `${head}${chartHtml(e, d, steps)}<div class="sd-gpp-fill-cards">${COLS_HTML}${cards}${unknown}</div>${footHtml(d)}`;
 }
 
 /** The words after the set-apart top finish's men: why it has no copies estimate (the server's `why`, naming the seats). */
@@ -270,8 +320,11 @@ export function unknownWhyWords(step) {
   return `has no copies estimate${why}, so it is not on the ladder.`;
 }
 
-function unknownHtml(e, board, step, confirm) {
-  return `<div class="sd-gpp-fill-unknown"><span>The highest-projected GPP finish (${step.proj.toFixed(2)} pts: ${addsHtml(step, board)}) ${escapeHtml(unknownWhyWords(step))}</span>${loadHtml(e, "top", confirm)}</div>`;
+/** The set-apart top finish (no copies figure) as one muted row under the others: "?" for its number, no dot on the chart; why
+ *  it has no figure is its hover. */
+function unknownHtml(e, step, confirm) {
+  const id = `${e.id}:top`;
+  return `<div class="sd-gpp-fill-card sd-gpp-fill-unknown" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(`${rowTitle(step)} · The highest-projected GPP finish ${unknownWhyWords(step)}`)}"><span class="sd-gpp-fill-n">?</span><span class="sd-gpp-fill-adds">${addsHtml(step)}</span><span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span><span class="sd-gpp-fill-top">Top</span><span class="sd-gpp-fill-copies">${escapeHtml(per100kText(null))}</span>${loadHtml(e, "top", confirm)}</div>`;
 }
 
 /** The GPP fill panel's holder under the working lineup: empty until Fill the rest is pressed for these settings. */
@@ -321,10 +374,10 @@ export function fillKeepsSeats(id, seats) {
   return (seats?.flex ?? []).every((s) => !s || flex.has(String(s.id)));
 }
 
-// The hover preview: the card's men are drawn, ghosted, into the working lineup's empty seats by swapping each empty seat's
-// element for a ghost row; leaving the card swaps the original elements back (their click wiring untouched). A redraw that
-// replaced the lineup meanwhile leaves nothing to restore.
-let preview = null; // { card, swaps: [{ orig, ghost }] }
+// The hover preview: a hovered row or chart dot lights both, and the finish's men are drawn, ghosted, into the working lineup's
+// empty seats by swapping each empty seat's element for a ghost row; leaving swaps the original elements back (their click
+// wiring untouched). A redraw that replaced the lineup meanwhile leaves nothing to restore.
+let preview = null; // { id, lit: [row and dot elements], swaps: [{ orig, ghost }] }
 
 function ghostOf(row, isCpt, palette) {
   const t = document.createElement("template");
@@ -338,16 +391,21 @@ function ghostOf(row, isCpt, palette) {
   return ghost;
 }
 
-function startPreview(card) {
+function startPreview(id) {
   endPreview();
-  const step = stepOf(card.dataset.fillCard);
+  const step = stepOf(id);
+  if (!step) return;
+  // Step ids are "f<n>:<index>" or "f<n>:top": safe inside a quoted attribute selector.
+  const lit = [...document.querySelectorAll(`[data-fill-card="${id}"],[data-fill-dot="${id}"]`)];
+  for (const el of lit) el.classList.add("sd-gpp-fill-previewing");
+  const swaps = [];
+  preview = { id, lit, swaps };
   const wk = document.getElementById("sd-lineup-wk");
-  if (!step || !wk || !lastBoard) return;
+  if (!wk || !lastBoard) return;
   const seated = new Set([...wk.querySelectorAll(".sd-slot[data-card-id]")].map((el) => el.dataset.cardId));
   const isSeated = (s) => seated.has(String(s.personId)) || seated.has(String(s.id));
   const men = step.slots.filter((s) => !isSeated(s));
   const palette = showdownPalette(lastBoard);
-  const swaps = [];
   const put = (el, s, isCpt) => {
     const row = findRow(lastBoard, s.id);
     const ghost = row ? ghostOf(row, isCpt, palette) : null;
@@ -362,27 +420,29 @@ function startPreview(card) {
   [...wk.querySelectorAll(".sd-slot.empty[data-flex-index]")].forEach((el, i) => {
     if (flexMen[i]) put(el, flexMen[i], false);
   });
-  card.classList.add("sd-gpp-fill-previewing");
-  preview = { card, swaps };
 }
 
 function endPreview() {
   if (!preview) return;
   for (const { orig, ghost } of preview.swaps) if (ghost.isConnected) ghost.replaceWith(orig);
-  preview.card.classList.remove("sd-gpp-fill-previewing");
+  for (const el of preview.lit) el.classList.remove("sd-gpp-fill-previewing");
   preview = null;
 }
 
-const cardAt = (node) => node?.closest?.(".sd-gpp-fill-card[data-fill-card]") ?? null;
+/** The step id of the row or chart dot `node` is in, or null. */
+function fillIdAt(node) {
+  const el = node?.closest?.("[data-fill-card],[data-fill-dot]");
+  return el ? (el.dataset.fillCard ?? el.dataset.fillDot ?? null) : null;
+}
 
 function onEnter(ev) {
-  const card = cardAt(ev.target);
-  if (card && preview?.card !== card) startPreview(card);
+  const id = fillIdAt(ev.target);
+  if (id && preview?.id !== id) startPreview(id);
 }
 
 function onLeave(ev) {
-  if (!preview || !preview.card.contains(ev.target)) return;
-  if (ev.relatedTarget && preview.card.contains(ev.relatedTarget)) return;
+  if (!preview || fillIdAt(ev.target) !== preview.id) return;
+  if (fillIdAt(ev.relatedTarget) === preview.id) return;
   endPreview();
 }
 
@@ -398,7 +458,14 @@ export function onFillClicks(onLoad) {
     const load = ev.target?.closest?.("[data-action='sd-fill-load']");
     if (load) {
       endPreview();
-      onLoad(load.dataset.fill);
+      return onLoad(load.dataset.fill);
+    }
+    // A tapped chart dot lights its row (no hover on a touch screen) and brings the row into view.
+    const dot = ev.target?.closest?.("[data-fill-dot]");
+    if (dot) {
+      const id = dot.dataset.fillDot;
+      if (preview?.id !== id) startPreview(id);
+      document.querySelector(`[data-fill-card="${id}"]`)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
     }
   });
   document.addEventListener("mouseover", onEnter);
