@@ -1,16 +1,16 @@
 {
-  "publishedAt": "2026-12-24T22:14:28.627Z",
+  "publishedAt": "2026-12-24T22:34:21.694Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2026-12-24T22:13:31.421Z",
-  "latestBoardAt": "2026-12-24T22:13:40.954Z",
+  "latestBoardAt": "2026-12-24T22:15:04.376Z",
   "dataReadAt": "2026-12-24T22:09:24.374Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w16-WASMIN",
     "2026-w16-HOUPHI"
   ],
-  "sourceCommit": "ff55b4e42436e58f6d17e7c66f3cac8c480edcf8",
+  "sourceCommit": "cf2547d3c6a463f5fd1466d3eb19aa52e6f52b90",
   "appCommit": "de20d3bfb6dec6cc7adb6bd477b1ce64edcf5e0b",
   "machine": "desktop",
   "matchups": true

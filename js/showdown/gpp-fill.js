@@ -14,7 +14,6 @@
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
 import { escapeHtml, money } from "../format.js";
 import { isSampleMode } from "../api.js";
-import { onSitePage } from "../tabs.js";
 import { postShowdownGppFill } from "./api.js";
 import { optimizerState, optimizerLive } from "./optimizer.js";
 import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js";
@@ -35,7 +34,7 @@ let nextId = 1;
 /** True on the live app (not the site, not sample mode). */
 function fillAllowed() {
   if (typeof window === "undefined") return false;
-  if (onSitePage() || isSampleMode()) return false;
+  if (isSampleMode()) return false;
   return optimizerLive();
 }
 
