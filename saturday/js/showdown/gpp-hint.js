@@ -71,12 +71,13 @@ export function hintBody(board, cptId, flexIds, dials, locked = false) {
   };
 }
 
-/** The line's words for an answer: "Same shape, +4.2 pts, 2.1 copies"; null without a hint. */
+/** The line's words for an answer: "GPP hint: same shape, +4.2 pts, 2.1 copies"; null without a hint. Led by GPP so it is
+ *  never read as a Cash figure (Adam 1:34 PM 12-24). */
 export function hintWords(data) {
   const h = data?.hint;
   if (!h || typeof h.gain !== "number") return null;
   const copies = copiesText(h.copies);
-  return `Same shape, +${h.gain.toFixed(1)} pts, ${copies === null ? "copies unknown" : `${copies} ${copies === "1" ? "copy" : "copies"}`}`;
+  return `GPP hint: same shape, +${h.gain.toFixed(1)} pts, ${copies === null ? "copies unknown" : `${copies} ${copies === "1" ? "copy" : "copies"}`}`;
 }
 
 function entryFor(key, board, body, place) {
@@ -132,7 +133,7 @@ function innerHtml(e, place, confirm) {
   if (e.status === "error") return `<span class="sd-gpp-hint-error">GPP hint: ${escapeHtml(e.message ?? "")}</span>`;
   if (e.status !== "ok") return "";
   const words = hintWords(e.data);
-  if (!words) return place === "wk" && e.data?.reason ? escapeHtml(e.data.reason) : "";
+  if (!words) return place === "wk" && e.data?.reason ? `GPP hint: ${escapeHtml(e.data.reason)}` : "";
   const key = `load:hint:${e.id}`;
   const btn = `<button type="button" class="sd-gpp-hint-load" data-action="sd-hint-load" data-hint="${escapeHtml(e.id)}">Load</button>`;
   return `${escapeHtml(words)} · ${anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align: "left" })}`;

@@ -35,6 +35,7 @@ import { DUPLICATE_CODE, findDuplicate, duplicateMessage } from "../server/lineu
 import { meterAnswer, validateMeterBody, halvesOf, zFor } from "../server/showdown/meter-answer.js";
 import { swapsAnswer } from "../server/showdown/swaps.js";
 import { gppHintAnswer } from "../server/showdown/gpp-hint.js"; // the GPP hint's answer, the app route's own copy (D71)
+import { gppFillAnswer } from "../server/showdown/gpp-fill.js"; // GPP fill the rest's answer, the app route's own copy (D71)
 import { generateBodyCheck, generateAnswer, WEEK_UNKNOWN_SAVED_NOTE } from "../server/showdown/generate-answer.js";
 import {
   curvesFromText,
@@ -155,6 +156,14 @@ export function showdownMeterResponse(board, payload, curvesRead) {
 export function showdownGppHintResponse(board, payload, curvesRead) {
   if (!usableBoard(board)) return noBoardAnswer(board);
   return routeBody(gppHintAnswer(board, payload, { loadCurves: () => curvesRead }), board);
+}
+
+/** POST .../lineup/gpp-fill on the baked GPP board, the app route's answer (server/showdown/gpp-fill.js); `curvesRead` as the
+ *  meter's. The page does not ask for it on the site yet (desktop only, Adam 12-24); the answer is here so the site's port is
+ *  only the page's switch. */
+export function showdownGppFillResponse(board, payload, curvesRead) {
+  if (!usableBoard(board)) return noBoardAnswer(board);
+  return routeBody(gppFillAnswer(board, payload, { loadCurves: () => curvesRead }), board);
 }
 
 /** POST .../lineup/swaps on the baked board, on the meter's halves and field table; `curvesRead` as the meter's. */

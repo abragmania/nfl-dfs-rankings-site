@@ -24,6 +24,7 @@ import {
   showdownMeterResponse,
   showdownSwapsResponse,
   showdownGppHintResponse,
+  showdownGppFillResponse,
   runShowdownGenerate,
   readShowdownDeviceLineups,
   bakedCurvesRead,
@@ -412,6 +413,18 @@ export async function postShowdownGppHint(key, payload) {
   } catch (e) {
     console.error("showdown gpp hint: failed", e);
     return errorBody("GPP_HINT_FAILED", "Could not look for a better lineup in this shape.");
+  }
+}
+
+// Body and answer as POST /api/showdown/<key>/lineup/gpp-fill, on the baked GPP board. Never throws. The page does not ask for it
+// on the site yet (GPP fill the rest is desktop only, Adam 12-24; public/js/showdown/gpp-fill.js); the answer runs here as the app's does.
+export async function postShowdownGppFill(key, payload) {
+  try {
+    const [board, curves] = await Promise.all([fieldBoard(key, "gpp"), fieldCurves()]);
+    return showdownGppFillResponse(board, payload, curves);
+  } catch (e) {
+    console.error("showdown gpp fill: failed", e);
+    return errorBody("GPP_FILL_FAILED", "Could not fill the rest of this GPP lineup.");
   }
 }
 

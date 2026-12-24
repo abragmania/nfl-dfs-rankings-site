@@ -73,6 +73,7 @@ import {
 } from "./lineup-swaps.js"; // the uniqueness swaps, full width below both columns (Adam 2026-10-18); C22: a click on a swap makes it
 import { syncMeter, meterStripHtml, playerFigures } from "./lineup-meter.js"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
 import { workingHintHtml, cardHintHtml, observeHints, hintLineup, onHintLoad } from "./gpp-hint.js"; // the GPP hint: a better lineup of the same shape, only told (Adam 12:55 PM 12-24)
+import { fillAskHtml, fillPanelHtml, fillLineup, fillKeepsSeats, onFillClicks, setFillContext } from "./gpp-fill.js"; // GPP fill the rest: optimal to unique around his locks (Adam 1:30 PM 12-24)
 import { lineupReadHtml } from "./lineup-read.js"; // the "Lineup read" sentences under the meter (Adam 2026-10-29 5:10 PM: "just make it not suck")
 import { showBand } from "../show-band.js"; // A12, A15: a Load brings the whole band into view
 import { focusOpenRename } from "../rename-focus.js"; // the rename box: focused and selected on open
@@ -254,13 +255,20 @@ const loadMode = loadModeSwitch((m) => {
   if (lost) state.addError = lost;
 }); // No or Esc on a Load's question puts the previous mode tab back (lineups-load-mode.js)
 
-/** A Load (a saved card's, a generated card's: A13, or a GPP hint's suggestion): over slots that are not saved it asks `Replace your working lineup?` first (C11); `kind` "saved", "result" or "hint". */
+/** A Load (a saved card's, a generated card's: A13, a GPP hint's suggestion or a GPP fill step): over slots that are not saved it asks `Replace your working lineup?` first (C11); `kind` "saved", "result", "hint" or "fill". */
 function requestLoad(kind, id) {
   const found = kind === "result" ? findKept(lastKey, id) : null;
   const savedOne = kind === "saved" ? state.savedLineups.find((l) => l.id === id) : null;
-  const target = found ? found.build.mode : savedOne ? lineupModeOf(savedOne) : kind === "hint" ? "gpp" : null;
+  const target = found
+    ? found.build.mode
+    : savedOne
+      ? lineupModeOf(savedOne)
+      : kind === "hint" || kind === "fill"
+        ? "gpp"
+        : null;
   loadMode.go(target, optimizerState().ks?.mode ?? "gpp"); // a Load goes to the working lineup of the lineup's own mode tab (Lineups tab, Adam 2026-11-05): that tab's seats come on screen first
-  if (workingUnsaved()) {
+  // A GPP fill step that keeps every man now seated loses nothing, so it fills the empty seats without the question.
+  if (workingUnsaved() && !(kind === "fill" && fillKeepsSeats(id, state))) {
     state.confirm = `load:${kind}:${id}`;
     commit();
     return;
@@ -278,7 +286,9 @@ function doLoadLineup(kind, id) {
       ? findKept(lastKey, id)?.lineup
       : kind === "hint"
         ? hint?.lineup
-        : state.savedLineups.find((l) => l.id === id);
+        : kind === "fill"
+          ? fillLineup(id)
+          : state.savedLineups.find((l) => l.id === id);
   if (!lineup) {
     commit();
     return;
@@ -295,8 +305,8 @@ function doLoadLineup(kind, id) {
     optimizerState().ks?.mode,
   ); // a Load says where the lineup went (walkthrough friction)
   // The whole lineup is replaced: every lock of the tab on screen goes (the other tab's are its own). A working lineup's hint
-  // keeps his locked men in their seats, so its locks stay.
-  if (hint?.place !== "wk") releaseAllLocks();
+  // keeps his locked men in their seats, so its locks stay; so does a GPP fill step, which is built around his locks.
+  if (hint?.place !== "wk" && kind !== "fill") releaseAllLocks();
   commit();
   openShowdownTabKey("lineup"); // the cards are on the Lineups tab: the Optimizer tab comes up so the working lineup is in view
   showBand(lastContainer, "sd-lineup-panel"); // the whole band under the sticky layers, and again after the meter has drawn (show-band.js)
@@ -338,7 +348,7 @@ function lineupHtml(board) {
     locked: lockedSeatPositions().size,
     confirm: state.confirm,
   });
-  return `<div class="lu wk" id="sd-lineup-wk">${head}${slotsHtml(board)}${workingTotalsHtml(board)}${meterStripHtml()}${workingHintHtml(lastKey, board, state, state.confirm)}</div>`;
+  return `<div class="lu wk" id="sd-lineup-wk">${head}${slotsHtml(board)}${workingTotalsHtml(board)}${meterStripHtml()}${workingHintHtml(lastKey, board, state, state.confirm)}${fillAskHtml(lastKey, board)}</div>`;
 }
 
 /** The Build row and the Save row, the panel's `.act` (the Build row is "" off the live app). */
@@ -450,7 +460,7 @@ function panelHtml(board, poolRows) {
         ${optimizerResultsBlockHtml(board, state.savedLineups, state.confirm)}
       </aside>
     </div>
-    ${leftOutPanelHtml(board)}<div id="sd-read-holder">${lineupReadOf(board)}</div>
+    ${leftOutPanelHtml(board)}${fillPanelHtml(lastKey, board, state.confirm)}<div id="sd-read-holder">${lineupReadOf(board)}</div>
     ${swapsPanelHtml()}`;
 }
 
@@ -549,6 +559,7 @@ function installMoveToast() {
 function wire(container, board, key) {
   installMoveToast();
   onHintLoad((id) => requestLoad("hint", id)); // a GPP hint's Load, on either tab (one page listener, installed once)
+  onFillClicks((id) => requestLoad("fill", id)); // GPP fill the rest: its button and each step's Load (one page listener, installed once)
   wireSwaps(container, { apply: applySwap });
   wireConfirmDismiss();
   // B13, B6: Clear lineup asks `Clear the lineup?` beside itself when it would lose a man, as classic's does (confirm-inline.js); with nothing in the seats it just clears. It empties the seats and their locks only.
@@ -677,6 +688,7 @@ export function renderShowdownLineupPanel(
   lastBoard = board;
   setSeatBoard(board);
   lastKey = key;
+  setFillContext(key, board); // GPP fill the rest fills its holder in place on this board only
   boardWrite = onBoardWrite;
   poolCount = onPoolCount;
   afterDraw = onDrawn;

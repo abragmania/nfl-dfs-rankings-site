@@ -1109,6 +1109,33 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .sd-gpp-hint-load { padding: 0 0.375rem; font-size: var(--fs-sm); line-height: 1.4; cursor: pointer; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 0.125rem; }
 .sd-gpp-hint-load:hover { border-color: var(--text-dim); }
 .sd-gpp-hint-error { color: var(--danger); }
+/* GPP fill the rest (Adam 1:30 PM 12-24, gpp-fill.js): the working lineup's one GPP line with its button, and the full-width panel
+   under the two columns in the swaps panel's box: one row per step on shared column tracks (subgrid), points given up growing to
+   the left of a centre axis and fewer copies growing to the right, then the men the step adds, its salary and Load. */
+.sd-gpp-fill-ask { margin-top: 0.25rem; font-size: var(--fs-sm); color: var(--text-dim); display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
+.sd-gpp-fill-btn { padding: 0.0625rem 0.5rem; font-size: var(--fs-sm); line-height: 1.4; cursor: pointer; color: var(--text); background: var(--bg-elevated); border: 1px solid var(--accent); border-radius: 0.25rem; }
+.sd-gpp-fill-btn:hover { background: var(--row-hover); }
+.sd-gpp-fill-grid { display: grid; grid-template-columns: 3.25rem 5.25rem minmax(6rem, 14rem) 2px minmax(6rem, 14rem) 12rem minmax(0, 1fr) 3.75rem max-content; column-gap: 0.5rem; }
+.sd-gpp-fill-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 0.25rem 0.375rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); white-space: nowrap; }
+.sd-gpp-fill-legend { padding-top: 0; padding-bottom: 0.125rem; font-size: 0.6875rem; color: var(--text-dim); }
+.sd-gpp-fill-dir-left { text-align: right; }
+.sd-gpp-fill-proj { font-weight: 700; text-align: right; }
+.sd-gpp-fill-lost-words { text-align: right; color: var(--text-muted); }
+.sd-gpp-fill-track { display: flex; height: 0.625rem; background: var(--bg-elevated-2); border-radius: 0.125rem; overflow: hidden; }
+.sd-gpp-fill-left { justify-content: flex-end; }
+.sd-gpp-fill-bar { display: block; height: 100%; }
+.sd-gpp-fill-bar-lost { background: var(--danger); opacity: 0.75; }
+.sd-gpp-fill-bar-uniq { background: var(--success); opacity: 0.8; }
+.sd-gpp-fill-axis { align-self: stretch; background: var(--text-dim); }
+.sd-gpp-fill-copies { color: var(--text); }
+.sd-gpp-fill-times { color: var(--text-dim); font-size: 0.6875rem; }
+.sd-gpp-fill-men { display: flex; align-items: center; gap: 0.625rem; min-width: 0; overflow: hidden; }
+.sd-gpp-fill-man { display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.sd-gpp-fill .sd-pos { flex: 0 0 auto; box-sizing: border-box; min-width: 1.875rem; margin-right: 0; padding: 0 0.25rem; font-size: 0.6875rem; line-height: 1rem; }
+.sd-gpp-fill .team-chip-mini { flex: 0 0 auto; box-sizing: border-box; min-width: 2.25rem; padding: 0 0.3125rem; text-align: center; font-size: 0.6875rem; line-height: 1rem; }
+.sd-gpp-fill-salary { text-align: right; color: var(--text-muted); }
+.sd-gpp-fill-foot { margin-top: var(--sp-2); margin-bottom: 0; }
+.sd-gpp-fill-unknown { margin-top: var(--sp-2); display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
 /* The meter's two verdicts (Adam 2026-10-29 5:08 PM: "is this a good lineup / is this a unique lineup", lineup-meter.js meterHtml):
    each one big line led by its coloured word (the scale's palette), the Unique line's small facts under it; the copies figure and
    its scale follow, quieter than the verdicts. The sources and the calculation are on the panel's hover. */

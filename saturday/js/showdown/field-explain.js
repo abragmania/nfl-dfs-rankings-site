@@ -5,7 +5,7 @@
 // number typed in by hand except the two fall-back ends of the scale and the 10-copy line below which a figure is an estimate.
 import { escapeHtml, money, dec1 } from "../format.js";
 
-const COPIES_FLOOR = 0.01; // below this a figure reads "<0.01"
+export const COPIES_FLOOR = 0.01; // below this a figure reads "<0.01"
 
 /** Two significant figures, thousands separated: 2.4 -> "2.4", 0.034 -> "0.034", 41234 -> "41,000". null/NaN -> null. */
 export function sigFig2(n) {
