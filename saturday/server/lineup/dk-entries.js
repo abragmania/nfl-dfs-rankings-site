@@ -474,8 +474,9 @@ export function salaryNotes(salary, salaryCap = 50000) {
 }
 
 /** The injury sentences for `ids` (validateLineup's, shared with Showdown; options as validateLineup's, keyed by the
- *  file's ids): sidelined is an error; questionable, revived (typed in after he was ruled out) or `flagged` (id -> an outside feed's Out, IR,
- *  Doubtful or Inactive tag, which is only a flag and hides no one, rank/sidelined.js) a warning, never a refusal. */
+ *  file's ids): only a questionable man not ruled out gets a warning; a sidelined, revived or outside-feed-flagged man gets nothing, never
+ *  a refusal. `flagged` is still accepted from both exports' callers and read by nothing here. */
+// eslint-disable-next-line no-unused-vars
 export function injuryNotes(ids, pool, { statusById, sidelinedIds, revived, flagged } = {}) {
   const errors = [];
   const warnings = [];
@@ -483,25 +484,11 @@ export function injuryNotes(ids, pool, { statusById, sidelinedIds, revived, flag
     const status = lookup(statusById, id);
     const statusText = status === null || status === undefined ? "" : String(status).trim();
     const typed = lookup(revived, id);
-    if (typed !== undefined && typed !== null) {
-      warnings.push(
-        `${describe(pool, id)} is listed ${statusText || "injured"}; kept because you typed ${typed} after he was ruled out.`,
-      );
-    } else if (isSidelined(statusText) || inSet(sidelinedIds, id)) {
-      // A warning, never a refusal: Adam exports a ruled-out man when he chooses to (7:36 PM 12-21).
-      warnings.push(
-        `${describe(pool, id)} is sidelined${statusText ? ` (status ${statusText})` : " (flagged injured on the board)"}.`,
-      );
-    } else if (["Q", "QUESTIONABLE"].includes(statusText.toUpperCase())) {
+    // A ruled-out or revived man gets no sentence at all, and an outside feed's Out flag none either: Adam handles Out men himself, and
+    // the plain Out mark on the man is all he wants (2:59 PM 12-24, every app). A questionable man not ruled out is still named.
+    const outish = (typed !== undefined && typed !== null) || isSidelined(statusText) || inSet(sidelinedIds, id);
+    if (!outish && ["Q", "QUESTIONABLE"].includes(statusText.toUpperCase())) {
       warnings.push(`${describe(pool, id)} is listed questionable.`);
-    }
-    // Not else-if: a DraftKings Q man whom the feed lists Out gets both sentences. Both exports (classic, Showdown) call this one function.
-    if (typed === undefined || typed === null) {
-      if (!(isSidelined(statusText) || inSet(sidelinedIds, id)) && lookup(flagged, id)) {
-        warnings.push(
-          `${describe(pool, id)} is listed ${String(lookup(flagged, id)).trim()} by an outside injury feed, which is only a flag (it does not rule him out); check his status before you submit.`,
-        );
-      }
     }
   }
   return { errors, warnings };

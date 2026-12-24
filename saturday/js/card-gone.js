@@ -2,7 +2,7 @@
 // lineups-tab.js badTag and chipWhen, read at NBA commit b430e7c). Three pure answers, each with a direct test (tests/card-gone.test.mjs):
 //   gameStamp: the kickoff time on a card row ("1:00pm", Eastern) and whether that game has started (the time is then drawn dimmed);
 //   goneTag: "now Out" (Out on the board now, not Out when the card was made), "Out" (already Out then), "off the slate" (no longer on the board), or null;
-//   bannerHtml: the red line on a card naming the men who cannot play ("Jalen Smith is Out", "Name is off the board").
+//   bannerHtml: the red line on a card naming the men no longer on the board ("Name is off the board"); an Out man gets only his row's tag.
 // Kickoff times are the DraftKings salary file's own (RULES.md D13, D30), read through classic-seat.js kickoffLookup, never re-derived. Whether a man is Out is the build's own
 // test (out.js outForBuild, R82), so the In / Out switch, the optimizer and the cards agree. The card's own figures stay as they were; only these read the live board.
 import { escapeHtml } from "./format.js";
@@ -63,9 +63,10 @@ export const bannerLabel = (name, tag) => `${name} is ${tag === TAG_OFF ? "off t
 
 /** The red banner under a card's heading: the men (each { name, tag }) who are Out or off the board, joined with " · "; "" when none. */
 export function bannerHtml(men) {
-  const bad = (men ?? []).filter((m) => m && m.tag && m.name);
+  // An Out man gets no banner, only his own Out tag on his row: Adam handles Out men himself (2:59 PM 12-24, every app). A man gone from the board is still named.
+  const bad = (men ?? []).filter((m) => m && m.tag && m.name && m.tag !== TAG_OUT && m.tag !== TAG_NOW_OUT);
   if (!bad.length) return "";
-  return `<div class="lt-bad" title="This lineup holds a man who cannot play">${bad.map((m) => escapeHtml(bannerLabel(m.name, m.tag))).join(" · ")}</div>`;
+  return `<div class="lt-bad" title="This lineup holds a man no longer on the board">${bad.map((m) => escapeHtml(bannerLabel(m.name, m.tag))).join(" · ")}</div>`;
 }
 
 /**
