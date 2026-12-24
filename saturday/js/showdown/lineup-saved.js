@@ -137,7 +137,8 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
     canDelete = true,
     justSaved = false,
     spotHtml = "",
-  } = ui; // spotHtml: the Lineups tab's spot chip (NBA parity batch 12, ../saved-spots.js); confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
+    hintHtml = "",
+  } = ui; // hintHtml: the GPP hint's quiet line under the totals (gpp-hint.js cardHintHtml); spotHtml: the Lineups tab's spot chip (NBA parity batch 12, ../saved-spots.js); confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
   const busyAttr = busy ? " disabled" : "";
   const prefix = lineupPrefix(lineup, numbers);
   const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>no letter</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
@@ -198,7 +199,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
         entries.map((e) => ({ name: e.row?.name ?? e.snap?.name, live: e.row ?? null })),
       )}
       <div class="saved-lineup-slots ${SD_LOOK_ROWS}" data-lineup-id="${escapeHtml(lineup.id)}">${rowsHtml}</div>
-      ${totalsBlock}
+      ${totalsBlock}${hintHtml}
       <div class="saved-lineup-actions">
         ${anchorHtml(`<button type="button" class="saved-lineup-btn" data-action="sd-load" data-id="${escapeHtml(lineup.id)}">Load</button>`, confirm === `load:saved:${lineup.id}` ? confirmHtml(REPLACE_QUESTION, { data: `load:saved:${lineup.id}` }) : "", { align: "left" })}
         ${deleteHtml}${spotHtml}${deleteError ? rowMessageHtml(deleteError, "error") : ""}

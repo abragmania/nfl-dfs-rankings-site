@@ -23,6 +23,7 @@ import {
   errorBody,
   showdownMeterResponse,
   showdownSwapsResponse,
+  showdownGppHintResponse,
   runShowdownGenerate,
   readShowdownDeviceLineups,
   bakedCurvesRead,
@@ -399,6 +400,18 @@ export async function postShowdownLineupSwaps(key, payload, _fetchImpl, tab) {
   } catch (e) {
     console.error("showdown swaps: failed", e);
     return errorBody("LINEUP_SWAPS_FAILED", "Could not work out the swaps for this lineup.");
+  }
+}
+
+// Body and answer as POST /api/showdown/<key>/lineup/gpp-hint, on the baked GPP board. Never throws. The page does not ask for it
+// on the site yet (the hint is desktop only, Adam 12-24; public/js/showdown/gpp-hint.js); the answer runs here as the app's does.
+export async function postShowdownGppHint(key, payload) {
+  try {
+    const [board, curves] = await Promise.all([fieldBoard(key, "gpp"), fieldCurves()]);
+    return showdownGppHintResponse(board, payload, curves);
+  } catch (e) {
+    console.error("showdown gpp hint: failed", e);
+    return errorBody("GPP_HINT_FAILED", "Could not look for a better lineup in this shape.");
   }
 }
 
