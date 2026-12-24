@@ -10,7 +10,8 @@
 // and the tests share this one copy.
 
 export const MAX_OWN_RULES = 4; // NBA's four chips on one line
-export const MAX_TEAM_GAME_RULES = 12;
+// The Team and game limits grid (Adam 2:07 PM 12-24) can give every team and every game a Min and a Max: 32 teams and 16 games, two boxes each.
+export const MAX_TEAM_GAME_RULES = 96;
 export const LINEUP_SIZE = 9;
 const OPS = Object.freeze(["atLeast", "atMost"]);
 const SIDES = Object.freeze(["under", "over"]);
@@ -196,6 +197,24 @@ export function rulesBroken(rules, men) {
   return rules
     .map((rule) => ({ rule, have: countIn(rule, men) }))
     .filter(({ rule, have }) => (rule.op === "atLeast" ? have < rule.n : have > rule.n));
+}
+
+/**
+ * Locks win over a limit (Adam 12-24: the app never stops him): an at-most rule the locked men already pass is raised to their count for this build, and a note says so.
+ * `held`: the locked men as {team, game, own, pos}. Returns { rules } (same order, same rules but the raised counts) and { notes }, one per raised rule.
+ */
+export function liftForLocks(rules, held) {
+  const notes = [];
+  const out = rules.map((rule) => {
+    if (rule.op !== "atMost") return rule;
+    const have = countIn(rule, held);
+    if (have <= rule.n) return rule;
+    notes.push(
+      `${have} locked ${plural(have, "player is", "players are")} ${setWords(rule)}, past "${ruleWords(rule)}"; your locks win, so the limit is ${have} in these lineups.`,
+    );
+    return { ...rule, n: have };
+  });
+  return { rules: out, notes };
 }
 
 /** The team at-most rules as a Map of team code to n. Each replaces the GPP Max per team for its own team (Adam 12:58 PM 12-06): Max per team 1 with "ATL at most 2" lets two Falcons in;

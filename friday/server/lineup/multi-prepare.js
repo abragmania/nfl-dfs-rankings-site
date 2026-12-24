@@ -425,6 +425,7 @@ function prepare(rows, opts, notes) {
   // The other row of a locked man's twin pair was locked instead; resolved above, so this cannot happen.
   if (lockCands.length !== opts.locks.length) return stop("A locked player could not be placed in the pool.");
   st.lockCands = lockCands;
+  st.forcedIds = forcedIds; // the Min % men held for this lineup alone: they never raise Max per team (multi-search.js teamCapsOf), only his locks do
   const ruleFatal =
     applyCountRules(st, opts, all, lockCands, forcedIds, notes) ??
     checkLocks(st, opts, lockCands, held, heldAre) ??

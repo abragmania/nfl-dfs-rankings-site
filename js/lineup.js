@@ -95,7 +95,8 @@ export function builtInText(mode) {
 }
 
 export { optExposureHtml, exposureLimit, minLimit, exposureMark, zeroMinRows }; // lineup-exposure.js
-export const MAX_TEAM_OPTIONS = ["", "1", "2", "3", "4"];
+// Up to 8, the request's own limit: the GPP Apply-all box (Team and game limits, Adam 2:07 PM 12-24) takes any whole number to 8, and the Cash list offers the same.
+export const MAX_TEAM_OPTIONS = ["", "1", "2", "3", "4", "5", "6", "7", "8"];
 const STORAGE_KEY = "nfldfs.lineupBuilder.v1";
 
 export const state = {
@@ -498,7 +499,7 @@ export const opt = {
   maxExp: { QB: "", RB: "", WR: "", TE: "", DST: "" }, // percent text as typed; blank = no cap
   rules: Object.fromEntries(OPT_RULES.map((r) => [r.key, ruleOn({}, r.key)])), // Starred QBs only starts off (C12); the others on
   objective: "proj", // one of OBJECTIVES' values (effectiveObjective decides what a build uses)
-  maxPerTeam: "", // "" (no limit) or "1".."4", the <select> value
+  maxPerTeam: "", // "" (no limit) or "1".."8", set by Apply all in the Team and game limits grid
   ...OPT_DEFAULT_STACK, // D73: stackOwn / stackOpp numbers and their "or more" ticks
   avoid: new Set(), // game ids such as "DET@ARI"
   // Per-player Max % from the pool's boxes, per slate key ("main" or a second slate's key): {id: text as typed}.

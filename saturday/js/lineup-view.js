@@ -42,7 +42,8 @@ import {
   splitLive,
   summaryText,
   requestText,
-  teamGameBodyHtml,
+  limitsBodyHtml,
+  limitsSummary,
   ownBodyHtml,
 } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
@@ -232,17 +233,14 @@ function gppSettingsHtml(rowById, board) {
     `Maximum ${OPT_MAX_UNIQUE}`,
     "opt-unit-note",
   );
-  const teamSelect = selectHtml("opt-max-team", "Max per team", MAX_TEAM_OPTIONS, opt.maxPerTeam, (v) =>
-    v === "" ? "No limit" : v,
-  );
   // R88 Max total own (NBA parity batch 6): GPP only, blank is none; a box that is not a percent from 0 to 900 is marked and blocks Build.
   const ownBad = Number.isNaN(parseMaxTotalOwn(opt.maxTotalOwn, LINEUP_SLOTS.length));
   const ownInput = `<input type="text" inputmode="decimal" maxlength="6" id="opt-max-total-own" class="opt-input${ownBad ? " invalid" : ""}" value="${escapeHtml(opt.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
-  // NBA's way: "Lineups to make" stays in sight above the fold; Min unique, Max per team, Max total own and Objective go inside it.
+  // NBA's way: "Lineups to make" stays in sight above the fold; Min unique, Max total own and Objective go inside it. Max per team is the
+  // Apply-all box of the Team and game limits grid (Adam 2:07 PM 12-24), so it is one control, not two.
   const countRow = `<div class="cntrow"><label title="Each keeps the men in your slots, locked or not">Lineups to make${countInput}</label></div>`;
-  const row1 = `<div class="set4">
+  const row1 = `<div class="set4 set3">
       <label title="Between any two lineups, maximum ${OPT_MAX_UNIQUE}">Min unique players${uniqueInput}</label>
-      <label title="Not applied to the QB's team or his opponent">Max per team${teamSelect}</label>
       <label title="Every lineup's ownership summed, at most this percent (0 to ${LINEUP_SLOTS.length * 100}); blank is none">Max total own${ownInput}</label>
       <label title="The lineups are built by projection">Objective<input value="Projection" readonly tabindex="-1" /></label>
     </div>`;
@@ -271,7 +269,7 @@ function gppSettingsHtml(rowById, board) {
     ${varianceRow}
     ${setopHtml("stack", "Stack", stackSummary(), stackBody)}
     ${setopHtml("rules", "Rules", activeRuleNames(), ruleRows)}
-    ${setopHtml("team-game", "Team and game rules", summaryText(countRules, parts, false, opt.countRulesDropped), teamGameBodyHtml(countRules, parts))}
+    ${setopHtml("team-game", "Team, game and lineup rules", limitsSummary(countRules, parts, opt.maxPerTeam, opt.countRulesDropped), limitsBodyHtml(countRules, parts, opt.maxPerTeam))}
     ${setopHtml("own-rules", "Ownership rules", summaryText(countRules, parts, true, opt.countRulesDropped), ownBodyHtml(countRules))}
     ${setopHtml("caps", "Position caps, spread defenses, avoid games", capsSummary(board), `${capRow}${spreadRow}${avoidRow}`)}
     ${qbSection}`)}`;

@@ -1,5 +1,6 @@
 // The classic GPP Optimizer's team, game and ownership rules, the screen side (ARCHIVE.md "Monday 11-16 orders" items 8 and 9; NBA's Low-owned control and team limits, pinned
 // commit a39b37e, server/board/settings-panel.js lowOwnedHtml, addLowRule and lowRuleOk): a line of chips with × to remove each, a "+ rule" button and a small form with Add and Cancel.
+// The team and game rules are drawn as the Team and game limits grid instead (Adam 2:07 PM 12-24): every game and team on the slate with Min and Max boxes, and Apply all for Max per team.
 // The rule logic itself (what counts, the limits, the contradictions, why a lineup is impossible) is server/lineup/count-rules.js, run by the Build's request check and the engine on the
 // app and on the site alike; this file imports the chip text, the limits and validateCountRules from it (served to the page through server.js SHARED_SERVER_FILES and copied to the site through
 // tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS, as variance-pos.js does for sd-variance.js) and only reads the typed boxes into a rule, refuses what it can see at once, and draws.
@@ -19,7 +20,7 @@ export const crUi = {
   open: null,
   msg: "",
   own: { op: "atLeast", count: "", side: "under", pct: "" },
-  tg: { subject: "", min: "", max: "" },
+  allMax: null, // the Apply-all box as typed, until Apply all (null: it shows Max per team)
 };
 
 const upper = (v) =>
@@ -105,29 +106,49 @@ export function ownRuleFromForm(rules, form) {
   });
 }
 
-/** A team or game rule typed in the form: { subject (a team code or a game id), min, max } as typed; a blank box is no bound, and at least one is needed. */
-export function teamGameFromForm(rules, form, parts) {
-  const subject = upper(form.subject);
-  const kind = subject.includes("@") ? "game" : "team";
-  if (!(kind === "game" ? parts.games : parts.teams).includes(subject)) return { msg: "Pick a team or a game." };
-  const min = String(form.min ?? "").trim() === "" ? null : whole(form.min);
-  const max = String(form.max ?? "").trim() === "" ? null : whole(form.max);
-  if (min === null && max === null) return { msg: "Type a minimum, a maximum or both." };
-  if (min !== null && (!Number.isInteger(min) || min < 1 || min > LINEUP_SIZE))
-    return { msg: `The minimum is a whole number from 1 to ${LINEUP_SIZE}.` };
-  if (max !== null && (!Number.isInteger(max) || max < 0 || max > LINEUP_SIZE - 1))
-    return { msg: `The maximum is a whole number from 0 to ${LINEUP_SIZE - 1}.` };
-  let next = rules;
-  for (const [op, n] of [
-    ["atLeast", min],
-    ["atMost", max],
-  ]) {
-    if (n === null) continue;
-    const added = addRule(next, { kind, [kind]: subject, op, n });
-    if (added.msg) return added;
-    next = added.rules;
-  }
-  return { rules: next };
+/**
+ * One box of the Team and game limits grid typed (Adam 2:07 PM 12-24): `box` = { kind ("team" or "game"), subject (a team code or a game id), op ("atLeast" for Min, "atMost" for Max) }.
+ * A blank box (or a Min of 0) is no limit and removes that bound; a whole number sets it, in its place when it was already set. Returns { rules } or { msg } with the server's own
+ * reason (validateCountRules: a Min over its Max, a team's Min over its game's Max, Mins asking more than nine men).
+ */
+export function setLimit(rules, box, text, parts) {
+  const kind = box.kind === "game" ? "game" : "team";
+  const subject = upper(box.subject);
+  const op = box.op === "atLeast" ? "atLeast" : "atMost";
+  if (!(kind === "game" ? parts.games : parts.teams).includes(subject))
+    return { msg: `${subject || "That"} is not on this slate.` };
+  const same = (r) => r.kind === kind && r[kind] === subject && r.op === op;
+  const t = String(text ?? "").trim();
+  const n = t === "" ? null : whole(t);
+  if (n === null || (op === "atLeast" && n === 0)) return { rules: rules.filter((r) => !same(r)) };
+  const lo = op === "atLeast" ? 1 : 0;
+  const hi = op === "atLeast" ? LINEUP_SIZE : LINEUP_SIZE - 1;
+  if (!Number.isInteger(n) || n < lo || n > hi)
+    return {
+      msg: `${subject} ${op === "atLeast" ? "Min" : "Max"} is a whole number from ${op === "atLeast" ? 0 : lo} to ${hi}, or blank for no limit.`,
+    };
+  const at = rules.findIndex(same);
+  const next =
+    at >= 0 ? rules.map((r, i) => (i === at ? { ...r, n } : r)) : [...rules, { kind, [kind]: subject, op, n }];
+  const checked = validateCountRules(next);
+  return checked.error ? { msg: checked.error } : { rules: checked.rules };
+}
+
+/** The most Max per team can be (the request's own limit, generate-request.js). */
+export const MAX_PER_TEAM_TOP = 8;
+
+/**
+ * Apply all: the typed Max becomes Max per team for every team (D76, Adam 2:11 PM 12-24: the quarterback's team and the team he faces stay exempt), and every team's own Max typed
+ * by hand is cleared so each team's box shows it again; blank is no limit. The Mins and the game limits stay. Returns { maxPerTeam ("" or "1".."8"), rules } or { msg }.
+ */
+export function applyAllMax(rules, text) {
+  const t = String(text ?? "").trim();
+  const keep = rules.filter((r) => !(r.kind === "team" && r.op === "atMost"));
+  if (t === "") return { maxPerTeam: "", rules: keep };
+  const n = whole(t);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_PER_TEAM_TOP)
+    return { msg: `Max per team is a whole number from 1 to ${MAX_PER_TEAM_TOP}, or blank for no limit.` };
+  return { maxPerTeam: String(n), rules: keep };
 }
 
 /**
@@ -200,52 +221,129 @@ export function ownBodyHtml(rules) {
   return `<div class="teams cr-line"><span class="tl">Ownership:</span><span class="ovs">${chipsHtml(rules, null, true) || "<span>none</span>"}</span>${add}</div>${form}`;
 }
 
-/** The Teams and games line (NBA's team limits with a game as an option beside the teams): chips, "+ rule", and the form when open. */
-export function teamGameBodyHtml(rules, parts) {
-  const f = crUi.tg;
-  const subjects = [
-    ...parts.teams.map((t) => [t, t]),
-    ...parts.games.map((g) => [g, `${g.replace("@", " @ ")} (either team)`]),
-  ];
-  const form =
-    crUi.open === "tg"
-      ? `<div class="ovf cr-form"><select data-cr="subject" aria-label="Team or game"><option value="">Pick…</option>${optionsHtml(subjects, upper(f.subject))}</select><span>min</span>${box("min", f.min)}<span>max</span>${box("max", f.max)}${addBtns("tg-add")}</div>`
-      : "";
-  return `<div class="teams cr-line"><span class="tl">Teams and games:</span><span class="ovs">${chipsHtml(rules, parts, false) || "<span>none</span>"}</span><button type="button" class="ov" data-cr-op="tg-open">+ rule</button></div>${form}`;
+/** The Team and game limits row's closed line: Max per team when set, then the limits in force ("max 2 per team · KC ≤ 3 · KC@BUF ≥ 2"), as summaryText says them. */
+export function limitsSummary(rules, parts, maxPerTeam, dropped) {
+  const text = summaryText(rules, parts, false, dropped);
+  const all = String(maxPerTeam ?? "") === "" ? "" : `max ${maxPerTeam} per team`;
+  if (!all) return text;
+  return text.startsWith("none") ? `${all}${text.slice("none".length)}` : `${all} · ${text}`;
 }
 
-const FORM_OF = { "own-add": "own", "tg-add": "tg" };
+/** The teams of a game id "AWAY@HOME", away first. */
+const sidesOf = (game) => game.split("@");
 
 /**
- * The clicks of both lines, once on the panel: `ctx` = { get() the rules, set(rules) puts them on screen and keeps them, parts() the slate's teams and games, commit() redraws }.
- * Typing keeps the boxes in crUi without a redraw (input and change events); Add reads them, refuses with a sentence under the line or adds and closes the form; × removes; Cancel closes and forgets what was typed.
+ * The Team and game limits grid (Adam 2:07 PM 12-24): one line per game, its own Min and Max (both teams' men) and then each team's Min and Max; over it one Max box with Apply all,
+ * which sets Max per team for every team (D76: the quarterback's team and his opponent exempt). A team box with no Max of its own shows Max per team greyed; a number typed in it is
+ * that team's own Max, which always holds. A team or game rule off this slate stays a chip with × under the grid (kept, said, not sent).
+ */
+export function limitsBodyHtml(rules, parts, maxPerTeam) {
+  const valueOf = (kind, subject, op) => {
+    const r = rules.find((x) => x.kind === kind && x[kind] === subject && x.op === op);
+    return r ? String(r.n) : "";
+  };
+  const all = String(maxPerTeam ?? "");
+  const boxHtml = (kind, subject, op) => {
+    const words = `${kind === "game" ? subject.replace("@", " @ ") : subject} ${op === "atLeast" ? "minimum" : "maximum"}`;
+    const shown = kind === "team" && op === "atMost" && all !== "" ? all : "—";
+    return `<input class="tgl-box" data-tgl-kind="${kind}" data-tgl-subject="${escapeHtml(subject)}" data-tgl-op="${op}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${escapeHtml(shown)}" value="${escapeHtml(valueOf(kind, subject, op))}" aria-label="${escapeHtml(words)}" />`;
+  };
+  const teamCells = (t) =>
+    t
+      ? `<span class="tgl-team">${escapeHtml(t)}</span>${boxHtml("team", t, "atLeast")}${boxHtml("team", t, "atMost")}`
+      : "<span></span><span></span><span></span>";
+  const inGame = new Set(parts.games.flatMap(sidesOf));
+  const lines = parts.games.map(
+    (g) =>
+      `<div class="tgl-row"><span class="tgl-game">${escapeHtml(g.replace("@", " @ "))}</span>${boxHtml("game", g, "atLeast")}${boxHtml("game", g, "atMost")}${teamCells(sidesOf(g)[0])}${teamCells(sidesOf(g)[1])}</div>`,
+  );
+  for (const t of parts.teams.filter((x) => !inGame.has(x)))
+    lines.push(
+      `<div class="tgl-row"><span class="tgl-game">${escapeHtml(t)}</span><span></span><span></span>${teamCells(t)}${teamCells(null)}</div>`,
+    );
+  const head = `<div class="tgl-row tgl-head"><span>Game</span><span>Min</span><span>Max</span><span>Away</span><span>Min</span><span>Max</span><span>Home</span><span>Min</span><span>Max</span></div>`;
+  const draft = crUi.allMax ?? all;
+  const top = `<div class="tgl-top"><label>Max per team<input id="tgl-all" data-cr="allMax" class="tgl-box" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="none" value="${escapeHtml(draft)}" aria-label="Max per team for every team" /></label><button type="button" class="ol sm" data-cr-op="apply-all">Apply all</button><span class="tgl-hint">Not applied to the QB's team or his opponent; a team's own Max always holds. Blank is no limit.</span></div>`;
+  const offChips = rules
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => !isOwn(r) && splitLive([r], parts).off.length > 0)
+    .map(
+      ({ r, i }) =>
+        `<span class="ovc cr-off" title="${escapeHtml(`${ruleWords(r)}: that ${r.kind} is not on this slate, so this rule is not used. Remove it with the ×.`)}">${escapeHtml(ruleChip(r))}<button type="button" data-cr-op="del" data-cr-i="${i}" title="Remove ${escapeHtml(ruleWords(r))}">×</button></span>`,
+    )
+    .join("");
+  const offLine = offChips
+    ? `<div class="teams cr-line"><span class="tl">Off this slate:</span><span class="ovs">${offChips}</span></div>`
+    : "";
+  const msg = crUi.msg && crUi.open === null ? `<div class="ovmsg tgl-msg">${escapeHtml(crUi.msg)}</div>` : "";
+  // Adam 2:13 PM 12-24: this section holds the rules ("Team, game and lineup rules", apart from the Build rules' switches); the team and game limits are its first part, and the IF/THEN rule list comes under them (the empty holder below).
+  return `<div class="opt-subtitle">Team and game limits</div>${top}${msg}<div class="tgl-grid">${head}${lines.join("")}</div>${offLine}<div class="opt-rule-list" data-rule-list></div>`;
+}
+
+const FORM_OF = { "own-add": "own" };
+
+/**
+ * The clicks of the Ownership line and the Team and game limits grid, once on the panel: `ctx` = { get() the rules, set(rules) puts them on screen and keeps them, parts() the slate's
+ * teams and games, getMax() and setMax(text) Max per team, commit() redraws }.
+ * Typing keeps the ownership form and the Apply-all box in crUi without a redraw (input and change events); Add reads the form, refuses with a sentence under the line or adds and closes
+ * it; × removes; Cancel closes and forgets what was typed. A grid box is read when it is left or Enter is pressed (change): kept, or refused with the reason over the grid and put back.
+ * Apply all sets Max per team and clears every team's own Max.
  */
 export function wireCountRules(root, ctx) {
   const close = () => {
     crUi.open = null;
     crUi.msg = "";
     crUi.own = { op: "atLeast", count: "", side: "under", pct: "" };
-    crUi.tg = { subject: "", min: "", max: "" };
   };
   root.querySelectorAll("[data-cr]").forEach((el) => {
     const keep = () => {
-      crUi[crUi.open === "own" ? "own" : "tg"][el.dataset.cr] = el.value;
+      if (el.dataset.cr === "allMax") crUi.allMax = el.value;
+      else crUi.own[el.dataset.cr] = el.value;
     };
     el.addEventListener("input", keep);
     el.addEventListener("change", keep);
   });
+  root.querySelectorAll("[data-tgl-kind]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const made = setLimit(
+        ctx.get(),
+        { kind: el.dataset.tglKind, subject: el.dataset.tglSubject, op: el.dataset.tglOp },
+        el.value,
+        ctx.parts(),
+      );
+      const hadMsg = crUi.msg !== "";
+      crUi.open = null;
+      crUi.msg = made.msg ?? "";
+      if (made.msg || hadMsg) {
+        if (!made.msg) ctx.set(made.rules);
+        ctx.commit(); // puts the refused box back and shows why, or clears an old reason
+        return;
+      }
+      ctx.set(made.rules);
+      // No redraw, so Tab goes on to the next box: only the closed line follows.
+      const closed = root.querySelector('[data-setop="team-game"] em');
+      if (closed) closed.textContent = limitsSummary(made.rules, ctx.parts(), ctx.getMax(), ctx.dropped?.());
+    });
+  });
   root.querySelectorAll("[data-cr-op]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const op = btn.dataset.crOp;
-      if (op === "own-open" || op === "tg-open") {
+      if (op === "own-open") {
         close();
-        crUi.open = op === "own-open" ? "own" : "tg";
+        crUi.open = "own";
       } else if (op === "cancel") close();
       else if (op === "del") ctx.set(ctx.get().filter((_, i) => i !== Number(btn.dataset.crI)));
-      else if (FORM_OF[op]) {
-        const form = crUi[FORM_OF[op]];
-        const made =
-          op === "own-add" ? ownRuleFromForm(ctx.get(), form) : teamGameFromForm(ctx.get(), form, ctx.parts());
+      else if (op === "apply-all") {
+        const made = applyAllMax(ctx.get(), crUi.allMax ?? ctx.getMax());
+        crUi.open = null;
+        crUi.msg = made.msg ?? "";
+        if (!made.msg) {
+          crUi.allMax = null;
+          ctx.setMax(made.maxPerTeam);
+          ctx.set(made.rules);
+        }
+      } else if (FORM_OF[op]) {
+        const made = ownRuleFromForm(ctx.get(), crUi[FORM_OF[op]]);
         if (made.msg) crUi.msg = made.msg;
         else {
           ctx.set(made.rules);

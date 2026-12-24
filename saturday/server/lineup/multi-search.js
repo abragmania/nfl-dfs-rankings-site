@@ -274,6 +274,10 @@ function teamCapsOf(st, T) {
       if (n !== undefined) caps[c.teamIx] = n;
     }
   }
+  // His locks win over Max per team (Adam 12-24): a team whose locked men pass its cap is capped at their count, that team only (the note is multi.js maxPerTeamLockNotes).
+  const held = new Map();
+  for (const c of st.lockCands ?? []) if (!st.forcedIds?.has(c.id)) held.set(c.teamIx, (held.get(c.teamIx) ?? 0) + 1);
+  for (const [ix, n] of held) if (n > caps[ix]) caps[ix] = n;
   return caps;
 }
 

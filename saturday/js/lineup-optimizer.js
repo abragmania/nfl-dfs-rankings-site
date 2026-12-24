@@ -531,8 +531,8 @@ export function wireOptimizer(container) {
       for (const shown of container.querySelectorAll(".opt-form-error")) shown.remove(); // the footer copy (.opt-form-error-footer) goes with it
     }
   });
-  // Max per team and the D73 stack: the value is kept in `opt`; nothing else on the panel depends on it,
-  // so no re-render.
+  // The D73 stack: the value is kept in `opt`; nothing else on the panel depends on it, so no re-render. (Max per team is the
+  // Team and game limits grid's Apply all, wired with the count rules below.)
   const bindValue = (sel, key, read) => {
     const el = container.querySelector(sel);
     el?.addEventListener("change", () => {
@@ -541,7 +541,6 @@ export function wireOptimizer(container) {
       refreshSummary();
     });
   };
-  bindValue("#opt-max-team", "maxPerTeam", (el) => el.value);
   bindValue("#opt-stack-own", "stackOwn", (el) => Number(el.value));
   bindValue("#opt-stack-opp", "stackOpp", (el) => Number(el.value));
   bindValue("#opt-stack-own-more", "stackOwnOrMore", (el) => el.checked);
@@ -571,6 +570,13 @@ export function wireOptimizer(container) {
       refreshSummary();
     }, // kept with the other GPP settings, per slate (lineup-memory.js)
     parts: () => slateParts(activeSlateRows(store.get().board), activeSlateGames(store.get().board)),
+    dropped: () => opt.countRulesDropped,
+    getMax: () => opt.maxPerTeam ?? "",
+    setMax: (text) => {
+      opt.maxPerTeam = text;
+      savePersisted();
+      refreshSummary();
+    },
     commit,
   });
   const settingsEl = container.querySelector("#opt-panel");

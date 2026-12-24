@@ -430,6 +430,7 @@ export {
   upper,
   gcd,
   idsOfExisting,
+  idList,
   rowPos,
   anyStarredQb,
   normaliseSettings,

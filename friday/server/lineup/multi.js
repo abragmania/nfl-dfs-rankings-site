@@ -29,7 +29,8 @@ import { mustAboveCapNotes } from "./qb-stacks.js"; // pure; per-QB stack settin
 import { minPlan, percentNote, unmetMinNotes } from "./soft.js"; // pure; Min % and soft rules
 import { cashEngineSettings } from "./cash.js"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
 import { byRealTotal } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { normaliseSettings, idsOfExisting } from "./multi-settings.js";
+import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js";
+import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js"; // pure; team, game and ownership rules
 import { prepare } from "./multi-prepare.js";
 import { makePrevIndex, availableLists, searchOne } from "./multi-search.js";
 import { entryQbChecks } from "./multi-explain.js";
@@ -146,11 +147,13 @@ function runMode(rows, slate, settings, existing, notes, boardMode, onLineup) {
   return { ...run(rows, slate, c.settings, [], notes, cashSnapshot), mode: "cash", basis: c.settings.objective };
 }
 
-function run(rows, slate, settings, existing, notes, onLineup) {
+function run(rows, slate, settingsGiven, existing, notes, onLineup) {
   if (!Array.isArray(rows) || rows.length === 0) {
     notes.push("No player rows were supplied, so there is nothing to build lineups from.");
     return { lineups: [], exposure: emptyExposure(), notes, bends: [] };
   }
+  // Raised once here, on the settings every later step re-reads (the bend trials and the why-not probes normalise them again).
+  const settings = locksOverLimits(rows, settingsGiven, notes);
   const existingList = Array.isArray(existing) ? existing.map(idsOfExisting).filter((ids) => ids.length) : [];
   const opts = normaliseSettings(settings, slate, existingList.length, notes);
   if (opts.fatal) {
@@ -268,6 +271,68 @@ function run(rows, slate, settings, existing, notes, onLineup) {
   if (short) notes.push(short);
   const answer = shown(b.lineups, b.bends);
   return { lineups: answer.lineups, exposure: exposureOf(st, prevKeys, opts), notes, bends: answer.bends };
+}
+
+/**
+ * The settings with every team, game or ownership at-most rule the locked men already pass raised to their count, a note per raised rule (count-rules.js liftForLocks: his locks
+ * always win over a limit, Adam 12-24). A list that does not pass validateCountRules is left as given, for normaliseSettings to refuse with its own sentence.
+ * Max per team gives way the same way: the search raises a team's cap to its locked men (multi-search.js teamCapsOf), and this says so (maxPerTeamLockNotes).
+ */
+function locksOverLimits(rows, settings, notes) {
+  if (!settings || typeof settings !== "object") return settings;
+  const lockIds = new Set(idList(settings.locks));
+  if (!lockIds.size) return settings;
+  const seen = new Set();
+  const held = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || row.id === null || row.id === undefined) continue;
+    const id = String(row.id);
+    if (!lockIds.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    held.push({ team: row.team, game: row.gameId, own: num(row.own), pos: rowPos(row) });
+  }
+  const hasRules = Array.isArray(settings.countRules) && settings.countRules.length > 0;
+  const checked = hasRules ? validateCountRules(settings.countRules) : { rules: [] };
+  if (checked.error) return settings;
+  notes.push(...maxPerTeamLockNotes(held, settings, checked.rules));
+  if (!hasRules) return settings;
+  const lifted = liftForLocks(checked.rules, held);
+  if (!lifted.notes.length) return settings;
+  notes.push(...lifted.notes);
+  return { ...settings, countRules: lifted.rules };
+}
+
+/**
+ * A note per team whose locked men pass Max per team (his locks win, Adam 12-24: the search caps that team at their count, the other teams keep the limit). None for a team with
+ * its own at-most rule (liftForLocks says that one), nor for a team in a locked quarterback's game, which Max per team never limits (D76) unless every team is capped (cash).
+ */
+function maxPerTeamLockNotes(held, settings, rules) {
+  const cap = num(settings.maxPerTeam);
+  if (cap === null || cap < 1) return [];
+  const own = teamAtMostCaps(rules);
+  const qbGames = new Set(
+    held
+      .filter((m) => m.pos === "QB")
+      .map((m) => upper(m.game))
+      .filter(Boolean),
+  );
+  const byTeam = new Map();
+  for (const m of held) {
+    const team = upper(m.team);
+    if (!team) continue;
+    const t = byTeam.get(team) ?? { n: 0, game: upper(m.game) };
+    t.n++;
+    byTeam.set(team, t);
+  }
+  const out = [];
+  for (const [team, { n, game }] of byTeam) {
+    if (n <= cap || own.has(team)) continue;
+    if (settings.capAllTeams !== true && game && qbGames.has(game)) continue;
+    out.push(
+      `${n} locked players are from ${team}, past Max per team ${cap}; your locks win, so ${team} may have ${n} in these lineups and every other team keeps the limit.`,
+    );
+  }
+  return out;
 }
 
 /**
