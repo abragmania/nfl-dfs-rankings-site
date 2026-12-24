@@ -1,11 +1,15 @@
 // GPP fill the rest (Adam 1:30 PM 12-24: "I could start with a shape... CPTN X + Flex Y and Flex Z and you could figure out
 // what's +EV from there... not backtest +EV rather the right combination of optimal and unique"; "show the declining and
 // increasing (in separate directions) tradeoffs of each"). On the GPP tab, once he has locked one to five seats, the working
-// lineup carries a "Fill the rest" button; its answer (POST .../lineup/gpp-fill, server/showdown/gpp-fill.js) is drawn full
-// width under the two columns: one vertical lineup card per step, side by side from the highest-projected finish to the most
-// unique one within the Within % dial (Adam 1:46 PM 12-24: "the suggested lineups should show up vertically"), each card the
-// six men (his locks marked), the projection, a red points-given-up bar, a green fewer-copies bar and a Load. Every word
-// says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
+// lineup carries a "Fill the rest" button; its answer (POST .../lineup/gpp-fill, server/showdown/gpp-fill.js) is drawn in the
+// right-hand column directly under the working lineup, as NBA's "Suggested finishes" column is (Adam 12-24: the full-width
+// cards were "spread out too wide... not attractive, not that helpful, not that intuitive... look to NBA for visual
+// inspiration"): compact cards stacked from the highest-projected finish down to the most unique one within the Within % dial,
+// each a title line (points given up in red, copies in green), a two-way bar (points lost to the left of a centre tick,
+// uniqueness to the right) and one wrapped line of only the men the finish adds; his locked men are named once in the heading.
+// The top card is outlined in amber like NBA's "Best fit" (it is only the top projection; no other judgement is made). Hovering
+// or focusing a card previews its men, ghosted, in the working lineup's empty seats; Load commits it.
+// Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
 import { escapeHtml, money } from "../format.js";
@@ -17,14 +21,11 @@ import { parseGppWithin } from "./optimizer-state.js";
 import { copiesText, COPIES_FLOOR } from "./field-explain.js";
 import { requestFailureText } from "./read-json.js";
 import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js";
-import { posPillHtml } from "./table.js";
-import { teamChipHtml } from "../player-row.js";
-import { findRow } from "./lineup-saved.js";
-import { sdCardRowHtml, cardNotesHtml, SD_LOOK_ROWS } from "./card-rows.js";
+import { findRow, SALARY_CAP } from "./lineup-saved.js";
 import { showdownPalette } from "./lineup-look.js";
-import { playerFigures } from "./lineup-meter.js";
+import { slotPlayerHtml } from "./lineup-slots.js";
 
-export const FILL_TITLE = "GPP · fill the rest: optimal to unique";
+export const FILL_TITLE = "GPP · suggested finishes: optimal → unique";
 const HOLDER_ID = "sd-gpp-fill-holder";
 const KEEP = 50; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> { id, sig, key, body, status: "loading"|"ok"|"error", data, message }
@@ -130,30 +131,47 @@ const copiesWords = (c) => {
   return t === null ? "copies unknown" : `${t} ${t === "1" ? "copy" : "copies"}`;
 };
 
-/** How many times more unique `c` is than `first` (copies, floored at the meter's smallest figure), as "×9.2", or "". */
+/** How many times more unique `c` is than `first` (copies, floored at the meter's smallest figure), as "9.2× more unique"
+ *  (the swaps panel's wording), or "". */
 function timesWords(c, first) {
   if (typeof c !== "number" || typeof first !== "number") return "";
   if (c < COPIES_FLOOR) return ""; // under the meter's smallest figure the ratio is not a real number; "<0.01 copies" says it
   const x = Math.max(first, COPIES_FLOOR) / Math.max(c, COPIES_FLOOR);
   if (x < 1.05) return "";
-  return `×${x >= 10 ? Math.round(x) : x.toFixed(1)} more unique`;
+  return `${x >= 10 ? Math.round(x) : x.toFixed(1)}× more unique`;
 }
 
-function menHtml(step) {
-  return step.slots
+/** A man's opponent as the working slots name it: "@PHI" away, "v HOU" at home; "" when the game is not known. */
+function oppWords(team, game) {
+  if (!team || !game?.away || !game?.home) return "";
+  if (team === game.away) return `@${game.home}`;
+  if (team === game.home) return `v ${game.away}`;
+  return "";
+}
+
+/** Only the men a finish adds (his locks are named once in the heading), as one wrapped line: the seat label where it changes,
+ *  then "Name POS @OPP" each, then the salary the finish leaves and its projection. */
+function addsHtml(step, board) {
+  let seat = null;
+  const men = step.slots
     .filter((s) => !s.locked)
-    .map(
-      (s) =>
-        `<span class="sd-gpp-fill-man">${s.slot === "CPT" ? `<span class="sd-swaps-slot sd-swaps-slot-cpt">CPT</span>` : ""}${posPillHtml(s.pos)}<b class="sd-swaps-name">${escapeHtml(s.name ?? "")}</b>${teamChipHtml(s.team)}</span>`,
-    )
-    .join("");
+    .map((s) => {
+      const label = s.slot === "CPT" ? "CPT" : "FLEX";
+      const lead = label !== seat ? `<span class="sd-gpp-fill-seat">${label}</span> ` : "";
+      seat = label;
+      const opp = oppWords(s.team, board?.game);
+      return `<span class="sd-gpp-fill-man">${lead}<b>${escapeHtml(s.name ?? "")}</b> <span class="sd-gpp-fill-pos">${escapeHtml(s.pos ?? "")}${opp ? ` ${escapeHtml(opp)}` : ""}</span></span>`;
+    })
+    .join(`<span class="sd-gpp-fill-dot"> · </span>`);
+  const left = typeof step.salary === "number" ? `${money(SALARY_CAP - step.salary)} left` : "salary unknown";
+  return `${men}<span class="sd-gpp-fill-dot"> · </span><span class="sd-gpp-fill-left">${escapeHtml(left)} · ${escapeHtml(step.proj.toFixed(2))} pts</span>`;
 }
 
-function loadHtml(e, i, confirm, align = "right") {
+function loadHtml(e, i, confirm) {
   const id = `${e.id}:${i}`;
   const key = `load:fill:${id}`;
-  const btn = `<button type="button" class="${align === "left" ? "saved-lineup-btn" : "sd-gpp-hint-load"}" data-action="sd-fill-load" data-fill="${escapeHtml(id)}">Load</button>`;
-  return anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align });
+  const btn = `<button type="button" class="sd-gpp-hint-load sd-gpp-fill-load" data-action="sd-fill-load" data-fill="${escapeHtml(id)}" title="Fill in this GPP finish">Load</button>`;
+  return anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align: "right" });
 }
 
 /** A step's points-given-up words, read from its figure, not its place: "top" only when it gives nothing up (when the top
@@ -162,37 +180,11 @@ export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(2)} pts` : "top";
 }
 
-/** A step's six men as the Lineups cards' seat rows (Captain first, the server's order), his locked men marked. */
-function cardRowsHtml(step, board) {
-  const palette = showdownPalette(board);
-  return step.slots
-    .map((s) => {
-      const isCpt = s.slot === "CPT";
-      const row = findRow(board, s.id);
-      const figs = row ? playerFigures(row, isCpt) : null;
-      const p = row
-        ? {
-            ...row,
-            salary: isCpt ? row.cptSalary : row.salary,
-            proj: figs.proj,
-            own: figs.notOnBoard ? null : figs.own,
-          }
-        : { id: s.personId, name: s.name, pos: s.pos, team: s.team };
-      const lock = s.locked ? `<span class="sd-gpp-fill-locked">locked</span>` : "";
-      return sdCardRowHtml(p, s.slot, {
-        live: row ?? null,
-        palette,
-        noteHtml: lock + (row ? cardNotesHtml(figs) : ""),
-        note: row ? "" : "not on board",
-      });
-    })
-    .join("");
-}
+/** The two-way bar: points given up grow left from the centre tick in red, uniqueness grows right in green. */
+const twoWayHtml = (lostPct, uniqPct) =>
+  `<div class="sd-gpp-fill-two" aria-hidden="true"><span class="sd-gpp-fill-half sd-gpp-fill-half-lost"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-lost" style="width:${lostPct.toFixed(1)}%"></span></span><span class="sd-gpp-fill-tick"></span><span class="sd-gpp-fill-half"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-uniq" style="width:${uniqPct.toFixed(1)}%"></span></span></div>`;
 
-const barHtml = (kind, pct) =>
-  `<span class="sd-gpp-fill-track"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-${kind}" style="width:${pct.toFixed(1)}%"></span></span>`;
-
-/** One step's lineup card: the six men, the projection and salary, the points and copies bars, Load. */
+/** One step's compact card: the title line with Load, the two-way bar, the men it adds. The top card carries the amber outline. */
 function stepHtml(e, board, step, i, scale, confirm) {
   const lostPct = scale.maxLost > 0 ? Math.min(100, (step.lost / scale.maxLost) * 100) : 0;
   const uniq =
@@ -201,12 +193,17 @@ function stepHtml(e, board, step, i, scale, confirm) {
       : 0;
   const lostWords = stepLostWords(step);
   const times = timesWords(step.copies, scale.firstCopies);
-  return `<div class="saved-lineup-card sd-gpp-fill-card">
-    <div class="saved-lineup-slots ${SD_LOOK_ROWS}">${cardRowsHtml(step, board)}</div>
-    <div class="sd-gpp-fill-total"><span>Proj <b>${step.proj.toFixed(2)}</b></span><span>Salary <b>${escapeHtml(money(step.salary))}</b></span></div>
-    <div class="sd-gpp-fill-stat"><span>Given up</span>${barHtml("lost", lostPct)}<span class="sd-gpp-fill-lost-words">${escapeHtml(lostWords)}</span></div>
-    <div class="sd-gpp-fill-stat"><span>Unique</span>${barHtml("uniq", uniq)}<span class="sd-gpp-fill-copies">${escapeHtml(copiesWords(step.copies))}${times ? ` <span class="sd-gpp-fill-times">${escapeHtml(times)}</span>` : ""}</span></div>
-    <div class="saved-lineup-actions">${loadHtml(e, i, confirm, "left")}</div>
+  const pts =
+    lostWords === "top"
+      ? `<span class="sd-gpp-fill-top">Top · ${escapeHtml(step.proj.toFixed(2))} pts</span>`
+      : `<span class="sd-gpp-fill-lost">${escapeHtml(lostWords)}</span>`;
+  const dot = `<span class="sd-gpp-fill-dot"> · </span>`;
+  const title = `${pts}${dot}<span class="sd-gpp-fill-copies">${escapeHtml(copiesWords(step.copies))}</span>${times ? `${dot}<span class="sd-gpp-fill-times">${escapeHtml(times)}</span>` : ""}`;
+  const id = `${e.id}:${i}`;
+  return `<div class="sd-gpp-fill-card${i === 0 ? " sd-gpp-fill-best" : ""}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="Hover to preview this GPP finish in your empty seats">
+    <div class="sd-gpp-fill-head"><span class="sd-gpp-fill-title">${title}</span>${loadHtml(e, i, confirm)}</div>
+    ${twoWayHtml(lostPct, uniq)}
+    <div class="sd-gpp-fill-adds">${addsHtml(step, board)}</div>
   </div>`;
 }
 
@@ -215,7 +212,7 @@ function footHtml(d, withinPct) {
   const found = d.frontierSize ?? 0;
   const shown = d.steps?.length ?? 0;
   lines.push(
-    `Each GPP step is the highest projection with fewer estimated copies than the step before it (each at most 90% of its copies); ${shown === found ? `${shown} found` : `${shown} of ${found} found, spread evenly by copies`}, down to within ${withinPct}% of the top${typeof d.floor === "number" ? ` (${d.floor.toFixed(2)} pts)` : ""}. Points are tonight's board projections; copies are the lineup meter's estimate.`,
+    `Each GPP step is the highest projection with fewer estimated copies than the step before it (each at most 90% of its copies); ${shown === found ? `${shown} found` : `${shown} of ${found} found, spread evenly by copies`}, down to within ${withinPct}% of the top${typeof d.floor === "number" ? ` (${d.floor.toFixed(2)} pts)` : ""}. Points are tonight's board projections; copies are the lineup meter's estimate. The amber card is the top projection, nothing more.`,
   );
   if (d.stoppedBy === "time")
     lines.push("The search stopped at its time limit: finishes more unique than the last step were not searched.");
@@ -227,7 +224,7 @@ function footHtml(d, withinPct) {
       `<span title="${escapeHtml(names)}">${blanks.length} seat${blanks.length === 1 ? "" : "s"} with no ownership or no projection never appear on the ladder (no copies figure).</span>`,
     );
   }
-  return `<div class="sd-swaps-line sd-gpp-fill-foot">${lines.map((l) => (l.startsWith("<span") ? l : escapeHtml(l))).join("<br>")}</div>`;
+  return `<div class="sd-gpp-fill-foot">${lines.map((l) => (l.startsWith("<span") ? l : escapeHtml(l))).join("<br>")}</div>`;
 }
 
 function panelInner(e, board, confirm) {
@@ -238,15 +235,15 @@ function panelInner(e, board, confirm) {
       return (board?.rows ?? []).find((x) => String(x.id) === id)?.name ?? id;
     })
     .join(", ");
-  const head = `<div class="sd-swaps-title"><b>${escapeHtml(FILL_TITLE)}</b><span class="sd-swaps-sub">around ${escapeHtml(lockedNames)}</span></div>`;
-  if (e.status === "loading") return `${head}<div class="sd-swaps-line">Searching the GPP finishes…</div>`;
+  const head = `<div class="sd-gpp-fill-heading"><b>${escapeHtml(FILL_TITLE)}</b><span class="sd-gpp-fill-around">around ${escapeHtml(lockedNames)}</span></div>`;
+  if (e.status === "loading") return `${head}<div class="sd-gpp-fill-note">Searching the GPP finishes…</div>`;
   if (e.status === "error")
     return `${head}<div class="sd-gpp-hint-error">GPP fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
   const d = e.data ?? {};
   const steps = Array.isArray(d.steps) ? d.steps : [];
   if (!steps.length) {
-    const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm) : "";
-    return `${head}<div class="sd-swaps-line">GPP: ${escapeHtml(d.reason ?? "No finish was found.")}</div>${unknown}`;
+    const unknown = d.unknownTop ? unknownHtml(e, board, d.unknownTop, confirm) : "";
+    return `${head}<div class="sd-gpp-fill-note">GPP: ${escapeHtml(d.reason ?? "No finish was found.")}</div>${unknown}`;
   }
   const firstCopies = steps[0].copies;
   const last = steps[steps.length - 1];
@@ -258,7 +255,7 @@ function panelInner(e, board, confirm) {
     span: Math.log(first / Math.max(last.copies ?? first, COPIES_FLOOR)),
   };
   const cards = steps.map((s, i) => stepHtml(e, board, s, i, scale, confirm)).join("");
-  const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm) : "";
+  const unknown = d.unknownTop ? unknownHtml(e, board, d.unknownTop, confirm) : "";
   return `${head}<div class="sd-gpp-fill-cards">${cards}</div>${unknown}${footHtml(d, e.body.withinPct)}`;
 }
 
@@ -268,14 +265,14 @@ export function unknownWhyWords(step) {
   return `has no copies estimate${why}, so it is not on the ladder.`;
 }
 
-function unknownHtml(e, step, confirm) {
-  return `<div class="sd-swaps-line sd-gpp-fill-unknown">The highest-projected GPP finish (${step.proj.toFixed(2)} pts: ${menHtml(step)}) ${escapeHtml(unknownWhyWords(step))} ${loadHtml(e, "top", confirm)}</div>`;
+function unknownHtml(e, board, step, confirm) {
+  return `<div class="sd-gpp-fill-unknown"><span>The highest-projected GPP finish (${step.proj.toFixed(2)} pts: ${addsHtml(step, board)}) ${escapeHtml(unknownWhyWords(step))}</span>${loadHtml(e, "top", confirm)}</div>`;
 }
 
-/** The full-width GPP fill panel's holder under the two columns: empty until Fill the rest is pressed for these settings. */
+/** The GPP fill panel's holder under the working lineup: empty until Fill the rest is pressed for these settings. */
 export function fillPanelHtml(key, board, confirm = null) {
   const e = currentEntry(key, board);
-  return `<div id="${HOLDER_ID}">${e ? `<div class="sd-swaps sd-gpp-fill">${panelInner(e, board, confirm)}</div>` : ""}</div>`;
+  return `<div id="${HOLDER_ID}">${e ? `<div class="sd-gpp-fill">${panelInner(e, board, confirm)}</div>` : ""}</div>`;
 }
 
 let lastKey = null;
@@ -286,16 +283,21 @@ function repaint(key, board, scroll) {
   if (typeof document === "undefined") return;
   const el = document.getElementById(HOLDER_ID);
   if (!el || key !== lastKey || board !== lastBoard) return;
+  endPreview();
   el.outerHTML = fillPanelHtml(key, board, null);
   if (scroll) document.getElementById(HOLDER_ID)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
 }
 
-/** The finish `id` ("<entry>:<step index>" or "<entry>:top") as a lineup the page's Load reads, or null when it is gone. */
-export function fillLineup(id) {
+function stepOf(id) {
   const [eid, which] = String(id ?? "").split(":");
   const e = byId.get(eid);
   if (e?.status !== "ok") return null;
-  const step = which === "top" ? e.data?.unknownTop : e.data?.steps?.[Number(which)];
+  return (which === "top" ? e.data?.unknownTop : e.data?.steps?.[Number(which)]) ?? null;
+}
+
+/** The finish `id` ("<entry>:<step index>" or "<entry>:top") as a lineup the page's Load reads, or null when it is gone. */
+export function fillLineup(id) {
+  const step = stepOf(id);
   if (!step) return null;
   return {
     name: "the GPP fill",
@@ -314,8 +316,74 @@ export function fillKeepsSeats(id, seats) {
   return (seats?.flex ?? []).every((s) => !s || flex.has(String(s.id)));
 }
 
+// The hover preview: the card's men are drawn, ghosted, into the working lineup's empty seats by swapping each empty seat's
+// element for a ghost row; leaving the card swaps the original elements back (their click wiring untouched). A redraw that
+// replaced the lineup meanwhile leaves nothing to restore.
+let preview = null; // { card, swaps: [{ orig, ghost }] }
+
+function ghostOf(row, isCpt, palette) {
+  const t = document.createElement("template");
+  t.innerHTML = slotPlayerHtml(row, isCpt, palette, "", lastBoard?.game ?? null).trim();
+  const ghost = t.content.firstElementChild;
+  if (!ghost) return null;
+  ghost.classList.remove("hand");
+  ghost.classList.add("sd-gpp-ghost");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.removeAttribute("data-card-id");
+  return ghost;
+}
+
+function startPreview(card) {
+  endPreview();
+  const step = stepOf(card.dataset.fillCard);
+  const wk = document.getElementById("sd-lineup-wk");
+  if (!step || !wk || !lastBoard) return;
+  const seated = new Set([...wk.querySelectorAll(".sd-slot[data-card-id]")].map((el) => el.dataset.cardId));
+  const isSeated = (s) => seated.has(String(s.personId)) || seated.has(String(s.id));
+  const men = step.slots.filter((s) => !isSeated(s));
+  const palette = showdownPalette(lastBoard);
+  const swaps = [];
+  const put = (el, s, isCpt) => {
+    const row = findRow(lastBoard, s.id);
+    const ghost = row ? ghostOf(row, isCpt, palette) : null;
+    if (!ghost) return;
+    el.replaceWith(ghost);
+    swaps.push({ orig: el, ghost });
+  };
+  const cptMan = men.find((s) => s.slot === "CPT");
+  const cptEl = wk.querySelector(".sd-cpt-slot.empty");
+  if (cptEl && cptMan) put(cptEl, cptMan, true);
+  const flexMen = men.filter((s) => s.slot !== "CPT");
+  [...wk.querySelectorAll(".sd-slot.empty[data-flex-index]")].forEach((el, i) => {
+    if (flexMen[i]) put(el, flexMen[i], false);
+  });
+  card.classList.add("sd-gpp-fill-previewing");
+  preview = { card, swaps };
+}
+
+function endPreview() {
+  if (!preview) return;
+  for (const { orig, ghost } of preview.swaps) if (ghost.isConnected) ghost.replaceWith(orig);
+  preview.card.classList.remove("sd-gpp-fill-previewing");
+  preview = null;
+}
+
+const cardAt = (node) => node?.closest?.(".sd-gpp-fill-card[data-fill-card]") ?? null;
+
+function onEnter(ev) {
+  const card = cardAt(ev.target);
+  if (card && preview?.card !== card) startPreview(card);
+}
+
+function onLeave(ev) {
+  if (!preview || !preview.card.contains(ev.target)) return;
+  if (ev.relatedTarget && preview.card.contains(ev.relatedTarget)) return;
+  endPreview();
+}
+
 let wired = false;
-/** The page's one listener for Fill the rest and each step's Load (`onLoad(id)`); `setFillContext` keeps the board drawn. */
+/** The page's one listener for Fill the rest, each step's Load (`onLoad(id)`) and the cards' hover preview; `setFillContext`
+ *  keeps the board drawn. */
 export function onFillClicks(onLoad) {
   if (wired || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
   wired = true;
@@ -323,8 +391,15 @@ export function onFillClicks(onLoad) {
     const askBtn = ev.target?.closest?.("[data-action='sd-fill-ask']");
     if (askBtn && lastBoard) return ask(lastKey, lastBoard);
     const load = ev.target?.closest?.("[data-action='sd-fill-load']");
-    if (load) onLoad(load.dataset.fill);
+    if (load) {
+      endPreview();
+      onLoad(load.dataset.fill);
+    }
   });
+  document.addEventListener("mouseover", onEnter);
+  document.addEventListener("mouseout", onLeave);
+  document.addEventListener("focusin", onEnter);
+  document.addEventListener("focusout", onLeave);
 }
 
 /** The board and game the panel is drawing (lineup.js sets it on every draw). */

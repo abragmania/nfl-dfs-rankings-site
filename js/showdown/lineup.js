@@ -455,12 +455,13 @@ function panelHtml(board, poolRows) {
         ${head}
         ${optimizerBandBoxesHtml(board)}
         ${lineupHtml(board)}
+        ${fillPanelHtml(lastKey, board, state.confirm)}
         ${actHtml(board)}
         <div id="${BUILD_STATUS_ID}" class="act-status">${buildStatusHtml(board, messageRowShown(poolRows))}</div>
         ${optimizerResultsBlockHtml(board, state.savedLineups, state.confirm)}
       </aside>
     </div>
-    ${leftOutPanelHtml(board)}${fillPanelHtml(lastKey, board, state.confirm)}<div id="sd-read-holder">${lineupReadOf(board)}</div>
+    ${leftOutPanelHtml(board)}<div id="sd-read-holder">${lineupReadOf(board)}</div>
     ${swapsPanelHtml()}`;
 }
 
