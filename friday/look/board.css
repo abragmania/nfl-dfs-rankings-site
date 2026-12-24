@@ -197,7 +197,6 @@
 .nl td.bar .b i{display:block;height:100%}
 .nl td.val .b i{background:var(--gr);box-shadow:0 0 0.5rem #39e58c88}.nl td.own .b i{background:var(--bl);box-shadow:0 0 0.5rem #6aa8ff88}
 .nl td.bar .v{display:inline-block;min-width:2.75rem;vertical-align:middle}
-.nl td.val .v{color:var(--gr)}
 .nl .miss{color:var(--dim);text-decoration:underline dotted;text-underline-offset:0.1875rem}
 .nl td.bar .b.off{visibility:hidden}
 .nl td.val .b{display:none}.nl td.own .b{width:1.75rem} /* Adam 5:40 PM ET: no Value bar, a shorter Own bar */

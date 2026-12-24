@@ -47,7 +47,9 @@ function firstKickoffMs(games) {
 }
 
 function mainSlateLabel() {
-  const games = store.get().board?.slate?.games?.length;
+  const board = store.get().board;
+  // A side app's own slate is not the main one: its board carries the main slate's figures (`mainSlate`).
+  const games = board?.mainSlate ? board.mainSlate.games : board?.slate?.games?.length;
   return games != null ? `Main slate · ${games} game${games === 1 ? "" : "s"}` : "Main slate";
 }
 
@@ -124,12 +126,14 @@ export function renderModeRowNow() {
       : [showdownPlayed.find((p) => p?.key === activeKey) ?? { key: activeKey, gameId: showdownGameLabel() }];
   renderModeRow(el.modeRow, {
     mainLabel: mainSlateLabel(),
-    showdowns: [...showdownList, ...onScreen],
+    showdowns: store.get().board?.mainSlate?.showdowns ?? [...showdownList, ...onScreen],
     activeKey,
     slates: store.get().board?.slates ?? [],
     sideSlates: store.get().board?.sideSlates ?? [],
     sideHrefs: slateHrefsNow(),
-    mainFirstKickoffMs: firstKickoffMs(store.get().board?.games),
+    mainFirstKickoffMs: store.get().board?.mainSlate
+      ? store.get().board.mainSlate.firstKickoffMs
+      : firstKickoffMs(store.get().board?.games),
     activeSlateKey: store.get().activeSlateKey,
     onSelectMain: () => {
       window.location.hash = "";

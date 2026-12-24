@@ -1965,8 +1965,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sd-swaps-sub { margin-left: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); }
 .sd-swaps-line { margin-bottom: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); } /* the game-script and not-offered lines: whole sentences, no ellipsis */
 .sd-swaps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
-@media (max-width: 1100px) { .sd-swaps-grid { grid-template-columns: minmax(0, 1fr); } }
-.sd-swaps-seat { display: grid; grid-template-columns: minmax(0, 1fr) 3.5rem 3.875rem 9rem 10.375rem max-content; /* copies and fold sized from the longest real strings, measured: "about 300 → about 9 copies" 137px, "no copies expected" + label 158px */ column-gap: 0.5rem; padding: 0.375rem; border: 1px solid var(--border); border-radius: 0.375rem; }
+@media (max-width: 1500px) { .sd-swaps-grid { grid-template-columns: minmax(0, 1fr); } }
+.sd-swaps-seat { display: grid; grid-template-columns: minmax(0, 1fr) 3.5rem 3.875rem 12.5rem 13rem max-content; /* copies and fold hold their longest strings in the look's monospace: "about 300 → about 9 copies", "180× more unique estimate" */ column-gap: 0.5rem; padding: 0.375rem; border: 1px solid var(--border); border-radius: 0.375rem; }
 .sd-swaps-seat > * { grid-column: 1 / -1; }
 .sd-swaps-seat-head { display: flex; align-items: center; gap: 0.375rem; min-width: 0; padding: 0.1875rem 0.375rem; background: var(--bg-elevated-2); border-radius: 0.25rem; }
 .sd-swaps-best { white-space: nowrap; }

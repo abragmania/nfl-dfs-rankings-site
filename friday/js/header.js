@@ -497,20 +497,23 @@ export function renderModeRow(
     (s) =>
       `<button type="button" class="mode-tile${s === slateOnScreen ? " active" : ""}" data-slate-key="${escapeHtml(s.key)}">${escapeHtml(slateTileText(s))}</button>`,
   );
+  // In a side app its own slate is the "main" tile under the side slate's name, and the Main slate and Showdown tiles lead back to the main app.
+  const sides = sideHrefs && Array.isArray(sideSlates) ? sideSlates : [];
+  const onSide = sides.some((s) => s.current);
   const showdownTilesHtml = showdowns.map((sd) => {
     const active = sd.key === activeKey;
     const gameLabel = sd.gameId ?? sd.key;
     const when = kickoffDateAndClock(sd.kickoffEt);
     const text = `Showdown &middot; ${escapeHtml(gameLabel)}${when ? ` &middot; ${escapeHtml(when)}` : ""}`;
-    return `<button type="button" class="mode-tile${active ? " active" : ""}" data-sd-key="${escapeHtml(sd.key)}">${text}</button>`;
+    const to = onSide
+      ? `data-nav-href="${escapeHtml(`${sideHrefs.main}#sd=${encodeURIComponent(sd.key)}`)}"`
+      : `data-sd-key="${escapeHtml(sd.key)}"`;
+    return `<button type="button" class="mode-tile${active ? " active" : ""}" ${to}>${text}</button>`;
   });
-  // In a side app its own slate is the "main" tile under the side slate's name, and a plain Main slate tile leads back to the main app.
-  const sides = sideHrefs && Array.isArray(sideSlates) ? sideSlates : [];
-  const onSide = sides.some((s) => s.current);
   const navTile = (href, text) =>
     `<button type="button" class="mode-tile" data-nav-href="${escapeHtml(href)}">${escapeHtml(text)}</button>`;
   const mainTileHtml = onSide
-    ? navTile(sideHrefs.main, "Main slate")
+    ? navTile(sideHrefs.main, mainLabel ?? "Main slate")
     : `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(mainLabel ?? "Main slate")}</button>`;
   const sideTilesHtml = sides.map((s) =>
     s.current
