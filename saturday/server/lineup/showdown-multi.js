@@ -50,6 +50,18 @@ import {
   byRealTotal,
 } from "./sd-variance.js";
 import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js"; // R88 Max total own
+import {
+  readGppMode,
+  gppRanOutNote,
+  gppSummaryNotes,
+  gppLineupFacts,
+  copiesBlankNotes,
+  heldBelowFloorNote,
+  seatKey,
+  shapeKeyWords,
+  GPP_VARIANCE_SENTENCE,
+} from "./showdown-gpp.js"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -149,7 +161,21 @@ function runMode(args, notes) {
   };
 }
 
-function build({ rows, settings, existing, boardMode, onLineup, deadline: deadlineGiven }, notes) {
+function build(
+  {
+    rows,
+    settings,
+    existing,
+    boardMode,
+    onLineup,
+    deadline: deadlineGiven,
+    gpp: gppIn,
+    measureCopies,
+    gppError,
+    copiesBlanks,
+  },
+  notes,
+) {
   const deadline = num(deadlineGiven) ?? Infinity; // epoch ms: the page-thread fallback's ten minute limit (site-src/site-worker.js); none in the app's worker
   const s = settings && typeof settings === "object" ? settings : {};
   let ruleWarnings = [];
@@ -187,6 +213,12 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     const clamped = Math.min(MAX_UNIQUE, Math.max(1, minUnique));
     notes.push(`Minimum unique players must be between 1 and ${MAX_UNIQUE}; ${clamped} was used.`);
     minUnique = clamped;
+  }
+  // The GPP build mode (showdown-gpp.js): off unless settings.gppMode is true; a request it cannot run builds nothing.
+  const gpp = readGppMode(s, { gpp: gppIn, measureCopies, gppError, copiesBlanks });
+  if (gpp.error) {
+    notes.push(`${gpp.error} No lineups were made.`);
+    return none();
   }
 
   // Locks (candidate ids: a FLEX id is his FLEX lock, a Captain id his Captain lock) must make a legal start.
@@ -291,7 +323,8 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   // Variance: `factors` is the lineup in hand's; the search sees varied scores and hands back the real candidates, so nothing
   // past solve() ever reads a varied figure. Off, the pool goes to the search as it is.
   notes.push(...varianceIgnoredNotes(s, SHOWDOWN_VARIANCE_POSITIONS)); // the route refuses these first
-  const variance = s.mode === "cash" ? null : resolveVariance(s, SHOWDOWN_VARIANCE_POSITIONS); // {pos: pct}, or null: off
+  if (gpp.on && resolveVariance(s, SHOWDOWN_VARIANCE_POSITIONS)) notes.push(GPP_VARIANCE_SENTENCE);
+  const variance = s.mode === "cash" || gpp.on ? null : resolveVariance(s, SHOWDOWN_VARIANCE_POSITIONS); // {pos: pct}, or null: off
   const poolById = variance ? new Map(pool.map((c) => [c.id, c])) : null;
   const posOfPerson = (id) =>
     String(board.rowOfPerson.get(id)?.pos ?? "")
@@ -391,18 +424,23 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     noRules = false,
     noIncludes = false,
     steer = new Set(),
+    gate = null, // GPP build mode: the shape's gate, which holds the lineup rules' gate inside it
+    floor = undefined, // GPP build mode: the within-% dial's lowest score
+    priorsOff = false, // GPP build mode's best lineup: no minimum unique against anything
+    free = false, // GPP build mode's within-% best: no locks and no includes
   }) => {
     const search = pool.filter((c) => (!capped(c) || capsOff.has(c.id)) && !steer.has(c.id)); // steer: captainSteer's look-ahead
     const stats = {};
     const best = exactSearch(factors ? variedPool(search, factors) : search, {
-      lockIds: [...locks, ...forced],
+      lockIds: free ? [] : [...locks, ...forced],
       cap,
       maxFromTeam: maxPerTeam,
-      overlap: priors.length ? { priors, max: MAX_UNIQUE - uniq, keyOf } : null,
+      floor,
+      overlap: priors.length && !priorsOff ? { priors, max: MAX_UNIQUE - uniq, keyOf } : null,
       deadline,
       stats,
-      ruleGate: noRules ? null : ruleGate,
-      includePeople: noIncludes ? null : includeSet,
+      ruleGate: gate ?? (noRules ? null : ruleGate),
+      includePeople: noIncludes || free ? null : includeSet,
       ownLimit, // R88: never lifted, not even by a diagnosis
     });
     if (stats.timedOut) ranOut = true;
@@ -462,18 +500,139 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     return forced;
   };
 
+  // GPP build mode: the best lineup under every setting but minimum unique and Max % (the within-% dial's 100%), then the
+  // draw plan of shapes. Every Max %, Min %, minimum unique and lineup rule still holds in each lineup it makes.
+  let gppBest = null;
+  let gppFloor = null;
+  let gppPlan = null;
+  let gppShape = null; // the shape of the lineup in hand
+  let gppExempt = new Set(); // held seats with no copies figure: the copies limit is not applied to a lineup holding one
+  let gppFallback = null; // the lineup in hand was built outside the tracked shapes: { kind, copies }
+  const gppOutside = { shape: 0, copies: [], plain: 0 }; // lineups built outside the tracked shapes, by why
+  const gppSkips = [];
+  const gppTimed = { out: false };
+  if (gpp.on) {
+    // The dials filter only what the builder picks on its own (Adam 12:56 PM 12-24): a locked or included seat with no copies
+    // figure is built anyway, the limit not applied to lineups holding it; a seat with none the builder would pick stays out. Both named.
+    const blanks = copiesBlankNotes(gpp, {
+      inPool: (p, seat) => pool.some((c) => c.personId === p && (c.pos === "CPT") === (seat === "CPT")),
+      locked: locks.map((id) => {
+        const c = board.byCand.get(id);
+        return { personId: c.personId, seat: c.pos === "CPT" ? "CPT" : "FLEX" };
+      }),
+      included: [...includeSet],
+    });
+    notes.push(...blanks.notes);
+    gppExempt = blanks.exempt;
+    // The within-% best is the best lineup without the locks and includes; when they put every lineup outside it, the build
+    // goes on within X% of the best lineup holding them, and says so.
+    const capsOff = new Set(pool.map((c) => c.id));
+    const top = solve({ capsOff, priorsOff: true });
+    const free = locks.length || includeSet.size ? solve({ capsOff, priorsOff: true, free: true }) : top;
+    if (top.best) {
+      const heldBest = top.best.reduce((a, c) => a + c.score, 0);
+      const freeBest = free.best ? free.best.reduce((a, c) => a + c.score, 0) : heldBest;
+      const freeFloor = scoreFloor(freeBest, gpp.withinPct);
+      gppBest = freeBest;
+      if (heldBest < freeFloor - 1e-9) {
+        gppBest = heldBest;
+        notes.push(heldBelowFloorNote(gpp, freeBest, heldBest));
+      }
+      // exactSearch keeps only a lineup strictly above its floor; a hair under the dial's floor makes the dial "at or above"
+      // (with Within % at 0 the best lineup itself passes).
+      gppFloor = scoreFloor(gppBest, gpp.withinPct) - 1e-9;
+    }
+    gppTimed.out = top.timedOut || free.timedOut;
+    gppPlan = drawPlan(gpp.shapes, count);
+  }
+  const partsOf = new Map(gpp.on ? gpp.shapes.map((r) => [r.key, r.parts]) : []);
+  // One GPP lineup: the drawn shape's best lineup passing both dials, its Min % men forced first and then not (a bend,
+  // named); a shape with none is skipped and its draws pass on (drawPlan fail), until one is made or no shape is left.
+  const gppSolve = (forced) => {
+    if (gppBest === null) return { result: { best: null, timedOut: gppTimed.out }, bent: null, dropped: [] };
+    const leafCheck = (six) =>
+      six.some((c, i) => gppExempt.has(seatKey(c.personId, i === 0 ? "CPT" : "FLEX"))) ||
+      copiesDial(gpp.maxCopies === null ? null : gpp.measure(six), gpp.maxCopies);
+    for (;;) {
+      const key = gppPlan.next(lineups.length);
+      if (key === null) return gppHeldFallback(forced, leafCheck);
+      const gate = shapeGate(partsOf.get(key), { inner: ruleGate, leafCheck });
+      let r = solve({ forced, gate, floor: gppFloor });
+      let bent = null;
+      let dropped = [];
+      if (!r.best && !r.timedOut && forced.length) {
+        r = solve({ gate, floor: gppFloor });
+        if (r.best) {
+          dropped = forced;
+          bent = `the Min % on ${listNames(forced.map((id) => board.byCand.get(id).name))}`;
+        }
+      }
+      if (r.timedOut || r.best) {
+        gppShape = key;
+        return { result: r, bent, dropped };
+      }
+      const skip = gppPlan.fail(key);
+      gppSkips.push({
+        ...skip,
+        words: shapeKeyWords(partsOf.get(key)),
+        toWords: skip.to === null ? null : shapeKeyWords(partsOf.get(skip.to)),
+      });
+    }
+  };
+  // Every tracked shape is used up but Adam has locks or includes (Adam 12:56 PM 12-24: GPP mode never stops him): the
+  // lineup is built outside the tracked shapes, in this order: (a) any shape that passes both dials; (b) under a copies
+  // limit, the lowest-copies lineup within the dial that holds his men; (c) the plain best lineup under his settings. Each
+  // is marked on its card and counted in the notes. Without locks or includes the shapes and dials stand, as before.
+  const gppHeldFallback = (forced, leafCheck) => {
+    const nothing = { result: { best: null, timedOut: false }, bent: null, dropped: [] };
+    if (!locks.length && !includeSet.size) return nothing;
+    const found = (r, kind, copies = null) => {
+      gppShape = null;
+      gppFallback = { kind, copies };
+      return { result: r, bent: null, dropped: [] };
+    };
+    for (const due of forced.length ? [forced, []] : [[]]) {
+      const any = solve({ forced: due, gate: leafGate(leafCheck, ruleGate), floor: gppFloor });
+      if (any.timedOut) return { result: any, bent: null, dropped: [] };
+      if (any.best) return found(any, "shape");
+      if (gpp.maxCopies !== null) {
+        // Every leaf within the dial is measured and the lowest-copies one kept; it is then made with its six men held.
+        let low = null;
+        const record = (six) => {
+          const c = gpp.measure(six);
+          if (typeof c === "number" && Number.isFinite(c) && (low === null || c < low.copies))
+            low = { copies: c, ids: six.map((x) => x.id) };
+          return false;
+        };
+        const scan = solve({ forced: due, gate: leafGate(record, ruleGate), floor: gppFloor });
+        if (scan.timedOut) return { result: scan, bent: null, dropped: [] };
+        if (low) {
+          const made = solve({ forced: [...new Set([...due, ...low.ids])], floor: gppFloor });
+          if (made.best) return found(made, "copies", low.copies);
+        }
+      }
+      const plain = solve({ forced: due });
+      if (plain.timedOut) return { result: plain, bent: null, dropped: [] };
+      if (plain.best) return found(plain, "plain");
+    }
+    return nothing;
+  };
+
   for (let n = 0; n < count; n++) {
     if (variance) factors = lineupFactors(board.rowOfPerson.keys(), savedCount + n, variance, posOfPerson); // saved lineups move the draws, so a build after a save is no near-clone
-    const steer = captainSteer({
-      people: includeSet,
-      board,
-      pool,
-      poolIds,
-      maxes,
-      counts,
-      left: count - n,
-      captainLocked: lockedCpt.length > 0,
-    });
+    // GPP build mode has no includes look-ahead: a lineup the shapes cannot fill is skipped there, never steered.
+    const steer = gpp.on
+      ? new Set()
+      : captainSteer({
+          people: includeSet,
+          board,
+          pool,
+          poolIds,
+          maxes,
+          counts,
+          left: count - n,
+          captainLocked: lockedCpt.length > 0,
+        });
     const forced = dueFor(n, steer);
     // The plain pass (steer off, after the steered one failed) has its own due men: a Captain row the steer left out is due again.
     const plainForced = steer.size ? dueFor(n, new Set()) : forced;
@@ -534,16 +693,19 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       return null;
     };
     let plainRan = false; // the plain pass is the one whose solve runs with no steer (solveSteered)
-    const { result, bent, dropped } = solveSteered(
-      (a) => {
-        if (!a.steer?.size) plainRan = true;
-        return solve(a);
-      },
-      forced,
-      steer,
-      bend,
-      plainForced,
-    );
+    const { result, bent, dropped } = gpp.on
+      ? gppSolve(forced)
+      : solveSteered(
+          (a) => {
+            if (!a.steer?.size) plainRan = true;
+            return solve(a);
+          },
+          forced,
+          steer,
+          bend,
+          plainForced,
+        );
+    if (gpp.on) plainRan = true; // its solves ran forced and then plain
     // Forced again, a man's older bend gives way (unmetMinNotes): only the men a pass that ran forced. The steered pass
     // runs first whenever there is a steer; the plain pass only after it found nothing.
     if (steer.size) for (const id of forced) bentKeys.delete(id);
@@ -554,6 +716,8 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       const noteFrom = notes.length;
       if (result.timedOut) {
         notes.push(ceilingNote());
+      } else if (gpp.on && gppBest !== null) {
+        notes.push(gppRanOutNote(lineups.length, count, gpp));
       } else if (rulesExhausted()) {
         notes.push(
           rulesShortNote({
@@ -598,6 +762,15 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       proj: objective === "proj" ? round2(men.reduce((a, c) => a + c.score, 0)) : projTotal(men),
     };
     if (objective !== "proj") lineup[objective] = round2(men.reduce((a, c) => a + c.score, 0)); // the build's own total (median)
+    if (gpp.on) {
+      lineup.gpp = gppLineupFacts(men, { bestScore: gppBest, measure: gpp.measure });
+      if (gppFallback) {
+        lineup.gpp.outside = gppFallback.kind; // built outside the tracked shapes: "shape", "copies" or "plain"
+        if (gppFallback.kind === "copies") gppOutside.copies.push(gppFallback.copies);
+        else gppOutside[gppFallback.kind]++;
+        gppFallback = null;
+      } else gppPlan.done(gppShape);
+    }
     if (bent !== null) {
       lineup.bent = bentUnderLimit(bent, ownRead.limit); // R88: the bend's words say the limit held (code review item 6)
       bends.push({ lineup: n + 1, label: lineup.bent });
@@ -628,7 +801,12 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
       onLineup({
         lineups: now.lineups,
         exposure: exposureOf(lineups),
-        notes: short ? [...notes, short] : [...notes],
+        // A build ended early (Stop, the ten minute limit) keeps the GPP build mode's notes, its skips included.
+        notes: [
+          ...notes,
+          ...(short ? [short] : []),
+          ...(gpp.on ? gppSummaryNotes(gpp, gppSkips, { best: gppBest, outside: gppOutside }) : []),
+        ],
         bends: now.bends,
         problems: now.problems,
         ruleWarnings,
@@ -638,6 +816,7 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
   notes.push(...unmetMinNotes(plan, counts, { complete: lineups.length === count, bentKeys, waits: new Map() }));
   const short = shortNote(lineups.length);
   if (short) notes.push(short);
+  if (gpp.on) notes.push(...gppSummaryNotes(gpp, gppSkips, { best: gppBest, outside: gppOutside }));
   const answer = shown();
   return {
     lineups: answer.lineups,
@@ -646,5 +825,17 @@ function build({ rows, settings, existing, boardMode, onLineup, deadline: deadli
     bends: answer.bends,
     problems: answer.problems,
     ruleWarnings,
+    ...(gpp.on
+      ? {
+          gpp: {
+            group: gpp.group,
+            total: gpp.total,
+            withinPct: gpp.withinPct,
+            maxCopies: gpp.maxCopies,
+            best: gppBest === null ? null : round2(gppBest),
+            skipped: gppSkips.map((k) => ({ shape: k.key, words: k.words, moved: k.moved, to: k.to })),
+          },
+        }
+      : {}),
   };
 }

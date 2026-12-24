@@ -35,6 +35,8 @@ import {
   sdPlayersOf,
   sdPersonsOf,
   isNo,
+  parseGppWithin,
+  parseGppCopies,
 } from "./optimizer-state.js";
 import { noButtonHtml } from "./no-picks.js"; // NBA parity batch 2 item 1: classic's NO button
 import { filterLineups } from "../lineup-filter.js";
@@ -43,6 +45,7 @@ import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js"
 import { crossedNoteHtml } from "../limit-cross.js"; // item 18
 import { refusalNoteHtml } from "../limit-box.js"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
 import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js"; // the Variance % row, classic's too
+import { onSitePage } from "../tabs.js"; // the one is-site check: the GPP build mode is the app's alone for now
 
 // Classic's words (lineup-view.js NO_MATCH_TEXT) for a filter no lineup passes.
 export const NO_MATCH_TEXT = "No lineups here have all of the chosen players."; // the saved section's too (optimizer.js optimizerSavedFilter)
@@ -71,6 +74,25 @@ export function objectiveChipsHtml(picked, board) {
  *  (decimals allowed; blank or 0 is none), blank by default; a box that is not a percent is marked and blocks Build. `variancePos` = {QB: text, ...}. The classic's row (`.opt-var-line`). */
 export function sdVarianceRowHtml(variancePos) {
   return `<div class="opt-var-line" id="sd-opt-var">${varianceRowHtml(variancePos, SHOWDOWN_VARIANCE_POSITIONS, "data-sd-var")}</div>`;
+}
+
+/** The GPP build mode row (GPP tab only; Adam 12-24), under the Variance % row and in its look: an Off | On segment and, while
+ *  on, the two dials: Within % of best and Max copies (blank is no limit). A dial that is not a number it can use is marked and
+ *  blocks Build (optimizer-state.js gppModeProblem). `ms`: the GPP mode state. */
+export function sdGppRowHtml(ms) {
+  const on = ms?.gppOn === true;
+  const seg = ["off", "on"]
+    .map((v) => {
+      const pressed = (v === "on") === on;
+      return `<button type="button" class="${pressed ? "on" : ""}" data-sd-gpp-mode="${v}" aria-pressed="${pressed}">${v === "on" ? "On" : "Off"}</button>`;
+    })
+    .join("");
+  const box = (id, field, label, bad, title, placeholder) =>
+    `<label class="opt-var-cell" title="${escapeHtml(title)}"><span class="opt-var-pos">${label}</span><input type="text" inputmode="decimal" maxlength="5" id="${id}" class="opt-input opt-var-input${bad ? " invalid" : ""}" value="${escapeHtml(ms?.[field] ?? "")}" placeholder="${placeholder}" aria-label="${label}" /></label>`;
+  const dials = on
+    ? `<span class="opt-var-boxes">${box("sd-opt-gpp-within", "gppWithin", "Within % of best", Number.isNaN(parseGppWithin(ms.gppWithin)), "Every lineup's projection is at least this close to the best lineup's, in percent", "")}</span><span class="opt-var-boxes">${box("sd-opt-gpp-copies", "gppCopies", "Max copies", Number.isNaN(parseGppCopies(ms.gppCopies)), "Every lineup has at most this many estimated copies in the field (the lineup meter's figure); blank is no limit", "none")}</span>`
+    : ""; // each dial its own group, so the row's gap keeps the two labels apart
+  return `<div class="opt-var-line sd-gpp-line" id="sd-opt-gpp"><div class="opt-var-row" title="Lineups in the shapes the tracked players build in games of this total, each the best of its shape that passes both dials"><span class="opt-var-label">GPP build mode</span><div class="seg opt-chips" role="group" aria-label="GPP build mode">${seg}</div>${dials}</div></div>`;
 }
 
 function teamSelectHtml(value) {
@@ -131,7 +153,8 @@ export function bandBoxesHtml(v) {
       <div class="setc">Build by${buildBy}</div>
     </div>`;
   const variance = cash ? "" : sdVarianceRowHtml(v.variancePos); // Cash has no Variance row and takes no height (2026-11-13)
-  return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${variance}${lockLine}</div>`;
+  const gppRow = cash || onSitePage() ? "" : sdGppRowHtml(v.ms); // the GPP build mode, GPP only, the app only (the site's is a later task)
+  return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${variance}${gppRow}${lockLine}</div>`;
 }
 
 /** The one Build button's words: "Building..." while out (D15), else `words` ("Build 5 GPP lineups", as classic's) or, with none given, "Build". */
@@ -279,7 +302,20 @@ export function cardHtml(lineup, index, o) {
       ${banner}<div class="opt-card-players ${SD_LOOK_ROWS}">${rows}</div>
       ${totals}
       ${o.cash ? "" : cardMeterHtml(lineup.meter)}
+      ${o.cash ? "" : cardGppHtml(lineup.gpp)}
     </div>`;
+}
+
+/** A GPP build mode card's line (server/lineup/showdown-gpp.js gppLineupFacts): its shape in plain words and the points it sits
+ *  off the build's best lineup; its estimated copies are the meter strip's figure just above (the same measure). "" for a card
+ *  not built in GPP build mode. */
+export function cardGppHtml(gpp) {
+  if (!gpp || typeof gpp !== "object" || typeof gpp.words !== "string") return "";
+  const off = finite(gpp.offBest);
+  const offText = off === null ? "" : off <= 0.005 ? "the best lineup" : `${dec1(off)} pts off best`;
+  // Built outside the tracked shapes for Adam's locks or includes (server/lineup/showdown-multi.js gppHeldFallback); the notes say why.
+  const outside = gpp.outside ? `<span>outside the tracked shapes</span>` : "";
+  return `<div class="sd-card-meter sd-card-gpp"><span title="${escapeHtml(gpp.shape ?? "")}">${escapeHtml(gpp.words)}</span>${offText ? `<span>${escapeHtml(offText)}</span>` : ""}${outside}</div>`;
 }
 
 // ---------- the batch ----------

@@ -63,12 +63,14 @@ export function slimMeter(m) {
   return { ...pick(m, ["proj", "bestProj", "gapPts", "gapPct", "uniqueness"]), ...(own ? { ownership: own } : {}) };
 }
 
-/** One lineup as kept: its seats with the figures the card shows, the median and the bent flag when the answer has them, the uid and the place in its build, the slim meter. */
+/** One lineup as kept: its seats with the figures the card shows, the median and the bent flag when the answer has them, the uid and the place in its build, the slim meter,
+ *  and a GPP build mode lineup's facts (its shape words and points off best, cardGppHtml). */
 export function slimLineup(l) {
   return {
     uid: l.uid,
     index: l.index,
     ...pick(l, ["median", "bent"]),
+    ...(isObject(l.gpp) ? { gpp: pick(l.gpp, ["shape", "words", "offBest", "outside"]) } : {}),
     slots: (l.slots ?? []).map((s) => pick(s, SEAT_FIELDS)),
     meter: slimMeter(l.meter),
   };

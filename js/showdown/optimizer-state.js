@@ -11,6 +11,7 @@
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
 import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js";
 import { noteUnreadable, clearUnreadable } from "../storage-damage.js";
+import { onSitePage } from "../tabs.js"; // the one is-site check: the GPP build mode is never sent from the site
 import { limitsCrossed, crossedSentence } from "../limit-cross.js"; // item 18: Min % above Max % is refused by name
 import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js";
 import {
@@ -58,7 +59,38 @@ export function defaultModeState(mode) {
         cptMin: {},
         flexMax: {},
         flexMin: {},
+        ...GPP_MODE_DEFAULTS,
       }; // maxTotalOwn: R88, GPP only, as typed (blank none)
+}
+
+// The GPP build mode (Adam 12-24; server/lineup/showdown-gpp.js): off by default, so a build is as it always was until it
+// is switched on; its two dials as typed: Within % of best (0 to 100) and Max copies (above 0; blank is no limit).
+export const GPP_MODE_DEFAULTS = Object.freeze({ gppOn: false, gppWithin: "16", gppCopies: "3" }); // Within 16% (Adam 1:01 PM 12-24)
+
+/** A Within % box's number (0 to 100), or NaN when it is not one; blank is NaN (the dial needs a figure). */
+export function parseGppWithin(text) {
+  const t = String(text ?? "").trim();
+  if (t === "") return NaN;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : NaN;
+}
+
+/** A Max copies box's number (above 0), null when blank (no limit), or NaN when it is not one. */
+export function parseGppCopies(text) {
+  const t = String(text ?? "").trim();
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 ? n : NaN;
+}
+
+/** The sentence when GPP build mode is on and a dial is not a number it can use (it blocks Build); null otherwise. GPP only. */
+export function gppModeProblem(ms, mode) {
+  if (mode !== "gpp" || !ms?.gppOn) return null;
+  if (Number.isNaN(parseGppWithin(ms.gppWithin)))
+    return "GPP build mode: Within % of best must be a number from 0 to 100.";
+  if (Number.isNaN(parseGppCopies(ms.gppCopies)))
+    return "GPP build mode: Max copies must be a number above 0, or blank for no limit.";
+  return null;
 }
 
 /** A fresh state for one showdown: GPP on screen, both modes at their defaults, every Variance % box blank (GPP builds only; one setting for the showdown, not per mode; ../variance-pos.js). */
@@ -102,6 +134,9 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
     out.maxTotalOwn = textOr(raw.maxTotalOwn, d.maxTotalOwn); // R88
     out.objective = OBJECTIVES.some((o) => o.value === raw.objective) ? raw.objective : "proj";
     for (const f of CAP_FIELDS) out[f] = cleanTextMap(raw[f]);
+    out.gppOn = raw.gppOn === true;
+    out.gppWithin = textOr(raw.gppWithin, d.gppWithin);
+    out.gppCopies = textOr(raw.gppCopies, d.gppCopies);
   }
   return out;
 }
@@ -449,6 +484,15 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
     for (const c of CAP_KEYS) settings[c.key] = pctsOf(ms[c.field], c.positiveOnly);
     const byPos = variancePosSettings(variancePos, SHOWDOWN_VARIANCE_POSITIONS);
     if (byPos) settings.variancePos = byPos;
+    // The GPP build mode: sent only while switched on and both dials read (a bad dial blocks Build, gppModeProblem).
+    const within = parseGppWithin(ms.gppWithin);
+    const copies = parseGppCopies(ms.gppCopies);
+    // Never from the public site, even when a stored state says on: the site has no shapes or copies inputs (a later task).
+    if (ms.gppOn && !onSitePage() && !Number.isNaN(within) && !Number.isNaN(copies)) {
+      settings.gppMode = true;
+      settings.gppWithinPct = within;
+      settings.gppMaxCopies = copies;
+    }
   }
   if (ms.includes.length) settings.includes = [...ms.includes];
   if ((ms.no ?? []).length) settings.no = [...ms.no]; // NBA parity batch 2 item 1: sent only when someone is on NO, as includes
@@ -484,6 +528,10 @@ export function summaryText(ms, mode, board, variancePos = null) {
   const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
   if (capped.size) parts.push(`caps on ${plural(capped.size, "player")}`);
   if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0
+  if (s.gppMode)
+    parts.push(
+      `GPP build mode: within ${s.gppWithinPct}% of best${s.gppMaxCopies === null ? "" : `, at most ${s.gppMaxCopies} copies`}`,
+    );
   return parts.join(" · ");
 }
 

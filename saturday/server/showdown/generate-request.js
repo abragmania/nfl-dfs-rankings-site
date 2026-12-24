@@ -64,6 +64,11 @@ export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
   "variancePos",
   "no", // the open mode's NO men (NBA parity batch 2 item 1; ../lineup/showdown-no.js), GPP and Cash
   "maxTotalOwn", // R88 Max total own (../lineup/max-own.js), GPP only
+  // The GPP build mode (Adam 12-24; ../lineup/showdown-gpp.js), GPP only: gppMode true switches it on, gppWithinPct (0 to
+  // 100) is "within X% of the best", gppMaxCopies (above 0, or null for no limit) is "at most N estimated copies".
+  "gppMode",
+  "gppWithinPct",
+  "gppMaxCopies",
 ]);
 // The builds a request may ask for: Projection, TwoGun's median (the Captain at 1.5x of it). The one list,
 // lineup-checks.js BUILD_OPTIONS.objectives, the one the saved lineups' build record accepts, pinned to the engine's figure builds.
@@ -128,6 +133,23 @@ function boardIds(rows) {
   return { personOf, candOf, rowOf };
 }
 
+/** The GPP build mode's three settings at the boundary: an error sentence or null. gppMode is true, false or absent; with
+ *  it on, gppWithinPct is a number from 0 to 100 and gppMaxCopies a number above 0 or null (no limit); Cash refuses it on;
+ *  the two dials sent with it off are ignored. Exported for the tests. */
+export function gppSettingsError(raw, mode) {
+  const on = raw.gppMode;
+  if (on !== undefined && on !== null && typeof on !== "boolean") return "gppMode must be true or false";
+  if (on !== true) return null;
+  if (mode === "cash") return "GPP build mode is for GPP lineups, not Cash.";
+  const w = raw.gppWithinPct;
+  if (typeof w !== "number" || !Number.isFinite(w) || w < 0 || w > 100)
+    return "GPP build mode needs Within % of best as a number from 0 to 100.";
+  const c = raw.gppMaxCopies;
+  if (c !== undefined && c !== null && !(typeof c === "number" && Number.isFinite(c) && c > 0))
+    return "GPP build mode's Max copies must be a number above 0, or blank for no limit.";
+  return null;
+}
+
 /** Validates the settings against the board `rows`. Returns {error} with a plain sentence, or {settings} ready for
  *  generateShowdownLineups (ids as strings; `notes` carries the retired-objective note). */
 export function validateShowdownGenerateSettings(raw, rows) {
@@ -171,6 +193,13 @@ export function validateShowdownGenerateSettings(raw, rows) {
   const ownBad = maxTotalOwnError(raw.maxTotalOwn, SHOWDOWN_SLOTS.length);
   if (ownBad) return { error: ownBad };
   if (raw.maxTotalOwn !== undefined && raw.maxTotalOwn !== null) out.maxTotalOwn = raw.maxTotalOwn;
+  const gppBad = gppSettingsError(raw, mode);
+  if (gppBad) return { error: gppBad };
+  if (raw.gppMode === true) {
+    out.gppMode = true;
+    out.gppWithinPct = raw.gppWithinPct;
+    out.gppMaxCopies = raw.gppMaxCopies ?? null;
+  }
   // The retired objectives build on Projection with a note, never an error, so an old saved request still works.
   // The objective is set only when sent (as classic's generate-request.js does), so a cash request that sent none carries
   // no "server picks the basis" note (showdown-cash.js counts a carried objective).
@@ -372,6 +401,7 @@ export function enrichShowdownResult(result, rows) {
     proj: l.proj,
     ...(l.median !== undefined ? { median: l.median } : {}),
     ...(l.bent !== undefined ? { bent: l.bent } : {}),
+    ...(l.gpp !== undefined ? { gpp: l.gpp } : {}), // the GPP build mode's facts for the card (../lineup/showdown-gpp.js)
     slots: l.slots.map((sl) => {
       const r = rowOf.get(sl.personId) ?? {};
       const cpt = sl.slot === "CPT";
@@ -414,5 +444,6 @@ export function enrichShowdownResult(result, rows) {
     bends: result.bends,
     ruleWarnings: result.ruleWarnings ?? [],
     ...cash,
+    ...(result.gpp !== undefined ? { gpp: result.gpp } : {}),
   };
 }

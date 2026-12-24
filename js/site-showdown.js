@@ -178,6 +178,15 @@ export const SHOWDOWN_GENERATE_BUSY = () =>
  * early (site-worker.js endedSiteResult), answered in place of a search.
  * Returns the route's body. Runs in opt-worker.js (runShowdownGenerate) or on the page.
  */
+/** The site builds without the GPP build mode (the app's alone until the site's task brings its shapes and copies inputs):
+ *  a body carrying its three settings, from a page state stored as on, is built as a plain GPP build. Pure. */
+export function withoutGppMode(body) {
+  const keys = ["gppMode", "gppWithinPct", "gppMaxCopies"];
+  const s = body?.settings;
+  if (!s || typeof s !== "object" || !keys.some((k) => k in s)) return body;
+  return { ...body, settings: Object.fromEntries(Object.entries(s).filter(([k]) => !keys.includes(k))) };
+}
+
 export function showdownGenerateResponse({
   board,
   body: rawBody,
@@ -187,7 +196,7 @@ export function showdownGenerateResponse({
   deadline,
   partial,
 }) {
-  const body = rawBody ?? {};
+  const body = withoutGppMode(rawBody ?? {});
   if (!usableBoard(board)) return noBoardAnswer(board);
   const checked = generateBodyCheck(body);
   if (checked.error) return errorBody("VALIDATION_ERROR", checked.error);

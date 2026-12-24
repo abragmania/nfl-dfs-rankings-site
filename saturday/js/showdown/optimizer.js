@@ -240,7 +240,8 @@ async function doGenerate(ctx) {
       ? fullLineupText(6)
       : (S.capProblem(modeState(), mode, ctx.board) ??
         S.varianceProblem(opt.ks.variancePos, mode) ??
-        S.maxOwnProblem(modeState(), mode)); // item 18: a count below 1 is said, not made into 1; R88: a bad Max total own blocks it
+        S.maxOwnProblem(modeState(), mode) ??
+        S.gppModeProblem(modeState(), mode)); // item 18: a count below 1 is said, not made into 1; R88: a bad Max total own blocks it; a bad GPP build mode dial too
   if (opt.formError) {
     ctx.commit();
     buildNotice.finish({ error: opt.formError, tone: "warn" });
@@ -751,6 +752,33 @@ function wireBand(root, ctx) {
     if (before && opt.formError === before && !now) clearFormError(ctx.container);
     refreshLines(ctx.container, ctx.board); // the summary beside Build names the limit only while it will be sent
   });
+  // The GPP build mode (GPP tab only): the switch redraws the panel (its dials show only while on); a dial is kept as typed,
+  // marked while it is not a number it can use, and a refusal it made goes once it reads.
+  root.querySelectorAll("[data-sd-gpp-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const on = btn.dataset.sdGppMode === "on";
+      if (Boolean(modeState().gppOn) === on) return;
+      setModeState({ ...modeState(), gppOn: on });
+      if (!on && opt.formError === S.gppModeProblem({ ...modeState(), gppOn: true }, "gpp")) opt.formError = null;
+      ctx.commit();
+    });
+  });
+  for (const [sel, field] of [
+    ["#sd-opt-gpp-within", "gppWithin"],
+    ["#sd-opt-gpp-copies", "gppCopies"],
+  ]) {
+    const box = root.querySelector(sel);
+    box?.addEventListener("input", () => {
+      const before = S.gppModeProblem(modeState(), "gpp");
+      setModeState({ ...modeState(), [field]: box.value });
+      const bad =
+        field === "gppWithin" ? Number.isNaN(S.parseGppWithin(box.value)) : Number.isNaN(S.parseGppCopies(box.value));
+      box.classList.toggle("invalid", bad);
+      const now = S.gppModeProblem(modeState(), "gpp");
+      if (before && opt.formError === before && !now) clearFormError(ctx.container);
+      refreshLines(ctx.container, ctx.board);
+    });
+  }
   root.querySelectorAll("[data-sd-objective]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (modeState().objective === btn.dataset.sdObjective) return;
