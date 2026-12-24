@@ -4,8 +4,10 @@
 // DOM, no network. The classic twin is public/js/lineup.js (opt, buildGenerateSettings, savePersisted); this file keeps its
 // rules: typed text is kept as typed, a blank Max % is no cap, a Min % of 0 is none, a box that is not a percent blocks Make.
 //
-// Per mode, as classic's stash keeps each mode's own build: GPP {count, minUnique, objective, maxPerTeam, locks, includes,
-// excludes, cptMax, cptMin, flexMax, flexMin}; Cash {count, maxPerTeam, locks, includes, excludes}. A lock is a candidate id
+// Per mode, as classic's stash keeps each mode's own build: GPP {count, minUnique, objective, teamMin, teamMax, locks, includes,
+// excludes, cptMax, cptMin, flexMax, flexMin}; Cash {count, teamMin, teamMax, locks, includes, excludes}. teamMin and teamMax
+// are the team limits' boxes as typed, by team (Adam 2:07 PM 12-24; blank Min is 0, blank Max is five); maxPerTeam is the older
+// single Max per team a saved state may carry, shown as each team's Max until a team box is typed in (foldLegacyMax). A lock is a candidate id
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
@@ -43,6 +45,8 @@ export function defaultModeState(mode) {
   const base = {
     count: mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount,
     maxPerTeam: DEFAULT_MAX_PER_TEAM,
+    teamMin: {},
+    teamMax: {},
     locks: [],
     includes: [],
     excludes: [],
@@ -124,6 +128,8 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
     ...d,
     count: countAfterDefaultsChange(textOr(raw.count, d.count), savedVersion),
     maxPerTeam: TEAM_OPTIONS.includes(String(raw.maxPerTeam)) ? String(raw.maxPerTeam) : d.maxPerTeam,
+    teamMin: cleanTextMap(raw.teamMin),
+    teamMax: cleanTextMap(raw.teamMax),
     locks: strList(raw.locks),
     includes: strList(raw.includes),
     excludes: strList(raw.excludes),
@@ -455,14 +461,116 @@ export function maxOwnProblem(ms, mode) {
   return mode === "gpp" ? maxTotalOwnProblem(ms?.maxTotalOwn, MAX_UNIQUE) : null;
 }
 
+// ---------- the team limits (Adam 2:07 PM 12-24: per team Min and Max, to force a shape such as 5-1 or 4-2) ----------
+
+export const TEAM_MIN_TOP = 6; // server/lineup/showdown.js TEAM_MIN_TOP: a lineup's six seats
+export const TEAM_MAX_TOP = 5; // showdown.js TEAM_MAX_TOP: DraftKings caps a team at five of the six
+
+/** The board's teams, sorted (the server reads the same two, showdownBoard().teams). */
+export function boardTeams(board) {
+  return [...new Set((board?.rows ?? []).map((r) => r?.team).filter((t) => t != null && t !== ""))].map(String).sort();
+}
+
+/** The older single Max per team a saved state carries ("3" or "4"), "" when it is DraftKings' five (no limit of its own). */
+const legacyMax = (ms) =>
+  TEAM_OPTIONS.includes(String(ms?.maxPerTeam)) && String(ms.maxPerTeam) !== DEFAULT_MAX_PER_TEAM
+    ? String(ms.maxPerTeam)
+    : "";
+
+/** One team box's text as shown: its typed text, or for a Max with none typed the older Max per team the state still carries. */
+export function teamBoxText(ms, team, which) {
+  if (which === "min") return ms?.teamMin?.[team] ?? "";
+  return Object.hasOwn(ms?.teamMax ?? {}, team) ? ms.teamMax[team] : legacyMax(ms);
+}
+
+/** A team box's number: null when blank, the whole number from `lo` to `hi`, else NaN (the box is marked and Build is blocked). */
+export function parseTeamBox(text, lo, hi) {
+  const t = String(text ?? "").trim();
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN;
+}
+
+const TEAM_BOUNDS = { min: [0, TEAM_MIN_TOP], max: [1, TEAM_MAX_TOP] };
+/** Whether this team box's text is not one it can use. */
+export const teamBoxBad = (text, which) => Number.isNaN(parseTeamBox(text, ...TEAM_BOUNDS[which]));
+
+/** The state with the older Max per team written into each team's Max box that has none (and Max per team back to five), so
+ *  a typed team box never makes the other team's shown Max vanish. Done when a team box is first typed in. */
+export function foldLegacyMax(ms, board) {
+  const legacy = legacyMax(ms);
+  if (!legacy) return ms;
+  const teamMax = { ...(ms.teamMax ?? {}) };
+  for (const t of boardTeams(board)) if (!Object.hasOwn(teamMax, t)) teamMax[t] = legacy;
+  return { ...ms, teamMax, maxPerTeam: DEFAULT_MAX_PER_TEAM };
+}
+
+/** The request's teamLimits ({"<team>": {min, max}}, a blank box null) for the board's teams with a box that holds a number,
+ *  or null when none does; a box that is not a number is left out (it blocks Build, teamLimitProblem). */
+export function teamLimitsOf(ms, board) {
+  const out = {};
+  for (const t of boardTeams(board)) {
+    const min = parseTeamBox(teamBoxText(ms, t, "min"), ...TEAM_BOUNDS.min);
+    const max = parseTeamBox(teamBoxText(ms, t, "max"), ...TEAM_BOUNDS.max);
+    const entry = {};
+    if (min !== null && !Number.isNaN(min) && min > 0) entry.min = min;
+    if (max !== null && !Number.isNaN(max) && max < TEAM_MAX_TOP) entry.max = max;
+    if (Object.keys(entry).length) out[t] = { min: entry.min ?? null, max: entry.max ?? null };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** The sentence when the team limits cannot be built (it blocks Build and is shown under the grid): a box that is not a number
+ *  it can use, a Min above its team's Max, Mins adding past six, or Maxes adding under six (the server's own sentences,
+ *  showdown.js readTeamLimits); null when they can. */
+export function teamLimitProblem(ms, board) {
+  const teams = boardTeams(board);
+  for (const t of teams) {
+    if (teamBoxBad(teamBoxText(ms, t, "min"), "min"))
+      return `${t}'s Min must be a whole number from 0 to ${TEAM_MIN_TOP}, or blank.`;
+    if (teamBoxBad(teamBoxText(ms, t, "max"), "max"))
+      return `${t}'s Max must be a whole number from 1 to ${TEAM_MAX_TOP}, or blank for no limit.`;
+  }
+  const limits = teams.map((t) => ({
+    t,
+    min: parseTeamBox(teamBoxText(ms, t, "min"), ...TEAM_BOUNDS.min) ?? 0,
+    max: parseTeamBox(teamBoxText(ms, t, "max"), ...TEAM_BOUNDS.max) ?? TEAM_MAX_TOP,
+  }));
+  for (const l of limits) if (l.min > l.max) return `${l.t}'s Min (${l.min}) is above its Max (${l.max}).`;
+  const sum = (k) => limits.reduce((a, l) => a + l[k], 0);
+  const words = (k) => limits.map((l) => `${l.t} ${l[k]}`).join(", ");
+  if (sum("min") > TEAM_MIN_TOP)
+    return `The team Mins add to ${sum("min")} (${words("min")}), but a lineup holds only ${TEAM_MIN_TOP}.`;
+  if (limits.length === 2 && sum("max") < TEAM_MIN_TOP)
+    return `The team Maxes add to ${sum("max")} (${words("max")}), but a lineup holds ${TEAM_MIN_TOP}.`;
+  return null;
+}
+
+/** The summary's words for the team limits: "max 5 per team" when no team has its own (DraftKings' rule), "max 4 per team" when
+ *  both teams share one Max and no Min, else each team's own ("PHI min 5 · HOU max 1"). */
+function teamLimitsSummary(s, board) {
+  const tl = s.teamLimits;
+  if (!tl) return `max ${s.maxPerTeam ?? TEAM_MAX_TOP} per team`;
+  const teams = boardTeams(board);
+  const maxes = teams.map((t) => tl[t]?.max ?? null);
+  if (teams.length > 1 && teams.every((t) => !tl[t]?.min) && maxes.every((m) => m !== null && m === maxes[0]))
+    return `max ${maxes[0]} per team`;
+  return teams
+    .filter((t) => tl[t])
+    .map((t) =>
+      [t, tl[t].min ? `min ${tl[t].min}` : "", tl[t].max !== null ? `max ${tl[t].max}` : ""].filter(Boolean).join(" "),
+    )
+    .join(" · ");
+}
+
 /** The lineup count sent for the count box's text: blank is the mode's default, past 150 is 150. */
 export function requestCount(text, mode) {
   return parseWhole(text, 1, MAX_COUNT, Number(mode === "cash" ? DEFAULTS.cashCount : DEFAULTS.gppCount));
 }
 
-/** settings for the generate route. GPP: count, minUnique, locks, excludes, objective, maxPerTeam, mode and the four Max % / Min %
+/** settings for the generate route. GPP: count, minUnique, locks, excludes, objective, teamLimits, mode and the four Max % / Min %
  *  maps, each always sent ({} when no box holds a percent, as the spec's body has them; 🔵 866b0ce B6). Cash: count, locks,
- *  excludes, maxPerTeam and mode only (the server refuses the GPP-only settings in
+ *  excludes, teamLimits and mode only (the server refuses the GPP-only settings in
  *  cash with classic's sentences). includes only when someone is included (the engine's key is new, so an empty list is never
  *  sent; the server's sentence is shown when it refuses it). `board`: the served board, whose rows say whether Median
  *  can be built (effectiveObjective). `variancePos`: the showdown's Variance % boxes {QB, ..., K}; a GPP body carries `variancePos: {pos: percent}` only for boxes
@@ -473,9 +581,12 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
     count: requestCount(ms.count, mode),
     locks: heldCandidates(ms, seated), // the padlocks and the men in the seats (item 11)
     excludes: [...ms.excludes],
-    maxPerTeam: Number(TEAM_OPTIONS.includes(String(ms.maxPerTeam)) ? ms.maxPerTeam : DEFAULT_MAX_PER_TEAM),
     mode: cash ? "cash" : "gpp",
   };
+  // The team limits, sent only when a team has one; with no board to name its teams, an older Max per team goes as it was.
+  const teamLimits = teamLimitsOf(ms, board);
+  if (teamLimits) settings.teamLimits = teamLimits;
+  else if (!boardTeams(board).length && legacyMax(ms)) settings.maxPerTeam = Number(legacyMax(ms));
   if (!cash) {
     settings.minUnique = parseWhole(ms.minUnique, 1, MAX_UNIQUE, Number(DEFAULTS.minUnique));
     const maxTotalOwn = parseMaxTotalOwn(ms.maxTotalOwn, MAX_UNIQUE); // R88: six seats, 0 to 600; sent only when the box holds one
@@ -519,12 +630,12 @@ export function cashBasisText(cashMode) {
 export function summaryText(ms, mode, board, variancePos = null) {
   const s = buildSettings(ms, mode, board, [], variancePos);
   if (mode === "cash")
-    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · max ${s.maxPerTeam} per team`;
+    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · ${teamLimitsSummary(s, board)}`;
   const parts = [
     `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
   ];
   if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
-  parts.push(`max ${s.maxPerTeam} per team`);
+  parts.push(teamLimitsSummary(s, board));
   const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
   if (capped.size) parts.push(`caps on ${plural(capped.size, "player")}`);
   if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0

@@ -17,7 +17,7 @@ import { isSampleMode } from "../api.js";
 import { onSitePage } from "../tabs.js";
 import { postShowdownGppFill } from "./api.js";
 import { optimizerState, optimizerLive } from "./optimizer.js";
-import { parseGppWithin } from "./optimizer-state.js";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js";
 import { copiesText, COPIES_FLOOR } from "./field-explain.js";
 import { requestFailureText } from "./read-json.js";
 import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js";
@@ -55,12 +55,17 @@ export function fillBody(ks, board) {
   const withinPct = parseGppWithin(g.gppWithin);
   if (Number.isNaN(withinPct))
     return { problem: "GPP fill the rest needs the GPP build mode's Within % of best as a number from 0 to 100." };
+  // The GPP tab's team limits hold on every finish (sent only when a team has one); limits no lineup could keep say why.
+  const limitProblem = teamLimitProblem(g, board);
+  if (limitProblem) return { problem: `GPP fill the rest: ${limitProblem}` };
+  const teamLimits = teamLimitsOf(g, board);
   return {
     body: {
       locks,
       includes: [...(g.includes ?? [])].map(String),
       excludes: [...(g.excludes ?? [])].map(String),
       withinPct,
+      ...(teamLimits ? { teamLimits } : {}),
     },
   };
 }
@@ -217,6 +222,7 @@ function footHtml(d, withinPct) {
   if (d.stoppedBy === "time")
     lines.push("The search stopped at its time limit: finishes more unique than the last step were not searched.");
   if (d.stoppedBy === "steps") lines.push("The search stopped at its step limit: more unique finishes may exist.");
+  for (const n of Array.isArray(d.notes) ? d.notes : []) if (typeof n === "string" && n) lines.push(n); // a team limit his locked men passed, lifted for these finishes
   const blanks = Array.isArray(d.blanks) ? d.blanks : [];
   if (blanks.length) {
     const names = blanks.map((b) => `${b.name} (${b.seat === "CPT" ? "Captain" : "FLEX"})`).join(", ");

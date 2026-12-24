@@ -81,7 +81,8 @@ export function showdownBoard(rows, excludesInput = []) {
 /**
  * The hard rules, proved on one finished lineup. `lineup`: { slots: [{slot, id}], salary, proj } (candidate ids, the
  * Captain's being his Captain id). `ctx`: { board (showdownBoard), cap, locks: Set, excludes? (board.excluded),
- * maxPerTeam? (default 5), canRoster? (candidate -> boolean, default rosterable; a median build passes its own),
+ * maxPerTeam? (default 5), teamLimits? (Map team -> {min, max}, showdown.js readTeamLimits; a team's Max replaces
+ * maxPerTeam for it), canRoster? (candidate -> boolean, default rosterable; a median build passes its own),
  * includes? (Set of person ids: each must be in the lineup once, at either role; showdown-includes.js) }.
  * Returns the broken rules as sentences; an empty list means the lineup is legal. Pure.
  */
@@ -137,8 +138,13 @@ export function checkShowdownLineup(lineup, ctx) {
   const perTeam = new Map();
   for (const c of men) perTeam.set(c.team, (perTeam.get(c.team) ?? 0) + 1);
   for (const team of board.teams) if (!perTeam.get(team)) problems.push(`the lineup has no one from ${team}`);
+  // A team's own Max (ctx.teamLimits, already lifted for the locks) replaces Max per team for it; its Min is proved too.
   for (const [team, n] of perTeam)
-    if (n > (ctx.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM)) problems.push(`the lineup has ${n} men from ${team}`);
+    if (n > (ctx.teamLimits?.get(team)?.max ?? ctx.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM))
+      problems.push(`the lineup has ${n} men from ${team}`);
+  for (const [team, l] of ctx.teamLimits ?? [])
+    if ((perTeam.get(team) ?? 0) < l.min)
+      problems.push(`the lineup has ${perTeam.get(team) ?? 0} men from ${team}, under its Min of ${l.min}`);
   for (const id of locks)
     if (!slots.some((s) => String(s.id) === id))
       problems.push(`the locked ${board.byCand.get(id)?.name ?? id} is missing`);

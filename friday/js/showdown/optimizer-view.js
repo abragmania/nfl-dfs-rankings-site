@@ -21,7 +21,11 @@ import { likelyRangeText, likelyFactText } from "./likely-copies.js";
 import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js"; // the field model's words (D82)
 import {
   OBJECTIVES,
-  TEAM_OPTIONS,
+  TEAM_MAX_TOP,
+  boardTeams,
+  teamBoxText,
+  teamBoxBad,
+  teamLimitProblem,
   MAX_COUNT,
   MAX_UNIQUE,
   effectiveObjective,
@@ -95,11 +99,27 @@ export function sdGppRowHtml(ms) {
   return `<div class="opt-var-line sd-gpp-line" id="sd-opt-gpp"><div class="opt-var-row" title="Lineups in the shapes the tracked players build in games of this total, each the best of its shape that passes both dials"><span class="opt-var-label">GPP build mode</span><div class="seg opt-chips" role="group" aria-label="GPP build mode">${seg}</div>${dials}</div></div>`;
 }
 
-function teamSelectHtml(value) {
-  const options = TEAM_OPTIONS.map(
-    (v) => `<option value="${v}"${String(value) === v ? " selected" : ""}>${v}</option>`,
-  ).join("");
-  return `<select id="sd-opt-max-team" class="opt-input" aria-label="Max per team">${options}</select>`;
+/**
+ * The team limits grid (Adam 2:07 PM 12-24, the classic grid's look: lineup-count-rules.js limitsBodyHtml, rules.css): one line
+ * per team of the loaded board, its Min box and its Max box (blank Min is 0, blank Max is five, DraftKings' rule), under the
+ * settings row at the panel's full width. A box that is not a number it can use is marked; the reason the limits cannot be built
+ * (optimizer-state.js teamLimitProblem) is the plain line under the grid, and it blocks Build. `ms`: the mode state.
+ */
+export function teamLimitsHtml(ms, board) {
+  const teams = boardTeams(board);
+  if (!teams.length) return "";
+  const box = (t, which) => {
+    const text = teamBoxText(ms, t, which);
+    const words = `${t} ${which === "min" ? "minimum" : "maximum"}`;
+    return `<input class="tgl-box${teamBoxBad(text, which) ? " invalid" : ""}" data-sd-team="${escapeHtml(t)}" data-sd-team-op="${which}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${which === "min" ? "0" : String(TEAM_MAX_TOP)}" value="${escapeHtml(text)}" aria-label="${escapeHtml(words)}" />`;
+  };
+  const head = `<span class="sd-tl-title">Team limits</span><span class="sd-tl-head">Min</span><span class="sd-tl-head">Max</span><span class="tgl-hint">Blank Min is 0; blank Max is ${TEAM_MAX_TOP}, DraftKings' rule. Your locked men always go in.</span>`;
+  const lines = teams
+    .map((t) => `<span class="tgl-team">${escapeHtml(t)}</span>${box(t, "min")}${box(t, "max")}<span></span>`)
+    .join("");
+  const problem = teamLimitProblem(ms, board);
+  const msg = `<div class="ovmsg tgl-msg" id="sd-opt-team-msg">${problem ? escapeHtml(problem) : ""}</div>`;
+  return `<div class="sd-tl" id="sd-opt-teams"><div class="sd-tl-grid">${head}${lines}</div>${msg}</div>`;
 }
 
 /**
@@ -114,8 +134,8 @@ export function bandHeadHtml(v) {
   return `<div class="sd-opt-head" id="sd-opt-head">${panelHeadHtml(v.mode, { error: v.error, errorTone: v.errorTone ?? "error" })}${v.formError ? statusLineHtml(v.formError, "warn", "opt-form-error") : ""}</div>`;
 }
 
-/** The settings (the classic's `.set4` row): Lineups to make, Min unique players, Max per team, Max total own (GPP, R88) and Build by, then the Variance % row and the held-men line. The Cash tab leaves the GPP-only pieces
- *  out (three settings in a three-column grid, no Variance row), so its panel is shorter than GPP's (2026-11-13, over A15's same-height rule). Its own element, #sd-opt-panel. */
+/** The settings (the classic's `.set4` row): Lineups to make, Min unique players, Max total own (GPP, R88) and Build by, then the team limits grid, the Variance % row and the held-men line. The Cash tab leaves the GPP-only pieces
+ *  out (two settings in a two-column grid, no Variance row), so its panel is shorter than GPP's (2026-11-13, over A15's same-height rule). Its own element, #sd-opt-panel. */
 export function bandBoxesHtml(v) {
   const cash = v.mode === "cash";
   const status = statusLineText(v.ms, v.board, v.seated ?? []);
@@ -145,16 +165,17 @@ export function bandBoxesHtml(v) {
   const ownBox = cash
     ? ""
     : `<input type="text" inputmode="decimal" maxlength="6" id="sd-opt-max-total-own" class="opt-input${Number.isNaN(parseMaxTotalOwn(v.ms.maxTotalOwn, MAX_UNIQUE)) ? " invalid" : ""}" value="${escapeHtml(v.ms.maxTotalOwn ?? "")}" placeholder="none" aria-label="Max total own percent" />`;
-  const row = `<div class="set4${cash ? " set3" : " set5"}">
+  // The team limits replaced the Max per team box (Adam 2:07 PM 12-24): their grid takes the full-width row under these settings.
+  const row = `<div class="set4${cash ? " set2" : " set5"}">
       <label title="${cash ? "The best first, then the next best" : "Around the pool's locks and includes"}">Lineups to make${countBox}</label>
       ${cash ? "" : `<label title="Between any two lineups, maximum ${MAX_UNIQUE}">Min unique players${uniqueBox}</label>`}
-      <label title="Every team, the Captain's included (5 is DraftKings' rule)">Max per team${teamSelectHtml(v.ms.maxPerTeam)}</label>
       ${cash ? "" : `<label title="Every lineup's ownership summed, each man at his seat's figure, at most this percent (0 to ${MAX_UNIQUE * 100}); blank is none">Max total own${ownBox}</label>`}
       <div class="setc">Build by${buildBy}</div>
     </div>`;
+  const teams = teamLimitsHtml(v.ms, v.board);
   const variance = cash ? "" : sdVarianceRowHtml(v.variancePos); // Cash has no Variance row and takes no height (2026-11-13)
   const gppRow = cash || onSitePage() ? "" : sdGppRowHtml(v.ms); // the GPP build mode, GPP only, the app only (the site's is a later task)
-  return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${variance}${gppRow}${lockLine}</div>`;
+  return `<div class="sd-opt-panel" id="sd-opt-panel">${row}${teams}${variance}${gppRow}${lockLine}</div>`;
 }
 
 /** The one Build button's words: "Building..." while out (D15), else `words` ("Build 5 GPP lineups", as classic's) or, with none given, "Build". */

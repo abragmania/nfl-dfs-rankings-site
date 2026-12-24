@@ -12,7 +12,7 @@ import { isSampleMode } from "../api.js";
 import { onSitePage } from "../tabs.js";
 import { postShowdownGppHint } from "./api.js";
 import { optimizerState, optimizerLive } from "./optimizer.js";
-import { parseGppCopies } from "./optimizer-state.js";
+import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js";
 import { copiesText } from "./field-explain.js";
 import { requestFailureText } from "./read-json.js";
 import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js";
@@ -36,13 +36,19 @@ function hintAllowed() {
   return optimizerLive();
 }
 
-/** The GPP tab's dials when the hint may show: { maxCopies (null: no limit), excludes, locks }, or null (build mode off, a bad dial). */
+/** The GPP tab's dials when the hint may show: { maxCopies (null: no limit), excludes, locks, state (the GPP tab's settings, whose
+ *  team limits the hint keeps: hintBody) }, or null (build mode off, a bad dial). */
 export function hintDials(ks) {
   const g = ks?.gpp;
   if (!g?.gppOn) return null;
   const maxCopies = parseGppCopies(g.gppCopies);
   if (Number.isNaN(maxCopies)) return null;
-  return { maxCopies, excludes: [...(g.excludes ?? [])].map(String), locks: [...(g.locks ?? [])].map(String) };
+  return {
+    maxCopies,
+    excludes: [...(g.excludes ?? [])].map(String),
+    locks: [...(g.locks ?? [])].map(String),
+    state: g,
+  };
 }
 
 /**
@@ -62,12 +68,16 @@ export function hintBody(board, cptId, flexIds, dials, locked = false) {
   }
   const cpt = String(cptRow.cptId);
   const mine = new Set([cpt, ...flex]);
+  // The GPP tab's team limits hold in a suggestion (sent only when a team has one); limits no lineup could keep give no hint, as a bad dial does.
+  if (dials.state && teamLimitProblem(dials.state, board)) return null;
+  const teamLimits = dials.state ? teamLimitsOf(dials.state, board) : null;
   return {
     cpt,
     flex,
     locks: locked ? dials.locks.filter((id) => mine.has(id)) : [],
     excludes: dials.excludes,
     maxCopies: dials.maxCopies,
+    ...(teamLimits ? { teamLimits } : {}),
   };
 }
 

@@ -3,11 +3,13 @@
 // lineup Adam made himself, the best lineup of the SAME shape (../lineup/sd-gpp-shapes.js shapeParts) that projects higher
 // than his and has at most the Max copies dial's estimated copies (./gpp-copies.js, the meter's own copies measure), with
 // his locked men kept. It only tells: nothing is blocked, edited or replaced; the page shows one quiet line with a Load.
-//   POST /api/showdown/<key>/lineup/gpp-hint   body {cpt, flex[5], locks?, excludes?, maxCopies, field?}; writes nothing
+//   POST /api/showdown/<key>/lineup/gpp-hint   body {cpt, flex[5], locks?, excludes?, maxCopies, field?, teamLimits?}; writes nothing
+// teamLimits: the GPP tab's per-team Min and Max (Adam 2:07 PM 12-24, ../lineup/showdown.js readTeamLimits): a suggestion keeps
+// them, his locked men winning over them (liftTeamLimits).
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch with the shape gate and the copies check on each
 // finished lineup, as ../lineup/showdown-multi.js runs it in GPP build mode), on the GPP tab's served board.
 // Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM } from "../lineup/showdown.js";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js";
 import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js";
 import { buildPool } from "../lineup/showdown-pool.js";
 import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js";
@@ -16,7 +18,7 @@ import { validateMeterBody } from "./meter-answer.js";
 import { lineupRows } from "./lineup-rows.js";
 import { gppCopiesMeasurer } from "./gpp-copies.js";
 
-const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "maxCopies", "field"];
+const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "maxCopies", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -36,7 +38,7 @@ export function validateHintBody(body, rows) {
     return { error: "The request must be an object of {cpt, flex, locks, excludes, maxCopies, field}." };
   const unknown = Object.keys(body).find((k) => !HINT_FIELDS.includes(k));
   if (unknown) return { error: `Unknown field "${unknown}"; send {cpt, flex, locks, excludes, maxCopies, field}.` };
-  const { locks, maxCopies, ...meterBody } = body;
+  const { locks, maxCopies, teamLimits, ...meterBody } = body;
   const m = validateMeterBody(meterBody, rows);
   if (m.error) return { error: m.error };
   if (!Object.hasOwn(body, "maxCopies"))
@@ -54,7 +56,17 @@ export function validateHintBody(body, rows) {
     if (stray) return { error: `locks names ${stray}, who is not in this lineup in that seat.` };
     if (new Set(lockIds).size !== lockIds.length) return { error: "locks names a player twice." };
   }
-  return { cptId, flexIds, locks: lockIds, excludes: m.excludes, field: m.field, maxCopies };
+  const limits = readTeamLimits(teamLimits, showdownBoard(rows).teams, null);
+  if (limits.error) return { error: limits.error };
+  return {
+    cptId,
+    flexIds,
+    locks: lockIds,
+    excludes: m.excludes,
+    field: m.field,
+    maxCopies,
+    teamLimits: limits.limits,
+  };
 }
 
 /**
@@ -73,6 +85,7 @@ export function pickGppHint({
   excludes = [],
   maxCopies,
   measure,
+  teamLimits = null,
   cap = SHOWDOWN_CAP,
 }) {
   const board = showdownBoard(rows, excludes);
@@ -91,12 +104,18 @@ export function pickGppHint({
   const lockSet = new Set(locks.map(String));
   const pool = buildPool(board, lockSet, "proj", [], undefined); // notes are the Optimizer's; the hint says nothing about the pool
   const leafCheck = (six) => copiesDial(maxCopies === null ? null : measure(six), maxCopies);
+  // The team limits hold in the suggestion; his locked men win over them, as in a build.
+  const limits = liftTeamLimits(
+    teamLimits ?? readTeamLimits(null, board.teams, null).limits,
+    [...lockSet].map((id) => board.byCand.get(id)?.team).filter((t) => t !== undefined),
+  ).limits;
   const best = exactSearch(pool, {
     lockIds: [...lockSet],
     cap,
     maxFromTeam: SHOWDOWN_MAX_FROM_TEAM,
     floor: hisScore + MIN_GAIN,
     ruleGate: shapeGate(s.parts, { leafCheck }),
+    teamLimits: limits,
   });
   if (!best) return { hint: null, shape: s.key, reason: NO_BETTER_SENTENCE };
   const flex = best

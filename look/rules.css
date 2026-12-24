@@ -25,5 +25,17 @@
 .nl .opt .setopb .tgl-box{width:100%;min-width:0;height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.8125rem;text-align:right;box-sizing:border-box}
 .nl .opt .setopb .tgl-top .tgl-box{width:2.5rem}
 .nl .opt .setopb .tgl-box::placeholder{color:var(--dim);opacity:.8}
+/* The Showdown team limits grid (Adam 2:07 PM 12-24, showdown/optimizer-view.js teamLimitsHtml): the classic grid's boxes and words, one line per team, at the Optimizer panel's full width under its settings row. */
+.nl .opt .sd-tl{padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln)}
+.nl .opt .sd-tl-grid{display:grid;grid-template-columns:minmax(4.5rem,auto) repeat(2,2.25rem) minmax(0,1fr);gap:0.1875rem 0.3125rem;align-items:center}
+.nl .opt .sd-tl-title{color:var(--mu);font-size:0.6875rem}
+.nl .opt .sd-tl-head{font-size:0.6563rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.0375rem}
+.nl .opt .sd-tl .tgl-hint{color:var(--dim);font-size:0.6875rem;padding-left:0.375rem}
+.nl .opt .sd-tl .tgl-team{color:var(--mu);font-size:0.75rem;font-weight:700}
+.nl .opt .sd-tl .tgl-box{width:100%;min-width:0;height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.8125rem;text-align:right;box-sizing:border-box}
+.nl .opt .sd-tl .tgl-box::placeholder{color:var(--dim);opacity:.8}
+.nl .opt .sd-tl .tgl-box.invalid{border-color:var(--rd)}
+.nl .opt .sd-tl .tgl-msg{padding:0.25rem 0 0;font-size:0.6875rem}
+.nl .opt .sd-tl .tgl-msg:empty{display:none}
 /* A team or game rule whose team or game is not on this slate: kept, not sent, said on the chip and its hover. */
 .nl .opt .ovc.cr-off{border-style:dashed;border-color:var(--ln);color:var(--dim)}

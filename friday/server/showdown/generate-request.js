@@ -16,7 +16,7 @@
 import { validateIdArray, isPlainObject } from "../lineup/generate-request.js";
 import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js";
 import { minLineups, pctToLineups } from "../lineup/multi.js";
-import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS } from "../lineup/showdown.js";
+import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS, readTeamLimits } from "../lineup/showdown.js";
 import { maxTotalOwnError } from "../lineup/max-own.js"; // R88 Max total own
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import {
@@ -43,7 +43,9 @@ import { bumpFigures } from "../overrides/merge.js"; // pure: the ± bump's one 
 import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js"; // NBA parity batch 2 item 1: NO
 
 // lineupRules: the GPP lineup rules (server/lineup/lineup-rules.js shape, D81); classic's settings.rules is unrelated.
-// maxPerTeam (3, 4 or 5; absent = 5) and mode ("gpp" or "cash", showdown-cash.js) are the classic Optimizer's twins (Adam 2026-10-18).
+// maxPerTeam (3, 4 or 5; absent = 5) and mode ("gpp" or "cash", showdown-cash.js) are the classic Optimizer's twins (Adam 2026-10-18);
+// teamLimits ({"<team>": {min, max}}) is the per-team Min and Max that replaced the Max per team control (Adam 2:07 PM 12-24), and
+// maxPerTeam is still read as the Max of a team with none of its own, for saved settings that carry it.
 // includes: men in every lineup at Captain or FLEX, the search's pick (Adam 2026-10-19; ../lineup/showdown-includes.js),
 // GPP and Cash; an array of FLEX or Captain ids, held as person ids; absent or empty means none.
 export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
@@ -58,6 +60,7 @@ export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
   "flexMinExposure",
   "lineupRules",
   "maxPerTeam",
+  "teamLimits", // per-team Min and Max (Adam 2:07 PM 12-24; ../lineup/showdown.js readTeamLimits), GPP and Cash
   "mode",
   "includes",
   "variance",
@@ -179,6 +182,13 @@ export function validateShowdownGenerateSettings(raw, rows) {
     if (!maxPerTeamOk(raw.maxPerTeam)) return { error: MAX_PER_TEAM_SENTENCE };
     out.maxPerTeam = raw.maxPerTeam;
   }
+  // The team limits: refused with the engine's own sentence when a box is out of range, a team is not in this game, or no
+  // lineup of six could keep them; set only when sent, so a request without them is unchanged.
+  if (raw.teamLimits !== undefined && raw.teamLimits !== null) {
+    const read = readTeamLimits(raw.teamLimits, showdownBoard(rows).teams, out.maxPerTeam); // the engine's own teams
+    if (read.error) return { error: read.error };
+    out.teamLimits = raw.teamLimits;
+  }
   if (raw.count !== undefined && raw.count !== null) {
     if (!Number.isInteger(raw.count) || raw.count < 1 || raw.count > MAX_LINEUPS)
       return { error: `count must be a whole number from 1 to ${MAX_LINEUPS}` };
@@ -258,10 +268,10 @@ export function validateShowdownGenerateSettings(raw, rows) {
     return { error: "Two Captains are locked; a lineup has one Captain." };
   if (roleLocks.filter((r) => r === "FLEX").length > FLEX_SLOTS)
     return { error: `More than ${FLEX_SLOTS} FLEX are locked; a lineup has ${FLEX_SLOTS}.` };
-  // Checked against DraftKings' five when no Max per team is sent, so {} and {maxPerTeam: 5} answer the same.
+  // Checked against DraftKings' five only: his locks win over Max per team and the team limits (the engine lifts them and says so).
   const teamBreak = lockedTeamBreak(
     (out.locks ?? []).map((id) => rowOf.get(candOf.get(id).person)?.team),
-    out.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM,
+    SHOWDOWN_MAX_FROM_TEAM,
   );
   if (teamBreak) return { error: teamBreak };
   // An exclude by FLEX id removes the man (both rows); by Captain id only his Captain row.
@@ -324,7 +334,7 @@ export function validateShowdownGenerateSettings(raw, rows) {
     };
     const read = readIncludes(includeIds.ids, showdownBoard(rows, out.excludes), {
       locks: out.locks,
-      maxPerTeam: out.maxPerTeam ?? SHOWDOWN_MAX_FROM_TEAM,
+      maxPerTeam: SHOWDOWN_MAX_FROM_TEAM, // DraftKings' five only: his includes win over his team limits, as his locks do
       count,
       maxOf,
     });

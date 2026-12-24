@@ -1,7 +1,7 @@
 // The Cash tab's `Left out` panel (optimizer standard Part F, the Left out row; Adam 1:46 PM 2026-11-03: one to three men only, in the optimal lineups the engine builds and heavily
 // owned). Showdown only: its Captain and FLEX seats keep Showdown's own rules and prices, and nothing here reaches classic (Adam 2:16 PM 2026-11-05).
 // The optimal lineups come from a quiet Cash build through the generate call (the public site's stand-in answers it in the browser): mode cash, ten lineups, the Cash tab's
-// padlocks only (never the held seats, left-out.js), its excludes and Max per team; minimum unique is the Cash build's own 1 (the route refuses it on Cash, so none is sent).
+// padlocks only (never the held seats, left-out.js), its excludes and team limits; minimum unique is the Cash build's own 1 (the route refuses it on Cash, so none is sent).
 // The ways in are ranked and priced on that build's own basis (its answer's `basis`: TwoGun's median in TwoGun mode, else the projection).
 // It runs on the Cash tab only, again when the Cash tab's figures, padlocks, excludes or Max per team change, after a pause, the latest asked winning and an older answer dropped;
 // a Build of his always goes first (optimizer.js setQuietBuildHook). It is never a build on screen: it never touches the tab's results, notices, Lineups or saved lineups. The list
@@ -13,6 +13,7 @@ import { optimizerLive, optimizerState, postShowdownGenerate, setQuietBuildHook 
 import { requestFailureText } from "./read-json.js";
 import { posPillHtml } from "./table.js";
 import { SALARY_CAP } from "./lineup-saved.js";
+import { teamLimitsOf } from "./optimizer-state.js"; // the Build's own team limits, so the quiet build and the reasons keep them
 
 export const LEFT_OUT_COUNT = 10; // the quiet build's lineups: the optimal set the panel reads
 const DELAY_MS = 600; // a run of padlock, exclude or typed-number clicks asks once
@@ -46,7 +47,8 @@ export function setLeftOutRequest(fn, delay = DELAY_MS) {
 export const leftOutState = () => ({ ...lo, inFlight: Boolean(inFlight) });
 
 const onCash = () => optimizerLive() && optimizerState().ks?.mode === "cash";
-const cashSettings = () => optimizerState().ks?.cash ?? { locks: [], excludes: [], maxPerTeam: "5" };
+const cashSettings = () =>
+  optimizerState().ks?.cash ?? { locks: [], excludes: [], maxPerTeam: "5", teamMin: {}, teamMax: {} };
 
 /** A Build is starting: the pending quiet ask is cancelled (asked again at the next draw) and one in flight is waited for. Resolves true when one was out, else false. */
 export async function settleQuietBuild() {
@@ -65,9 +67,11 @@ export async function settleQuietBuild() {
 }
 setQuietBuildHook(settleQuietBuild);
 
-/** The quiet build's body: the Cash tab's padlocks (never the seated men), excludes and Max per team, ten lineups. Pure. */
-export function leftOutBody(ms) {
+/** The quiet build's body: the Cash tab's padlocks (never the seated men), excludes and team limits (the Build's own, teamLimitsOf on the
+ *  `board`'s teams; an older Max per team a state still carries goes as Max per team), ten lineups. Pure. */
+export function leftOutBody(ms, board = null) {
   const team = Number(ms?.maxPerTeam);
+  const teamLimits = ms ? teamLimitsOf(ms, board) : null;
   return {
     settings: {
       mode: "cash",
@@ -75,13 +79,19 @@ export function leftOutBody(ms) {
       locks: [...(ms?.locks ?? [])],
       excludes: [...(ms?.excludes ?? [])],
       maxPerTeam: [3, 4, 5].includes(team) ? team : 5,
+      ...(teamLimits ? { teamLimits } : {}),
     },
   };
 }
 
 /** What the optimal lineups depend on: the game, the Cash board's figures (its figures key, else its build time) and the settings the body sends. Pure. */
 export function leftOutSig(key, board, ms) {
-  return JSON.stringify([key, board?.figures?.key ?? null, board?.generatedAt ?? null, leftOutBody(ms).settings]);
+  return JSON.stringify([
+    key,
+    board?.figures?.key ?? null,
+    board?.generatedAt ?? null,
+    leftOutBody(ms, board).settings,
+  ]);
 }
 
 /** "−1.2 proj" / "+0.4 median" with a real minus sign, named by the Cash build's basis. Pure. */
@@ -198,6 +208,7 @@ export function leftOutPanelHtml(board) {
         excludedIds: ms.excludes,
         optimalLineups: lo.lineups,
         maxPerTeam: ms.maxPerTeam,
+        teamLimits: teamLimitsOf(ms, board),
         basis: lo.basis,
       })
     : { entries: [], unjudged: [] };
@@ -233,7 +244,7 @@ async function run() {
   const seq = ++lo.seq;
   const { key, sig } = lo;
   let data;
-  const request = Promise.resolve().then(() => ask(key, leftOutBody(cashSettings())));
+  const request = Promise.resolve().then(() => ask(key, leftOutBody(cashSettings(), host?.board)));
   inFlight = request;
   try {
     data = await request;

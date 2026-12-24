@@ -582,9 +582,9 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 /* The Showdown panel beside its pool: the lineup box, the settings and the totals are sized for the panel's 36rem, not the classic panel's wider column. The pool's spare width is shared by its columns. */
 @media (min-width:1831px){
   .nl .sd-work #sd-thead th:last-child,.nl .sd-work #sd-tbody td:last-child{width:auto}
-  .nl .sd-work .opt .set4.set5{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .nl .sd-work .opt .set4.set5>:nth-child(3){border-right:0}
-  .nl .sd-work .opt .set4.set5>:nth-child(n+4){border-top:1px solid var(--ln)}
+  .nl .sd-work .opt .set4.set5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nl .sd-work .opt .set4.set5>:nth-child(2){border-right:0}
+  .nl .sd-work .opt .set4.set5>:nth-child(n+3){border-top:1px solid var(--ln)}
   .nl .sd-work .opt .lu.wk{padding:0 0.625rem 0.5rem}
   .nl .sd-work .opt .lu.wk .luh{padding:0.5rem 0 0.375rem}
   .nl .sd-work .opt .lu.wk .luh>span:first-child{font-size:1rem;white-space:nowrap}
@@ -655,7 +655,8 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .set4 .seg button{flex:1;padding:0 0.375rem;font-size:0.7813rem}
 .nl .set4 .cash-basis{display:block;margin-top:0.3125rem;font-size:0.75rem;color:var(--tx);white-space:normal}
 .nl .set4.set3{grid-template-columns:repeat(3,1fr)} /* the Cash tab: three settings (no Min unique players, no Variance row), so no empty cell or band */
-.nl .set4.set5{grid-template-columns:1.15fr 1.15fr 0.8fr 0.9fr 1.25fr} /* Showdown GPP: the four plus Max total own (R88), on one row; Build by keeps the room its Projection | Median segment had */
+.nl .set4.set2{grid-template-columns:repeat(2,1fr)} /* the Showdown Cash tab: Lineups to make and Build by (the team limits grid is its own row under them) */
+.nl .set4.set5{grid-template-columns:1.15fr 1.15fr 0.9fr 1.25fr} /* Showdown GPP: Lineups, Min unique, Max total own (R88) and Build by on one row (the team limits grid is its own row under them); Build by keeps the room its Projection | Median segment had */
 @media (max-width:900px){.nl .set4.set5{grid-template-columns:1fr 1fr}} /* a phone: two to a row, as the four-box row */
 .nl .sd-opt .opt-lockinfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nl .sd-opt .act-status:empty{display:none}

@@ -27,6 +27,120 @@ export const CPT_MULTIPLIER = 1.5;
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const hasId = (v) => v !== null && v !== undefined && String(v) !== "";
 
+// Per-team Min and Max (Adam 2:07 PM 12-24: force a shape such as 5-1 or 4-2 toward one team). A Min is 0 to 6, a Max 1 to 5
+// (DraftKings caps a team at five of the six); blank Min is 0 and blank Max is five, the old Max per team's default.
+export const TEAM_MIN_TOP = SHOWDOWN_SLOTS.length;
+export const TEAM_MAX_TOP = SHOWDOWN_MAX_FROM_TEAM;
+const wholeIn = (v, lo, hi) => v === null || v === undefined || (Number.isInteger(v) && v >= lo && v <= hi);
+
+/**
+ * The per-team limits of one showdown, read against its `teams` (the board's two). `given`: settings.teamLimits,
+ * {"<team>": {min, max}}, each a whole number, or null or absent for a blank box. `legacyMax`: the older single Max per team
+ * (3, 4 or 5; null or absent is DraftKings' five), still sent by saved settings: the Max of every team with no Max of its own.
+ * Returns { limits: Map team -> {min, max} } or { error } with a plain sentence: a box out of range, a team not in this game,
+ * a Min above its team's Max, Mins adding past six, or Maxes adding under six (no lineup of six could keep them). Pure; the
+ * request checks (server/showdown/generate-request.js) and every build path share it.
+ */
+export function readTeamLimits(given, teams, legacyMax) {
+  const base = legacyMax ?? SHOWDOWN_MAX_FROM_TEAM;
+  const raw = given === undefined || given === null ? {} : given;
+  if (typeof raw !== "object" || Array.isArray(raw)) return { error: "teamLimits must be an object keyed by team." };
+  const list = Array.isArray(teams) ? teams : [];
+  for (const [team, v] of Object.entries(raw)) {
+    if (!list.includes(team)) return { error: `teamLimits names ${team}, which is not a team in this game.` };
+    if (v === null || v === undefined) continue;
+    if (typeof v !== "object" || Array.isArray(v) || Object.keys(v).some((k) => k !== "min" && k !== "max"))
+      return { error: `teamLimits for ${team} must be {min, max}.` };
+    if (!wholeIn(v.min, 0, TEAM_MIN_TOP))
+      return { error: `${team}'s Min must be a whole number from 0 to ${TEAM_MIN_TOP}, or blank.` };
+    if (!wholeIn(v.max, 1, TEAM_MAX_TOP))
+      return { error: `${team}'s Max must be a whole number from 1 to ${TEAM_MAX_TOP}, or blank for no limit.` };
+  }
+  const limits = new Map();
+  for (const team of list) {
+    const v = raw[team] ?? {};
+    limits.set(team, { min: v.min ?? 0, max: v.max ?? base });
+  }
+  for (const [team, l] of limits)
+    if (l.min > l.max) return { error: `${team}'s Min (${l.min}) is above its Max (${l.max}).` };
+  const pairs = [...limits];
+  const sum = (k) => pairs.reduce((a, [, l]) => a + l[k], 0);
+  const words = (k) => pairs.map(([t, l]) => `${t} ${l[k]}`).join(", ");
+  if (sum("min") > SHOWDOWN_SLOTS.length)
+    return {
+      error: `The team Mins add to ${sum("min")} (${words("min")}), but a lineup holds only ${SHOWDOWN_SLOTS.length}.`,
+    };
+  if (pairs.length === 2 && sum("max") < SHOWDOWN_SLOTS.length)
+    return {
+      error: `The team Maxes add to ${sum("max")} (${words("max")}), but a lineup holds ${SHOWDOWN_SLOTS.length}.`,
+    };
+  return { limits };
+}
+
+/**
+ * His locks win over the team limits (Adam: never stop him doing what he wants), as classic's do (multi-search.js teamCapsOf,
+ * count-rules.js liftForLocks). `held`: the team of each locked (or included) man. A team whose held men pass its Max has its
+ * Max raised to their count, and a team whose Min the other team's held men leave no room for has its Min lowered to the room
+ * left, each for this build only, with a note naming the team. `word`: what the held men are ("locked", "included", "locked
+ * and included"). Returns { limits, notes }; the limits given are never changed. Pure.
+ */
+export function liftTeamLimits(limits, held, word = "locked") {
+  const counts = new Map();
+  for (const t of held ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  const total = (held ?? []).length;
+  const out = new Map();
+  const notes = [];
+  for (const [team, l] of limits ?? []) {
+    const n = counts.get(team) ?? 0;
+    let { min, max } = l;
+    // Never past DraftKings' own five: six held men from one team is refused by the DraftKings rule, not lifted to.
+    const raised = Math.min(n, TEAM_MAX_TOP);
+    if (raised > max) {
+      notes.push(
+        `${n} of your ${word} men are from ${team}, past its Max of ${max}; they win, so ${team} may have ${raised} in these lineups.`,
+      );
+      max = raised;
+    }
+    const room = SHOWDOWN_SLOTS.length - (total - n);
+    if (min > room) {
+      notes.push(
+        `Your ${word} men leave room for only ${room} from ${team}, under its Min of ${min}; they win, so ${team}'s Min is ${room} in these lineups.`,
+      );
+      min = room;
+    }
+    out.set(team, { min, max });
+  }
+  return { limits: out, notes };
+}
+
+/** Whether any team limit differs from DraftKings' own rule (Min 0, Max five): a note naming what blocked a build names
+ *  the team limits only then. */
+export function teamLimitsSet(limits) {
+  return [...(limits ?? new Map()).values()].some((l) => l.min > 0 || l.max < SHOWDOWN_MAX_FROM_TEAM);
+}
+
+/** The words for a held man's word in liftTeamLimits' notes. */
+export function heldWord(lockCount, includeCount) {
+  if (lockCount && includeCount) return "locked and included";
+  return includeCount ? "included" : "locked";
+}
+
+/** Whether six men keep the team limits (`limits`, Map team -> {min, max}; a team not in it is held to `maxFromTeam`). Pure. */
+export function keepsTeamLimits(men, limits, maxFromTeam = SHOWDOWN_MAX_FROM_TEAM) {
+  const n = new Map();
+  for (const c of men) n.set(c.team, (n.get(c.team) ?? 0) + 1);
+  for (const [team, k] of n) if (k > (limits?.get(team)?.max ?? maxFromTeam)) return false;
+  for (const [team, l] of limits ?? []) if ((n.get(team) ?? 0) < l.min) return false;
+  return true;
+}
+
+/** The team limits in words for a sentence: "PHI at least 5 and at most 5; HOU at most 5". */
+export function teamLimitWords(limits) {
+  return [...(limits ?? new Map())]
+    .map(([t, l]) => `${t} ${l.min > 0 ? `at least ${l.min} and ` : ""}at most ${l.max}`)
+    .join("; ");
+}
+
 /** The sentence when no lineup can hold every included man (`names`; Adam 2026-10-19, showdown-includes.js), without its
  *  capital or full stop: the Optimizer's engine (showdown-multi.js) and Build (optimizeShowdown below) say it alike. */
 export function noIncludeFitSentence(names, cap, { rules = false } = {}) {
@@ -182,6 +296,9 @@ export function cheapestTable(flex, valueOf = (c) => c.salary) {
  *   ownLimit { cap, unitsOf(candidate) }: R88 Max total own (showdown-multi.js): the six men's ownership units (each his seat's
  *            figure, max-own.js ownUnits) at or under `cap`; a man past it is skipped and a branch whose lowest-owned completion
  *            is past it is cut. The score bound ignores it, so it stays an upper bound. Absent, the search is exactly as before.
+ *   teamLimits Map team -> {min, max} (readTeamLimits, already lifted for the locks): both hard. A team's Max replaces
+ *            `maxFromTeam` for it; a branch that can no longer reach every team's Min with the seats left is cut. Absent,
+ *            every team is held to `maxFromTeam` and the search is exactly as before.
  * Forced men are `lockIds`. A branch whose cheapest possible completion already breaks the cap is cut (sound, so the
  * lineup found never changes).
  */
@@ -198,8 +315,11 @@ export function exactSearch(
     ruleGate = null,
     includePeople = null,
     ownLimit = null,
+    teamLimits = null,
   },
 ) {
+  const maxOf = (team) => teamLimits?.get(team)?.max ?? maxFromTeam;
+  const minTeams = teamLimits ? [...teamLimits].filter(([, l]) => l.min > 0).map(([t, l]) => [t, l.min]) : [];
   const locks = new Set(lockIds);
   // Every lock must be rosterable, and at most one of them can be the Captain.
   if (![...locks].every((id) => pool.some((c) => c.id === id))) return null;
@@ -269,7 +389,10 @@ export function exactSearch(
     if (ownLimit && baseOwn > ownLimit.cap) continue; // R88: this Captain with the held men is already past Max total own
     const teams = new Map();
     for (const c of [capt, ...held]) teams.set(c.team, (teams.get(c.team) ?? 0) + 1);
-    if ([...teams.values()].some((n) => n > maxFromTeam)) continue;
+    if ([...teams].some(([t, n]) => n > maxOf(t))) continue;
+    // The seats the team Mins still need (0 with no Min set); a branch needing more than it has left is cut.
+    const owed = () => minTeams.reduce((a, [t, m]) => a + Math.max(0, m - (teams.get(t) ?? 0)), 0);
+    if (owed() > needHere) continue;
     const flex = flexOpen.filter((c) => c.personId !== capt.personId);
     if (flex.length < needHere) continue;
     // Upper bound for this Captain: the best `needHere` remaining scores.
@@ -301,6 +424,7 @@ export function exactSearch(
         }
         return;
       }
+      const due = minTeams.length ? owed() : 0;
       for (let i = start; i <= flex.length - left; i++) {
         // Scores fall with i, so the best this branch can reach is this candidate plus the next left-1.
         let bound = score;
@@ -312,7 +436,9 @@ export function exactSearch(
         const own2 = lowOwn ? own + ownLimit.unitsOf(c) : 0;
         if (lowOwn && own2 + lowOwn[i + 1][left - 1] > ownLimit.cap) continue; // R88: no completion fits under Max total own
         const n = teams.get(c.team) ?? 0;
-        if (n >= maxFromTeam) continue;
+        if (n >= maxOf(c.team)) continue;
+        // A man from a team whose Min is met takes a seat the owed Mins may need.
+        if (due > 0 && due - (n < (teamLimits?.get(c.team)?.min ?? 0) ? 1 : 0) > left - 1) continue;
         teams.set(c.team, n + 1);
         pick.push(c);
         shift(c, 1);
@@ -350,11 +476,24 @@ export function exactSearch(
  */
 export function optimizeShowdown(
   rows,
-  { objective = "proj", locks, excludes, cap = 50000, maxPerTeam: maxPerTeamGiven, includes, _ceilingMs } = {},
+  {
+    objective = "proj",
+    locks,
+    excludes,
+    cap = 50000,
+    maxPerTeam: maxPerTeamGiven,
+    teamLimits: teamLimitsGiven,
+    includes,
+    _ceilingMs,
+  } = {},
 ) {
   // _ceilingMs: tests only, the exact search's time limit in ms (default ten minutes)
-  const maxPerTeam = maxPerTeamGiven ?? SHOWDOWN_MAX_FROM_TEAM; // null (not only undefined) means DraftKings' five
   const list = Array.isArray(rows) ? rows : [];
+  // Per-team Min and Max (readTeamLimits; the older single maxPerTeam is the Max of a team with none of its own, null or absent
+  // DraftKings' five). Settings that no lineup could keep are refused with their sentence; his locks and includes win below.
+  const boardTeams = [...new Set(list.filter((r) => r && hasId(r.id)).map((r) => r.team))].sort();
+  const readLimits = readTeamLimits(teamLimitsGiven, boardTeams, maxPerTeamGiven);
+  if (readLimits.error) return { ...noTotals(failure(readLimits.error, cap)), captain: null };
   const excludeIds = new Set(idList(excludes));
   const lockIds = idList(locks);
   const includeIds = idList(includes);
@@ -393,6 +532,19 @@ export function optimizeShowdown(
     const lockedPersons = new Set(lockIds.map((id) => byCandId.get(id)?.personId).filter(hasId));
     for (const id of includeIds) if (!lockedPersons.has(personOf.get(id))) included.add(personOf.get(id));
   }
+  // His locks and includes win over the team limits (liftTeamLimits): raised or lowered for this build, each said in a note.
+  const heldTeams = [
+    ...lockIds.map((id) => byCandId.get(id)?.team).filter((t) => t !== undefined),
+    ...[...included].map((p) => list.find((r) => r && String(r.id) === p)?.team),
+  ];
+  const lifted = liftTeamLimits(readLimits.limits, heldTeams, heldWord(lockIds.length, included.size));
+  const teamLimits = lifted.limits;
+  // The classic run knows one cap for every team: the loosest, so it never refuses what the exact search may build; its lineup
+  // stands only when it keeps every team's own Min and Max (checked below).
+  const maxPerTeam = teamLimits.size
+    ? Math.max(...[...teamLimits.values()].map((l) => l.max))
+    : (maxPerTeamGiven ?? SHOWDOWN_MAX_FROM_TEAM);
+  const tightLimits = [...teamLimits.values()].some((l) => l.min > 0 || l.max < maxPerTeam);
   // The classic run must not auto-roster a man the exact search refuses (rosterable: a projection of 0 or less, Adam
   // 2026-10-18 and D45), or its lineup would stand whenever the exact search cannot beat it. Unlocked only, so no
   // lock is ever also an exclude; these are left out of `excluded`, which holds Adam's own excludes. An included man
@@ -436,9 +588,17 @@ export function optimizeShowdown(
           (locked.has(c.id) || rosterable(c) || (included.has(c.personId) && num(c.salary) !== null)),
       )
       .map((c) => ({ ...c, salary: num(c.salary) ?? 0, score: scoreOf(c) }));
-    // The classic run knows no includes, so its score is no floor when there are any.
+    // The classic run knows no includes and only the loosest team cap, so its score is no floor when there are includes or its
+    // lineup breaks a team's own Min or Max.
+    const plainKeepsTeams =
+      plain.feasible &&
+      (!tightLimits ||
+        keepsTeamLimits(
+          plain.lineup.map((e) => byCandId.get(String(e.id))),
+          teamLimits,
+        ));
     const plainScore =
-      plain.feasible && !included.size
+      plainKeepsTeams && !included.size
         ? plain.lineup.reduce((a, e) => a + scoreOf(byCandId.get(String(e.id))), 0)
         : -Infinity;
     const searched = {};
@@ -451,6 +611,7 @@ export function optimizeShowdown(
       includePeople: included.size ? included : null,
       deadline: Date.now() + (num(_ceilingMs) ?? BUILD_CEILING_MS),
       stats: searched,
+      teamLimits,
     });
     // The ten minute limit: the greedy lineup is not proven best, so it is not served either; the same shape as the includes failure below.
     if (searched.timedOut) return { ...noTotals(failure(singleBuildCeilingSentence(), cap)), captain: null };
@@ -465,7 +626,16 @@ export function optimizeShowdown(
       const sentence = noIncludeFitSentence(namesOf(included), cap);
       result = noTotals(failure(`${sentence[0].toUpperCase()}${sentence.slice(1)}.`, cap));
     }
+    // Nor for one that keeps the team limits.
+    if (result === plain && plain.feasible && !plainKeepsTeams)
+      result = noTotals(
+        failure(
+          `No lineup keeps the team limits (${teamLimitWords(teamLimits)}) under the locks, the excludes, the $${cap.toLocaleString("en-US")} cap and the DraftKings rules.`,
+          cap,
+        ),
+      );
   }
+  if (lifted.notes.length) result = { ...result, notes: [...lifted.notes, ...(result.notes ?? [])] };
 
   const lineup = (result.lineup ?? []).map((entry) => {
     const c = byCandId.get(String(entry.id));

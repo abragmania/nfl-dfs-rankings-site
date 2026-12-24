@@ -17,13 +17,24 @@
 // excludes, the cap and the DraftKings rules never bend. Output is deterministic: a tie in points is settled by the search order, which never varies.
 // Variance (settings.variancePos, a percent per position, or the older settings.variance at every position; GPP only, sd-variance.js) varies each lineup's search, repeatably; every number shown stays real.
 // Lineup rules (settings.lineupRules, D81) are hard too: enforced inside the search, never bent (showdown-rules.js).
-// Max per team (settings.maxPerTeam, 3, 4 or 5; absent = 5, DraftKings' rule) is hard as well (Adam 2026-10-18). The
+// The team limits are hard as well: settings.teamLimits, a Min (0 to 6) and a Max (1 to 5) per team (Adam 2:07 PM 12-24,
+// showdown.js readTeamLimits), and the older settings.maxPerTeam (3, 4 or 5; absent = 5, DraftKings' rule; Adam 2026-10-18),
+// the Max of a team with none of its own. His locked and included men win over them (liftTeamLimits, noted). The
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
 import { pctToLineups, minLineups } from "./multi.js";
 import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js";
-import { exactSearch, SHOWDOWN_SLOTS, SHOWDOWN_MAX_FROM_TEAM } from "./showdown.js";
+import {
+  exactSearch,
+  SHOWDOWN_SLOTS,
+  SHOWDOWN_MAX_FROM_TEAM,
+  readTeamLimits,
+  liftTeamLimits,
+  teamLimitsSet,
+  teamLimitWords,
+  heldWord,
+} from "./showdown.js";
 import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js";
 import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js";
 import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js";
@@ -106,7 +117,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
  * @param {object}   args.settings  { count, minUnique, locks, includes (FLEX or Captain ids; each man in every lineup at
  *   either role, showdown-includes.js), excludes, cap, captainMaxExposure, captainMinExposure,
  *   flexMaxExposure, flexMinExposure (each {"<person id>": {pct}}), lineupRules (lineup-rules.js shape), notes (carried
- *   notes), maxPerTeam (3, 4 or 5; absent = 5), objective ("proj" or "median"; anything else builds on projection),
+ *   notes), maxPerTeam (3, 4 or 5; absent = 5), teamLimits ({"<team>": {min, max}}, showdown.js readTeamLimits), objective ("proj" or "median"; anything else builds on projection),
  *   mode ("gpp" or absent, or "cash": showdown-cash.js, which ignores minUnique, the exposures, lineupRules and objective),
  *   variancePos ({QB, RB, WR, TE, DST, K}, each a percent from 0 to 100; absent or 0 is none) or the older variance (one percent at
  *   every position, read only when variancePos is absent); cash ignores both; sd-variance.js }
@@ -194,6 +205,11 @@ function build(
     notes.push(`${MAX_PER_TEAM_SENTENCE} No lineups were made.`);
     return none();
   }
+  const readLimits = readTeamLimits(s.teamLimits, board.teams, maxPerTeam);
+  if (readLimits.error) {
+    notes.push(`${readLimits.error} No lineups were made.`);
+    return none();
+  }
   const objective = Object.hasOwn(FIGURE_BUILDS, s.objective) ? s.objective : "proj";
   if (objective !== "proj" && !rows.some((r) => figureOf(r, objective) !== null)) {
     notes.push(NO_MEDIAN_GPP_SENTENCE); // cash never gets here without a median (showdown-cash.js)
@@ -250,9 +266,10 @@ function build(
     );
     return none();
   }
+  // Only DraftKings' own five refuses locks here: his locks win over his team limits (lifted below).
   const teamBreak = lockedTeamBreak(
     locks.map((id) => board.byCand.get(id).team),
-    maxPerTeam,
+    SHOWDOWN_MAX_FROM_TEAM,
   );
   if (teamBreak) {
     notes.push(`${teamBreak} No lineups were made.`);
@@ -280,12 +297,25 @@ function build(
   }
   // Includes (Adam 2026-10-19): each man in every lineup at Captain or FLEX, never bent; the route refuses these
   // first (generate-request.js), with the same sentences (showdown-includes.js readIncludes).
-  const inc = readIncludes(idList(s.includes), board, { locks, maxPerTeam, count, maxOf: roleMax(board, maxes) });
+  const inc = readIncludes(idList(s.includes), board, {
+    locks,
+    maxPerTeam: SHOWDOWN_MAX_FROM_TEAM,
+    count,
+    maxOf: roleMax(board, maxes),
+  });
   if (inc.error) {
     notes.push(`${inc.error} No lineups were made.`);
     return none();
   }
   const includeSet = new Set(inc.people);
+  // His locked and included men win over the team limits: raised or lowered for this build, each said (liftTeamLimits).
+  const lifted = liftTeamLimits(
+    readLimits.limits,
+    [...locks.map((id) => board.byCand.get(id).team), ...inc.people.map((p) => board.rowOfPerson.get(p).team)],
+    heldWord(locks.length, inc.people.length),
+  );
+  notes.push(...lifted.notes);
+  const teamLimits = lifted.limits;
   const includeNames = inc.people.map((p) => board.rowOfPerson.get(p).name);
   const canRoster = rosterTest(board, objective);
   // The engine's own check of the lineup rules (the route refuses these first, generate-request.js), D81, judged by
@@ -442,6 +472,7 @@ function build(
       ruleGate: gate ?? (noRules ? null : ruleGate),
       includePeople: noIncludes || free ? null : includeSet,
       ownLimit, // R88: never lifted, not even by a diagnosis
+      teamLimits: free ? readLimits.limits : teamLimits, // hard, never bent; the within-% best holds nobody, so nothing lifts its limits
     });
     if (stats.timedOut) ranOut = true;
     return { best: factors ? realMen(best, poolById) : best, timedOut: Boolean(stats.timedOut) }; // past the deadline `best` is null: a lineup not proven best is never served
@@ -731,6 +762,7 @@ function build(
         );
       } else if (s.mode === "cash") {
         notes.push(cashRanOutNote(lineups.length, cap, includeNames)); // cash turns off Min %, Max % and minimum unique, so they are not named
+        if (teamLimitsSet(teamLimits)) notes.push(`The team limits in use: ${teamLimitWords(teamLimits)}.`);
       } else if (includesExhausted()) {
         const earlier = lineups.length || savedCount ? ", apart from the lineups before it" : "";
         notes.push(
@@ -738,7 +770,7 @@ function build(
         );
       } else {
         notes.push(
-          `No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`,
+          `No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}${teamLimitsSet(teamLimits) ? `, the team limits (${teamLimitWords(teamLimits)})` : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`,
         );
       }
       if (ownRead.limit !== null && !result.timedOut) notes.push(limitShortNote(ownRead.limit)); // R88: the short count names the limit, which joins no bend
@@ -780,6 +812,7 @@ function build(
       cap,
       locks: lockSet,
       maxPerTeam,
+      teamLimits,
       canRoster,
       includes: includeSet,
     });

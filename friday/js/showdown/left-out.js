@@ -32,7 +32,7 @@ const seatWord = (index) => (index === CPT_INDEX ? "CPT" : "FLEX");
 const dropDrift = (n) => Math.round(n * 1e6) / 1e6; // ownership adds as floats; the line at 20 must not turn on the sixteenth digit
 
 /** Everything the checks read, worked out once. A FLEX id in excludes takes the man out of both seats, a Captain id only his Captain seat (server/lineup/showdown.js). */
-function contextOf({ rows, lockedIds, excludedIds, maxPerTeam, figures, basis }) {
+function contextOf({ rows, lockedIds, excludedIds, maxPerTeam, teamLimits, figures, basis }) {
   const list = Array.isArray(rows) ? rows : [];
   const { personOf, rowOf } = boardIndex({ rows: list });
   const excludedWhole = new Set();
@@ -44,6 +44,8 @@ function contextOf({ rows, lockedIds, excludedIds, maxPerTeam, figures, basis })
   }
   const locked = new Set();
   for (const raw of lockedIds ?? []) if (personOf.has(String(raw))) locked.add(personOf.get(String(raw)));
+  const teams = [...new Set(list.map((r) => r?.team).filter((t) => t != null))].sort();
+  const base = TEAM_OPTIONS.includes(String(maxPerTeam)) ? Number(maxPerTeam) : Number(DEFAULT_MAX_PER_TEAM); // the rule optimizer-state.js buildSettings sends a Build
   return {
     personOf,
     rowOf,
@@ -51,11 +53,32 @@ function contextOf({ rows, lockedIds, excludedIds, maxPerTeam, figures, basis })
     excludedWhole,
     excludedCpt,
     locked,
-    teams: [...new Set(list.map((r) => r?.team).filter((t) => t != null))].sort(),
-    maxPerTeam: TEAM_OPTIONS.includes(String(maxPerTeam)) ? Number(maxPerTeam) : Number(DEFAULT_MAX_PER_TEAM), // the rule optimizer-state.js buildSettings sends a Build
+    teams,
+    limits: limitsOf(teams, teamLimits, base, locked, rowOf),
     figures,
     basis: basis === "median" ? "median" : "proj",
   };
+}
+
+/** Each team's Min and Max as the Cash build keeps them (server/lineup/showdown.js readTeamLimits and liftTeamLimits): the
+ *  team's own from `teamLimits` ({team: {min, max}}, a blank null), else Min 0 and Max per team; his padlocked men win, so a
+ *  team's Max is at least its locked men (never past five) and its Min no more than the seats the other team's locked men leave.
+ *  `own` marks a team with a Max of its own, which the reasons name. */
+function limitsOf(teams, teamLimits, base, locked, rowOf) {
+  const held = new Map();
+  for (const p of locked) {
+    const t = rowOf.get(p)?.team;
+    if (t != null) held.set(t, (held.get(t) ?? 0) + 1);
+  }
+  const out = new Map();
+  for (const t of teams) {
+    const given = teamLimits?.[t] ?? {};
+    const n = held.get(t) ?? 0;
+    const max = Math.max(num(given.max) ?? base, Math.min(n, Number(DEFAULT_MAX_PER_TEAM)));
+    const min = Math.min(num(given.min) ?? 0, SEAT_COUNT - (locked.size - n));
+    out.set(t, { min, max, own: num(given.max) !== null });
+  }
+  return out;
 }
 
 /** A man in one seat: the Captain's row, price and points in the Captain seat, the figures being the ones the working lineup shows (`figures`, computeTotals' default). `value`: the
@@ -100,7 +123,8 @@ function fillersOf(after, ctx) {
   return out;
 }
 
-/** The first roster rule the lineup `after` (six places, a man or null) breaks, as {rule: "both" | "team" | "cap", team?}; null when it keeps them all. Open seats are costed at their cheapest legal fill. */
+/** The first roster rule the lineup `after` (six places, a man or null) breaks, as {rule: "both" | "team" | "teamMin" | "cap", team?}; null when it keeps them all. Open seats are costed at their cheapest legal fill;
+ *  a team's Min is broken when the open seats can no longer bring it up to its Min. */
 function brokenRule(after, ctx) {
   const men = after.filter(Boolean);
   const perTeam = new Map();
@@ -109,8 +133,12 @@ function brokenRule(after, ctx) {
     const missing = ctx.teams.find((t) => !perTeam.has(t));
     if (missing !== undefined) return { rule: "both", team: missing };
   }
-  const over = [...perTeam].sort((a, b) => cmpId(String(a[0]), String(b[0]))).find(([, n]) => n > ctx.maxPerTeam);
+  const maxOf = (team) => ctx.limits.get(team)?.max ?? Number(DEFAULT_MAX_PER_TEAM);
+  const over = [...perTeam].sort((a, b) => cmpId(String(a[0]), String(b[0]))).find(([t, n]) => n > maxOf(t));
   if (over) return { rule: "team", team: over[0] };
+  const short = [...ctx.limits].map(([t, l]) => [t, Math.max(0, l.min - (perTeam.get(t) ?? 0))]);
+  const owed = short.reduce((a, [, k]) => a + k, 0);
+  if (owed > SEAT_COUNT - men.length) return { rule: "teamMin", team: short.find(([, k]) => k > 0)[0] };
   const open = { cpt: !after[CPT_INDEX], flex: after.slice(1).filter((m) => !m).length };
   const fill = men.length === SEAT_COUNT ? 0 : showdownFillCost(open, fillersOf(after, ctx));
   return men.reduce((sum, m) => sum + m.salary, 0) + fill > SALARY_CAP ? { rule: "cap" } : null;
@@ -212,8 +240,11 @@ function noWayText(name, problems, ctx) {
     return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap and the team rules.`;
   const { rule, team } = problems[0];
   if (rule === "both") return `Leaves no ${team} player.`; // item 7 (Adam 2:59 PM 11-11): a few words, no rule reminder
+  const lim = ctx.limits.get(team);
   if (rule === "team")
-    return `Getting ${name} in would put more than ${ctx.maxPerTeam} men from ${team} in your lineup, over your Max per team.`;
+    return `Getting ${name} in would put more than ${lim.max} men from ${team} in your lineup, over your ${lim.own ? `Max for ${team}` : "Max per team"}.`;
+  if (rule === "teamMin")
+    return `Getting ${name} in would leave fewer than ${lim.min} men from ${team} in your lineup, under your Min for ${team}.`;
   return `No swap of one or two men gets ${name} in under the ${money(SALARY_CAP)} cap.`;
 }
 
@@ -316,7 +347,7 @@ function entryOf(row, inOptimal, ctx) {
 /**
  * The `Left out` report: {entries, unjudged}. entries: at most three men, most owned first. `rows`: the board rows. `seats`: the working lineup. `lockedIds`: the padlocks (FLEX or
  * Captain ids), not the seated men a Build also holds. `excludedIds`: the mode's excludes. `optimalLineups`: the engine's lineups ({slots: [{slot, id, personId}]}). `maxPerTeam`: 3,
- * 4 or 5. `figures`: as computeTotals'. `basis`: the Cash build's own ("median" while it builds on TwoGun's median, else "proj"), which ranks the ways in.
+ * 4 or 5 (the older single Max per team). `teamLimits`: the team limits the Cash build was sent ({team: {min, max}}, optimizer-state.js teamLimitsOf). `figures`: as computeTotals'. `basis`: the Cash build's own ("median" while it builds on TwoGun's median, else "proj"), which ranks the ways in.
  * Each entry: {id, name, team, pos, fieldOwn, missingOwn, ownFlex, ownCpt, proj, cptProj, salary, cptSalary, inOptimal, optimalTotal, wayIn, reason}. A man with one seat's ownership
  * not posted is listed when the posted one alone reaches the line (fieldOwn is then a floor, missingOwn the seat not posted). wayIn: {kind: "add" | "one-for-one" | "two-for-two",
  * out: [man], in: [man], projChange, change (on the basis), basis, salaryChange, seats (the lineup after the change, the same shape as `seats`)}, man being {id, name, seat: "CPT" |
@@ -330,11 +361,12 @@ export function leftOutReport({
   excludedIds,
   optimalLineups,
   maxPerTeam,
+  teamLimits = null,
   figures = playerFigures,
   basis = "proj",
 }) {
   if (!Array.isArray(optimalLineups) || optimalLineups.length === 0) return { entries: [], unjudged: [] }; // no optimal lineups: an empty list, never a guess
-  const ctx = contextOf({ rows, lockedIds, excludedIds, maxPerTeam, figures, basis });
+  const ctx = contextOf({ rows, lockedIds, excludedIds, maxPerTeam, teamLimits, figures, basis });
   const seated = new Set([seats?.cpt, ...(seats?.flex ?? [])].filter(Boolean).map((s) => String(s.id)));
   const counts = optimalCounts(optimalLineups, ctx);
   const candidates = ctx.rows

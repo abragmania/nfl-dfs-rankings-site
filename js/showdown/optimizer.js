@@ -239,6 +239,7 @@ async function doGenerate(ctx) {
     : held.length >= 6
       ? fullLineupText(6)
       : (S.capProblem(modeState(), mode, ctx.board) ??
+        S.teamLimitProblem(modeState(), ctx.board) ??
         S.varianceProblem(opt.ks.variancePos, mode) ??
         S.maxOwnProblem(modeState(), mode) ??
         S.gppModeProblem(modeState(), mode)); // item 18: a count below 1 is said, not made into 1; R88: a bad Max total own blocks it; a bad GPP build mode dial too
@@ -737,10 +738,25 @@ function wireBand(root, ctx) {
       refreshLines(ctx.container, ctx.board);
     });
   }
-  const team = root.querySelector("#sd-opt-max-team");
-  team?.addEventListener("change", () => {
-    setModeState({ ...modeState(), maxPerTeam: team.value });
-    refreshLines(ctx.container, ctx.board);
+  // The team limits grid (Adam 2:07 PM 12-24): each box kept as typed with this mode's settings, no redraw so Tab goes on to the
+  // next box; marked while it is not a number it can use; the line under the grid says why the limits cannot be built, and a
+  // refusal they made goes once they can. An older single Max per team is written into both teams' boxes on the first typing.
+  root.querySelectorAll("[data-sd-team]").forEach((box) => {
+    box.addEventListener("input", () => {
+      const before = S.teamLimitProblem(modeState(), ctx.board);
+      const ms = S.foldLegacyMax(modeState(), ctx.board);
+      const field = box.dataset.sdTeamOp === "min" ? "teamMin" : "teamMax";
+      const next = { ...(ms[field] ?? {}) };
+      if (box.value.trim() === "") delete next[box.dataset.sdTeam];
+      else next[box.dataset.sdTeam] = box.value;
+      setModeState({ ...ms, [field]: next });
+      box.classList.toggle("invalid", S.teamBoxBad(box.value, box.dataset.sdTeamOp));
+      const now = S.teamLimitProblem(modeState(), ctx.board);
+      const msg = ctx.container.querySelector("#sd-opt-team-msg");
+      if (msg) msg.textContent = now ?? "";
+      if (before && opt.formError === before && !now) clearFormError(ctx.container);
+      refreshLines(ctx.container, ctx.board);
+    });
   });
   // R88 Max total own (GPP tab only): kept as typed with this mode's settings, no redraw; marked while it is not a percent from 0 to 600; a refusal it made goes once it reads.
   const ownBox = root.querySelector("#sd-opt-max-total-own");

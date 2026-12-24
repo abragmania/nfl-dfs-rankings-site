@@ -4,10 +4,12 @@
 // legal finish holding his locks; each step after it is the highest-projected finish with fewer copies than the step before.
 // Everything is tonight's board projections and the meter's own copies measure (./gpp-copies.js, the fit untouched); no
 // weighting, no +EV figure, no backtest. A finish with no copies figure is never called unique: it is set apart, named.
-//   POST /api/showdown/<key>/lineup/gpp-fill   body {locks[1..5], includes?, excludes?, withinPct, field?}; writes nothing
+//   POST /api/showdown/<key>/lineup/gpp-fill   body {locks[1..5], includes?, excludes?, withinPct, field?, teamLimits?}; writes nothing
+// teamLimits: the GPP tab's per-team Min and Max (Adam 2:07 PM 12-24, ../lineup/showdown.js readTeamLimits), hard on every
+// finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM } from "../lineup/showdown.js";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js";
 import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js";
 import { buildPool } from "../lineup/showdown-pool.js";
 import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js";
@@ -17,7 +19,7 @@ import { checkMeterField } from "./meter-answer.js";
 import { lineupRows } from "./lineup-rows.js";
 import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js";
 
-const FILL_FIELDS = ["locks", "includes", "excludes", "withinPct", "field"];
+const FILL_FIELDS = ["locks", "includes", "excludes", "withinPct", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -86,7 +88,16 @@ export function validateFillBody(body, rows) {
     return { error: "withinPct must be a number from 0 to 100." };
   const f = checkMeterField(body.field);
   if (f.error) return { error: f.error };
-  return { lockIds, includePeople: inc.people, excludes, withinPct: body.withinPct, field: f.field };
+  const limits = readTeamLimits(body.teamLimits, board.teams, null);
+  if (limits.error) return { error: limits.error };
+  return {
+    lockIds,
+    includePeople: inc.people,
+    excludes,
+    withinPct: body.withinPct,
+    field: f.field,
+    teamLimits: limits.limits,
+  };
 }
 
 /** Up to `max` of the frontier's steps, spread evenly by copies on a log scale; the first and last are always kept and the
@@ -132,6 +143,7 @@ export function fillFrontier({
   excludes = [],
   withinPct,
   measure,
+  teamLimits = null,
   cap = SHOWDOWN_CAP,
   budgetMs = FILL_BUDGET_MS,
   now = Date.now,
@@ -140,6 +152,15 @@ export function fillFrontier({
   const board = showdownBoard(rows, excludes);
   const lockSet = new Set(lockIds.map(String));
   const includeSet = new Set(includePeople.map(String));
+  // The team limits, his locked and included men winning over them (each lift said in `notes`).
+  const lifted = liftTeamLimits(
+    teamLimits ?? readTeamLimits(null, board.teams, null).limits,
+    [
+      ...[...lockSet].map((id) => board.byCand.get(id)?.team).filter((t) => t !== undefined),
+      ...[...includeSet].map((p) => board.rowOfPerson.get(p)?.team).filter((t) => t !== undefined),
+    ],
+    heldWord(lockSet.size, includeSet.size),
+  );
   const pool = buildPool(board, lockSet, "proj", [], undefined, includeSet); // notes are the Optimizer's; the fill says nothing about the pool
   // One copies figure per lineup per request: the walk meets the same finished lineups again under each lower cap.
   const known = new Map();
@@ -164,6 +185,7 @@ export function fillFrontier({
       ruleGate: leafCheck ? leafGate(leafCheck) : null,
       deadline,
       stats,
+      teamLimits: lifted.limits,
     });
     if (stats.timedOut) timedOut = true;
     return best;
@@ -190,7 +212,14 @@ export function fillFrontier({
       salary: six.reduce((a, c) => a + c.salary, 0),
     };
   };
-  const out = (steps, extra) => ({ steps, unknownTop: null, frontierSize: steps.length, floor: null, ...extra });
+  const out = (steps, extra) => ({
+    steps,
+    unknownTop: null,
+    frontierSize: steps.length,
+    floor: null,
+    notes: lifted.notes,
+    ...extra,
+  });
 
   const topMen = search(null, -Infinity);
   if (!topMen)
@@ -198,7 +227,7 @@ export function fillFrontier({
       stoppedBy: timedOut ? "time" : "floor",
       reason: timedOut
         ? "The search ran out of time before it found a finish."
-        : "No legal lineup holds these locks with the excludes and includes set.",
+        : "No legal lineup holds these locks with the excludes, includes and team limits set.",
     });
   const top = finish(topMen);
   const floor = scoreFloor(top.score, withinPct);
@@ -255,6 +284,8 @@ export function fillFrontier({
     frontierSize: walk.length,
     floor: floor === null ? null : round2(floor),
     stoppedBy,
+    notes: lifted.notes, // a team limit his locked or included men passed, lifted for this answer
+
     ...(walk.length
       ? {}
       : {
