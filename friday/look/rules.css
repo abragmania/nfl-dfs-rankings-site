@@ -1,0 +1,64 @@
+/* Items 8 and 9 (Adam 2026-11-16): the Teams and games and the Ownership lines inside the Build settings fold. The chips, the "+ rule" button and the small form are NBA's own
+   classes (board.css: .teams .tl .ovs .ovc .ov .ovf .ovmsg, from commit a39b37e); this file only fits them into a fold row's body, which already has its own padding. */
+.nl .opt .setopb .cr-line{padding:0.1875rem 0;border-bottom:0;font-size:0.75rem}
+.nl .opt .setopb .cr-line + .cr-line{margin-top:0.125rem}
+.nl .opt .setopb .cr-line .tl{flex:0 0 auto;color:var(--mu)}
+.nl .opt .setopb .cr-line .ovs{flex:1 1 auto;min-width:0}
+.nl .opt .setopb .cr-line .ovs > span:not(.ovc){color:var(--dim)}
+.nl .opt .setopb .cr-line .ov{flex:0 0 auto}
+.nl .opt .setopb .cr-form{padding:0.375rem 0;border-bottom:0;background:none;gap:0.375rem;white-space:normal}
+.nl .opt .setopb .cr-form select{background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0.1875rem 0.375rem;font:inherit;font-size:0.75rem;font-weight:700}
+.nl .opt .setopb .cr-form input{width:3rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0.1875rem 0.375rem;font:inherit;font-size:0.8125rem;text-align:right;box-sizing:border-box}
+.nl .opt .setopb .cr-form button{cursor:pointer}
+.nl .opt .setopb .cr-form .ovmsg{flex:1 1 100%}
+/* The Team and game limits grid (Adam 2:07 PM 12-24): the Apply-all line, then one line per game: the game's Min and Max, then each team's. */
+.nl .opt .setopb .tgl-top{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.125rem 0 0.375rem;font-size:0.75rem;color:var(--mu)}
+.nl .opt .setopb .tgl-top label{display:flex;align-items:center;gap:0.375rem}
+.nl .opt .setopb .tgl-hint{color:var(--dim);font-size:0.6875rem}
+.nl .opt .setopb .tgl-msg{padding:0 0 0.375rem}
+.nl .opt .setopb .tgl-grid{display:grid;grid-template-columns:minmax(5rem,1.6fr) repeat(2,2.25rem) minmax(2.5rem,0.8fr) repeat(2,2.25rem) minmax(2.5rem,0.8fr) repeat(2,2.25rem);gap:0.1875rem 0.3125rem;align-items:center}
+.nl .opt .setopb .tgl-row{display:contents}
+.nl .opt .setopb .tgl-head span{font-size:0.6563rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.0375rem}
+.nl .opt .setopb .tgl-game{color:var(--tx);font-size:0.75rem;white-space:nowrap}
+.nl .opt .setopb .tgl-team{color:var(--mu);font-size:0.75rem;font-weight:700;padding-left:0.5rem;border-left:1px solid var(--ln)}
+.nl .opt .setopb .tgl-head span:nth-child(4),.nl .opt .setopb .tgl-head span:nth-child(7){padding-left:0.5rem}
+.nl .opt .setopb .tgl-box{width:100%;min-width:0;height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.8125rem;text-align:right;box-sizing:border-box}
+.nl .opt .setopb .tgl-top .tgl-box{width:2.5rem}
+.nl .opt .setopb .tgl-box::placeholder{color:var(--dim);opacity:.8}
+/* Group limits and if-then rules (Adam 2:13 PM 12-24), under the grid: one line a rule (on box, name, sentence, Edit, ×); open, the IF and THEN as lines of choices, a nested group indented. */
+.nl .opt .setopb .lr-rule{padding:0.25rem 0;border-top:1px solid var(--ln);font-size:0.75rem}
+.nl .opt .setopb .lr-offrule .lr-title,.nl .opt .setopb .lr-offrule .lr-text{color:var(--dim)}
+.nl .opt .setopb .lr-head{display:flex;align-items:center;gap:0.375rem;min-width:0}
+.nl .opt .setopb .lr-title{flex:0 0 auto;color:var(--tx);font-weight:700;white-space:nowrap}
+.nl .opt .setopb .lr-text{flex:1 1 auto;min-width:0;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl .opt .setopb .lr-name{flex:1 1 auto;min-width:0}
+.nl .opt .setopb .lr-unfinished{flex:0 0 auto;color:var(--warn,#c80);font-size:0.6875rem;white-space:nowrap}
+.nl .opt .setopb .lr-part{display:grid;grid-template-columns:auto 1fr;gap:0.25rem 0.5rem;align-items:start;padding:0.25rem 0 0}
+.nl .opt .setopb .lr-key{color:var(--dim);font-size:0.6563rem;letter-spacing:0.0375rem;padding-top:0.3125rem}
+.nl .opt .setopb .lr-line{display:flex;align-items:center;flex-wrap:wrap;gap:0.25rem 0.375rem;padding:0.125rem 0;color:var(--mu)}
+.nl .opt .setopb .lr-kids{padding-left:0.875rem;border-left:1px solid var(--ln);margin-left:0.25rem}
+.nl .opt .setopb .lr-rule select,.nl .opt .setopb .lr-rule input:not([type="checkbox"]){height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.75rem;box-sizing:border-box}
+.nl .opt .setopb .lr-rule .lr-n{width:2rem;text-align:right}
+.nl .opt .setopb .lr-rule .lr-who{width:9rem}
+.nl .opt .setopb .lr-not{display:flex;align-items:center;gap:0.1875rem;color:var(--dim)}
+.nl .opt .setopb .lr-btn{background:none;border:1px solid var(--ln);color:var(--mu);font:inherit;font-size:0.6875rem;padding:0.0625rem 0.375rem;cursor:pointer}
+.nl .opt .setopb .lr-btn.lr-picking{border-color:var(--ac,#4a8);color:var(--tx)}
+.nl .opt .setopb .lr-chip{display:inline-flex;align-items:center;gap:0.25rem}
+.nl .opt .setopb .lr-hint{color:var(--dim);font-size:0.6875rem}
+.nl .opt .setopb .lr-adds{padding-top:0.375rem;gap:0.25rem 1rem}
+.nl .opt .setopb .lr-adds .ov{margin-left:0;cursor:pointer}
+.nl .opt .setopb .lr-msg{padding:0.125rem 0}
+/* The Showdown team limits grid (Adam 2:07 PM 12-24, showdown/optimizer-view.js teamLimitsHtml): the classic grid's boxes and words, one line per team, at the Optimizer panel's full width under its settings row. */
+.nl .opt .sd-tl{padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln)}
+.nl .opt .sd-tl-grid{display:grid;grid-template-columns:minmax(4.5rem,auto) repeat(2,2.25rem) minmax(0,1fr);gap:0.1875rem 0.3125rem;align-items:center}
+.nl .opt .sd-tl-title{color:var(--mu);font-size:0.6875rem}
+.nl .opt .sd-tl-head{font-size:0.6563rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.0375rem}
+.nl .opt .sd-tl .tgl-hint{color:var(--dim);font-size:0.6875rem;padding-left:0.375rem}
+.nl .opt .sd-tl .tgl-team{color:var(--mu);font-size:0.75rem;font-weight:700}
+.nl .opt .sd-tl .tgl-box{width:100%;min-width:0;height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.8125rem;text-align:right;box-sizing:border-box}
+.nl .opt .sd-tl .tgl-box::placeholder{color:var(--dim);opacity:.8}
+.nl .opt .sd-tl .tgl-box.invalid{border-color:var(--rd)}
+.nl .opt .sd-tl .tgl-msg{padding:0.25rem 0 0;font-size:0.6875rem}
+.nl .opt .sd-tl .tgl-msg:empty{display:none}
+/* A team or game rule whose team or game is not on this slate: kept, not sent, said on the chip and its hover. */
+.nl .opt .ovc.cr-off{border-style:dashed;border-color:var(--ln);color:var(--dim)}

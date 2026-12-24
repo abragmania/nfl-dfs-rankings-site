@@ -1,0 +1,106 @@
+/* Published copy of the app (D71: it does what the app does, with the visitor's edits kept in their own browser).
+   Everything here only HIDES controls that cannot work without the server or stay app-only (upload, Refresh, the
+   FantasyPros paste boxes, source on/off boxes, renaming and deleting the app's lineups), plus the Matchups link
+   and the tab-row wrap it needs, and the "saved on this device" note on lineups saved on the site; no other layout,
+   colour or spacing is touched. Stars, notes, typed numbers, the per-cell reset and Reset all are shown and work
+   (site-src/site-overrides.js). Selectors were taken from the view code in public/js (header.js, table.js,
+   filterbar.js, tabs.js, lineup.js and the showdown/ files). Clicks on a lineup rename are also swallowed by site.js. */
+
+.site-published {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+/* Link to the week's Matchups column at the end of the tab row, shown only when the build carried one (site.js reads
+   baked/meta.json). Sized like a tab but outlined in the accent colour with an arrow, so it reads as another page.
+   The row wraps on a narrow screen so the link is never pushed out of sight; its width is held to the screen's
+   (the page around it is wider than a phone, which would otherwise let the row run past the screen edge). */
+.is-site .tabs {
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: calc(100vw - 2 * var(--sp-5));
+}
+.site-matchups-tab {
+  margin: 0 0 var(--sp-1) var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--accent);
+  border-radius: 62.4375rem;
+  color: var(--accent);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.site-matchups-tab:hover {
+  text-decoration: underline;
+}
+/* G68: the foot of the page names a part the publish left out (baked/meta.json leftOut); absent when nothing was left out. */
+.site-foot-note {
+  margin: var(--sp-4) var(--sp-5);
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+/* Header and mode row: Upload CSV, Refresh (classic and showdown) and Upload Showdown CSV keep their place, disabled, with the
+   "runs in the app" sentence as their hover (site.js markAppOnlyControls, D71). The upload info line only ever holds text an
+   upload writes, so it stays hidden. */
+.is-site #upload-info {
+  display: none !important;
+}
+.is-site .site-app-only {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Projections and Ownership tabs: the FantasyPros paste boxes (classic and showdown kicker) keep their place, disabled, with the
+   sentence inside the box. The weight boxes are shown and work in the browser (site-src/site-weights.js). */
+.is-site .paste-box .site-app-only-note {
+  margin: var(--sp-2) 0 0;
+}
+
+/* Showdown's Build, Save and Save-as box are shown and run in the visitor's browser (D71, site-src/
+   site-showdown.js), as do the classic Optimizer's Lock, Exclude, Add, Clear, Load, Save lineup and Save-as box (D69):
+   a saved lineup is kept in the visitor's own browser. */
+
+/* Saved lineups stay viewable: Delete goes, the name stops being a rename button. A lineup saved on this site keeps
+   its Delete and its rename (it lives only in this browser, D69/D71; its id starts with "device-", site-lineups.js). */
+.is-site [data-action="lineup-delete-start"]:not([data-id^="device-"]),
+.is-site [data-action="sd-delete-start"]:not([data-id^="device-"]) {
+  display: none !important;
+}
+.is-site .saved-lineup-name-btn:not([data-id^="device-"]) {
+  pointer-events: none;
+  cursor: default;
+}
+/* The classic Saved card's rename pencil: only a lineup saved on this device can be renamed. */
+.is-site .rn[data-action="lineup-rename-start"]:not([data-id^="device-"]) {
+  display: none !important;
+}
+/* The small "saved on this device" note on a lineup saved on this site, after its saved time. */
+.is-site .lc.svc:has([data-action="lineup-load"][data-id^="device-"]) .lt-time::after,
+.is-site .saved-lineup-card:has([data-action="lineup-load"][data-id^="device-"]) .saved-lineup-time::after,
+.is-site .saved-lineup-card:has([data-action="sd-load"][data-id^="device-"]) .saved-lineup-time::after {
+  content: " \00b7  saved on this device"; /* two spaces: a CSS hex escape swallows the first */
+  color: var(--text-dim);
+}
+
+/* Pull now starts the cloud job on GitHub (D71 as amended 12-04, site-src/site-pull.js): its stage and result line sits under the button as a small card,
+   with Replace key / Forget key beside the result; the key box is a card fixed under the header's top right. Existing colours and sizes only. */
+.is-site .pull-group { position: relative; }
+.is-site .pull-group .site-pull-line {
+  position: absolute; top: 100%; right: 0; z-index: 30;
+  width: max-content; max-width: 28rem; margin-top: 0.25rem; padding: var(--sp-1) var(--sp-2);
+  background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.375rem;
+  color: var(--text-dim); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; text-align: left; font-weight: 400;
+}
+.is-site .pull-group .site-pull-line:empty { padding: 0; border-width: 0; }
+.is-site .site-pull-act { margin-left: var(--sp-2); padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; cursor: pointer; text-decoration: underline; }
+.is-site .site-pull-ask {
+  position: fixed; top: 3.5rem; right: var(--sp-4); z-index: 40; display: flex; flex-direction: column; gap: var(--sp-2);
+  width: 24rem; max-width: 90vw; padding: var(--sp-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.375rem;
+  color: var(--text); font-size: var(--fs-sm);
+}
+.is-site .site-pull-ask input { padding: var(--sp-1) var(--sp-2); border: 1px solid var(--border); border-radius: 0.25rem; font: inherit; }
+
+/* The Optimizer is shown and runs in the visitor's browser (D69). The Entries tab does too (D71, site-src/site-entries.js): the visitor's entries
+   file is read, checked and written back in this browser and kept nowhere else. */

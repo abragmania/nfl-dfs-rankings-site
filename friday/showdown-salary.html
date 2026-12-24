@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Showdown salary used - NFLDFSRankings</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
+    (function () {
+      var theme = "dark";
+      try {
+        var saved = window.localStorage.getItem("nfldfs-theme");
+        if (saved === "light" || saved === "dark" || saved === "navy") theme = saved;
+      } catch (e) {
+        /* localStorage unavailable: dark for this load */
+      }
+      var forced = new URLSearchParams(window.location.search).get("theme");
+      if (forced === "light" || forced === "dark" || forced === "navy") theme = forced;
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    .su-wrap { max-width: 68.75rem; }
+    .su-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin: var(--sp-3) 0 0; }
+    #su-night { font: inherit; font-size: var(--fs-base); padding: var(--sp-1) var(--sp-3); background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 0.375rem; }
+    .su-row { display: grid; grid-template-columns: 10.625rem minmax(0, 1fr) 5rem 3.75rem; align-items: center; gap: var(--sp-3); padding: 0.125rem 0; font-size: var(--fs-base); }
+    .su-label { white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+    .su-track { height: 1rem; background: var(--bg-elevated-2); border-radius: 0.1875rem; overflow: hidden; }
+    .su-bar { display: block; height: 100%; background: var(--amber); }
+    .su-tail summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); padding: var(--sp-2) 0; }
+    .su-count, .su-pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .su-pct { color: var(--text-muted); }
+    .su-head { margin: var(--sp-4) 0 var(--sp-2); }
+    .su-source { margin: var(--sp-3) 0 0; }
+  </style>
+</head>
+<body>
+  <header class="header sd-header">
+    <div class="header-top">
+      <div class="sd-band"><span class="sd-band-text">SHOWDOWN &middot; Salary used</span></div>
+      <div class="header-actions">
+        <button id="su-back" class="sources-btn" type="button">Back to the app</button>
+        <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" title="Switch theme"></button>
+      </div>
+    </div>
+  </header>
+  <main class="main">
+    <div class="su-wrap">
+      <div class="su-controls">
+        <div id="su-kinds" class="chip-group" role="group" aria-label="GPP or CASH"></div>
+        <select id="su-night" aria-label="Night"></select>
+      </div>
+      <div id="su-view"><p class="tab-note">Loading...</p></div>
+    </div>
+  </main>
+  <script>window.__NFLDFS_STORAGE_NS="nfldfs-friday:";</script>
+  <script type="module" src="site/storage-ns.js"></script>
+  <script type="module" src="js/showdown/salary-used.js"></script>
+</body>
+</html>
