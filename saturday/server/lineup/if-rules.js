@@ -6,7 +6,13 @@
 //           { count: Set, op, n }           at least or at most n men of the set are in the lineup (a team or a game "has n men" is a team or game set)
 //           { and: [Cond..] } | { or: [Cond..] } | { not: Cond }, nested
 //   Effect: { set: Set, op: "atLeast"|"atMost"|"exactly", n } or { set: Set, op: "none" } (forbid the set)
+//           { set: BoostSet, op: "raise"|"cut", pct }   stage two: the set's projections raised or cut by pct percent, for the scoring of a lineup the IF holds in only
+//   BoostSet: any Set, or { rel: "mates"|"opps"|"game", pos? } the IF's one named man's teammates, his opponents or the men of his game (he himself never in it), only when the
+//           IF names exactly one man (ruleTrigger)
 // Every rule is hard: the engine holds it inside its exact search (multi-search.js), so the lineups it returns are still the best ones that keep every rule.
+// A raise or cut never edits the player list: the search bounds each man by his largest possible raised figure (boostCeiling, boostBound) and scores each complete lineup exactly with
+// the raises and cuts its own men fire (boostedTotal), so the lineups it returns are the best on those scores. Several on one man multiply in the order the rules are listed; a man's
+// raised or cut figure is never below zero.
 // A rule that names a man who is out, excluded or not on the slate (or a team or game the slate lacks) is switched off for that build with a note, never dropped silently and
 // never a refusal; his locks and excludes win over a rule, with a note (compileLineupRules, liftLineupRules). Pure and browser-safe: no imports, no I/O. The request check
 // (generate-request.js), the engine (multi-settings.js, multi-prepare.js, multi-search.js) and the page (public/js/lineup-if-rules.js) share this one copy.
@@ -23,8 +29,12 @@ const POS_MAX = Object.freeze({ QB: 1, RB: 3, WR: 4, TE: 2, DST: 1 });
 const FLEX_MEN = 7; // RB, RB, WR, WR, WR, TE and FLEX
 const COND_OPS = Object.freeze(["atLeast", "atMost"]);
 export const EFFECT_OPS = Object.freeze(["atLeast", "atMost", "exactly", "none"]);
+export const BOOST_OPS = Object.freeze(["raise", "cut"]);
+export const BOOST_MAX = Object.freeze({ raise: 200, cut: 100 }); // the most percent a raise or a cut may be (Adam 2:13 PM 12-24 via the rules repo)
+export const REL_KINDS = Object.freeze(["mates", "opps", "game"]);
 const OP_WORD = Object.freeze({ atLeast: "at least", atMost: "at most", exactly: "exactly" });
 const SET_FIELDS = Object.freeze(["who", "team", "game", "pos"]);
+const isBoostOp = (op) => BOOST_OPS.includes(op);
 const RULE_FIELDS = Object.freeze(["id", "name", "on", "if", "then"]);
 const NO_LIMIT = 99; // an effect's upper bound when it sets none
 
@@ -49,9 +59,36 @@ export function setCapacity(set) {
   return Math.min(LINEUP_SIZE, fixed + Math.min(FLEX_MEN, flex));
 }
 
-/** One set checked: { set } (canonical) or { error }. `draft`: the page's unfinished rule, where no man is picked yet. */
-function readSet(raw, label, draft) {
+/** A position list checked: { pos } (canonical order) or { error }. */
+function readPos(rawPos, label) {
+  const list = Array.isArray(rawPos) ? rawPos : [rawPos];
+  const pos = [];
+  for (const p of list) {
+    const code = upper(p);
+    if (!RULE_POSITIONS.includes(code)) return fail(`${label} names a position that is not one: ${String(p)}.`);
+    if (!pos.includes(code)) pos.push(code);
+  }
+  if (!pos.length) return fail(`${label} has an empty position list.`);
+  return { pos: RULE_POSITIONS.filter((p) => pos.includes(p)) };
+}
+
+/**
+ * One set checked: { set } (canonical) or { error }. `draft`: the page's unfinished rule, where no man is picked yet. `rel`: a raise or cut's set, which may also be the IF man's
+ * teammates, opponents or game ({ rel, pos? }).
+ */
+function readSet(raw, label, draft, rel = false) {
   if (!isObj(raw)) return fail(`${label} needs a set of players.`);
+  if (raw.rel !== undefined) {
+    if (!rel) return fail(`${label}: the IF player's teammates, opponents or game can only be raised or cut.`);
+    const extraRel = Object.keys(raw).find((k) => k !== "rel" && k !== "pos");
+    if (extraRel !== undefined) return fail(`${label} has an unknown field: ${extraRel}.`);
+    if (!REL_KINDS.includes(raw.rel))
+      return fail(`${label} must be the IF player's teammates, opponents or game: ${String(raw.rel)} is none of them.`);
+    if (raw.pos === undefined) return { set: { rel: raw.rel } };
+    const read = readPos(raw.pos, label);
+    if (read.error) return read;
+    return { set: { rel: raw.rel, pos: read.pos } };
+  }
   const extra = Object.keys(raw).find((k) => !SET_FIELDS.includes(k));
   if (extra !== undefined) return fail(`${label} has an unknown field: ${extra}.`);
   if (raw.who !== undefined) {
@@ -84,15 +121,9 @@ function readSet(raw, label, draft) {
   }
   if (set.team && set.game) return fail(`${label} is a team or a game, not both.`);
   if (raw.pos !== undefined) {
-    const list = Array.isArray(raw.pos) ? raw.pos : [raw.pos];
-    const pos = [];
-    for (const p of list) {
-      const code = upper(p);
-      if (!RULE_POSITIONS.includes(code)) return fail(`${label} names a position that is not one: ${String(p)}.`);
-      if (!pos.includes(code)) pos.push(code);
-    }
-    if (!pos.length) return fail(`${label} has an empty position list.`);
-    set.pos = RULE_POSITIONS.filter((p) => pos.includes(p));
+    const read = readPos(raw.pos, label);
+    if (read.error) return read;
+    set.pos = read.pos;
   }
   if (!set.team && !set.game && !set.pos) return fail(`${label} needs picked players, a team, a game or a position.`);
   return { set };
@@ -172,10 +203,11 @@ function readCond(raw, label, depth, tally, draft) {
 /** One THEN part checked: { effect } (canonical) or { error }. */
 function readEffect(raw, label, draft) {
   if (!isObj(raw)) return fail(`${label} has a THEN part that is not an effect.`);
+  if (isBoostOp(raw.op)) return readBoost(raw, label, draft);
   const extra = Object.keys(raw).find((k) => !["set", "op", "n"].includes(k));
   if (extra !== undefined) return fail(`${label}'s THEN has an unknown field: ${extra}.`);
   if (!EFFECT_OPS.includes(raw.op))
-    return fail(`${label}'s THEN must say require at least, allow at most, require exactly or forbid.`);
+    return fail(`${label}'s THEN must say require at least, allow at most, require exactly, forbid, raise or cut.`);
   const set = readSet(raw.set, `${label}'s THEN`, draft);
   if (set.error) return set;
   if (raw.op === "none") {
@@ -185,6 +217,47 @@ function readEffect(raw, label, draft) {
   const bad = countError(raw.op, raw.n, set.set, `${label}'s THEN`, draft);
   if (bad) return fail(bad);
   return { effect: { set: set.set, op: raw.op, n: raw.n } };
+}
+
+/** One raise or cut checked: { effect } (canonical) or { error }. Its percent is a number from 1 to 200 for a raise, 1 to 100 for a cut (a cut of 100 takes the man to zero). */
+function readBoost(raw, label, draft) {
+  const extra = Object.keys(raw).find((k) => !["set", "op", "pct"].includes(k));
+  if (extra !== undefined) return fail(`${label}'s THEN has an unknown field: ${extra}.`);
+  const most = BOOST_MAX[raw.op];
+  if (typeof raw.pct !== "number" || !Number.isFinite(raw.pct) || raw.pct < 1 || raw.pct > most)
+    return fail(`${label}'s ${raw.op} is a percent from 1 to ${most}; ${String(raw.pct)} is not.`);
+  const set = readSet(raw.set, `${label}'s THEN`, draft, true);
+  if (set.error) return set;
+  return { effect: { set: set.set, op: raw.op, pct: raw.pct } };
+}
+
+/**
+ * The IF's one named man (the "trigger" a raise or cut of his teammates, opponents or game is read from): the one man an "is in the lineup" test names outside any "not"; when no
+ * test outside a "not" names a man, the one man the tests inside a "not" name ("when he is not in the lineup"). Null when there is none, or two different men at the level that
+ * decides. A test with no man picked yet (the page's draft) is passed over.
+ */
+export function ruleTrigger(cond) {
+  const plain = new Set();
+  const negated = new Set();
+  const walk = (c, neg) => {
+    if (!c) return;
+    if ("has" in c) {
+      if (c.has !== null) (neg ? negated : plain).add(c.has);
+    } else if ("not" in c) walk(c.not, !neg);
+    else if (!("count" in c)) for (const x of c.and ?? c.or ?? []) walk(x, neg);
+  };
+  walk(cond, false);
+  const ids = plain.size ? plain : negated;
+  return ids.size === 1 ? [...ids][0] : null;
+}
+
+/** True when the IF has a "this player is in the lineup" test with no man picked yet (the page's draft). */
+function hasOpenTest(cond) {
+  if (!cond) return false;
+  if ("has" in cond) return cond.has === null;
+  if ("not" in cond) return hasOpenTest(cond.not);
+  if ("count" in cond) return false;
+  return (cond.and ?? cond.or ?? []).some(hasOpenTest);
 }
 
 /** One rule checked: { rule } (canonical) or { error }. `N` is its place in the list. */
@@ -216,6 +289,11 @@ function readRule(raw, N, draft) {
     if (read.error) return read;
     then.push(read.effect);
   }
+  const relative = then.find((e) => e.set.rel !== undefined);
+  if (relative && ruleTrigger(cond) === null && !(draft && hasOpenTest(cond)))
+    return fail(
+      `${label} ${relative.op}s ${setWords(relative.set)}, but its IF does not name one player for them to be read from.`,
+    );
   return { rule: { id, name, on, if: cond, then } };
 }
 
@@ -273,8 +351,18 @@ export function namedIds(rule) {
 
 const plainName = (id) => `player ${id}`;
 
-/** The set in words: "Allen, Diggs and Cook", "KC players", "KC WR/TE", "players in BUF @ KC", "WR". */
-export function setWords(set, nameOf = plainName) {
+/**
+ * The set in words: "Allen, Diggs and Cook", "KC players", "KC WR/TE", "players in BUF @ KC", "WR"; a raise or cut's "Allen's teammates", "Allen's opposing WR", "TE in Allen's game"
+ * (`trigger`: the IF's one named man, ruleTrigger; "the IF player" when not known).
+ */
+export function setWords(set, nameOf = plainName, trigger = null) {
+  if (set.rel !== undefined) {
+    const who = trigger === null ? "the IF player" : nameOf(trigger);
+    const pos = set.pos ? set.pos.join("/") : null;
+    if (set.rel === "mates") return pos ? `${who}'s ${pos} teammates` : `${who}'s teammates`;
+    if (set.rel === "opps") return pos ? `${who}'s opposing ${pos}` : `${who}'s opponents`;
+    return pos ? `${pos} in ${who}'s game` : `the others in ${who}'s game`;
+  }
   if (Array.isArray(set.who)) {
     if (!set.who.length) return "(no player picked)";
     const names = set.who.map((id) => nameOf(id));
@@ -298,15 +386,17 @@ export function condWords(cond, nameOf = plainName, top = true) {
   return top || parts.length === 1 ? text : `(${text})`;
 }
 
-/** One THEN part in words: "at least 2 of KC WR", "none of Allen and Diggs". */
-export function effectWords(effect, nameOf = plainName) {
+/** One THEN part in words: "at least 2 of KC WR", "none of Allen and Diggs", "raise Allen's teammates by 10%". `trigger`: as setWords. */
+export function effectWords(effect, nameOf = plainName, trigger = null) {
+  if (isBoostOp(effect.op)) return `${effect.op} ${setWords(effect.set, nameOf, trigger)} by ${effect.pct}%`;
   if (effect.op === "none") return `none of ${setWords(effect.set, nameOf)}`;
   return `${OP_WORD[effect.op]} ${effect.n} of ${setWords(effect.set, nameOf)}`;
 }
 
 /** The whole rule as a sentence: "Every lineup: at most 1 of RB in KC@BUF", "If Allen is in the lineup, then at least 2 of BUF WR/TE". */
 export function ruleSentence(rule, nameOf = plainName) {
-  const then = (rule.then ?? []).map((e) => effectWords(e, nameOf)).join("; ") || "(no THEN yet)";
+  const trigger = rule.if ? ruleTrigger(rule.if) : null;
+  const then = (rule.then ?? []).map((e) => effectWords(e, nameOf, trigger)).join("; ") || "(no THEN yet)";
   return rule.if ? `If ${condWords(rule.if, nameOf)}, then ${then}` : `Every lineup: ${then}`;
 }
 
@@ -317,11 +407,12 @@ export function ruleSentence(rule, nameOf = plainName) {
 const setKeyOf = (set, keyOf) =>
   Array.isArray(set.who)
     ? `who|${[...new Set(set.who.map((id) => keyOf(id) ?? `id:${id}`))].sort().join(",")}`
-    : `f|${set.team ?? ""}|${set.game ?? ""}|${(set.pos ?? []).join("/")}`;
+    : `f|${set.team ?? ""}|${set.game ?? ""}|${(set.pos ?? []).join("/")}|${set.notKey ?? ""}`;
 
 /** True when the man ({key, team, game, pos}) is in the compiled set. */
 export function inCompiledSet(def, man) {
   if (def.keys) return def.keys.has(man.key);
+  if (def.notKey !== undefined && def.notKey !== null && man.key === def.notKey) return false;
   if (def.team && upper(man.team) !== def.team) return false;
   if (def.game && upper(man.game) !== def.game) return false;
   if (def.pos && !def.pos.has(upper(man.pos))) return false;
@@ -331,29 +422,43 @@ export function inCompiledSet(def, man) {
 /**
  * The rules switched on, held to this build's pool: { rules (compiled), sets (the counted sets, each { keys } or { team, game, pos }, with its `src` set and `words`), off ([{ rule, why }]) }.
  * `ctx`: { keyOf(id) the man's DraftKings key or undefined, poolKeys (Set of the keys the build may use, locks included), offWhy(id) the words for why a man is not usable,
- * teams and games (Sets of the slate's codes), nameOf(id) }. A rule naming an unusable man, or a team or game the slate lacks, goes to `off` with the reason, whole.
- * A compiled rule is { id, name, src, cond (null for a group limit), effects: [{ k, lo, hi, src }] }; a cond node is { t: "a", k, op, n } | { t: "&"|"|", xs } | { t: "!", x }.
+ * teams and games (Sets of the slate's codes), nameOf(id), manOf(id) the IF man's { team, opp, game } codes for a raise or cut of his teammates, opponents or game }. A rule naming
+ * an unusable man, or a team or game the slate lacks, goes to `off` with the reason, whole.
+ * A compiled rule is { id, name, src, cond (null for a group limit), effects: [{ k, lo, hi, src }], boosts: [{ k, f, src }] }; a cond node is { t: "a", k, op, n } | { t: "&"|"|", xs } |
+ * { t: "!", x }. A raise or cut's set is counted like any other (so the trim keeps a man and his dominators in the same ones) and `f` is its factor (1.1 for a raise of 10%).
  */
 export function compileLineupRules(rules, ctx) {
   const sets = [];
   const byKey = new Map();
   const nameOf = ctx.nameOf ?? plainName;
-  const intern = (set) => {
+  const intern = (set, src = set) => {
     const key = setKeyOf(set, ctx.keyOf);
     if (!byKey.has(key)) {
       byKey.set(key, sets.length);
       sets.push(
         Array.isArray(set.who)
-          ? { keys: new Set(set.who.map((id) => ctx.keyOf(id)).filter((k) => k !== undefined)), src: set }
+          ? { keys: new Set(set.who.map((id) => ctx.keyOf(id)).filter((k) => k !== undefined)), src }
           : {
               team: set.team ?? null,
               game: set.game ?? null,
               pos: set.pos ? new Set(set.pos) : null,
-              src: set,
+              notKey: set.notKey ?? null,
+              src,
             },
       );
     }
     return byKey.get(key);
+  };
+  // A raise or cut of the IF man's teammates, opponents or game, as a set of the slate's codes (he himself left out); { set } or { why } when his team, opponent or game is unknown.
+  const relSet = (set, trigger) => {
+    const man = ctx.manOf?.(trigger) ?? null;
+    const code = set.rel === "mates" ? man?.team : set.rel === "opps" ? man?.opp : man?.game;
+    if (!code) {
+      const what = set.rel === "mates" ? "team" : set.rel === "opps" ? "opponent" : "game";
+      return { why: `${nameOf(trigger)} has no ${what} on this slate` };
+    }
+    const where = set.rel === "game" ? { game: code } : { team: code };
+    return { set: { ...where, ...(set.pos ? { pos: set.pos } : {}), notKey: ctx.keyOf(trigger) ?? null } };
   };
   const compileCond = (c) => {
     if ("has" in c) return { t: "a", k: intern({ who: [c.has] }), op: "atLeast", n: 1 };
@@ -387,6 +492,18 @@ export function compileLineupRules(rules, ctx) {
       if (set.game && ctx.games && !ctx.games.has(set.game))
         why.push(`${set.game.replace("@", " @ ")} is not on this slate`);
     }
+    const trigger = rule.if ? ruleTrigger(rule.if) : null;
+    const boostSets = [];
+    for (const e of rule.then) {
+      if (!isBoostOp(e.op)) continue;
+      if (e.set.rel === undefined) boostSets.push({ set: e.set, e });
+      else if (trigger === null) why.push(`its IF does not name one player for ${setWords(e.set, nameOf)}`);
+      else {
+        const made = relSet(e.set, trigger);
+        if (made.why) why.push(made.why);
+        else boostSets.push({ set: made.set, e });
+      }
+    }
     if (why.length) {
       off.push({ rule, why: joinAnd([...new Set(why)]) });
       continue;
@@ -396,10 +513,17 @@ export function compileLineupRules(rules, ctx) {
       name: rule.name,
       src: rule,
       cond: rule.if ? compileCond(rule.if) : null,
-      effects: rule.then.map((e) => ({
-        k: intern(e.set),
-        lo: e.op === "atLeast" || e.op === "exactly" ? e.n : 0,
-        hi: e.op === "atMost" || e.op === "exactly" ? e.n : e.op === "none" ? 0 : NO_LIMIT,
+      effects: rule.then
+        .filter((e) => !isBoostOp(e.op))
+        .map((e) => ({
+          k: intern(e.set),
+          lo: e.op === "atLeast" || e.op === "exactly" ? e.n : 0,
+          hi: e.op === "atMost" || e.op === "exactly" ? e.n : e.op === "none" ? 0 : NO_LIMIT,
+          src: e,
+        })),
+      boosts: boostSets.map(({ set, e }) => ({
+        k: intern(set, e.set),
+        f: e.op === "raise" ? 1 + e.pct / 100 : 1 - e.pct / 100,
         src: e,
       })),
     });
@@ -459,6 +583,79 @@ export function lrCounts(setCount, men) {
   const N = new Int16Array(Math.max(1, setCount));
   for (const m of men) if (m?.inLr) for (let k = 0; k < setCount; k++) N[k] += m.inLr[k];
   return N;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Raises and cuts (stage two): for the scoring of one lineup only, never an edit to the player list
+// ---------------------------------------------------------------------------------------------------------------
+
+/** True when some compiled rule raises or cuts. */
+export const hasBoosts = (rules) => rules.some((r) => r.boosts?.length > 0);
+
+/** The most a man's figure can be multiplied by in any lineup (every raise whose set holds him, multiplied; a cut only lowers it), or null when no raise or cut can reach him. */
+export function boostCeiling(rules, man) {
+  let most = 1;
+  let touched = false;
+  for (const r of rules)
+    for (const b of r.boosts ?? []) {
+      if (man.inLr?.[b.k] !== 1) continue;
+      touched = true;
+      if (b.f > 1) most *= b.f;
+    }
+  return touched ? most : null;
+}
+
+/**
+ * The search's upper bound for the figure (whole millionths) of a man a raise or cut can reach: his figure with every raise on, or 0 for a figure at or below zero (a raised or cut
+ * figure is never below zero), plus one unit so float rounding never cuts a tie. Every lineup scores him at or under it, so the bound tables built on it stay upper bounds.
+ */
+export function boostBound(score, most) {
+  return score > 0 ? Math.round(score * most) + 1 : 1;
+}
+
+/** The rules whose raises or cuts fire on a full lineup's counts `N`, in the order listed; null for none. */
+function firedBoosts(rules, N) {
+  let fired = null;
+  for (const r of rules) {
+    if (!r.boosts?.length || (r.cond && tri(r.cond, N, true) !== 1)) continue;
+    (fired ??= []).push(r);
+  }
+  return fired;
+}
+
+/** The man's factor from the fired rules, multiplied in the order listed, or null when none reaches him. */
+function manFactor(fired, m) {
+  let f = 1;
+  let hit = false;
+  for (const r of fired)
+    for (const b of r.boosts)
+      if (m.inLr?.[b.k] === 1) {
+        f *= b.f;
+        hit = true;
+      }
+  return hit ? f : null;
+}
+
+/**
+ * A full lineup's exact total with its raises and cuts: each man's `valueOf(m)` times his factor (never below zero), or as it is when no fired rule reaches him. `whole`: the
+ * search's whole millionths, each man rounded; otherwise points as they are. `N`: the lineup's counts (lrCounts).
+ */
+export function boostedTotal(rules, N, men, valueOf, whole = true) {
+  const fired = firedBoosts(rules, N);
+  let total = 0;
+  for (const m of men) {
+    const v = valueOf(m);
+    const f = fired === null ? null : manFactor(fired, m);
+    total += f === null ? v : whole ? Math.max(0, Math.round(v * f)) : Math.max(0, v * f);
+  }
+  return total;
+}
+
+/** The names of the rules whose raise or cut changed a man of this full lineup, in the order listed (the card names them). */
+export function boostRulesFired(rules, N, men) {
+  const fired = firedBoosts(rules, N);
+  if (fired === null) return [];
+  return fired.filter((r) => men.some((m) => r.boosts.some((b) => m.inLr?.[b.k] === 1))).map((r) => r.name);
 }
 
 const POS_ORDER = Object.freeze(["QB", "RB", "WR", "TE", "DST"]);

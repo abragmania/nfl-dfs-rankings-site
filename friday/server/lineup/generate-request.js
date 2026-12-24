@@ -594,6 +594,7 @@ export function enrichGenerateResult(result, rowById, requestNotes = []) {
     proj: l.proj,
     ...(l.median !== undefined ? { median: l.median } : {}),
     ...(l.bent !== undefined ? { bent: l.bent } : {}),
+    ...(l.boost !== undefined ? { boost: l.boost } : {}), // raises and cuts that fired: the adjusted total and the rules' names (if-rules.js); proj stays plain
     players: l.ids.map((id) => {
       const r = rowById.get(String(id)) ?? {};
       const player = {

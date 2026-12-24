@@ -7,7 +7,15 @@ import { MAX_AT, CONFIGS, listNames } from "./soft.js"; // pure; Min % and soft 
 import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { medianOf } from "./cash.js"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
 import { membership, poolShortfalls } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { compileLineupRules, lrMembership, liftLineupRules, leastSets } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+import {
+  compileLineupRules,
+  lrMembership,
+  liftLineupRules,
+  leastSets,
+  hasBoosts,
+  boostCeiling,
+  boostBound,
+} from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js"; // pure; R88 Max total own
 import {
   POSITIONS,
@@ -288,6 +296,10 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
     if (!pos || salary === null || salary < 0) return "has no position or salary a classic lineup can use";
     return `is kept out of the pool (${keptOutReason(rowFlags(row, pos, opts))})`;
   };
+  const manOf = (id) => {
+    const row = st.byId.get(id);
+    return row ? { team: upper(row.team), opp: upper(row.opp), game: upper(row.gameId) } : null;
+  };
   const compiled = compileLineupRules(opts.lineupRules, {
     keyOf: (id) => st.keyOfId.get(id),
     poolKeys: new Set(all.map((c) => c.key)),
@@ -295,6 +307,7 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
     teams,
     games,
     nameOf,
+    manOf,
   });
   for (const { rule, why } of compiled.off) notes.push(`The rule "${rule.name}" is off for this build: ${why}.`);
   for (const c of all) {
@@ -313,6 +326,17 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
   st.lineupRules = lifted.rules;
   st.lrSets = compiled.sets;
   st.lrLeastSets = leastSets(lifted.rules);
+  // Raises and cuts: a man one can reach is searched on his largest possible figure (if-rules.js boostBound), so every bound table and the projection order stay upper bounds;
+  // his own figure is kept as plainScore, and each full lineup is scored exactly on it with the raises and cuts its men fire (multi-search.js leaf).
+  if (!hasBoosts(lifted.rules)) return;
+  st.boosting = true;
+  for (const c of all) {
+    const most = boostCeiling(lifted.rules, c);
+    if (most === null) continue;
+    c.plainScore = c.score;
+    c.boostMost = most;
+    c.score = boostBound(c.score, most);
+  }
 }
 
 /** Checks the locks fit the slots, the cap and the Max total own limit and records them on the state; the sentence that stops the build, or null. */

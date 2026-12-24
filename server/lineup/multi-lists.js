@@ -78,6 +78,8 @@ function availableLists(st, opts, counts, prev) {
  *   Per-QB entries (qb-stacks.js): marked players and entry QBs are never dropped or used as replacements; their teams are guarded as stack teams.
  *   R88 Max total own: with the limit set a dominator must also own no more than p, so M - p + q keeps M's own total or less.
  *   Group limits and if-then rules: a dominator must sit in exactly the same counted sets as p, so M - p + q leaves every set's count, and so every rule's IF and THEN, as in M.
+ *   Raises and cuts: their sets are counted sets too, so q takes the same factor as p in M - p + q and every other man keeps his; q's own figure (plainScore) must be at least p's
+ *   as well as his search bound, so q's raised or cut figure is at least p's (a factor never below zero keeps the order).
  */
 function trimPosition(list, pos, st, opts, prev) {
   if (list.length <= 1) return list;
@@ -121,6 +123,7 @@ function trimPosition(list, pos, st, opts, prev) {
       if (q.salary === p.salary && q.score === p.score && cmpId(q.id, p.id) >= 0) continue;
       if (countRules && q.crSig !== p.crSig) continue; // a swap must leave every team, game and ownership count as it was
       if (lineupRules && q.lrSig !== p.lrSig) continue; // and every count a group limit or if-then rule reads, so each rule's IF and THEN come out the same
+      if (st.boosting && (q.plainScore ?? q.score) < (p.plainScore ?? p.score)) continue; // raises and cuts: in the same sets, q's own figure at least p's scores at least his in every lineup
       if (ownLimited && q.ownU > p.ownU) continue; // R88: M - p + q must stay under Max total own, so q owns no more than p
       total++;
       if (q.teamIx === p.teamIx) sameTeam++;

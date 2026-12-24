@@ -13,7 +13,10 @@ import {
 } from "./multi-settings.js";
 import { playerCapsByKey, availableLists } from "./multi-lists.js"; // moved there under R87 (R88 pushed this file past 600 lines)
 import { teamAtMostCaps } from "./count-rules.js"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
-import { tri, brokenRule } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+import { tri, brokenRule, boostedTotal } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+
+/** A man's own search figure: his plain score when a raise or cut can reach him (his `score` is then the bound), else his score. */
+const plainScoreOf = (c) => c.plainScore ?? c.score;
 
 /** One bound table set per position mix the locks allow, on these per-position lists. */
 function configTables(lists, st) {
@@ -556,13 +559,15 @@ function stackReachable(s, gi, kRem, start) {
 }
 
 /** A full lineup: kept as the incumbent when every rule holds and it beats the best on score, then salary, then ids. */
-function leaf(s, score, rem) {
+function leaf(s, summed, rem) {
   const { rule, placed, CR } = s;
   if (s.games < 2 && !s.st.oneGameOk) return;
   if (s.mates < rule.needOwn || s.mates > rule.capOwn || s.opps < rule.needOpp || s.opps > rule.capOpp) return;
   if (rule.withKeys.length && !rule.withKeys.every((k) => placed.some((p) => p.key === k))) return;
   for (const r of s.crLeast) if (s.crN[r] < CR[r].n) return;
   if (s.LR.length && brokenRule(s.LR, s.lrN, true) >= 0) return;
+  // Raises and cuts: `summed` added up each man's bound (multi-prepare.js applyLineupRules), so the full lineup is scored here exactly, on the raises and cuts its own men fire.
+  const score = s.st.boosting ? boostedTotal(s.LR, s.lrN, placed, plainScoreOf) : summed;
   const salary = s.st.cap - rem;
   if (
     score > s.bestScore ||

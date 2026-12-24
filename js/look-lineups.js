@@ -381,13 +381,15 @@ export function optLineupCardHtml(
           (lineup.players ?? []).some((p) => newPlayerMedian(p, rowById) != null),
         )
       : "";
+  const boost = cash ? null : boostParts(lineup);
   const extra = [
+    boost?.total ?? "",
     cash ? cashMedianText(lineup, cash.basis) : medianPart,
     unused ? `<span class="lt-badge">${escapeHtml(unused)}</span>` : "",
   ]
     .filter(Boolean)
     .join(" · ");
-  const readLine = cash ? "" : contrarianHtml(newRead(lineup, rowById));
+  const readLine = [cash ? "" : contrarianHtml(newRead(lineup, rowById)), boost?.rules ?? ""].filter(Boolean).join("");
   const uid = escapeHtml(lineup.uid ?? "");
   const saveBtn = saved
     ? `<button type="button" class="sm on" disabled>Saved ✓</button>`
@@ -398,6 +400,21 @@ export function optLineupCardHtml(
     ${capShortHtml(t, extra)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
   </div>`;
+}
+
+/**
+ * A GPP card's raises and cuts (if-rules.js, stage two): `total` the adjusted projection total shown beside the plain Proj, `rules` the line naming the rules that fired; null when
+ * the build sent none for this lineup. The plain Proj stays the sum of the rows.
+ */
+export function boostParts(lineup) {
+  const b = lineup?.boost;
+  if (!b || typeof b.proj !== "number" || !Number.isFinite(b.proj) || !Array.isArray(b.rules) || !b.rules.length)
+    return null;
+  const names = b.rules.map((n) => `"${String(n)}"`).join(", ");
+  return {
+    total: `<span class="lt-adj" title="The projection total with the raises and cuts of ${escapeHtml(names)}">Adj <b>${dec1(b.proj)}</b></span>`,
+    rules: `<div class="lt-boost">Raised or cut by ${escapeHtml(names)}</div>`,
+  };
 }
 
 export function optNotesHtml(notes) {

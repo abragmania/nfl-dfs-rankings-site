@@ -84,7 +84,8 @@ export { usableDsts } from "./multi-search.js";
  *     figure is in neither); every lineup keeps all of them, none bends, and a lineup they make impossible is named in a note (countRulesWhy).
  *   lineupRules (GPP only; if-rules.js): group limits and if-then rules, each { id, name, on, if, then }; hard inside the exact search, none bends. A rule naming a man the pool
  *     lacks switches itself off with a note; his locks and excludes win over a rule, with a note; rules that collide are named (lineupRulesWhy); a note after the build says how many
- *     lineups each rule's IF held in.
+ *     lineups each rule's IF held in. A THEN may raise or cut a set's projections by a percent for the scoring of a lineup the IF holds in only (stage two): the search stays exact
+ *     (multi-prepare.js applyLineupRules bounds, multi-search.js leaf scores exactly), and a lineup they changed carries `boost` { proj, rules } beside its plain `proj`.
  *   maxPerTeam: most players (defense included) from one team, as optimize.js maxFromTeam; default none. D76: it
  *     never limits the lineup quarterback's team or the team he faces, only every other team.
  *   Every running back, receiver and tight end counts toward the stack (D55 as amended 2026-10-17); catchers is ignored.
@@ -99,7 +100,7 @@ export { usableDsts } from "./multi-search.js";
  * @param {Array}    [args.existing] Adam's saved lineups (arrays of ids, or objects with ids/lineup/players/slots);
  *   they count for minimum unique players only, never for the exposure caps (D74); in cash the route and the site pass
  *   none (existingForSlate) and the engine ignores any it is given (Cash 3b fix round, 2026-10-17)
- * @returns {{lineups: Array<{ids: string[], salary: number, proj: number|null, median?: number|null, bent?: string}>, exposure: object, notes: string[], bends: Array<{lineup: number, label: string}>, mode?: "cash", basis?: "median"|"proj"|null}}
+ * @returns {{lineups: Array<{ids: string[], salary: number, proj: number|null, median?: number|null, bent?: string, boost?: {proj: number, rules: string[]}}>, exposure: object, notes: string[], bends: Array<{lineup: number, label: string}>, mode?: "cash", basis?: "median"|"proj"|null}}
  *   exposure is still reported over saved plus new lineups (the Optimizer tab computes its own per tab, D74).
  *   ids are in DraftKings slot order QB, RB, RB, WR, WR, WR, TE, FLEX, DST; proj is always the lineup's projection,
  *   whatever the objective. Never throws.
@@ -235,7 +236,7 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
   const shortNote = (made) => percentNote(opts.capPct, named(opts.playerCap), named(opts.playerMin), opts.count, made);
   // The answer's order: made order, or best real total first on a varied batch (sd-variance.js byRealTotal; GPP builds by projection).
   const shown = (lineups, bends) =>
-    opts.variance ? byRealTotal(lineups, bends, [], "proj") : { lineups: [...lineups], bends: [...bends] };
+    opts.variance ? variedOrder(lineups, bends, st.boosting === true) : { lineups: [...lineups], bends: [...bends] };
   // A build ended early (site-src/site-worker.js, server/lib/app-build.js) is short of the lineups its percents were sized for, and says so.
   const snapshot =
     onLineup &&
@@ -277,6 +278,17 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
   if (short) notes.push(short);
   const answer = shown(b.lineups, b.bends);
   return { lineups: answer.lineups, exposure: exposureOf(st, prevKeys, opts), notes, bends: answer.bends };
+}
+
+/**
+ * A varied batch's order (sd-variance.js byRealTotal): best real projection total first, or, when a rule raises or cuts, best adjusted total first (a lineup no raise or cut
+ * changed counts its plain total), since those are the scores the lineups were chosen on.
+ */
+function variedOrder(lineups, bends, boosting) {
+  if (!boosting) return byRealTotal(lineups, bends, [], "proj");
+  const keyed = lineups.map((l) => ({ l, total: l.boost?.proj ?? l.proj }));
+  const out = byRealTotal(keyed, bends, [], "total");
+  return { lineups: out.lineups.map((k) => k.l), bends: out.bends };
 }
 
 /** The note after a build saying how many of the lineups made each group limit or if-then rule's IF held in, and which held in none (if-rules.js touchedNote); null for none. */

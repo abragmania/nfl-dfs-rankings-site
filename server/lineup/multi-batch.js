@@ -10,7 +10,7 @@ import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js"; //
 import { lineupFactors, varianceNote } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
 import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js"; // pure; R88 Max total own
-import { brokenRule, lrCounts } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+import { brokenRule, lrCounts, boostBound, boostedTotal, boostRulesFired } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -64,7 +64,15 @@ function varianceDraws(st, opts) {
 function variedState(st, factors) {
   const copies = new Map();
   const vary = (c) => {
-    if (!copies.has(c)) copies.set(c, { ...c, score: Math.round(c.score * (factors.get(c.key) ?? 1)) });
+    if (!copies.has(c)) {
+      const factor = factors.get(c.key) ?? 1;
+      // A man a raise or cut can reach: his own figure is varied and his search bound made again on it (if-rules.js boostBound), so it still bounds every lineup's exact score.
+      if (c.plainScore === undefined) copies.set(c, { ...c, score: Math.round(c.score * factor) });
+      else {
+        const plainScore = Math.round(c.plainScore * factor);
+        copies.set(c, { ...c, plainScore, score: boostBound(plainScore, c.boostMost) });
+      }
+    }
     return copies.get(c);
   };
   const byPos = {};
@@ -318,7 +326,15 @@ function minEntries(opts, st) {
         n: st.spreadCap,
         why: `Spread defenses allow each defense ${st.spreadCap} of ${opts.count} lineups`,
       });
-    out.push({ ...base, id: cand.id, pos: cand.pos, salary: cand.salary, score: cand.score, cand, limits });
+    out.push({
+      ...base,
+      id: cand.id,
+      pos: cand.pos,
+      salary: cand.salary,
+      score: cand.plainScore ?? cand.score, // his own figure, never a raise's search bound
+      cand,
+      limits,
+    });
   }
   return out;
 }
@@ -564,7 +580,22 @@ function presentLineup(st, players) {
   // A median build's medians summed; null, never a partial sum, when any player lacks one.
   if (st.medianBuild)
     out.median = players.every((c) => c.median !== null) ? round2(players.reduce((s, c) => s + c.median, 0)) : null;
+  const boost = lineupBoostOf(st, players);
+  if (boost) out.boost = boost;
   return out;
+}
+
+/**
+ * Raises and cuts on a made lineup, for its card: { proj (the projection total with them, each man's figure never below zero), rules (the names of those that changed one of its
+ * men, in the order listed) }, or null when none did. Its men are read from the batch's pool by DraftKings key, as the rule invariant reads them; `proj` stays the plain total.
+ */
+function lineupBoostOf(st, players) {
+  if (!st.boosting) return null;
+  const men = players.map((p) => st.candByKey.get(p.key) ?? p);
+  const N = lrCounts(st.lrSets.length, men);
+  const rules = boostRulesFired(st.lineupRules, N, men);
+  if (!rules.length) return null;
+  return { proj: round2(boostedTotal(st.lineupRules, N, men, (c) => c.proj, false)), rules };
 }
 
 /** Per position, every player in the saved plus new lineups: {id, name, count, pct}, most-used first. */

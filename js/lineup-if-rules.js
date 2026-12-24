@@ -1,6 +1,7 @@
 // The classic GPP Optimizer's group limits and if-then rules, the screen side (Adam 2:13 PM 12-24; the shared NBA and NFL design, stage one). They sit in the "Team, game and lineup
 // rules" section under the Team and game limits grid. Each rule is a line: its on/off box, its name and its sentence; Edit opens it as a sentence of choices (dropdowns, a number box,
-// player pickers): IF a group of tests (all of / any of, each test or group with its own "not", nested), THEN one or more effects (require at least, allow at most, require exactly, forbid).
+// player pickers): IF a group of tests (all of / any of, each test or group with its own "not", nested), THEN one or more effects (require at least, allow at most, require exactly, forbid,
+// and stage two's raise or cut the projection of a set by N% for that lineup's scoring, the set also the IF man's teammates, opponents or game when the IF names one man).
 // A man is added to a rule from his row: "Pick from list" on a player test or a picked-players set arms the pool, and a click on any row adds him (a click on his Lock, Exclude or a box
 // keeps its own job). The rule logic (the shape, the check, the words) is server/lineup/if-rules.js, served to the page through server.js SHARED_SERVER_FILES and copied to the site
 // through tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS. Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js); an unfinished rule is kept, said
@@ -15,6 +16,9 @@ import {
   MAX_TESTS,
   MAX_DEPTH,
   LINEUP_SIZE,
+  BOOST_OPS,
+  BOOST_MAX,
+  ruleTrigger,
 } from "../server/lineup/if-rules.js";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
@@ -37,12 +41,24 @@ const SET_KINDS = Object.freeze([
   ["posteam", "a position on a team"],
   ["posgame", "a position in a game"],
 ]);
+// The IF man's own sets, offered on a raise or cut only when the IF names one man (stage two).
+const REL_SET_KINDS = Object.freeze([
+  ["mates", "his teammates"],
+  ["opps", "his opponents"],
+  ["ingame", "the others in his game"],
+]);
+const REL_OF_KIND = Object.freeze({ mates: "mates", opps: "opps", ingame: "game" });
+const ANY_POS = "";
 const EFFECT_CHOICES = Object.freeze([
   ["atLeast", "require at least"],
   ["atMost", "allow at most"],
   ["exactly", "require exactly"],
   ["none", "forbid"],
+  ["raise", "raise"],
+  ["cut", "cut"],
 ]);
+const isBoost = (op) => BOOST_OPS.includes(op);
+const BOOST_DEFAULT_PCT = 10;
 const TEST_CHOICES = Object.freeze([
   ["has", "this player is in the lineup"],
   ["atLeast", "at least"],
@@ -150,6 +166,9 @@ export function addLineupRule(rules, kind, parts) {
 
 /** The kind of set the dropdown shows. */
 export function setKind(set) {
+  if (set?.rel === "mates") return "mates";
+  if (set?.rel === "opps") return "opps";
+  if (set?.rel === "game") return "ingame";
   if (Array.isArray(set?.who)) return "players";
   if (set?.pos && set.team) return "posteam";
   if (set?.pos && set.game) return "posgame";
@@ -163,6 +182,7 @@ function setOfKind(kind, set, parts) {
   const team = set?.team ?? parts.teams?.[0];
   const game = set?.game ?? parts.games?.[0];
   const pos = set?.pos ?? ["WR"];
+  if (REL_OF_KIND[kind]) return set?.pos ? { rel: REL_OF_KIND[kind], pos: set.pos } : { rel: REL_OF_KIND[kind] };
   if (kind === "players") return { who: [] };
   if (kind === "team") return { team };
   if (kind === "game") return { game };
@@ -284,11 +304,24 @@ export function editLineupRule(rules, id, path, field, value, view) {
     return done();
   }
   if (field === "eop") {
-    if (value === "none") replaceAt(rule, at, { set: node.set, op: "none" });
+    // The IF man's teammates, opponents or game are a raise or cut's sets only: a count or forbid takes the default set instead.
+    const countSet = node.set?.rel !== undefined ? defaultSet(parts) : node.set;
+    if (isBoost(value)) {
+      const pct = typeof node.pct === "number" ? Math.min(node.pct, BOOST_MAX[value]) : BOOST_DEFAULT_PCT;
+      replaceAt(rule, at, { set: node.set, op: value, pct });
+    } else if (value === "none") replaceAt(rule, at, { set: countSet, op: "none" });
     else {
       const kept = Number.isInteger(node.n) ? node.n : 1;
-      replaceAt(rule, at, { set: node.set, op: value, n: value === "atLeast" ? Math.max(1, kept) : kept }); // "at least 0" is no rule
+      replaceAt(rule, at, { set: countSet, op: value, n: value === "atLeast" ? Math.max(1, kept) : kept }); // "at least 0" is no rule
     }
+    return done();
+  }
+  if (field === "pct") {
+    const pct = Number(String(value ?? "").trim());
+    const most = BOOST_MAX[node.op] ?? BOOST_MAX.raise;
+    if (!isBoost(node.op) || String(value ?? "").trim() === "" || !Number.isFinite(pct) || pct < 1 || pct > most)
+      return { msg: `A ${node.op === "cut" ? "cut" : "raise"} is a percent from 1 to ${most}.` };
+    node.pct = pct;
     return done();
   }
   if (field === "n") {
@@ -313,6 +346,7 @@ export function editLineupRule(rules, id, path, field, value, view) {
   if (field === "skind") put(setOfKind(value, set, parts));
   else if (field === "team") put({ ...set, team: String(value) });
   else if (field === "game") put({ ...set, game: String(value) });
+  else if (field === "pos" && set.rel !== undefined && String(value) === ANY_POS) put({ rel: set.rel });
   else if (field === "pos") put({ ...set, pos: String(value).split("/") });
   else if (field === "who-add") {
     const pid = view.idOf(value);
@@ -356,12 +390,25 @@ const pickBtn = (rid, path, f) =>
 const nameBox = (rid, path, f, placeholder) =>
   `<input class="lr-who" ${field(rid, path, f)} list="lr-players" autocomplete="off" placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(placeholder)}" />`;
 
-/** A set's choices: its kind, then its team, game or positions, or its picked men as chips with × and a name box. */
-function setHtml(rid, path, set, view) {
+/**
+ * A set's choices: its kind, then its team, game or positions, or its picked men as chips with × and a name box. `rel` (a raise or cut's set only): { offer, who } where `offer` says
+ * the IF names one man, so his teammates, opponents and game are offered, and `who` is his name ("his" before he is picked).
+ */
+function setHtml(rid, path, set, view, rel = null) {
   const kind = setKind(set);
-  const out = [sel(rid, path, "skind", SET_KINDS, kind, "Which players")];
+  const isRel = Boolean(REL_OF_KIND[kind]);
+  const relKinds =
+    rel && (rel.offer || isRel)
+      ? REL_SET_KINDS.map(([v, label]) => [
+          v,
+          rel.who ? label.replace(/^his /, `${rel.who}'s `).replace(/ his /, ` ${rel.who}'s `) : label,
+        ])
+      : [];
+  const out = [sel(rid, path, "skind", [...SET_KINDS, ...relKinds], kind, "Which players")];
   if (kind === "posteam" || kind === "posgame" || kind === "pos")
     out.push(sel(rid, path, "pos", POS_CHOICES, (set.pos ?? ["WR"]).join("/"), "Position"));
+  if (isRel)
+    out.push(sel(rid, path, "pos", [[ANY_POS, "any position"], ...POS_CHOICES], (set.pos ?? []).join("/"), "Position"));
   if (kind === "team" || kind === "posteam") {
     const teams = view.parts.teams.includes(set.team) ? view.parts.teams : [set.team, ...view.parts.teams];
     out.push(
@@ -433,10 +480,49 @@ function condHtml(rid, path, node, view, top) {
   return `<div class="lr-line">${notBox}${sel(rid, path, "test", TEST_CHOICES, kind, "Test")}${body}${del}</div>`;
 }
 
-/** One THEN part: require at least / allow at most / require exactly / forbid, its count, its set, ×. */
-function effectHtml(rid, i, e, view, only) {
+/** True when the IF can name one man for a raise or cut of his teammates, opponents or game: its "is in the lineup" tests all name him, or one still waits for its man. */
+function offersTrigger(cond) {
+  if (!cond) return false;
+  if (ruleTrigger(cond) !== null) return true;
+  const open = (c) =>
+    !c
+      ? false
+      : "has" in c
+        ? c.has === null
+        : "not" in c
+          ? open(c.not)
+          : isGroup(c)
+            ? (c.and ?? c.or).some(open)
+            : false;
+  const named = (c) =>
+    !c
+      ? 0
+      : "has" in c
+        ? c.has === null
+          ? 0
+          : 1
+        : "not" in c
+          ? named(c.not)
+          : isGroup(c)
+            ? (c.and ?? c.or).reduce((s, x) => s + named(x), 0)
+            : 0;
+  return open(cond) && named(cond) === 0;
+}
+
+/** A raise or cut's percent box. */
+const pctBox = (rid, path, pct) =>
+  `<input class="lr-n lr-pct" ${field(rid, path, "pct")} inputmode="decimal" maxlength="5" autocomplete="off" value="${escapeHtml(pct ?? "")}" aria-label="Percent" />`;
+
+/** One THEN part: require at least / allow at most / require exactly / forbid, its count, its set, ×; or raise / cut the projection of a set by N% (stage two). `rule`: its rule. */
+function effectHtml(rid, i, e, view, only, rule) {
   const path = `e.${i}`;
-  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `${numBox(rid, path, e.n)}<span>of</span>`}${setHtml(rid, path, e.set, view)}${only ? "" : btn(rid, path, "del-node", "×", "Remove this THEN part")}</div>`;
+  const del = only ? "" : btn(rid, path, "del-node", "×", "Remove this THEN part");
+  if (isBoost(e.op)) {
+    const trigger = rule.if ? ruleTrigger(rule.if) : null;
+    const rel = { offer: offersTrigger(rule.if), who: trigger === null ? null : view.nameOf(trigger) };
+    return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${setHtml(rid, path, e.set, view, rel)}<span>by</span>${pctBox(rid, path, e.pct)}<span>%</span>${del}</div>`;
+  }
+  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `${numBox(rid, path, e.n)}<span>of</span>`}${setHtml(rid, path, e.set, view)}${del}</div>`;
 }
 
 /** One rule: closed, its line (on/off, name, sentence, Edit, ×); open, the sentence of choices. */
@@ -467,7 +553,7 @@ function ruleHtml(rule, view) {
   const ifPart = root
     ? `<div class="lr-part"><span class="lr-key">IF</span>${condHtml(rid, "c", root, view, true)}</div>`
     : "";
-  const thenPart = `<div class="lr-part"><span class="lr-key">${root ? "THEN" : "EVERY LINEUP"}</span><div>${rule.then.map((e, i) => effectHtml(rid, i, e, view, rule.then.length === 1)).join("")}${rule.then.length < MAX_EFFECTS ? `<div class="lr-line">${btn(rid, "", "add-effect", "+ THEN part")}</div>` : ""}</div></div>`;
+  const thenPart = `<div class="lr-part"><span class="lr-key">${root ? "THEN" : "EVERY LINEUP"}</span><div>${rule.then.map((e, i) => effectHtml(rid, i, e, view, rule.then.length === 1, rule)).join("")}${rule.then.length < MAX_EFFECTS ? `<div class="lr-line">${btn(rid, "", "add-effect", "+ THEN part")}</div>` : ""}</div></div>`;
   return `<div class="lr-rule lr-open${rule.on ? "" : " lr-offrule"}">${head}${ifPart}${thenPart}</div>`;
 }
 
