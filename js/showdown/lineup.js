@@ -106,6 +106,51 @@ import {
   swapLockRefusal,
 } from "./seats.js";
 export { pickPoolRow, lineupPicks };
+import { paintLineupStrip, parkSdBar, seatSdBar, watchBarWidth, switchOverList } from "../lineup-strip.js";
+
+// The tablet layout's pieces outside the redraw: the filter bar (moved onto the list up to 1830 wide), its lineup strip, and whether
+// the stacked Optimizer panel is open (closed until he opens it, so the list comes first).
+let sdBar = null;
+let sdBarHome = null;
+let sdStrip = null;
+let panelOpen = false;
+
+function seatListTop(container, focus) {
+  if (!sdBar) return;
+  seatSdBar(sdBar, container, focus);
+  if (!sdStrip) {
+    sdStrip = document.createElement("div");
+    sdStrip.className = "lus";
+    watchBarWidth(() => {
+      parkSdBar(sdBar, sdBarHome, lastContainer);
+      seatSdBar(sdBar, lastContainer, null);
+    });
+  }
+  paintSdStrip();
+}
+
+/** The strip is put back after the filter bar rebuilds its insides (view.js renderFilterBar). */
+export function paintSdStrip() {
+  if (!sdBar || !sdStrip || !lastBoard) return;
+  if (sdStrip.parentElement !== sdBar) sdBar.append(sdStrip);
+  switchOverList(sdBar);
+  const seat = (slot, key, placed) => ({
+    slot,
+    key,
+    name: placed ? (findRow(lastBoard, placed.id)?.name ?? "gone") : null,
+  });
+  const totals = computeTotals(lastBoard);
+  const chips = [seat("CPT", "cpt", state.cpt), ...state.flex.map((s, i) => seat("FLEX", i, s))];
+  paintLineupStrip(
+    sdStrip,
+    { chips, left: totals.salaryLeft, proj: totals.filled ? totals.totalProj : null },
+    (key) => {
+      if (key === "cpt") clearCaptain();
+      else clearFlex(Number(key));
+      commit();
+    },
+  );
+}
 
 let lastContainer = null;
 let lastBoard = null;
@@ -465,7 +510,8 @@ function panelHtml(board, poolRows) {
         read: lineupReadOf(board),
         filled: seatsFilled(state.cpt, state.flex),
       })}
-      <aside class="opt sd-opt phone-open" id="sd-opt">
+      <aside class="opt sd-opt${panelOpen ? " phone-open" : ""}" id="sd-opt">
+        <button type="button" class="opt-phone-toggle" data-sd-panel-toggle aria-expanded="${panelOpen}">${panelOpen ? "Close the Optimizer" : "Open the Optimizer · Build here"}<span>${panelOpen ? "▾" : "▸"}</span></button>
         ${head}
         ${optimizerBandBoxesHtml(board)}
         ${lineupHtml(board)}
@@ -787,7 +833,18 @@ export function renderShowdownLineupPanel(
   const poolRows = poolVisibleRows(board);
   const openEdit = takePoolEdit(container); // a typed-number box, or a Min % / Max % box, that he is typing in survives the redraw with its text and focus (A3)
   const openLimit = takeOpenLimit();
+  if (!sdBar && typeof document !== "undefined") {
+    sdBar = document.getElementById?.("sd-filterbar") ?? null;
+    if (sdBar?.parentNode) sdBarHome = { parent: sdBar.parentNode, before: sdBar.nextSibling };
+    else sdBar = null;
+  }
+  const barFocus = parkSdBar(sdBar, sdBarHome, container);
   container.innerHTML = panelHtml(board, poolRows);
+  seatListTop(container, barFocus);
+  container.querySelector("[data-sd-panel-toggle]")?.addEventListener("click", () => {
+    panelOpen = !panelOpen;
+    commit();
+  });
   wire(container, board, key);
   restorePoolEdit(container, openEdit, editCtx(board));
   restoreOpenLimit(container, openLimit);

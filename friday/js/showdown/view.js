@@ -49,7 +49,7 @@ import {
 } from "./tabs.js";
 import { keptCount, onKeptChange } from "./lineups-store.js"; // the Lineups tab's count and its redraw when a build is kept
 import { setTabOpener } from "./lineups-nav.js";
-import { repaintShowdownPool, showPlayersView } from "./lineup.js";
+import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js";
 import { wireBarShowsPlayers } from "./left-view.js";
 import {
   poolState,
@@ -271,6 +271,7 @@ function renderFilterBar() {
     resetQuestion: () => (optimizerLive() ? tabResetQuestion(shownTab()) : null),
   });
   restoreBarFocus(els.filterbar, focused);
+  paintSdStrip(); // the bar's insides were rebuilt: the lineup strip goes back under them
 }
 
 // Item 7 (Adam 2:48 PM 11-11): under the game line only one short line, and only when a feed is a saved copy or missing ("Injuries: saved copy"), with the Sources link;

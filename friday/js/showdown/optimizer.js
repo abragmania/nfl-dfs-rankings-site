@@ -130,7 +130,7 @@ let seatedSource = () => [];
 export function setSeatedSource(fn) {
   seatedSource = typeof fn === "function" ? fn : () => [];
 }
-const seatedNow = (board) => (optimizerLive() ? seatedSource(board) : []);
+export const seatedNow = (board) => (optimizerLive() ? seatedSource(board) : []);
 
 // The Cash tab's quiet Left out build (left-out-panel.js registers it, as seats.js does setSeatedSource): its pending ask is cancelled and the promise of one in flight
 // is handed back (true once it has ended, false when none was out), so a Build waits for it rather than meeting "Lineups are already being made" (Part F).

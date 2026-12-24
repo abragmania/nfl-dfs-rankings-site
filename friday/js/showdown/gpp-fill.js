@@ -17,7 +17,7 @@
 import { escapeHtml, money } from "../format.js";
 import { isSampleMode } from "../api.js";
 import { postShowdownGppFill } from "./api.js";
-import { optimizerState, optimizerLive } from "./optimizer.js";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js";
 import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js";
 import { copiesText, COPIES_FLOOR } from "./field-explain.js";
 import { requestFailureText } from "./read-json.js";
@@ -49,10 +49,13 @@ const onBoard = (board, id) =>
  * Within % dial is not a number), or null when no fill applies (not the GPP tab, no lock, or all six seats locked). Locks are
  * the GPP tab's locks on this board.
  */
-export function fillBody(ks, board) {
+export function fillBody(ks, board, seated = []) {
   if (ks?.mode !== "gpp") return null;
   const g = ks.gpp ?? {};
-  const locks = [...(g.locks ?? [])].map(String).filter((id) => onBoard(board, id));
+  // A man put in a seat counts as held, as Build holds him: Fill the rest shows from the first man placed, locked or not (Adam 6:41 PM 12-24).
+  const excluded = new Set([...(g.excludes ?? [])].map(String));
+  const held = [...new Set([...(g.locks ?? []), ...seated].map(String))].filter((id) => !excluded.has(id));
+  const locks = held.filter((id) => onBoard(board, id));
   if (locks.length < 1 || locks.length > 5) return null;
   const withinPct = parseGppWithin(g.gppWithin);
   if (Number.isNaN(withinPct))
@@ -94,13 +97,13 @@ function entryFor(key, board, body) {
 /** The current settings' answer, if it was asked for: the entry, or null. */
 function currentEntry(key, board) {
   if (!fillAllowed()) return null;
-  const b = fillBody(optimizerState().ks, board);
+  const b = fillBody(optimizerState().ks, board, seatedNow(board));
   if (!b?.body) return null;
   return entries.get(sigOf(key, board, b.body)) ?? null;
 }
 
 function ask(key, board) {
-  const b = fillBody(optimizerState().ks, board);
+  const b = fillBody(optimizerState().ks, board, seatedNow(board));
   if (!b?.body) return;
   const known = entries.has(sigOf(key, board, b.body));
   const e = entryFor(key, board, b.body);
@@ -126,11 +129,11 @@ function fail(e, message) {
 /** The working lineup's one GPP line: how many seats are locked and the Fill the rest button; "" when no fill applies. */
 export function fillAskHtml(key, board) {
   if (!fillAllowed()) return "";
-  const b = fillBody(optimizerState().ks, board);
+  const b = fillBody(optimizerState().ks, board, seatedNow(board));
   if (!b) return "";
   if (b.problem) return `<div class="sd-gpp-fill-ask sd-gpp-hint-error">${escapeHtml(b.problem)}</div>`;
   const n = b.body.locks.length;
-  return `<div class="sd-gpp-fill-ask"><span>GPP · ${n} locked</span><button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" title="Around your locked seats: the highest-projected finish, then the best finish at each lower copies level, to see what each step of uniqueness costs in points">Fill the rest</button></div>`;
+  return `<div class="sd-gpp-fill-ask"><span>GPP · ${n} in</span><button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" title="Around the men in your seats: the highest-projected finish, then the best finish at each lower copies level, to see what each step of uniqueness costs in points">Fill the rest</button></div>`;
 }
 
 /** A copies figure as the rows show it: "42 / 100k", "<0.01 / 100k", or "—" when there is none. The fill body sends no field,

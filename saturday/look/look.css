@@ -197,7 +197,7 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl td.pl .l2{font:500 0.8438rem/1rem "Space Grotesk",sans-serif;color:var(--mu)}
 .nl td.pl .l2 .mu{white-space:nowrap}
 .nl td.pl .l3{font:600 0.7813rem/0.9375rem "Space Grotesk",sans-serif;color:var(--am);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:901px){
+@media (min-width:600px){
   .nl td.pl .who>.whot{flex:1 1 auto}
   .nl td.pl .whot{display:grid;grid-template-columns:auto 2.625rem;column-gap:0.375rem;align-items:center}
   .nl td.pl .whot>.l1{gap:0.3125rem}
@@ -468,9 +468,12 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
   .nl .vtabs button:last-child{min-width:0}
   .nl .work{grid-template-columns:minmax(0,1fr)}
   .nl .opt{position:static;max-height:none;overflow:visible}
+}
+/* The card rows are a phone's only (under 600): a portrait iPad (768, 820) gets the real table, so each title sits over its column (Adam 6:39 PM 12-24). The Showdown pool is a real table at every width. */
+@media (max-width:599px){
   /* Phone: no sideways scroll. Each pool row is a grid: star, the man, salary, projection, ownership, then Lock and Exclude, or (Cash) Exclude with the Lock, Want and Fine chips on a line of their own; the other columns are for a wider screen. */
-  .nl .tbl{position:static;overflow:visible;max-height:none}
-  .nl .tbl table,.nl .tbl thead,.nl .tbl tbody{display:block;width:100%;min-width:0}
+  .nl .tbl:not(#sd-pool-tbl){position:static;overflow:visible;max-height:none}
+  .nl .tbl:not(#sd-pool-tbl) table,.nl .tbl:not(#sd-pool-tbl) thead,.nl .tbl:not(#sd-pool-tbl) tbody{display:block;width:100%;min-width:0}
   .nl #thead th.k-val,.nl #thead th.k-pos,.nl #thead th.k-tg,.nl #thead th.k-tags,.nl #thead th.k-thumbs,.nl #thead th.k-lim,.nl #tbody td.val,.nl #tbody td.k-pos,.nl #tbody td.tg-col,.nl #tbody td.tags-cell,.nl #tbody td.bmp,.nl #tbody td.lim{display:none}
   .nl #thead tr,.nl #tbody tr[data-id]{display:grid;grid-template-columns:2.125rem minmax(0,1fr) 3.5rem 2.625rem 2.875rem 2.125rem 2.125rem;align-items:center;column-gap:0.125rem}
   .nl #thead tr:has(.k-cash),.nl #tbody tr[data-id]:has(td.cs){grid-template-columns:2.125rem minmax(0,1fr) 3.5rem 2.625rem 2.875rem 2.125rem}
@@ -493,7 +496,9 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
   .nl #tbody td.pl .whot:has(.l1>.out-tag) .l2{padding-left:1.875rem}
   .nl #tbody td.pl .whot:has(.l1>.st-pill) .l2{padding-left:1.75rem} /* his own In / Out label (status-switch.js, a plain label in the pool) sits on the matchup line too, so the matchup starts after it */
   .nl .tbl #thead th{box-shadow:none}
-  .nl .tbl .lineup-pool-empty{display:block}
+  .nl .tbl:not(#sd-pool-tbl) .lineup-pool-empty{display:block}
+}
+@media (max-width:900px){
   /* The panel is one closed line above the player list until it is opened. */
   .nl .opt-phone-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:2.5rem;padding:0.5rem 0.75rem;background:var(--p2);border:1px solid var(--am);color:var(--tx);font-weight:700;font-size:0.8125rem;text-align:left;cursor:pointer}
   .nl .opt:not(.phone-open)>:not(.opt-phone-toggle){display:none}
@@ -691,7 +696,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* The pool packs the way NBA's does (board.css a39b37e: "the name column keeps to its content, every column packs left beside it, the last column takes the spare width"; Adam 1:46 PM 11-16): from 901px up the table sizes its
    columns to their content (the Player column to the longest full name on the slate, so the matchup column sits just after it and every matchup starts at one left edge), the row buttons keep their 24px size in
    NBA's narrow columns, and the last column takes what is left. Placed last so it follows every width rule above. */
-@media (min-width:901px){
+@media (min-width:600px){
   .nl .tbl table{table-layout:auto}
   .nl #thead th[class*="k-"],.nl #sd-thead th[class*="k-"]{width:auto}
   .nl #thead th.k-lim,.nl #sd-thead th.k-lim{min-width:3.125rem} /* NBA's Min % / Max % column: the 44px box with 3px each side */
@@ -730,3 +735,112 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl #lineups .lt-same{margin-left:0.375rem;font-size:0.6563rem;font-weight:700;color:var(--am);white-space:nowrap}
 .nl #lineups .lt-at .lt-same{margin-left:0}
 .nl #lineups .lt-bp{flex:none;margin-left:0.875rem;font-size:0.6875rem;font-weight:700;color:var(--am);white-space:nowrap}
+/* Tablet and laptop layout (Adam 12-24, iPad: blocks across the whole screen look silly, the list is far from its filters, he taps men and cannot see them land). */
+/* The Captain | FLEX switch is its own larger control at every width. */
+.nl .sd-pool-tabs{margin-right:0.625rem;padding-right:0.875rem;border-right:2px solid var(--ln)}
+.nl .sd-pool-tabs button{font-size:0.875rem;font-weight:800;min-width:5.25rem;min-height:2.25rem;border:1px solid var(--am);color:var(--am);background:none}
+.nl .sd-pool-tabs button.on{background:var(--am);color:#000}
+.lus{display:none}
+/* Up to 1830 every column title sits over its column (Adam 6:34 PM 12-24): a title takes its cells' own side padding, the Projection column keeps the room its typed-number cross takes in both, and a sorted number title carries its arrow on the left, so the word still ends where the figures end. */
+@media (max-width:1830px){
+  .nl .tbl :is(#thead th,#sd-thead th,#tbody td,#sd-tbody td).num{padding-left:0.25rem;padding-right:0.25rem}
+  .nl .tbl :is(#thead th.k-proj,#sd-thead th.k-proj,#tbody td.proj,#sd-tbody td.proj){padding-right:1.125rem}
+  .nl .tbl :is(#thead th,#sd-thead th).num.sorted{direction:rtl}
+  /* The head sticks as one block (its two rows cannot slide over each other); only the name and star cells stick sideways. */
+  .nl .tbl table thead{position:sticky;top:0;z-index:3}
+  .nl .tbl :is(#thead,#sd-thead) th{position:static!important}
+  .nl .tbl :is(#thead,#sd-thead) th:is(.pl,.ctl:first-child){position:sticky!important;top:auto!important;background-color:var(--p2)}
+
+  /* The key numbers stand out (Adam 6:39 PM 12-24): salary, projection, ownership and value are bold, larger and coloured; the column titles stay small and muted. */
+  .nl .tbl :is(#tbody,#sd-tbody) td:is(.sal,.proj,.own,.val),.nl .tbl :is(#tbody,#sd-tbody) td:is(.sal,.proj,.own,.val) :is(.v,.bump-fig,.grade-cell,.editable-cell){font-size:0.9375rem;font-weight:800}
+  .nl .tbl :is(#tbody,#sd-tbody) td.sal{color:var(--tx)}
+  .nl .tbl :is(#tbody,#sd-tbody) td.own .v{color:var(--bl)}
+  .nl .tbl :is(#tbody,#sd-tbody) td.bmp{padding-left:0.5rem;padding-right:0.5rem}
+  .nl .tbl :is(#thead th,#sd-thead th).bmp{padding-left:0.75rem;padding-right:0.25rem} /* the two thumbs sit right of the cell's middle; the title follows them */
+}
+/* 1181 to 1830 (a large iPad landscape, a laptop): the list with its filters on the left, the Optimizer beside it in its own scrolling column. */
+@media (min-width:1181px) and (max-width:1830px){
+  .nl .work,.nl .work.sd-work{grid-template-columns:minmax(0,1fr) 27rem;align-items:start}
+  .nl .work>.pool,.nl .work.sd-work>.sd-left{grid-column:1;grid-row:1;min-width:0;max-width:100%}
+  .nl .work>.opt,.nl .work.sd-work>.opt{grid-column:2;grid-row:1;align-self:start;position:sticky;top:var(--tabs-h,0px);max-height:calc(100dvh - var(--tabs-h,0px) - 0.5rem);overflow-y:auto;overflow-x:hidden}
+  /* The list scrolls in its own box, sideways too, with its head at the box's top. */
+  .nl .tbl{position:sticky;top:var(--filterbar-h,0px);overflow:auto;max-height:calc(100dvh - var(--filterbar-h,0px) - 0.75rem)}
+  .nl .tbl #thead th,.nl .tbl #sd-thead th{top:0!important}
+  .nl .opt .set4,.nl .opt .set4.set5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nl .opt .lu.wk{padding:0 0.5rem 0.5rem}
+  .nl .opt .lu.wk .wkh,.nl .opt .lu.wk .wkr{grid-template-columns:2.5rem 1.75rem minmax(0,1fr) 3.875rem 2.5rem 3rem 1.625rem;column-gap:0.3125rem;padding-left:0.25rem;padding-right:0.25rem}
+  .nl .opt .lu.wk .wkh span:nth-child(5),.nl .opt .lu.wk .wkr .sv{display:none}
+  .nl .opt .lu.wk .wkr .slt{display:none}
+  .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
+  .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
+}
+/* Up to 1180 (an iPad either way up, phones): the Optimizer folds away above, the list and its filters are one block, and the lineup strip rides with the filters. */
+@media (max-width:1180px){
+  .nl .work,.nl .work.sd-work{grid-template-columns:minmax(0,1fr)}
+  .nl .work>.pool,.nl .work.sd-work>.sd-left{min-width:0;max-width:100%}
+  .nl .tbl :is(#thead th.k-tg,#tbody td.tg-col){padding-left:0.25rem;padding-right:0.25rem}
+  .nl .opt .lu.wk{max-width:30rem} /* the lineup slots never run across the screen */
+  .nl .opt-phone-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:2.75rem;padding:0.5rem 0.75rem;background:var(--p2);border:1px solid var(--am);color:var(--tx);font-weight:700;font-size:0.875rem;text-align:left;cursor:pointer}
+  .nl .opt:not(.phone-open)>:not(.opt-phone-toggle){display:none}
+  .nl .work>.opt,.nl .work.sd-work>.opt{position:static;max-height:none;overflow:visible}
+  .nl .lus{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem 0.75rem;padding:0.375rem 0;border-top:1px solid var(--ln);background:var(--bg)}
+  .nl .lus-chips{display:flex;flex-wrap:wrap;gap:0.25rem;min-width:0}
+  .nl .lus-chip{display:flex;align-items:center;gap:0.25rem;min-height:2rem;padding:0 0.5rem;border:1px dashed var(--ln);background:none;color:var(--mu);font-size:0.75rem}
+  .nl .lus-chip i{font-style:normal;font-size:0.625rem;font-weight:800;color:var(--mu)}
+  .nl .lus-chip.on{border:1px solid var(--am);background:var(--p2);color:var(--tx);cursor:pointer}
+  .nl .lus-figs{display:flex;gap:0.75rem;margin-left:auto;font-size:0.8125rem;color:var(--mu);white-space:nowrap}
+  .nl .lus-figs b{font-size:1.25rem;font-weight:800;color:var(--gr)}
+  .nl .lus-figs span+span b{color:var(--am)}
+  .nl .lus-figs b.over{color:var(--rd)}
+}
+/* A portrait iPad's open panel: the settings pack side by side, and Fill the rest's cards take the full width (the right column squeezed their names). */
+@media (min-width:700px) and (max-width:900px){
+  .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 19rem}
+  .nl .opt #sd-opt-gpp .seg{flex-wrap:nowrap}
+  .nl .opt.phone-open>.lu.wk~.sd-gpp-fill{clear:both;margin-left:0.75rem;max-width:none}
+}
+/* A portrait iPad (Adam 6:39 PM 12-24): the header's rows are packed and its pills smaller, and nothing in the filters runs off the screen. */
+@media (min-width:600px) and (max-width:900px){
+  .nl .top{gap:0.25rem 0.375rem;padding-bottom:0.25rem}
+  .nl .top .stamps{order:0;flex:0 1 auto}
+  .nl .top .themes{order:1;margin-left:auto}
+  .nl .top .vtabs button,.nl .top .themes button,.nl .top .header-actions .chip,.nl .top #top-slates button,.nl .top .mode-upload-tile{min-height:1.75rem;padding:0.1875rem 0.3125rem;font-size:0.6875rem}
+  .nl .top .header-actions .updated,.nl .top .header-actions button{min-height:1.75rem;padding-top:0.1875rem;padding-bottom:0.1875rem}
+  .nl .sd-pool-tabs{width:max-content;border-right:0;padding-right:0}
+  .nl .sd-pool-tabs button{min-width:8rem;min-height:2.75rem;font-size:1rem}
+  /* A name is never cut: the Player column takes the room it needs and the far columns (Exclude, Min %, Max %) scroll. */
+  .nl .tbl td.pl,.nl .tbl td.pl :is(.who,.whot,.l1,.l2,.name){max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;min-width:max-content}
+  .nl .top #top-slates,.nl .top #top-slates .mode-row,.nl .top #top-slates .mode-row-inner{display:contents}
+  .nl .top #top-slates *{order:3}
+  .nl .top .header-actions{flex:0 1 auto;order:4}
+  .nl .top .header-actions{flex:1 1 100%;align-items:center}
+  .nl .top #top-slates{flex:1 1 100%}
+  .nl .sd-gl{margin-left:0;white-space:normal;flex-wrap:wrap}
+  .nl .tools,.nl .chips{flex-wrap:wrap}
+}
+@media (max-width:599px){
+  .nl .fbar{display:contents}
+  .nl .lus{position:sticky;top:0;z-index:3}
+}
+/* The unfolded panel on a portrait tablet: settings across the top, slots left; totals, Fill the rest, Build and Save right. The slots float and everything after them flows beside them: a grid would share row heights, so a tall Fill the rest would stretch the slots. */
+@media (min-width:700px) and (max-width:1180px){
+  .nl .work>.opt,.nl .work.sd-work>.opt{--lu-w:min(58%,30rem);display:flow-root}
+  .nl .opt.phone-open #sd-opt-panel{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--ln)}
+  .nl .opt #sd-opt-panel>.set4{flex:1 1 100%;grid-template-columns:repeat(4,max-content);justify-content:start}
+  .nl .opt #sd-opt-panel>.set4.set2{grid-template-columns:repeat(2,max-content)}
+  .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 24rem;border-bottom:0;border-right:1px solid var(--ln)}
+  .nl .opt #sd-opt-panel>.opt-var-line{flex:1 1 auto}
+  .nl .opt #sd-opt-panel>.opt-lockinfo{flex:1 1 100%}
+  .nl .opt.phone-open .lu.wk{display:contents}
+  .nl .opt.phone-open .lu.wk>:is(.luh,.wkh,.wkr){box-sizing:border-box;width:var(--lu-w);margin-left:0.75rem}
+  .nl .opt.phone-open .lu.wk>:is(.wkh,.wkr){float:left;clear:left}
+  .nl .opt.phone-open .lu.wk>.luh{clear:both}
+  .nl .opt .lu.wk .wkh,.nl .opt .lu.wk .wkr{grid-template-columns:2.5rem 1.625rem minmax(0,1fr) 4.25rem 2.75rem 2.75rem 3.25rem 1.625rem;column-gap:0.3125rem}
+  .nl .opt.phone-open .lu.wk>:not(.luh,.wkh,.wkr),.nl .opt.phone-open>.lu.wk~*{margin-left:calc(var(--lu-w) + 1.5rem);margin-right:0.75rem}
+  .nl .opt.phone-open>.lu.wk~:is(.opt-results,.lobox){clear:both;margin-left:0;margin-right:0}
+  .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
+  .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
+  .nl .opt>.cntrow{float:left;border-bottom:0}
+  .nl .opt>.setop-fold{float:left;width:auto;border:0}
+  .nl .opt>.foldb{clear:both}
+}

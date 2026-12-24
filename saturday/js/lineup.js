@@ -57,7 +57,9 @@ import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters }
 import { syncKeptBuilds } from "./classic-kept-builds.js"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): the recently generated builds kept on the server
 import { syncLeftOut } from "./lineup-left-out-panel.js"; // Part F: the Cash tab's Left out panel
 import { ruleOn } from "./lineup-settings.js";
-import { setPoolCallbacks, panelHtml } from "./lineup-view.js";
+import { setPoolCallbacks, panelHtml, stripData } from "./lineup-view.js";
+import { paintLineupStrip } from "./lineup-strip.js";
+import { removeSlot as removeStripMan } from "./lineup-slots.js";
 import { fitNames } from "./look-row.js"; // a row shows the short name only where the whole name does not fit
 import { LOOK_SORT_KEYS } from "./lineup-sort.js";
 import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./lineup-pool-edit.js"; // C9, C17: the pool's typed Proj and Own, taken over from the retired ranked list
@@ -388,6 +390,10 @@ export function renderLineupPanel(container, callbacks) {
   const parkedTop = parkPoolTop(container); // the sticky filter bar stays one element across redraws
   container.innerHTML = panelHtml();
   seatPoolTop(container, parkedTop);
+  paintLineupStrip(container.querySelector?.("#lineup-strip"), stripData(), (key) => {
+    removeStripMan(Number(key));
+    commit();
+  });
   wire(container);
   restoreOpenLimit(container, openLimit);
   restorePoolEdit(container, openEdit, {

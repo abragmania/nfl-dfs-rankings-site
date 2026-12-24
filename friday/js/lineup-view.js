@@ -382,6 +382,19 @@ function workingLineupHtml(rowById, board) {
     </div>`;
 }
 
+/** What the tablet's lineup strip shows (lineup-strip.js): the nine seats, salary left and projection, the totals line's own figures. */
+export function stripData() {
+  const board = store.get().board;
+  const rowById = new Map((board?.rows ?? []).map((r) => [String(r.id), r]));
+  const chips = LINEUP_SLOTS.map((slot, i) => {
+    const s = state.slots[i];
+    return { slot, key: i, name: s ? (rowById.get(String(s.id))?.name ?? "gone") : null };
+  });
+  const men = state.slots.filter(Boolean).map((s) => rowById.get(String(s.id)) ?? {});
+  const t = board ? lookTotals(men, { cap: SALARY_CAP, seats: LINEUP_SLOTS.length }) : null;
+  return { chips, left: t?.left ?? null, proj: men.length ? (t?.proj ?? null) : null };
+}
+
 /** The working lineup's one totals line (the approved look): Salary left, Per open slot, Salary used, Proj, Value, Own at card-footer size; a figure a man lacks is a dash, never zero. Then the GPP popularity read. */
 function totalsHtml(men, board, filled) {
   const t = board

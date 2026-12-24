@@ -40,13 +40,13 @@ export function noSwapsText(filled) {
 /** The left column: the switch, the player list, then the swaps with the Lineup read under them. Both views are always in the page; `data-view` shows one. */
 export function leftColumnHtml({ view, pool, swaps, read, filled }) {
   return `<div class="sd-left" id="sd-left" data-view="${view}">${leftSwitchHtml(view)}
-      ${pool}
+      <div data-sd-bar-slot></div>${pool}
       <div class="sd-left-swaps">${swaps || `<div class="sd-swaps-wait">${noSwapsText(filled)}</div>`}<div id="sd-read-holder">${read}</div></div>
     </div>`;
 }
 
 /** The filter bar's controls that are not about the player list: the game line, Full screen, and Reset all overrides with its question. */
-const NOT_THE_LIST = ".sd-gl, [data-fs-toggle], #sd-reset-overrides-btn, .inline-confirm";
+const NOT_THE_LIST = ".sd-gl, [data-fs-toggle], #sd-reset-overrides-btn, .inline-confirm, .lus";
 
 /**
  * A click on a button of the filter bar, or typing in one of its boxes, calls `show`: the player list it filters comes up over the swaps.
