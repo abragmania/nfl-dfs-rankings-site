@@ -71,8 +71,43 @@ html[data-theme="light"] .nl{--no:#c2185b}
 }
 /* 4. Lineup cards: the salary column holds a five-digit salary ("$10,000") with room before Proj in every row state, and the status badge (Q) is the part that gives way, so a long name keeps its room. */
 .nl #lineups .crow.lead.lr{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 3.125rem 2rem 2.5rem;gap:0.1875rem;padding-right:0.125rem} /* the slot box and the gaps give back what the salary column takes, so the name cell is no narrower than before */
-.nl #lineups .crow.lead.lr.hasswap{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 1.375rem 3.125rem 2rem 2.5rem}
+.nl #lineups .crow.lead.lr.hasswap,.nl #lineups .crow.lead.lr:has(>.swp){grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 1.375rem 3.125rem 2rem 2.5rem}
 .nl #lineups .crow.lead .sn1 .tagw{flex:0 99 auto;min-width:1.125rem;overflow:hidden}
+/* Upgrade C (Adam 2:48 PM 12-24). L1: the swap button in its own column (the hasswap grid above) and the swap list under its seat; S6: the game-stack dot in the slot
+   box's corner (no column of its own, so the row's grid is unchanged); L2 and L3: the built card's tick before its name, the saved card's label box and ↑ Top, the Label
+   filter and the ticked lineups' controls. */
+.nl #lineups .crow .swp{display:flex;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;padding:0;background:none;border:1px solid var(--ln);color:var(--mu);cursor:pointer}
+.nl #lineups .crow .swp:hover:not(:disabled),.nl #lineups .crow .swp.on{border-color:var(--am);color:var(--am)}
+.nl #lineups .crow .swp:disabled{opacity:.35;cursor:default}
+.nl #lineups .swl{margin:0.125rem 0 0.25rem 1.875rem;border:1px solid var(--am);background:var(--p2);font-size:0.6875rem}
+.nl #lineups .swh{display:flex;align-items:center;justify-content:space-between;gap:0.375rem;padding:0.1875rem 0.3125rem;border-bottom:1px solid var(--ln);color:var(--mu)}
+.nl #lineups .swh b{color:var(--tx)}
+.nl #lineups .swh button.sm,.nl #lineups .swr button.sm{padding:0 0.375rem;min-height:1.25rem;font-size:0.625rem}
+.nl #lineups .swr{display:grid;grid-template-columns:minmax(0,1fr) 4.875rem 3.375rem auto;align-items:center;gap:0.25rem;padding:0.125rem 0.3125rem}
+.nl #lineups .swr+.swr{border-top:1px solid var(--ln)}
+.nl #lineups .swn{display:flex;align-items:center;gap:0.25rem;min-width:0;overflow:hidden;white-space:nowrap}
+.nl #lineups .swn .pn{overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.nl #lineups .swr :is(.sws,.swp2){text-align:right;white-space:nowrap;font-family:"Space Grotesk",sans-serif;font-weight:700}
+.nl #lineups .swr em{font-style:normal;font-weight:600;color:var(--mu)}
+.nl #lineups .swr em.up{color:var(--gr)}
+.nl #lineups .swr em.dn{color:var(--rd)}
+.nl #lineups .swf{padding:0.1875rem 0.3125rem;border-top:1px solid var(--ln);color:var(--mu);font-size:0.625rem}
+.nl #lineups .swbad{padding:0.1875rem 0.3125rem;color:var(--rd)}
+.nl #lineups .crow.lr>.sl.hasdot{position:relative}
+.nl #lineups .crow.lead .sl i.gdot{display:block;position:absolute;top:0.125rem;right:0.125rem;width:0.4375rem;height:0.4375rem;margin:0;border-radius:50%;background:var(--gd);box-shadow:0 0 0 1px #00000080} /* lineups.css hides a card row's i elements (the figure labels); the dot is one */
+.nl #lineups .crow.lead .sl i.gdot.gdot-one{background:none;box-shadow:inset 0 0 0 1px var(--mu);opacity:.7}
+.nl #lineups :is(.swl,.lt-at,.lt-bulk) button.sm{background:none;border:1px solid #34343c;color:#b9b9c2;font-weight:800;cursor:pointer}
+.nl #lineups :is(.swl,.lt-at,.lt-bulk) button.sm:hover:not(:disabled){border-color:var(--am);color:var(--am)}
+html[data-theme="light"] .nl #lineups :is(.swl,.lt-at,.lt-bulk) button.sm{border-color:#c0c0b8;color:#55555c}
+.nl #lineups .lc .lch>.dk-pick{order:-1;margin-right:0}
+.nl #lineups .lc .lch>.lcb{margin-left:auto}
+.nl #lineups .lt-label{width:6.5rem;height:1.125rem;padding:0 0.25rem;background:var(--p2);border:1px solid var(--ln);color:var(--tx);font-size:0.6563rem}
+.nl #lineups .lt-at button.lt-top{padding:0 0.3125rem;min-height:1.125rem;font-size:0.625rem}
+.nl #lineups .lt-lf{display:inline-flex;align-items:center;gap:0.25rem;font-size:0.6875rem;color:var(--mu)}
+.nl #lineups .lt-lf select{height:1.5rem;background:var(--p2);border:1px solid var(--ln);color:var(--tx);font-size:0.6875rem}
+.nl #lineups .lt-bulk{display:inline-flex;align-items:center;gap:0.25rem}
+.nl #lineups .lt-bulk .lt-label{height:1.5rem}
+.nl #lineups .lt-bulk button.sm{min-height:1.5rem;padding:0 0.5rem;font-size:0.6875rem}
 /* 10. Light theme only: a darker amber and grey for the quiet lines, a heavier green for the locked note, and a faint dark backing and shadow on chip and strip logos so pale crests (DEN, NYG) read on white. */
 html[data-theme="light"] .nl .updline .own-banner.stale-line{color:#7a4500}
 html[data-theme="light"] .nl .gs-toggle{color:#45454d}

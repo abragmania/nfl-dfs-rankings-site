@@ -62,7 +62,7 @@ export { usableDsts } from "./multi-search.js";
  * @param {object[]} args.rows      board rows (server/rank/board.js); overrides already merged (D28)
  * @param {object}   [args.slate]   the slate; `cap` or `salaryCap` is used when present, else $50,000 (D1)
  * @param {object}   [args.settings]
- *   locks, excludes: player ids. count: 1-150 (default 1). minUnique: 1-9 (default 1).
+ *   locks, excludes: player ids. count: 1-500 (default 1). minUnique: 1-9 (default 1).
  *   maxExposure: {QB, RB, WR, TE, DST}, each {pct} (percent of the lineups asked for, rounded up) or {count}; per
  *     player, over this batch only, never the saved lineups (D74); default none. Any other form is ignored with a note.
  *   playerMaxExposure: {id: {pct}}, one player's own cap, sized and counted the same way; a locked player with a

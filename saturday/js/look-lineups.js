@@ -41,7 +41,20 @@ import { requestTab } from "./lineup-tabs.js";
 import { onSitePage } from "./tabs.js";
 import { canDeleteSaved } from "./delete-words.js";
 import { paletteForRows } from "./team-palette.js";
-import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "./lineup-tags.js";
+import {
+  numberLineups,
+  lineupPrefix,
+  byAge,
+  labelOf,
+  labelsIn,
+  filterByLabel,
+  sortByLabel,
+  movedToTopFirst,
+  NO_LABEL,
+} from "./lineup-tags.js";
+import { swapButtonHtml, swapListHtml, wireSwaps } from "./lineup-swap.js"; // upgrade C item L1: a card's swap list
+import { gameDots, gameDotHtml } from "./stack-dots.js"; // upgrade C item S6: the game-stack dots on a GPP card
+import { doLineupPut } from "./lineup-saved.js"; // a saved card's swap and label save through the card's one guarded PUT
 import { slateLineups } from "./entries.js";
 import { cashMedianText, unusedCapText, scoreOfRow, builtInTextCash, lineupModeOf } from "./lineup-cash.js";
 import { confirmHtml, anchorHtml, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js";
@@ -113,7 +126,23 @@ import {
 } from "./lineup-compare-classic.js"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
-export const ltState = { q: "", exposureOpen: false };
+export const ltState = { q: "", exposureOpen: false, drawn: { key: null, n: 0 } };
+
+// Upgrade C item O5 (Adam 2:48 PM 12-24: up to 500 lineups a build, 1,000 saved): the panel is drawn again on every click; on the throwaway copy at 1920 (12-24) a
+// click took 1.1 to 1.3 s with no build, the same with 100 or 150 cards drawn, and 2.3 s with 500, so a list draws its first CARD_PAGE cards (the old build limit,
+// so a build of 150 or fewer draws as before) and a Show more button adds the next. The summary, the exposure table, the ticks' Select all, Save all and every
+// Download still take the whole list; only the drawing waits.
+export const CARD_PAGE = 150;
+/** How many cards list `key` (the view, the mode and the build or saved list it shows) draws now: CARD_PAGE for a list not drawn before. */
+function drawnCount(key) {
+  if (ltState.drawn.key !== key) ltState.drawn = { key, n: CARD_PAGE };
+  return ltState.drawn.n;
+}
+/** The Show more button under a list with `left` cards not drawn ("" when none). */
+const moreHtml = (left) =>
+  left > 0
+    ? `<button type="button" class="ol lt-dl lt-more" data-action="lt-more" title="Draw the next ${Math.min(CARD_PAGE, left)} cards; every lineup already counts in the totals, the exposure and the downloads">Show ${Math.min(CARD_PAGE, left)} more (${left} not drawn yet)</button>`
+    : "";
 
 // NBA parity batch 8: the build headers' stale-pull note reads the last pull status the header's Pull now recorded; a change in it redraws the Lineups tab when it is on screen (never on every poll).
 onPullFacts((kind) => {
@@ -228,8 +257,8 @@ export function cardTitleParts(lineup, numbers) {
 
 // ---- the cards ----
 
-/** A saved card's seat row (Adam's slot-first row): live figures when he is on the board, his saved figures and a note when he is not. */
-export function savedLineupSlotHtml(slotName, entry, palette = null, gone = null) {
+/** A saved card's seat row (Adam's slot-first row): live figures when he is on the board, his saved figures and a note when he is not. `extra`: {swap, dot}, the seat's swap button and game-stack dot (upgrade C items L1, S6). */
+export function savedLineupSlotHtml(slotName, entry, palette = null, gone = null, extra = {}) {
   // gone: card-gone.js's context (NBA parity batch 7): the game stamp and the "now Out" / "off the slate" tag; none draws the row as it was
   if (!entry) return lookEmptyRowHtml(slotName, "Empty", { kind: "card" });
   const src = entry.row ?? entry.snap;
@@ -255,6 +284,8 @@ export function savedLineupSlotHtml(slotName, entry, palette = null, gone = null
     palette,
     note: "", // a man missing from the board is kept as saved with no note (Adam 3:07 PM 12-24: nobody leaves a slate; it is our fault, logged in card-gone.js)
     cls: entry.row ? (entry.row.starred === true ? "starred" : "") : "stale",
+    swap: extra.swap ?? "",
+    dot: extra.dot ?? "",
   }); // the "off the slate" tag says what the note did; NBA parity batch 8: a starred man's row is lit gold (the board's star now)
 }
 
@@ -274,11 +305,10 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null, same = null
   const seats = savedSeats(lineup, rowById);
   const id = escapeHtml(lineup.id);
   const busy = lineupBusy.has(lineup.id) ? " disabled" : ""; // a card PUT is in flight (lineup.js putLineupGuarded)
-  const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>no letter</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
   const isRenaming = state.renamingId === lineup.id;
   const t = lookTotals(savedMen(seats), { cap: SALARY_CAP });
   const incomplete = seats.filter(Boolean).length < LINEUP_SLOTS.length;
-  const title = cardTitleParts(lineup, numbers);
+  const title = cardTitleParts({ ...lineup, label: undefined, tag: undefined }, numbers); // the label has its own box on the card (upgrade C item L3), so the head keeps to the number and name
   const name = isRenaming
     ? `<input type="text" class="lt-name saved-lineup-rename-input" data-rename-input value="${escapeHtml(lineup.name)}" />${ltBtn("", "Save", `data-action="lineup-rename-save" data-id="${id}"${busy}`)}${ltBtn("", "Cancel", `data-action="lineup-rename-cancel"`)}`
     : `<span${title.name !== lineup.name ? ` title="${escapeHtml(lineup.name)}"` : ""}>${escapeHtml(title.name)}</span><button type="button" class="rn" data-action="lineup-rename-start" data-id="${id}" title="Rename this lineup" aria-label="Rename this lineup">✎</button>`;
@@ -317,15 +347,39 @@ export function savedLineupCardHtml(lineup, rowById, numbers = null, same = null
     t.left !== null && t.left < 0 ? `<span class="lt-badge bad">Over cap</span>` : "",
   ].join("");
   const buildText = buildTypeText(lineup.build);
-  // The letter changes on a lineup the visitor may edit: every card in the app, only this device's on the site (an app lineup's letter is changed in the app; the site would refuse it as read-only).
-  const letterHtml = canDeleteSaved(lineup.id, onSitePage())
-    ? `<label class="lt-tagl" title="A letter that follows this lineup onto the Entries tab"><select class="saved-lineup-tag lt-tag" data-action="lineup-tag" data-id="${id}" aria-label="Letter for ${escapeHtml(lineup.name)}"${busy}>${tagOptions}</select></label>`
-    : "";
+  // Upgrade C item L3: the typed label (an old letter reads as one) changes on a lineup the visitor may edit: every card in the app, only this device's on the site (an app
+  // lineup's label is changed in the app; the site would refuse it as read-only), where it shows as plain text. Saved when the box is left or Enter is pressed.
+  const editable = canDeleteSaved(lineup.id, onSitePage());
+  const label = labelOf(lineup);
+  const letterHtml = editable
+    ? `<input type="text" class="saved-lineup-label lt-label" data-action="lineup-label" data-id="${id}" maxlength="40" value="${escapeHtml(label ?? "")}" placeholder="Label" title="A label of your own; it follows this lineup onto the Entries tab" aria-label="Label for ${escapeHtml(lineup.name)}"${busy} />${ltBtn("lt-top", "↑ Top", `data-action="lineup-top" data-id="${id}" title="Move this lineup to the top of the Saved list"${busy}`)}`
+    : label
+      ? `<span class="lt-badge" title="This lineup's label">${escapeHtml(label)}</span>`
+      : "";
+  // Upgrade C items L1 and S6: a swap button on every seat of a whole editable lineup (a locked man's seat is not swapped), and on a GPP card each man's game dot.
+  const key = `s:${lineup.id}`;
+  const whole = seats.every(Boolean);
+  const dots =
+    lineupModeOf(lineup) === "cash" ? [] : gameDots(seats.map((e) => (e ? { gameId: e.row?.gameId } : null)));
+  const extraOf = (entry, i) => {
+    const manId = String(entry?.row?.id ?? entry?.snap?.playerId ?? "");
+    return {
+      swap:
+        editable && whole && entry
+          ? swapButtonHtml(key, i, {
+              locked: state.locks.has(manId),
+              busy: Boolean(busy),
+              name: (entry.row ?? entry.snap)?.name ?? "",
+            })
+          : "",
+      dot: gameDotHtml(dots[i] ?? null, palette),
+    };
+  };
   return `<div class="lc svc${state.justSaved?.has(lineup.id) ? " just" : ""}" data-lineup-id="${id}">
     <div class="lch"><span class="lt-title">${dkSelectHtml(lineup.id, state.dkSelected.has(lineup.id))}${prefix ? `<span class="lt-pre">${escapeHtml(prefix)}</span>` : ""}${name}</span>
       <span class="lcb">${spotChipHtml(classicSpots(), lineup)}${anchorHtml(ltBtn("", "Load", `data-action="lineup-load" data-id="${id}" title="Make it the working lineup"`), loadConfirm, { align: "left" })}${ltBtn("", "Download", `data-lt-dl-card="${id}" title="Download this lineup for DraftKings"`)}${deleting}</span></div>${noLineHtml(lineup.build?.no)}
     <div class="lt-at"><span class="md${lineupModeOf(lineup) === "cash" ? " cash" : ""}">${lineupModeOf(lineup) === "cash" ? "Cash" : "GPP"}</span>${letterHtml}<span class="lt-time" title="Saved ${escapeHtml(formatSavedAt(lineup.savedAt, true))}">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>${buildText ? `<span class="lt-badge" title="How this lineup was made">${escapeHtml(buildText)}</span>` : ""}${badges}${lineupModeOf(lineup) === "cash" ? "" : sameTagHtml(same)}</div>${banner}
-    ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette, gone)).join("")}
+    ${seats.map((entry, i) => savedLineupSlotHtml(LINEUP_SLOTS[i], entry, palette, gone, extraOf(entry, i)) + swapListHtml(key, i)).join("")}
     ${capShortHtml(t, median)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
     ${state.deleteErrors[lineup.id] ? rowMessageHtml(state.deleteErrors[lineup.id], "error") : ""}
@@ -356,17 +410,29 @@ export function optLineupCardHtml(
       tag: goneTag({ boardKnown: gone.boardKnown, live: rowById?.get(String(p.id)) ?? null }),
     })),
   );
-  const rows = (lineup.players ?? [])
+  // Upgrade C items L1 and S6: a swap button on every seat of a whole lineup (a padlocked or locked man's seat is not swapped) and, on a GPP card, each man's game dot.
+  const key = `n:${lineup.uid ?? ""}`;
+  const players = lineup.players ?? [];
+  const canSwap = Boolean(lineup.uid) && players.length === LINEUP_SLOTS.length;
+  const dots = cash ? [] : gameDots(players.map((p) => ({ gameId: rowById?.get(String(p.id))?.gameId })));
+  const rows = players
     .map((p, i) => {
       const live = rowById?.get(String(p.id)) ?? null;
       const man = { ...lookMan(live ? { ...p, id: p.id } : p, live), ...cardExtras(live, gone) };
-      return lookRowHtml(man, {
-        slot: LINEUP_SLOTS[i] ?? p.pos ?? "",
-        kind: "card",
-        locked: locked.has(String(p.id)),
-        palette,
-        cls: live?.starred === true ? "starred" : "",
-      }); // batch 8: the board's star now lights his row
+      const isLocked = locked.has(String(p.id));
+      return (
+        lookRowHtml(man, {
+          slot: LINEUP_SLOTS[i] ?? p.pos ?? "",
+          kind: "card",
+          locked: isLocked,
+          palette,
+          cls: live?.starred === true ? "starred" : "",
+          swap: canSwap
+            ? swapButtonHtml(key, i, { locked: isLocked || state.locks.has(String(p.id)), busy, name: p.name ?? "" })
+            : "",
+          dot: gameDotHtml(dots[i] ?? null, palette),
+        }) + (canSwap ? swapListHtml(key, i) : "")
+      ); // batch 8: the board's star now lights his row
     })
     .join("");
   const t = lookTotals(
@@ -394,8 +460,16 @@ export function optLineupCardHtml(
   const saveBtn = saved
     ? `<button type="button" class="sm on" disabled>Saved ✓</button>`
     : ltBtn("", "Save", `data-action="opt-save" data-uid="${uid}"${busy ? " disabled" : ""}`);
+  // Upgrade C item L2: the tick for Save, Download or Discard of the ticked cards only; a card changed by a swap says so until it is saved (the kept build is as built).
+  const tick = lineup.uid
+    ? `<label class="dk-pick" title="Tick to Save, Download or Discard this lineup with the other ticked ones"><input type="checkbox" data-lt-tick="${uid}"${state.newTicked.has(lineup.uid) ? " checked" : ""} aria-label="Tick Lineup ${index + 1}" /></label>`
+    : "";
+  const swapped =
+    lineup.swapped && !saved
+      ? `<span class="lt-badge warn" title="A man was swapped on this page; Save it to keep the change (after a reload the card shows the lineup as built)">Swapped</span>`
+      : "";
   return `<div class="lc${saved ? " savedc" : ""}" data-uid="${uid}" data-tab="${tab}">
-    <div class="lch"><span>Lineup ${index + 1}${cash ? "" : sameTagHtml(same)}</span><span class="lcb">${saveBtn}${ltBtn("x", "Discard", `data-action="opt-discard" data-uid="${uid}" title="Take this lineup off the list"${busy ? " disabled" : ""}`)}</span></div>${noLineHtml(no)}${banner}
+    <div class="lch"><span>Lineup ${index + 1}${cash ? "" : sameTagHtml(same)}</span>${tick}${swapped}<span class="lcb">${saveBtn}${ltBtn("x", "Discard", `data-action="opt-discard" data-uid="${uid}" title="Take this lineup off the list"${busy ? " disabled" : ""}`)}</span></div>${noLineHtml(no)}${banner}
     ${rows}
     ${capShortHtml(t, extra)}
     ${readLine ? `<div class="lt-read">${readLine}</div>` : ""}
@@ -490,15 +564,28 @@ export function shownBatches(rowById) {
   return [{ tab, r, shown }];
 }
 
-/** The saved lineups the Saved list shows: this slate's of the tab on screen, filtered by the typed player filter and the only-lineups-with filter. */
+/** Upgrade C item L2: the ticked Recently generated cards that are on screen, in the list's order: [{tab, uid, item}]. A tick on a card the filters hide, or one
+ *  discarded, does nothing (only what is shown is saved, downloaded or discarded). Pure. */
+export function tickedBuilt(batches, ticked) {
+  const out = [];
+  for (const b of batches ?? [])
+    for (const e of b.shown ?? [])
+      if (e.item?.uid != null && ticked?.has(e.item.uid)) out.push({ tab: b.tab, uid: e.item.uid, item: e.item });
+  return out;
+}
+
+/** The saved lineups the Saved list shows: this slate's of the tab on screen, filtered by the typed player filter, the only-lineups-with filter and the Label filter. */
 function shownSaved(rowById) {
   const q = ltState.q.trim().toLowerCase();
-  return spotFiltered(
-    classicSpots(),
-    filterLineups(savedOfActiveSlate(opt.mode), opt.mustHave, (l) => savedLineupPlayers(l, rowById), opt.without)
-      .filter((e) => !q || nameMatches(savedLineupPlayers(e.item, rowById), q))
-      .map((e) => e.item),
-  ); // NBA parity batch 12: the Spot filter too, so the download follows the cards
+  return filterByLabel(
+    spotFiltered(
+      classicSpots(),
+      filterLineups(savedOfActiveSlate(opt.mode), opt.mustHave, (l) => savedLineupPlayers(l, rowById), opt.without)
+        .filter((e) => !q || nameMatches(savedLineupPlayers(e.item, rowById), q))
+        .map((e) => e.item),
+    ),
+    state.labelPick,
+  ); // NBA parity batch 12: the Spot filter too, so the download follows the cards; upgrade C item L3: so does the Label filter
 }
 
 /** A saved lineup's players for the exposure table: the live board row when there is one (matchup D43, own% D32), else the saved snapshot. */
@@ -716,7 +803,7 @@ export function lineupsScreenHtml(rowById) {
           `<button type="button" role="tab" class="${view === k ? "on" : ""}" data-action="opt-tab" data-tab="${k}" aria-selected="${view === k}">${t}${n ? ` <b>${n}</b>` : ""}</button>`,
       )
       .join("")}</span>`;
-    const keys = lookSortKeysFor(hasMedianKey, opt.mode !== "cash"); // Popularity is a GPP reading
+    const keys = lookSortKeysFor(hasMedianKey, opt.mode !== "cash", view === "saved"); // Popularity is a GPP reading; Label is the Saved list's
     const current = effectiveSort(view === "new" ? opt.sort.new : opt.sort.saved, keys);
     const label = (k) => (k.key === "built" && view === "saved" ? "Number" : k.label); // the Saved list's first order is lineup number (byAge), the numbers Entries shows
     const sortBtns = keys
@@ -789,8 +876,36 @@ const modeWord = () => (opt.mode === "cash" ? "Cash" : "GPP");
 const figuresCell = (saved) =>
   saved ? ["Figures", `Live, ${modeWord()} board`] : ["Figures", `As built, ${modeWord()}`];
 
+/** Upgrade C item L3: the Saved list's Label filter (every label in use on this slate and mode, with its count, and No label), shown once any lineup has a label. */
+function labelFilterHtml(savedHere) {
+  const { labels, none } = labelsIn(savedHere);
+  if (!labels.length && !state.labelPick) return "";
+  const pick = state.labelPick;
+  const known = pick === "" || pick === NO_LABEL || labels.some((l) => l.label === pick);
+  const option = (value, text, on) =>
+    `<option value="${escapeHtml(value)}"${on ? " selected" : ""}>${escapeHtml(text)}</option>`;
+  const options = [
+    option("", "All labels", pick === "" || !known),
+    ...labels.map((l) => option(l.label, `${l.label} (${l.count})`, pick === l.label)),
+    none ? option(NO_LABEL, `No label (${none})`, pick === NO_LABEL) : "",
+  ].join("");
+  return `<label class="lt-lf" title="Show only the lineups with this label">Label <select data-action="lt-label-filter" aria-label="Show only the lineups with this label">${options}</select></label>`;
+}
+
+/** Upgrade C item L3: what the ticked saved lineups can be given: one label typed for them all (blank clears theirs), and Move to top. */
+function savedTickedHtml(ticked, total) {
+  return `<span class="lt-ticked">${ticked} of ${total} ticked <button type="button" class="link-btn" data-action="dk-select-none">Clear selection</button></span><span class="lt-bulk"><input type="text" class="lt-label" id="lt-bulk-label" maxlength="40" placeholder="Label" aria-label="Label for the ticked lineups" /><button type="button" class="sm" data-action="lt-label-ticked" title="Give the ticked lineups this label; a blank box clears theirs">Label ticked</button><button type="button" class="sm" data-action="lt-top-ticked" title="Move the ticked lineups to the top of the Saved list">Move to top</button></span>`;
+}
+
+/** The Saved cards' order: Number (the oldest saved first, the Entries numbers) with the lineups moved to the top first, the Label sort, or a figure sort. */
+export function orderedSaved(shown, sort, numbers, rowById) {
+  if (sort.key === "built") return movedToTopFirst(byAge(shown));
+  if (sort.key === "label") return sortByLabel(shown, sort.dir, numbers);
+  return sortLineups(shown, sort.key, sort.dir, (l) => savedLineupFigures(l, rowById), LOOK_SORT_KEYS);
+}
+
 function savedViewHtml(savedHere, shown, rowById, pick) {
-  const filtered = ltState.q.trim() || sidesOn();
+  const filtered = ltState.q.trim() || sidesOn() || Boolean(state.labelPick);
   const n = savedHere.length;
   if (!state.savedLoaded)
     return { top: `<div class="lt-top"></div>`, body: `<div class="lt-empty saved-lineups-loading">Loading…</div>` };
@@ -811,24 +926,25 @@ function savedViewHtml(savedHere, shown, rowById, pick) {
     .sort((a, b) => a - b);
   const fmtDay = (d) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
   const numbers = numberLineups(slateLineups(state.savedLineups, slateKeyOf(store.get().board)));
-  const keys = lookSortKeysFor(boardMediansForSort(), opt.mode !== "cash");
+  const keys = lookSortKeysFor(boardMediansForSort(), opt.mode !== "cash", true);
   const sort = effectiveSort(opt.sort.saved, keys);
   const same =
     opt.mode === "cash"
       ? new Map()
       : savedSameMap(savedOfActiveSlate(null), numbers, (id) => identityOf(id, rowById), lineupModeOf); // NBA parity batch 8: "same as Cash N" on a GPP lineup equal to a saved Cash one
   const cardOf = (l) => savedLineupCardHtml(l, rowById, numbers, same.get(l.id) ?? null);
-  const ordered =
-    sort.key === "built"
-      ? byAge(shown)
-      : sortLineups(shown, sort.key, sort.dir, (l) => savedLineupFigures(l, rowById), LOOK_SORT_KEYS);
-  const cards = ordered.map(cardOf).join("");
+  const ordered = orderedSaved(shown, sort, numbers, rowById);
+  const drawn = drawnCount(`saved:${opt.mode}`);
+  const cards = ordered.slice(0, drawn).map(cardOf).join("") + moreHtml(ordered.length - drawn);
   const ticked = shown.filter((l) => state.dkSelected.has(l.id)).length;
   const dlCount = ticked || shown.length;
   const exposure = exposureOfLineups(shown.map((l) => savedLineupPlayers(l, rowById)));
   const label = `saved · ${sidesOn() ? countedText(shown.length, n, opt.mustHave.length, opt.without.length) : `${filtered ? `${shown.length} of ${n}` : `${n}`} lineup${n === 1 ? "" : "s"}`}`; // the head's count says both sides (NBA parity batch 1)
+  const bulk = state.bulkStatus
+    ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.bulkStatus)}</span>`
+    : "";
   return {
-    top: `<div class="lt-top">${summaryHtml(figures, [["Saved", dates.length ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`.replace(/^(.*) to \1$/, "$1") : NO_FIGURE], figuresCell(true)])}<span class="lt-btns">${ticked ? `<span class="lt-ticked">${ticked} of ${shown.length} ticked <button type="button" class="link-btn" data-action="dk-select-none">Clear selection</button></span>` : ""}${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="saved"${dlCount ? "" : " disabled"}>Download CSV for DraftKings (${dlCount})</button></span></div>`,
+    top: `<div class="lt-top">${summaryHtml(figures, [["Saved", dates.length ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`.replace(/^(.*) to \1$/, "$1") : NO_FIGURE], figuresCell(true)])}<span class="lt-btns">${labelFilterHtml(savedHere)}${ticked ? savedTickedHtml(ticked, shown.length) : ""}${bulk}${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="saved"${dlCount ? "" : " disabled"}>Download CSV for DraftKings (${dlCount})</button></span></div>`,
     body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, null, pick)}${exposureToggleHtml()}<div class="lt-cards" id="saved-lineups">${shown.length ? cards : `<div class="lt-empty saved-lineups-empty">${noneHtml(spotEmptyText(classicSpots()) ?? "No lineups here have all of the chosen players.")}</div>`}${opt.mode === "cash" ? "" : READ_LEGEND}</div></div>${spotFootHtml(classicSpots())}`,
   };
 }
@@ -892,7 +1008,26 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     groups.push(`<div class="lt-bh"><b>${escapeHtml(headText)}</b>${held ? `<span class="lt-bn">Locked: ${held}</span>` : ""}${inLineup ? `<span class="lt-bn">In the lineup: ${inLineup}</span>` : ""}${noteBits.length ? `<span class="lt-bn lt-bq">${escapeHtml(noteBits.join(" · "))}</span>` : ""}${staleNoteHtml({ builtMs: Date.parse(r.builtAt), facts: pullFacts("classic") })}<button type="button" class="sm lt-bdl" data-lt-dl="build:${tab}" title="Download only this build's lineups for DraftKings">Download (${shown.length})</button><button type="button" class="sm x" data-action="lt-remove-build" data-tab="${tab}" title="Remove this build (saved lineups stay)">Remove build</button></div>
       ${opt.tabs[tab].saveError ? `<div class="lt-bnote">${statusLineHtml(opt.tabs[tab].saveError, opt.tabs[tab].saveTone)}</div>` : ""}
       ${optNotesHtml(r.notes)}
-      ${r.lineups.length ? (ordered.length ? ordered.map((e) => optLineupCardHtml(e.item, e.index, busy, { saved: savedFlags[e.index], rowById, cash: cash(e.item), tab, locked, no: r.no, same: same.get(e.item.uid) ?? null })).join("") : `<div class="lt-bnote lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`) : `<div class="lt-bnote lt-empty">None left from this Build.</div>`}
+      ${
+        r.lineups.length
+          ? ordered.length
+            ? ordered
+                .slice(0, drawnCount(`new:${tab}:${r.buildId ?? r.builtAt ?? ""}`))
+                .map((e) =>
+                  optLineupCardHtml(e.item, e.index, busy, {
+                    saved: savedFlags[e.index],
+                    rowById,
+                    cash: cash(e.item),
+                    tab,
+                    locked,
+                    no: r.no,
+                    same: same.get(e.item.uid) ?? null,
+                  }),
+                )
+                .join("") + moreHtml(ordered.length - drawnCount(`new:${tab}:${r.buildId ?? r.builtAt ?? ""}`))
+            : `<div class="lt-bnote lt-empty saved-lineups-empty">${noneHtml("No lineups here have all of the chosen players.")}</div>`
+          : `<div class="lt-bnote lt-empty">None left from this Build.</div>`
+      }
       ${whole ? bendsLineHtml(r.bends, r.made) : ""}`);
   }
   const single = batches.length === 1 ? batches[0] : null;
@@ -915,8 +1050,13 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     .filter(Boolean)
     .sort()
     .pop();
+  // Upgrade C item L2: with cards ticked, Save, Discard and Download take the ticked ones only (as Saved's ticks do for its Download).
+  const ticked = tickedBuilt(batches, state.newTicked).length;
+  const tickedBar = ticked
+    ? `<span class="lt-ticked">${ticked} of ${nBuilt} ticked <button type="button" class="link-btn" data-action="lt-tick-all"${ticked === nBuilt ? " disabled" : ""}>Select all</button> <button type="button" class="link-btn" data-action="lt-tick-none">Clear selection</button></span><button type="button" class="ol lt-dl" data-action="lt-save-ticked"${busy ? " disabled" : ""}>Save ticked (${ticked})</button><button type="button" class="ol lt-dl" data-action="lt-discard-ticked"${busy ? " disabled" : ""} title="Take the ticked lineups off the list (saved lineups stay)">Discard ticked (${ticked})</button>`
+    : "";
   return {
-    top: `<div class="lt-top">${summaryHtml(figures, [["Builds", String(buildCount)], figuresCell(false), ["Latest", latest ? clock(latest) : NO_FIGURE]])}<span class="lt-btns">${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}${unsaved ? `<button type="button" class="ol lt-dl" data-action="lt-save-all"${busy ? " disabled" : ""}>Save all unsaved (${unsaved})</button>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="new"${nBuilt ? "" : " disabled"}>Download CSV for DraftKings (${nBuilt})</button></span></div>`,
+    top: `<div class="lt-top">${summaryHtml(figures, [["Builds", String(buildCount)], figuresCell(false), ["Latest", latest ? clock(latest) : NO_FIGURE]])}<span class="lt-btns">${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}${tickedBar}${unsaved && !ticked ? `<button type="button" class="ol lt-dl" data-action="lt-save-all"${busy ? " disabled" : ""}>Save all unsaved (${unsaved})</button>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="new"${nBuilt ? "" : " disabled"}>Download CSV for DraftKings (${ticked || nBuilt})</button></span></div>`,
     body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, marks, pick)}${exposureToggleHtml()}<div class="lt-cards">${groups.join("")}${opt.mode === "cash" ? "" : READ_LEGEND}</div></div>`,
   };
 }
@@ -1001,20 +1141,208 @@ export function wireLineupsScreen(container) {
         return downloadLineups(ticked.length ? ticked : shown);
       }
       const batches = shownBatches(rowById).filter((b) => what === "new" || what === `build:${b.tab}`);
+      const ticked = what === "new" ? new Set(tickedBuilt(batches, state.newTicked).map((t) => t.uid)) : null; // upgrade C item L2: the ticked cards only, when any
       downloadLineups(
         batches.flatMap((b) =>
           batchAsFile(
             b.r,
-            b.shown.map((e) => e.item),
+            b.shown.map((e) => e.item).filter((l) => !ticked?.size || ticked.has(l.uid)),
           ),
         ),
       );
     }),
   );
+  container.querySelectorAll("[data-action='lt-more']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ltState.drawn = { ...ltState.drawn, n: ltState.drawn.n + CARD_PAGE };
+      commit();
+    }),
+  );
+  wireNewTicks(container, rowById);
+  wireSavedLabels(container, rowById);
+  wireSwaps(container, {
+    bodyFor: (key, seat) => swapBodyFor(key, seat, rowById),
+    pick: (key, seat, offer) => swapPick(key, seat, offer),
+    redraw: commit,
+  });
   container.querySelectorAll("[data-lt-dl-card]").forEach((btn) =>
     btn.addEventListener("click", () => {
       const lineup = state.savedLineups.find((l) => l.id === btn.dataset.ltDlCard);
       if (lineup) downloadLineups([lineup]);
     }),
   );
+}
+
+// ---- upgrade C (Adam 2:48 PM 12-24): ticks on Recently generated, labels and Move to top on Saved, a card's swap ----
+
+/** Item L2: the ticks on the Recently generated cards and the bar's Select all, Clear selection, Save ticked and Discard ticked (the shown ticked cards only). */
+function wireNewTicks(container, rowById) {
+  container.querySelectorAll("[data-lt-tick]").forEach((box) =>
+    box.addEventListener("change", () => {
+      if (box.checked) state.newTicked.add(box.dataset.ltTick);
+      else state.newTicked.delete(box.dataset.ltTick);
+      commit();
+    }),
+  );
+  container.querySelector("[data-action='lt-tick-all']")?.addEventListener("click", () => {
+    for (const b of shownBatches(rowById))
+      for (const e of b.shown) if (e.item.uid != null) state.newTicked.add(e.item.uid);
+    commit();
+  });
+  container.querySelector("[data-action='lt-tick-none']")?.addEventListener("click", () => {
+    state.newTicked.clear();
+    commit();
+  });
+  container.querySelector("[data-action='lt-save-ticked']")?.addEventListener("click", async () => {
+    const picked = tickedBuilt(shownBatches(rowById), state.newTicked);
+    for (const tab of [...new Set(picked.map((t) => t.tab))]) {
+      await saveGeneratedUids(picked.filter((t) => t.tab === tab).map((t) => t.uid)); // one tab's batch a run (saveGenerated)
+    }
+    for (const t of picked) state.newTicked.delete(t.uid);
+    commit();
+  });
+  container.querySelector("[data-action='lt-discard-ticked']")?.addEventListener("click", () => {
+    const picked = tickedBuilt(shownBatches(rowById), state.newTicked);
+    for (const tab of [...new Set(picked.map((t) => t.tab))]) {
+      removeBuild(
+        tab,
+        picked.filter((t) => t.tab === tab).map((t) => t.uid),
+      ); // removeBuild takes exactly these cards; the build goes only when none is left
+    }
+    for (const t of picked) state.newTicked.delete(t.uid);
+    commit();
+  });
+}
+
+/** Item L3: a saved card's label box (saved when left or on Enter), its ↑ Top, the Label filter, and Label ticked and Move to top for the ticked lineups. */
+function wireSavedLabels(container, rowById) {
+  container.querySelectorAll("[data-action='lineup-label']").forEach((box) => {
+    box.addEventListener("change", () => doLineupPut(box.dataset.id, { label: box.value.trim() || null }));
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") box.blur();
+    });
+  });
+  container.querySelectorAll("[data-action='lineup-top']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      opt.sort = { ...opt.sort, saved: { key: "built", dir: "asc" } }; // the list's own order, where a lineup moved to the top shows first
+      doLineupPut(btn.dataset.id, { moveToTop: true });
+    }),
+  );
+  container.querySelector("[data-action='lt-label-filter']")?.addEventListener("change", (e) => {
+    state.labelPick = e.target.value;
+    commit();
+  });
+  const ticked = () => shownSaved(rowById).filter((l) => state.dkSelected.has(l.id));
+  container.querySelector("[data-action='lt-label-ticked']")?.addEventListener("click", async () => {
+    const text = container.querySelector("#lt-bulk-label")?.value ?? "";
+    await bulkPut(
+      ticked(),
+      { label: text.trim() || null },
+      text.trim() ? `labelled "${text.trim()}"` : "cleared of their label",
+    );
+  });
+  container.querySelector("[data-action='lt-top-ticked']")?.addEventListener("click", async () => {
+    opt.sort = { ...opt.sort, saved: { key: "built", dir: "asc" } };
+    // The last moved shows first, so the ticked lineups are moved bottom up and keep their order at the top.
+    await bulkPut(
+      orderedSaved(ticked(), opt.sort.saved, null, rowById).reverse(),
+      { moveToTop: true },
+      "moved to the top",
+    );
+  });
+}
+
+/** One PUT per lineup, one after another, through the card's guarded PUT; a lineup refused keeps its sentence on its card and the count says how many. */
+async function bulkPut(lineups, body, words) {
+  if (!lineups.length) return;
+  state.bulkStatus = "";
+  let refused = 0;
+  for (const l of lineups) {
+    await doLineupPut(l.id, body);
+    if (state.lineupErrors[l.id]) refused++;
+  }
+  state.bulkStatus = refused
+    ? `Left out: ${refused} of ${lineups.length} ticked lineup${lineups.length === 1 ? " was" : "s were"} not ${words}; each says why on its card.`
+    : `${lineups.length} ticked lineup${lineups.length === 1 ? " was" : "s were"} ${words}.`;
+  commit();
+}
+
+/** Item L1: the swap request for seat `seat` of card `key` ("n:<uid>" a built card, "s:<id>" a saved one), or null when the card is gone or not whole. */
+function swapBodyFor(key, seat, rowById) {
+  const locks = [...state.locks];
+  const excludes = [...state.excludes];
+  if (key.startsWith("n:")) {
+    const uid = key.slice(2);
+    const r = opt.tabs[tabOfUid(uid)]?.results;
+    const lineup = r?.lineups.find((l) => l.uid === uid);
+    if (!lineup || (lineup.players ?? []).length !== LINEUP_SLOTS.length) return null;
+    return {
+      slots: lineup.players.map((p, i) => ({ slot: LINEUP_SLOTS[i], playerId: String(p.id) })),
+      seat,
+      ...(r.mode === "cash" ? { mode: "cash" } : {}),
+      slate: r.slateKey ?? "main",
+      locks: [...new Set([...locks, ...(r.padlockedIds ?? []).map(String)])], // the build's padlocks hold on its cards
+      excludes,
+    };
+  }
+  const lineup = state.savedLineups.find((l) => l.id === key.slice(2));
+  if (!lineup) return null;
+  const seats = savedSeats(lineup, rowById);
+  if (!seats.every(Boolean)) return null;
+  return {
+    slots: seats.map((e, i) => ({ slot: LINEUP_SLOTS[i], playerId: String(e.row?.id ?? e.snap?.playerId) })),
+    seat,
+    ...(lineup.mode === "cash" ? { mode: "cash" } : {}),
+    slate: lineup.slate || slateKeyOf(store.get().board) || "main",
+    locks,
+    excludes,
+  };
+}
+
+/** Item L1: a picked replacement. A built card changes on the page (marked Swapped until saved; its figures are the live board's for the new man); a saved card
+ *  saves the new nine through its PUT. A sentence when the swap did not hold, else nothing. */
+async function swapPick(key, seat, offer) {
+  const rowById = currentRowById();
+  if (key.startsWith("n:")) {
+    const uid = key.slice(2);
+    const lineup = opt.tabs[tabOfUid(uid)]?.results?.lineups.find((l) => l.uid === uid);
+    if (!lineup) return "This lineup is no longer on the list.";
+    const row = rowById.get(String(offer.id)) ?? null;
+    const man = {
+      id: offer.id,
+      name: offer.name,
+      pos: offer.pos,
+      team: offer.team,
+      opp: row ? matchupText(row) : null,
+      salary: offer.salary,
+      proj: offer.proj,
+      own: offer.own,
+    };
+    if ("median" in (lineup.players[seat] ?? {})) man.median = scoreOfRow(row, "median");
+    lineup.players = lineup.players.map((p, i) => (i === seat ? man : p));
+    lineup.ids = lineup.players.map((p) => p.id);
+    lineup.salary = lineup.players.every((p) => typeof p.salary === "number")
+      ? lineup.players.reduce((t, p) => t + p.salary, 0)
+      : null;
+    lineup.proj = shownTotal(lineup.players.map((p) => p.proj));
+    if ("median" in lineup)
+      lineup.median = lineup.players.every((p) => typeof p.median === "number")
+        ? shownTotal(lineup.players.map((p) => p.median))
+        : null;
+    delete lineup.boost; // the rules' raises were for the men as built
+    lineup.saved = false;
+    lineup.swapped = true;
+    return null;
+  }
+  const id = key.slice(2);
+  const lineup = state.savedLineups.find((l) => l.id === id);
+  if (!lineup) return "This saved lineup is no longer on the list.";
+  const seats = savedSeats(lineup, rowById);
+  if (!seats.every(Boolean)) return "This lineup is not whole, so a man cannot be swapped.";
+  const slots = seats.map((e, i) => ({
+    slot: LINEUP_SLOTS[i],
+    playerId: i === seat ? String(offer.id) : String(e.row?.id ?? e.snap?.playerId),
+  }));
+  await doLineupPut(id, { slots });
+  return state.lineupErrors[id] ?? null;
 }

@@ -45,6 +45,7 @@ const FMT = {
   u5: String,
   u10: String,
   teams: String,
+  q: String, // upgrade C item L5: men listed Questionable
   diff: String,
   value: (v) => dec2(v),
   stack: (v) => escapeHtml(v),

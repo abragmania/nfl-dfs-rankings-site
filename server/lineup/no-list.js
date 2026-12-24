@@ -41,7 +41,7 @@ export function applyNo({
 }
 
 // Review round 2 finding 3 of 11-23: n of count as a percent cut down to two decimals, so a note never prints 33.333333333333336; the
-// engine's rounding up (pctToLineups) still gives exactly n, since the cut is under 0.01 of a percent and count is at most 150.
+// engine's rounding up (pctToLineups) still gives exactly n, since the cut is under 0.01 of a percent and count is at most 500 (a cut of 0.05 lineups at most).
 function sharePct(n, count) {
   return Math.floor((n * 100 * 100) / count + 1e-6) / 100;
 }

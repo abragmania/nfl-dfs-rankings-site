@@ -9,7 +9,7 @@ import { rowIsOut } from "./out.js";
 const SALARY_CAP = 50000;
 export const UNUSED_CAP_WARN = 400;
 const SLOT_COUNT = 9;
-const MAX_COUNT = 150;
+const MAX_COUNT = 500; // the Cash count box shares the GPP box's limit (lineup.js OPT_MAX_COUNT, upgrade C item O5)
 const MAX_PER_TEAM = 8;
 
 // Change together with CASH_DEFAULTS in server/lineup/cash.js (the browser cannot import it; tests/cash-ui.test.mjs compares).

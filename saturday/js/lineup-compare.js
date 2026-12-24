@@ -71,12 +71,15 @@ export function lineupStats(l, top = null) {
     value: num(t.proj) && t.salary ? (t.proj / t.salary) * 1000 : null,
     stack,
     teams: full && men.every((m) => m.team != null) ? new Set(men.map((m) => m.team)).size : null,
+    // Upgrade C item L5: men listed Questionable, known only when every seat is filled and every man's status is known (a man off the board is unknown, never "not Questionable").
+    q: full && men.every((m) => typeof m.questionable === "boolean") ? men.filter((m) => m.questionable).length : null,
     diff: topKeys && full ? men.filter((m) => !topKeys.has(seatKey(m))).length : null,
   };
 }
 
-// The table's columns, NBA's less what NFL has no figure for (Questionable, Minutes). best: which end is shaded (1 high, -1 low); text: sorts ascending
-// first; gpp: a GPP reading, hidden when every lineup is Cash; classicOnly: hidden on a Showdown (one game: no game stack).
+// The table's columns, NBA's less what NFL has no figure for (Minutes). best: which end is shaded (1 high, -1 low); text: sorts ascending
+// first; gpp: a GPP reading, hidden when every lineup is Cash; classicOnly: hidden on a Showdown (one game: no game stack); status: shown only when the
+// lineups' men carry an injury status (classic's do, upgrade C item L5; Showdown's do not yet).
 export const COLS = Object.freeze([
   { k: "name", label: "Lineup", text: true, v: (s, l) => nameOf(l) },
   { k: "mode", label: "Mode", text: true, v: (s, l) => l.mode ?? null },
@@ -99,6 +102,7 @@ export const COLS = Object.freeze([
     v: (s) => s.stack?.text ?? null,
   },
   { k: "teams", label: "Teams", v: (s) => s.teams },
+  { k: "q", label: "Questionable", best: -1, status: true, v: (s) => s.q },
   { k: "diff", label: "Different from top", v: (s) => s.diff },
 ]);
 
@@ -107,7 +111,11 @@ export const COLS = Object.freeze([
 export function shownCols(lineups, { showdown = false } = {}) {
   const gpp = (lineups ?? []).some((l) => l.mode !== "Cash");
   const modes = new Set((lineups ?? []).map((l) => l.mode ?? null));
-  return COLS.filter((c) => (gpp || !c.gpp) && !(showdown && c.classicOnly) && !(c.k === "mode" && modes.size < 2));
+  const status = (lineups ?? []).some((l) => menOf(l).some((m) => typeof m.questionable === "boolean"));
+  return COLS.filter(
+    (c) =>
+      (gpp || !c.gpp) && !(showdown && c.classicOnly) && !(c.k === "mode" && modes.size < 2) && (status || !c.status),
+  );
 }
 
 /** Lineups with their stats, the top-projected one the reference (the first on a tie; none when no lineup has a projection). */

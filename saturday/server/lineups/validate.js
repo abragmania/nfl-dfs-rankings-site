@@ -47,6 +47,40 @@ export function validateLineupSlots(value) {
   return { slots };
 }
 
+// Upgrade C item O5 (Adam 2:48 PM 12-24): at most 1,000 saved lineups a week (one file, every slate and mode). The POST route and the public site's device
+// store refuse a save past it with this sentence; store.js writeLineups refuses to write more, so no path can grow the file past it.
+export const MAX_SAVED_LINEUPS = 1000;
+export const LINEUPS_FULL = "LINEUPS_FULL";
+/** The refusal for one more save onto `count` saved lineups, or null while there is room. */
+export function savedRoomError(count) {
+  return count >= MAX_SAVED_LINEUPS
+    ? `This week already has ${count} saved lineups, the most the app keeps (${MAX_SAVED_LINEUPS.toLocaleString("en-US")}); delete some before saving more.`
+    : null;
+}
+
+// A saved-lineup label (upgrade C item L3, Adam 2:48 PM 12-24): free text Adam types, in place of the old one- or two-letter `tag`, which the page still reads
+// as a label (public/js/lineup-tags.js labelOf) and is kept until a label is written over it. Omitted stays omitted; null or blank clears it. Trimmed, inner
+// runs of spaces made one; at most 40 characters.
+export const LABEL_MAX = 40;
+export function validateLineupLabel(value) {
+  if (value === undefined) return { label: undefined };
+  if (value === null) return { label: null };
+  if (typeof value !== "string") return { error: "label must be text" };
+  const label = value.trim().replace(/\s+/g, " ");
+  // Control and format characters (a zero-width space, a direction mark) would make two labels look alike while differing: refused, never stripped silently.
+  if (/[\p{Cc}\p{Cf}]/u.test(label)) return { error: "label may hold letters, digits, spaces and punctuation only" };
+  if (label.length > LABEL_MAX) return { error: `label must be at most ${LABEL_MAX} characters` };
+  return { label: label === "" ? null : label };
+}
+
+// Move to top (upgrade C item L3): `topAt`, the time a lineup was last moved to the top of its Saved list (the list's own order puts the newest first).
+// A PUT sets it with {moveToTop: true}; nothing else writes it. The lineup's number (the oldest saved is 1, lineup-tags.js) never changes.
+export function validateMoveToTop(value) {
+  if (value === undefined || value === false) return { moveToTop: false };
+  if (value === true) return { moveToTop: true };
+  return { error: "moveToTop must be true or false" };
+}
+
 // A saved-lineup name is optional (blank/omitted becomes "Lineup N" in store.js's buildLineupEntry), but
 // when present it must be a string of at most 80 characters after trimming. Shared by POST (create) and
 // PUT (update) so neither route can pass a non-string straight through to store.js's name.trim(), which
@@ -161,11 +195,13 @@ export function validateLineupBuild(value, { objectives = OBJECTIVES, projection
  * Pure: `entry` with `patch` applied, the one copy of the edit both store.js updateLineup (the app's file) and
  * site-lineups.js updateDeviceLineup (the visitor's browser) use. `patch.name` must already be resolved (blank -> "Lineup N")
  * by the caller; name, slots, salaryUsed, totalProj are replaced when defined, slate and mode set when a non-empty string,
- * tag set when a non-empty string and removed when null; updatedAt is stamped when any field is given. The input is never mutated.
+ * tag set when a non-empty string and removed when null; label (validateLineupLabel's) the same, and a label written (set or cleared) also removes the
+ * old letter, so the letter never shows again in its place; topAt set when a string (Move to top); updatedAt is stamped when any field is given.
+ * The input is never mutated.
  */
 export function applyLineupPatch(entry, patch) {
   const next = { ...entry };
-  const { name, slots, salaryUsed, totalProj, slate, mode, tag } = patch ?? {};
+  const { name, slots, salaryUsed, totalProj, slate, mode, tag, label, topAt } = patch ?? {};
   if (name !== undefined) next.name = name;
   if (slots !== undefined) next.slots = slots;
   if (salaryUsed !== undefined) next.salaryUsed = salaryUsed;
@@ -174,7 +210,13 @@ export function applyLineupPatch(entry, patch) {
   if (typeof mode === "string" && mode !== "") next.mode = mode;
   if (tag === null) delete next.tag;
   else if (typeof tag === "string" && tag !== "") next.tag = tag;
-  if ([name, slots, salaryUsed, totalProj, slate, mode, tag].some((v) => v !== undefined))
+  if (label !== undefined) {
+    delete next.tag; // the label replaces the letter (upgrade C item L3)
+    if (label === null) delete next.label;
+    else next.label = label;
+  }
+  if (typeof topAt === "string" && topAt !== "") next.topAt = topAt;
+  if ([name, slots, salaryUsed, totalProj, slate, mode, tag, label, topAt].some((v) => v !== undefined))
     next.updatedAt = new Date().toISOString();
   return next;
 }

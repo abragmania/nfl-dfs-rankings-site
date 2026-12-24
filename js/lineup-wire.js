@@ -19,7 +19,6 @@ import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./
 import {
   doSaveLineup,
   doRenameLineup,
-  doLineupPut,
   doDeleteLineup,
   doLoadLineup,
   requestLoad,
@@ -179,9 +178,7 @@ export function wire(container) {
 
   wireRenameEnter(container, "[data-action='lineup-rename-save']", (id, text) => doRenameLineup(id, text)); // Enter saves the new name, as Save does (and as Showdown's box does)
 
-  container.querySelectorAll("[data-action='lineup-tag']").forEach((sel) => {
-    sel.addEventListener("change", () => doLineupPut(sel.dataset.id, { tag: sel.value || null }));
-  });
+  // The saved card's label box (upgrade C item L3, in place of the letter select) is wired with the Lineups screen (look-lineups.js wireSavedLabels).
 
   container.querySelectorAll("[data-action='lineup-delete-start']").forEach((btn) => {
     btn.addEventListener("click", () => {

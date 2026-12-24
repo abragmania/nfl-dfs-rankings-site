@@ -85,7 +85,7 @@ const GENERATE_STACK_NUMBERS = [
   { key: "stackOpp", max: STACK_OPP_MAX, words: "opponents to stack with the quarterback" },
 ];
 const GENERATE_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
-const GENERATE_MAX_COUNT = 150;
+export const GENERATE_MAX_COUNT = 500; // upgrade C item O5 (Adam 2:48 PM 12-24): up to 500 lineups a build (multi-settings.js MAX_LINEUPS, public/js/lineup.js OPT_MAX_COUNT)
 const GENERATE_MAX_UNIQUE = 8;
 const GENERATE_SLOTS = 9; // a classic lineup's men, for the Max total own top (R88)
 

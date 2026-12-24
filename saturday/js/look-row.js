@@ -73,7 +73,8 @@ export const logo = (team) =>
 /**
  * One row. `man`: look-adapter.js lookMan; `slot`: the roster slot's name; `kind`: "card" (a built or saved lineup) or "work" (the working lineup); `locked`: the padlock's green;
  * `palette`: the slate's team colours; `swap`: the swap button's markup (only where a screen has one); `ctl`: the padlock cell (working lineup only); `attrs`, `cls`: the row's own hooks and extra classes; `note`: a short word beside the name ("not on slate", "WANT");
- * `noteHtml`: the same place with markup already made (the Showdown's slot notes carry a hover), which wins over `note`; `showPos`: the man's position chip after his name.
+ * `noteHtml`: the same place with markup already made (the Showdown's slot notes carry a hover), which wins over `note`; `showPos`: the man's position chip after his name;
+ * `dot`: a GPP card's game-stack dot (stack-dots.js gameDotHtml), drawn inside the slot box.
  */
 export function lookRowHtml(
   man,
@@ -89,6 +90,7 @@ export function lookRowHtml(
     note = "",
     noteHtml = "",
     showPos = false,
+    dot = "",
   },
 ) {
   const valueFig = kind === "work" ? fig("sv", valueText(man.value), MISSING_WHY.value) : ""; // NBA's per-row Value, on the working lineup only (the board row's own Val, a dash when it has none)
@@ -97,8 +99,8 @@ export function lookRowHtml(
   const classes =
     kind === "work"
       ? `crow wkr tm${locked ? " locked" : " hand"}${cls ? ` ${cls}` : ""}`
-      : `crow lead tm lr${locked ? " locked" : ""}${swap ? " hasswap" : ""}${cls ? ` ${cls}` : ""}`;
-  return `<div class="${classes}"${cardId} style="${teamVars(man.team, palette)}"${attrs ? ` ${attrs}` : ""}><span class="sl" title="Roster slot ${escapeHtml(slot)}">${escapeHtml(slot)}</span>${logo(man.team)}${nameCell(man, note, noteHtml, showPos)}${figures}</div>`;
+      : `crow lead tm lr${locked ? " locked" : ""}${cls ? ` ${cls}` : ""}`; // a row with a swap button takes its column by :has(>.swp) (optimizer-rows.css), so the row's classes stay as they were
+  return `<div class="${classes}"${cardId} style="${teamVars(man.team, palette)}"${attrs ? ` ${attrs}` : ""}><span class="sl${dot ? " hasdot" : ""}" title="Roster slot ${escapeHtml(slot)}">${escapeHtml(slot)}${dot}</span>${logo(man.team)}${nameCell(man, note, noteHtml, showPos)}${figures}</div>`;
 }
 
 /** An open slot: the slot box and the word (`Empty`, `Not on this slate`) only, as NBA's card-row draws an open seat (Adam 11-23: no how-to-fill text). `kind` as lookRowHtml. */

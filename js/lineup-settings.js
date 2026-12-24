@@ -162,7 +162,7 @@ export function syncCountNote(input, max = null) {
   if (note) note.textContent = text;
 }
 
-/** `unitCls`: an extra class on the note beside the box ("opt-unit-note" for the "Maximum 150" notes, which share one width so the boxes line up). */
+/** `unitCls`: an extra class on the note beside the box ("opt-unit-note" for the "Maximum 500" notes, which share one width so the boxes line up). */
 export function numberBoxHtml(attrs, unit = "", unitCls = "") {
   return `<span class="opt-numbox"><input ${attrs} />${unit ? `<span class="opt-unit${unitCls ? ` ${unitCls}` : ""}">${escapeHtml(unit)}</span>` : ""}</span>`;
 }

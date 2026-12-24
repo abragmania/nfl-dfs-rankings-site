@@ -43,7 +43,19 @@ function manOf(p, seat, row, identityOf, rowById) {
     ...fig,
     fig,
     game: row?.gameId ?? null,
+    questionable: questionableOf(row),
   };
+}
+
+/** Upgrade C item L5: true when the board lists him Questionable (his status word Q or Questionable) and Adam has not marked him In; undefined (unknown, never
+ *  "not Questionable") when he is not on the board. */
+export function questionableOf(row) {
+  if (!row) return undefined;
+  if (row.override?.status === "in") return false;
+  const word = String(row.status ?? "")
+    .trim()
+    .toLowerCase();
+  return word === "q" || word === "questionable";
 }
 
 /**

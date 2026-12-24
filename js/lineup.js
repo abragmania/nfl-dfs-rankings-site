@@ -109,6 +109,9 @@ export const state = {
   confirm: null, // the inline confirm that is open (confirm-inline.js): "clear" (Clear lineup) or "load:<saved lineup id>" (Load over an unsaved working lineup)
   memoryNote: "", // the sentence a remembered lineup that lost men leaves (A9): who is gone from this slate; one-shot, goes at the next click
   dkSelected: new Set(), // saved lineup ids ticked for Download DK CSV (dk-lineup-ui.js); page-only
+  newTicked: new Set(), // Recently generated card uids ticked for Save, Download or Discard (upgrade C item L2); page-only
+  labelPick: "", // the Saved list's Label filter (upgrade C item L3): "" all, lineup-tags.js NO_LABEL, or one label; page-only
+  bulkStatus: "", // the sentence the last Label ticked or Move to top left when part of it did not hold
   dkStatus: "", // the sentence the last Download DK CSV left under its button
 
   // Saved lineups (Adam's "draw up a lineup, press Save, see it in a list").
@@ -288,6 +291,9 @@ function validateAgainstBoard(board) {
     opt.cash.avoid = []; // Cash mode job 3b: the same for cash's avoided games
     clearAddMessage(); // a refusal beside a row of last week's pool is not this week's
     state.dkSelected.clear(); // last week's ticked saved lineups, and the last download's sentence, are not this week's
+    state.newTicked.clear();
+    state.labelPick = "";
+    state.bulkStatus = "";
     state.dkStatus = "";
   }
   const rowById = new Map((board.rows ?? []).map((r) => [String(r.id), r]));
@@ -357,9 +363,17 @@ export function renderLineupPanel(container, callbacks) {
   wirePoolEdits(container, { rowOf: (id) => store.get().board?.rows.find((r) => String(r.id) === String(id)) }); // C9, C17: the pool's typed Proj and Own (one listener on the mount)
   wireStaleMessages(container, {
     hasAny: () =>
-      Boolean(state.dkStatus || state.saveConfirm || state.addError || state.memoryNote || limitRefusals().length),
+      Boolean(
+        state.dkStatus ||
+        state.bulkStatus ||
+        state.saveConfirm ||
+        state.addError ||
+        state.memoryNote ||
+        limitRefusals().length,
+      ),
     clear: () => {
       state.dkStatus = "";
+      state.bulkStatus = "";
       state.saveConfirm = null;
       state.memoryNote = "";
       clearAddMessage();
@@ -470,7 +484,7 @@ export function afterSave({
 // locks). The results are two tabs, New and Saved, each with its own exposure (D74).
 // --------------------------------------------------------------------------------------------------------
 
-export const OPT_MAX_COUNT = 150;
+export const OPT_MAX_COUNT = 500; // upgrade C item O5 (Adam 2:48 PM 12-24): server/lineup/generate-request.js GENERATE_MAX_COUNT
 export const OPT_MAX_UNIQUE = 8;
 export const OPT_DEFAULT_COUNT = 5;
 export const OPT_DEFAULT_UNIQUE = 1;

@@ -539,6 +539,27 @@ export async function postLineupGenerate(payload) {
   }
 }
 
+// Body and answer as POST /api/lineup/swaps (upgrade C item L1): a card's swap list on the published board of the card's tab, by the route's own pure
+// function (server/lineup/swap-list.js swapAnswer). Nothing is stored.
+export async function postLineupSwaps(payload) {
+  try {
+    const [board, slate] = await Promise.all([bakedVisitorBoard(tabOfMode(payload?.mode)), baked("baked/slate.json")]);
+    if (!board || board.ok === false)
+      return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
+    const { swapAnswer } = await import("../server/lineup/swap-list.js");
+    const answer = swapAnswer(payload, {
+      rows: board.rows ?? [],
+      secondSlates: Array.isArray(board.slates) ? board.slates : [],
+      cap: slate?.cap ?? slate?.salaryCap ?? undefined,
+    });
+    if (answer.error) return siteError("VALIDATION_ERROR", answer.error);
+    return { ok: true, generatedAt: new Date().toISOString(), stale: [], ...answer };
+  } catch (e) {
+    console.error("lineup swaps: failed", e);
+    return siteError("LINEUP_SWAPS_FAILED", "Could not list the swaps.");
+  }
+}
+
 // Body and answer as POST /api/lineups, but the lineup is kept in this browser only (site-lineups.js).
 export async function postLineup(payload) {
   const [board, wk, app] = await Promise.all([

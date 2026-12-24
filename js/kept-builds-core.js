@@ -12,11 +12,12 @@
 //   the one kept (the older id is remembered as gone); a put stamped before the kept one (the server's clock went back) is refused (NEWER_BUILD); a copy-up
 //   never replaces a kept build. A discard names its lineups by index, so two windows discarding different cards both hold; a removed or replaced build is
 //   never brought back by a late write or a copy-up (GONE_BUILD).
-// Caps: one build per mode per slate, 300 lineups a build, 20 men a lineup, 1.5 MB a build as JSON, 10 builds a copy-up, the last 200 gone ids.
+// Caps: one build per mode per slate, 500 lineups a build (classic's build limit since upgrade C item O5, Adam 2:48 PM 12-24), 20 men a lineup, 1.5 MB a build
+// as JSON, 10 builds a copy-up, the last 200 gone ids.
 
 export const KEPT_CAPS = Object.freeze({
   perMode: 1,
-  lineups: 300,
+  lineups: 500,
   slots: 20,
   recordBytes: 1_500_000,
   idChars: 40,

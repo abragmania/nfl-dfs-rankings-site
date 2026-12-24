@@ -18,6 +18,10 @@ import {
   validateLineupMode,
   validateLineupTag,
   validateLineupBuild,
+  validateLineupLabel,
+  validateMoveToTop,
+  savedRoomError,
+  LINEUPS_FULL,
   releaseLineupTag,
   findLineupSlate,
   buildLineupSnapshot,
@@ -161,6 +165,11 @@ export function buildDeviceLineup(body, board, others = []) {
   if (tagResult.error) return { error: tagResult.error };
   const buildResult = validateLineupBuild(body.build); // ChatGPT wish g, Adam 2026-10-17
   if (buildResult.error) return { error: buildResult.error };
+  const labelResult = validateLineupLabel(body.label); // upgrade C item L3
+  if (labelResult.error) return { error: labelResult.error };
+  // Upgrade C item O5: this device keeps at most 1,000 lineups a week, as the app's file does (the baked app lineups are not this device's).
+  const full = savedRoomError((others ?? []).filter((l) => String(l?.id ?? "").startsWith(DEVICE_ID_PREFIX)).length);
+  if (full) return { error: full, code: LINEUPS_FULL };
   const slateFound = findLineupSlate(body.slate, Array.isArray(board?.slates) ? board.slates : []);
   if (slateFound.error) return { error: slateFound.error };
   const { lineupSlate, lineupSecondSlate } = slateFound;
@@ -185,6 +194,7 @@ export function buildDeviceLineup(body, board, others = []) {
   if (modeResult.mode !== undefined) entry.mode = modeResult.mode;
   if (typeof tagResult.tag === "string") entry.tag = tagResult.tag;
   if (buildResult.build) entry.build = buildResult.build;
+  if (typeof labelResult.label === "string") entry.label = labelResult.label;
   return { entry, slateKey: typeof lineupSlate === "string" && lineupSlate !== "" ? lineupSlate : "main" };
 }
 
@@ -215,7 +225,14 @@ export function buildDevicePatch(body, board, existing, others = []) {
   // Adam 2026-10-17: a lineup's mode is fixed at save, no crossover; only a new lineup sets it.
   if (body.mode !== undefined)
     return { error: "mode is set when a lineup is saved; cash lineups stay cash and GPP lineups stay GPP" };
-  if (body.name === undefined && !hasSlots && !hasSlate && body.tag === undefined)
+  if (
+    body.name === undefined &&
+    !hasSlots &&
+    !hasSlate &&
+    body.tag === undefined &&
+    body.label === undefined &&
+    body.moveToTop === undefined
+  )
     return { error: "nothing to change" };
   const slotsResult = hasSlots ? validateLineupSlots(body.slots) : {};
   if (slotsResult.error) return { error: slotsResult.error };
@@ -223,6 +240,10 @@ export function buildDevicePatch(body, board, existing, others = []) {
   if (nameResult.error) return { error: nameResult.error };
   const tagResult = validateLineupTag(body.tag);
   if (tagResult.error) return { error: tagResult.error };
+  const labelResult = validateLineupLabel(body.label); // upgrade C item L3, as handleLineupUpdate
+  if (labelResult.error) return { error: labelResult.error };
+  const topResult = validateMoveToTop(body.moveToTop);
+  if (topResult.error) return { error: topResult.error };
   const slates = Array.isArray(board?.slates) ? board.slates : [];
   const slateFound = findLineupSlate(body.slate, slates);
   if (slateFound.error) return { error: slateFound.error };
@@ -255,6 +276,8 @@ export function buildDevicePatch(body, board, existing, others = []) {
   }
   if (typeof patchSlate === "string" && patchSlate !== "") patch.slate = patchSlate;
   if (tagResult.tag !== undefined) patch.tag = tagResult.tag; // null clears the letter
+  if (labelResult.label !== undefined) patch.label = labelResult.label; // null clears the label; either removes the old letter (applyLineupPatch)
+  if (topResult.moveToTop) patch.topAt = new Date().toISOString();
   const dup = duplicateAfterEdit(existing, patch.slots, patch.slate, others);
   if (dup) return duplicateRefusal(dup);
   return { patch };

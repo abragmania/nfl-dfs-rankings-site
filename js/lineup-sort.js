@@ -62,12 +62,14 @@ export const LOOK_SORT_KEYS = Object.freeze([
     dir: "asc",
     title: POPULARITY_TITLE,
   },
+  // Upgrade C item L3 (Adam 2:48 PM 12-24): the Saved list by label, A to Z first (lineup-tags.js sortByLabel); never offered on Recently generated, whose cards have none.
+  { key: "label", label: "Label", dir: "asc", title: "By label, A to Z; lineups with no label last", savedOnly: true },
 ]);
 
-/** The Lineups tab's keys on offer: Median on a board with medians, Popularity where GPP lineups are shown (cash has none). */
-export function lookSortKeysFor(hasMedian, hasGeo) {
+/** The Lineups tab's keys on offer: Median on a board with medians, Popularity where GPP lineups are shown (cash has none), Label on the Saved list only. */
+export function lookSortKeysFor(hasMedian, hasGeo, saved = false) {
   return LOOK_SORT_KEYS.filter((k) =>
-    k.key === "median" ? Boolean(hasMedian) : k.key === "geo" ? Boolean(hasGeo) : true,
+    k.key === "median" ? Boolean(hasMedian) : k.key === "geo" ? Boolean(hasGeo) : k.savedOnly ? Boolean(saved) : true,
   );
 }
 

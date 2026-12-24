@@ -427,7 +427,7 @@ export function lockedIds(slots, locks) {
   return out;
 }
 
-/** The lineup count the request sends for the count box's text (blank is 5, "200" is 150): the Min % checks size by it. */
+/** The lineup count the request sends for the count box's text (blank is 5, "600" is 500): the Min % checks size by it. */
 export function requestCount(text) {
   return parseWhole(text, 1, OPT_MAX_COUNT, OPT_DEFAULT_COUNT);
 }
