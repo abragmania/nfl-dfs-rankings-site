@@ -86,10 +86,11 @@
 
 /* Pull now starts the cloud job on GitHub (D71 as amended 12-04, site-src/site-pull.js): its stage and result line sits under the button as a small card,
    with Replace key / Forget key beside the result; the key box is a card fixed under the header's top right. Existing colours and sizes only. */
-.is-site .pull-group { position: relative; }
+.is-site .pull-group { position: relative; flex-wrap: wrap; }
+/* In the flow, never floating over the page: a floating card covered the filters and buttons under it (Adam 6:40 PM 12-24). */
 .is-site .pull-group .site-pull-line {
-  position: absolute; top: 100%; right: 0; z-index: 30;
-  width: max-content; max-width: 28rem; margin-top: 0.25rem; padding: var(--sp-1) var(--sp-2);
+  position: static; flex-basis: 100%;
+  max-width: 28rem; margin: 0.25rem 0 0 auto; padding: var(--sp-1) var(--sp-2);
   background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.375rem;
   color: var(--text-dim); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; text-align: left; font-weight: 400;
 }
