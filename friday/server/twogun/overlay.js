@@ -320,7 +320,7 @@ function patchRow(row, entry, { line }) {
     espn: hideStatusOf(row),
     inactive: rowIsInactive(row),
     ruledOut: rowHideKind(row) === "ruled-out",
-    listed: listWordsOf(row),
+    listed: rowHideKind(row) === "list" ? listWordsOf(row) : null, // an Out that is a game-day inactive or a note for this game keeps those words
   });
   if (!tg.outAfterStamp && statusChanged(tg, { espn })) addFlag(r.flags, "statusChangedAfterStamp");
   r.tg = tg;

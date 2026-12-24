@@ -11,6 +11,7 @@ import {
   rowList,
   listMeaningOf,
   listWordsOf,
+  listFeedOf,
 } from "../server/rank/sidelined.js";
 
 export {
@@ -23,6 +24,7 @@ export {
   rowHideKind,
   rowList,
   listMeaningOf,
+  listFeedOf,
 }; // the page reads the server's pure tests through this one module (it is the page module the site build rewrites)
 
 // TwoGun's callText already starts with its own "[lean] " tag; the tag is printed once, so that prefix is dropped.

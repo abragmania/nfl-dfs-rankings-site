@@ -6,7 +6,7 @@
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
 import { escapeHtml, money, dec1 } from "./format.js";
 import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listMeaningOf } from "./out.js";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js";
 import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
@@ -57,7 +57,7 @@ export function sourceCells(row) {
             : flags.includes("heldOut")
               ? "Held out (ESPN note)"
               : "";
-  const sleeperHolds = Boolean(other) && rowList(row) !== null && listMeaningOf(inj.status) === null; // ESPN's word is a weekly one, so Sleeper's list word is the one that holds him
+  const sleeperHolds = Boolean(other) && rowList(row) !== null && listFeedOf(row) === "Sleeper"; // Sleeper's word is the one that holds him
   return {
     espn: { text: espn, title: fromEspn ? note(inj) : "" },
     sleeper: {

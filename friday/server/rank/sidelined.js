@@ -2,15 +2,18 @@
 // dk-entries.js) can also run in a browser on the public site (DECISIONS.md D69; tools/publish.mjs copies the engine).
 // value.js re-exports both functions, so every other caller is unchanged.
 
-// Not expected to play (R82). "Questionable" is deliberately absent.
+/** THE switch for Doubtful (Adam's ruling, 12-24: a Doubtful man is in, marked Doubtful, not hidden). False: Doubtful is a word that announces him back
+ *  and never hides him. Flip to true and Doubtful counts as Out everywhere (isSidelined, the hold decision). The only place this is set. */
+export const DOUBTFUL_IS_OUT = false;
+
+// Not expected to play. "Questionable" is deliberately absent; "Doubtful" only by the switch above. "Reserve" is nflverse's roster word for a reserve list.
 const SIDELINED = new Set([
   "OUT",
   "O",
   "INACTIVE",
   "IR",
   "INJURED RESERVE",
-  "DOUBTFUL",
-  "D",
+  ...(DOUBTFUL_IS_OUT ? ["DOUBTFUL", "D"] : []),
   "SUSPENDED",
   "SUSP",
   "SUSPENSION",
@@ -18,6 +21,7 @@ const SIDELINED = new Set([
   "PHYSICALLY UNABLE TO PERFORM",
   "NFI",
   "NON-FOOTBALL INJURY",
+  "RESERVE",
 ]);
 
 /** True when a status string means the player is not expected to play. Null or blank is never sidelined. */
@@ -53,8 +57,10 @@ export function pickInjuryReport(espnState, sleeperState, ages = {}) {
   return { state: "missing", source: null, parts };
 }
 
-// The source order (step 4): Sleeper's entries carry no date, so no game-day inactive can be read from them and its weekly tags hide no one; its list words (IR and the like) do (listHold).
-const SLEEPER_FLAG_NOTE = " Game-day inactives cannot be read; Sleeper's weekly tags are flags only.";
+// Sleeper's entries carry no date, so no game-day inactive can be read from them; its Out, Inactive and list words hide a man (statusHold) and its Questionable is a flag.
+const SLEEPER_WORDS = "its Out and Inactive hide a man and its Questionable is a flag";
+const SLEEPER_FLAG_NOTE =
+  " Game-day inactives cannot be read; Sleeper's Out and Inactive hide a man and its Questionable is a flag.";
 
 export function injuryReportNote({ state, source, parts = null, espnAge = null, sleeperAge = null }) {
   if (state === "missing")
@@ -74,9 +80,9 @@ export function injuryReportNote({ state, source, parts = null, espnAge = null, 
       : parts?.sleeper === "stale"
         ? `Sleeper fills only the men ESPN has no word on (from a saved Sleeper copy${sleeperAge ? `, ${sleeperAge}` : ""})`
         : null;
-  if (state !== "stale") return parts?.sleeper === "stale" ? `${sleeper}; its weekly tags are flags only.` : null;
+  if (state !== "stale") return parts?.sleeper === "stale" ? `${sleeper}; ${SLEEPER_WORDS}.` : null;
   const espn = `ESPN injury report is a saved copy${espnAge ? ` (${espnAge})` : ""} because the live fetch failed: injury statuses may be out of date.`;
-  return sleeper ? `${espn} ${sleeper}; its weekly tags are flags only.` : espn;
+  return sleeper ? `${espn} ${sleeper}; ${SLEEPER_WORDS}.` : espn;
 }
 
 /** G68, D45: Sleeper's sidelined word on a man ESPN holds a record on, when it differs from ESPN's word, as row.injury.otherFeed ({ source: "Sleeper", status });
@@ -147,35 +153,210 @@ export function listHold({ espn = null, sleeper = null } = {}) {
   if (espnList) {
     const news = typeof sleeper?.newsUpdated === "number" ? sleeper.newsUpdated : NaN;
     const entry = typeof espn.date === "string" ? Date.parse(espn.date) : NaN;
-    const offTheList = Boolean(sleeper) && ["", "QUESTIONABLE"].includes(feedMeaning(sleeper.status));
+    // A blank Sleeper word says nothing, so only a word announcing him back (newer than ESPN's entry) takes him off ESPN's list.
+    const offTheList = Boolean(sleeper) && wordSays(sleeper.status) === "back";
     return offTheList && news > entry ? null : { list: espnList, status: String(espn.status).trim() }; // NaN compares false, so a missing date holds
   }
-  return ["OUT", "DOUBTFUL", "INACTIVE"].includes(feedMeaning(espn.status)) ? bySleeper : null;
+  return wordSays(espn.status) === "back" ? null : bySleeper;
 }
 
-/** The list that holds a board row's man out (row.injury.list, set only by the board builders, who read both feeds), else null. A row kept from before the key existed has none and reads as it did. */
+// ---- The saved hold: a man held out stays out until a source announces him back (statusHold) ----
+
+/** The feed words that announce a man back: In / Active, Questionable, Probable, day-to-day, and Doubtful unless the switch counts it as Out. */
+const BACK_WORDS = new Set(["ACTIVE", "IN", "QUESTIONABLE", "PROBABLE", "P", "DAY-TO-DAY", "DTD"]);
+/** The weekly feed words that hold a man out (beside the season lists). */
+const OUT_WORDS = new Set(["OUT", "INACTIVE"]);
+
+/** What a feed's word says: "out" (with its hold meaning), "back", or null for a blank or a word the app does not read (neither holds nor releases). Pure. */
+export function wordSays(word, { doubtfulIsOut = DOUBTFUL_IS_OUT } = {}) {
+  const meaning = feedMeaning(word);
+  if (!meaning) return null;
+  if (meaning === "DOUBTFUL") return doubtfulIsOut ? "out" : "back";
+  // "Reserve" is no feed word the app reads (ESPN's unread "Reserve" holds no one); only nflverse's roster code makes a reserve hold, in statusHold.
+  if (Object.hasOwn(LIST_WORDS, meaning) || OUT_WORDS.has(meaning)) return "out";
+  return BACK_WORDS.has(meaning) ? "back" : null;
+}
+
+/** The hold meaning of a feed's out word: a season list ("IR", "PUP", "NFI", "SUSPENDED"), else "OUT". Pure. */
+function holdMeaningOf(word) {
+  const meaning = feedMeaning(word);
+  return Object.hasOwn(LIST_WORDS, meaning) ? meaning : "OUT";
+}
+
+/** nflverse's roster status codes for a man off the active roster on a reserve or exempt list (roster_<season>.csv `status`). */
+export const NFLVERSE_RESERVE_CODES = Object.freeze(["RES", "EXE"]);
+
+const msOf = (v) => (typeof v === "number" ? v : typeof v === "string" ? Date.parse(v) : NaN);
+
+/**
+ * Whether a man is held out, and by what: the one decision, for both boards. Pure.
+ *  saved:    his saved hold ({ list, status, source, since: ISO }) or null.
+ *  released: his last saved release ({ source, word, at: ISO }) or null: it stands as a word announcing him back, dated `at`.
+ *  espn:     ESPN's record ({ status, date }) or null; espnNoteOut: ESPN's note says officially out (officialOutNote).
+ *  sleeper:  Sleeper's record ({ status, newsUpdated: epoch ms }) or null.
+ *  roster:   nflverse's roster row ({ status: code }) or null.
+ *  played:   the newest game he logged snaps in ({ at: ISO kickoff, game }) or null.
+ * Out words: the saved hold, an out word from ESPN or Sleeper (a list, Out, Inactive), ESPN's note, nflverse's reserve code.
+ * Back words: In / Active, Questionable, Probable, day-to-day, Doubtful (by the switch), a game he played, a saved release by a source.
+ * ESPN's back word sets Sleeper's word aside (ESPN's word stands for a man it has a record on); Sleeper's back word never answers ESPN's weekly Out. He is held when any
+ * out word stands, unless a back word is dated after every out word (an undated out word cannot be beaten). Adam's own In or typed number is not an input: it wins on his row
+ * (rowIsSidelined, isRevived) and is never saved, so clearing it brings the hold back.
+ * A blank word, a feed that omits him, or a feed that failed is no word at all, so it never releases him.
+ * Returns { hold: { list, status, source, since, saved } | null, release: { source, word, at } | null (set only when out words were beaten) }.
+ */
+export function statusHold({
+  saved = null,
+  released = null,
+  espn = null,
+  espnNoteOut = false,
+  sleeper = null,
+  roster = null,
+  played = null,
+  now = null,
+  doubtfulIsOut = DOUBTFUL_IS_OUT,
+} = {}) {
+  const outs = [];
+  const backs = [];
+  const add = (says, entry) => {
+    if (says === "out") outs.push(entry);
+    else if (says === "back") backs.push(entry);
+  };
+  const espnSays = espn ? wordSays(espn.status, { doubtfulIsOut }) : null;
+  if (espn) {
+    const word = String(espn.status ?? "").trim();
+    add(espnSays, { list: holdMeaningOf(word), status: word, source: ESPN_FEED, word, at: msOf(espn.date) });
+    if (espnNoteOut && espnSays !== "out")
+      outs.push({ list: "OUT", status: "Out", source: ESPN_FEED, word: "note: officially out", at: msOf(espn.date) });
+  }
+  // ESPN's word stands for a man ESPN has a record on (Sleeper fills only the rest), so Sleeper's out word never holds a man ESPN announces back: Sleeper's news time dates its
+  // latest story, not its status, and lags an activation ESPN already reports. Sleeper's back word answers a man ESPN has no record on, or ESPN's season list (as before);
+  // never ESPN's weekly Out, Inactive or official-out note.
+  if (sleeper && espnSays !== "back") {
+    const word = String(sleeper.status ?? "").trim();
+    const says = wordSays(word, { doubtfulIsOut });
+    const espnList = espn ? listMeaningOf(espn.status) : null;
+    if (says === "out" || !espn || espnList)
+      add(says, { list: holdMeaningOf(word), status: word, source: "Sleeper", word, at: msOf(sleeper.newsUpdated) });
+  }
+  if (played)
+    backs.push({ source: "nflverse snap counts", word: `played ${played.game ?? "a game"}`, at: msOf(played.at) });
+  if (released) backs.push({ source: released.source, word: released.word, at: msOf(released.at) });
+  if (saved) outs.push({ ...saved, word: saved.status, at: msOf(saved.since), saved: true });
+  const nowMs = msOf(now);
+  // nflverse republishes its roster file whenever it likes, so its reserve code is never dated by the file: by when the hold first saw him (the saved nflverse hold's since),
+  // else by the oldest dated out word beside it, else as a first sighting (below). A republish never moves a hold's date.
+  const code = String(roster?.status ?? "")
+    .trim()
+    .toUpperCase();
+  if (NFLVERSE_RESERVE_CODES.includes(code)) {
+    const others = outs.map((o) => o.at).filter(Number.isFinite);
+    // On a first sighting with no other out word, when the code began is unknown: it is taken as the oldest word, so a source's dated word announcing him back answers it
+    // (ESPN reporting an activation the weekly file has not caught up with), and a hold it makes is saved from now (its since), which no republish moves.
+    const firstSighting = !(saved?.source === NFLVERSE_ROSTER && Number.isFinite(msOf(saved.since))) && !others.length;
+    const at = firstSighting
+      ? 0
+      : saved?.source === NFLVERSE_ROSTER && Number.isFinite(msOf(saved.since))
+        ? msOf(saved.since)
+        : Math.min(...others);
+    outs.push({ list: "RESERVE", status: "Reserve", source: NFLVERSE_ROSTER, word: code, at, firstSighting });
+  }
+  if (!outs.length) return { hold: null, release: null };
+  const newestBack = backs
+    .filter((b) => Number.isFinite(b.at))
+    .reduce((best, b) => (best === null || b.at > best.at ? b : best), null);
+  // An undated out word cannot be ordered against anything, so it is never beaten.
+  const allDated = outs.every((o) => Number.isFinite(o.at));
+  const newestOut = Math.max(...outs.map((o) => (Number.isFinite(o.at) && !o.firstSighting ? o.at : -Infinity)));
+  // A game he played does not answer a reserve code first seen today: he may have been placed on the list after that game. Only a source's word announcing him back does.
+  const firstSeen = outs.some((o) => o.firstSighting);
+  const announced = backs.some((b) => Number.isFinite(b.at) && b.source !== "nflverse snap counts");
+  if (newestBack && allDated && newestBack.at > newestOut && (!firstSeen || announced))
+    return { hold: null, release: { source: newestBack.source, word: newestBack.word, at: iso(newestBack.at) } };
+  // What holds him: today's feed word before the saved one, so the reason is what a source says now; a season list first (the lasting reason), then a reserve list, then an Out;
+  // within each, ESPN, then Sleeper, then nflverse.
+  const rank = (o) => (Object.hasOwn(LIST_WORDS, o.list) ? 0 : o.list === "RESERVE" ? 1 : 2);
+  const current = outs.filter((o) => !o.saved);
+  const by = current.length ? current.reduce((best, o) => (rank(o) < rank(best) ? o : best)) : outs[0];
+  const since = Number.isFinite(newestOut) && newestOut > -Infinity ? newestOut : nowMs;
+  return {
+    hold: { list: by.list, status: by.status, source: by.source, since: iso(since), saved: Boolean(by.saved) },
+    release: null,
+  };
+}
+
+const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+
+/** nflverse's weekly roster, read as a list source. */
+export const NFLVERSE_ROSTER = "nflverse roster";
+
+// ESPN wording that officially rules a man out (status aside): forward, about him, and in no in-game sense.
+const OFFICIAL_OUT =
+  /\b(?:officially\s+(?:listed|ruled|declared)\s+(?:as\s+)?out|won't\s+play|will\s+not\s+play|has\s+been\s+ruled\s+out|has\s+been\s+declared\s+(?:out|inactive))\b/i;
+const IN_GAME_EXIT = /\bcarted\b|\bexited\b|\bhelped\s+off\b|\brest\s+of\b|\bremainder\b/i;
+
+/** Whether ESPN's note officially rules this man out ("officially listed as out", "won't play", "will not play", "has been ruled out"): the sentence is about him (`lastName`, a
+ *  lastKey), has no hedge or past aux in the three words before the phrase and no in-game exit, and the note is dated after the team's previous game (previousGameUtc plus a game's
+ *  length) or, with no previous game on file, within RULED_OUT_WINDOW_MS before this kickoff. Pure. */
+export function officialOutNote({
+  comment = null,
+  commentLong = null,
+  date = null,
+  kickoffUtc = null,
+  previousGameUtc = null,
+  lastName = null,
+} = {}) {
+  const sentence =
+    joinComments(comment, commentLong)
+      .split(/(?<=[.!?])\s+(?=[A-Z])/)
+      .find((s) => OFFICIAL_OUT.test(s)) ?? null;
+  if (!sentence || IN_GAME_EXIT.test(sentence)) return false;
+  const at = OFFICIAL_OUT.exec(sentence);
+  const before = sentence.slice(0, at.index);
+  const after = sentence.slice(at.index + at[0].length);
+  if (!aboutHim(before, after, lastName)) return false;
+  const lead = before.trim().split(/\s+/).slice(-3).join(" ");
+  if (HEDGE.test(lead) || PAST_AUX.test(lead)) return false;
+  const entry = msOf(date);
+  const kickoff = msOf(kickoffUtc);
+  const previous = msOf(previousGameUtc);
+  if (!Number.isFinite(entry)) return false;
+  if (Number.isFinite(previous)) return entry > previous + GAME_LENGTH_MS;
+  return Number.isFinite(kickoff) && entry <= kickoff && kickoff - entry <= RULED_OUT_WINDOW_MS;
+}
+
+// The holds beyond the season lists: an official Out (ESPN or Sleeper, saved until he is announced back) and nflverse's reserve list.
+const HOLD_WORDS = Object.freeze({ ...LIST_WORDS, OUT: "ruled out", RESERVE: "on a reserve list" });
+
+/** What holds a board row's man out (row.injury.list, set only by the board builders' hold decision), else null: a season list, "OUT" or "RESERVE". A row kept from before the key existed has none and reads as it did. */
 export function rowList(row) {
   const list = row?.injury?.list;
-  return typeof list === "string" && Object.hasOwn(LIST_WORDS, list) ? list : null;
+  return typeof list === "string" && Object.hasOwn(HOLD_WORDS, list) ? list : null;
 }
 
-/** The feed whose word put him on that list ("ESPN injuries" or "Sleeper"), else null: the row's own feed, unless only the other feed has the list word. */
+/** The source whose word holds him ("ESPN injuries", "Sleeper" or "nflverse roster"), else null: the board's own record of it (row.injury.listFeed), else the row's own feed,
+ *  unless only the other feed has the list word. */
 export function listFeedOf(row) {
   const list = rowList(row);
   if (!list) return null;
+  if (typeof row.injury.listFeed === "string" && row.injury.listFeed) return row.injury.listFeed;
   return listMeaningOf(row.injury.status) !== list && listMeaningOf(row.injury.otherFeed?.status) === list
     ? (row.injury.otherFeed.source ?? null)
     : (row.injury.source ?? null);
 }
 
-const FEED_NAME = Object.freeze({ "ESPN injuries": "ESPN", Sleeper: "Sleeper" });
+const FEED_NAME = Object.freeze({ "ESPN injuries": "ESPN", Sleeper: "Sleeper", [NFLVERSE_ROSTER]: "nflverse" });
+const SHORT_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
-/** "on injured reserve (ESPN)": the list and who says so, for the words a hide is said in; null for a man no list holds. Pure. */
+/** "on injured reserve (ESPN)", "ruled out (ESPN)", "ruled out (ESPN, held since Dec 22)": what holds him and who says so, for the words a hide is said in; null for a man nothing
+ *  holds. A hold kept from an earlier word (row.injury.held) names the day it began. Pure. */
 export function listWordsOf(row) {
   const list = rowList(row);
   if (!list) return null;
   const feed = listFeedOf(row);
-  return `${LIST_WORDS[list]}${feed ? ` (${FEED_NAME[feed] ?? feed})` : ""}`;
+  const since = row.injury.held ? msOf(row.injury.since) : NaN;
+  const held = Number.isFinite(since) ? `held since ${SHORT_DAY.format(new Date(since))}` : "";
+  const who = [feed ? (FEED_NAME[feed] ?? feed) : "", held].filter(Boolean).join(", ");
+  return `${HOLD_WORDS[list]}${who ? ` (${who})` : ""}`;
 }
 
 /** The sentence a Showdown row's projection note gains for a man a list holds (both the built and the served board add it), "" for anyone else. It stays true once Adam puts him back. Pure. */
@@ -200,14 +381,14 @@ export function entriesInjuryProblem(report) {
   if (state === "ok" && report.source === "Sleeper") {
     return {
       warning:
-        "Injury status comes from Sleeper, whose weekly tags are flags only (it dates no game-day inactive), so a man ruled out would not show as sidelined; check the lineup's players before you submit.",
+        "Injury status comes from Sleeper: its Out and Inactive hide a man and its Questionable is a flag, but it dates no game-day inactive, so a man made inactive on game day would not show as sidelined; check the lineup's players before you submit.",
     };
   }
   if (state === "ok") return null;
   if (state === "stale") {
     const from = report.source === "Sleeper" ? "Sleeper" : "ESPN";
     return {
-      warning: `Injury status comes from a saved ${from} copy because the live fetch failed, so a player ruled out since then would not show as sidelined.${from === "Sleeper" ? " Its weekly tags are flags only." : ""}`,
+      warning: `Injury status comes from a saved ${from} copy because the live fetch failed, so a player ruled out since then would not show as sidelined.${from === "Sleeper" ? " Its Out and Inactive hide a man and its Questionable is a flag." : ""}`,
     };
   }
   if (state === "missing") {
@@ -220,9 +401,11 @@ export function entriesInjuryProblem(report) {
 }
 
 // ---- Who is out: the source order (Adam 2026-11-12; PROJECT.md D45 as amended) ----
-// 1. Adam's own In / Out. 2. The game-day inactives, an ESPN note ruling him out of this game and a season-type list (listHold: IR, PUP, NFI, suspended) may hide a man.
-// 3. TwoGun sets the number; his OUT call counts where his numbers are in use. 4. An outside feed's weekly tag alone (ESPN, the Sleeper
-// backup) is only a flag: row.injury.flagOnly, never a status, a zero or a hide. 5. The 11-02 outAfterStamp path hides only what rowIsInactive says: a game-day inactive, a weekday
+// Adam 12-24: status is never guessed. A man held out (an official Out or Inactive from ESPN or Sleeper, ESPN's note saying so, a season list, nflverse's reserve list) stays out on
+// every slate, saved across weeks, until a source announces him back or he plays (statusHold; the saved file is server/rank/status-holds.js); Adam's own In wins on his row.
+// 1. Adam's own In / Out. 2. The hold above (row.injury.list); the game-day inactives and an ESPN note ruling him out of this game are said as such.
+// 3. TwoGun sets the number; his OUT call counts where his numbers are in use. 4. Any other feed word (Questionable, Doubtful, a word the app does not read)
+// is only a flag: row.injury.flagOnly, never a status, a zero or a hide. 5. The 11-02 outAfterStamp path hides only what rowIsInactive says: a game-day inactive, a weekday
 // "ruled out" (isRuledOutForGame) or a man a list holds (row.injury.list).
 // Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources. DraftKings' Status column is never read as a status.
 // No imports: the browser loads this file as it is.
@@ -459,11 +642,13 @@ export function rowIsInactive(row) {
   return rowHideKind(row) !== null;
 }
 
-/** "list", "inactive", "ruled-out" or null: which feed rule hides this row (for the words a hide is said in). A list comes first: it is the lasting reason. */
+/** "list", "inactive", "ruled-out" or null: which feed rule hides this row (for the words a hide is said in). A season list comes first: it is the lasting reason; an Out hold
+ *  that is also a game-day inactive or a note ruling him out of this game is said as that; any other hold (an Out, a reserve list) is "list". */
 export function rowHideKind(row) {
-  if (rowList(row)) return "list";
+  const held = rowList(row);
+  if (held && Object.hasOwn(LIST_WORDS, held)) return "list";
   const i = row?.injury;
-  return i
+  const kind = i
     ? feedHideKind({
         source: i.source,
         status: i.status,
@@ -477,6 +662,7 @@ export function rowHideKind(row) {
         lastName: row.ruleName ?? null,
       })
     : null;
+  return kind ?? (held ? "list" : null);
 }
 
 /** The outside feed's Out, IR, Doubtful or Inactive word on a man it does not hide (a flag only, injury.flagOnly) and whom nothing else rules out, else null.
