@@ -2,10 +2,9 @@
 // lineups-tab.js badTag and chipWhen, read at NBA commit b430e7c). Three pure answers, each with a direct test (tests/card-gone.test.mjs):
 //   gameStamp: the kickoff time on a card row ("1:00pm", Eastern) and whether that game has started (the time is then drawn dimmed);
 //   goneTag: "now Out" (Out on the board now, not Out when the card was made), "Out" (already Out then), "off the slate" (no longer on the board), or null;
-//   bannerHtml: the red line on a card naming the men no longer on the board ("Name is off the board"); an Out man gets only his row's tag.
+//   bannerHtml: kept for its callers and always empty since 12-24 (an Out man has only his row's tag; a man missing from the board is our fault, logged).
 // Kickoff times are the DraftKings salary file's own (RULES.md D13, D30), read through classic-seat.js kickoffLookup, never re-derived. Whether a man is Out is the build's own
 // test (out.js outForBuild, R82), so the In / Out switch, the optimizer and the cards agree. The card's own figures stay as they were; only these read the live board.
-import { escapeHtml } from "./format.js";
 import { outForBuild } from "./out.js";
 
 export const TAG_NOW_OUT = "now Out";
@@ -53,7 +52,12 @@ export function gameStamp({ kickoffIso, nowMs }) {
  */
 export function goneTag({ boardKnown, live, wasOut = false, isOut = outForBuild }) {
   if (!boardKnown) return null;
-  if (!live) return TAG_OFF;
+  // Nobody leaves a slate (Adam 3:07 PM 12-24): a saved man the board no longer holds is the app losing him (a dropped pull, a name that stopped
+  // matching), a fault of ours, so his card row stays exactly as saved with no tag; the console names him for the lead to trace.
+  if (!live) {
+    logLostMan();
+    return null;
+  }
   if (!isOut(live)) return null;
   return wasOut ? TAG_OUT : TAG_NOW_OUT;
 }
@@ -62,11 +66,20 @@ export function goneTag({ boardKnown, live, wasOut = false, isOut = outForBuild 
 export const bannerLabel = (name, tag) => `${name} is ${tag === TAG_OFF ? "off the board" : "Out"}`;
 
 /** The red banner under a card's heading: the men (each { name, tag }) who are Out or off the board, joined with " · "; "" when none. */
+// eslint-disable-next-line no-unused-vars
 export function bannerHtml(men) {
-  // An Out man gets no banner, only his own Out tag on his row: Adam handles Out men himself (2:59 PM 12-24, every app). A man gone from the board is still named.
-  const bad = (men ?? []).filter((m) => m && m.tag && m.name && m.tag !== TAG_OUT && m.tag !== TAG_NOW_OUT);
-  if (!bad.length) return "";
-  return `<div class="lt-bad" title="This lineup holds a man no longer on the board">${bad.map((m) => escapeHtml(bannerLabel(m.name, m.tag))).join(" · ")}</div>`;
+  // No banner at all (Adam 2:59 and 3:07 PM 12-24): an Out man has only his own tag, and a man missing from the board is our fault to fix, not his to read.
+  return "";
+}
+
+let lostLogged = 0;
+/** One console line per page load, at most five, when a saved man is missing from the board (goneTag); the lead's trace, never shown to Adam. */
+function logLostMan() {
+  if (lostLogged >= 5 || typeof console === "undefined") return;
+  lostLogged += 1;
+  console.warn(
+    "card-gone: a saved lineup holds a man the board does not have; the board lost him (pull or name match). Find the cause.",
+  );
 }
 
 /**

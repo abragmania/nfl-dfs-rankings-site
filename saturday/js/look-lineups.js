@@ -253,7 +253,7 @@ export function savedLineupSlotHtml(slotName, entry, palette = null, gone = null
     slot: slotName,
     kind: "card",
     palette,
-    note: entry.row || man.tag ? "" : "not on slate",
+    note: "", // a man missing from the board is kept as saved with no note (Adam 3:07 PM 12-24: nobody leaves a slate; it is our fault, logged in card-gone.js)
     cls: entry.row ? (entry.row.starred === true ? "starred" : "") : "stale",
   }); // the "off the slate" tag says what the note did; NBA parity batch 8: a starred man's row is lit gold (the board's star now)
 }

@@ -7,7 +7,6 @@
 // slate's player list. The writer here replaces ONLY the nine roster cells of each entry row; every other cell and
 // every other line is carried over as the exact original text, so entry ids (10-digit strings) are never parsed
 // as numbers or reformatted.
-import { isSidelined } from "../rank/sidelined.js"; // pure: the public site runs the Optimizer's engine in the browser (D69)
 
 /** DraftKings classic roster columns, in the file's column order. */
 export const DK_CLASSIC_SLOTS = Object.freeze(["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"]);
@@ -120,12 +119,6 @@ function lookup(mapOrObject, id) {
   if (!mapOrObject) return undefined;
   if (typeof mapOrObject.get === "function") return mapOrObject.get(id);
   return mapOrObject[id];
-}
-
-function inSet(setOrArray, id) {
-  if (!setOrArray) return false;
-  if (typeof setOrArray.has === "function") return setOrArray.has(id);
-  return Array.isArray(setOrArray) && setOrArray.includes(id);
 }
 
 /** A player as the sentences name him: `Name (id)` from the file's player list, or `id <id>` when it has no row. */
@@ -473,25 +466,11 @@ export function salaryNotes(salary, salaryCap = 50000) {
   };
 }
 
-/** The injury sentences for `ids` (validateLineup's, shared with Showdown; options as validateLineup's, keyed by the
- *  file's ids): only a questionable man not ruled out gets a warning; a sidelined, revived or outside-feed-flagged man gets nothing, never
- *  a refusal. `flagged` is still accepted from both exports' callers and read by nothing here. */
-// eslint-disable-next-line no-unused-vars
-export function injuryNotes(ids, pool, { statusById, sidelinedIds, revived, flagged } = {}) {
-  const errors = [];
-  const warnings = [];
-  for (const id of ids) {
-    const status = lookup(statusById, id);
-    const statusText = status === null || status === undefined ? "" : String(status).trim();
-    const typed = lookup(revived, id);
-    // A ruled-out or revived man gets no sentence at all, and an outside feed's Out flag none either: Adam handles Out men himself, and
-    // the plain Out mark on the man is all he wants (2:59 PM 12-24, every app). A questionable man not ruled out is still named.
-    const outish = (typed !== undefined && typed !== null) || isSidelined(statusText) || inSet(sidelinedIds, id);
-    if (!outish && ["Q", "QUESTIONABLE"].includes(statusText.toUpperCase())) {
-      warnings.push(`${describe(pool, id)} is listed questionable.`);
-    }
-  }
-  return { errors, warnings };
+/** The injury sentences for a lineup (validateLineup's, shared with Showdown): none, ever, and never a refusal. A man's
+ *  status is said by the Out or Q tag on his row and the lineup is Adam's (2:59 PM 12-24, every app; a plain questionable
+ *  man too, the rules repo 3:09 PM). Both exports still call it with their status options, so its answer keeps its shape. */
+export function injuryNotes() {
+  return { errors: [], warnings: [] };
 }
 
 /**
