@@ -38,6 +38,8 @@ export const CASH_NOTES = Object.freeze({
 
 /** Items 8 and 9 (Adam 2026-11-16): the team, game and ownership rules are GPP only; kept apart from CASH_NOTES, as the variance sentence is. */
 export const COUNT_RULES_CASH_SENTENCE = "Team, game and ownership rules do not apply in cash mode.";
+/** Adam 2:13 PM 12-24: the group limits and if-then rules (if-rules.js) are GPP only, said the same way. */
+export const LINEUP_RULES_CASH_SENTENCE = "Group limits and if-then rules do not apply in cash mode.";
 
 const STACK_KEYS = Object.freeze(["stackOwn", "stackOwnOrMore", "stackOpp", "stackOppOrMore", "qbStacks"]);
 const RULE_SETTING_KEYS = Object.freeze(["rules", "allowRbGames"]);
@@ -45,6 +47,7 @@ const EXPOSURE_KEYS = Object.freeze(["maxExposure", "playerMaxExposure", "player
 const VARIANCE_KEYS = Object.freeze(["variance", "variancePos"]); // GPP only (sd-variance.js): dropped, with VARIANCE_CASH_SENTENCE
 const COUNT_RULE_KEYS = Object.freeze(["countRules"]); // GPP only (count-rules.js): dropped, with COUNT_RULES_CASH_SENTENCE
 const MAX_OWN_KEYS = Object.freeze(["maxTotalOwn"]); // GPP only (R88, max-own.js): dropped, with MAX_OWN_CASH_SENTENCE
+const LINEUP_RULE_KEYS = Object.freeze(["lineupRules"]); // GPP only (if-rules.js): dropped, with LINEUP_RULES_CASH_SENTENCE
 const RULES_OFF = Object.freeze({
   starredQbOnly: false,
   noSameTeamRbs: false,
@@ -93,6 +96,7 @@ export function cashEngineSettings(settings, rows, boardMode) {
   if (given(EXPOSURE_KEYS)) notes.push(CASH_NOTES.exposure);
   if (s.minUnique !== undefined && s.minUnique !== null) notes.push(CASH_NOTES.unique);
   if (given(COUNT_RULE_KEYS)) notes.push(COUNT_RULES_CASH_SENTENCE);
+  if (given(LINEUP_RULE_KEYS)) notes.push(LINEUP_RULES_CASH_SENTENCE);
   if (given(MAX_OWN_KEYS)) notes.push(MAX_OWN_CASH_SENTENCE);
   if (s.objective !== undefined && s.objective !== null) notes.push(CASH_NOTES.basis);
   // Anything but off (every percent blank or 0) is said, a value the route would refuse included (G62).
@@ -105,6 +109,7 @@ export function cashEngineSettings(settings, rows, boardMode) {
     ...EXPOSURE_KEYS,
     ...VARIANCE_KEYS,
     ...COUNT_RULE_KEYS,
+    ...LINEUP_RULE_KEYS,
     ...MAX_OWN_KEYS,
   ])
     delete out[k];

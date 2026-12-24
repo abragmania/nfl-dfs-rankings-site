@@ -1,0 +1,593 @@
+// The classic GPP Optimizer's group limits and if-then rules, the screen side (Adam 2:13 PM 12-24; the shared NBA and NFL design, stage one). They sit in the "Team, game and lineup
+// rules" section under the Team and game limits grid. Each rule is a line: its on/off box, its name and its sentence; Edit opens it as a sentence of choices (dropdowns, a number box,
+// player pickers): IF a group of tests (all of / any of, each test or group with its own "not", nested), THEN one or more effects (require at least, allow at most, require exactly, forbid).
+// A man is added to a rule from his row: "Pick from list" on a player test or a picked-players set arms the pool, and a click on any row adds him (a click on his Lock, Exclude or a box
+// keeps its own job). The rule logic (the shape, the check, the words) is server/lineup/if-rules.js, served to the page through server.js SHARED_SERVER_FILES and copied to the site
+// through tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS. Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js); an unfinished rule is kept, said
+// beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
+import { escapeHtml } from "./format.js";
+import {
+  validateLineupRules,
+  incompleteWhy,
+  ruleSentence,
+  MAX_LINEUP_RULES,
+  MAX_EFFECTS,
+  MAX_TESTS,
+  MAX_DEPTH,
+  LINEUP_SIZE,
+} from "../server/lineup/if-rules.js";
+
+/** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
+export const lrUi = { open: new Set(), pick: null, msg: "" };
+
+const POS_CHOICES = Object.freeze([
+  ["QB", "QB"],
+  ["RB", "RB"],
+  ["WR", "WR"],
+  ["TE", "TE"],
+  ["DST", "DST"],
+  ["WR/TE", "WR or TE"],
+  ["RB/WR/TE", "RB, WR or TE"],
+]);
+const SET_KINDS = Object.freeze([
+  ["players", "players I pick"],
+  ["team", "a team"],
+  ["game", "a game"],
+  ["pos", "a position"],
+  ["posteam", "a position on a team"],
+  ["posgame", "a position in a game"],
+]);
+const EFFECT_CHOICES = Object.freeze([
+  ["atLeast", "require at least"],
+  ["atMost", "allow at most"],
+  ["exactly", "require exactly"],
+  ["none", "forbid"],
+]);
+const TEST_CHOICES = Object.freeze([
+  ["has", "this player is in the lineup"],
+  ["atLeast", "at least"],
+  ["atMost", "at most"],
+]);
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const isGroup = (c) => c !== null && typeof c === "object" && ("and" in c || "or" in c);
+const whole = (t) => {
+  const s = String(t ?? "").trim();
+  return /^\d+$/.test(s) ? Number(s) : NaN;
+};
+
+/**
+ * A remembered rule list read back: { rules, dropped }. Each rule is held to the shared check in its draft form (a man not picked yet is allowed), so a malformed one is left out,
+ * counted (the section's closed line says it) and warned about, never thrown; a repeated id is given a fresh one.
+ */
+export function cleanStoredLineupRules(raw) {
+  if (raw === undefined || raw === null) return { rules: [], dropped: 0 };
+  if (!Array.isArray(raw)) {
+    console.warn("nfldfs: the remembered group limits and if-then rules are not a list; ignored");
+    return { rules: [], dropped: 1 };
+  }
+  const rules = [];
+  let dropped = 0;
+  for (const r of raw.slice(0, MAX_LINEUP_RULES)) {
+    const checked = validateLineupRules([r], { draft: true });
+    if (checked.error) {
+      dropped++;
+      continue;
+    }
+    const rule = checked.rules[0];
+    if (rules.some((x) => x.id === rule.id)) rule.id = newRuleId(rules);
+    rules.push(rule);
+  }
+  dropped += Math.max(0, raw.length - MAX_LINEUP_RULES);
+  if (dropped) console.warn(`nfldfs: ${dropped} remembered group limit or if-then rule(s) could not be read; left out`);
+  return { rules, dropped };
+}
+
+/** The first "rN" id no rule holds. */
+export function newRuleId(rules) {
+  const used = new Set((rules ?? []).map((r) => r.id));
+  let n = 1;
+  while (used.has(`r${n}`)) n++;
+  return `r${n}`;
+}
+
+/** What a Build sends and what it cannot: `live` (switched on and complete, sent as they are), `incomplete` ([{ rule, why }], switched on but unfinished: said in the Build's notes). */
+export function usableLineupRules(rules) {
+  const live = [];
+  const incomplete = [];
+  for (const r of rules ?? []) {
+    if (!r.on) continue;
+    const why = incompleteWhy(r);
+    if (why) incomplete.push({ rule: r, why });
+    else live.push(clone(r));
+  }
+  return { live, incomplete };
+}
+
+/** The Build's note for each unfinished rule (G62: never left out silently). */
+export const incompleteNotes = (incomplete) =>
+  incomplete.map(({ rule, why }) => `The rule "${rule.name}" is not finished, so this Build did not use it: ${why}`);
+
+/** The section's closed-line words for the rules: "2 if-then rules (1 off)", "" for none; `dropped` remembered rules that could not be read are counted. */
+export function lineupRulesSummary(rules, dropped = 0) {
+  const list = rules ?? [];
+  const off = list.filter((r) => !r.on).length;
+  const unread = dropped ? `${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read` : "";
+  if (!list.length) return unread;
+  const words = `${list.length} ${list.length === 1 ? "rule" : "rules"}${off ? ` (${off} off)` : ""}`;
+  return unread ? `${words}; ${unread}` : words;
+}
+
+/** The hover summary's words for the rules a Build sends (lineup-settings.js activeRulesSummary): "2 if-then rules", "" for none. */
+export const lineupRulesRequestText = (live) =>
+  live.length
+    ? `${live.length} group limit${live.length === 1 ? "" : "s"} or if-then rule${live.length === 1 ? "" : "s"}`
+    : "";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Editing (pure: each returns { rules } or { msg })
+// ---------------------------------------------------------------------------------------------------------------
+
+const defaultSet = (parts) => (parts.teams?.length ? { team: parts.teams[0] } : { pos: ["WR"] });
+
+/** A new rule: a group limit ("Every lineup: at most 3 of <first team> players") or an if-then rule whose test still needs its man. */
+export function addLineupRule(rules, kind, parts) {
+  if ((rules ?? []).length >= MAX_LINEUP_RULES)
+    return { msg: `At most ${MAX_LINEUP_RULES} group limits and if-then rules work together.` };
+  const id = newRuleId(rules);
+  const n = (rules ?? []).length + 1;
+  const rule =
+    kind === "if"
+      ? {
+          id,
+          name: `If-then rule ${n}`,
+          on: true,
+          if: { and: [{ has: null }] },
+          then: [{ set: defaultSet(parts), op: "atLeast", n: 1 }],
+        }
+      : { id, name: `Group limit ${n}`, on: true, if: null, then: [{ set: defaultSet(parts), op: "atMost", n: 3 }] };
+  return { rules: [...(rules ?? []), rule], id };
+}
+
+/** The kind of set the dropdown shows. */
+export function setKind(set) {
+  if (Array.isArray(set?.who)) return "players";
+  if (set?.pos && set.team) return "posteam";
+  if (set?.pos && set.game) return "posgame";
+  if (set?.team) return "team";
+  if (set?.game) return "game";
+  return "pos";
+}
+
+/** A set of `kind`, keeping what it can of `set` (its team, game or positions). */
+function setOfKind(kind, set, parts) {
+  const team = set?.team ?? parts.teams?.[0];
+  const game = set?.game ?? parts.games?.[0];
+  const pos = set?.pos ?? ["WR"];
+  if (kind === "players") return { who: [] };
+  if (kind === "team") return { team };
+  if (kind === "game") return { game };
+  if (kind === "posteam") return { pos, team };
+  if (kind === "posgame") return { pos, game };
+  return { pos };
+}
+
+/** The rule's IF as a group (the editor always edits a group at the top; a rule written by hand may hold one test). */
+const rootGroup = (rule) => (rule.if === null ? null : isGroup(rule.if) ? rule.if : { and: [rule.if] });
+
+/** The node at `path` ("c" the IF's top group, "c.0.2" a child inside it, "e.1" an effect) with its parent list and index; `node` may be { not: X }. */
+function locate(rule, path) {
+  const parts = path.split(".");
+  if (parts[0] === "e") {
+    const i = Number(parts[1]);
+    return { list: rule.then, index: i, node: rule.then[i] };
+  }
+  let group = rule.if;
+  let list = null;
+  let index = -1;
+  let node = group;
+  for (const step of parts.slice(1)) {
+    const inner = node.not ?? node;
+    list = inner.and ?? inner.or;
+    index = Number(step);
+    node = list[index];
+    group = node;
+  }
+  return { list, index, node };
+}
+
+/** The test or group at `node`, with any "not" taken off. */
+const bare = (node) => (node && "not" in node ? node.not : node);
+/** Puts `value` back at the located place, keeping its "not". */
+function replaceAt(rule, at, value) {
+  const wrapped = at.node && "not" in at.node ? { not: value } : value;
+  if (at.list === null) rule.if = wrapped;
+  else at.list[at.index] = wrapped;
+}
+
+/** The set a node holds (a count test's or an effect's), or null. */
+const setOf = (node) => node?.count ?? node?.set ?? null;
+
+/** How deep the node at `path` sits (the top group is 1). */
+const depthOf = (path) => path.split(".").length;
+/** The simple tests in a condition. */
+const testCount = (c) =>
+  !c ? 0 : "not" in c ? testCount(c.not) : isGroup(c) ? (c.and ?? c.or).reduce((s, x) => s + testCount(x), 0) : 1;
+
+/**
+ * One edit to the rule `id`: `path` ("" the rule itself, "c..." its IF, "e.N" an effect), `field` and the typed or picked `value`. `view`: { parts: {teams, games}, idOf(text) the player
+ * id for a picker's text or null, nameOf(id) }. Returns { rules } or { msg } with the reason (nothing is changed then).
+ */
+export function editLineupRule(rules, id, path, field, value, view) {
+  const at0 = rules.findIndex((r) => r.id === id);
+  if (at0 < 0) return { msg: "That rule is no longer there." };
+  const rule = clone(rules[at0]);
+  if (rule.if !== null) rule.if = rootGroup(rule);
+  // Every edit is held to the shared check in its draft form before it is kept, so the editor can never make a rule the remembered list would have to drop on reload.
+  const done = () => {
+    const checked = validateLineupRules([rule], { draft: true });
+    if (checked.error) return { msg: checked.error.replace(/^Rule 1\b/, `Rule "${rule.name}"`) };
+    return { rules: rules.map((r, i) => (i === at0 ? rule : r)) };
+  };
+  const parts = view.parts ?? { teams: [], games: [] };
+  if (path === "") {
+    if (field === "on") rule.on = Boolean(value);
+    else if (field === "name") {
+      const name = String(value ?? "").trim();
+      if (!name) return { msg: "A rule needs a name." };
+      if (name.length > 60) return { msg: "A rule's name is at most 60 characters." };
+      rule.name = name;
+    } else if (field === "kind") rule.if = value === "if" ? { and: [{ has: null }] } : null;
+    else if (field === "add-effect") {
+      if (rule.then.length >= MAX_EFFECTS) return { msg: `A rule has at most ${MAX_EFFECTS} THEN parts.` };
+      rule.then.push({ set: defaultSet(parts), op: "atMost", n: 1 });
+    }
+    return done();
+  }
+  const at = locate(rule, path);
+  const node = bare(at.node);
+  if (!node) return { msg: "That part of the rule is no longer there." };
+  if (field === "not") {
+    if (at.list === null) return { msg: "Put the not on a part inside the IF." };
+    replaceAt(rule, { ...at, node: null }, value ? { not: node } : node);
+    return done();
+  }
+  if (field === "match") {
+    const kids = node.and ?? node.or;
+    replaceAt(rule, at, value === "or" ? { or: kids } : { and: kids });
+    return done();
+  }
+  if (field === "add-test" || field === "add-group") {
+    const kids = node.and ?? node.or;
+    if (testCount(rule.if) >= MAX_TESTS) return { msg: `An IF has at most ${MAX_TESTS} tests.` };
+    if (field === "add-group" && depthOf(path) >= MAX_DEPTH) return { msg: `An IF nests at most ${MAX_DEPTH} levels.` };
+    kids.push(field === "add-group" ? { or: [{ has: null }] } : { has: null });
+    return done();
+  }
+  if (field === "del-node") {
+    if (path.startsWith("e.")) {
+      if (rule.then.length <= 1) return { msg: "A rule needs at least one THEN part." };
+      rule.then.splice(at.index, 1);
+    } else {
+      if (at.list === null) return { msg: "The IF's top group stays; switch the rule to Every lineup to drop its IF." };
+      if (at.list.length <= 1) return { msg: "A group needs at least one test." };
+      at.list.splice(at.index, 1);
+    }
+    return done();
+  }
+  if (field === "test") {
+    const set = setOf(node) ?? defaultSet(parts);
+    replaceAt(
+      rule,
+      at,
+      value === "has" ? { has: null } : { count: set, op: value === "atMost" ? "atMost" : "atLeast", n: 1 },
+    );
+    return done();
+  }
+  if (field === "eop") {
+    if (value === "none") replaceAt(rule, at, { set: node.set, op: "none" });
+    else {
+      const kept = Number.isInteger(node.n) ? node.n : 1;
+      replaceAt(rule, at, { set: node.set, op: value, n: value === "atLeast" ? Math.max(1, kept) : kept }); // "at least 0" is no rule
+    }
+    return done();
+  }
+  if (field === "n") {
+    const n = whole(value);
+    if (!Number.isInteger(n) || n > LINEUP_SIZE)
+      return { msg: `The count is a whole number from 0 to ${LINEUP_SIZE}.` };
+    node.n = n;
+    return done();
+  }
+  if (field === "has") {
+    const pid = view.idOf(value);
+    if (pid === null) return { msg: `No player called ${String(value).trim() || "that"} is on this slate.` };
+    replaceAt(rule, at, { has: pid });
+    return done();
+  }
+  const set = setOf(node);
+  if (!set) return { msg: "That part of the rule has no set of players." };
+  const put = (next) => {
+    if ("count" in node) node.count = next;
+    else node.set = next;
+  };
+  if (field === "skind") put(setOfKind(value, set, parts));
+  else if (field === "team") put({ ...set, team: String(value) });
+  else if (field === "game") put({ ...set, game: String(value) });
+  else if (field === "pos") put({ ...set, pos: String(value).split("/") });
+  else if (field === "who-add") {
+    const pid = view.idOf(value);
+    if (pid === null) return { msg: `No player called ${String(value).trim() || "that"} is on this slate.` };
+    if (!set.who.includes(pid)) put({ who: [...set.who, pid] });
+  } else if (field === "who-del") put({ who: set.who.filter((x) => x !== String(value)) });
+  else return { msg: "That choice is not one this rule knows." };
+  return done();
+}
+
+/** A pool row picked while "Pick from list" is armed: the man joins the armed test (which then disarms) or set. Returns { rules, keep } (keep: stay armed) or { msg }. */
+export function pickIntoRule(rules, pick, playerId, view) {
+  const label = view.labelOf(playerId);
+  const made = editLineupRule(rules, pick.id, pick.path, pick.f === "has" ? "has" : "who-add", label, view);
+  return made.msg ? made : { rules: made.rules, keep: pick.f !== "has" };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------------------------------------------
+
+const opts = (list, current) =>
+  list
+    .map(
+      ([v, label]) =>
+        `<option value="${escapeHtml(v)}"${v === current ? " selected" : ""}>${escapeHtml(label)}</option>`,
+    )
+    .join("");
+const field = (rid, path, f) => `data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-f="${f}"`;
+const sel = (rid, path, f, list, current, label) =>
+  `<select ${field(rid, path, f)} aria-label="${escapeHtml(label)}">${opts(list, current)}</select>`;
+const btn = (rid, path, op, text, title = "") =>
+  `<button type="button" class="lr-btn" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="${op}"${title ? ` title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"` : ""}>${text}</button>`;
+const numBox = (rid, path, n) =>
+  `<input class="lr-n" ${field(rid, path, "n")} inputmode="numeric" maxlength="1" autocomplete="off" value="${escapeHtml(n ?? "")}" aria-label="How many" />`;
+const isPicking = (rid, path, f) => lrUi.pick?.id === rid && lrUi.pick.path === path && lrUi.pick.f === f;
+const pickBtn = (rid, path, f) =>
+  isPicking(rid, path, f)
+    ? `<button type="button" class="lr-btn lr-picking" data-lr-op="pick-done">Done picking</button><span class="lr-hint">click players in the list</span>`
+    : `<button type="button" class="lr-btn" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="pick" data-lr-target="${f}" title="Then click players in the list to add them">Pick from list</button>`;
+const nameBox = (rid, path, f, placeholder) =>
+  `<input class="lr-who" ${field(rid, path, f)} list="lr-players" autocomplete="off" placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(placeholder)}" />`;
+
+/** A set's choices: its kind, then its team, game or positions, or its picked men as chips with × and a name box. */
+function setHtml(rid, path, set, view) {
+  const kind = setKind(set);
+  const out = [sel(rid, path, "skind", SET_KINDS, kind, "Which players")];
+  if (kind === "posteam" || kind === "posgame" || kind === "pos")
+    out.push(sel(rid, path, "pos", POS_CHOICES, (set.pos ?? ["WR"]).join("/"), "Position"));
+  if (kind === "team" || kind === "posteam") {
+    const teams = view.parts.teams.includes(set.team) ? view.parts.teams : [set.team, ...view.parts.teams];
+    out.push(
+      sel(
+        rid,
+        path,
+        "team",
+        teams.map((t) => [t, t]),
+        set.team,
+        "Team",
+      ),
+    );
+  }
+  if (kind === "game" || kind === "posgame") {
+    const games = view.parts.games.includes(set.game) ? view.parts.games : [set.game, ...view.parts.games];
+    out.push(
+      sel(
+        rid,
+        path,
+        "game",
+        games.map((g) => [g, g.replace("@", " @ ")]),
+        set.game,
+        "Game",
+      ),
+    );
+  }
+  if (kind === "players") {
+    const chips = set.who
+      .map(
+        (pid) =>
+          `<span class="ovc lr-chip">${escapeHtml(view.nameOf(pid))}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
+      )
+      .join("");
+    out.push(`${chips}${nameBox(rid, path, "who-add", "add a player")}${pickBtn(rid, path, "who")}`);
+  }
+  return out.join("");
+}
+
+/** One IF part: a test (its "not", its kind, its man or count and set, ×) or a group (its "not", all of / any of, its parts indented, + test, + group, ×). */
+function condHtml(rid, path, node, view, top) {
+  const negated = node && "not" in node;
+  const inner = negated ? node.not : node;
+  // The top group has no "not" of its own (a "not" goes on the parts inside it), so the editor always holds a group at the top.
+  const notBox = top
+    ? ""
+    : `<label class="lr-not" title="Turn this part around: it holds when it is false"><input type="checkbox" ${field(rid, path, "not")}${negated ? " checked" : ""} />not</label>`;
+  const del = top ? "" : btn(rid, path, "del-node", "×", "Remove this part");
+  if (isGroup(inner)) {
+    const join = "and" in inner ? "and" : "or";
+    const kids = inner[join].map((kid, i) => condHtml(rid, `${path}.${i}`, kid, view, false)).join("");
+    const deep = depthOf(path) >= MAX_DEPTH;
+    return `<div class="lr-group"><div class="lr-line">${notBox}${sel(
+      rid,
+      path,
+      "match",
+      [
+        ["and", "all of these hold"],
+        ["or", "any of these holds"],
+      ],
+      join,
+      "All or any",
+    )}${del}</div><div class="lr-kids">${kids}<div class="lr-line">${btn(rid, path, "add-test", "+ test")}${deep ? "" : btn(rid, path, "add-group", "+ group")}</div></div></div>`;
+  }
+  const kind = "has" in inner ? "has" : inner.op;
+  const body =
+    kind === "has"
+      ? `${inner.has === null ? "" : `<span class="ovc lr-chip">${escapeHtml(view.nameOf(inner.has))}</span>`}${nameBox(rid, path, "has", inner.has === null ? "type a name" : "change player")}${pickBtn(rid, path, "has")}`
+      : `${numBox(rid, path, inner.n)}<span>of</span>${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>`;
+  return `<div class="lr-line">${notBox}${sel(rid, path, "test", TEST_CHOICES, kind, "Test")}${body}${del}</div>`;
+}
+
+/** One THEN part: require at least / allow at most / require exactly / forbid, its count, its set, ×. */
+function effectHtml(rid, i, e, view, only) {
+  const path = `e.${i}`;
+  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `${numBox(rid, path, e.n)}<span>of</span>`}${setHtml(rid, path, e.set, view)}${only ? "" : btn(rid, path, "del-node", "×", "Remove this THEN part")}</div>`;
+}
+
+/** One rule: closed, its line (on/off, name, sentence, Edit, ×); open, the sentence of choices. */
+function ruleHtml(rule, view) {
+  const rid = rule.id;
+  const open = lrUi.open.has(rid);
+  const why = incompleteWhy(rule);
+  const onBox = `<input type="checkbox" class="lr-on" ${field(rid, "", "on")}${rule.on ? " checked" : ""} aria-label="${escapeHtml(`${rule.name} on or off`)}" title="On or off" />`;
+  const sentence = ruleSentence(rule, view.nameOf);
+  const flag = why ? `<span class="lr-unfinished" title="${escapeHtml(why)}">not finished, not used</span>` : "";
+  const head = `<div class="lr-head">${onBox}${
+    open
+      ? `<input class="lr-name" ${field(rid, "", "name")} maxlength="60" value="${escapeHtml(rule.name)}" aria-label="Rule name" />${sel(
+          rid,
+          "",
+          "kind",
+          [
+            ["always", "Every lineup"],
+            ["if", "If ... then"],
+          ],
+          rule.if === null ? "always" : "if",
+          "Group limit or if-then rule",
+        )}`
+      : `<span class="lr-title">${escapeHtml(rule.name)}</span><span class="lr-text" title="${escapeHtml(sentence)}">${escapeHtml(sentence)}</span>`
+  }${flag}${btn(rid, "", "edit", open ? "Close" : "Edit")}${btn(rid, "", "del", "×", `Remove ${rule.name}`)}</div>`;
+  if (!open) return `<div class="lr-rule${rule.on ? "" : " lr-offrule"}">${head}</div>`;
+  const root = rootGroup(rule);
+  const ifPart = root
+    ? `<div class="lr-part"><span class="lr-key">IF</span>${condHtml(rid, "c", root, view, true)}</div>`
+    : "";
+  const thenPart = `<div class="lr-part"><span class="lr-key">${root ? "THEN" : "EVERY LINEUP"}</span><div>${rule.then.map((e, i) => effectHtml(rid, i, e, view, rule.then.length === 1)).join("")}${rule.then.length < MAX_EFFECTS ? `<div class="lr-line">${btn(rid, "", "add-effect", "+ THEN part")}</div>` : ""}</div></div>`;
+  return `<div class="lr-rule lr-open${rule.on ? "" : " lr-offrule"}">${head}${ifPart}${thenPart}</div>`;
+}
+
+/**
+ * The rule list under the grid. `view` = { parts: {teams, games}, players: [{id, label}] for the name boxes' list, nameOf(id) }. The two add buttons, each rule's line, the last
+ * refusal's sentence, and one shared list of the slate's players for the name boxes.
+ */
+export function lineupRulesHtml(rules, view, dropped = 0) {
+  const list = rules ?? [];
+  const full = list.length >= MAX_LINEUP_RULES;
+  const add = `<div class="lr-line lr-adds"><button type="button" class="ov" data-lr-op="add-limit"${full ? " disabled" : ""}>+ group limit</button><button type="button" class="ov" data-lr-op="add-if"${full ? " disabled" : ""}>+ if-then rule</button>${dropped ? `<span class="lr-hint">${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read</span>` : ""}</div>`;
+  const msg = lrUi.msg ? `<div class="ovmsg lr-msg">${escapeHtml(lrUi.msg)}</div>` : "";
+  const players = `<datalist id="lr-players">${view.players.map((p) => `<option value="${escapeHtml(p.label)}"></option>`).join("")}</datalist>`;
+  return `<div class="opt-subtitle">Group limits and if-then rules</div>${list.map((r) => ruleHtml(r, view)).join("")}${add}${msg}${players}`;
+}
+
+/** The name boxes' list and lookups for the slate on screen: { players: [{id, label}], nameOf(id), idOf(text), labelOf(id) }; a man no longer on the board keeps his id as his name. */
+export function playerView(rows) {
+  const players = [];
+  const byId = new Map();
+  const byLabel = new Map();
+  for (const r of rows ?? []) {
+    if (!r || r.id === null || r.id === undefined) continue;
+    const id = String(r.id);
+    if (byId.has(id)) continue;
+    const label = `${r.name ?? id} (${String(r.pos ?? "").toUpperCase()} ${String(r.team ?? "").toUpperCase()})`;
+    byId.set(id, { name: r.name ?? id, label });
+    if (!byLabel.has(label.toLowerCase())) byLabel.set(label.toLowerCase(), id);
+    players.push({ id, label });
+  }
+  const byName = new Map();
+  for (const [id, { name }] of byId) {
+    const key = String(name).toLowerCase();
+    byName.set(key, byName.has(key) ? null : id); // two men of one name: only the full label finds either
+  }
+  return {
+    players,
+    nameOf: (id) => byId.get(String(id))?.name ?? `player ${id}`,
+    labelOf: (id) => byId.get(String(id))?.label ?? String(id),
+    idOf: (text) => {
+      const t = String(text ?? "")
+        .trim()
+        .toLowerCase();
+      if (!t) return null;
+      return byLabel.get(t) ?? byName.get(t) ?? null;
+    },
+  };
+}
+
+/**
+ * The clicks and choices of the rule list, once per draw: `ctx` = { get() the rules, set(rules) keeps them, view() as lineupRulesHtml's plus idOf and labelOf, active() false on
+ * Cash, commit() redraws }.
+ * A choice or a typed box is read on change: kept, or refused with the reason under the list. "Pick from list" arms the pool table (#lineup-pool): a click on a row there, but not on
+ * its buttons or boxes, adds that man to the armed part instead of the lineup.
+ */
+export function wireLineupRules(root, ctx) {
+  const apply = (made, after) => {
+    lrUi.msg = made.msg ?? "";
+    if (!made.msg) {
+      ctx.set(made.rules);
+      after?.(made);
+    }
+    ctx.commit();
+  };
+  root.querySelectorAll("[data-lr-f]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const value = el.type === "checkbox" ? el.checked : el.value;
+      apply(editLineupRule(ctx.get(), el.dataset.lrRule, el.dataset.lrPath, el.dataset.lrF, value, ctx.view()));
+    });
+  });
+  root.querySelectorAll("[data-lr-op]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const op = b.dataset.lrOp;
+      const rid = b.dataset.lrRule;
+      const path = b.dataset.lrPath ?? "";
+      if (op === "add-limit" || op === "add-if") {
+        apply(addLineupRule(ctx.get(), op === "add-if" ? "if" : "limit", ctx.view().parts), (made) =>
+          lrUi.open.add(made.id),
+        );
+      } else if (op === "edit") {
+        if (lrUi.open.has(rid)) lrUi.open.delete(rid);
+        else lrUi.open.add(rid);
+        lrUi.pick = null;
+        ctx.commit();
+      } else if (op === "del") {
+        lrUi.open.delete(rid);
+        if (lrUi.pick?.id === rid) lrUi.pick = null;
+        apply({ rules: ctx.get().filter((r) => r.id !== rid) });
+      } else if (op === "pick") {
+        lrUi.pick = { id: rid, path, f: b.dataset.lrTarget };
+        lrUi.msg = "";
+        ctx.commit();
+      } else if (op === "pick-done") {
+        lrUi.pick = null;
+        ctx.commit();
+      } else if (op === "who-del") {
+        apply(editLineupRule(ctx.get(), rid, path, "who-del", b.dataset.lrWho, ctx.view()));
+      } else {
+        apply(editLineupRule(ctx.get(), rid, path, op, null, ctx.view()));
+      }
+    });
+  });
+  const pool = root.querySelector("#lineup-pool");
+  if (pool && !pool.dataset.lrPickWired) {
+    pool.dataset.lrPickWired = "1";
+    pool.addEventListener(
+      "click",
+      (ev) => {
+        if (!lrUi.pick || ctx.active?.() === false) return; // Cash has no rules: its row clicks stay its own
+        const target = ev.target;
+        if (target?.closest?.("button, input, select, a, label")) return; // Lock, Exclude, the boxes keep their own jobs
+        const row = target?.closest?.("tr[data-id]");
+        if (!row) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const made = pickIntoRule(ctx.get(), lrUi.pick, row.dataset.id, ctx.view());
+        if (!made.msg && !made.keep) lrUi.pick = null;
+        apply(made);
+      },
+      true,
+    );
+  }
+}

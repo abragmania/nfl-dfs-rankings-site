@@ -10,6 +10,7 @@ import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js"; //
 import { lineupFactors, varianceNote } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
 import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js"; // pure; R88 Max total own
+import { brokenRule, lrCounts } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -36,7 +37,7 @@ import {
   searchOne,
   defenseBans,
 } from "./multi-search.js";
-import { bendLineup, countRulesWhy, mustCapCause } from "./multi-explain.js";
+import { bendLineup, countRulesWhy, lineupRulesWhy, mustCapCause } from "./multi-explain.js";
 
 function emptyExposure() {
   const out = {};
@@ -179,7 +180,9 @@ function bendOrStop(c, b, n, forced, lst, vary) {
     const madeBefore = b.lineups.length
       ? `The ${b.lineups.length} made before it are returned.`
       : "No lineups were made.";
-    const rulesWhy = opts.countRules.length ? countRulesWhy(c) : null; // the team, game and ownership rules never bend, so they are named when they are why
+    // The team, game and ownership rules never bend, so they are named when they are why; then the group limits and if-then rules, which never bend either (the ones that collide are named).
+    const rulesWhy =
+      (opts.countRules.length ? countRulesWhy(c) : null) ?? (opts.lineupRules.length ? lineupRulesWhy(c) : null);
     notes.push(
       rulesWhy
         ? `Lineup ${n + 1} of ${opts.count} could not be made: ${rulesWhy}. ${madeBefore}`
@@ -231,6 +234,21 @@ function invariantBroken(c, n, players) {
       `Lineup ${n + 1} broke the rule ${words}; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`,
     );
     return true;
+  }
+  // The same invariant for the group limits and if-then rules: each made lineup re-checked on the batch's own rules, its men read from the batch's pool by DraftKings key.
+  if (st.lineupRules?.length) {
+    const men = players.map((p) => st.candByKey.get(p.key) ?? p);
+    const i = brokenRule(st.lineupRules, lrCounts(st.lrSets.length, men), true);
+    if (i >= 0) {
+      warn("lineup: a made lineup broke a group limit or if-then rule", {
+        lineup: n + 1,
+        rule: st.lineupRules[i].name,
+      });
+      notes.push(
+        `Lineup ${n + 1} broke the rule "${st.lineupRules[i].name}"; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`,
+      );
+      return true;
+    }
   }
   // R88 invariant, as the count rules': a made lineup over Max total own is a bug, logged and said, never served.
   // `_recheckMaxTotalOwn` (tests only, as _recheckRules) re-checks against a lower limit than the search's, so a break can be reached.

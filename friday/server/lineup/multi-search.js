@@ -13,6 +13,7 @@ import {
 } from "./multi-settings.js";
 import { playerCapsByKey, availableLists } from "./multi-lists.js"; // moved there under R87 (R88 pushed this file past 600 lines)
 import { teamAtMostCaps } from "./count-rules.js"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
+import { tri, brokenRule } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 
 /** One bound table set per position mix the locks allow, on these per-position lists. */
 function configTables(lists, st) {
@@ -183,6 +184,9 @@ const defenseBans = (rules, dstOpp, c) => rules.noDstVsOwnPlayers && dstOpp >= 0
 function searchOne(st, avail, prev, opts, nodeLimit) {
   const s = newSearchState(st, avail, prev, opts, nodeLimit);
   if (!placeLocks(s)) return { best: null, nodes: s.nodes, aborted: s.aborted, lockClash: true };
+  // A lineup's Min % men are placed as locks but never lift a rule (prepare lifts for his own locks only), so they can break one here: no lineup, and the bend drops a Min.
+  if (s.LR.length && brokenRule(s.LR, s.lrN, false) >= 0)
+    return { best: null, nodes: s.nodes, aborted: s.aborted, lockClash: true };
   const lockScore = st.lockCands.reduce((sum, c) => sum + c.score, 0);
   const rem0 = st.cap - st.lockSalary;
   for (const cfg of orderedConfigs(s, rem0)) {
@@ -200,6 +204,9 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
   // Team, game and ownership rules (count-rules.js): crN[r] = placed men in rule r's set. An at-most is refused in canAdd; an at-least is pruned
   // by countReachable and checked at the leaf, so every lineup served keeps every rule.
   const CR = st.countRules ?? [];
+  // Group limits and if-then rules (if-rules.js): lrN[k] = placed men in counted set k. A rule whose IF is already sure to hold refuses a man that takes an effect's set past its
+  // most (dfs, after add) and prunes a branch that cannot reach its least (lrReachable); the leaf checks every rule exactly, so every lineup served keeps every rule.
+  const LR = st.lineupRules ?? [];
   return {
     st,
     avail,
@@ -218,6 +225,9 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
     CR,
     crN: new Int16Array(CR.length),
     crLeast: CR.map((r, i) => (r.op === "atLeast" ? i : -1)).filter((i) => i >= 0),
+    LR,
+    lrN: new Int16Array(Math.max(1, st.lrSets?.length ?? 0)),
+    lrSuf: null,
     placed: [],
     // R88 Max total own: ownSum = placed men's figures in whole units; canAdd refuses a man past the limit, so every lineup found keeps it. The score
     // bounds ignore it (a relaxation, so they stay upper bounds); ownNode and ownChild below tighten the bound by the ownership room left.
@@ -329,6 +339,16 @@ function setupConfig(s, cfg) {
       return out;
     }),
   );
+  // Group limits and if-then rules: lrSuf[k][h][j] counts the men of group h from index j on who are in counted set k, for each set an effect asks a least of (null for the rest).
+  if (s.LR.length) {
+    s.lrSuf = new Array(s.lrN.length).fill(null);
+    for (const k of s.st.lrLeastSets ?? [])
+      s.lrSuf[k] = lists.map((list) => {
+        const out = new Int32Array(list.length + 1);
+        for (let j = list.length - 1; j >= 0; j--) out[j] = out[j + 1] + list[j].inLr[k];
+        return out;
+      });
+  }
   // R88: least.R / least.suffix hold minus the least ownership the slots left can carry within a budget (configTables), or -Infinity when nothing
   // fits it. Its lists hold every man a completion could pick, so the least it shows is never more than a real completion's: a lower bound.
   s.least = s.ownCap === null ? null : cfg.ownLeast;
@@ -398,6 +418,7 @@ function add(s, c) {
   placed.push(c);
   s.ownSum += c.ownU ?? 0;
   if (c.inRule) for (let r = 0; r < CR.length; r++) s.crN[r] += c.inRule[r];
+  if (c.lrAny) for (let k = 0; k < c.inLr.length; k++) s.lrN[k] += c.inLr[k];
   s.teamN[c.teamIx]++;
   if (s.gameN[c.gameIx]++ === 0) s.games++;
   if (c.pos === "DST") s.dstOpp = c.oppIx;
@@ -433,6 +454,7 @@ function remove(s, c) {
   s.placed.pop();
   s.ownSum -= c.ownU ?? 0;
   if (c.inRule) for (let r = 0; r < CR.length; r++) s.crN[r] -= c.inRule[r];
+  if (c.lrAny) for (let k = 0; k < c.inLr.length; k++) s.lrN[k] -= c.inLr[k];
   s.teamN[c.teamIx]--;
   if (--s.gameN[c.gameIx] === 0) s.games--;
   if (c.pos === "DST") s.dstOpp = -1;
@@ -467,6 +489,23 @@ function countReachable(s, gi, kRem, start) {
     for (let h = gi; h < groups.length && can < want; h++)
       can += Math.min(h === gi ? kRem : groups[h].need, crSuf[q][h][h === gi ? start : 0]);
     if (can < want) return false;
+  }
+  return true;
+}
+
+/** False when a rule whose IF is already sure to hold asks a least of a set that the slots left (kRem in group gi from `start`, then every later group) cannot reach. */
+function lrReachable(s, gi, kRem, start) {
+  const { LR, lrN, groups, lrSuf } = s;
+  for (const r of LR) {
+    if (r.cond && tri(r.cond, lrN, false) !== 1) continue;
+    for (const e of r.effects) {
+      const want = e.lo - lrN[e.k];
+      if (want <= 0) continue;
+      let can = 0;
+      for (let h = gi; h < groups.length && can < want; h++)
+        can += Math.min(h === gi ? kRem : groups[h].need, lrSuf[e.k][h][h === gi ? start : 0]);
+      if (can < want) return false;
+    }
   }
   return true;
 }
@@ -523,6 +562,7 @@ function leaf(s, score, rem) {
   if (s.mates < rule.needOwn || s.mates > rule.capOwn || s.opps < rule.needOpp || s.opps > rule.capOpp) return;
   if (rule.withKeys.length && !rule.withKeys.every((k) => placed.some((p) => p.key === k))) return;
   for (const r of s.crLeast) if (s.crN[r] < CR[r].n) return;
+  if (s.LR.length && brokenRule(s.LR, s.lrN, true) >= 0) return;
   const salary = s.st.cap - rem;
   if (
     score > s.bestScore ||
@@ -599,6 +639,7 @@ function dfs(s, gi, kRem, start, rem, score) {
   }
   if (s.stackBinds && s.qbTeam !== -1 && !stackReachable(s, gi, kRem, start)) return;
   if (s.crLeast.length && !countReachable(s, gi, kRem, start)) return;
+  if (s.LR.length && !lrReachable(s, gi, kRem, start)) return;
   const list = s.lists[gi];
   const last = kRem === 1;
   const nextTable = last ? s.suffix[gi + 1] : s.R[gi][kRem - 1];
@@ -623,6 +664,10 @@ function dfs(s, gi, kRem, start, rem, score) {
     if (least && (last ? least.suffix[gi + 1] : least.R[gi][kRem - 1])[units(r2)] + room - c.ownU < 0) continue; // R88: no completion after him fits under the limit
     if (!canAdd(s, c)) continue;
     add(s, c);
+    if (c.lrAny && s.LR.length && brokenRule(s.LR, s.lrN, false) >= 0) {
+      remove(s, c); // a rule sure to hold is past its most with him: no finish can mend it
+      continue;
+    }
     if (isQbGroup) setMates(s);
     if (last) dfs(s, gi + 1, gi + 1 < groups.length ? groups[gi + 1].need : 0, 0, r2, s2);
     else dfs(s, gi, kRem - 1, j + 1, r2, s2);

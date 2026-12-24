@@ -24,7 +24,8 @@ import { validateIdArray } from "./id-checks.js";
 import { CEILING_REMOVED_SENTENCE } from "./objective.js";
 import { validateQbStacks, heldStackLocks } from "./qb-stacks.js";
 import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js";
-import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE } from "./cash.js";
+import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js";
+import { validateLineupRules } from "./if-rules.js"; // group limits and if-then rules (Adam 2:13 PM 12-24)
 import { lineupModeOf } from "../lineups/validate.js";
 import {
   varianceRequestError,
@@ -63,6 +64,7 @@ export const GENERATE_SETTING_KEYS = new Set([
   "variancePos",
   "variance", // GPP variance per position, or the older one percent at every position (sd-variance.js)
   "countRules", // GPP team, game and ownership rules (count-rules.js, items 8 and 9, Adam 2026-11-16)
+  "lineupRules", // GPP group limits and if-then rules (if-rules.js, Adam 2:13 PM 12-24)
   "no", // the open mode's NO men (no-list.js applyNo, Monday 11-23 item 4), GPP and Cash
   "maxTotalOwn", // R88 Max total own (max-own.js), GPP only
 ]);
@@ -74,6 +76,7 @@ const CASH_REFUSED = [
   { keys: ["maxExposure", "playerMaxExposure", "playerMinExposure", "spreadDst"], error: CASH_NOTES.exposure },
   { keys: ["minUnique"], error: CASH_NOTES.unique }, // Cash: no minimum unique, Adam 2026-10-17
   { keys: ["countRules"], error: COUNT_RULES_CASH_SENTENCE }, // team, game and ownership rules are GPP only
+  { keys: ["lineupRules"], error: LINEUP_RULES_CASH_SENTENCE }, // group limits and if-then rules are GPP only
   { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE }, // R88: GPP only
 ];
 // D73: the QB stack's two numbers, in Adam's words for the refusal sentence.
@@ -234,6 +237,7 @@ const SETTING_STEPS = [
   qbStacksStep,
   gamesChecked,
   countRulesStep,
+  lineupRulesStep,
 ];
 
 /** Unknown keys, the mode, variance and what Cash refuses: { out } (mode and variance set) or { error }. */
@@ -445,6 +449,18 @@ function countRulesStep(raw, out, ctx) {
     if (rulesChecked.error) return rulesChecked.error;
     if (rulesChecked.rules.length) out.countRules = rulesChecked.rules;
   }
+  return null;
+}
+
+/**
+ * Group limits and if-then rules (if-rules.js): their shape checked here, refused with the plain reason when malformed. A man, team or game they name that this slate's pool lacks is not
+ * a refusal: the engine switches that rule off for the build and says so (an old rule must never block a build).
+ */
+function lineupRulesStep(raw, out) {
+  if (raw.lineupRules === undefined || raw.lineupRules === null) return null;
+  const checked = validateLineupRules(raw.lineupRules);
+  if (checked.error) return checked.error;
+  if (checked.rules.length) out.lineupRules = checked.rules;
   return null;
 }
 

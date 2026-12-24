@@ -7,6 +7,7 @@ import { MAX_AT, CONFIGS, listNames } from "./soft.js"; // pure; Min % and soft 
 import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { medianOf } from "./cash.js"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
 import { membership, poolShortfalls } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { compileLineupRules, lrMembership, liftLineupRules, leastSets } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js"; // pure; R88 Max total own
 import {
   POSITIONS,
@@ -261,6 +262,59 @@ function applyCountRules(st, opts, all, lockCands, forcedIds, notes) {
   return null;
 }
 
+/**
+ * Group limits and if-then rules (if-rules.js), held to this build's pool: a rule naming a man the pool lacks (excluded, out, not on this slate) or a team or game the slate lacks is
+ * switched off with a note; his locks win over the rest (liftLineupRules, a note each); each man gets his membership flags for searchOne's counts and a signature trimPosition keeps
+ * equal between a man and his dominators. Never stops the build. The notes land once per build: every other prepare (a lineup's Min % men, the bends, the checks) passes a scratch list.
+ */
+function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
+  st.lineupRules = [];
+  st.lrSets = [];
+  st.lrLeastSets = [];
+  if (!opts.lineupRules?.length) return;
+  const teams = new Set();
+  const games = new Set();
+  for (const row of st.byId.values()) {
+    if (upper(row.team)) teams.add(upper(row.team));
+    if (upper(row.gameId)) games.add(upper(row.gameId));
+  }
+  const nameOf = (id) => st.byId.get(id)?.name ?? `player ${id}`;
+  const offWhy = (id) => {
+    if (opts.excludes.has(id)) return "is excluded";
+    const row = st.byId.get(id);
+    if (!row) return "is not on this slate";
+    const pos = rowPos(row);
+    const salary = num(row.salary);
+    if (!pos || salary === null || salary < 0) return "has no position or salary a classic lineup can use";
+    return `is kept out of the pool (${keptOutReason(rowFlags(row, pos, opts))})`;
+  };
+  const compiled = compileLineupRules(opts.lineupRules, {
+    keyOf: (id) => st.keyOfId.get(id),
+    poolKeys: new Set(all.map((c) => c.key)),
+    offWhy,
+    teams,
+    games,
+    nameOf,
+  });
+  for (const { rule, why } of compiled.off) notes.push(`The rule "${rule.name}" is off for this build: ${why}.`);
+  for (const c of all) {
+    c.inLr = lrMembership(compiled.sets, c);
+    c.lrAny = c.inLr.some((f) => f === 1);
+    c.lrSig = c.inLr.join("");
+  }
+  const lifted = liftLineupRules(
+    compiled.rules,
+    compiled.sets,
+    lockCands.filter((c) => !forcedIds.has(c.id)),
+    all,
+    nameOf,
+  );
+  notes.push(...lifted.notes);
+  st.lineupRules = lifted.rules;
+  st.lrSets = compiled.sets;
+  st.lrLeastSets = leastSets(lifted.rules);
+}
+
 /** Checks the locks fit the slots, the cap and the Max total own limit and records them on the state; the sentence that stops the build, or null. */
 function checkLocks(st, opts, lockCands, held, heldAre) {
   const locksAt = { QB: 0, RB: 0, WR: 0, TE: 0, DST: 0 };
@@ -431,6 +485,7 @@ function prepare(rows, opts, notes) {
     checkLocks(st, opts, lockCands, held, heldAre) ??
     resolveStacks(st, opts, all, lockCands, notes);
   if (ruleFatal) return stop(ruleFatal);
+  applyLineupRules(st, opts, all, lockCands, forcedIds, notes);
 
   const { qbs, byPos } = buildPositionLists(st, opts, all, lockCands);
   const spreadFatal = applySpread(st, opts, lockCands, forcedIds, qbs, byPos, notes);

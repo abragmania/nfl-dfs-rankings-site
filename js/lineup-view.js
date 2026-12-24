@@ -47,6 +47,13 @@ import {
   ownBodyHtml,
 } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
+  lineupRulesHtml,
+  lineupRulesSummary,
+  lineupRulesRequestText,
+  usableLineupRules,
+  playerView,
+} from "./lineup-if-rules.js"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import {
   state,
   opt,
   LINEUP_SLOTS,
@@ -264,12 +271,22 @@ function gppSettingsHtml(rowById, board) {
   // Items 8 and 9 (Adam 2026-11-16): NBA's way, two more fold rows with a chip line each; the closed line says the rules in force, so nothing hides while folded.
   const countRules = opt.countRules ?? [];
   const parts = slateParts(activeSlateRows(board), games);
+  // Adam 2:13 PM 12-24: the group limits and if-then rules under the grid; their count joins the section's closed line. Names come from the whole board, so a rule's man on another slate keeps his name.
+  const people = playerView(activeSlateRows(board));
+  const allNames = playerView(board?.rows ?? []);
+  const ruleList = lineupRulesHtml(
+    opt.lineupRules ?? [],
+    { parts, players: people.players, nameOf: allNames.nameOf },
+    opt.lineupRulesDropped ?? 0,
+  );
+  const ruleWords = lineupRulesSummary(opt.lineupRules ?? [], opt.lineupRulesDropped ?? 0);
+  const limitsWords = limitsSummary(countRules, parts, opt.maxPerTeam, opt.countRulesDropped);
   // Adam 11-16: the "N in the lineup: names" line is gone from the main view (the box below it says the same, and nothing reads it).
   return `${countRow}${foldHtml(`${row1}
     ${varianceRow}
     ${setopHtml("stack", "Stack", stackSummary(), stackBody)}
     ${setopHtml("rules", "Rules", activeRuleNames(), ruleRows)}
-    ${setopHtml("team-game", "Team, game and lineup rules", limitsSummary(countRules, parts, opt.maxPerTeam, opt.countRulesDropped), limitsBodyHtml(countRules, parts, opt.maxPerTeam))}
+    ${setopHtml("team-game", "Team, game and lineup rules", ruleWords ? `${limitsWords} · ${ruleWords}` : limitsWords, limitsBodyHtml(countRules, parts, opt.maxPerTeam, ruleList))}
     ${setopHtml("own-rules", "Ownership rules", summaryText(countRules, parts, true, opt.countRulesDropped), ownBodyHtml(countRules))}
     ${setopHtml("caps", "Position caps, spread defenses, avoid games", capsSummary(board), `${capRow}${spreadRow}${avoidRow}`)}
     ${qbSection}`)}`;
@@ -557,7 +574,12 @@ export function optSummaryText(board) {
     minUnique: parseWhole(opt.minUnique, 1, OPT_MAX_UNIQUE, OPT_DEFAULT_UNIQUE),
     objective: effectiveObjective(opt.objective),
     varianceText: variance ? varianceSummary(variance) : "",
-    countText: requestText(splitLive(opt.countRules ?? [], slateParts(rows, activeSlateGames(board))).live),
+    countText: [
+      requestText(splitLive(opt.countRules ?? [], slateParts(rows, activeSlateGames(board))).live),
+      lineupRulesRequestText(usableLineupRules(opt.lineupRules ?? []).live),
+    ]
+      .filter(Boolean)
+      .join(", "),
   };
   return activeRulesSummary(shown, {
     games: activeSlateGames(board),

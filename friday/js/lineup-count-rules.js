@@ -237,7 +237,7 @@ const sidesOf = (game) => game.split("@");
  * which sets Max per team for every team (D76: the quarterback's team and his opponent exempt). A team box with no Max of its own shows Max per team greyed; a number typed in it is
  * that team's own Max, which always holds. A team or game rule off this slate stays a chip with × under the grid (kept, said, not sent).
  */
-export function limitsBodyHtml(rules, parts, maxPerTeam) {
+export function limitsBodyHtml(rules, parts, maxPerTeam, ruleListHtml = "") {
   const valueOf = (kind, subject, op) => {
     const r = rules.find((x) => x.kind === kind && x[kind] === subject && x.op === op);
     return r ? String(r.n) : "";
@@ -276,8 +276,9 @@ export function limitsBodyHtml(rules, parts, maxPerTeam) {
     ? `<div class="teams cr-line"><span class="tl">Off this slate:</span><span class="ovs">${offChips}</span></div>`
     : "";
   const msg = crUi.msg && crUi.open === null ? `<div class="ovmsg tgl-msg">${escapeHtml(crUi.msg)}</div>` : "";
-  // Adam 2:13 PM 12-24: this section holds the rules ("Team, game and lineup rules", apart from the Build rules' switches); the team and game limits are its first part, and the IF/THEN rule list comes under them (the empty holder below).
-  return `<div class="opt-subtitle">Team and game limits</div>${top}${msg}<div class="tgl-grid">${head}${lines.join("")}</div>${offLine}<div class="opt-rule-list" data-rule-list></div>`;
+  // Adam 2:13 PM 12-24: this section holds the rules ("Team, game and lineup rules", apart from the Build rules' switches); the team and game limits are its first part, and the
+  // group limits and if-then rules come under them (`ruleListHtml`, lineup-if-rules.js lineupRulesHtml).
+  return `<div class="opt-subtitle">Team and game limits</div>${top}${msg}<div class="tgl-grid">${head}${lines.join("")}</div>${offLine}<div class="opt-rule-list" data-rule-list>${ruleListHtml}</div>`;
 }
 
 const FORM_OF = { "own-add": "own" };
@@ -322,7 +323,11 @@ export function wireCountRules(root, ctx) {
       ctx.set(made.rules);
       // No redraw, so Tab goes on to the next box: only the closed line follows.
       const closed = root.querySelector('[data-setop="team-game"] em');
-      if (closed) closed.textContent = limitsSummary(made.rules, ctx.parts(), ctx.getMax(), ctx.dropped?.());
+      if (closed) {
+        const more = ctx.moreSummary?.() ?? ""; // the group limits and if-then rules' count, which shares this closed line
+        const text = limitsSummary(made.rules, ctx.parts(), ctx.getMax(), ctx.dropped?.());
+        closed.textContent = more ? `${text} · ${more}` : text;
+      }
     });
   });
   root.querySelectorAll("[data-cr-op]").forEach((btn) => {

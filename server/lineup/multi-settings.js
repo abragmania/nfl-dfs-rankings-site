@@ -5,6 +5,7 @@ import { parseEntries, globalRule } from "./qb-stacks.js"; // pure; per-QB stack
 import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { resolveVariance, varianceIgnoredNotes, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
 import { validateCountRules } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { validateLineupRules } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import { readMaxTotalOwn } from "./max-own.js"; // pure; R88 Max total own
 
 // --------------------------------------------------------------------------------------------------------
@@ -191,10 +192,14 @@ function readObjectiveAndLimits(s, notes) {
   const countChecked = validateCountRules(s.countRules);
   if (countChecked.error && fatal === null)
     fatal = `The team, game and ownership rules were refused: ${countChecked.error}`;
+  // Group limits and if-then rules (if-rules.js): hard, never bent, GPP only (cash.js drops them and says so). Refused whole when malformed, never partly used.
+  const lineupChecked = cash ? { rules: [] } : validateLineupRules(s.lineupRules);
+  if (lineupChecked.error && fatal === null)
+    fatal = `The group limits and if-then rules were refused: ${lineupChecked.error}`;
   // R88 Max total own: GPP only, hard; cash reads none (cash.js drops it and says so). A value the route would refuse builds nothing.
   const maxOwn = cash ? { limit: null } : readMaxTotalOwn(s.maxTotalOwn, SLOT_COUNT);
   if (maxOwn.fatal && fatal === null) fatal = maxOwn.fatal;
-  return { objective, cash, countChecked, maxOwn, fatal };
+  return { objective, cash, countChecked, lineupChecked, maxOwn, fatal };
 }
 
 /** The position exposure caps as whole lineups, their labels and the percents asked. */
@@ -240,7 +245,7 @@ function normaliseSettings(settings, slate, existingCount, notes) {
   for (const key of RULE_KEYS) rules[key] = given[key] === undefined ? true : Boolean(given[key]);
 
   const { stackOwn, stackOpp, stackOwnOrMore, stackOppOrMore } = readStack(s, given, notes);
-  const { objective, cash, countChecked, maxOwn, fatal } = readObjectiveAndLimits(s, notes);
+  const { objective, cash, countChecked, lineupChecked, maxOwn, fatal } = readObjectiveAndLimits(s, notes);
   const { capCount, capLabel, capPct } = readPositionCaps(s, count, notes);
 
   // Per-player Max % and Min % (D74): {id: {pct}}, sized like the position caps, a Min rounded down; a malformed entry is
@@ -284,6 +289,7 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     allowRbGames: new Set(idList(s.allowRbGames).map(upper)),
     avoidGames: new Set(idList(s.avoidGames).map(upper)),
     countRules: countChecked.rules ?? [],
+    lineupRules: (lineupChecked.rules ?? []).filter((r) => r.on), // a rule he switched off is his choice; the rest are held to the pool in prepare (multi-prepare.js applyLineupRules)
     maxTotalOwn: maxOwn.limit ?? null, // R88: a percent, or null for none
     recheckMaxTotalOwn: num(s._recheckMaxTotalOwn), // tests only: the limit the made-lineup re-check uses (multi-batch.js), so a break can be reached
     recheckRules: Array.isArray(s._recheckRules) ? s._recheckRules : null, // tests only: the rules the invariant re-checks, so a break can be reached

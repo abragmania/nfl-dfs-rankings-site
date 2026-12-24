@@ -488,6 +488,8 @@ export function buildGenerateSettings(form) {
   if (variancePos) settings.variancePos = variancePos;
   // Team, game and ownership rules (items 8 and 9): only the rules this slate can use, sent as they are (the server's count-rules.js checks them); none sent means none.
   if (form.countRules?.length) settings.countRules = form.countRules.map((r) => ({ ...r }));
+  // Group limits and if-then rules (Adam 2:13 PM 12-24): the finished ones switched on (lineup-if-rules.js usableLineupRules), sent as they are (the server's if-rules.js checks them).
+  if (form.lineupRules?.length) settings.lineupRules = JSON.parse(JSON.stringify(form.lineupRules));
   return settings;
 }
 

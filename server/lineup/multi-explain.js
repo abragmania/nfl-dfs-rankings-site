@@ -13,6 +13,7 @@ import {
 } from "./soft.js"; // pure; Min % and soft rules
 import { objectiveScore } from "./objective.js"; // pure; cash mode job 1, 2026-10-17
 import { explainRules, teamCapWords } from "./count-rules.js"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { collidingRules, joinRuleWords } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import {
   RULE_KEYS,
   RULE_LABELS,
@@ -101,6 +102,47 @@ function countRulesWhy(c, pin = null) {
   });
 }
 
+/**
+ * Why no lineup can be made when the group limits and if-then rules are the cause (if-rules.js collidingRules): the rules that collide, each one needed for the failure, in plain words,
+ * or null when they are not the cause. Each probe searches the lineup again with only some of the rules on and every other setting as it stands, on the quarterback checks' node allowance.
+ */
+function lineupRulesWhy(c, pin = null) {
+  const { opts } = c;
+  const rules = opts.lineupRules;
+  if (!rules.length) return null;
+  const base = c.settings && typeof c.settings === "object" ? c.settings : {};
+  const probe = (ids) => {
+    const o2 = normaliseSettings(
+      {
+        ...base,
+        ...(pin ? { locks: [...opts.locks, pin] } : {}),
+        lineupRules: rules.filter((r) => ids.includes(r.id)),
+        count: opts.count,
+      },
+      c.slate,
+      c.existingCount,
+      [],
+    );
+    o2.capCount = opts.capCount;
+    const st2 = prepare(c.rows, o2, []);
+    if (st2.fatal) return false;
+    const prev2 = makePrevIndex(st2, c.prevKeys, 1);
+    const limit = Math.max(0, Math.min(opts.diagNodeLimit, opts.checkTotalLimit - opts.checkUsed));
+    const r = searchOne(st2, availableLists(st2, o2, c.counts ?? new Map(), prev2), prev2, o2, limit);
+    opts.checkUsed += r.nodes;
+    return r.best ? true : r.aborted ? null : false;
+  };
+  const found = collidingRules(
+    rules.map((r) => r.id),
+    probe,
+  );
+  if (!found) return null;
+  const names = found.map((id) => `"${rules.find((r) => r.id === id).name}"`);
+  return names.length === 1
+    ? `the rule ${names[0]} cannot be met with your other settings`
+    : `the rules ${joinRuleWords(names)} collide: they cannot all be met together with your other settings (switching any one of them off lets a lineup through)`;
+}
+
 /** Per-QB entries: each unlocked entry QB is tried alone first; one who fits no lineup gets a note; returns the keys noted. */
 function entryQbChecks(rows, settings, slate, existingCount, prevKeys, opts, st, notes) {
   const reported = new Set();
@@ -149,13 +191,14 @@ function entryQbChecks(rows, settings, slate, existingCount, prevKeys, opts, st,
       break;
     } // past the deadline: no note from a diagnosis that did not finish
     // A team, game or ownership rule can be what keeps him out (his stack needs two KC teammates and "KC ≤ 1"): when no setting bends to let him in, the rules are asked with him locked.
-    const rulesWhy = opts.countRules.length
-      ? countRulesWhy({ opts, settings, slate, rows, existingCount, prevKeys }, qb.id)
-      : null;
+    const ctx = { opts, settings, slate, rows, existingCount, prevKeys };
+    const countWhy = opts.countRules.length ? countRulesWhy(ctx, qb.id) : null;
+    const rulesWhy = countWhy ?? (opts.lineupRules.length ? lineupRulesWhy(ctx, qb.id) : null); // a group limit or if-then rule can keep him out too
+    const rulesWord = countWhy ? "The team, game or ownership rules" : "The group limits and if-then rules";
     const stackWhy = `${qb.name} cannot be in any lineup with his stack settings: ${diagnosisSentence(d.trials, { n: 0, existingCount, perQb: opts.qbStacks.size > 0, capText: money(opts.cap) })}.`;
     if (!rulesWhy) notes.push(stackWhy);
     else if (d.trials.some((t) => t.found))
-      notes.push(`${stackWhy} The team, game or ownership rules are also why: ${rulesWhy}.`); // both are causes: relaxing either lets him in
+      notes.push(`${stackWhy} ${rulesWord} are also why: ${rulesWhy}.`); // both are causes: relaxing either lets him in
     else notes.push(`${qb.name} cannot be in any lineup: ${rulesWhy}.`);
   }
   return reported;
@@ -381,4 +424,4 @@ function diagnosisTrials(x) {
   });
 }
 
-export { bendLineup, countRulesWhy, entryQbChecks, mustCapCause };
+export { bendLineup, countRulesWhy, lineupRulesWhy, entryQbChecks, mustCapCause };

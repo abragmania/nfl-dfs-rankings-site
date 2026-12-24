@@ -44,6 +44,13 @@ import { requestTab } from "./lineup-tabs.js"; // Part F: the GPP | Cash click's
 import { variancePosProblem, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js"; // GPP variance per position (Adam 2026-11-11)
 import { buildAfterQuiet } from "./lineup-left-out-panel.js"; // Part F: a Build goes before the quiet Left out build
 import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import {
+  usableLineupRules,
+  incompleteNotes,
+  wireLineupRules,
+  playerView,
+  lineupRulesSummary,
+} from "./lineup-if-rules.js"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
 import { noForRequest, noNamesOf } from "./no-picks.js"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
 import { keepClassicBuild } from "./classic-kept-builds.js"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
 // The R87 split's three files (see the head): imported last, so every module above loads in the order it did before the split.
@@ -247,6 +254,10 @@ async function doGenerate() {
       variancePos: opt.variancePos,
       countRules: splitLive(opt.countRules ?? [], slateParts(activeSlateRows(board), activeSlateGames(board))).live,
     };
+    // Group limits and if-then rules: the finished ones switched on are sent; an unfinished one is kept on the page and named in this Build's notes (never left out silently).
+    const lineupRules = usableLineupRules(opt.lineupRules ?? []);
+    form.lineupRules = lineupRules.live;
+    slateNotes.push(...incompleteNotes(lineupRules.incomplete));
     sent = buildGeneratePayload(form, slateKey);
     // The pre-Go Min % checks read the request as built: only the locks that stay in this slate count (the route sees those alone).
     const rowAt = (id) => rowOf.get(String(id));
@@ -581,12 +592,35 @@ export function wireOptimizer(container) {
     }, // kept with the other GPP settings, per slate (lineup-memory.js)
     parts: () => slateParts(activeSlateRows(store.get().board), activeSlateGames(store.get().board)),
     dropped: () => opt.countRulesDropped,
+    moreSummary: () => lineupRulesSummary(opt.lineupRules ?? [], opt.lineupRulesDropped ?? 0),
     getMax: () => opt.maxPerTeam ?? "",
     setMax: (text) => {
       opt.maxPerTeam = text;
       savePersisted();
       refreshSummary();
     },
+    commit,
+  });
+  wireLineupRules(container, {
+    get: () => opt.lineupRules ?? [],
+    set: (rules) => {
+      opt.lineupRules = rules;
+      savePersisted();
+      refreshSummary();
+    }, // kept with the other GPP settings, per slate (lineup-memory.js)
+    view: () => {
+      const board = store.get().board;
+      const people = playerView(activeSlateRows(board));
+      const all = playerView(board?.rows ?? []);
+      return {
+        parts: slateParts(activeSlateRows(board), activeSlateGames(board)),
+        players: people.players,
+        nameOf: all.nameOf,
+        idOf: people.idOf, // a name typed or picked must be a man of the slate on screen
+        labelOf: all.labelOf,
+      };
+    },
+    active: () => opt.mode !== "cash",
     commit,
   });
   const settingsEl = container.querySelector("#opt-panel");

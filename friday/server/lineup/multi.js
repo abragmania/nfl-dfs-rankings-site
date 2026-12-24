@@ -31,6 +31,7 @@ import { cashEngineSettings } from "./cash.js"; // pure; entered only when setti
 import { byRealTotal } from "./sd-variance.js"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
 import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js";
 import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js"; // pure; team, game and ownership rules
+import { lrCounts, touchedNote } from "./if-rules.js"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import { prepare } from "./multi-prepare.js";
 import { makePrevIndex, availableLists, searchOne } from "./multi-search.js";
 import { entryQbChecks } from "./multi-explain.js";
@@ -81,6 +82,9 @@ export { usableDsts } from "./multi-search.js";
  *   allowRbGames, avoidGames: game keys as on the board (row.gameId, e.g. "DET@ARI").
  *   countRules (GPP only; count-rules.js): hard rules asking at least or at most N men from one team, one game, or strictly under or over a percent owned (a man with no
  *     figure is in neither); every lineup keeps all of them, none bends, and a lineup they make impossible is named in a note (countRulesWhy).
+ *   lineupRules (GPP only; if-rules.js): group limits and if-then rules, each { id, name, on, if, then }; hard inside the exact search, none bends. A rule naming a man the pool
+ *     lacks switches itself off with a note; his locks and excludes win over a rule, with a note; rules that collide are named (lineupRulesWhy); a note after the build says how many
+ *     lineups each rule's IF held in.
  *   maxPerTeam: most players (defense included) from one team, as optimize.js maxFromTeam; default none. D76: it
  *     never limits the lineup quarterback's team or the team he faces, only every other team.
  *   Every running back, receiver and tight end counts toward the stack (D55 as amended 2026-10-17); catchers is ignored.
@@ -267,10 +271,24 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
   notes.push(
     ...mustAboveCapNotes(mustAboveCapItems(st, opts, counts, prevKeys.slice(existingList.length)), b.lineups.length),
   );
+  const touched = lineupRulesTouched(st, b.lineups);
+  if (touched) notes.push(touched);
   const short = shortNote(b.lineups.length);
   if (short) notes.push(short);
   const answer = shown(b.lineups, b.bends);
   return { lineups: answer.lineups, exposure: exposureOf(st, prevKeys, opts), notes, bends: answer.bends };
+}
+
+/** The note after a build saying how many of the lineups made each group limit or if-then rule's IF held in, and which held in none (if-rules.js touchedNote); null for none. */
+function lineupRulesTouched(st, lineups) {
+  if (!st.lineupRules?.length || !lineups.length) return null;
+  const counts = lineups.map((l) =>
+    lrCounts(
+      st.lrSets.length,
+      l.ids.map((id) => st.candByKey.get(st.keyOfId.get(String(id)))),
+    ),
+  );
+  return touchedNote(st.lineupRules, counts);
 }
 
 /**

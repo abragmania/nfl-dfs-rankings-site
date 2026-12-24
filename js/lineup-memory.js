@@ -4,6 +4,7 @@
 // (tests/lineup-memory.test.mjs); lineup-memory-sync.js reads and writes through them. A remembered setting that is not valid reads as the default, never as an error.
 import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js";
 import { cleanStoredRules } from "./lineup-count-rules.js"; // GPP team, game and ownership rules (items 8 and 9)
+import { cleanStoredLineupRules } from "./lineup-if-rules.js"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const text = (v, fallback) => (typeof v === "string" ? v : fallback);
@@ -25,6 +26,7 @@ export function settingsToStore(opt) {
     spreadDst: opt.spreadDst === true,
     variancePos: { ...opt.variancePos }, // GPP Variance % per position, as typed
     countRules: (opt.countRules ?? []).map((r) => ({ ...r })), // GPP team, game and ownership rules (items 8 and 9), per slate
+    lineupRules: JSON.parse(JSON.stringify(opt.lineupRules ?? [])), // GPP group limits and if-then rules, per slate, unfinished ones too
     avoid: [...opt.avoid],
     cashAvoid: [...(opt.cash?.avoid ?? [])],
     cashCount: opt.cash?.count,
@@ -46,6 +48,7 @@ export function cleanSettings(
   const out = {
     ...defaults,
     ...(defaults.countRules ? { countRules: [...defaults.countRules] } : {}),
+    ...(defaults.lineupRules ? { lineupRules: [...defaults.lineupRules] } : {}),
     maxExp: { ...defaults.maxExp },
     ...(defaults.variancePos ? { variancePos: { ...defaults.variancePos } } : {}),
     rules: { ...defaults.rules },
@@ -74,6 +77,11 @@ export function cleanSettings(
     const read = cleanStoredRules(raw.countRules); // a rule the server's check refuses is left out, counted (the closed lines say it) and warned about
     out.countRules = read.rules;
     out.countRulesDropped = read.dropped;
+  }
+  if (raw.lineupRules !== undefined) {
+    const read = cleanStoredLineupRules(raw.lineupRules); // a malformed rule is left out, counted (the section's closed line says it) and warned about
+    out.lineupRules = read.rules;
+    out.lineupRulesDropped = read.dropped;
   }
   const games = (list, fallback) =>
     Array.isArray(list) ? [...new Set(list.filter((g) => typeof g === "string"))] : fallback;

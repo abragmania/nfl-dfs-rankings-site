@@ -77,11 +77,13 @@ function availableLists(st, opts, counts, prev) {
  *   trimming never changes the answer.
  *   Per-QB entries (qb-stacks.js): marked players and entry QBs are never dropped or used as replacements; their teams are guarded as stack teams.
  *   R88 Max total own: with the limit set a dominator must also own no more than p, so M - p + q keeps M's own total or less.
+ *   Group limits and if-then rules: a dominator must sit in exactly the same counted sets as p, so M - p + q leaves every set's count, and so every rule's IF and THEN, as in M.
  */
 function trimPosition(list, pos, st, opts, prev) {
   if (list.length <= 1) return list;
   const rules = opts.rules;
   const countRules = st.countRules?.length > 0;
+  const lineupRules = st.lineupRules?.length > 0;
   const ownLimited = st.maxOwnU !== null && st.maxOwnU !== undefined;
   const need = Math.max(1, MAX_AT[pos] - st.locksAt[pos]);
   const perTeamCap = opts.maxPerTeam ? Math.floor(8 / opts.maxPerTeam) : 0;
@@ -118,6 +120,7 @@ function trimPosition(list, pos, st, opts, prev) {
       if (q.salary > p.salary || q.score < p.score) continue;
       if (q.salary === p.salary && q.score === p.score && cmpId(q.id, p.id) >= 0) continue;
       if (countRules && q.crSig !== p.crSig) continue; // a swap must leave every team, game and ownership count as it was
+      if (lineupRules && q.lrSig !== p.lrSig) continue; // and every count a group limit or if-then rule reads, so each rule's IF and THEN come out the same
       if (ownLimited && q.ownU > p.ownU) continue; // R88: M - p + q must stay under Max total own, so q owns no more than p
       total++;
       if (q.teamIx === p.teamIx) sameTeam++;
