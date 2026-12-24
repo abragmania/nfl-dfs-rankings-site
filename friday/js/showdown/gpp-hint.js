@@ -9,7 +9,6 @@
 // the working lineup asks when it fills, a card when it comes into view; one request is out at a time.
 import { escapeHtml } from "../format.js";
 import { isSampleMode } from "../api.js";
-import { onSitePage } from "../tabs.js";
 import { postShowdownGppHint } from "./api.js";
 import { optimizerState, optimizerLive } from "./optimizer.js";
 import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js";
@@ -32,7 +31,7 @@ const findRow = (board, id) =>
 /** True on the live app (not the site, not sample mode). */
 function hintAllowed() {
   if (typeof window === "undefined") return false;
-  if (onSitePage() || isSampleMode()) return false;
+  if (isSampleMode()) return false;
   return optimizerLive();
 }
 
