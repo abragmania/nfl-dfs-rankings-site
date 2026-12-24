@@ -440,6 +440,16 @@ export function jumpToResults() {
   store.set({ activeTab: "lineups" });
 }
 
+/** One man's Min % or Max % text kept on the slate on screen ("" removes it) and saved: the pool's boxes and the player card's. `field`: "playerMin" or "playerMax". */
+export function setPlayerLimit(field, id, text) {
+  const key = slateKeyOf(store.get().board);
+  const map = { ...(field === "playerMax" ? playerMaxFor(key) : playerMinFor(key)) };
+  if (text === "") delete map[id];
+  else map[id] = text;
+  opt[field] = { ...opt[field], [key]: map };
+  savePersisted();
+}
+
 export function wireOptimizer(container) {
   // ChatGPT wish i: the footer summary follows the boxes that do not re-render the panel as they are typed in.
   const refreshSummary = () => {
@@ -653,9 +663,9 @@ export function wireOptimizer(container) {
   );
   // The pool's Min % and Max % boxes (A3, round 3 fixes; limit-box.js): kept per slate and saved to localStorage when the box closes (Enter or a click
   // away; Esc puts the old text back; an emptied box removes the limit). Typing alone changes nothing; a Build started while one is open reads it (doGenerate).
-  for (const [field, attr, forSlate] of [
-    ["playerMax", "data-player-max", playerMaxFor],
-    ["playerMin", "data-player-min", playerMinFor],
+  for (const [field, attr] of [
+    ["playerMax", "data-player-max"],
+    ["playerMin", "data-player-min"],
   ]) {
     container.querySelectorAll(`[${attr}]`).forEach((el) => {
       const id = el.getAttribute?.(attr) ?? el.dataset[field];
@@ -674,13 +684,8 @@ export function wireOptimizer(container) {
         doc: typeof document === "undefined" ? null : document,
         parse: parsePct,
         save: (text) => {
-          const key = slateKeyOf(store.get().board);
           wasCrossed = crossedNow();
-          const map = { ...forSlate(key) };
-          if (text === "") delete map[id];
-          else map[id] = text;
-          opt[field] = { ...opt[field], [key]: map };
-          savePersisted();
+          setPlayerLimit(field, id, text);
         },
         afterSave: () => {
           if (crossedNow() !== wasCrossed) commit(); // item 18: the row's `Min is above Max` appears or goes (an open box is carried through the redraw)

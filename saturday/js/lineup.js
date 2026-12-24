@@ -330,6 +330,13 @@ function dropStaleMessages(board) {
   lastMessageScope = scope;
 }
 
+/** The Optimizer's state brought up to the board without drawing its panel: the player card reads and writes it from any tab, before the panel was ever drawn too (a write there must not save over the remembered choices with empty ones). */
+export function syncLineupState(board) {
+  hydrateFromStorage();
+  validateAgainstBoard(board);
+  syncLineupMemory(board);
+}
+
 let lastFiltersJson = null; // the filters as of the last draw: a draw after a filter changed puts the table back in view (keepPoolHeadInView)
 
 export function renderLineupPanel(container, callbacks) {

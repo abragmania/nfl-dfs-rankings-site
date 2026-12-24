@@ -35,7 +35,23 @@ body.pc-open { overflow: hidden; }
 .pc-grade.tier-strong { background: var(--grade-v2-bg); border-color: var(--grade-v2); }
 .pc-grade.tier-weak { background: var(--grade-v4-bg); border-color: var(--grade-v4); }
 
-.pc-strip { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-3); padding: 0.5rem 0.625rem; background: var(--bg-elevated-2); border-radius: 0.5rem; }
+.pc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+.pc-ctl { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.25rem 0.625rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--bg-elevated-2); color: var(--text); font: inherit; cursor: pointer; }
+.pc-ctl svg { width: 0.875rem; height: 0.875rem; }
+.pc-ctl.on { border-color: var(--accent); color: var(--accent-text); }
+.pc-ctl:disabled { opacity: 0.4; cursor: default; }
+.pc-limit-cell { display: inline-flex; align-items: center; gap: 0.375rem; }
+.pc-limit { width: 3.25rem; padding: 0.25rem 0.375rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--bg-elevated-2); color: var(--text); font: inherit; text-align: right; }
+.pc-limit.invalid { border-color: var(--danger); }
+.pc-ctl:focus-visible, .pc-limit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pc-controls .limit-hint { position: static; white-space: nowrap; }
+.pc-ctl-msg { color: var(--amber); }
+.pc-news { color: var(--text); }
+.pc-news-src { display: block; font-size: 0.6875rem; color: var(--text-muted); }
+.pc-matchup { margin-top: var(--sp-3); }
+.pc-matchup .pc-strip { margin-top: 0; }
+
+.pc-strip { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-3); padding: 0.5rem 0.625rem; background: var(--bg-elevated-2); border-radius: 0.5rem; }
 .pc-fig { display: flex; flex-direction: column; }
 .pc-fig-label { font-size: 0.6875rem; color: var(--text-muted); letter-spacing: 0.03em; } /* the labels are written as the standard has them: Sal, CPT Sal, Proj, Own, CPT Own (D1) */
 .pc-fig-value { font-size: var(--fs-md); font-weight: 600; }
@@ -44,7 +60,7 @@ body.pc-open { overflow: hidden; }
 .pc-bio { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: var(--sp-3); font-size: var(--fs-sm); color: var(--text-muted); }
 
 .pc-log { margin-top: var(--sp-3); }
-.pc-log-title { margin: 0 0 0.25rem; font-size: var(--fs-md); font-weight: 600; }
+.pc-log-title, .pc-matchup-title { margin: 0 0 0.25rem; font-size: var(--fs-md); font-weight: 600; }
 .pc-src { margin-left: 0.375rem; font-size: 0.6875rem; font-weight: 500; color: var(--text-dim); }
 .pc-log-wrap { overflow-x: auto; }
 .pc-log-table { width: 100%; border-collapse: collapse; font-size: 0.7813rem; font-variant-numeric: tabular-nums; }
@@ -65,7 +81,7 @@ body.pc-open { overflow: hidden; }
 .pc-empty { padding: 0.5rem 0.125rem; color: var(--text-muted); font-size: var(--fs-sm); }
 .pc-source { margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--text-muted); }
 .pc-stale { display: inline-block; padding: 0 0.375rem; border-radius: 0.25rem; background: rgba(var(--amber-rgb), 0.18); color: var(--amber); font-weight: 600; }
-.pc-link { color: var(--accent-text); margin-left: 0.375rem; }
+.pc-link { color: var(--accent-text); margin-left: 0.375rem; white-space: nowrap; }
 
 @media (max-width: 700px) {
   .pc-head { flex-wrap: wrap; }

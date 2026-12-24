@@ -15,7 +15,7 @@ import { wireDkDownload } from "./dk-lineup-ui.js"; // A12: Download DK CSV for 
 import { onConfirmDismiss } from "./confirm-inline.js"; // B13: Esc and a click outside close an open confirm
 import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
 import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js";
-import { unlockPool, lockPool, removeSlot, pickPoolRow } from "./lineup-slots.js";
+import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js";
 import {
   doSaveLineup,
   doRenameLineup,
@@ -26,7 +26,7 @@ import {
   clearAllHasContent,
   doClearAll,
 } from "./lineup-saved.js";
-import { state, opt, commit, clearAddMessage, boardRowMap } from "./lineup.js";
+import { state, opt, commit, boardRowMap } from "./lineup.js";
 
 // --------------------------------------------------------------------------------------------------------
 // Wiring
@@ -130,20 +130,7 @@ export function wire(container) {
   });
   container.querySelectorAll("[data-action='row-exclude']").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const id = btn.dataset.id;
-      opt.cashUndo = null; // Cash 3b fix round, 2026-10-17: an exclude after Make them Must is never silently undone by Undo
-      if (state.excludes.has(id)) {
-        state.excludes.delete(id);
-      } else {
-        state.excludes.add(id);
-        state.locks.delete(id);
-        for (let i = 0; i < state.slots.length; i++) {
-          if (state.slots[i] && state.slots[i].id === id) {
-            state.slots[i] = null;
-            clearAddMessage(); // the slot he held is open again: "no empty slot" is no longer true
-          }
-        }
-      }
+      toggleExclude(btn.dataset.id);
       commit();
     });
   });

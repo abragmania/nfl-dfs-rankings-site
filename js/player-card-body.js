@@ -3,9 +3,12 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, pct1, localStamp, textColourFor, logoFor } from "./format.js";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js";
 import { TEAM_BY_ABBR } from "./teams-data.js";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml } from "./table.js";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js";
+import { refusalNoteHtml } from "./limit-box.js";
+import { crossedNoteHtml } from "./limit-cross.js";
 import { gameLogTableHtml } from "./player-card-log.js";
 import { twogunCallsOut } from "./out.js";
 import { bumpStepsOf, bumpPctText } from "./bump-control.js";
@@ -246,14 +249,24 @@ export function figureSources(row, board) {
   };
 }
 
-/** This week's figures from the clicked row: Sal, Proj and Own (a Showdown row also CPT Sal, CPT Proj and CPT Own) with the injury tag, and under them each figure's real source and as-of (figureSources). */
-export function stripHtml(row, asOf = null, board = null) {
-  if (!row) return "";
-  const showdown = row.cptSalary !== undefined && row.ownFlex !== undefined;
+const isShowdownRow = (row) => row?.cptSalary !== undefined && row?.ownFlex !== undefined;
+
+const cell = (label, value, title = "") =>
+  `<div class="pc-fig"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="pc-fig-label">${label}</span><span class="pc-fig-value">${value}</span></div>`;
+
+/** A classic row's Val and TwoGun figures as the pool prints them; a figure the board does not hold is a dash, never 0. */
+function extraFigures(row) {
+  const num = (v, text) => (typeof v === "number" && Number.isFinite(v) ? text(v) : dash);
+  return [
+    cell("Val", num(row.value, dec2), "Val: projection per $1,000 of salary"),
+    ...TG_COLUMNS.map((c) => cell(c.key === "tgMed" ? "Median" : c.label, num(row.tg?.[c.field], dec1), c.title)),
+  ].join("");
+}
+
+/** The figures of the clicked row: Sal, Proj and Own, then on classic Val, Median, Nuke, 3x% and 4x% (a Showdown row instead has CPT Sal, CPT Proj and CPT Own), with the injury tag. */
+function figuresHtml(row, src) {
+  const showdown = isShowdownRow(row);
   const own = showdown ? row.ownFlex : row.own;
-  const src = figureSources(row, board); // asOf (the board's build time) is no longer a stand-in for a source's own time
-  const cell = (label, value, title = "") =>
-    `<div class="pc-fig"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="pc-fig-label">${label}</span><span class="pc-fig-value">${value}</span></div>`;
   const figs = [
     cell("Sal", money(row.salary), src.sal), // optimizer standard D1: Sal, Proj, Own; the Captain seat's wear CPT
     showdown ? cell("CPT Sal", money(row.cptSalary), src.sal) : "",
@@ -267,7 +280,18 @@ export function stripHtml(row, asOf = null, board = null) {
       : "",
     cell("Own", pct1(own) ?? dash, own == null ? "No source has published ownership for him" : src.own),
     showdown && row.ownCpt != null ? cell("CPT Own", pct1(row.ownCpt), `Captain ownership. ${src.ownCpt}`) : "",
+    showdown ? "" : extraFigures(row),
   ].join("");
+  const tag = lineOutTagOrStatus(row);
+  const status = tag
+    ? `<div class="pc-fig pc-fig-tag" title="${escapeHtml(`Injury status from ${row.injury?.source ?? (row.src?.status === "twogun" ? "TwoGun" : "a source the board does not name")}`)}"><span class="pc-fig-label">Status</span><span class="pc-fig-value">${tag}</span></div>`
+    : "";
+  return `<div class="pc-strip">${figs}${status}</div>`;
+}
+
+/** Each shown figure's real source and as-of (figureSources), one line each. */
+function stampsHtml(row, src) {
+  const showdown = isShowdownRow(row);
   // A Showdown man whose Captain ownership is shown and says something else than his FLEX ownership gets both, named; otherwise one Ownership line.
   const cptShown = showdown && row.ownCpt != null && src.ownCpt !== src.own;
   const lines = cptShown
@@ -278,12 +302,76 @@ export function stripHtml(row, asOf = null, board = null) {
         src.ownCpt.replace(/^Ownership/, "Captain ownership"),
       ]
     : [src.sal, src.proj, src.own];
-  const tag = lineOutTagOrStatus(row);
-  const status = tag
-    ? `<div class="pc-fig pc-fig-tag" title="${escapeHtml(`Injury status from ${row.injury?.source ?? (row.src?.status === "twogun" ? "TwoGun" : "a source the board does not name")}`)}"><span class="pc-fig-label">Status</span><span class="pc-fig-value">${tag}</span></div>`
+  return `<div class="pc-strip-source">${lines.filter(Boolean).map(escapeHtml).join("<br>")}</div>`;
+}
+
+/** The figures with their stamps under them (the card itself puts the stamps at its foot). */
+export function stripHtml(row, asOf = null, board = null) {
+  if (!row) return "";
+  const src = figureSources(row, board); // asOf (the board's build time) is no longer a stand-in for a source's own time
+  return `${figuresHtml(row, src)}
+    ${stampsHtml(row, src)}`;
+}
+
+/** The note the injury report holds on him, as written, with who and when; "" when he has none. */
+export function newsHtml(row) {
+  const note = String(row?.injury?.comment ?? "").trim();
+  if (!note) return "";
+  const from = row.injury.source === "ESPN injuries" ? "ESPN" : (row.injury.source ?? "unnamed source");
+  const when = whenShort(row.injury.date) ?? "date missing";
+  return `<div class="pc-note pc-news"><span class="pc-news-src">${escapeHtml(from)} note, ${escapeHtml(when)}</span> ${escapeHtml(note)}</div>`;
+}
+
+/** Lock, Exclude, Min % and Max % (`c`: player-card-controls.js read), the pool row's own state; "" when the card has none. */
+export function controlsHtml(c) {
+  if (!c) return "";
+  const id = escapeHtml(c.id);
+  const button = (act, on, label, icon, disabled = false) =>
+    `<button type="button" class="pc-ctl pc-ctl-${act}${on ? " on" : ""}" data-card-act="${act}" aria-pressed="${on}"${disabled ? " disabled" : ""}>${icon}<span>${label}</span></button>`;
+  const box = (field, label, text) => {
+    const selector = `[data-player-${field}="${c.id}"]`;
+    const bad = Number.isNaN(c.parse(text));
+    return `<label class="pc-limit-cell">${label} <input type="text" inputmode="decimal" maxlength="5" class="pc-limit${bad ? " invalid" : ""}" data-card-limit="${field}" data-player-${field}="${id}" value="${escapeHtml(text)}" />${refusalNoteHtml(selector)}</label>`;
+  };
+  const limits = c.showLimits
+    ? `${box("min", "Min %", c.min)}${box("max", "Max %", c.max)}<span class="pc-limit-note">${crossedNoteHtml(c.min, c.max, c.parse)}</span>`
     : "";
-  return `<div class="pc-strip">${figs}${status}</div>
-    <div class="pc-strip-source">${lines.filter(Boolean).map(escapeHtml).join("<br>")}</div>`;
+  return `<div class="pc-controls">${button("lock", c.locked, c.locked ? "Locked" : "Lock", LOCK_ICON, c.excluded)}${button("exclude", c.excluded, c.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON)}${limits}${c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : ""}</div>`;
+}
+
+/** This week's matchup for a classic row: the board's opponent and line, and what his opponent's defense has allowed his position (`m`: server/playercard/matchup.js). A missing figure is a dash. */
+export function matchupHtml(row, m) {
+  if (!row || isShowdownRow(row)) return "";
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? String(Math.round(v * 10) / 10) : dash);
+  const spread =
+    typeof row.spread === "number" && Number.isFinite(row.spread)
+      ? row.spread > 0
+        ? `+${num(row.spread)}`
+        : row.spread === 0
+          ? "pk"
+          : num(row.spread)
+      : dash;
+  const figs = [
+    cell("Opp", escapeHtml(opponentLabel(row) || dash)),
+    cell("Spread", spread),
+    cell("Game total", num(row.total)),
+    cell("Team total", num(row.impliedTotal)),
+  ];
+  if (m && !m.missing) {
+    figs.push(
+      cell(`DK pts a game ${escapeHtml(m.opp)} allows ${escapeHtml(m.pos)}`, num(m.ptsPerGame)),
+      cell(
+        "Rank (1 = most allowed)",
+        m.rank == null ? dash : `${escapeHtml(m.rank)} of ${escapeHtml(m.teams)}`,
+        "Raw, not opponent-adjusted",
+      ),
+    );
+  }
+  const week = m?.week != null ? `Week ${escapeHtml(m.week)} matchup` : "Matchup";
+  const source =
+    m && !m.missing ? `<span class="pc-src">nflverse through week ${escapeHtml(m.throughWeek)}</span>` : "";
+  const why = m?.missing ? `<div class="pc-empty">${escapeHtml(m.missing)}</div>` : "";
+  return `<section class="pc-matchup"><h3 class="pc-matchup-title">${week} ${source}</h3><div class="pc-strip">${figs.join("")}</div>${why}</section>`;
 }
 
 const lineOutTagOrStatus = (row) => lineupOutTagHtml(row) || statusTagsHtml(row);
@@ -336,23 +424,22 @@ function headHtml(who, row, data) {
 
 /**
  * The whole card. `ctx` = { who: {id, name, team, pos}, row (the clicked list row or null), state: "loading" | "error" |
- * "ready", data (the route's answer), message (for "error"), asOf (the board's generatedAt) }.
+ * "ready", data (the route's answer), message (for "error"), asOf (the board's generatedAt), controls (classic only) }.
  */
 export function cardHtml(ctx) {
   const { who, row, state, data } = ctx;
-  const head = headHtml(who, row, state === "ready" ? data : null);
-  const strip = stripHtml(row, ctx.asOf ?? null, ctx.board ?? null);
+  const src = row ? figureSources(row, ctx.board ?? null) : null;
+  const top = `${headHtml(who, row, state === "ready" ? data : null)}${row ? figuresHtml(row, src) : ""}${controlsHtml(ctx.controls)}${newsHtml(row)}`;
+  const stamps = row ? stampsHtml(row, src) : ""; // the figures' source stamps sit at the card's foot
   if (state === "loading")
-    return `${head}${strip}<div class="pc-note" role="status">Loading his page from NFLDepthCharts…</div>`;
+    return `${top}<div class="pc-note" role="status">Loading his page from NFLDepthCharts…</div>${stamps}`;
   if (state === "error")
-    return `${head}${strip}<div class="pc-note pc-note-error" role="alert">${escapeHtml(ctx.message ?? "The player card could not be loaded.")}</div>`;
+    return `${top}<div class="pc-note pc-note-error" role="alert">${escapeHtml(ctx.message ?? "The player card could not be loaded.")}</div>${stamps}`;
+  const matchup = matchupHtml(row, data.matchup);
   if (!data.found)
-    return `${head}${strip}<div class="pc-note">${escapeHtml(data.message ?? "No player card.")}</div>${data.source ? sourceLineHtml(data) : ""}`;
+    return `${top}<div class="pc-note">${escapeHtml(data.message ?? "No player card.")}</div>${matchup}${data.source ? sourceLineHtml(data) : ""}${stamps}`;
   const log = data.gameLog
     ? `<section class="pc-log"><h3 class="pc-log-title">${escapeHtml(data.gameLog.season)} game log <span class="pc-src">NFLDepthCharts</span></h3><div class="pc-log-wrap">${gameLogTableHtml(data.gameLog)}</div></section>`
     : `<div class="pc-note pc-note-error">${escapeHtml(data.gameLogMissing ?? "The game log is not available.")}</div>`;
-  return `${head}${strip}${bioLineHtml(data.player.bio)}${log}${NEWS_NOTE}${sourceLineHtml(data)}`;
+  return `${top}${bioLineHtml(data.player.bio)}${matchup}${log}${sourceLineHtml(data)}${stamps}`;
 }
-
-/** Where a first-timer looks for his news (walkthrough friction, PROJECT.md Part 4 item 5): the app has no news source, and says so rather than leave him searching. */
-export const NEWS_NOTE = `<div class="pc-note pc-news">News: no news source connected.</div>`;

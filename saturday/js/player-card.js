@@ -7,6 +7,8 @@
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
 import { getPlayerCard } from "./api.js";
 import { cardHtml, initialsBadgeHtml } from "./player-card-body.js";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js";
+import { crossedNoteHtml } from "./limit-cross.js";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
@@ -57,9 +59,16 @@ export function createPlayerCardController({
   sdKey = () => null,
   boardAsOf = () => null,
   boardOf = () => null,
+  controls = null, // player-card-controls.js: the classic list's Lock, Exclude, Min % and Max %
   view,
 }) {
   let seq = 0;
+  let card = null; // what is on the card, so a press on one of its controls draws it again
+  function draw() {
+    const { who, sd } = card;
+    const row = findRow(who.id, sd) ?? null;
+    view.show(cardHtml({ ...card, row, controls: row && !sd ? (controls?.read(who.id) ?? null) : null }), who);
+  }
   async function open(target) {
     const mine = ++seq;
     const sd = sdKey() || null;
@@ -67,27 +76,35 @@ export function createPlayerCardController({
     const asOf = boardAsOf(sd) ?? null;
     const board = boardOf(sd) ?? null; // the board the row came from: its sources and their as-of times name where the figures come from (A8)
     const who = { id: target.id, name: row?.name ?? target.name, team: row?.team ?? "", pos: row?.pos ?? "" };
-    view.show(cardHtml({ who, row, asOf, board, state: "loading" }), who);
-    let html;
+    card = { who, sd, asOf, board, state: "loading" };
+    draw();
+    let result;
     try {
       const data = await getCard(target.id, sd);
-      html =
+      result =
         data && data.ok !== false
-          ? cardHtml({ who, row, asOf, board, state: "ready", data })
-          : cardHtml({
-              who,
-              row,
-              asOf,
-              board,
-              state: "error",
-              message: data?.error?.message ?? "The player card could not be loaded.",
-            });
+          ? { state: "ready", data }
+          : { state: "error", message: data?.error?.message ?? "The player card could not be loaded." };
     } catch (e) {
-      html = cardHtml({ who, row, asOf, board, state: "error", message: `Could not reach the app: ${e.message}` });
+      result = { state: "error", message: `Could not reach the app: ${e.message}` };
     }
-    if (mine === seq && view.isShown()) view.show(html, who); // an answer for a card that was closed or replaced is dropped
+    if (mine !== seq || !view.isShown()) return; // an answer for a card that was closed or replaced is dropped
+    card = { ...card, ...result };
+    draw();
   }
   return {
+    /** A press on the card's Lock or Exclude: the list's own toggle, then the card drawn from the new state. */
+    act(kind) {
+      if (!card || !controls) return;
+      controls[kind](card.who.id);
+      draw();
+    },
+    /** A Min % or Max % box closed with a good text. Only the Min-above-Max line changes: redrawing the card would swallow the press that closed the box. */
+    limit(field, text) {
+      if (!card || !controls) return null;
+      controls.limit(field === "min" ? "playerMin" : "playerMax", card.who.id, text);
+      return controls.read(card.who.id);
+    },
     /** True when Enter or Space was pressed on a focused name (and the card is opening). */
     handleKey(event) {
       if (event?.key !== "Enter" && event?.key !== " ") return false;
@@ -168,14 +185,62 @@ function buildView() {
   };
 }
 
+/** The view whose every draw wires the card's Min % and Max % boxes as the pool's are (limit-box.js: Enter or a click away saves, Esc cancels), an open box carried across a redraw. */
+function withLimitBoxes(view, parse, save) {
+  return {
+    ...view,
+    show(html, who) {
+      const carry = takeOpenLimit();
+      view.show(html, who);
+      for (const el of view.dialog.querySelectorAll(".pc-limit")) {
+        const field = el.dataset.cardLimit;
+        let now = null; // the state after the save
+        wireLimitBox(el, {
+          selector: `[data-player-${field}="${who.id}"]`, // the row box's own, so a refused text is one refusal in both places
+          refusalText: (typed) =>
+            `${who.name}'s ${field === "max" ? "Max %" : "Min %"} was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
+          doc: document,
+          parse,
+          save: (text) => {
+            now = save(field, text);
+          },
+          afterSave: () => {
+            const note = view.dialog.querySelector(".pc-limit-note");
+            if (note && now) note.innerHTML = crossedNoteHtml(now.min, now.max, parse);
+          },
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") e.stopPropagation();
+        });
+      }
+      restoreOpenLimit(view.dialog, carry);
+    },
+  };
+}
+
 let wired = false;
 
 /** Builds the dialog once and wires the page: the delegated name click, the backdrop and × to close, Esc, and Tab kept inside. */
-export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf }) {
+export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf, controls = null }) {
   if (wired) return;
   wired = true;
   const view = buildView();
-  const controller = createPlayerCardController({ findRow, sdKey, boardAsOf, boardOf, view });
+  const controller = createPlayerCardController({
+    findRow,
+    sdKey,
+    boardAsOf,
+    boardOf,
+    controls,
+    view: controls ? withLimitBoxes(view, controls.parse, (field, text) => controller.limit(field, text)) : view,
+  });
+  if (controls) {
+    view.dialog.addEventListener("click", (e) => {
+      const act = e.target.closest?.("[data-card-act]")?.dataset.cardAct;
+      if (!act) return;
+      controller.act(act);
+      view.dialog.querySelector(`[data-card-act="${act}"]`)?.focus({ preventScroll: true });
+    });
+  }
   // Names are keyboard stops: marked now, and again on whatever a list draws later (innerHTML redraws add new nodes).
   markNames(document.body);
   new MutationObserver((records) => {
@@ -197,12 +262,13 @@ export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf }) {
     "keydown",
     (e) => {
       if (!view.isShown()) return;
+      if (e.key === "Escape" && e.target?.matches?.(".pc-limit")) return; // the box's own Esc puts its old text back (limit-box.js)
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
         controller.close();
       } else if (e.key === "Tab") {
-        const stops = [...view.dialog.querySelectorAll("button, a[href]")];
+        const stops = [...view.dialog.querySelectorAll("button:not([disabled]), a[href], input")];
         if (!stops.length) return;
         const first = stops[0];
         const last = stops[stops.length - 1];

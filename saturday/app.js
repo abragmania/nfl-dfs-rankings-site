@@ -94,6 +94,7 @@ import { makeFilterDebounce } from "./js/filter-debounce.js";
 import { installSearchClear, searchClearParts, afterBuildClear } from "./js/search-clear.js"; // Adam 11-27 (NBA parity batch 4)
 import { setBuildFinishedHook } from "./js/lineup-optimizer.js";
 import { initPlayerCard } from "./js/player-card.js";
+import { classicCardControls } from "./js/player-card-controls.js";
 import { delegateBumpClicks, bumpPatch } from "./js/bump-control.js"; // Adam 2026-10-22: ± bump
 import { delegateRowReset } from "./js/row-reset.js"; // B12: the pool's row reset (typed numbers and bump)
 import { delegateStatusClicks, statusPatch } from "./js/status-switch.js"; // Adam 2026-11-12: In / Out / Auto per man
@@ -494,6 +495,7 @@ window.addEventListener("resize", adjustScrollPanels);
 initExpand({ onLayout: adjustScrollPanels });
 // The player card: a click on any player's name opens his page (public/js/player-card.js); a showdown name reads the showdown board's row.
 initPlayerCard({
+  controls: classicCardControls, // the card's Lock, Exclude, Min % and Max %: the pool's own state
   findRow: (id, sd) => (sd ? showdownRowById(id) : findRow(id)),
   sdKey: showdownKeyFromHash,
   boardAsOf: (sd) => (sd ? showdownBoardAsOf() : store.get().board?.generatedAt),

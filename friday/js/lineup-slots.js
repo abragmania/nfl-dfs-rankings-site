@@ -6,7 +6,7 @@ import { store, FLEX_POS } from "./state.js";
 import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js"; // D43: the one copy of "vs DAL" / "@ DET"
 import { shownTotal } from "./totals.js";
 import { poolPickerNow } from "./lineup-view.js";
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity } from "./lineup.js";
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js";
 
 // --------------------------------------------------------------------------------------------------------
 // Derived data
@@ -133,6 +133,23 @@ export function lockPool(id) {
     return;
   }
   if (addPlayer(row, rowById)) state.locks.add(String(row.id));
+}
+
+/** The pool row's Exclude and the player card's: the one toggle. Excluding takes his lock and his slot; the caller redraws. */
+export function toggleExclude(id) {
+  opt.cashUndo = null; // Cash 3b fix round, 2026-10-17: an exclude after Make them Must is never silently undone by Undo
+  if (state.excludes.has(id)) {
+    state.excludes.delete(id);
+    return;
+  }
+  state.excludes.add(id);
+  state.locks.delete(id);
+  for (let i = 0; i < state.slots.length; i++) {
+    if (state.slots[i] && state.slots[i].id === id) {
+      state.slots[i] = null;
+      clearAddMessage(); // the slot he held is open again: "no empty slot" is no longer true
+    }
+  }
 }
 
 /** Takes slot `i`'s man out (a click on the filled slot card, the old Clear button's rule): his lock goes, and an Undo made before it is
