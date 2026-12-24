@@ -1165,7 +1165,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 /* lineup-read.js: plain sentences that read the six-man lineup, a thin card under the meter strip in the same box, its title in the
    meter head's label style, its lines at the meter's small size with the lead words bold. Lives in the left column: no width of its own. */
 .sd-read { margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.375rem; min-width: 0; font-variant-numeric: tabular-nums; }
-#sd-read-holder .sd-read { max-width: 56.25rem; margin-top: var(--sp-3); } /* A15: the read sits under the two columns, so the lineup band beside the pool stays short enough for the window */
+#sd-read-holder .sd-read { max-width: 56.25rem; margin-top: var(--sp-3); } /* the read sits under the swaps in the left column (showdown/left-view.js) */
 .sd-read-head { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.125rem; }
 .sd-read-none { color: var(--text-dim); font-size: 0.75rem; }
 .sd-read-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.1875rem; }
@@ -1553,12 +1553,16 @@ th.sd-cpt-col.sorted { color: var(--amber); }
   min-width: 2.125rem;
   text-align: center;
 }
-.sd-pos-qb { background: rgba(var(--pos-qb-rgb), 0.18); color: var(--pos-qb); }
-.sd-pos-rb { background: rgba(var(--pos-rb-rgb), 0.18); color: var(--pos-rb); }
-.sd-pos-wr { background: rgba(var(--pos-wr-rgb), 0.18); color: var(--pos-wr); }
-.sd-pos-te { background: rgba(var(--pos-te-rgb), 0.18); color: var(--pos-te); }
-.sd-pos-k { background: rgba(var(--pos-k-rgb), 0.18); color: var(--pos-k); }
-.sd-pos-dst { background: rgba(var(--pos-dst-rgb), 0.18); color: var(--pos-dst); }
+/* One set of position colours, the player list's (dark and navy here, the light theme's below): the list's chips (look/look.css), these pills and the cards'. */
+:root { --pc-qb: #ff6b8a; --pc-rb: #39e58c; --pc-wr: #5aa9ff; --pc-te: #ff9a3d; --pc-dst: #b794ff; --pc-k: #e8d44d; }
+:root[data-theme="light"] { --pc-qb: #b8163f; --pc-rb: #0d7a44; --pc-wr: #1f5fbf; --pc-te: #a85200; --pc-dst: #6a37c2; --pc-k: #7a6a00; }
+.sd-pos-qb { --pc: var(--pc-qb); }
+.sd-pos-rb { --pc: var(--pc-rb); }
+.sd-pos-wr { --pc: var(--pc-wr); }
+.sd-pos-te { --pc: var(--pc-te); }
+.sd-pos-k { --pc: var(--pc-k); }
+.sd-pos-dst { --pc: var(--pc-dst); }
+:is(.sd-pos-qb, .sd-pos-rb, .sd-pos-wr, .sd-pos-te, .sd-pos-k, .sd-pos-dst) { background: color-mix(in srgb, var(--pc) 18%, transparent); color: var(--pc); }
 
 /* ---------- The Showdown Optimizer screen (2026-11-13: the classic look, public/look/look.css; what is left here is what the screen's own pieces still need) ----------
    A scroll to an element of the Optimizer's part (#sd-lineup-mount: Make's results, the saved lineups, a focused box) lands below the sticky bar;

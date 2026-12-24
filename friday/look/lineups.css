@@ -145,6 +145,23 @@
 /* The exposure table fits its column: a long name ends in an ellipsis, so the Filter buttons are never cut off. */
 .nl #lineups .lt-ex .ext td.ex-name{max-width:0;overflow:hidden;text-overflow:ellipsis}
 .nl #lineups .lt-ex .ext td.ex-name>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The Showdown Lineups screen in the main slate's look (Adam 2:48 PM 12-24): the panel wears `.nl`, the app's own colour names point at the look's, and its cards,
+   exposure box and salary bar are drawn as the classic Lineups tab's: square, thin borders, no blue-grey surfaces. */
+#sd-lineups-panel.nl{--border:var(--ln);--bg-elevated:var(--p);--bg-elevated-2:var(--p2);--text:var(--tx);--text-muted:var(--mu);--text-dim:var(--dim);--amber:var(--am);--amber-rgb:255,176,0;--accent:var(--am);--accent-text:var(--am);--danger:var(--rd);--success:var(--gr)}
+#sd-lineups-panel.nl :is(button,input,select,.opt-exp-box,.saved-lineup-badge,.salary-bar-track,.salary-bar-fill){border-radius:0}
+#sd-lineups-panel.nl .sdl-cards :is(.opt-card,.saved-lineup-card){border:1px solid var(--ln);background:var(--p2)}
+#sd-lineups-panel.nl .sdl-cards :is(.opt-card.opt-card-saved,.saved-lineup-card.just-saved){border-color:var(--gr)}
+#sd-lineups-panel.nl .sdl-cards :is(.saved-lineup-btn,.opt-card-actions button){background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6563rem;font-weight:800}
+#sd-lineups-panel.nl .sdl-cards :is(.saved-lineup-btn,.opt-card-actions button):hover{border-color:var(--am);color:var(--am)}
+#sd-lineups-panel.nl .salary-bar-track{height:0.1875rem;background:#ffffff0d}
+#sd-lineups-panel.nl .salary-bar-fill{background:#5a6f86}
+#sd-lineups-panel.nl .salary-bar-fill.over{background:var(--rd)}
+#sd-lineups-panel.nl .opt-exp-box{padding:0.25rem 0.75rem;background:var(--p)}
+#sd-lineups-panel.nl .opt-exp-table th{background:var(--p);cursor:pointer;text-align:left}
+#sd-lineups-panel.nl .opt-exp-table td.opt-exp-name{text-align:left}
+#sd-lineups-panel.nl .opt-exp-table{font-size:0.6875rem} /* the look's monospace is wider: the table stays inside its column */
+#sd-lineups-panel.nl select{font-family:"Space Grotesk",sans-serif} /* "no letter" whole in its box */
+
 /* The spot filter: each button on one line; the row wraps between buttons. */
 .nl #lineups .lt-sort button{white-space:nowrap}
 /* NBA parity batch 12: the spot filter, the spot chip and its menu are in spots.css (classic and Showdown alike). */

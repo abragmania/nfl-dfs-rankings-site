@@ -4,7 +4,7 @@
 // public/js/lineup.js, which this module mirrors in structure). The pool rows' lock / In / exclude buttons belong to
 // the Showdown Optimizer (./optimizer.js, Adam 2026-10-19) and drive its one Build (optimizer standard A13, round 3: the old one-lineup Build, which ignored
 // locks and excludes and replaced the placed men, is folded into it). The Optimizer's band heads the left column, its Build row ends it, and its batch is
-// drawn full width below both columns, above the swaps and the saved lineups.
+// drawn full width below both columns, above the saved lineups.
 import { getShowdownLineups, postShowdownLineup, deleteShowdownLineup } from "./api.js";
 import {
   poolHtml,
@@ -70,7 +70,8 @@ import {
   seatsAfterSwap,
   holdSwapsHeight,
   setSwapsRefusal,
-} from "./lineup-swaps.js"; // the uniqueness swaps, full width below both columns (Adam 2026-10-18); C22: a click on a swap makes it
+} from "./lineup-swaps.js"; // the uniqueness swaps, in the left column beside the lineup (Adam 12-24); C22: a click on a swap makes it
+import { leftColumnHtml, paintLeftView, lineupKey, seatsFilled, nextLeftView, pickLeftView } from "./left-view.js";
 import { syncMeter, meterStripHtml, playerFigures } from "./lineup-meter.js"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
 import { workingHintHtml, cardHintHtml, observeHints, hintLineup, onHintLoad } from "./gpp-hint.js"; // the GPP hint: a better lineup of the same shape, only told (Adam 12:55 PM 12-24)
 import { fillAskHtml, fillPanelHtml, fillLineup, fillKeepsSeats, onFillClicks, setFillContext } from "./gpp-fill.js"; // GPP fill the rest: optimal to unique around his locks (Adam 1:30 PM 12-24)
@@ -398,6 +399,13 @@ export function repaintShowdownPool() {
   if (lastContainer && lastBoard) paintPool(lastContainer, poolCtx(lastBoard));
 }
 
+/** The player list over the swaps, as a click on `Players` (view.js: the filter bar above filters that list, so using it brings it up). */
+export function showPlayersView() {
+  if (!left || left.view === "players") return;
+  left = pickLeftView(left, "players");
+  paintLeftView(lastContainer, left.view);
+}
+
 // The saved card with the panel's rename box, delete prompt and PUT state (lineup-saved.js draws it); `numbers`: numberLineups of this game's saved lineups.
 export function savedLineupCardHtml(lineup, board, figures = playerFigures, numbers = null, extra = {}) {
   // extra: { spotHtml } (NBA parity batch 12, the Lineups tab's spot chip)
@@ -446,11 +454,17 @@ export function lineupsHands(board, key) {
 function panelHtml(board, poolRows) {
   // The classic Optimizer screen (Adam 2026-11-13 10:11 AM, the approved mock-up): the ranked pool on the left (its filter bar is above the work area, view.js) and the Optimizer panel on the right: its head with the GPP | Cash
   // switch, the settings (Lineups to make, Min unique players, Max per team, Build by, Variance %), the working lineup (Captain then five FLEX, the totals line, the meter strip), the Build row and
-  // the Save row, the status line and the one button where the batch's cards were. The Cash tab's Left out panel, the lineup read and the swaps stay under both (full width). Off the live app the Optimizer's pieces are empty and the panel is the lineup alone.
+  // the Save row, the status line and the one button where the batch's cards were. The left column switches between the player list and the swaps with the Lineup read under them (left-view.js); the Cash tab's Left out panel stays under both columns. Off the live app the Optimizer's pieces are empty and the panel is the lineup alone.
   const head = optimizerLive() ? optimizerBandHeadHtml(board) : `<div class="oh"><h3>Lineup</h3></div>`;
   return `
     <div class="work sd-work">
-      ${poolHtml(board, listPlacement(), poolRows)}
+      ${leftColumnHtml({
+        view: left.view,
+        pool: poolHtml(board, listPlacement(), poolRows),
+        swaps: swapsPanelHtml(),
+        read: lineupReadOf(board),
+        filled: seatsFilled(state.cpt, state.flex),
+      })}
       <aside class="opt sd-opt phone-open" id="sd-opt">
         ${head}
         ${optimizerBandBoxesHtml(board)}
@@ -461,8 +475,7 @@ function panelHtml(board, poolRows) {
         ${optimizerResultsBlockHtml(board, state.savedLineups, state.confirm)}
       </aside>
     </div>
-    ${leftOutPanelHtml(board)}<div id="sd-read-holder">${lineupReadOf(board)}</div>
-    ${swapsPanelHtml()}`;
+    ${leftOutPanelHtml(board)}`;
 }
 
 // The Optimizer's hands into this panel: the redraw, the saved list (its Saved ✓ marks and its saves), and a repaint of the pool in place.
@@ -588,6 +601,12 @@ function wire(container, board, key) {
   wireRowButtons(container, board);
   const pool = container.querySelector("#sd-pool");
   if (pool) wirePool(pool, poolCtx(board)); // the Captain | FLEX switch and Columns are in the filter bar (filter-bar.js)
+  container.querySelectorAll("[data-left-view]").forEach((button) => {
+    button.addEventListener("click", () => {
+      left = pickLeftView(left, button.getAttribute("data-left-view"));
+      paintLeftView(container, left.view);
+    });
+  });
   container.querySelector("#sd-lineup-save-btn")?.addEventListener("click", () => {
     const nameInput = container.querySelector("#sd-lineup-save-name");
     doSaveLineup(key, nameInput ? nameInput.value : "");
@@ -654,6 +673,7 @@ function focusOpenConfirm(container) {
   if (safe || !key) focusedConfirm = key;
 }
 
+let left = null; // the left column: which view is on show and the lineup it was chosen for (left-view.js)
 let lastValidatedKey = null;
 let lastSeatBoard = null; // the board the seats were last checked against (a new one for the same game checks them again)
 let rememberedNote = ""; // the sentence naming the men a remembered lineup lost, from a game's first draw to its stale-message pass
@@ -760,6 +780,10 @@ export function renderShowdownLineupPanel(
     tab: optimizerTabFor(key),
   }); // after the meter: the swaps exist while it has a complete live lineup; the meter's excludes, so no excluded man is offered
   syncLeftOut({ key, board, container, commit }); // Part F: the quiet Cash build behind Left out (Cash tab only); Swap in is wired on the mount
+  left = nextLeftView(left, {
+    sig: lineupKey(key, optimizerState().ks?.mode, state.cpt, state.flex),
+    filled: seatsFilled(state.cpt, state.flex),
+  });
   const poolRows = poolVisibleRows(board);
   const openEdit = takePoolEdit(container); // a typed-number box, or a Min % / Max % box, that he is typing in survives the redraw with its text and focus (A3)
   const openLimit = takeOpenLimit();

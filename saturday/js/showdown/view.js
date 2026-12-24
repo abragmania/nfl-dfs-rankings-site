@@ -31,7 +31,6 @@ import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tab
 import { renderInjuriesPanel } from "../injuries-tab.js"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
 import { renderSourcesPage, sectionSources } from "../sources-page.js";
 import { escapeHtml } from "../format.js";
-import { gameTileHtml } from "./game-tile.js"; // the one game tile, the classic strip's
 import { store } from "../state.js";
 import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js"; // C24: the Showdown's own Show all players
 import { staleLineText, savedCopiesLine, selfCheckLines } from "../data-as-of.js"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
@@ -50,7 +49,8 @@ import {
 } from "./tabs.js";
 import { keptCount, onKeptChange } from "./lineups-store.js"; // the Lineups tab's count and its redraw when a build is kept
 import { setTabOpener } from "./lineups-nav.js";
-import { repaintShowdownPool } from "./lineup.js";
+import { repaintShowdownPool, showPlayersView } from "./lineup.js";
+import { wireBarShowsPlayers } from "./left-view.js";
 import {
   poolState,
   poolCountText,
@@ -149,7 +149,6 @@ const els = {
   pillsRow: document.getElementById("sd-pills-row"),
   figuresPill: document.getElementById("sd-figures-pill"),
   refreshBtn: document.getElementById("sd-refresh-btn"),
-  gameline: document.getElementById("sd-gameline"),
   stamps: document.getElementById("sd-stamps"),
   filterbar: document.getElementById("sd-filterbar"),
   projectionsPanel: document.getElementById("sd-projections-panel"),
@@ -200,6 +199,7 @@ const sdSearchBox = () =>
   document.getElementById("showdown-main")?.hidden === false
     ? (els.filterbar?.querySelector?.("#sd-search") ?? null)
     : null;
+wireBarShowsPlayers(els.filterbar, showPlayersView); // the bar filters the player list, so using it while Swaps is up brings the list back
 installSearchClear({
   doc: document,
   ...searchClearParts({
@@ -223,13 +223,6 @@ function setPoolCount(shown, total) {
 // --------------------------------------------------------------------------------------------------------
 // Render
 // --------------------------------------------------------------------------------------------------------
-
-// The game's one tile at the top of the Optimizer tab (the classic game strip's tile, game-tile.js: kickoff, total, the two teams with spread and implied total), built from payload.game
-// — never re-derived, just the numbers the board already computed.
-function renderGameLine() {
-  if (!els.gameline) return;
-  els.gameline.innerHTML = gameTileHtml(state.board?.game);
-}
 
 function renderEmpty() {
   els.emptyState.hidden = false;
@@ -521,7 +514,10 @@ const tabCounts = () => ({ lineups: keptCount(state.boardKey) });
 
 function render() {
   state.activeTab = shownShowdownTab(state.activeTab); // a retired key ("rankings") or a tab not drawn here opens the Optimizer
-  document.body.classList.toggle("nl-page", state.activeTab === "lineup" || !state.board); // no board (loading, or one the site does not have): the classic look's page too; the Optimizer tab is in the approved look's page (the classic's; style.css keeps the app's own page for the other tabs)
+  document.body.classList.toggle(
+    "nl-page",
+    state.activeTab === "lineup" || state.activeTab === "lineups" || !state.board,
+  ); // no board (loading, or one the site does not have): the classic look's page too; the Optimizer and Lineups tabs are in the approved look's page (the classic's; style.css keeps the app's own page for the other tabs)
   if (isSourcesTab(state.activeTab)) state.lastSourcesTab = state.activeTab;
   renderShowdownTabs(els.tabs, state.activeTab, onTabClick, tabCounts());
   paintSourcesLink(els.sourcesBtn, isSourcesTab(state.activeTab));
@@ -552,8 +548,7 @@ function render() {
   });
 
   if (state.activeTab === "lineup") {
-    // One screen (Adam 2026-10-26, D81): the game line and the filter bar, then the Optimizer's own part, with the pool, in its mount.
-    renderGameLine();
+    // One screen (Adam 2026-10-26, D81): the filter bar with the game line in it, then the Optimizer's own part, with the pool, in its mount.
     renderStamps();
     restoreView(state.boardKey, state.board); // A9: a game not drawn last gets its remembered filters and sort before the filter bar is drawn from them
     renderFilterBar();

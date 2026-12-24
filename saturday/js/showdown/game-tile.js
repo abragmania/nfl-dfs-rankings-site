@@ -1,22 +1,22 @@
-// The Showdown's one game tile (the classic game strip's tile, Adam 2026-11-13 10:11 AM): kickoff and total, the two teams with logo, spread and implied total (gamestrip.js sideHtml, the one copy),
-// the SHOWDOWN tag, and the date and weather under them. Every figure is the board's own (payload.game, never re-derived); a missing line reads a dash, never zero. Pure markup.
-import { escapeHtml, kickoffClockPart, dec1 } from "../format.js";
-import { sideHtml, spreadLabel, tierOf, weatherText } from "../gamestrip.js";
-import { kickoffDateAndClock } from "../header.js";
+// The Showdown's one game, as one line in the filter bar's empty right half (Adam 2:48 PM 12-24; it was a tile of its own band): both teams with
+// logo and implied total, the favourite's spread, the total and the weather. Every figure is the board's own (payload.game, never re-derived);
+// a missing implied total, total or weather reads a dash, never zero, and a missing spread is left out. Pure markup.
+import { escapeHtml, dec1, logoFor } from "../format.js";
+import { spreadLabel, weatherText } from "../gamestrip.js";
+import { TEAM_BY_ABBR } from "../teams-data.js";
 
-/** The tile for `game` (board.game: away, home, kickoffEt, total, spread, favorite, implied {team: n}, weather); "" without one. */
+/** The line for `game` (board.game: away, home, total, spread, favorite, implied {team: n}, weather); "" without one. */
 export function gameTileHtml(game) {
   if (!game) return "";
   const lineMissing = game.total == null;
-  const tiers = [game.implied?.[game.away], game.implied?.[game.home]]
-    .filter((v) => v != null && Number.isFinite(v))
-    .sort((a, b) => b - a);
-  const side = (abbr) => sideHtml(abbr, game.implied?.[abbr] ?? null, lineMissing, spreadLabel(game, abbr), tiers);
-  const clock = kickoffClockPart(game.kickoffEt).replace(/ [AP]M$/, "");
-  const total = lineMissing
-    ? `<span class="tot line-unknown">line n/a</span>`
-    : `<span class="tot">O/U<b class="${tierOf(game.total / 2, tiers.length ? tiers : [game.total / 2])}" style="--tc:var(--am)">${escapeHtml(dec1(game.total))}</b></span>`;
-  const date = kickoffDateAndClock(game.kickoffEt).split(" ")[0] ?? "";
-  const wx = weatherText(game);
-  return `<div class="games sd-games"><div class="game game-box sel sd-game" id="sd-game-tile"><div class="gh">${clock ? `<span class="tip">${escapeHtml(clock)}</span>` : ""}${total}<span class="sd-game-tag">SHOWDOWN</span></div>${side(game.away)}${side(game.home)}<div class="gh gh2"><span class="pop">${escapeHtml(date)}</span><span class="wx">${escapeHtml(wx)}</span></div></div></div>`;
+  const team = (abbr) => {
+    const logo = logoFor(TEAM_BY_ABBR[abbr]);
+    const img = logo ? `<img class="sd-gl-logo" src="${escapeHtml(logo)}" alt="" />` : "";
+    const spread = spreadLabel(game, abbr).replace(/[()]/g, "");
+    const implied = lineMissing || game.implied?.[abbr] == null ? "—" : dec1(game.implied[abbr]);
+    return `${img}<b>${escapeHtml(abbr)}</b>${spread ? `<span class="sd-gl-mu">${escapeHtml(spread)}</span>` : ""}<b class="sd-gl-implied">${escapeHtml(implied)}</b>`;
+  };
+  const total = lineMissing ? "—" : dec1(game.total);
+  const wx = weatherText(game).replaceAll(" · ", " ") || "weather —"; // an outdoor game with no forecast says so
+  return `<span class="sd-gl" id="sd-game-tile">${team(game.away)}<span class="sd-gl-mu">@</span>${team(game.home)}<span class="sd-gl-mu">· O/U</span><b>${escapeHtml(total)}</b><span class="sd-gl-mu">· ${escapeHtml(wx)}</span></span>`;
 }

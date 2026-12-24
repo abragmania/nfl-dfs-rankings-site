@@ -44,7 +44,10 @@ function nameCell(man, note, noteHtml = "", showPos = false) {
   // is 109px of a cell 86px wide with both at 1920): the tag carries the badge's reason on its hover instead. A man Out on the card with no OUT badge (a flag-only feed word) keeps his status tag.
   const badge = outTag ? lineupOutTagHtml(man.tagRow) : "";
   const tag = badge ? "" : playerTagHtml(man.tagRow);
-  const pos = showPos && man.pos ? `<span class="pos">${escapeHtml(man.pos)}</span>` : ""; // where the slot box does not name the position (a Showdown's every FLEX seat)
+  const pos =
+    showPos && man.pos
+      ? `<span class="pos pos-${escapeHtml(String(man.pos).trim().toLowerCase())}">${escapeHtml(man.pos)}</span>`
+      : ""; // where the slot box does not name the position (a Showdown's every FLEX seat); the class gives it the player list's hue
   // The tag follows the status tag; the game stamp ends the name cell, right-aligned.
   const goneTitle = [TAG_TITLE[man.tag], badge ? outReasonText(man.tagRow) : "", man.tagNote ?? ""]
     .filter(Boolean)

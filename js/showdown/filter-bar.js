@@ -27,6 +27,7 @@ import {
 } from "./pool.js";
 import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 import { sdShowAllFlag } from "./show-all.js";
+import { gameTileHtml } from "./game-tile.js"; // the game's one line, in the bar's empty right half
 
 // Position chips, same six positions the showdown board actually carries (server/showdown/board.js rows:
 // QB/RB/WR/TE/K/DST — no FLEX chip here, unlike the classic filter bar, since a showdown pool has no FLEX
@@ -76,6 +77,7 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
       <button type="button" id="sd-clear-filters-btn" class="chip">Clear filters</button>
       ${showAllToggleHtml(showAll, `data-action="show-all"`)}
       ${reset ? anchorHtml(`<button type="button" id="sd-reset-overrides-btn" class="chip ovr reset-btn"${reset.enabled ? "" : " disabled"}>Reset all overrides</button>`) : ""}
+      ${gameTileHtml(game)}
       <span class="fsslot">${fullScreenButtonHtml()}</span><!-- NBA parity batch 13: the Full screen button, at the right of the second row -->
     </div>`;
 }

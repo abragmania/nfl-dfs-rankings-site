@@ -1,83 +1,112 @@
-// The Showdown salary-used page (public/showdown-salary.html; Adam 2026-10-18): pick a slate or "All slates" and see,
-// as horizontal bars, how many contest lineups spent exactly $50,000, $49,500 and under, and so on. The figures come
-// from GET /api/showdown/salary-used (data/showdown/<key>/salary-used.json, aggregates only). On the public site
-// tools/publish.mjs rewrites that one URL in this file to the baked copy, baked/showdown/salary-used.json (D71).
-import { escapeHtml } from "../format.js";
+// The Showdown salary-used page (public/showdown-salary.html; Adam 2026-10-18, rebuilt 12-24): how many entered lineups spent each exact $500
+// of the salary cap. It opens on all GPP nights together, each night weighted the same, with one night at a time in the picker and CASH on
+// its own (never pooled with GPP, R102). The figures come from GET /api/showdown/salary-used (server/showdown/salary-field.js, from the
+// contest digests). On the public site tools/publish.mjs rewrites that one URL in this file to the baked copy, baked/showdown/salary-used.json (D71).
+import { escapeHtml, money } from "../format.js";
+
+const BAND_STEP = 500;
+const SALARY_CAP = 50000;
+export const TAIL_SHARE = 0.1; // bands under the last one with at least this percent of lineups fold under one line
+const KINDS = [
+  ["gpp", "GPP"],
+  ["cash", "CASH"],
+];
 
 const fmt = (n) => n.toLocaleString("en-US");
-const pct = (count, total) => (total > 0 ? Math.round((count / total) * 1000) / 10 : 0);
+const share = (percent) => (percent > 0 && percent < 0.05 ? "<0.1%" : `${percent.toFixed(1)}%`);
 
-const sameRows = (a, b) => a.rows.length === b.rows.length && a.rows.every((r, i) => r.label === b.rows[i].label);
+/** "$49,500 to $49,999"; the cap is a band of its own. */
+export const bandLabel = (band) =>
+  band >= SALARY_CAP ? money(band) : `${money(band)} to ${money(band + BAND_STEP - 1)}`;
 
-/**
- * Adds every slate's cumulative counts row by row; percents are of the pooled lineups. Only slates whose row labels match
- * the first slate's, in the same order, are pooled; any other is left out and named in `excluded` (D29: a row a slate does
- * not have is never filled with 0).
- */
-export function poolSlates(slates) {
-  const first = slates[0];
-  const pooled = first ? slates.filter((x) => sameRows(first, x)) : [];
-  const excluded = first ? slates.filter((x) => !pooled.includes(x)) : [];
-  const lineups = pooled.reduce((s, x) => s + x.lineups, 0);
-  const rows = (first?.rows ?? []).map((r, i) => {
-    const count = pooled.reduce((s, x) => s + x.rows[i].count, 0);
-    return { label: r.label, kind: r.kind, maxSalary: r.maxSalary, count, percent: pct(count, lineups) };
-  });
-  const part = (x) => ({
-    key: x.key,
-    game: x.game,
-    date: x.date,
-    contestId: x.contestId,
-    lineups: x.lineups,
-    pricesFromDraftKings: x.pricesFromDraftKings === true,
-  });
-  return { slateCount: pooled.length, lineups, rows, parts: pooled.map(part), excluded: excluded.map(part) };
+const nightName = (n) => `${n.game ?? n.key}${n.date ? ` ${n.date}` : ""}`;
+
+function barRow(row, max) {
+  const count = row.count === undefined ? "" : fmt(row.count);
+  return (
+    `<div class="su-row"><span class="su-label">${escapeHtml(bandLabel(row.band))}</span>` +
+    `<span class="su-track"><span class="su-bar" style="width:${((row.percent / max) * 100).toFixed(2)}%"></span></span>` +
+    `<span class="su-count">${count}</span><span class="su-pct">${share(row.percent)}</span></div>`
+  );
 }
 
-const slateName = (s) => `${s.game ?? s.key}${s.date ? ` ${s.date}` : ""}`;
+/** One bar per band, the widest the largest share; the thin bands at the bottom fold under one line that says how many and how much. `kind`: "GPP" or "CASH". */
+export function barsHtml(rows, kind) {
+  const max = Math.max(...rows.map((r) => r.percent), 0) || 1;
+  const last = rows.findLastIndex((r) => r.percent >= TAIL_SHARE);
+  const shown = last < 0 ? rows : rows.slice(0, last + 1);
+  const tail = rows.slice(shown.length);
+  const fold = tail.length
+    ? `<details class="su-tail"><summary>${tail.length} more ${kind} band${tail.length === 1 ? "" : "s"} under ${money(shown.at(-1).band)} (${share(tail.reduce((s, r) => s + r.percent, 0))} of lineups)</summary>${tail.map((r) => barRow(r, max)).join("")}</details>`
+    : "";
+  return shown.map((r) => barRow(r, max)).join("") + fold;
+}
 
-/** One slate's bars: label, bar, count, percent. The widest bar is the largest count, so the shape reads at a glance. */
-export function barsHtml(rows) {
-  const max = Math.max(1, ...rows.map((r) => r.count));
-  return rows
+/** The bottom lines of a selection: what was left out and why, each only when there is something. */
+function leftOutHtml(x, kind) {
+  const lines = [];
+  if (x.leftOut.noPrice)
+    lines.push(`${fmt(x.leftOut.noPrice)} ${kind} lineups left out: they hold a man with no price.`);
+  if (x.leftOut.overCap) lines.push(`${fmt(x.leftOut.overCap)} ${kind} lineups left out: over $50,000.`);
+  if (x.noTeam) lines.push(`${fmt(x.noTeam)} ${kind} entries are not in the digests: a man's team is unknown.`);
+  if (x.noLineup) lines.push(`${fmt(x.noLineup)} ${kind} entries had no lineup.`);
+  return lines.map((l) => `<p class="tab-note su-source">${l}</p>`).join("");
+}
+
+/** The view for `kind` ("gpp" or "cash") and `key` ("all" or a night's key; an unknown one reads as all). */
+export function viewHtml(data, kind, key = "all") {
+  const name = kind === "cash" ? "CASH" : "GPP";
+  const view = data[kind];
+  if (!view?.nights?.length) return `<p class="tab-note">No ${name} contest is stored yet.</p>`;
+  const night = view.nights.find((n) => n.key === key);
+  if (night) {
+    const head = `<p class="tab-note su-head"><strong>${name} &middot; ${escapeHtml(nightName(night))}</strong> &middot; ${fmt(night.lineups)} ${name} lineups counted${night.contests > 1 ? ` from ${night.contests} ${name} contests` : ""}</p>`;
+    const copied = night.copiedPrices
+      ? `<p class="tab-note su-source">${name} prices: ${escapeHtml(night.copiedPrices)}.</p>`
+      : "";
+    const bars = night.rows.length
+      ? barsHtml(night.rows, name)
+      : `<p class="tab-note">No ${name} lineup of this night could be counted.</p>`;
+    return head + bars + copied + leftOutHtml(night, name);
+  }
+  const { all } = view;
+  const several = all.contests > all.nights ? `; the ${name} contests of one night count as that one night` : "";
+  const copied = view.nights
+    .filter((n) => n.copiedPrices)
     .map(
-      (r) =>
-        `<div class="su-row${r.kind === "exact" || r.kind === "band" ? " su-exact" : ""}"><span class="su-label">${escapeHtml(r.label)}</span>` +
-        `<span class="su-track"><span class="su-bar" style="width:${((r.count / max) * 100).toFixed(2)}%"></span></span>` +
-        `<span class="su-count">${fmt(r.count)}</span><span class="su-pct">${r.percent.toFixed(1)}%</span></div>`,
+      (n) =>
+        `<p class="tab-note su-source">${name} ${escapeHtml(nightName(n))} prices: ${escapeHtml(n.copiedPrices)}.</p>`,
     )
     .join("");
-}
-
-export function slateHtml(s) {
-  const skipped = s.skipped?.lineups ? ` &middot; ${fmt(s.skipped.lineups)} not counted` : "";
   return (
-    `<p class="tab-note su-head"><strong>${escapeHtml(slateName(s))}</strong> &middot; ${fmt(s.lineups)} lineups counted${skipped}</p>` +
-    barsHtml(s.rows) +
-    `<p class="tab-note su-source">Source: ${escapeHtml(s.source ?? `DraftKings contest ${s.contestId}`)}${s.date ? `, ${escapeHtml(s.date)}` : ""}</p>`
+    `<p class="tab-note su-head"><strong>${name} &middot; all ${all.nights} night${all.nights === 1 ? "" : "s"}</strong> &middot; ${fmt(all.lineups)} ${name} lineups, each night weighted the same</p>` +
+    barsHtml(all.rows, name) +
+    `<p class="tab-note su-source">${name} share of a band: the average of the nights' own shares${several}. Source: DraftKings ${name} contest standings; salary is the Captain at his Captain price plus five FLEX.</p>` +
+    leftOutHtml(all, name) +
+    copied
   );
 }
 
-export function pooledHtml(p) {
-  const parts = p.parts
-    .map((x) => `${escapeHtml(slateName(x))} (contest ${escapeHtml(x.contestId)}, ${fmt(x.lineups)} lineups)`)
-    .join("; ");
-  const left = p.excluded.length
-    ? `<p class="tab-note su-source">Left out of the pool because its rows differ from the first slate's: ${p.excluded.map((x) => escapeHtml(slateName(x))).join("; ")}.</p>`
-    : "";
-  // A slate whose prices were not read from DraftKings' own salary file says so here, one sentence each (D13; Adam 2026-10-18:
-  // BAL@ATL's are DraftKings' prices copied from Footballguys' page).
-  const copied = p.parts.filter((x) => !x.pricesFromDraftKings);
-  const copiedNote = copied.length
-    ? `<p class="tab-note su-source">${copied.map((x) => `${escapeHtml(x.game ?? x.key)}'s prices are DraftKings prices copied from Footballguys' page, not DraftKings' own file (see that slate's source).`).join(" ")}</p>`
-    : "";
-  return (
-    `<p class="tab-note su-head"><strong>All slates</strong> &middot; pools ${p.slateCount} slate${p.slateCount === 1 ? "" : "s"}, ${fmt(p.lineups)} lineups</p>` +
-    barsHtml(p.rows) +
-    `<p class="tab-note su-source">Source: DraftKings contest standings, pooled from ${parts}.</p>` +
-    copiedNote +
-    left
+/** The lines about files the page could not use. */
+export function filesHtml(data) {
+  const lines = (data.unreadable ?? []).map(
+    (u) => `Contest file ${escapeHtml(u.file)} is left out: ${escapeHtml(u.reason)}.`,
   );
+  return lines.map((l) => `<p class="tab-note su-source">${l}</p>`).join("");
+}
+
+/** The picker's options for `kind`: all nights first, then each night, newest first. */
+export function pickerHtml(data, kind, key) {
+  const name = kind === "cash" ? "CASH" : "GPP";
+  const nights = data[kind]?.nights ?? [];
+  return [
+    { key: "all", label: `All ${name} nights` },
+    ...nights.map((n) => ({ key: n.key, label: `${name} ${nightName(n)}` })),
+  ]
+    .map(
+      (o) => `<option value="${escapeHtml(o.key)}"${o.key === key ? " selected" : ""}>${escapeHtml(o.label)}</option>`,
+    )
+    .join("");
 }
 
 /** True when the page before this one was the app's front page: same origin, and the folder this page sits in (or its index.html), so history can go back to it. Works under a sub-path such as the public site's. */
@@ -112,7 +141,8 @@ function wireBack(button) {
 
 async function init() {
   wireBack(document.getElementById("su-back"));
-  const picker = document.getElementById("su-picker");
+  const kinds = document.getElementById("su-kinds");
+  const picker = document.getElementById("su-night");
   const view = document.getElementById("su-view");
   let data;
   try {
@@ -123,36 +153,28 @@ async function init() {
     view.innerHTML = `<p class="tab-note">The salary-used figures could not be loaded (${escapeHtml(e.message)}).</p>`;
     return;
   }
-  const slates = data.slates ?? [];
-  if (!slates.length) {
-    view.innerHTML = `<p class="tab-note">No slate has salary-used figures yet (run tools/contest_salary_used.mjs for a contest).</p>`;
-    return;
-  }
-  const choices = [
-    ...slates.map((s) => ({ id: s.key, label: slateName(s), html: () => slateHtml(s) })),
-    { id: "all", label: "All slates", html: () => pooledHtml(poolSlates(slates)) },
-  ];
-  const show = (id) => {
-    const c = choices.find((x) => x.id === id) ?? choices[0];
-    picker.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b.dataset.id === c.id));
-    view.innerHTML = c.html();
+  let kind = "gpp";
+  let key = "all";
+  const show = () => {
+    kinds.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b.dataset.kind === kind));
+    picker.innerHTML = pickerHtml(data, kind, key);
+    view.innerHTML = viewHtml(data, kind, key) + filesHtml(data);
   };
-  picker.innerHTML = choices
-    .map(
-      (c) =>
-        `<button type="button" class="chip toggle-chip" data-id="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>`,
-    )
-    .join("");
-  picker.addEventListener("click", (e) => {
+  kinds.innerHTML = KINDS.map(
+    ([id, label]) => `<button type="button" class="chip toggle-chip" data-kind="${id}">${label}</button>`,
+  ).join("");
+  kinds.addEventListener("click", (e) => {
     const b = e.target.closest(".chip");
-    if (b) show(b.dataset.id);
+    if (!b) return;
+    kind = b.dataset.kind;
+    key = "all";
+    show();
   });
-  show(choices[0].id);
-  if (data.unreadable)
-    picker.insertAdjacentHTML(
-      "afterend",
-      `<p class="tab-note">${data.unreadable} salary-used file(s) could not be read and are left out.</p>`,
-    );
+  picker.addEventListener("change", () => {
+    key = picker.value;
+    show();
+  });
+  show();
 }
 
 if (typeof document !== "undefined" && document.getElementById("su-view")) {

@@ -126,11 +126,10 @@
     <div id="sd-status" class="status"></div>
 
     <!-- The Optimizer tab, the Showdown's main screen (Adam 2026-10-26: the Rankings tab folded in here, D81, as classic's #lineup-panel; since 2026-11-13 in the classic look: .nl).
-         The game tile, the one quiet line and the filter bar (sticky) are drawn by showdown/view.js; #sd-lineup-mount is the only part showdown/lineup.js
-         redraws (the pool with #sd-table, #sd-thead, #sd-tbody and #sd-legend, the Optimizer panel, the lineup read and the swaps),
+         The one quiet line and the filter bar (sticky, with the game line in it) are drawn by showdown/view.js; #sd-lineup-mount is the only part showdown/lineup.js
+         redraws (the left column: the pool with #sd-table, #sd-thead, #sd-tbody and #sd-legend, or the swaps and lineup read; and the Optimizer panel),
          so a redraw never replaces a filter box Adam is typing in. The tab row is in the shared top bar (#sd-tabs). -->
     <div id="sd-lineup-panel" class="panel nl sd-lineup-panel">
-      <div id="sd-gameline"></div>
       <div id="sd-stamps" class="stamps-host"></div>
       <div id="sd-filterbar" class="fbar sd-filterbar"></div>
       <div id="sd-build-notice" class="build-notice" hidden></div>
@@ -138,7 +137,7 @@
       <div id="sd-lineup-mount" class="sd-lineup-mount"></div>
     </div>
     <!-- The Lineups tab (Adam 2026-11-05): full width, no player list; drawn by showdown/lineups-screen.js. -->
-    <div id="sd-lineups-panel" class="panel sd-lineups-panel" hidden></div>
+    <div id="sd-lineups-panel" class="panel nl sd-lineups-panel" hidden></div>
     <div id="sd-sources-panel" class="panel sources-panel" hidden></div>
     <div id="sd-projections-panel" class="panel" hidden></div>
     <div id="sd-ownership-panel" class="panel" hidden></div>

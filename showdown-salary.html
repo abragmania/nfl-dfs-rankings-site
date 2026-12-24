@@ -22,12 +22,13 @@
   </script>
   <style>
     .su-wrap { max-width: 68.75rem; }
-    .su-row { display: grid; grid-template-columns: 10.625rem minmax(0, 1fr) 5rem 3.75rem; align-items: center; gap: var(--sp-3); padding: 0.1875rem 0; font-size: var(--fs-base); }
-    .su-label { white-space: nowrap; color: var(--text); }
-    .su-track { height: 1.125rem; background: var(--bg-elevated-2); border-radius: 0.1875rem; overflow: hidden; }
-    .su-bar { display: block; height: 100%; background: var(--accent); }
-    .su-exact .su-bar { background: var(--amber); }
-    .su-exact .su-label { color: var(--amber); font-weight: 700; }
+    .su-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin: var(--sp-3) 0 0; }
+    #su-night { font: inherit; font-size: var(--fs-base); padding: var(--sp-1) var(--sp-3); background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 0.375rem; }
+    .su-row { display: grid; grid-template-columns: 10.625rem minmax(0, 1fr) 5rem 3.75rem; align-items: center; gap: var(--sp-3); padding: 0.125rem 0; font-size: var(--fs-base); }
+    .su-label { white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+    .su-track { height: 1rem; background: var(--bg-elevated-2); border-radius: 0.1875rem; overflow: hidden; }
+    .su-bar { display: block; height: 100%; background: var(--amber); }
+    .su-tail summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); padding: var(--sp-2) 0; }
     .su-count, .su-pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .su-pct { color: var(--text-muted); }
     .su-head { margin: var(--sp-4) 0 var(--sp-2); }
@@ -46,8 +47,10 @@
   </header>
   <main class="main">
     <div class="su-wrap">
-      <p class="tab-note">Share of a contest's lineups by total salary spent (Captain at his Captain price, five FLEX), out of the $50,000 cap. The first two rows are exact bands: lineups that spent exactly $50,000, and lineups that spent $49,600 to $49,900. Every row after them is "and under" and cumulative: it counts every lineup that spent that much or less, including those in the rows above it.</p>
-      <div id="su-picker" class="chip-group"></div>
+      <div class="su-controls">
+        <div id="su-kinds" class="chip-group" role="group" aria-label="GPP or CASH"></div>
+        <select id="su-night" aria-label="Night"></select>
+      </div>
       <div id="su-view"><p class="tab-note">Loading...</p></div>
     </div>
   </main>
