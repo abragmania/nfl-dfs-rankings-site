@@ -2,9 +2,10 @@
 // what's +EV from there... not backtest +EV rather the right combination of optimal and unique"; "show the declining and
 // increasing (in separate directions) tradeoffs of each"). On the GPP tab, once he has locked one to five seats, the working
 // lineup carries a "Fill the rest" button; its answer (POST .../lineup/gpp-fill, server/showdown/gpp-fill.js) is drawn full
-// width under the two columns: one row per step from the highest-projected finish down to the most unique one within the
-// Within % dial, each row a two-sided bar, points given up growing to the left and fewer copies growing to the right, the
-// men it adds and a Load. Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
+// width under the two columns: one vertical lineup card per step, side by side from the highest-projected finish to the most
+// unique one within the Within % dial (Adam 1:46 PM 12-24: "the suggested lineups should show up vertically"), each card the
+// six men (his locks marked), the projection, a red points-given-up bar, a green fewer-copies bar and a Load. Every word
+// says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
 import { escapeHtml, money } from "../format.js";
@@ -18,6 +19,10 @@ import { requestFailureText } from "./read-json.js";
 import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js";
 import { posPillHtml } from "./table.js";
 import { teamChipHtml } from "../player-row.js";
+import { findRow } from "./lineup-saved.js";
+import { sdCardRowHtml, cardNotesHtml, SD_LOOK_ROWS } from "./card-rows.js";
+import { showdownPalette } from "./lineup-look.js";
+import { playerFigures } from "./lineup-meter.js";
 
 export const FILL_TITLE = "GPP · fill the rest: optimal to unique";
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -144,11 +149,11 @@ function menHtml(step) {
     .join("");
 }
 
-function loadHtml(e, i, confirm) {
+function loadHtml(e, i, confirm, align = "right") {
   const id = `${e.id}:${i}`;
   const key = `load:fill:${id}`;
-  const btn = `<button type="button" class="sd-gpp-hint-load" data-action="sd-fill-load" data-fill="${escapeHtml(id)}">Load</button>`;
-  return anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align: "right" });
+  const btn = `<button type="button" class="${align === "left" ? "saved-lineup-btn" : "sd-gpp-hint-load"}" data-action="sd-fill-load" data-fill="${escapeHtml(id)}">Load</button>`;
+  return anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align });
 }
 
 /** A step's points-given-up words, read from its figure, not its place: "top" only when it gives nothing up (when the top
@@ -157,8 +162,38 @@ export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(2)} pts` : "top";
 }
 
-/** One step's row: its projection, the points bar growing left, the axis, the copies bar growing right, the men, Load. */
-function stepHtml(e, step, i, scale, confirm) {
+/** A step's six men as the Lineups cards' seat rows (Captain first, the server's order), his locked men marked. */
+function cardRowsHtml(step, board) {
+  const palette = showdownPalette(board);
+  return step.slots
+    .map((s) => {
+      const isCpt = s.slot === "CPT";
+      const row = findRow(board, s.id);
+      const figs = row ? playerFigures(row, isCpt) : null;
+      const p = row
+        ? {
+            ...row,
+            salary: isCpt ? row.cptSalary : row.salary,
+            proj: figs.proj,
+            own: figs.notOnBoard ? null : figs.own,
+          }
+        : { id: s.personId, name: s.name, pos: s.pos, team: s.team };
+      const lock = s.locked ? `<span class="sd-gpp-fill-locked">locked</span>` : "";
+      return sdCardRowHtml(p, s.slot, {
+        live: row ?? null,
+        palette,
+        noteHtml: lock + (row ? cardNotesHtml(figs) : ""),
+        note: row ? "" : "not on board",
+      });
+    })
+    .join("");
+}
+
+const barHtml = (kind, pct) =>
+  `<span class="sd-gpp-fill-track"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-${kind}" style="width:${pct.toFixed(1)}%"></span></span>`;
+
+/** One step's lineup card: the six men, the projection and salary, the points and copies bars, Load. */
+function stepHtml(e, board, step, i, scale, confirm) {
   const lostPct = scale.maxLost > 0 ? Math.min(100, (step.lost / scale.maxLost) * 100) : 0;
   const uniq =
     scale.span > 0 && typeof step.copies === "number"
@@ -166,16 +201,12 @@ function stepHtml(e, step, i, scale, confirm) {
       : 0;
   const lostWords = stepLostWords(step);
   const times = timesWords(step.copies, scale.firstCopies);
-  return `<div class="sd-gpp-fill-row">
-    <span class="sd-gpp-fill-proj">${step.proj.toFixed(2)}</span>
-    <span class="sd-gpp-fill-lost-words">${escapeHtml(lostWords)}</span>
-    <span class="sd-gpp-fill-track sd-gpp-fill-left"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-lost" style="width:${lostPct.toFixed(1)}%"></span></span>
-    <span class="sd-gpp-fill-axis"></span>
-    <span class="sd-gpp-fill-track"><span class="sd-gpp-fill-bar sd-gpp-fill-bar-uniq" style="width:${uniq.toFixed(1)}%"></span></span>
-    <span class="sd-gpp-fill-copies">${escapeHtml(copiesWords(step.copies))}${times ? ` <span class="sd-gpp-fill-times">${escapeHtml(times)}</span>` : ""}</span>
-    <span class="sd-gpp-fill-men">${menHtml(step)}</span>
-    <span class="sd-gpp-fill-salary">${escapeHtml(money(step.salary))}</span>
-    ${loadHtml(e, i, confirm)}
+  return `<div class="saved-lineup-card sd-gpp-fill-card">
+    <div class="saved-lineup-slots ${SD_LOOK_ROWS}">${cardRowsHtml(step, board)}</div>
+    <div class="sd-gpp-fill-total"><span>Proj <b>${step.proj.toFixed(2)}</b></span><span>Salary <b>${escapeHtml(money(step.salary))}</b></span></div>
+    <div class="sd-gpp-fill-stat"><span>Given up</span>${barHtml("lost", lostPct)}<span class="sd-gpp-fill-lost-words">${escapeHtml(lostWords)}</span></div>
+    <div class="sd-gpp-fill-stat"><span>Unique</span>${barHtml("uniq", uniq)}<span class="sd-gpp-fill-copies">${escapeHtml(copiesWords(step.copies))}${times ? ` <span class="sd-gpp-fill-times">${escapeHtml(times)}</span>` : ""}</span></div>
+    <div class="saved-lineup-actions">${loadHtml(e, i, confirm, "left")}</div>
   </div>`;
 }
 
@@ -184,7 +215,7 @@ function footHtml(d, withinPct) {
   const found = d.frontierSize ?? 0;
   const shown = d.steps?.length ?? 0;
   lines.push(
-    `Each GPP step is the highest projection with fewer estimated copies than the step above (each at most 90% of its copies); ${shown === found ? `${shown} found` : `${shown} of ${found} found, spread evenly by copies`}, down to within ${withinPct}% of the top${typeof d.floor === "number" ? ` (${d.floor.toFixed(2)} pts)` : ""}. Points are tonight's board projections; copies are the lineup meter's estimate.`,
+    `Each GPP step is the highest projection with fewer estimated copies than the step before it (each at most 90% of its copies); ${shown === found ? `${shown} found` : `${shown} of ${found} found, spread evenly by copies`}, down to within ${withinPct}% of the top${typeof d.floor === "number" ? ` (${d.floor.toFixed(2)} pts)` : ""}. Points are tonight's board projections; copies are the lineup meter's estimate.`,
   );
   if (d.stoppedBy === "time")
     lines.push("The search stopped at its time limit: finishes more unique than the last step were not searched.");
@@ -226,10 +257,9 @@ function panelInner(e, board, confirm) {
     first,
     span: Math.log(first / Math.max(last.copies ?? first, COPIES_FLOOR)),
   };
-  const legend = `<div class="sd-gpp-fill-row sd-gpp-fill-legend"><span>GPP pts</span><span></span><span class="sd-gpp-fill-dir-left">◀ points given up</span><span class="sd-gpp-fill-axis"></span><span>fewer copies, more unique ▶</span><span></span><span>adds</span><span></span><span></span></div>`;
-  const rows = steps.map((s, i) => stepHtml(e, s, i, scale, confirm)).join("");
+  const cards = steps.map((s, i) => stepHtml(e, board, s, i, scale, confirm)).join("");
   const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm) : "";
-  return `${head}<div class="sd-gpp-fill-grid">${legend}${rows}</div>${unknown}${footHtml(d, e.body.withinPct)}`;
+  return `${head}<div class="sd-gpp-fill-cards">${cards}</div>${unknown}${footHtml(d, e.body.withinPct)}`;
 }
 
 /** The words after the set-apart top finish's men: why it has no copies estimate (the server's `why`, naming the seats). */

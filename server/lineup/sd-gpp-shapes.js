@@ -1,6 +1,6 @@
 // The Showdown GPP build mode's shape logic (Adam 12-24: "close enough to optimal, but unique enough"; lineups that "make
 // sense (CPTN QB + multiple pass catchers) but that doesn't mean cookie cutter"). Shapes follow what the players Adam
-// tracks build: data/showdown-field/tracked-shapes.json (tools/sd_tracked_shapes.mjs) holds their share of lineups per
+// tracks build: data/showdown-field/gpp-tracked-shapes.json (tools/sd_tracked_shapes.mjs) holds their share of lineups per
 // shape, every night weighted the same. No profit, rank or result ever steers a shape, and nothing is left out for
 // looking odd: a shape is drawn in proportion to how often tracked players built it, so one they essentially never
 // build is essentially never drawn. Pure: no files, no clock. The one copy of the shape key, which the tool imports.
@@ -99,7 +99,7 @@ export function shapeWords(men) {
 }
 
 /**
- * The rate each shape is drawn at for a total group, under the back-off rule above. `file`: tracked-shapes.json as read
+ * The rate each shape is drawn at for a total group, under the back-off rule above. `file`: gpp-tracked-shapes.json as read
  * ({ groups: { low: { nights }, ... }, shapes: [{ key, parts, tracked, groups: { low: { tracked, nights }, ... } }] });
  * `group`: totalGroup of the board's total, or null. Returns [{ key, parts, rate, basis: "group" | "all" }] with rate
  * above 0 only, most built first (ties by key).

@@ -14,4 +14,4 @@ html[data-theme="navy"] .nl :where(.ctl button, .opt .lkb, .bump-btn, .ovt butto
 html[data-theme="navy"] .nl :where(.opt .act .two .ol, .opt .lch button.sm, #lineups .lt-bh button.lt-bdl, #lineups .lt-dl, .opt .act button.ol, #lineups .lt-clear, .opt .lch button.sm.x, #lineups .lt-bh button.sm.x) { border-color: #34456a; }
 html[data-theme="navy"] .nl :where(td, .log td, .opt .swt td) { border-bottom-color: #141c32; }
 html[data-theme="navy"] .nl :where(.crow) { border-bottom-color: #1b2540; }
-html[data-theme="navy"] :is(.nl #lineups, #sd-lineups-panel .sd-look) :where(.crow.lr > .sl), html[data-theme="navy"] .nl :where(.opt .lo .crow .sl) { background: #18223c; }
+html[data-theme="navy"] :is(.nl #lineups, #sd-lineups-panel .sd-look, .sd-gpp-fill-card .sd-look) :where(.crow.lr > .sl), html[data-theme="navy"] .nl :where(.opt .lo .crow .sl) { background: #18223c; }
