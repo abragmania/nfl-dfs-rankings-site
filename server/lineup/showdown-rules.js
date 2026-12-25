@@ -2,7 +2,8 @@
 // percent when a man is in, with every man and every group held to Captain, FLEX or either). One engine: classic's (if-rules.js), read with its Showdown format (six seats, K a
 // position, a role on each man and each set). This file joins it to a Showdown board and its exact search (showdown.js exactSearch): the rules checked at the boundary, an older
 // Showdown rule (the retired engine's { if: {who, where, match}, then: {who, where, op, n} }) read into the one shape so nothing he saved is lost, each rule compiled against the
-// build's pool (a rule naming a man the build cannot use is off for the build with a note, never a refusal), his locks winning over a rule (a note each), the search gate (the
+// build's pool (a man of the game the build cannot pick is left out of the rule, named in a note, and the rule stays on unless that leaves it unmeetable; a man not in the
+// game turns it off for the build with a note; never a refusal), his locks winning over a rule (a note each), the search gate (the
 // stacks' own, showdown.js stacksGate), the raises and cuts scored inside each lineup (exactSearch leafScore) and the re-check of every lineup made. Pure: no I/O.
 import {
   validateLineupRules,
@@ -17,9 +18,10 @@ import {
   boostRulesFired,
   ruleSentence,
   touchedNote,
+  droppedNote,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=e22ffa4652";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=e22ffa4652";
+} from "./if-rules.js?v=7e9fc85df0";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=7e9fc85df0";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });
@@ -139,10 +141,23 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
     if (board.excluded.has(person)) return "is excluded";
     return "cannot be picked in this build (no projection, or every seat of his excluded)";
   };
+  // A man of this game the build cannot pick is left out of the rule, which stays on (if-rules.js compileLineupRules): the short reason that is true of him.
+  const dropWhy = (id) => {
+    const person = board.personOf.get(String(id));
+    if (person === undefined) return null;
+    const seats = board.candidates.filter((c) => c.personId === person);
+    if (board.excluded.has(person) || (seats.length && seats.every((c) => board.excluded.has(c.id))))
+      return "every seat excluded";
+    const row = board.rowOfPerson.get(person);
+    if (!(positive(row?.proj) || positive(row?.override?.proj))) return "no projection";
+    return "cannot be picked in this build";
+  };
   const compiled = compileLineupRules(oneGame(on, codes), {
     keyOf: (id) => board.personOf.get(String(id)),
     poolKeys: poolPeople,
     offWhy,
+    dropWhy,
+    fmt: SHOWDOWN_FORMAT,
     teams: new Set(board.teams),
     games: codes.both,
     nameOf: (id) => nameOf(board.personOf.get(String(id)) ?? String(id)),
@@ -153,6 +168,7 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
     },
   });
   const notes = compiled.off.map(({ rule, why }) => `The rule "${rule.name}" is off for these lineups: ${why}.`);
+  notes.push(...compiled.dropped.map(droppedNote));
   const { sets } = compiled;
   const S = sets.length;
   const memo = new Map();
@@ -224,6 +240,7 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
 }
 
 const sumOf = (six) => six.reduce((a, c) => a + c.score, 0);
+const positive = (v) => v !== null && v !== undefined && v !== "" && Number(v) > 0;
 
 /** A finished lineup's counts worked out afresh from each man's seat, apart from the search's own memo: the re-check of every lineup made. */
 function freshCounts(sets, six, game) {

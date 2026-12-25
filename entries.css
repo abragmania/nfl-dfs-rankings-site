@@ -149,14 +149,17 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 .ent .et .in{color:var(--tx);background:#ff3dcb33;border-left:0.1875rem solid var(--hl);padding:0.1875rem 0.5rem}
 .ent .lo{display:flex;flex-wrap:wrap;gap:0.5rem;padding:0.75rem 1rem}.ent .lc{border:1px solid var(--ln);padding:0.375rem 0.625rem;font:500 0.7813rem "Space Grotesk";color:var(--mu)}.ent .lc b{font:500 0.75rem "JetBrains Mono"}
 .ent .fileline{padding:0.625rem 1rem;border-top:1px solid var(--ln);font:500 0.7188rem "JetBrains Mono";color:var(--mu)}
-/* The Upload screen is the drop box and, once there are any, the week's files, each the full width (tester's D41). */
-.ent .up-grid .drop,.ent .up-grid .recent{grid-column:1/-1;grid-row:auto}
+/* The Upload screen is the drop box and, once there are any, the week's files, one under the other (tester's D41), each only as wide as what it
+   holds: the box is one line, its steps beside its button. The whole screen still takes a dropped file. */
+.ent .up-grid .drop,.ent .up-grid .recent{grid-column:1/-1;grid-row:auto;justify-self:start;max-width:100%}
+.ent .up-grid .drop{flex-direction:row;flex-wrap:wrap;min-height:0;gap:1rem;padding:0.625rem 1rem}
+.ent .up-grid .drop h2{font-size:1rem}
+.ent .up-grid .recent{min-width:min(40rem,100%)}
 /* Phone: the two-column blocks stack, the bar wraps and the row grid becomes two lines. */
 @media (max-width:599px){
   .ent .up-grid,.ent .tiles{grid-template-columns:minmax(0,1fr)}
   .ent .how,.ent .drop,.ent .cols{grid-column:auto;grid-row:auto}
   .ent .colgrid{grid-template-columns:repeat(4,1fr)}
-  .ent .drop h2{font-size:1.375rem}
   .ent .bar{position:static;flex-direction:column}.ent .barr{flex-wrap:wrap}.ent .barx{border-left:0;border-top:1px solid var(--ln)}
   .ent .tabs3{flex-direction:column}
   .ent .er{grid-template-columns:1.5rem minmax(0,1fr) 7rem;row-gap:0.25rem;padding:0.375rem 0.875rem}

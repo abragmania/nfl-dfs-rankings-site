@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=e22ffa4652";
-import { lineupLabel } from "./lineup-tags.js?v=e22ffa4652";
-import { shownTotal } from "./totals.js?v=e22ffa4652";
+import { escapeHtml, dec1 } from "./format.js?v=7e9fc85df0";
+import { lineupLabel } from "./lineup-tags.js?v=7e9fc85df0";
+import { shownTotal } from "./totals.js?v=7e9fc85df0";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -70,7 +70,7 @@ export function uploadScreenHtml(m) {
   const files = m.files ?? [];
   return `<div class="up-grid">
 <section class="drop" data-drop tabindex="0">
-<svg style="width:3.25rem;height:3.25rem" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M26 36V10M14 21l12-12 12 12M8 38v6h36v-6"/></svg>
+<svg style="width:1.5rem;height:1.5rem" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M26 36V10M14 21l12-12 12 12M8 38v6h36v-6"/></svg>
 <h2>1 Upload · 2 Assign · 3 Download</h2>
 <div class="dbtn"><button type="button" class="go" data-action="entries-upload"${m.uploading ? " disabled" : ""}>${m.uploading ? "Uploading…" : "Choose file"}</button></div>
 </section>

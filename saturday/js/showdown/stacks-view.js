@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=dd78f298f1";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=dd78f298f1";
+import { escapeHtml } from "../format.js?v=3e4227169d";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=3e4227169d";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -12,6 +12,19 @@ const TITLE = Object.freeze({
   bringBack:
     "Every lineup: at least this many from the team the stacked QB plays (alone: the team a QB in the lineup plays)",
 });
+// Each row's words before and after its number box.
+const SENTENCE = Object.freeze({
+  cptQb: ["Captain QB with at least", "pass catchers"],
+  flexQb: ["FLEX QB with at least", "pass catchers, one at Captain"],
+  bringBack: ["Bring-back: at least", "from the other team"],
+});
+
+/** The words after a row's box, singular when the box reads 1 (a blank box shows its lowest number, so it counts as that). */
+export function stackTail(k, text) {
+  const blank = String(text ?? "").trim() === "";
+  const n = blank ? STACK_N[k][0] : parseStackN(text, k);
+  return n === 1 ? SENTENCE[k][1].replace("pass catchers", "pass catcher") : SENTENCE[k][1];
+}
 const N_WORD = Object.freeze({ cptQb: "pass catchers", flexQb: "pass catchers", bringBack: "from the other team" });
 // The server's own words for a bad box (server/lineup/showdown.js readStacks), so the page and the route say the same.
 const PROBLEM_LABEL = Object.freeze({ cptQb: "Captain QB stack", flexQb: "FLEX QB stack", bringBack: "Bring-back" });
@@ -140,9 +153,10 @@ export function stacksHtml(ms) {
     const on = st[k]?.on === true;
     const text = st[k]?.n ?? "";
     const bad = on && Number.isNaN(parseStackN(text, k));
-    return `<span class="sd-stk-item" title="${escapeHtml(TITLE[k])}"><label class="sd-stk-on"><input type="checkbox" data-sd-stack="${k}"${on ? " checked" : ""} />${LABEL[k]}</label><input class="tgl-box sd-stk-n${bad ? " invalid" : ""}" data-sd-stack-n="${k}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${lo}" value="${escapeHtml(text)}" aria-label="${escapeHtml(`${LABEL[k]}: how many ${N_WORD[k]}, ${lo} to ${hi}`)}" /></span>`;
+    // The row reads as a sentence with the number in it, so what the number counts is plain (rules repo 1:48 AM 12-25).
+    return `<span class="sd-stk-item" title="${escapeHtml(TITLE[k])}"><span class="sd-stk-head"><label class="sd-stk-on"><input type="checkbox" data-sd-stack="${k}"${on ? " checked" : ""} />${SENTENCE[k][0]}</label><input class="tgl-box sd-stk-n${bad ? " invalid" : ""}" data-sd-stack-n="${k}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${lo}" value="${escapeHtml(text)}" aria-label="${escapeHtml(`${LABEL[k]}: how many ${N_WORD[k]}, ${lo} to ${hi}`)}" /></span> <span class="sd-stk-tail" data-sd-stack-tail="${k}">${stackTail(k, text)}</span></span>`;
   };
-  const rbs = `<label class="sd-stk-on sd-stk-rbs" title="His RBs count as pass catchers in both QB stacks"><input type="checkbox" data-sd-stack-rbs${st.rbs ? " checked" : ""} />RBs count</label>`;
+  const rbs = `<label class="sd-stk-on sd-stk-rbs" title="His RBs count as pass catchers in both QB stacks"><input type="checkbox" data-sd-stack-rbs${st.rbs ? " checked" : ""} />His RBs count as pass catchers</label>`;
   return `<div class="sd-stk" id="sd-opt-stacks">${STACK_KINDS.map(item).join("")}${rbs}</div>`;
 }
 
@@ -176,6 +190,8 @@ export function wireStacks(root, { get, set, refresh = () => {} }) {
       const before = stacksProblem(st);
       set({ ...get(), stacks: { ...st, [k]: { ...st[k], n: box.value } } });
       mark(k);
+      const tail = root.querySelector(`[data-sd-stack-tail="${k}"]`);
+      if (tail) tail.textContent = stackTail(k, box.value);
       refresh(before);
     });
   });

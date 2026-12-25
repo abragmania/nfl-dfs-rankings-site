@@ -211,6 +211,31 @@
 .nl #lineups .lt-bar .lt-baracts{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.5rem;margin-left:auto}
 @media (min-width:600px){.nl #lineups .lt-bar .lt-baracts .lt-dl{width:auto;min-height:0;white-space:nowrap}}
 /* NBA parity batch 12: the spot filter, the spot chip and its menu are in spots.css (classic and Showdown alike). */
+/* A tablet's lineup cards fill the width at reading size (Adam 2:09 AM 12-25): two across upright, three on its side. The card is zoomed whole, so a
+   name is never smaller than the list's name on a 1920 desktop (the page itself is shrunk to about 0.7 upright). */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: portrait) {
+  html .nl #lineups .lt-cards,
+  html #sd-lineups-panel .sdl-cards,
+  html #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html .nl #lineups .lt-cards > .lc,
+  html #sd-lineups-panel .sdl-cards > :is(.opt-card, .saved-lineup-card, .sdl-gone) { zoom: 1.7; }
+  /* an open exposure table takes its own row over the cards, so they stay two across */
+  html .nl #lineups .lt-body.exopen,
+  html #sd-lineups-panel .sdl-grid:not(.sdl-exp-closed) { grid-template-columns: minmax(0, 1fr); }
+}
+/* A tablet's closed Exposure button sits at the right of the Download row instead of taking a row of its own. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  html #sd-lineups-panel .sdl-grid.sdl-exp-closed > .sdl-exposure { justify-self: end; position: relative; z-index: 5; margin-top: -2.25rem; }
+}
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: landscape) {
+  html .nl #lineups .lt-cards,
+  html #sd-lineups-panel .sdl-cards,
+  html #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html .nl #lineups .lt-cards > .lc,
+  html #sd-lineups-panel .sdl-cards > :is(.opt-card, .saved-lineup-card, .sdl-gone) { zoom: 1.18; }
+  /* three across leaves a name little room: the slot box and the figure columns give theirs up so it shows whole */
+  html #sd-lineups-panel .sd-look .crow.lead.lr { grid-template-columns: 1.75rem 1.25rem minmax(0, 1fr) 3.25rem 1.75rem 2.25rem; gap: 0.1875rem; }
+}
 /* Phone: the summary tiles wrap two or three to a row and the download button takes its own row. */
 @media (max-width:599px){
   .nl #lineups .lt-top{flex-direction:column;align-items:stretch}

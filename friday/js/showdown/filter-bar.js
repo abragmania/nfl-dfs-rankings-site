@@ -3,7 +3,7 @@
 // screen: the Captain list's price and Captain projection), `Starred only` (B2), the Showdown's own `Show all players` (C24), the count and Clear filters. It writes the pool's filters
 // (pool.js poolState); view.js draws it above #sd-lineup-mount (sticky at the window's top, static on a phone) so a redraw of the Optimizer never replaces a box Adam is typing in.
 // Markup and wiring only: the caller (view.js) passes the typed boxes' pause (classic's 150 ms one), the bar's own redraw and the pool's.
-import { escapeHtml } from "../format.js?v=8adc69e639";
+import { escapeHtml } from "../format.js?v=1897f4e0c6";
 import {
   showAllToggleHtml,
   wireShowAllButtons,
@@ -11,10 +11,13 @@ import {
   starredChipAttrs,
   RESET_ALL_QUESTION,
   showButtonError,
-} from "../filterbar.js?v=8adc69e639";
-import { askInline, anchorHtml } from "../confirm-inline.js?v=8adc69e639";
-import { columnsButtonHtml, wireColumns } from "../columns.js?v=8adc69e639";
-import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=8adc69e639"; // NBA parity batch 13
+  FOLD_BUTTON_HTML,
+  wireFold,
+  paintFold,
+} from "../filterbar.js?v=1897f4e0c6";
+import { askInline, anchorHtml } from "../confirm-inline.js?v=1897f4e0c6";
+import { columnsButtonHtml, wireColumns } from "../columns.js?v=1897f4e0c6";
+import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=1897f4e0c6"; // NBA parity batch 13
 import {
   poolState,
   resetPoolFilters,
@@ -24,10 +27,10 @@ import {
   setPoolOnly,
   poolOnlyView,
   setPoolView,
-} from "./pool.js?v=8adc69e639";
-import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=8adc69e639"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
-import { sdShowAllFlag } from "./show-all.js?v=8adc69e639";
-import { gameTileHtml } from "./game-tile.js?v=8adc69e639"; // the game's one line, in the bar's empty right half
+} from "./pool.js?v=1897f4e0c6";
+import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=1897f4e0c6"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { sdShowAllFlag } from "./show-all.js?v=1897f4e0c6";
+import { gameTileHtml } from "./game-tile.js?v=1897f4e0c6"; // the game's one line, in the bar's empty right half
 
 // Position chips, same six positions the showdown board actually carries (server/showdown/board.js rows:
 // QB/RB/WR/TE/K/DST — no FLEX chip here, unlike the classic filter bar, since a showdown pool has no FLEX
@@ -62,6 +65,7 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
     : "";
   // The classic filter bar's two rows (filterbar.js): the pool's Captain | FLEX switch, positions, teams, Locked / In Out All / Starred, search, the count and Columns; then salary, Min Proj, Clear filters, Show all players and Reset all overrides.
   return `
+    ${FOLD_BUTTON_HTML}
     <div class="tools">
       ${poolTabsHtml()}
       <div class="tabs" id="sd-pos-chips">${posChipsHtml}</div>
@@ -72,12 +76,12 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
       <span id="sd-columns-slot" class="colslot">${columnsButtonHtml()}</span>
     </div>
     <div class="fil">
-      <label>Min salary<input id="sd-min-salary" class="search salb" type="number" step="100" placeholder="min" aria-label="Min salary" value="${num(f.minSalary)}" /></label>
-      <label>Max salary<input id="sd-max-salary" class="search salb" type="number" step="100" placeholder="max" aria-label="Max salary" value="${num(f.maxSalary)}" /></label>
-      <label>Min Proj<input id="sd-min-proj" class="search salb" type="number" step="1" placeholder="any" aria-label="Min Proj" value="${num(f.minProj)}" /></label>
+      <label>Min salary<input id="sd-min-salary" class="search salb" type="number" step="100" placeholder="min $" aria-label="Min salary" value="${num(f.minSalary)}" /></label>
+      <label>Max salary<input id="sd-max-salary" class="search salb" type="number" step="100" placeholder="max $" aria-label="Max salary" value="${num(f.maxSalary)}" /></label>
+      <label>Min Proj<input id="sd-min-proj" class="search salb" type="number" step="1" placeholder="min pts" aria-label="Min Proj" value="${num(f.minProj)}" /></label>
       <span id="sd-salary-note" class="sd-filter-note" role="status" hidden>Min is above Max</span>
       <button type="button" id="sd-clear-filters-btn" class="chip">Clear filters</button>
-      ${marks ? `<span id="sd-every-count" class="sd-every-count">${everyText(marks.every)}</span>` : ""}
+      ${marks ? `<span id="sd-every-count" class="sd-every-count${marks.every ? "" : " zero"}">${everyText(marks.every)}</span>` : ""}
       ${showAllToggleHtml(showAll, `data-action="show-all"`)}
       ${reset ? anchorHtml(`<button type="button" id="sd-reset-overrides-btn" class="chip ovr reset-btn"${reset.enabled ? "" : " disabled"}>Reset all overrides</button>`) : ""}
       ${gameTileHtml(game)}
@@ -93,7 +97,10 @@ export function paintMarkChips(
   only = null,
 ) {
   const everyEl = bar?.querySelector?.("#sd-every-count");
-  if (everyEl) everyEl.textContent = everyText(every);
+  if (everyEl) {
+    everyEl.textContent = everyText(every);
+    everyEl.classList?.toggle("zero", !every); // an iPad drops the count at none (look.css)
+  }
   const chipEl = bar?.querySelector?.("#sd-locked-only-toggle");
   if (chipEl) {
     chipEl.classList?.toggle("on", only === "locked");
@@ -101,6 +108,7 @@ export function paintMarkChips(
     if (b) b.textContent = String(locked);
   }
   paintPoolSwitch(bar?.querySelector?.("#sd-pool-view-slot"), view, counts, mode);
+  paintFold(bar);
 }
 
 /**
@@ -110,6 +118,7 @@ export function paintMarkChips(
  * redraws both. deps = { typed, rebuild(), repaint(), clearShowAll(), onResetOverrides(), resetQuestion()? }.
  */
 export function wireFilterBar(bar, deps) {
+  wireFold(bar);
   wireShowAllButtons(bar, sdShowAllFlag); // the Showdown's own switch (C24); it redraws the screen through show-all.js's listener (view.js)
   wirePoolTabs(bar, () => deps.repaint()); // the Captain | FLEX switch: the tab's figures and columns are drawn by the pool
   installFullScreen(); // NBA parity batch 13: the full-screen list's one install (idempotent); its button is beside Columns above

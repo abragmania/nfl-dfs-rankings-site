@@ -28,33 +28,51 @@
 .nl .opt .setopb .tgl-box::placeholder{color:var(--dim);opacity:.8}
 /* Group limits and if-then rules (Adam 2:13 PM 12-24), under the grid: one line a rule (on box, name, sentence, Edit, ×); open, the IF and THEN as lines of choices, a nested group indented.
    The Showdown Optimizer's rules (Adam 8:22 PM 12-24, showdown/rules-view.js, .sd-rules) are the same editor and take the same rules. */
-.nl .opt :is(.setopb,.sd-rules) .lr-rule{padding:0.25rem 0;border-top:1px solid var(--ln);font-size:0.75rem}
+/* Everything read or tapped here is 0.875rem, not under the player list's names (0.8375rem): a portrait iPad shows the page at about 0.69. */
+.nl .opt :is(.setopb,.sd-rules) .lr-rule{padding:0.375rem 0;border-top:1px solid var(--ln);font-size:0.875rem;scroll-margin-block:calc(var(--tabs-h,0px) + 0.5rem) 0.5rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-title,.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-text{color:var(--dim)}
-.nl .opt :is(.setopb,.sd-rules) .lr-head{display:flex;align-items:center;gap:0.375rem;min-width:0}
-.nl .opt :is(.setopb,.sd-rules) .lr-title{flex:0 0 auto;color:var(--tx);font-weight:700;white-space:nowrap}
-.nl .opt :is(.setopb,.sd-rules) .lr-text{flex:1 1 auto;min-width:0;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nl .opt :is(.setopb,.sd-rules) .lr-name{flex:1 1 auto;min-width:0}
-.nl .opt :is(.setopb,.sd-rules) .lr-unfinished{flex:0 0 auto;color:var(--warn,#c80);font-size:0.6875rem;white-space:nowrap}
-.nl .opt :is(.setopb,.sd-rules) .lr-part{display:grid;grid-template-columns:auto 1fr;gap:0.25rem 0.5rem;align-items:start;padding:0.25rem 0 0}
-.nl .opt :is(.setopb,.sd-rules) .lr-key{color:var(--dim);font-size:0.6563rem;letter-spacing:0.0375rem;padding-top:0.3125rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-line{display:flex;align-items:center;flex-wrap:wrap;gap:0.25rem 0.375rem;padding:0.125rem 0;color:var(--mu)}
-.nl .opt :is(.setopb,.sd-rules) .lr-kids{padding-left:0.875rem;border-left:1px solid var(--ln);margin-left:0.25rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-rule select,.nl .opt :is(.setopb,.sd-rules) .lr-rule input:not([type="checkbox"]){height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.75rem;box-sizing:border-box}
-.nl .opt :is(.setopb,.sd-rules) .lr-rule .lr-n{width:2rem;text-align:right}
-.nl .opt :is(.setopb,.sd-rules) .lr-rule .lr-who{width:9rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-not{display:flex;align-items:center;gap:0.1875rem;color:var(--dim)}
-.nl .opt :is(.setopb,.sd-rules) .lr-btn{background:none;border:1px solid var(--ln);color:var(--mu);font:inherit;font-size:0.6875rem;padding:0.0625rem 0.375rem;cursor:pointer}
+.nl .opt :is(.setopb,.sd-rules) .lr-head{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;min-width:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-title{flex:0 1 auto;min-width:0;margin-right:auto;color:var(--tx);font-weight:700;overflow-wrap:anywhere}
+/* The saved sentence has its own full-width line under the row, whole, never cut (rules repo 1:48 AM 12-25). */
+.nl .opt :is(.setopb,.sd-rules) .lr-text{order:1;flex:1 0 100%;min-width:0;color:var(--mu);white-space:normal;overflow-wrap:break-word;line-height:1.35}
+/* Open: the on box, name, Close and × on the first line; the kind and the "not finished" tag on the second. */
+.nl .opt :is(.setopb,.sd-rules) .lr-rule:not(.lr-open) .lr-unfinished{order:1;flex:1 0 100%}
+.nl .opt :is(.setopb,.sd-rules) .lr-name{flex:1 1 8rem;min-width:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-open .lr-head::before{content:"";order:1;flex:0 0 100%}
+.nl .opt :is(.setopb,.sd-rules) .lr-open .lr-head>:is(select,.lr-unfinished){order:1}
+.nl .opt :is(.setopb,.sd-rules) .lr-unfinished{flex:0 0 auto;color:var(--warn,#c80);font-size:0.875rem;white-space:nowrap}
+.nl .opt :is(.setopb,.sd-rules) .lr-part{display:block;padding:0.5rem 0 0}
+.nl .opt :is(.setopb,.sd-rules) .lr-key{display:block;color:var(--dim);font-size:0.875rem;font-weight:700;letter-spacing:0.0375rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-line{display:flex;align-items:center;flex-wrap:wrap;gap:0.375rem;padding:0.1875rem 0;color:var(--mu)}
+.nl .opt :is(.setopb,.sd-rules) .lr-kids{padding-left:0.625rem;border-left:1px solid var(--ln);margin-left:0.25rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-rule select,.nl .opt :is(.setopb,.sd-rules) .lr-rule input:not([type="checkbox"]){height:2rem;max-width:100%;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.875rem;box-sizing:border-box}
+.nl .opt :is(.setopb,.sd-rules) .lr-rule input[type="checkbox"]{width:1.125rem;height:1.125rem;margin:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-rule .lr-n{width:2.25rem;text-align:right}
+.nl .opt :is(.setopb,.sd-rules) .lr-rule .lr-pct{width:3.5rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-rule .lr-who{flex:1 1 10rem;min-width:0}
+.nl .opt :is(.setopb,.sd-rules) :is(.lr-count,.lr-at){display:inline-flex;align-items:center;gap:0.375rem;white-space:nowrap}
+/* A named man, his seat and × on their own line; the box that names him and Pick from list on theirs. A picked set's block drops below its count's line: setter, one man a line, the add box. */
+.nl .opt :is(.setopb,.sd-rules) .lr-man{display:flex;flex:1 0 100%;align-items:center;gap:0.375rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-add{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:0.375rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-men{order:1;display:flex;flex:1 0 100%;flex-direction:column;align-items:stretch;gap:0.375rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-men>.lr-add{flex:0 0 auto}
+.nl .opt :is(.setopb,.sd-rules) .lr-all{display:flex;align-items:center;gap:0.375rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-not{display:flex;align-items:center;gap:0.25rem;color:var(--dim)}
+.nl .opt :is(.setopb,.sd-rules) .lr-btn{min-width:2rem;min-height:2rem;background:none;border:1px solid var(--ln);color:var(--mu);font:inherit;font-size:0.875rem;padding:0.125rem 0.5rem;cursor:pointer}
 .nl .opt :is(.setopb,.sd-rules) .lr-btn.lr-picking{border-color:var(--ac,#4a8);color:var(--tx)}
-.nl .opt :is(.setopb,.sd-rules) .lr-chip{display:inline-flex;align-items:center;gap:0.25rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-hint{color:var(--dim);font-size:0.6875rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-adds{padding-top:0.375rem;gap:0.25rem 1rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-adds .ov{margin-left:0;cursor:pointer}
-.nl .opt :is(.setopb,.sd-rules) .lr-msg{padding:0.125rem 0}
+.nl .opt :is(.setopb,.sd-rules) .lr-chip{display:inline-flex;align-items:center;gap:0.375rem;min-height:2rem;padding:0 0.5rem;font-size:0.875rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-chip.lr-row{display:flex;padding-right:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-chip .lr-nm{flex:1 1 auto;min-width:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-chip button{min-width:2rem;min-height:2rem;font-size:1rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-hint{color:var(--dim);font-size:0.875rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-adds{padding-top:0.375rem;gap:0.375rem 0.75rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-adds .ov{margin-left:0;min-height:2rem;padding:0.125rem 0.625rem;border:1px solid var(--ln);font-size:0.875rem;cursor:pointer}
+.nl .opt :is(.setopb,.sd-rules) .lr-msg{padding:0.125rem 0;font-size:0.875rem}
+/* An open editor is taller than the pinned panel's own scroll box: the panel then takes its whole height and scrolls with the page, the list beside it still tappable. A closed fold's editor does not count. */
+.nl .work>.opt:has(.lr-open:not([hidden] *)),.nl .work.sd-work>.opt:has(.lr-open:not([hidden] *)){position:static;max-height:none;overflow:visible}
 /* Showdown: the block under the Stacks, its title as the Stacks' is, and the small seat picker (Captain, FLEX or Either) beside each man and set. */
-.nl .opt .sd-rules{padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.75rem}
-.nl .opt .sd-rules>.opt-subtitle{color:var(--tx);font-weight:700;font-size:0.8125rem;padding:0 0 0.25rem}
-.nl .opt .sd-rules .lr-rule select.lr-role{height:1.25rem;padding:0 0.125rem;font-size:0.6875rem}
-.nl .opt .sd-rules .lr-chip .lr-role{margin-left:0.125rem}
+.nl .opt .sd-rules{padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.875rem}
+.nl .opt .sd-rules>.opt-subtitle{color:var(--tx);font-weight:700;font-size:0.875rem;padding:0 0 0.25rem}
 /* The Showdown team limits grid (Adam 2:07 PM 12-24, showdown/optimizer-view.js teamLimitsHtml): the classic grid's boxes and words, one line per team, at the Optimizer panel's full width under its settings row. */
 .nl .opt .sd-tl{padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln)}
 /* One row per team: its name, then its small Min and Max boxes under their titles; each team name and the title start their own row, so a row can never slip one cell (the iPad showed the names beside the titles and the first box stretched, Adam 12-24). The last track takes the spare width, so the help line under them spans the panel without widening the team column. */
@@ -73,11 +91,17 @@
 .nl .opt .sd-tl .tgl-msg:empty{display:none}
 /* The Showdown Stacks block (Adam 8:25 PM 12-24, showdown/stacks-view.js), inside its fold: two columns, the two QB stacks across the top, the bring-back and "RBs count" under
    them; each stack's on box and label with its small N box at the column's right edge, so the boxes line up. */
-.nl .opt .sd-stk{display:grid;grid-template-columns:max-content max-content;justify-content:start;align-items:center;gap:0.25rem 1rem;padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.75rem}
-.nl .opt .sd-stk-item{display:flex;align-items:center;justify-content:space-between;gap:0.375rem;white-space:nowrap}
-.nl .opt .sd-stk-on{display:inline-flex;align-items:center;gap:0.25rem;color:var(--tx);white-space:nowrap;cursor:pointer}
-.nl .opt .sd-stk-on input{margin:0}
-.nl .opt .sd-stk .tgl-box{width:2rem;height:1.5rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.8125rem;text-align:right;box-sizing:border-box}
+.nl .opt .sd-stk{display:grid;grid-template-columns:max-content;justify-content:start;align-items:center;gap:0.375rem 1rem;padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln);font-size:0.875rem}
+/* A row is one sentence: the words and box stay together, and the words after the box move down whole, under the words, never leaving one behind. */
+.nl .opt .sd-stk-item{display:block;white-space:normal;line-height:2rem;padding-left:1.5rem;text-indent:-1.5rem}
+.nl .opt .sd-stk-item *{text-indent:0;vertical-align:middle}
+.nl .opt .sd-stk-head,.nl .opt .sd-stk-tail{display:inline-block;white-space:nowrap}
+.nl .opt .sd-stk-item .tgl-box{margin:0 0 0 0.375rem}
+.nl .opt .sd-stk{grid-template-columns:minmax(0,1fr)}
+.nl .opt .sd-stk-tail{color:var(--mu)}
+.nl .opt .sd-stk-on{display:inline-flex;align-items:center;gap:0.375rem;color:var(--tx);white-space:nowrap;cursor:pointer}
+.nl .opt .sd-stk-on input{width:1.125rem;height:1.125rem;margin:0}
+.nl .opt .sd-stk .tgl-box{width:2.25rem;height:2rem;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.875rem;text-align:right;box-sizing:border-box}
 .nl .opt .sd-stk .tgl-box::placeholder{color:var(--dim);opacity:.8}
 .nl .opt .sd-stk .tgl-box.invalid{border-color:var(--rd)}
 .nl .opt .sd-stk-rbs{color:var(--mu)}

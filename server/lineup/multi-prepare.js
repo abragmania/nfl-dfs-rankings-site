@@ -1,12 +1,12 @@
 // The Optimizer engine's candidate pool and bound-table preparation (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=e22ffa4652"; // pure: the public site runs this engine in the browser (D69)
-import { countsTowardStack } from "./stack-rules.js?v=e22ffa4652"; // pure leaf; one copy of the stack predicate
-import { qbStackPrepare } from "./qb-stacks.js?v=e22ffa4652"; // pure; per-QB stack settings
-import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=e22ffa4652"; // pure; Min % and soft rules
-import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=e22ffa4652"; // pure; cash mode job 1, 2026-10-17
-import { medianOf } from "./cash.js?v=e22ffa4652"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { membership, poolShortfalls } from "./count-rules.js?v=e22ffa4652"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=7e9fc85df0"; // pure: the public site runs this engine in the browser (D69)
+import { countsTowardStack } from "./stack-rules.js?v=7e9fc85df0"; // pure leaf; one copy of the stack predicate
+import { qbStackPrepare } from "./qb-stacks.js?v=7e9fc85df0"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=7e9fc85df0"; // pure; Min % and soft rules
+import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=7e9fc85df0"; // pure; cash mode job 1, 2026-10-17
+import { medianOf } from "./cash.js?v=7e9fc85df0"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { membership, poolShortfalls } from "./count-rules.js?v=7e9fc85df0"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   compileLineupRules,
   lrMembership,
@@ -15,8 +15,9 @@ import {
   hasBoosts,
   boostCeiling,
   boostBound,
-} from "./if-rules.js?v=e22ffa4652"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
-import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=e22ffa4652"; // pure; R88 Max total own
+  droppedNote,
+} from "./if-rules.js?v=7e9fc85df0"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=7e9fc85df0"; // pure; R88 Max total own
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -38,8 +39,8 @@ import {
   keptSidelinedNote,
   noSourceProjectionNote,
   pctToLineups,
-} from "./multi-settings.js?v=e22ffa4652";
-import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=e22ffa4652";
+} from "./multi-settings.js?v=7e9fc85df0";
+import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=7e9fc85df0";
 
 /** prepare() for one lineup: `forced` Min players are locks for it alone; the spread-defense cap stays the batch's. */
 function prepareLineup(rows, o, forced, spreadCap, notes) {
@@ -271,7 +272,8 @@ function applyCountRules(st, opts, all, lockCands, forcedIds, notes) {
 }
 
 /**
- * Group limits and if-then rules (if-rules.js), held to this build's pool: a rule naming a man the pool lacks (excluded, out, not on this slate) or a team or game the slate lacks is
+ * Group limits and if-then rules (if-rules.js), held to this build's pool: a man of the slate the pool lacks (excluded, out, no projection) is left out of the rule, named in a
+ * note, and the rule stays on unless that leaves a "require" it can never meet; a rule naming a man not on this slate, or a team or game the slate lacks, or left unmeetable, is
  * switched off with a note; his locks win over the rest (liftLineupRules, a note each); each man gets his membership flags for searchOne's counts and a signature trimPosition keeps
  * equal between a man and his dominators. Never stops the build. The notes land once per build: every other prepare (a lineup's Min % men, the bends, the checks) passes a scratch list.
  */
@@ -296,6 +298,16 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
     if (!pos || salary === null || salary < 0) return "has no position or salary a classic lineup can use";
     return `is kept out of the pool (${keptOutReason(rowFlags(row, pos, opts))})`;
   };
+  // A man on the slate the build cannot pick is left out of the rule, which stays on (if-rules.js compileLineupRules): the short reason that is true of him.
+  const dropWhy = (id) => {
+    if (opts.excludes.has(id)) return "excluded";
+    const row = st.byId.get(id);
+    if (!row) return null;
+    const pos = rowPos(row);
+    const salary = num(row.salary);
+    if (!pos || salary === null || salary < 0) return "no position or salary a classic lineup can use";
+    return keptOutReason(rowFlags(row, pos, opts));
+  };
   const manOf = (id) => {
     const row = st.byId.get(id);
     return row ? { team: upper(row.team), opp: upper(row.opp), game: upper(row.gameId) } : null;
@@ -304,12 +316,14 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
     keyOf: (id) => st.keyOfId.get(id),
     poolKeys: new Set(all.map((c) => c.key)),
     offWhy,
+    dropWhy,
     teams,
     games,
     nameOf,
     manOf,
   });
   for (const { rule, why } of compiled.off) notes.push(`The rule "${rule.name}" is off for this build: ${why}.`);
+  notes.push(...compiled.dropped.map(droppedNote));
   for (const c of all) {
     c.inLr = lrMembership(compiled.sets, c);
     c.lrAny = c.inLr.some((f) => f === 1);

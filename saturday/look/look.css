@@ -294,8 +294,8 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl .lt-bman{display:inline-flex;align-items:center;gap:0.25rem;margin-right:0.5rem}
 .nl .lt-bman .logo.sm,.nl .lt-bman .chipx.sm{width:1rem;height:1rem}
 .nl #lineups .lt-bh button.sm{padding:0.1875rem 0.625rem;font-size:0.6563rem;font-weight:800}
-.nl #lineups .lt-bh button.lt-bdl{margin-left:auto}
-.nl #lineups .lt-bh button.sm.x{margin-left:0.5rem}
+.nl #lineups .lt-bh button.lt-bdl{margin-left:0} /* Download and Remove build sit beside the build they act on, never across the screen */
+.nl #lineups .lt-bh button.sm.x{margin-left:0}
 .nl .lt-bnote,.nl #lineups .opt-note,.nl #lineups .opt-bends{grid-column:1/-1;font-size:0.6875rem;color:var(--mu);padding:0 0.125rem 0.25rem}
 .nl .lt-empty{color:var(--dim);padding:1rem}
 .nl .lt-ticked{font-size:0.6875rem;color:var(--mu)}
@@ -848,7 +848,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt.phone-open>#sd-gpp-fill-holder>.sd-gpp-fill{margin:0}
   .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
   .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
-  .nl .opt.phone-open>.lu.wk~:is(.setop-fold,.foldb,#sd-opt-panel){clear:both;margin-left:0;margin-right:0}
+  .nl .opt.phone-open>.lu.wk~:is(.setop-fold,.foldb,#sd-opt-panel,.opt-side){clear:both;margin-left:0;margin-right:0}
+  .nl .opt.phone-open>.opt-side{display:block}
 }
 /* A portrait iPad (Adam's walk of 12-24): the per-row Value is hidden here, so its empty column goes and the name takes the room. */
 @media (min-width:700px) and (max-width:900px){
@@ -1049,4 +1050,136 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html .nl #lineups .lt-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
   html .nl #lineups .lt-bar>*{flex:none}
   html .nl #lineups .lt-sort{flex-wrap:nowrap}
+}
+/* An upright phone: the Showdown game line wraps instead of running past the screen's edge (seen at 390 wide, 2:05 AM 12-25). */
+@media (max-width:599px){.nl .sd-gl{margin-left:0;white-space:normal;flex-wrap:wrap;row-gap:0.125rem}}
+/* An upright phone: the header's three groups (tabs; slates and Upload; Pull now, status and the rest) are each one swiping row, so the list starts on
+   the first screen instead of under half a screen of header (seen at 390 by 844, 2:06 AM 12-25). Pull now and the status lead their row. */
+@media (max-width:599px) and (orientation:portrait){
+  html body .nl .top>:is(.vtabs,#top-slates,.header-actions),
+  html body .nl .top #top-slates .mode-row-inner{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
+  html body .nl .top #top-slates .mode-row-inner{overflow:visible}
+  html body .nl .top #top-slates .mode-row{width:max-content}
+  html body .nl .top>:is(.vtabs,.header-actions)>*,html body .nl .top>.vtabs>nav>*,
+  html body .nl .top #top-slates .mode-row-inner>*{flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
+  html body .nl .top>.header-actions>.pull-group{order:-1;flex-wrap:nowrap!important}
+}
+/* An upright phone: the filters are one Filters row that opens on tap, so the first player is near the top. The Captain | FLEX switch and the game
+   line are not filters and stay; the season, week and cap stamps give way as on a tablet. */
+.nl .ffold{display:none}
+@media (max-width:599px){
+  .nl .ffold.chip{display:flex;align-items:center;gap:0.5rem;box-sizing:border-box;width:100%;min-height:2.25rem;text-align:left}
+  .nl .ffold b{margin:0}
+  .nl .ffold-on{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--am)}
+  .nl .ffold::after{content:"▸";color:var(--dim)}
+  .nl .ffopen>.ffold::after{content:"▾"}
+  .nl :is(#filterbar,#sd-filterbar):not(.ffopen)>.tools>:not(#sd-pool-tabs),
+  .nl :is(#filterbar,#sd-filterbar):not(.ffopen)>.fil>:not(.sd-gl){display:none}
+  .nl :is(#filterbar,#sd-filterbar):not(.ffopen)>:is(.tools,.fil):not(:has(>.sd-gl,>#sd-pool-tabs)){display:none}
+  .nl :is(#filterbar,#sd-filterbar) .reset-btn:disabled{display:none}
+  /* The nine empty seats of the strip fit one line. */
+  .nl .lus-chips{gap:0.125rem}
+  .nl .lus-chip:not(.on){gap:0.125rem;padding:0 0.1875rem}
+  .nl .lus-chip:not(.on),.nl .lus-chip:not(.on) i{font-size:0.625rem}
+  /* An empty strip above the list was a blank band pushing the first player down. */
+  .nl .poolstrip:empty{display:none}
+  .nl .sd-gl .sd-gl-mu:last-child{display:none}
+}
+@media (max-width:599px) and (orientation:portrait){
+  html body .nl .top .stamps>span:not(.sample-tag),html body .nl .top .stamps:not(:has(.sample-tag)){display:none}
+}
+/* A tablet, either way up (Adam 2:09 AM 12-25, wasted screen): an empty seat is one short line, and the Showdown's filter controls pack into as few
+   rows as they fill, instead of one row for each group. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html .nl .opt .lu.wk .crow.wkr.empty{height:2rem;min-height:2rem}
+  .nl .sd-work>.sd-left{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:0.375rem 0.5rem}
+  .nl .sd-left :is(#sd-filterbar>.tools,#sd-filterbar>.fil){display:contents}
+  .nl .sd-left .sd-left-tabs{margin:0}
+  .nl .sd-left :is(#sd-pool-tabs,.lus){order:1}
+  .nl .sd-left>.sd-pool{order:2;flex:1 1 100%;min-width:0}
+  .nl .sd-left>.sd-left-swaps{order:3;flex:1 1 100%;min-width:0}
+  /* Swaps two cards across: one card stretched the whole column, its figures far from its man. */
+  .nl .sd-left .sd-swaps-grid{grid-template-columns:repeat(auto-fill,minmax(21rem,1fr))}
+  .nl .sd-left .sd-swaps-grid .sd-swaps-row{column-gap:0.5rem}
+  .nl .sd-left .fil .fsslot{margin-left:0}
+  .nl :is(#filterbar,#sd-filterbar) .fil{gap:0.25rem 0.375rem}
+  .nl :is(#filterbar,#sd-filterbar) .fil>.chip,.nl .sd-left .fil .chip{padding:0.25rem 0.5rem}
+  .nl :is(#filterbar,#sd-filterbar) .fil .salb{width:4rem}
+  .nl :is(#filterbar,#sd-filterbar) .fil .reset-btn:disabled{display:none} /* nothing to reset: it takes no room */
+}
+/* ===== The built lineups under the Optimizer (Adam 12-25): Build shows them where it was pressed, a card each, one man to a row, a name never cut. ===== */
+.nl .opt-side{display:contents}
+.nl .built{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:0.5rem;padding:0.5rem;align-items:start;border-top:1px solid var(--ln)}
+.nl .bl-card{border:1px solid var(--ln);background:var(--p2);max-width:28rem;min-width:0}
+.nl .bl-h,.nl .bl-r{display:grid;grid-template-columns:2.375rem 1.25rem minmax(0,1fr) 3.5rem 2.25rem 2.75rem;column-gap:0.25rem;align-items:center;padding-right:0.375rem}
+.nl .bl-h{min-height:1.75rem;border-bottom:1px solid var(--ln);font-weight:800}
+.nl .bl-h>b{grid-column:1 / span 3;padding-left:0.5rem;font-size:0.75rem}
+.nl .bl-r{min-height:1.625rem;background-image:linear-gradient(90deg,color-mix(in srgb,var(--t1) 24%,transparent) 0,color-mix(in srgb,var(--t1) 8%,transparent) 55%,transparent 100%)}
+.nl .bl-r>i{font-style:normal;font-size:0.625rem;font-weight:900;color:var(--mu);text-align:center}
+.nl .bl-r>.logo.sm,.nl .bl-r>.chipx.sm{width:1.25rem;height:1.25rem}
+.nl .bl-r>b{font:700 0.9375rem/1.15 "Space Grotesk",sans-serif;overflow-wrap:break-word}
+.nl :is(.bl-h,.bl-r)>span{font:700 0.8125rem "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.nl :is(.bl-h,.bl-r)>.bp{color:var(--am)}
+.nl :is(.bl-h,.bl-r)>.bo{color:var(--bl)}
+.nl .opt-gl{display:none}
+@media (max-width:599px){.nl .built{display:none}} /* a phone goes to the Lineups tab after a Build */
+/* A desktop window: the panel takes the window's spare width; the settings and the built lineups stand beside the working lineup instead of under its fold. */
+@media (min-width:1831px){
+  .nl .work,.nl .work.sd-work{grid-template-columns:minmax(0,max-content) minmax(27rem,1fr)} /* the list first takes its columns; the panel has what is left */
+  .nl .work>.opt{container-type:inline-size;max-width:57.5rem}
+  .nl .work>.opt:has(.built){min-height:calc(100vh - var(--filterbar-h,var(--tabs-h,0px)) - 3rem)} /* built lineups get the window's height to scroll in */
+  html .nl .poolstrip{position:relative;z-index:4;height:0;overflow:visible;align-items:flex-start} /* the NO chip lies over the band row's blank left: no empty strip over the list */
+}
+/* Where the panel has room for two columns (a wide list leaves it only one, and then the built lineups stay under the settings). */
+@media (min-width:1831px){
+  @container (min-width:47rem){
+    .nl .work>.opt>*{box-sizing:border-box;max-width:27rem}
+    .nl .work>.opt>.opt-side{display:block;position:absolute;top:0;left:27rem;width:calc(100% - 27rem);max-width:30rem;border-left:1px solid var(--ln)}
+  }
+}
+/* An iPad either way up: the panel flows with the page, so none of it is cut at the screen's foot and no scroll sits inside the page's scroll. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  .nl .work>.opt,.nl .work.sd-work>.opt{position:static;max-height:none;overflow:visible}
+  .nl .built{grid-template-columns:minmax(0,1fr)}
+  .nl .work.sd-work>.opt>.opt-gl{display:block;padding:0.25rem 0.75rem;border-bottom:1px solid var(--ln)}
+  .nl .opt-gl .sd-gl{margin:0;white-space:normal;flex-wrap:wrap;font-size:0.75rem}
+  .nl .sd-left .fil .sd-gl{display:none}
+  /* The filters are two rows (Adam 12-25): the labels and counts give way, the long buttons read short, and the team chips are their logos in one swiping row. */
+  .nl :is(#filterbar,#sd-filterbar) .fil label{font-size:0;gap:0}
+  .nl :is(#filterbar,#sd-filterbar) .fil .salb{width:3.875rem;font-size:0.6875rem;padding-left:0.25rem;padding-right:0.25rem}
+  .nl :is(#filterbar,#sd-filterbar) :is(.filter-count,.sd-every-count.zero){display:none}
+  .nl :is(#filterbar,#sd-filterbar) :is(#clear-filters-btn,#sd-clear-filters-btn,[data-action="show-all"],#show-all-toggle,#starred-qb-toggle,[data-fs-toggle]){font-size:0}
+  .nl :is(#filterbar,#sd-filterbar) :is(#clear-filters-btn,#sd-clear-filters-btn)::after{content:"Clear";font-size:0.6875rem}
+  .nl :is(#filterbar,#sd-filterbar) :is([data-action="show-all"],#show-all-toggle)::after{content:"All players";font-size:0.6875rem}
+  .nl #filterbar #starred-qb-toggle::after{content:"\2605 QBs";font-size:0.6875rem}
+  .nl :is(#filterbar,#sd-filterbar) [data-fs-toggle]::after{content:"\26F6";font-size:1rem}
+  .nl #filterbar .fil{flex-wrap:nowrap;min-width:0;width:100%}
+  .nl #filterbar .fil>*{flex:0 0 auto}
+  .nl #filterbar .fil>.tchips{order:-1;flex:1 1 0;min-width:0;gap:0.125rem}
+  .nl #filterbar .tchip{font-size:0;gap:0;padding:0 0.1875rem;min-width:2rem;justify-content:center}
+  .nl #filterbar .tchip .logo{width:1.375rem;height:1.375rem}
+  .nl .sd-left .search#sd-search{flex:1 1 4rem;width:4rem;min-width:4rem}
+  /* The switch leads the first filter row; scrolled, it stays over the column titles' blank left, so it covers no row. */
+  html .nl .sd-left #sd-pool-tabs{order:-1;width:auto;padding:0;margin:0;background:none}
+  html body .nl .sd-left .tbl table thead{top:var(--tabs-h,0px)}
+  .nl .sd-left #sd-filterbar .chips{display:contents} /* its chips wrap one by one, so the bar stays two rows */
+  .nl .sd-left .sd-pool-tabs button{min-width:3.75rem}
+}
+/* A tablet's header is two rows either way up. The season, week and cap stamps give way (the desktop page keeps them), so the Projections
+   switch rides the first row and the slates share the second with the buttons. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html body .nl .top .stamps>span:not(.sample-tag),html body .nl .top .stamps:not(:has(.sample-tag)){display:none}
+  html body .nl .top>#tg-mode{order:0}
+  html body .nl .top>#tg-mode>span:first-child:not(:has(button)){display:none}
+  html body .nl .top #top-slates{flex:0 1 auto}
+  html body .nl .top .grow{display:none}
+  html body .nl .top>.header-actions{flex:0 0 auto;gap:0.25rem}
+  html body .nl .top>.header-actions button{padding-left:0.4375rem;padding-right:0.4375rem;white-space:nowrap}
+  html body .nl .top .themes{margin-left:auto}
+}
+/* A tablet upright has height and width to spare on Injuries and Sources, so both are drawn larger; a source's pull time shows whole. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
+  html body :is(#injuries-panel,#sd-injuries-panel){zoom:1.2}
+  html body :is(.sources-panel,#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel){zoom:1.15}
+  html body :is(.sp-table,.sources-page .sp-stack .sp-table){--w-pulled:9rem}
 }

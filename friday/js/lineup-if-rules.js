@@ -8,8 +8,8 @@
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=8adc69e639";
-import { teamLogoHtml } from "./player-row.js?v=8adc69e639";
+import { escapeHtml } from "./format.js?v=1897f4e0c6";
+import { teamLogoHtml } from "./player-row.js?v=1897f4e0c6";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -23,7 +23,7 @@ import {
   BOOST_MAX,
   ruleTrigger,
   SHOWDOWN_FORMAT,
-} from "../server/lineup/if-rules.js?v=8adc69e639";
+} from "../server/lineup/if-rules.js?v=1897f4e0c6";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "" };
@@ -34,7 +34,7 @@ const uiOf = (view) => view?.ui ?? lrUi;
 const checkOpts = (view) => (view?.showdown ? { showdown: true } : {});
 // Showdown's seat choices, beside each man and on each set (Adam 8:22 PM 12-24): "" is either seat.
 const ROLE_CHOICES = Object.freeze([
-  ["", "Either"],
+  ["", "either seat"],
   ["cpt", "Captain"],
   ["flex", "FLEX"],
 ]);
@@ -467,12 +467,16 @@ const pickBtn = (rid, path, f, view) =>
 const listIdOf = (view) => (view?.showdown ? "sd-lr-players" : "lr-players");
 const nameBox = (rid, path, f, placeholder, view) =>
   `<input class="lr-who" ${field(rid, path, f)} list="${listIdOf(view)}" autocomplete="off" placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(placeholder)}" />`;
-/** Showdown's seat picker (Captain, FLEX or Either) for field `f`; `current` the seat as the rule holds it, `prefix` the value's prefix (a picked man's id and a bar). */
-const roleSel = (rid, path, f, current, label, prefix = "") =>
-  `<select class="lr-role" ${field(rid, path, f)} aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${ROLE_CHOICES.map(
+/** Showdown's seat picker (Captain, FLEX or Either) for field `f`; `current` the seat as the rule holds it (null: the group's men differ, shown as "mixed" so any choice is a change),
+ *  `prefix` the value's prefix (a picked man's id and a bar). */
+const roleSel = (rid, path, f, current, label, prefix = "") => {
+  const mixed = current === null ? `<option value="mixed" disabled selected>mixed</option>` : "";
+  const choices = ROLE_CHOICES.map(
     ([v, text]) =>
-      `<option value="${escapeHtml(`${prefix}${v}`)}"${v === (current ?? "") ? " selected" : ""}>${escapeHtml(text)}</option>`,
-  ).join("")}</select>`;
+      `<option value="${escapeHtml(`${prefix}${v}`)}"${current !== null && v === (current ?? "") ? " selected" : ""}>${escapeHtml(text)}</option>`,
+  ).join("");
+  return `<select class="lr-role" ${field(rid, path, f)} aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${mixed}${choices}</select>`;
+};
 
 /**
  * A set's choices: its kind, then its team, game or positions, or its picked men as chips with × and a name box. `rel` (a raise or cut's set only): { offer, who } where `offer` says
@@ -522,7 +526,7 @@ function setHtml(rid, path, set, view, rel = null) {
     );
   }
   if (kind === "players") {
-    // Showdown: each picked man's own seat beside his name, and the whole group's seat after the picker ("all at").
+    // One man per line (logo, name, his seat, ×), under the group's setter and over the box that adds the next: the block sits below the count's line (CSS order).
     const manSeat = (pid) =>
       sd
         ? roleSel(rid, path, "mrole", set.roles?.[pid] ?? set.role ?? "", `${view.nameOf(pid)}'s seat`, `${pid}|`)
@@ -530,16 +534,19 @@ function setHtml(rid, path, set, view, rel = null) {
     const chips = set.who
       .map(
         (pid) =>
-          `<span class="ovc lr-chip">${manLogo(view, pid)}${escapeHtml(view.nameOf(pid))}${manSeat(pid)}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
+          `<span class="ovc lr-chip lr-row">${manLogo(view, pid)}<span class="lr-nm">${escapeHtml(view.nameOf(pid))}</span>${manSeat(pid)}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
       )
       .join("");
-    out.push(`${chips}${nameBox(rid, path, "who-add", "add a player", view)}${pickBtn(rid, path, "who", view)}`);
-    if (sd && set.who.length > 1)
-      out.push(
-        `<span>all at</span>${roleSel(rid, path, "srole", set.roles ? "" : (set.role ?? ""), "The group's seat")}`,
-      );
+    const all =
+      sd && set.who.length > 1
+        ? `<span class="lr-all">Set every man to ${roleSel(rid, path, "srole", set.roles ? null : (set.role ?? ""), "Set every man to")}</span>`
+        : "";
+    const add = `<span class="lr-add">${nameBox(rid, path, "who-add", "add a player", view)}${pickBtn(rid, path, "who", view)}</span>`;
+    out.push(`<span class="lr-men">${all}${chips}${add}</span>`);
   } else if (sd && !isRel)
-    out.push(`<span>at</span>${roleSel(rid, path, "srole", set.role ?? "", "The group's seat")}`);
+    out.push(
+      `<span class="lr-at"><span>at</span>${roleSel(rid, path, "srole", set.role ?? "", "The group's seat")}</span>`,
+    );
   return out.join("");
 }
 
@@ -573,12 +580,19 @@ function condHtml(rid, path, node, view, top) {
   }
   const kind = "has" in inner ? "has" : inner.op;
   // Showdown: the man's seat beside him ("Smith at Captain", "McKee at FLEX", "Stroud anywhere").
-  const hasSeat = view.showdown ? `<span>at</span>${roleSel(rid, path, "role", inner.role ?? "", "His seat")}` : "";
-  const body =
-    kind === "has"
-      ? `${inner.has === null ? "" : `<span class="ovc lr-chip">${manLogo(view, inner.has)}${escapeHtml(view.nameOf(inner.has))}</span>`}${nameBox(rid, path, "has", inner.has === null ? "type a name" : "change player", view)}${pickBtn(rid, path, "has", view)}${hasSeat}`
-      : `${numBox(rid, path, inner.n)}<span>of</span>${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>`;
-  return `<div class="lr-line">${notBox}${sel(rid, path, "test", view.showdown ? SD_TEST_CHOICES : TEST_CHOICES, kind, "Test")}${body}${del}</div>`;
+  const hasSeat = view.showdown
+    ? `<span class="lr-at"><span>at</span>${roleSel(rid, path, "role", inner.role ?? "", "His seat")}</span>`
+    : "";
+  const test = `${notBox}${sel(rid, path, "test", view.showdown ? SD_TEST_CHOICES : TEST_CHOICES, kind, "Test")}`;
+  if (kind !== "has")
+    return `<div class="lr-line">${test}<span class="lr-count">${numBox(rid, path, inner.n)}<span>of</span></span>${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>${del}</div>`;
+  // The chosen man, his seat and × stay on one line of their own; the box that names or changes him and Pick from list on the next.
+  const named = inner.has !== null;
+  const man = named
+    ? `<span class="lr-man"><span class="ovc lr-chip">${manLogo(view, inner.has)}${escapeHtml(view.nameOf(inner.has))}</span>${hasSeat}${del}</span>`
+    : "";
+  const pick = `<span class="lr-add">${nameBox(rid, path, "has", named ? "change player" : "type a name", view)}${pickBtn(rid, path, "has", view)}</span>`;
+  return `<div class="lr-line">${test}${named ? "" : `${hasSeat}${del}`}${man}${pick}</div>`;
 }
 
 /** True when the IF can name one man for a raise or cut of his teammates, opponents or game: its "is in the lineup" tests all name him, or one still waits for its man. */
@@ -623,7 +637,7 @@ function effectHtml(rid, i, e, view, only, rule) {
     const rel = { offer: offersTrigger(rule.if), who: trigger === null ? null : view.nameOf(trigger) };
     return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${setHtml(rid, path, e.set, view, rel)}<span>by</span>${pctBox(rid, path, e.pct)}<span>%</span>${del}</div>`;
   }
-  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `${numBox(rid, path, e.n)}<span>of</span>`}${setHtml(rid, path, e.set, view)}${del}</div>`;
+  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `<span class="lr-count">${numBox(rid, path, e.n)}<span>of</span></span>`}${setHtml(rid, path, e.set, view)}${del}</div>`;
 }
 
 /** One rule: closed, its line (on/off, name, sentence, Edit, ×); open, the sentence of choices. */
@@ -707,6 +721,17 @@ export function playerView(rows) {
   };
 }
 
+/** An open editor lets the Optimizer panel grow and leave its pinned place (rules.css), so the rule just opened is brought back on screen once the redraw has happened. */
+function showRule(id) {
+  globalThis.requestAnimationFrame?.(() => {
+    // Classic's and Showdown's editors are both in the page with the same ids: the one on screen.
+    const el = [...globalThis.document.querySelectorAll(".lr-open [data-lr-rule]")].find(
+      (x) => x.dataset.lrRule === id && x.offsetParent,
+    );
+    el?.closest(".lr-rule")?.scrollIntoView({ block: "nearest" });
+  });
+}
+
 /**
  * The clicks and choices of the rule list, once per draw: `ctx` = { get() the rules, set(rules) keeps them, view() as lineupRulesHtml's plus idOf and labelOf, active() false on
  * Cash, commit() redraws }; Showdown adds ui (its own page state, as its view's) and pool (its player table, whose rows carry data-id).
@@ -735,14 +760,18 @@ export function wireLineupRules(root, ctx) {
       const rid = b.dataset.lrRule;
       const path = b.dataset.lrPath ?? "";
       if (op === "add-limit" || op === "add-if") {
-        apply(addLineupRule(ctx.get(), op === "add-if" ? "if" : "limit", ctx.view().parts), (made) =>
-          lrUi.open.add(made.id),
-        );
+        let added = null;
+        apply(addLineupRule(ctx.get(), op === "add-if" ? "if" : "limit", ctx.view().parts), (made) => {
+          added = made.id;
+          lrUi.open.add(made.id);
+        });
+        if (added) showRule(added);
       } else if (op === "edit") {
         if (lrUi.open.has(rid)) lrUi.open.delete(rid);
         else lrUi.open.add(rid);
         lrUi.pick = null;
         ctx.commit();
+        if (lrUi.open.has(rid)) showRule(rid);
       } else if (op === "del") {
         lrUi.open.delete(rid);
         if (lrUi.pick?.id === rid) lrUi.pick = null;

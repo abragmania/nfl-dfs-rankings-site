@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=dd78f298f1";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=dd78f298f1";
-import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=dd78f298f1";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=dd78f298f1";
+import { escapeHtml } from "../format.js?v=3e4227169d";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=3e4227169d";
+import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=3e4227169d";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=3e4227169d";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=dd78f298f1"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=dd78f298f1";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=dd78f298f1";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=dd78f298f1";
-import { numberLineups } from "../lineup-tags.js?v=dd78f298f1";
-import { lineupModeOf } from "../lineup-cash.js?v=dd78f298f1";
-import { lineupTotals } from "../lineup-totals.js?v=dd78f298f1";
-import { statusLineHtml } from "../row-message.js?v=dd78f298f1";
-import { playerFigures } from "./lineup-meter.js?v=dd78f298f1";
-import { findRow } from "./lineup-saved.js?v=dd78f298f1";
-import { noLineHtml } from "../no-picks.js?v=dd78f298f1"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=3e4227169d"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=3e4227169d";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=3e4227169d";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=3e4227169d";
+import { numberLineups } from "../lineup-tags.js?v=3e4227169d";
+import { lineupModeOf } from "../lineup-cash.js?v=3e4227169d";
+import { lineupTotals } from "../lineup-totals.js?v=3e4227169d";
+import { statusLineHtml } from "../row-message.js?v=3e4227169d";
+import { playerFigures } from "./lineup-meter.js?v=3e4227169d";
+import { findRow } from "./lineup-saved.js?v=3e4227169d";
+import { noLineHtml } from "../no-picks.js?v=3e4227169d"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=dd78f298f1"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=3e4227169d"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,7 +44,7 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=dd78f298f1";
+} from "./lineups-store.js?v=3e4227169d";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -180,8 +180,8 @@ export function recentFirst(list) {
 
 function buildInfoHtml(b) {
   // No grey lines over the cards (Adam 2:08 AM 12-25: "I'll never read it"): the source and time ride on the build title's hover; only a rule switched off
-  // for the build is drawn, because it changed what was built.
-  return optNotesHtml(drawnNotes(b.notes).filter((n) => /is off for these lineups/.test(n)));
+  // for the build, or a man left out of a rule that stays on, is drawn, because each changed what was built.
+  return optNotesHtml(drawnNotes(b.notes).filter((n) => /is off for these lineups| left out of "/.test(n)));
 }
 
 /** The build title's hover: how it was built and its sources with their times. */
@@ -213,14 +213,14 @@ export function drawnNotes(notes) {
   ];
 }
 
-function buildHeadHtml(b, ui, exposureOn, discarded = 0) {
+function buildHeadHtml(b, ui, exposureOn, discarded = 0, shownCount = b.lineups.length - discarded) {
   const n = b.lineups.length - discarded;
   const expBtn = `<button type="button" class="sdl-mini sdl-exp-btn${exposureOn ? " active" : ""}" data-sdl-exposure="${escapeHtml(b.id)}" aria-pressed="${exposureOn}" title="Show this build's exposure in the column on the left">Exposure</button>`;
   const remove =
     ui.confirmRemove === b.id
       ? `<span class="sdl-remove-ask" role="alertdialog" aria-label="${escapeHtml(REMOVE_QUESTION(n))}"><span>${escapeHtml(REMOVE_QUESTION(n))}</span><button type="button" class="sdl-mini danger" data-sdl-remove-yes="${escapeHtml(b.id)}">Remove</button><button type="button" class="sdl-mini" data-sdl-remove-no>Cancel</button></span>`
       : `<button type="button" class="sdl-mini danger" data-sdl-remove="${escapeHtml(b.id)}">Remove build</button>`;
-  return `<div class="sdl-build-head"><span class="sdl-build-title" title="${escapeHtml(buildInfoTitle(b))}">${escapeHtml(headerText(b))}</span>${staleNoteHtml({ builtMs: Date.parse(b.at), facts: pullFacts("showdown") })}${expBtn}<button type="button" class="sdl-mini" data-sdl-download="${escapeHtml(b.id)}" title="Download this build's lineups as a DraftKings lineup file">Download (${n})</button>${remove}</div>`;
+  return `<div class="sdl-build-head"><span class="sdl-build-title" title="${escapeHtml(buildInfoTitle(b))}">${escapeHtml(headerText(b))}</span>${staleNoteHtml({ builtMs: Date.parse(b.at), facts: pullFacts("showdown") })}${expBtn}<button type="button" class="sdl-mini" data-sdl-download="${escapeHtml(b.id)}" title="Download this build's lineups shown here as a DraftKings lineup file">Download (${shownCount})</button>${remove}</div>`;
 }
 
 /**
@@ -346,7 +346,7 @@ function recentBodyHtml(v) {
         .join("");
       const bends =
         items.length === b.lineups.length && b.lineups.length === b.made ? bendsLineHtml(b.bends, b.made) : "";
-      return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, ui.expOpen && b.id === of.build.id, b.lineups.length - kept(b.lineups).length)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
+      return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, ui.expOpen && b.id === of.build.id, b.lineups.length - kept(b.lineups).length, kept(items).length)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
     })
     .join("");
   const unsaved = shown.reduce((n, { build: b, items }) => n + kept(items).filter((l) => !savedHere(b, l)).length, 0);
@@ -361,12 +361,12 @@ function recentBodyHtml(v) {
   return `${saveAllHtml(unsaved, v.busy, kept(all).length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>${toast}`;
 }
 
-/** The row pinned under the bar (tester C1). Save all unsaved (N, the shown cards not yet saved): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09), none when every shown card is saved; and Download, every shown lineup in one file. */
+/** Save all unsaved (N, the shown cards not yet saved), moved into the bar once drawn (lineups-screen.js seatActions): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09), none when every shown card is saved; and Download all, every shown lineup in one file Adam uploads (rules repo 3:12 AM 12-25). Each build's header also has its own Download. */
 function saveAllHtml(unsaved, busy, shownCount) {
   const save = unsaved
     ? `<button type="button" class="sdl-btn sdl-save-all" data-sdl-save-all title="Save every lineup shown here that is not saved yet; one already saved is skipped"${busy ? " disabled" : ""}>Save all unsaved (${unsaved})</button>`
     : "";
-  return `<div class="sdl-actions">${save}<button type="button" class="sdl-btn" data-sdl-download-all title="Download every lineup shown here as a DraftKings lineup file">Download CSV (${shownCount})</button></div>`;
+  return `<div class="sdl-actions">${save}<button type="button" class="sdl-btn" data-sdl-download-all title="Every lineup shown here in one DraftKings lineup file"${shownCount ? "" : " disabled"}>Download all (${shownCount})</button></div>`;
 }
 
 /** The uids Save all acts on: every shown card (the Mode switch, the player box and the chosen men decide which), builds newest first; the save skips the ones already saved and says how many (Adam 6:30 PM 11-09). */

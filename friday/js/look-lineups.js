@@ -1,12 +1,12 @@
 // The classic Lineups tab in the approved look (PROJECT.md Part 4 item 5): a summary strip, the Recently generated | Saved switch with the player filter, sort and mode buttons, the exposure panel on the left and the lineup cards on the right. The drawing follows NBA's
 // lineups-tab.js and lineups-list.js (NBA commit a39b37e); every figure is NFL's own (look-adapter.js), nothing computed crosses. The state of the screen (which of the two lists, the mode filter, the typed filter) is `ltState`, page-only; `opt` and `state` (lineup.js) own the batches and the saved list.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=8adc69e639";
-import { store } from "./state.js?v=8adc69e639";
-import { matchupText } from "./table.js?v=8adc69e639"; // D43: the one copy of "vs DAL" / "@ DET"
-import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=8adc69e639";
-import { shownTotal } from "./totals.js?v=8adc69e639";
-import { buildTypeText } from "./lineup-builds.js?v=8adc69e639";
-import { noLineHtml } from "./no-picks.js?v=8adc69e639"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the NO line under a card's heading
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=1897f4e0c6";
+import { store } from "./state.js?v=1897f4e0c6";
+import { matchupText } from "./table.js?v=1897f4e0c6"; // D43: the one copy of "vs DAL" / "@ DET"
+import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=1897f4e0c6";
+import { shownTotal } from "./totals.js?v=1897f4e0c6";
+import { buildTypeText } from "./lineup-builds.js?v=1897f4e0c6";
+import { noLineHtml } from "./no-picks.js?v=1897f4e0c6"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the NO line under a card's heading
 import {
   lineupFigures,
   medianText,
@@ -15,8 +15,8 @@ import {
   nextSort,
   LOOK_SORT_KEYS,
   lookSortKeysFor,
-} from "./lineup-sort.js?v=8adc69e639";
-import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=8adc69e639"; // Adam 2026-11-04: the GPP popularity read on a card
+} from "./lineup-sort.js?v=1897f4e0c6";
+import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=1897f4e0c6"; // Adam 2026-11-04: the GPP popularity read on a card
 import {
   filterLineups,
   filterBarHtml,
@@ -26,7 +26,7 @@ import {
   countedText,
   applyCompare,
   compareState,
-} from "./lineup-filter.js?v=8adc69e639";
+} from "./lineup-filter.js?v=1897f4e0c6";
 import {
   classicEntries,
   shownExposureEntries,
@@ -35,12 +35,12 @@ import {
   exposureMark,
   zeroMinRows,
   OPT_POSITIONS,
-} from "./lineup-exposure.js?v=8adc69e639";
-import { statusLineHtml, rowMessageHtml, TONE_WARN } from "./row-message.js?v=8adc69e639";
-import { requestTab } from "./lineup-tabs.js?v=8adc69e639";
-import { onSitePage } from "./tabs.js?v=8adc69e639";
-import { canDeleteSaved } from "./delete-words.js?v=8adc69e639";
-import { paletteForRows } from "./team-palette.js?v=8adc69e639";
+} from "./lineup-exposure.js?v=1897f4e0c6";
+import { statusLineHtml, rowMessageHtml, TONE_WARN } from "./row-message.js?v=1897f4e0c6";
+import { requestTab } from "./lineup-tabs.js?v=1897f4e0c6";
+import { onSitePage } from "./tabs.js?v=1897f4e0c6";
+import { canDeleteSaved } from "./delete-words.js?v=1897f4e0c6";
+import { paletteForRows } from "./team-palette.js?v=1897f4e0c6";
 import {
   numberLineups,
   lineupPrefix,
@@ -51,15 +51,15 @@ import {
   sortByLabel,
   movedToTopFirst,
   NO_LABEL,
-} from "./lineup-tags.js?v=8adc69e639";
-import { swapButtonHtml, swapListHtml, wireSwaps } from "./lineup-swap.js?v=8adc69e639"; // upgrade C item L1: a card's swap list
-import { gameDots, gameDotHtml } from "./stack-dots.js?v=8adc69e639"; // upgrade C item S6: the game-stack dots on a GPP card
-import { doLineupPut } from "./lineup-saved.js?v=8adc69e639"; // a saved card's swap and label save through the card's one guarded PUT
-import { slateLineups } from "./entries.js?v=8adc69e639";
-import { cashMedianText, unusedCapText, scoreOfRow, builtInTextCash, lineupModeOf } from "./lineup-cash.js?v=8adc69e639";
-import { confirmHtml, anchorHtml, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=8adc69e639";
-import { dkSelectHtml, dkStatusLinesHtml } from "./dk-lineup-ui.js?v=8adc69e639";
-import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js?v=8adc69e639";
+} from "./lineup-tags.js?v=1897f4e0c6";
+import { swapButtonHtml, swapListHtml, wireSwaps } from "./lineup-swap.js?v=1897f4e0c6"; // upgrade C item L1: a card's swap list
+import { gameDots, gameDotHtml } from "./stack-dots.js?v=1897f4e0c6"; // upgrade C item S6: the game-stack dots on a GPP card
+import { doLineupPut } from "./lineup-saved.js?v=1897f4e0c6"; // a saved card's swap and label save through the card's one guarded PUT
+import { slateLineups } from "./entries.js?v=1897f4e0c6";
+import { cashMedianText, unusedCapText, scoreOfRow, builtInTextCash, lineupModeOf } from "./lineup-cash.js?v=1897f4e0c6";
+import { confirmHtml, anchorHtml, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=1897f4e0c6";
+import { dkSelectHtml, dkStatusLinesHtml } from "./dk-lineup-ui.js?v=1897f4e0c6";
+import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js?v=1897f4e0c6";
 import {
   lookMan,
   lookTotals,
@@ -69,9 +69,9 @@ import {
   valueText,
   MISSING_WHY,
   NO_FIGURE,
-} from "./look-adapter.js?v=8adc69e639";
-import { lookRowHtml, lookEmptyRowHtml, lookHeadRowHtml, logo } from "./look-row.js?v=8adc69e639";
-import { cardExtras, goneTag, bannerHtml } from "./card-gone.js?v=8adc69e639"; // NBA parity batch 7: the game stamp, the "now Out" tag and the red banner
+} from "./look-adapter.js?v=1897f4e0c6";
+import { lookRowHtml, lookEmptyRowHtml, lookHeadRowHtml, logo, teamVars } from "./look-row.js?v=1897f4e0c6";
+import { cardExtras, goneTag, bannerHtml } from "./card-gone.js?v=1897f4e0c6"; // NBA parity batch 7: the game stamp, the "now Out" tag and the red banner
 import {
   builtSameMap,
   savedSameMap,
@@ -80,8 +80,8 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "./lineup-card-marks.js?v=8adc69e639"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts, onPullFacts } from "./pull-known.js?v=8adc69e639";
+} from "./lineup-card-marks.js?v=1897f4e0c6"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts, onPullFacts } from "./pull-known.js?v=1897f4e0c6";
 import {
   state,
   opt,
@@ -92,7 +92,7 @@ import {
   placeBySlotName,
   commit,
   setMode,
-} from "./lineup.js?v=8adc69e639";
+} from "./lineup.js?v=1897f4e0c6";
 import {
   identityOf,
   slateKeyOf,
@@ -104,9 +104,9 @@ import {
   tabOfUid,
   removeBuild,
   currentRowById,
-} from "./lineup-optimizer.js?v=8adc69e639";
-import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js?v=8adc69e639";
-import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js?v=8adc69e639"; // NBA parity batch 11
+} from "./lineup-optimizer.js?v=1897f4e0c6";
+import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js?v=1897f4e0c6";
+import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js?v=1897f4e0c6"; // NBA parity batch 11
 import {
   spotChipHtml,
   spotBarHtml,
@@ -115,18 +115,22 @@ import {
   spotFiltered,
   spotEmptyText,
   wireSpots,
-} from "./saved-spots.js?v=8adc69e639";
-import { classicSpots } from "./classic-spots.js?v=8adc69e639"; // NBA parity batch 12: Spots on Saved
+} from "./saved-spots.js?v=1897f4e0c6";
+import { classicSpots } from "./classic-spots.js?v=1897f4e0c6"; // NBA parity batch 12: Spots on Saved
 import {
   compareOn,
   syncClassicCompare,
   classicCompareSwitchHtml,
   classicCompareHtml,
   wireClassicCompare,
-} from "./lineup-compare-classic.js?v=8adc69e639"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+} from "./lineup-compare-classic.js?v=1897f4e0c6"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
 export const ltState = { q: "", exposureOpen: false, drawn: { key: null, n: 0 } };
+
+// The only build notes drawn over the cards (Adam 2:08 AM 12-25): a rule switched off for the build (the engine's sentence is "is off for this build"), or a man left out of a rule that
+// stays on, because each changed what was built.
+const RULE_CHANGED_NOTE = /is off for (this build|these lineups)| left out of "/;
 
 // Upgrade C item O5 (Adam 2:48 PM 12-24: up to 500 lineups a build, 1,000 saved): the panel is drawn again on every click; on the throwaway copy at 1920 (12-24) a
 // click took 1.1 to 1.3 s with no build, the same with 100 or 150 cards drawn, and 2.3 s with 500, so a list draws its first CARD_PAGE cards (the old build limit,
@@ -186,6 +190,33 @@ export function lineupTotalsOf(lineup) {
   const proj = shownTotal(players.map((p) => p.proj)) ?? lineup?.proj ?? null;
   const allOwn = players.length > 0 && players.every((p) => p.own != null);
   return { salary, proj, own: allOwn ? players.reduce((s, p) => s + p.own, 0) : null };
+}
+
+/** Brings the panel's built lineups up after a Build when they start below the screen. False where they are not on show (a phone-width screen, a panel put away). */
+export function revealBuilt(container) {
+  const wide = typeof matchMedia === "function" && matchMedia("(min-width: 901px)").matches;
+  const built = wide ? container?.querySelector?.(".built") : null;
+  if (!built?.offsetParent) return false;
+  if (built.getBoundingClientRect().top > innerHeight - 80) built.scrollIntoView({ block: "start" });
+  return true;
+}
+
+/**
+ * The built lineups under the Optimizer, where Build was pressed (Adam 12-25): a card each, one man to a row, a name wrapping and never cut.
+ * `cards`: [{title, totals: {salary, proj, own}, men: [{slot, team, name, salary, proj, own}]}]; "" with none. Markup only, both screens.
+ */
+export function builtHereHtml(cards, palette = null) {
+  if (!cards?.length) return "";
+  const figs = (f) =>
+    `<span>${escapeHtml(moneyText(f.salary))}</span><span class="bp">${escapeHtml(projText(f.proj))}</span><span class="bo">${escapeHtml(ownText(f.own))}</span>`;
+  const man = (m) =>
+    `<div class="bl-r" style="${teamVars(m.team, palette)}"><i>${escapeHtml(m.slot ?? "")}</i>${logo(m.team)}<b>${escapeHtml(m.name ?? "")}</b>${figs(m)}</div>`;
+  return `<section class="built" aria-label="Built lineups">${cards
+    .map(
+      (c) =>
+        `<div class="bl-card"><div class="bl-h"><b>${escapeHtml(c.title)}</b>${figs(c.totals)}</div>${c.men.map(man).join("")}</div>`,
+    )
+    .join("")}</section>`;
 }
 
 const newRead = (lineup, rowById, basis = readBasisFor(store.get().board)) =>
@@ -1012,6 +1043,7 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     const held = names([...locked]);
     const inLineup = names(heldIds.filter((id) => !locked.has(id)));
     const when = r.builtAt ? clock(r.builtAt) : "";
+    const dlCount = tickedBuilt([b], state.newTicked).length || shown.length; // upgrade C item L2: this build's ticked cards only, when any
     const countText = `${r.lineups.length} lineup${r.lineups.length === 1 ? "" : "s"}`;
     const headText = `${isCash ? "Cash" : "GPP"}, ${countText}${when ? `, ${when}` : ""}`;
     const noteBits = [
@@ -1020,9 +1052,9 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     ].filter(Boolean); // batch 11 review finding 7: a build made on an earlier board says so
     // No grey lines over the cards (Adam 2:08 AM 12-25: "I'll never read it"): the build's notes ride on its title's hover; only a rule switched off is drawn.
     const notesTitle = (r.notes ?? []).map(String).join("\n");
-    groups.push(`<div class="lt-bh"><b${notesTitle ? ` title="${escapeHtml(notesTitle)}"` : ""}>${escapeHtml(headText)}</b>${held ? `<span class="lt-bn">Locked: ${held}</span>` : ""}${inLineup ? `<span class="lt-bn">In the lineup: ${inLineup}</span>` : ""}${noteBits.length ? `<span class="lt-bn lt-bq">${escapeHtml(noteBits.join(" · "))}</span>` : ""}${staleNoteHtml({ builtMs: Date.parse(r.builtAt), facts: pullFacts("classic") })}<button type="button" class="sm lt-bdl" data-lt-dl="build:${tab}" title="Download only this build's lineups for DraftKings">Download (${shown.length})</button><button type="button" class="sm x" data-action="lt-remove-build" data-tab="${tab}" title="Remove this build (saved lineups stay)">Remove build</button></div>
+    groups.push(`<div class="lt-bh"><b${notesTitle ? ` title="${escapeHtml(notesTitle)}"` : ""}>${escapeHtml(headText)}</b>${held ? `<span class="lt-bn">Locked: ${held}</span>` : ""}${inLineup ? `<span class="lt-bn">In the lineup: ${inLineup}</span>` : ""}${noteBits.length ? `<span class="lt-bn lt-bq">${escapeHtml(noteBits.join(" · "))}</span>` : ""}${staleNoteHtml({ builtMs: Date.parse(r.builtAt), facts: pullFacts("classic") })}<button type="button" class="sm lt-bdl" data-lt-dl="build:${tab}" title="Download only this build's lineups for DraftKings">Download (${dlCount})</button><button type="button" class="sm x" data-action="lt-remove-build" data-tab="${tab}" title="Remove this build (saved lineups stay)">Remove build</button></div>
       ${opt.tabs[tab].saveError ? `<div class="lt-bnote">${statusLineHtml(opt.tabs[tab].saveError, opt.tabs[tab].saveTone)}</div>` : ""}
-      ${optNotesHtml((r.notes ?? []).filter((n) => /is off for these lineups/.test(String(n))))}
+      ${optNotesHtml((r.notes ?? []).filter((n) => RULE_CHANGED_NOTE.test(String(n))))}
       ${
         r.lineups.length
           ? ordered.length
@@ -1066,8 +1098,8 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
     : "";
   return {
     top: `<div class="lt-top">${summaryHtml(figures, [])}<span class="lt-btns">${state.dkStatus ? `<span class="dk-status" role="status">${dkStatusLinesHtml(state.dkStatus)}</span>` : ""}</span></div>`,
-    // in the pinned bar: Save all (or the ticked cards' buttons) and Download stay on screen down the whole list (tester C1)
-    acts: `${tickedBar}${unsaved && !ticked ? `<button type="button" class="ol lt-dl" data-action="lt-save-all"${busy ? " disabled" : ""}>Save all unsaved (${unsaved})</button>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="new"${nBuilt ? "" : " disabled"}>Download CSV (${ticked || nBuilt})</button>`,
+    // in the pinned bar: Save all (or the ticked cards' buttons) stays on screen down the whole list (tester C1); Download is each build's own, on its head
+    acts: `${tickedBar}${unsaved && !ticked ? `<button type="button" class="ol lt-dl" data-action="lt-save-all"${busy ? " disabled" : ""}>Save all unsaved (${unsaved})</button>` : ""}<button type="button" class="ol lt-dl" data-lt-dl="new"${nBuilt ? "" : " disabled"} title="Every lineup shown here (or the ticked ones) in one DraftKings file">Download all (${ticked || nBuilt})</button>`,
     body: `<div class="lt-body${ltState.exposureOpen ? " exopen" : ""}">${exposureHtml(classicEntries(exposure), label, marks, pick)}${exposureToggleHtml()}<div class="lt-cards">${groups.join("")}</div></div>`,
   };
 }
@@ -1169,8 +1201,9 @@ export function wireLineupsScreen(container) {
         const ticked = shown.filter((l) => state.dkSelected.has(l.id));
         return downloadLineups(ticked.length ? ticked : shown);
       }
+      // "new" is the bar's Download all: every build shown, in one file Adam uploads (rules repo 3:12 AM 12-25)
       const batches = shownBatches(rowById).filter((b) => what === "new" || what === `build:${b.tab}`);
-      const ticked = what === "new" ? new Set(tickedBuilt(batches, state.newTicked).map((t) => t.uid)) : null; // upgrade C item L2: the ticked cards only, when any
+      const ticked = new Set(tickedBuilt(batches, state.newTicked).map((t) => t.uid)); // upgrade C item L2: the ticked cards only, when any
       downloadLineups(
         batches.flatMap((b) =>
           batchAsFile(

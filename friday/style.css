@@ -2590,11 +2590,10 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel .sdl-build + .sdl-build { margin-top: var(--sp-4); }
 #sd-lineups-panel .sdl-build-head { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); }
 #sd-lineups-panel .sdl-build-title { font-size: 0.75rem; font-weight: 700; color: var(--text); }
-#sd-lineups-panel .sdl-build-head > :is(.sdl-mini:not(.sdl-exp-btn), .sdl-remove-ask) { margin-left: auto; }
 #sd-lineups-panel .sdl-mini.sdl-exp-btn { margin-left: var(--sp-2); }
 #sd-lineups-panel .sdl-mini.sdl-exp-btn.active { background: var(--amber); border-color: var(--amber); color: var(--bg); }
 #sd-lineups-panel .sdl-exp-title { font-family: var(--sdl-mono); font-size: 0.75rem; font-weight: 700; color: var(--text); margin: 0 0 var(--sp-1); }
-#sd-lineups-panel .sdl-mini { font: inherit; font-size: 0.6875rem; font-weight: 700; line-height: 0.875rem; padding: 0.1875rem 0.625rem; border: 1px solid var(--amber); border-radius: 0; background: transparent; color: var(--amber); cursor: pointer; }
+#sd-lineups-panel .sdl-mini { font: inherit; font-size: 0.6875rem; font-weight: 700; line-height: 0.875rem; padding: 0.1875rem 0.625rem; border: 1px solid var(--amber); border-radius: 0; background: transparent; color: var(--amber); cursor: pointer; white-space: nowrap; }
 #sd-lineups-panel .sdl-mini.danger { border-color: var(--danger); color: var(--danger); }
 #sd-lineups-panel .sdl-remove-ask { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: 0.6875rem; color: var(--text-muted); }
 #sd-lineups-panel :is(.sdl-build-note, .sdl-build .opt-note) { margin: 0 0 var(--sp-2); } /* fix 7 item 6: the server's notes under the build line (the Max total own ones) carry the same gap, so the last never sits tight on the cards */
@@ -2618,6 +2617,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 /* Save all and Download (Recently generated) and the ticked lineups' row (Saved) pin right under that bar (--sdl-bar-h, lineups-screen.js). */
 #sd-lineups-panel .sdl-actions, #sd-lineups-panel .dk-download { position: sticky; top: calc(var(--tabs-h, 0px) + var(--sdl-bar-h, 0px)); z-index: 4; background: var(--bg); margin: 0; padding: var(--sp-1) 0 var(--sp-2); }
 #sd-lineups-panel .sdl-actions { gap: var(--sp-2); }
+/* In the bar (lineups-screen.js seatActions) it is one more group of the bar's buttons. */
+#sd-lineups-panel .sdl-bar > :is(.sdl-actions, .dk-download) { position: static; margin: 0; padding: 0; }
 #sd-lineups-panel #sdl-body > .lineup-status { margin: 0 0 var(--sp-2); } /* a save's words stand apart from the column under them */
 .saved-lineup-card.just-saved { border-color: var(--success); } /* Saved marks what the last Save or Save all saved */
 .saved-lineup-badge-new { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); }
@@ -2734,4 +2735,23 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 }
 @media (max-width: 900px) {
   .sources-panel:not([hidden]) :is(.sp-asof, .sp-shown) { grid-column: 1 / -1; }
+}
+/* A tablet: the Lineups bar holds Save all on its one line. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  #sd-lineups-panel .sdl-bar { column-gap: var(--sp-2); }
+  #sd-lineups-panel .sdl-bar .sdl-btn { padding-left: 0.4375rem; padding-right: 0.4375rem; }
+  #sd-lineups-panel .sdl-bar .sdl-filter { width: 10rem; min-width: 0; flex: 0 1 10rem; } /* the hint whole */
+}
+/* A tablet (lays out 1180 wide): the Sources tables are as wide as their columns, as on a desktop, and a source's pull time and status show whole. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  .sources-panel .sp-top { max-width: 62rem; }
+  .sources-panel .sources-page .sp-table, .sources-panel .sources-page .sp-stack .sp-table { min-width: 0; --w-pulled: 9rem; --w-status: 8.5rem; }
+  .sources-panel:not([hidden]) :is(.sp-slim, .sp-status) { justify-self: start; width: fit-content; max-width: 100%; }
+  .sources-panel:not([hidden]) .sp-players-head,
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { justify-self: start; width: 62rem; max-width: 100%; }
+  .sources-panel .st-table { width: auto; }
+  .sources-panel .st-table :is(th, td) { padding-right: 2rem; white-space: nowrap; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-group,
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded):has(> .source-value-table:is(.sd-fit, .sv-classic)) { width: fit-content; }
 }

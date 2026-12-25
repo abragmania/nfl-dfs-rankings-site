@@ -265,7 +265,7 @@
 .nl .lu.wk .wkr.empty{outline:2px dashed color-mix(in srgb,var(--mu) 45%,transparent);outline-offset:-0.3125rem;background:color-mix(in srgb,var(--mu) 5%,transparent)}
 .nl .lu.wk .wkr.empty .sn{grid-column:2 / -1}
 .nl .lu.wk .wkr.empty .sn b{color:var(--mu);font:600 1.25rem "Space Grotesk",sans-serif;overflow:visible;text-overflow:clip}
-.nl .lu.wk .wkr.empty .sl{background:none;border:0;color:var(--mu);font-weight:800}
+.nl .lu.wk .wkr.empty .sl{background:none;border:0;color:var(--mu);font-weight:800;padding-left:0.5rem} /* clear of the dashed outline drawn inside the seat */
 /* The totals under the same columns: Salary used under Salary, Proj, Value and Own under theirs; Salary left and Per open slot at the left. */
 .nl .lu.wk .cap{margin-top:0.875rem}.nl .lu.wk .capbar{height:0.5rem}
 /* Every total is label over number at one size on one baseline; "of $50,000" hangs under Salary used without taking height. */

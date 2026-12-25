@@ -112,6 +112,52 @@
   .nl .tbl table.sd-pool-table #sd-tbody td { height: 2.5rem; }
 }
 /* A portrait tablet (16px root, style.css): 32px buttons, and columns narrow enough that all four exposure columns fit without a sideways swipe, with a gap between their titles. */
+/* An upright phone: no sideways scroll, as Classic's phone list. Line 1 of a row is the man, salary, projection and ownership; line 2 is its buttons,
+   small and touching, at the left (Adam 2:22 AM 12-25). The other columns are for a wider screen. */
+@media (max-width: 599px) {
+  .nl #sd-pool-tbl { position: static; overflow: visible; max-height: none; }
+  .nl #sd-pool-tbl :is(table, thead, tbody) { display: block; width: 100%; min-width: 0; }
+  .nl #sd-pool-tbl colgroup { display: none; }
+  .nl #sd-pool-tbl :is(#sd-thead tr:not(.bandrow), #sd-tbody tr[data-id]) { display: flex; flex-wrap: wrap; align-items: center; }
+  .nl #sd-pool-tbl #sd-tbody tr[data-id] { border-bottom: 1px solid var(--ln); padding: 0.125rem 0; }
+  .nl #sd-pool-tbl #sd-tbody tr.pool-sizer { display: none; } /* a collapsed table row only; as a flex row it would take room */
+  .nl #sd-pool-tbl :is(#sd-thead th, #sd-tbody td) { box-sizing: border-box; position: static; width: auto; height: auto; min-width: 0; padding: 0; border: 0; box-shadow: none; }
+  .nl #sd-pool-tbl :is(#sd-thead th.pl, #sd-tbody td.pl) { flex: 0 0 calc(100% - 9.5rem); overflow: hidden; text-align: left; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-sal, #sd-tbody td.sal) { flex: 0 0 3.75rem; text-align: right; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-proj, #sd-tbody td.proj) { flex: 0 0 2.75rem; text-align: right; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-own, #sd-tbody td.own) { flex: 0 0 3rem; text-align: right; }
+  .nl #sd-pool-tbl #sd-thead th { white-space: normal; line-height: 1.1; } /* "CPT Sal" takes two lines on the Captain list, never prints over its neighbor */
+  .nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own),.nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
+  .nl #sd-pool-tbl #sd-tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
+  .nl #sd-pool-tbl #sd-tbody td:has(.row-reset) { position: relative; } /* unanchored, the reset x landed up beside the filters */
+  .nl #sd-pool-tbl #sd-tbody td.own .b { display: none; }
+  .nl #sd-pool-tbl #sd-thead th:not(.pl, .k-sal, .k-proj, .k-own) { display: none; }
+  .nl #sd-pool-tbl #sd-tbody td:is(.k-pos, .bmp, .lim, .val), .nl #sd-pool-tbl #sd-tbody td.ctl:has(> button + button) { display: none; } /* the last is the Captain pair: the Captain list has both */
+  .nl #sd-pool-tbl #sd-tbody td.ctl { order: 1; flex: 0 0 1.75rem; }
+  .nl #sd-pool-tbl #sd-tbody td.ctl button { width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; padding: 0; }
+  .nl #sd-pool-tbl #sd-tbody td.ctl button.sd-row-in { font-size: 0.5rem; }
+  .nl #sd-pool-tbl .nm-full { display: inline; }
+  .nl #sd-pool-tbl .nm-short { display: none; }
+  .nl #sd-pool-tbl :is(tr.sd-pool-empty-row, .lineup-pool-empty) { display: block; }
+  /* Classic's phone list, the same two lines: its seven fixed columns wrapped NO and Excl into a ragged second line and printed Proj into Own. */
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead tr:not(.bandrow), #tbody tr[data-id]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+  .nl .tbl:not(#sd-pool-tbl) #tbody tr.pool-sizer { display: none; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th, #tbody td) { height: auto; border: 0; box-shadow: none; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.pl, #tbody td.pl) { flex: 0 0 calc(100% - 9.5rem); overflow: hidden; text-align: left; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-sal, #tbody td.sal) { flex: 0 0 3.75rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-proj, #tbody td.proj) { flex: 0 0 2.75rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-own, #tbody td.own) { flex: 0 0 3rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own), .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
+  .nl .tbl:not(#sd-pool-tbl) #tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
+  .nl .tbl:not(#sd-pool-tbl) #thead th { padding: 0; } /* the desktop's side padding pushed the sort arrow onto Sal */
+  .nl .tbl:not(#sd-pool-tbl) #tbody td:has(.row-reset) { position: relative; }
+  .nl .tbl:not(#sd-pool-tbl) #thead th:not(.pl, .k-sal, .k-proj, .k-own) { display: none; }
+  .nl .tbl:not(#sd-pool-tbl) #tbody td.ctl { order: 1; flex: 0 0 1.75rem; padding: 0; }
+  .nl .tbl:not(#sd-pool-tbl) #tbody td.ctl button { width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; padding: 0; }
+  .nl .tbl:not(#sd-pool-tbl) #tbody td.cs { order: 2; flex: 0 0 100%; padding: 0 0 0.25rem; }
+  .nl .tbl:not(#sd-pool-tbl) .nm-full { display: inline; }
+  .nl .tbl:not(#sd-pool-tbl) .nm-short { display: none; }
+}
 @media (min-width: 600px) and (max-width: 900px) {
   .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 2.5rem; }
   .nl .tbl table.sd-pool-table col.c-player { width: 12.25rem; }
@@ -127,18 +173,39 @@
   .nl .tbl table.sd-pool-table #sd-tbody td { height: 2.25rem; }
 }
 
-/* A portrait tablet shows the 1180px page (14px root) shrunk to about 0.7: the row buttons are 2.625rem, about 26px on the glass, touching each
-   other with no gap, so Sal, Proj, Val and Own all show whole before the swipe (rules repo 12:43 AM 12-25). */
-@media (pointer: coarse) and (min-width: 901px) and (orientation: portrait) {
-  .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 2.625rem; }
-  .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 2.625rem; }
-  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 5.25rem; }
-  .nl .tbl table.lineup-pool-table col.c-captain { width: 5rem; }
+/* A tablet lays out 1180px wide, shrunk to about 0.7 upright. The row buttons are small, touching icon buttons with no titles over them (NBA's size),
+   and the width they give up goes to the name and the figures, in larger type (Adam 2:09 AM 12-25). */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 1.875rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 1.875rem; }
+  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 3.5rem; }
+  .nl .tbl table.lineup-pool-table col.c-captain { width: 4.25rem; }
+  .nl .tbl table.lineup-pool-table col.c-player { width: 15.5rem; } /* Classic's column beside the panel is the narrower of the two: Own still shows whole */
+  .nl .tbl table.sd-pool-table col.c-player { width: 14.75rem; } /* with Max % beside Min %, no column hides behind a sideways swipe */
+  .nl .tbl table.lineup-pool-table col.c-pos { width: 2.75rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.75rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-proj, .c-cptProj, .c-tgMed, .c-tgNuke, .c-tgP3x, .c-tgP4x, .c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 3.75rem; }
+  .nl .tbl table.lineup-pool-table col.c-value { width: 3.5rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-own, .c-ownFlex, .c-ownCpt) { width: 4.25rem; }
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp) { font-size: 0; }
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:not(.ctl, .bmp, .band) { font-size: 0.875rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl { padding-left: 0; padding-right: 0; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp { padding-left: 0; padding-right: 0; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button:is(button, .sd-row-in) { width: 2.625rem; height: 2.625rem; margin: 0; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 2.625rem; width: 2.625rem; height: 2.625rem; margin: 0; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.6875rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-ctl { gap: 0; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button:is(button, .sd-row-in) { width: 1.875rem; height: 2.5rem; margin: 0; padding: 0; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 1.75rem; width: 1.75rem; height: 2.5rem; margin: 0; }
+  /* Icons, not boxes: a box is drawn only round one that is on. */
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) :is(td.ctl button, td.bmp .bump-btn):not(.on, .active) { border-color: transparent; background: none; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.875rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 { height: 1.375rem; line-height: 1.375rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 .name { font-size: 1.125rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l2 { font-size: 0.8125rem; line-height: 1rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.k-pos, .sal, .own, .val),
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.sal, .own, .val) :is(.v, .bump-fig, .grade-cell, .editable-cell) { font-size: 1.0625rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj,
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj :is(.bump-fig, .editable-cell) { font-size: 1.1875rem; }
+  /* The NO chip and a move's toast lie over the blank left of the band row, so the list keeps no empty strip above it and a NO press still moves nothing. */
+  .nl .poolstrip { position: relative; z-index: 4; height: 0; overflow: visible; align-items: flex-start; }
 }
 
 /* ---- The full-screen list: the Optimizer panel is hidden and the table takes the whole width ---- */

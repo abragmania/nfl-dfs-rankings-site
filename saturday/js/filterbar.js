@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=dd78f298f1";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=dd78f298f1";
-import { POSITION_CHIPS, store } from "./state.js?v=dd78f298f1";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=dd78f298f1";
-import { rowMessageHtml } from "./row-message.js?v=dd78f298f1";
-import { bumpStepsOf } from "./bump-control.js?v=dd78f298f1";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=dd78f298f1"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=dd78f298f1"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=3e4227169d";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=3e4227169d";
+import { POSITION_CHIPS, store } from "./state.js?v=3e4227169d";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=3e4227169d";
+import { rowMessageHtml } from "./row-message.js?v=3e4227169d";
+import { bumpStepsOf } from "./bump-control.js?v=3e4227169d";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=3e4227169d"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=3e4227169d"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
@@ -57,13 +57,17 @@ export function paintPoolOnlyChips(
   { locked = 0, every = 0, only = null, view = DEFAULT_POOL_VIEW, counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
 ) {
   const everyEl = container?.querySelector?.("#every-count"); // Every lineup's count (crawl F19), Showdown's words
-  if (everyEl) everyEl.textContent = everyCountText(every);
+  if (everyEl) {
+    everyEl.textContent = everyCountText(every);
+    everyEl.classList?.toggle("zero", !every); // an iPad drops the count at none (look.css)
+  }
   const chip = container?.querySelector?.("#locked-only-toggle");
   if (chip) {
     chip.classList.toggle("on", only === "locked");
     chip.querySelector("b").textContent = String(locked);
   }
   paintPoolSwitch(container?.querySelector?.("#pool-view-slot"), view, counts, mode);
+  paintFold(container);
 }
 
 /** The Every lineup count's words, as Showdown's filter bar says them: "2 in every lineup". */
@@ -96,6 +100,48 @@ export function updateFilterSummary(
   }
   slot.innerHTML = `<button type="button" class="chip active-game-chip" id="active-game-chip">${escapeHtml(activeGameLabel)} &times;</button>`;
   slot.querySelector("#active-game-chip").addEventListener("click", () => onClearGame?.());
+}
+
+/** An upright phone's one Filters row, which opens and closes the bar (look.css; a wider screen never draws it). */
+export const FOLD_BUTTON_HTML = `<button type="button" class="chip ffold" data-ffold aria-expanded="false"><b>Filters</b><span class="ffold-on"></span></button>`;
+
+/** The Filters row's words and state: what is narrowing the list right now, read off the bar's own lit chips and filled boxes. */
+export function paintFold(bar) {
+  const words = bar?.querySelector?.("[data-ffold] .ffold-on");
+  if (!words) return;
+  const lit = [
+    ".pos-chip.active",
+    ".team-chip.active",
+    ".active-game-chip",
+    ".locked.on",
+    ".pv.on",
+    ".starred.active",
+    "[data-action='show-all'].active",
+    "#show-all-toggle.active",
+  ];
+  const typed = [
+    ["#search-input, #sd-search", "Search"],
+    ["#salary-min, #sd-min-salary", "Min $"],
+    ["#salary-max, #sd-max-salary", "Max $"],
+    ["#sd-min-proj", "Min Proj"],
+  ];
+  const chips = [...bar.querySelectorAll(lit.join(","))]
+    .map((el) => el.textContent.trim().replace(/(\D)(\d+)$/, "$1 $2"))
+    .filter((word) => word !== "All" && word !== "Both");
+  const boxes = typed.map(([sel, word]) => {
+    const value = bar.querySelector(sel)?.value;
+    return value ? `${word} ${value}` : null;
+  });
+  words.textContent = [...chips, ...boxes].filter(Boolean).join(" · ");
+  words.parentElement.setAttribute("aria-expanded", String(bar.classList.contains("ffopen")));
+}
+
+export function wireFold(bar) {
+  bar.querySelector("[data-ffold]")?.addEventListener("click", () => {
+    bar.classList.toggle("ffopen");
+    paintFold(bar);
+  });
+  paintFold(bar);
 }
 
 /** The position chips (All, QB, ... FLEX) of the filter bar, which since Optimizer-first step 4 filters the Optimizer pool and the
@@ -141,6 +187,7 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
   // The approved look's row order (PROJECT.md Part 4 item 5): positions, Locked / In Out All / Starred, search, Columns (#columns-slot, filled at each draw by lineup.js); then the count, salary, Clear filters, Starred QBs only, Show all, Reset all; then the team chips.
   // The first row is the one that stays pinned over the list, so it holds only what fits on one line (the count rides the second).
   container.innerHTML = `
+    ${FOLD_BUTTON_HTML}
     <div class="tools">
       <div class="tabs" id="pos-chips">${chipsHtml}</div>
       <div class="chips">
@@ -153,8 +200,8 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
     </div>
     <div class="fil">
       <span id="filter-count" class="cnt filter-count"></span>
-      <label>Min salary<input id="salary-min" class="search salb" type="number" step="100" placeholder="min" value="${filters.salaryMin ?? ""}" /></label>
-      <label>Max salary<input id="salary-max" class="search salb" type="number" step="100" placeholder="max" value="${filters.salaryMax ?? ""}" /></label>
+      <label>Min salary<input id="salary-min" class="search salb" type="number" step="100" placeholder="min $" value="${filters.salaryMin ?? ""}" /></label>
+      <label>Max salary<input id="salary-max" class="search salb" type="number" step="100" placeholder="max $" value="${filters.salaryMax ?? ""}" /></label>
       <button type="button" id="clear-filters-btn" class="chip">Clear filters</button>
       <span id="every-count" class="sd-every-count">${everyCountText(0)}</span>
       <button type="button" id="starred-qb-toggle" class="chip starred toggle-chip" aria-pressed="false">Starred QBs only</button>
@@ -226,6 +273,8 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
   container.querySelector("#clear-filters-btn").addEventListener("click", () => {
     callbacks.onClearFilters();
   });
+
+  wireFold(container);
 
   // A6 (round 3): the one question, asked beside the button, the same on the app and on the site. D72: the reset clears typed numbers and bumps only;
   // stars stay. On the public site it puts back the published numbers (D71; site-src/site-overrides.js).

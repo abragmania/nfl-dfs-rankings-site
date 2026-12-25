@@ -15,8 +15,9 @@
 // A raise or cut never edits the player list: the search bounds each man by his largest possible raised figure (boostCeiling, boostBound) and scores each complete lineup exactly with
 // the raises and cuts its own men fire (boostedTotal), so the lineups it returns are the best on those scores. Several on one man multiply in the order the rules are listed; a man's
 // raised or cut figure is never below zero.
-// A rule that names a man who is out, excluded or not on the slate (or a team or game the slate lacks) is switched off for that build with a note, never dropped silently and
-// never a refusal; his locks and excludes win over a rule, with a note (compileLineupRules, liftLineupRules). Pure and browser-safe: no imports, no I/O. The request check
+// A man on the slate the build cannot pick (out, excluded, no projection) is left out of the rule, which stays on, and named in a note; the rule is off for that build, with a
+// note, only when that leaves a "require" it can never meet, or when it names a man or a team or game the slate lacks; never dropped silently and never a refusal; his locks
+// and excludes win over a rule, with a note (compileLineupRules, liftLineupRules). Pure and browser-safe: no imports, no I/O. The request check
 // (generate-request.js), the engine (multi-settings.js, multi-prepare.js, multi-search.js) and the page (public/js/lineup-if-rules.js) share this one copy.
 
 export const MAX_LINEUP_RULES = 30;
@@ -465,7 +466,8 @@ export function setWords(set, nameOf = plainName, trigger = null) {
     if (!set.who.length) return "(no player picked)";
     // Showdown: a man held to his own seat is named with it ("Smith at Captain").
     const names = set.who.map((id) => (set.roles?.[id] ? `${nameOf(id)} ${ROLE_WORD[set.roles[id]]}` : nameOf(id)));
-    return names.length <= 3 ? joinAnd(names) : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
+    // Every name, however many: a saved rule must read whole as one sentence (rules repo 1:48 AM 12-25).
+    return joinAnd(names);
   }
   const pos = set.pos ? set.pos.join("/") : null;
   const game = set.game ? set.game.replace("@", " @ ") : null;
@@ -525,10 +527,14 @@ export function inCompiledSet(def, man) {
 }
 
 /**
- * The rules switched on, held to this build's pool: { rules (compiled), sets (the counted sets, each { keys } or { team, game, pos }, with its `src` set and `words`), off ([{ rule, why }]) }.
+ * The rules switched on, held to this build's pool: { rules (compiled), sets (the counted sets, each { keys } or { team, game, pos }, with its `src` set and `words`), off ([{ rule, why }]),
+ * dropped ([{ rule, id, name, why }], each man left out of a rule that stays on; droppedNote words it) }.
  * `ctx`: { keyOf(id) the man's DraftKings key or undefined, poolKeys (Set of the keys the build may use, locks included), offWhy(id) the words for why a man is not usable,
- * teams and games (Sets of the slate's codes), nameOf(id), manOf(id) the IF man's { team, opp, game } codes for a raise or cut of his teammates, opponents or game }. A rule naming
- * an unusable man, or a team or game the slate lacks, goes to `off` with the reason, whole.
+ * dropWhy(id) optional: the short reason ("no projection") a man on the slate the build cannot pick is left out of the rule, or null to switch the rule off instead,
+ * fmt optional: the lineup's format (SHOWDOWN_FORMAT for Showdown) for a group's room, teams and games (Sets of the slate's codes), nameOf(id), manOf(id) the IF man's
+ * { team, opp, game } codes for a raise or cut of his teammates, opponents or game }. A man `dropWhy` gives a reason for is left out and the rule stays on (he is never in a
+ * lineup, so the counts are exact as they are) unless a "require" can then never be met; a rule naming any other unusable man, or a team or game the slate lacks, or one left
+ * unmeetable, goes to `off` with the reason, whole.
  * A compiled rule is { id, name, src, cond (null for a group limit), effects: [{ k, lo, hi, src }], boosts: [{ k, f, src }] }; a cond node is { t: "a", k, op, n } | { t: "&"|"|", xs } |
  * { t: "!", x }. A raise or cut's set is counted like any other (so the trim keeps a man and his dominators in the same ones) and `f` is its factor (1.1 for a raise of 10%).
  */
@@ -600,12 +606,19 @@ export function compileLineupRules(rules, ctx) {
   };
   const live = [];
   const off = [];
+  const dropped = [];
   for (const rule of rules) {
     if (!rule.on) continue;
     const why = [];
+    // A man on the slate the build cannot pick (`dropWhy` gives the short reason) is left out of the rule, which stays on: he is never in a lineup, so every set
+    // naming him counts as if he were not in it, and an IF test on him is simply never true (or, under a NOT, always true). Each one is named in a note.
+    const left = [];
     for (const id of namedIds(rule)) {
       const key = ctx.keyOf(id);
-      if (key === undefined || !ctx.poolKeys.has(key)) why.push(`${nameOf(id)} ${ctx.offWhy(id)}`);
+      if (key !== undefined && ctx.poolKeys.has(key)) continue;
+      const short = key === undefined ? null : (ctx.dropWhy?.(id) ?? null);
+      if (short) left.push({ id, why: short });
+      else why.push(`${nameOf(id)} ${ctx.offWhy(id)}`);
     }
     for (const set of setsOf(rule)) {
       if (set.team && ctx.teams && !ctx.teams.has(set.team)) why.push(`${set.team} is not on this slate`);
@@ -624,10 +637,14 @@ export function compileLineupRules(rules, ctx) {
         else boostSets.push({ set: made.set, e });
       }
     }
+    // A rule off for another reason names the men it could not pick too, as before.
+    if (why.length) for (const d of left) why.push(`${nameOf(d.id)} ${ctx.offWhy(d.id)}`);
+    else if (left.length) why.push(...unmetWhy(rule, left, nameOf, ctx.fmt ?? CLASSIC_FORMAT));
     if (why.length) {
       off.push({ rule, why: joinAnd([...new Set(why)]) });
       continue;
     }
+    for (const d of left) dropped.push({ rule, id: d.id, name: nameOf(d.id), why: d.why });
     live.push({
       id: rule.id,
       name: rule.name,
@@ -648,7 +665,34 @@ export function compileLineupRules(rules, ctx) {
       })),
     });
   }
-  return { rules: live, sets, off };
+  return { rules: live, sets, off, dropped };
+}
+
+/**
+ * Why a rule can no longer be met once the men in `left` ([{ id, why }], the build cannot pick them) are left out of its groups: one sentence for each "require at least" or
+ * "require exactly" whose picked group no longer holds enough of the men still in it (`fmt`: the lineup's format, for a Showdown group's seats), none when it still can.
+ */
+function unmetWhy(rule, left, nameOf, fmt) {
+  const leftIds = new Set(left.map((d) => d.id));
+  const out = [];
+  for (const e of rule.then) {
+    if (!Array.isArray(e.set.who) || !(e.op === "atLeast" || e.op === "exactly") || !(e.n > 0)) continue;
+    if (!e.set.who.some((id) => leftIds.has(id))) continue;
+    const rest = { ...e.set, who: e.set.who.filter((id) => !leftIds.has(id)) };
+    const room = rest.who.length ? setCapacity(rest, fmt) : 0;
+    if (room >= e.n) continue;
+    const gone = left.filter((d) => e.set.who.includes(d.id)).map((d) => `${nameOf(d.id)} (${d.why})`);
+    const ask = rest.who.length
+      ? `"${effectWords({ ...e, set: rest }, nameOf)}"`
+      : `"${OP_WORD[e.op]} ${e.n}" of its group (nobody is left in it)`;
+    out.push(`${joinAnd(gone)} ${gone.length === 1 ? "is" : "are"} left out, so ${ask} can never be met`);
+  }
+  return out;
+}
+
+/** The note naming a man left out of a rule that stays on (compileLineupRules' `dropped`): "Saquon Barkley left out of "Giants stack": no projection." */
+export function droppedNote(d) {
+  return `${d.name} left out of "${d.rule.name}": ${d.why}.`;
 }
 
 /** The man's membership flags (0 or 1 per counted set), for the engine to count with. */
