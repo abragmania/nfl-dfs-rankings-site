@@ -15,24 +15,24 @@
     })();
   </script>
   <title>NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="site/site.css?v=0d9f71c709">
-  <link rel="stylesheet" href="player-card.css?v=0d9f71c709" />
+  <link rel="stylesheet" href="style.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="site/site.css?v=04ebe153ec">
+  <link rel="stylesheet" href="player-card.css?v=04ebe153ec" />
   <!-- The approved classic look: the app's own copy of NBA's stylesheets at commit a39b37e, scoped under .nl (never a live link), and NFL's additions. -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="look/board.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="look/lineups.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="look/theme-light.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="look/look.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="look/compare.css?v=0d9f71c709" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
-  <link rel="stylesheet" href="look/rules.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="look/spots.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="entries.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="log.css?v=0d9f71c709" /><!-- Adam 12-14: the Log tab -->
+  <link rel="stylesheet" href="look/board.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="look/lineups.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="look/theme-light.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="look/look.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="look/compare.css?v=04ebe153ec" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
+  <link rel="stylesheet" href="look/rules.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="look/spots.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="entries.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="log.css?v=04ebe153ec" /><!-- Adam 12-14: the Log tab -->
 
-  <link rel="stylesheet" href="optimizer-rows.css?v=0d9f71c709" />
-  <link rel="stylesheet" href="look/list-look.css?v=0d9f71c709" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
-  <link rel="stylesheet" href="look/theme-navy.css?v=0d9f71c709" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
+  <link rel="stylesheet" href="optimizer-rows.css?v=04ebe153ec" />
+  <link rel="stylesheet" href="look/list-look.css?v=04ebe153ec" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
+  <link rel="stylesheet" href="look/theme-navy.css?v=04ebe153ec" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
   <script>
     // Dark mode is the default (2026-09-27 brief): set <html data-theme> before first paint so the
     // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light",
@@ -64,6 +64,7 @@
   <header class="nl" id="classic-header">
     <div class="top">
       <div class="brand"><span class="mk"></span>NFL DFS<small class="mode-tag" data-only="classic">DraftKings classic</small></div>
+      <button type="button" class="pn-mini" aria-label="Data status: tap for the pull panel"></button>
       <div id="slate-line" class="stamps slate-line" data-only="classic">Loading...</div>
       <div id="sd-slate-line" class="stamps slate-line" data-only="showdown"></div>
       <div class="vtabs"><nav id="tabs" data-only="classic"></nav><nav id="sd-tabs" data-only="showdown"></nav><button id="sources-btn" class="tab-btn" type="button" data-only="classic" title="Which sources feed the projections and ownership, their weights, and when each was last pulled">Sources</button><button id="sd-sources-btn" class="tab-btn" type="button" data-only="showdown" title="Which sources feed the projections and ownership, their weights, and when each was last pulled">Sources</button><button id="injuries-btn" class="tab-btn" type="button" data-only="classic" title="Who the injury sources tag or hide, and your In / Out for each">Injuries</button><button id="sd-injuries-btn" class="tab-btn" type="button" data-only="showdown" title="Who the injury sources tag or hide, and your In / Out for each">Injuries</button></div>
@@ -165,8 +166,8 @@
   <div class="nl toast-host"><div id="toast" class="toast" role="status" hidden></div></div>
 
   <script>window.__NFLDFS_STORAGE_NS="nfldfs-saturday:";</script>
-  <script type="module" src="site/storage-ns.js?v=0d9f71c709"></script>
-  <script type="module" src="app.js?v=0d9f71c709"></script>
+  <script type="module" src="site/storage-ns.js?v=04ebe153ec"></script>
+  <script type="module" src="app.js?v=04ebe153ec"></script>
   <script>
     // Dev/QA convenience only: "?tab=lineup" (or any tab key) clicks that tab's button once it exists,
     // so a headless screenshot can land straight on a non-default tab without a separate DevTools
@@ -230,6 +231,6 @@
       }, 100);
     })();
   </script>
-  <script type="module" src="site/site.js?v=0d9f71c709"></script>
+  <script type="module" src="site/site.js?v=04ebe153ec"></script>
 </body>
 </html>

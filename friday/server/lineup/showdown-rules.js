@@ -18,8 +18,8 @@ import {
   ruleSentence,
   touchedNote,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=e54d71d8de";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=e54d71d8de";
+} from "./if-rules.js?v=5fd0c4dc67";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=5fd0c4dc67";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });

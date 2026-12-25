@@ -5,12 +5,12 @@
 // The tag is the header's one clock. In the app it says when the last FULL update finished (pulls, save and site publish), or since when updates have been
 // blocked; on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=67f7de77ea";
-import { localStamp, escapeHtml } from "./format.js?v=67f7de77ea";
-import { store } from "./state.js?v=67f7de77ea";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=67f7de77ea";
-import { rememberPull, forgetPull } from "./pull-known.js?v=67f7de77ea"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=67f7de77ea"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=f3ac602d49";
+import { localStamp, escapeHtml } from "./format.js?v=f3ac602d49";
+import { store } from "./state.js?v=f3ac602d49";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=f3ac602d49";
+import { rememberPull, forgetPull } from "./pull-known.js?v=f3ac602d49"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=f3ac602d49"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 5_000;
@@ -294,6 +294,18 @@ export function wirePullNow(
     seenNew = "", // the copies the light check last named as having a newer board up
     drawnFor = null; // the kickoffs the tag on screen was judged by; null while it shows something other than a read status
   const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
+  // The drop-down's own Pull now presses the row's button, so both run the one pull.
+  infoEl?.parentElement?.addEventListener?.("click", (e) => {
+    if (e.target?.closest?.("[data-pn-pull]")) btn.click();
+  });
+  // A tap on the header's dot-only copy opens the drop-down of whichever status is on screen (each header's wiring answers only for its own).
+  infoEl
+    ?.closest?.(".top")
+    ?.querySelector?.(".pn-mini")
+    ?.addEventListener?.("click", () => {
+      if (infoEl.offsetParent === null) return;
+      infoEl.querySelector?.("[data-pn-toggle]")?.click();
+    });
   const paint = (v) => {
     lastView = v;
     btn.textContent = v.label;
@@ -307,10 +319,18 @@ export function wirePullNow(
     infoEl.innerHTML = tagButtonHtml(pullTagHtml(v), { open: panel.isOpen() });
     infoEl.title = v.title;
     for (const l of ["green", "amber", "red", "busy", "unk"]) infoEl.classList.toggle(`f${l}`, v.level === l);
+    // The header's dot-only copy (shown on a phone on its side, where the full status is behind the swipe) follows the status on screen.
+    const mini = infoEl.closest?.(".top")?.querySelector?.(".pn-mini");
+    if (mini && (infoEl.offsetParent !== null || !mini.dataset.level)) {
+      mini.dataset.level = v.level ?? "";
+      mini.title = v.title ?? "";
+    }
     infoEl.classList.toggle("pn-tag", Boolean(v.info));
     panel.draw(
       v.info && !v.site
-        ? pullPanelHtml(lastStatus, { kind: panelOpts.kind, key: panelOpts.key?.() ?? null, error: lastError })
+        ? pullPanelHtml(lastStatus, { kind: panelOpts.kind, key: panelOpts.key?.() ?? null, error: lastError }) +
+            // shown only on a phone on its side, where the row's own Pull now is behind the swipe (rules repo 1:41 AM 12-25)
+            `<button type="button" class="pn-inpull" data-pn-pull${v.disabled ? " disabled" : ""}>${escapeHtml(v.label)}</button>`
         : null,
     );
   };

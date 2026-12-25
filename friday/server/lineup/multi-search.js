@@ -1,7 +1,7 @@
 // The Optimizer engine's bound tables, uniqueness index and exact search (split from multi.js under R87, moved not edited; see multi.js for the search's description); the per-lineup lists are multi-lists.js'.
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { MAX_AT, CONFIGS } from "./soft.js?v=e54d71d8de"; // pure; Min % and soft rules
-import { mustPlan, withReachable } from "./qb-stacks.js?v=e54d71d8de"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS } from "./soft.js?v=5fd0c4dc67"; // pure; Min % and soft rules
+import { mustPlan, withReachable } from "./qb-stacks.js?v=5fd0c4dc67"; // pure; per-QB stack settings
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -10,10 +10,10 @@ import {
   LAG_WEIGHTS,
   MAX_REBUILD_SALARY_STEPS,
   cmpId,
-} from "./multi-settings.js?v=e54d71d8de";
-import { playerCapsByKey, availableLists } from "./multi-lists.js?v=e54d71d8de"; // moved there under R87 (R88 pushed this file past 600 lines)
-import { teamAtMostCaps } from "./count-rules.js?v=e54d71d8de"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
-import { tri, brokenRule, boostedTotal } from "./if-rules.js?v=e54d71d8de"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+} from "./multi-settings.js?v=5fd0c4dc67";
+import { playerCapsByKey, availableLists } from "./multi-lists.js?v=5fd0c4dc67"; // moved there under R87 (R88 pushed this file past 600 lines)
+import { teamAtMostCaps } from "./count-rules.js?v=5fd0c4dc67"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
+import { tri, brokenRule, boostedTotal } from "./if-rules.js?v=5fd0c4dc67"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 
 /** A man's own search figure: his plain score when a raise or cut can reach him (his `score` is then the bound), else his score. */
 const plainScoreOf = (c) => c.plainScore ?? c.score;
