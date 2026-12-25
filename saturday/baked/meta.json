@@ -1,15 +1,15 @@
 {
-  "publishedAt": "2026-12-25T17:46:03.459Z",
+  "publishedAt": "2026-12-25T19:09:07.218Z",
   "season": 2026,
   "week": 16,
-  "boardGeneratedAt": "2026-12-25T17:43:31.159Z",
-  "latestBoardAt": "2026-12-25T17:43:31.159Z",
-  "dataReadAt": "2026-12-25T17:43:31.163Z",
+  "boardGeneratedAt": "2026-12-25T19:08:43.966Z",
+  "latestBoardAt": "2026-12-25T19:08:43.966Z",
+  "dataReadAt": "2026-12-25T19:08:43.972Z",
   "defaultMode": "twogun",
   "showdowns": [],
-  "sourceCommit": "68ec4fcea9b3f3f3d854d49c4076d2676d092150",
-  "appCommit": "dfe8aaf622a450d8f2bacc11d4e971c620fe6dad",
-  "machine": "laptop",
+  "sourceCommit": "90a5ee183540646720f265f04d68a6887d3b1466",
+  "appCommit": "898caae977b028d803cde92a3871887b570b3056",
+  "machine": "desktop",
   "siteVersion": "b12aea5fe4",
   "matchups": true
 }
