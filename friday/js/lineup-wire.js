@@ -3,19 +3,19 @@
 // Optimizer band to lineup-optimizer.js and the Lineups screen to look-lineups.js. It reads and writes lineup.js's one
 // `state` and `opt`; renderLineupPanel calls wire and focusOpenConfirm. Moved out of lineup.js unchanged when it passed
 // the 600-line cap (RULES.md R87).
-import { store, defaultDirFor } from "./state.js?v=2d7ac3223c";
-import { wireRenameEnter } from "./rename-focus.js?v=2d7ac3223c"; // the rename box: focused and selected on open, Enter saves
-import { poolAvailableKeys } from "./lineup-pool.js?v=2d7ac3223c";
-import { wireNoPicks, noListKey } from "./no-picks.js?v=2d7ac3223c"; // Monday 11-23 item 4: NBA's NO
-import { poolStarClick, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups } from "./lineup-view.js?v=2d7ac3223c";
-import { wireColumns, columnsButtonHtml } from "./columns.js?v=2d7ac3223c";
-import { installFullScreen } from "./full-screen-list.js?v=2d7ac3223c"; // NBA parity batch 13
-import { wireLineupsScreen } from "./look-lineups.js?v=2d7ac3223c";
-import { wireDkDownload } from "./dk-lineup-ui.js?v=2d7ac3223c"; // A12: Download DK CSV for the saved lineups ticked
-import { onConfirmDismiss } from "./confirm-inline.js?v=2d7ac3223c"; // B13: Esc and a click outside close an open confirm
-import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js?v=2d7ac3223c"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
-import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js?v=2d7ac3223c";
-import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js?v=2d7ac3223c";
+import { store, defaultDirFor } from "./state.js?v=45006fc5d3";
+import { wireRenameEnter } from "./rename-focus.js?v=45006fc5d3"; // the rename box: focused and selected on open, Enter saves
+import { poolAvailableKeys } from "./lineup-pool.js?v=45006fc5d3";
+import { wireNoPicks, noListKey } from "./no-picks.js?v=45006fc5d3"; // Monday 11-23 item 4: NBA's NO
+import { poolStarClick, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups } from "./lineup-view.js?v=45006fc5d3";
+import { wireColumns, columnsButtonHtml } from "./columns.js?v=45006fc5d3";
+import { installFullScreen } from "./full-screen-list.js?v=45006fc5d3"; // NBA parity batch 13
+import { wireLineupsScreen } from "./look-lineups.js?v=45006fc5d3";
+import { wireDkDownload } from "./dk-lineup-ui.js?v=45006fc5d3"; // A12: Download DK CSV for the saved lineups ticked
+import { onConfirmDismiss } from "./confirm-inline.js?v=45006fc5d3"; // B13: Esc and a click outside close an open confirm
+import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js?v=45006fc5d3"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
+import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js?v=45006fc5d3";
+import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js?v=45006fc5d3";
 import {
   doSaveLineup,
   doRenameLineup,
@@ -24,8 +24,8 @@ import {
   requestLoad,
   clearAllHasContent,
   doClearAll,
-} from "./lineup-saved.js?v=2d7ac3223c";
-import { state, opt, commit, boardRowMap } from "./lineup.js?v=2d7ac3223c";
+} from "./lineup-saved.js?v=45006fc5d3";
+import { state, opt, commit, boardRowMap } from "./lineup.js?v=45006fc5d3";
 
 // --------------------------------------------------------------------------------------------------------
 // Wiring

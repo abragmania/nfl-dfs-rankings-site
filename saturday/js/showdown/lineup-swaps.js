@@ -8,20 +8,28 @@
 // tag, a man not on TwoGun's board);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=a66bd965fe";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=a66bd965fe";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=a66bd965fe"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=a66bd965fe";
-import { teamChipHtml } from "../player-row.js?v=a66bd965fe"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=a66bd965fe"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=a66bd965fe"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=a97a3eda74";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=a97a3eda74";
+import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=a97a3eda74"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=a97a3eda74";
+import { teamChipHtml } from "../player-row.js?v=a97a3eda74"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=a97a3eda74"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=a97a3eda74"; // the request; on the public site its stand-in answers it in the browser (D71)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once
 const SUBTITLE_HOVER =
   "Each seat lists its trades that no other swap beats on both uniqueness and projection (a swap is dropped when another for the same seat is at least as unique and at least as high projected, one strictly), highest projection first.";
 
+const CASH_SUBTITLE_HOVER =
+  "Each seat lists its legal swaps by projection gained, highest first; uniqueness plays no part in a cash lineup.";
+
 // ---------- pure helpers ----------
+
+/** True for a swaps answer ranked for the Cash tab (server/showdown/swaps.js findSwaps rank "proj"). */
+export function isCashAnswer(d) {
+  return d?.rank === "proj";
+}
 
 /**
  * "3.1× more unique", "1.4× less unique", "no copies expected" (zero copies); null when the swap has no ratio. A ratio under
@@ -156,10 +164,11 @@ export function tagChipText(tag) {
  * before and after, are in the row's hover. `basis` is answerBasis of the placed lineup's own meter answer (its two bests):
  * the swaps answer carries none of it.
  */
-function swapRowHtml(w, basis = null) {
+function swapRowHtml(w, basis = null, cash = false) {
   const inn = w.in;
-  const fold = foldText(w);
-  const copies = copiesChangeText(w);
+  // A Cash lineup's swap is judged on points alone (tester's crawl F22): its copies columns stay empty.
+  const fold = cash ? null : foldText(w);
+  const copies = cash ? null : copiesChangeText(w);
   const pts = projChangeText(w.projChange);
   const sal = salaryChangeText(w.salaryChange);
   const sides = swapSidesText(w, bestWords(basis?.fieldBestProj, basis?.bestProj));
@@ -218,14 +227,15 @@ function skippedHtml(skipped) {
 export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new Set() } = {}) {
   if (d.available === false)
     return `<div class="sd-meter-none">${escapeHtml(d.message || "Swaps are not available for this lineup.")}</div>`;
+  const cash = isCashAnswer(d);
   const seats = (d.seats ?? [])
     .map((s, i) => {
       const more = Array.isArray(s.more) ? s.more : [];
       const expanded = open.has(i);
       const shown = expanded ? [...s.swaps, ...more] : s.swaps;
       const rows = s.swaps.length
-        ? shown.map((w) => swapRowHtml(w, basis)).join("")
-        : `<div class="sd-meter-none sd-swaps-empty">${s.legal === 0 ? "No legal swap for this seat." : "No legal swap here makes the lineup more unique."}</div>`;
+        ? shown.map((w) => swapRowHtml(w, basis, cash)).join("")
+        : `<div class="sd-meter-none sd-swaps-empty">${s.legal === 0 || cash ? "No legal swap for this seat." : "No legal swap here makes the lineup more unique."}</div>`;
       const toggle = more.length
         ? `<button type="button" class="sd-swaps-more" data-swaps-toggle="${i}" aria-expanded="${expanded}">${expanded ? `Show top ${s.swaps.length}` : `Show all ${s.swaps.length + more.length}`}</button>`
         : "";
@@ -234,7 +244,7 @@ export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new 
     .join("");
   const b = d.bestProjection;
   const best = b
-    ? `<div class="sd-swaps-seat"><div class="sd-swaps-seat-head"><b class="sd-swaps-best">Most projection gained</b><span class="sd-swaps-seat-figs">replaces ${slotLabel(b.seat)} ${escapeHtml(b.out.name)}</span></div>${swapRowHtml(b, basis)}</div>`
+    ? `<div class="sd-swaps-seat"><div class="sd-swaps-seat-head"><b class="sd-swaps-best">Most projection gained</b><span class="sd-swaps-seat-figs">replaces ${slotLabel(b.seat)} ${escapeHtml(b.out.name)}</span></div>${swapRowHtml(b, basis, cash)}</div>`
     : `<div class="sd-swaps-seat"><div class="sd-meter-none sd-swaps-empty">No single swap raises this lineup's projection.</div></div>`;
   return `<div class="sd-swaps-grid">${seats}${best}</div>${skippedHtml(d.skipped)}`;
 }
@@ -242,7 +252,8 @@ export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new 
 /** The whole panel for one state ({status: "loading"|"error"|"ok", data, message}); "" when no state (no complete lineup). */
 export function swapsHtml(st, opts = {}) {
   if (!st || !st.status) return "";
-  const head = `<div class="sd-swaps-title" title="${escapeHtml(SUBTITLE_HOVER)}"><b>Swaps</b></div>`;
+  const cash = st.status === "ok" && isCashAnswer(st.data);
+  const head = `<div class="sd-swaps-title" title="${escapeHtml(cash ? CASH_SUBTITLE_HOVER : SUBTITLE_HOVER)}"><b>${cash ? "CASH swaps" : "Swaps"}</b></div>`;
   let body;
   if (st.status === "loading") body = `<div class="sd-meter-none">Working out swaps…</div>`;
   else if (st.status === "error")

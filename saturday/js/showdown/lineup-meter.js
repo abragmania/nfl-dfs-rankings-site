@@ -6,15 +6,15 @@
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
 // exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
-import { escapeHtml } from "../format.js?v=a66bd965fe";
-import { isSampleMode } from "../api.js?v=a66bd965fe";
-import { onSitePage } from "../tabs.js?v=a66bd965fe"; // the one is-site check
-import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=a66bd965fe"; // the one JSON reader's sentences (🔵 866b0ce B4)
-import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=a66bd965fe"; // the requests; on the public site its stand-in answers them in the browser (D71)
-import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=a66bd965fe";
-import { twogunTicked } from "./figures-label.js?v=a66bd965fe";
-import { sigFig2, copiesText } from "./field-explain.js?v=a66bd965fe"; // the field model's words (D82)
-import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=a66bd965fe"; // the panel's face (split out at the 600-line ceiling)
+import { escapeHtml } from "../format.js?v=a97a3eda74";
+import { isSampleMode } from "../api.js?v=a97a3eda74";
+import { onSitePage } from "../tabs.js?v=a97a3eda74"; // the one is-site check
+import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=a97a3eda74"; // the one JSON reader's sentences (🔵 866b0ce B4)
+import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=a97a3eda74"; // the requests; on the public site its stand-in answers them in the browser (D71)
+import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=a97a3eda74";
+import { twogunTicked } from "./figures-label.js?v=a97a3eda74";
+import { sigFig2, copiesText } from "./field-explain.js?v=a97a3eda74"; // the field model's words (D82)
+import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=a97a3eda74"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
@@ -28,7 +28,7 @@ export {
   sourceTitle,
   toneColour,
   meterHover,
-} from "./meter-face.js?v=a66bd965fe";
+} from "./meter-face.js?v=a97a3eda74";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";
@@ -163,7 +163,7 @@ function notPostedHtml(modesInfo) {
  * as-of and refusal), the calculation and the model's note are on the panel's hover only (meterHover).
  */
 export function meterHtml(m, v = {}) {
-  const { modesInfo = null, modesNote = null, notes = [], live = false } = v;
+  const { modesInfo = null, modesNote = null, notes = [], live = false, cash = false } = v;
   const note =
     (modesNote ? `<div class="sd-meter-error">${escapeHtml(modesNote)}</div>` : "") +
     notes.map((t) => `<div class="sd-meter-none">${reasonHtml(t, 120)}</div>`).join("");
@@ -172,10 +172,19 @@ export function meterHtml(m, v = {}) {
     return idle ? `<div class="sd-meter" aria-live="polite">${idle}</div>` : "";
   }
   if (m.status === "loading")
-    return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-none">Measuring uniqueness…</div></div>`;
+    return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-none">${cash ? "Grading by projection…" : "Measuring uniqueness…"}</div></div>`;
   if (m.status === "error")
     return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-error">${escapeHtml(m.message || "Could not measure this lineup.")}</div></div>`;
   const d = m.data;
+  // A Cash lineup is graded on its projection alone (tester's crawl F22): no copies, solo-win or uniqueness scale.
+  if (cash) {
+    const off = keyFiguresHtml(d, null);
+    const cashProj =
+      off === "" || d?.projection?.posted === false
+        ? `<div class="sd-meter-proj${d?.projection?.posted === false && d.projection.error ? " sd-meter-error" : ""}">${escapeHtml(projectionLineText(d))}</div>`
+        : "";
+    return `<div class="sd-meter" aria-live="polite" title="${escapeHtml(`CASH: graded by projection. ${projectionLineText(d)}`)}">${off}${cashProj}${note}</div>`;
+  }
   const offBoard = notOnBoardText(d);
   const none = noUniquenessText(d);
   const u = d?.uniqueness;
@@ -288,7 +297,13 @@ function reasonNotes() {
 
 /** The current strip html (call inside the panel draw, after syncMeter). */
 export function meterStripHtml() {
-  return meterHtml(m, { modesInfo, modesNote: modesNoteText(), notes: reasonNotes(), live: isLive() });
+  return meterHtml(m, {
+    modesInfo,
+    modesNote: modesNoteText(),
+    notes: reasonNotes(),
+    live: isLive(),
+    cash: last?.tab === "cash",
+  });
 }
 
 let last = null; // the last syncMeter arguments, so an answer landing repaints without a panel draw

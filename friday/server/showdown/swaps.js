@@ -11,12 +11,13 @@
 // is `more` (the panel's "show all"). The single best projection-gaining swap is listed beside them. A man with no ownership in the seat's slot is not offered (no copies figure,
 // never 0, D29); a man the app would not roster (a projection of 0 or less, D45) is not offered; both are listed by name.
 // Game script is only a tag on a swap (storyOf below), never a filter, a hide or a weight: every position stays in every seat.
-import { refuseNonJsonPost } from "../lib/origin.js?v=2d7ac3223c";
-import { showdownCandidates, rosterable, CPT_MULTIPLIER } from "../lineup/showdown.js?v=2d7ac3223c";
-import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=2d7ac3223c";
-import { boardTwoGun } from "./lineup-rows.js?v=2d7ac3223c"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=2d7ac3223c";
-import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=2d7ac3223c"; // the field model's figures for a lineup, as the meter reads them
+import { refuseNonJsonPost } from "../lib/origin.js?v=45006fc5d3";
+import { showdownCandidates, rosterable, CPT_MULTIPLIER } from "../lineup/showdown.js?v=45006fc5d3";
+import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=45006fc5d3";
+import { boardTwoGun } from "./lineup-rows.js?v=45006fc5d3"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=45006fc5d3";
+import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=45006fc5d3"; // the field model's figures for a lineup, as the meter reads them
+import { readTab } from "./override-tabs.js?v=45006fc5d3"; // the asked Optimizer tab: Cash swaps rank by projection
 
 export const SWAPS_PER_SEAT = 3;
 // No copies floor any more: the old ranking divided uniqueness gained by points lost, so a man posted at 0% (zero copies, an
@@ -76,6 +77,15 @@ export function frontierOrder(swaps) {
     .sort((a, b) => b.projChange - a.projChange || a.copiesAfter - b.copiesAfter || a.in.name.localeCompare(b.in.name));
 }
 
+/**
+ * One seat's swaps for a Cash lineup (tester's crawl F22: a cash lineup is judged by its projection, never its uniqueness):
+ * every legal swap, ordered by points change, highest first, then the man's name. No uniqueness filter or tie-break: copies
+ * play no part. Pure: the input is not changed; [] for no swaps.
+ */
+export function cashOrder(swaps) {
+  return [...swaps].sort((a, b) => b.projChange - a.projChange || a.in.name.localeCompare(b.in.name));
+}
+
 // ownPct is null for a man with no ownership, never 0 (D29); notOnBoard is set only for a man TwoGun's board has no row for, whose 0% is Q8's, not a posted figure.
 const manOut = (m) => ({
   id: m.id,
@@ -99,9 +109,19 @@ const manOut = (m) => ({
  * count, `moreUnique` the count of all swaps with fewer expected copies), bestProjection, skipped: {noCaptainOwnership,
  * noFlexOwnership, notRosterable} (names; a man can be in both ownership lists, his Captain and FLEX ownership being
  * separate), legal, ms }. Each swap row carries both sides' salary left and gap (leftBefore, leftAfter, gapPtsBefore,
- * gapPtsAfter) beside its copies.
+ * gapPtsAfter) beside its copies. `rank`: "unique" (GPP, the frontier above) or "proj" (Cash: each seat's every legal swap by
+ * points gained, cashOrder; `frontier` is then that count and `bestProjection` the same as GPP's).
  */
-export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_CAP, perSeat = SWAPS_PER_SEAT }) {
+export function findSwaps({
+  cpt,
+  flex,
+  cptMen,
+  flexMen,
+  measure,
+  cap = SHOWDOWN_CAP,
+  perSeat = SWAPS_PER_SEAT,
+  rank = "unique",
+}) {
   const started = performance.now();
   const six = [cpt, ...flex];
   const inLineup = new Set(six.map((m) => m.id));
@@ -121,7 +141,8 @@ export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_
         skipped.notRosterable.set(man.id, man.name);
         continue;
       }
-      if (man.own === null || man.own === undefined) {
+      // A Cash swap is judged on points alone, so a man with no ownership is offered there (crawl F22 review).
+      if (rank !== "proj" && (man.own === null || man.own === undefined)) {
         (s === 0 ? skipped.noCaptainOwnership : skipped.noFlexOwnership).set(man.id, man.name);
         continue;
       }
@@ -144,8 +165,12 @@ export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_
         leftAfter: after.left,
         gapPtsBefore: before.gapPts,
         gapPtsAfter: after.gapPts,
-        fold: copiesAfter === 0 || copiesBefore === 0 ? null : copiesBefore / copiesAfter, // before / after: above 1 is more unique
-        zeroCopies: copiesAfter === 0,
+        // before / after: above 1 is more unique; none when either side has no copies figure (a Cash swap) or is zero
+        fold:
+          !isNum(copiesAfter) || !isNum(copiesBefore) || copiesAfter === 0 || copiesBefore === 0
+            ? null
+            : copiesBefore / copiesAfter,
+        zeroCopies: isNum(copiesAfter) && copiesAfter === 0,
         projChange: round2(projChange),
         projAfter: round2(proj + projChange),
         salaryChange: salaryAfter - salary,
@@ -156,7 +181,7 @@ export function findSwaps({ cpt, flex, cptMen, flexMen, measure, cap = SHOWDOWN_
       all.push(swap);
     }
     const moreUnique = measured.filter((x) => x.copiesAfter < copiesBefore); // fewer expected copies than now
-    const frontier = frontierOrder(moreUnique);
+    const frontier = rank === "proj" ? cashOrder(measured) : frontierOrder(moreUnique);
     return {
       seat: s === 0 ? "CPT" : "FLEX",
       slot: s === 0 ? null : s - 1,
@@ -235,15 +260,17 @@ function menFromRows(rows, isNotOnBoard, projOf) {
  * missing, D29). A figure TwoGun alone is ticked for is worded as TwoGun's (board-view.js boardTwoGun, Adam 2026-10-20),
  * every other as our sources'.
  */
-export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } = {}) {
-  if (!curves) throw new Error("measureSwaps: the field curves were not given.");
+export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, rank = "unique" } = {}) {
+  // A Cash lineup's swaps (rank "proj") are judged on points alone: no ownership, curves or field best are needed.
+  const cash = rank === "proj";
+  if (!curves && !cash) throw new Error("measureSwaps: the field curves were not given.");
   const { cpt, flex, excludes, field } = checked;
   const { rows, own, proj } = m.halvesOf(board);
   const head = { mode: "current", field, projection: halfOf(proj), ownership: halfOf(own) }; // the one path's name, as the meter answers (uniqueness-routes.js BOARD_PATH)
   const none = (message) => ({ ...head, available: false, message });
   const two = boardTwoGun(board);
   const ours = { own: !two.ownOnly, proj: !two.projOnly };
-  if (!own.posted)
+  if (!own.posted && !cash)
     return none(
       own.error ??
         (ours.own ? "No ownership from our sources yet" : "TwoGun hasn't posted Showdown ownership for this game yet"),
@@ -261,7 +288,7 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } =
   const flexLineup = flex.map((r) => seatMan(flexMen, r.id));
   if (!cptMan || flexLineup.some((x) => !x)) return none("A placed man has no price in his seat on this board.");
   const lineup = [cptMan, ...flexLineup];
-  const noOwn = lineup.filter((x) => x.own === null).map((x) => x.name);
+  const noOwn = cash ? [] : lineup.filter((x) => x.own === null).map((x) => x.name);
   if (noOwn.length)
     return none(
       `No ${ours.own ? "ownership from our sources" : "TwoGun ownership"} for ${noOwn.join(", ")}, so swaps can't be measured for this lineup.`,
@@ -274,6 +301,20 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } =
   // Adam's excludes are never offered as a swap-in (a man already placed stays placed); the Captain id removes only his Captain seat.
   const skip = new Set(excludes);
   const offered = (men, isCpt) => men.filter((x) => !skip.has(x.id) && !(isCpt && skip.has(x.cptId)));
+  if (cash) {
+    // Copies are null; salary left is the cap less the six prices; the gap to the field's best is not worked out on Cash.
+    const cashMeasure = (men) => ({ copies: null, left: cap - men.reduce((a, x) => a + x.salary, 0), gapPts: null });
+    const result = findSwaps({
+      cpt: cptMan,
+      flex: flexLineup,
+      cptMen: offered(cptMen, true),
+      flexMen: offered(flexMen, false),
+      measure: cashMeasure,
+      cap,
+      rank,
+    });
+    return { ...head, available: true, rank, ...result };
+  }
   const f = m.zFor(board, own, proj, curves, cap);
   if (f.best === null) return none(NO_BEST_SENTENCE);
   const measure = swapMeasurer({ table: f.table, z: f.z, best: f.best, curves, field });
@@ -284,8 +325,9 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } =
     flexMen: offered(flexMen, false),
     measure,
     cap,
+    rank,
   });
-  return { ...head, available: true, ...result, zMs: round2(f.ms), zCached: f.cached };
+  return { ...head, available: true, rank, ...result, zMs: round2(f.ms), zCached: f.cached };
 }
 
 /**
@@ -293,13 +335,15 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves } =
  * both run: { ok: true, result } (the 200 body before its envelope) or { ok: false, status, code, message, log? } (`log`:
  * { message, extra } for the caller's error log). `loadCurves()` gives { curves } or { error } (./field-curves.js
  * loadFieldCurves on the app, the baked file on the site); it is asked only once the body passes, as the route always has.
- * `m` is the meter's functions (validateMeterBody, halvesOf, zFor). Pure apart from what `loadCurves` does.
+ * `m` is the meter's functions (validateMeterBody, halvesOf, zFor). `rank`: "proj" for the Cash tab's lineup (findSwaps), else
+ * "unique". Pure apart from what `loadCurves` does.
  */
-export function swapsAnswer(board, body, { loadCurves }, m) {
+export function swapsAnswer(board, body, { loadCurves, rank = "unique" }, m) {
   const checked = m.validateMeterBody(body, board.rows ?? []);
   if (checked.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: checked.error };
-  // RULES.md D82: no curves, no copies; the plain sentence names the file, never a fall-back to the straight product.
-  const loaded = loadCurves();
+  // RULES.md D82: no curves, no copies; the plain sentence names the file, never a fall-back to the straight product. A Cash
+  // lineup's swaps use no copies, so they never ask for the curves.
+  const loaded = rank === "proj" ? { curves: null } : loadCurves();
   if (loaded.error)
     return {
       ok: false,
@@ -309,7 +353,7 @@ export function swapsAnswer(board, body, { loadCurves }, m) {
       log: { message: "showdown swaps: the field curves could not be loaded", extra: { error: loaded.error } },
     };
   try {
-    return { ok: true, result: measureSwaps(board, checked, m, { curves: loaded.curves }) };
+    return { ok: true, result: measureSwaps(board, checked, m, { curves: loaded.curves, rank }) };
   } catch (e) {
     const why = refusalSentence(e); // a field-model refusal's plain sentence; a bug keeps the generic text
     return {
@@ -337,7 +381,9 @@ export async function handleSwaps(req, res, deps, key, slate, h, m) {
   } catch (e) {
     return h.sendBoardError(deps, res, e, "swaps", "Could not build the showdown board.");
   }
-  const a = swapsAnswer(board, parsed.body, { loadCurves: () => m.loadFieldCurves(deps.DATA_DIR) }, m);
+  // The Cash tab's lineup is ranked by projection, never uniqueness (tester's crawl F22); uniqueness-routes.js has refused a bad tab.
+  const rank = readTab(h.tab).tab === "cash" ? "proj" : "unique";
+  const a = swapsAnswer(board, parsed.body, { loadCurves: () => m.loadFieldCurves(deps.DATA_DIR), rank }, m);
   if (a.log) deps.logError(a.log.message, { key, ...a.log.extra });
   if (!a.ok) return sendJson(res, a.status, errorBody(a.code, a.message));
   sendJson(res, 200, deps.envelope(a.result, { stale: board.stale ?? [] }));

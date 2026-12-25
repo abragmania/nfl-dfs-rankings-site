@@ -1,9 +1,9 @@
 // The Showdown's one game, as one line in the filter bar's empty right half (Adam 2:48 PM 12-24; it was a tile of its own band): both teams with
 // logo and implied total, the favourite's spread, the total and the weather. Every figure is the board's own (payload.game, never re-derived);
 // a missing implied total, total or weather reads a dash, never zero, and a missing spread is left out. Pure markup.
-import { escapeHtml, dec1, logoFor } from "../format.js?v=a66bd965fe";
-import { spreadLabel, weatherText } from "../gamestrip.js?v=a66bd965fe";
-import { TEAM_BY_ABBR } from "../teams-data.js?v=a66bd965fe";
+import { escapeHtml, dec1, logoFor } from "../format.js?v=a97a3eda74";
+import { spreadLabel, weatherText } from "../gamestrip.js?v=a97a3eda74";
+import { TEAM_BY_ABBR } from "../teams-data.js?v=a97a3eda74";
 
 /** The line for `game` (board.game: away, home, total, spread, favorite, implied {team: n}, weather); "" without one. */
 export function gameTileHtml(game) {

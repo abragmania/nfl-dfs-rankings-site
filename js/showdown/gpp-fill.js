@@ -13,22 +13,25 @@
 // finish is amber (it is only the top projection; no other judgement is made). Hovering or focusing a card or its dot lights
 // both and previews its men, ghosted, in the working lineup's empty seats; Load commits it.
 // Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
-// Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
+// The Cash tab has the same button (tester's crawl F18): its finishes are the highest projected, best first, with no chart and
+// no copies, and every word says CASH (rule R102). Each card's "Off best" is percent off the slate's best lineup (crawl F23).
+// Shown on the live app only: never on the public site (desktop only) or in sample mode.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=a24f29a26c";
-import { isSampleMode } from "../api.js?v=a24f29a26c";
-import { postShowdownGppFill } from "./api.js?v=a24f29a26c";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=a24f29a26c";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=a24f29a26c";
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=a24f29a26c";
-import { requestFailureText } from "./read-json.js?v=a24f29a26c";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=a24f29a26c";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=a24f29a26c";
-import { showdownPalette } from "./lineup-look.js?v=a24f29a26c";
-import { slotPlayerHtml } from "./lineup-slots.js?v=a24f29a26c";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=a24f29a26c";
+import { escapeHtml, money } from "../format.js?v=80c66b2888";
+import { isSampleMode } from "../api.js?v=80c66b2888";
+import { postShowdownGppFill } from "./api.js?v=80c66b2888";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=80c66b2888";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=80c66b2888";
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=80c66b2888";
+import { offBestPctText } from "./meter-face.js?v=80c66b2888"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
+import { requestFailureText } from "./read-json.js?v=80c66b2888";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=80c66b2888";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=80c66b2888";
+import { showdownPalette } from "./lineup-look.js?v=80c66b2888";
+import { slotPlayerHtml } from "./lineup-slots.js?v=80c66b2888";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=80c66b2888";
 
-export const FILL_TITLE = "Finish options";
+export const FILL_TITLE = "finishes"; // after the tab's label: "GPP finishes", "CASH finishes"
 const HOLDER_ID = "sd-gpp-fill-holder";
 const KEEP = 50; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> { id, sig, key, body, status: "loading"|"ok"|"error", data, message }
@@ -45,48 +48,61 @@ function fillAllowed() {
 const onBoard = (board, id) =>
   (board?.rows ?? []).some((r) => String(r.id) === id || (r.cptId != null && String(r.cptId) === id));
 
+/** The tab a fill is for: "gpp" or "cash" (tester's crawl F18: Cash has the same button), or null for neither. */
+export function fillKind(ks) {
+  return ks?.mode === "gpp" || ks?.mode === "cash" ? ks.mode : null;
+}
+
+/** The tab's own label, every word of the panel carrying it (rule R102: GPP and CASH never pooled, always labelled). */
+const kindLabel = (kind) => (kind === "cash" ? "CASH" : "GPP");
+
 /**
- * The fill body from the GPP tab's settings: { body } ({ locks, includes, excludes, no?, withinPct }), { problem } (a sentence: the
- * Within % dial is not a number), or null when no fill applies (not the GPP tab, no lock, or all six seats locked). Locks are
- * the GPP tab's locks on this board.
+ * The fill body from the tab's settings: { kind, body } ({ locks, includes, excludes, no?, withinPct (GPP only), teamLimits? }),
+ * { kind, problem } (a sentence: the Within % dial is not a number, or team limits no lineup could keep), or null when no fill
+ * applies (neither tab, no lock, or all six seats locked). Locks are the tab's locks on this board. A Cash body has no Within
+ * %: its finishes are ranked by projection alone.
  */
 export function fillBody(ks, board, seated = []) {
-  if (ks?.mode !== "gpp") return null;
-  const g = ks.gpp ?? {};
+  const kind = fillKind(ks);
+  if (!kind) return null;
+  const cash = kind === "cash";
+  const g = (cash ? ks.cash : ks.gpp) ?? {};
   // A man put in a seat counts as held, as Build holds him: Fill the rest shows from the first man placed, locked or not (Adam 6:41 PM 12-24).
   const excluded = new Set([...(g.excludes ?? [])].map(String));
   const held = [...new Set([...(g.locks ?? []), ...seated].map(String))].filter((id) => !excluded.has(id));
   const locks = held.filter((id) => onBoard(board, id));
   if (locks.length < 1 || locks.length > 5) return null;
-  const withinPct = parseGppWithin(g.gppWithin);
-  if (Number.isNaN(withinPct)) return { problem: "Tracked shapes: Within % of best must be a number from 0 to 100." };
-  // The GPP tab's team limits hold on every finish (sent only when a team has one); limits no lineup could keep say why.
+  const withinPct = cash ? null : parseGppWithin(g.gppWithin);
+  if (Number.isNaN(withinPct))
+    return { kind, problem: "Tracked shapes: Within % of best must be a number from 0 to 100." };
+  // The tab's team limits hold on every finish (sent only when a team has one); limits no lineup could keep say why.
   const limitProblem = teamLimitProblem(g, board);
-  if (limitProblem) return { problem: `GPP fill the rest: ${limitProblem}` };
+  if (limitProblem) return { kind, problem: `${kindLabel(kind)} fill the rest: ${limitProblem}` };
   const teamLimits = teamLimitsOf(g, board);
-  // The GPP tab's NO men, obeyed by the server as Build obeys them (sent only when someone is on NO, as Build sends it); an
+  // The tab's NO men, obeyed by the server as Build obeys them (sent only when someone is on NO, as Build sends it); an
   // id this board lacks is named in the answer's foot by the server.
   const no = [...(g.no ?? [])].map(String);
   return {
+    kind,
     body: {
       locks,
       includes: [...(g.includes ?? [])].map(String),
       excludes: [...(g.excludes ?? [])].map(String),
       ...(no.length ? { no } : {}),
-      withinPct,
+      ...(cash ? {} : { withinPct }),
       ...(teamLimits ? { teamLimits } : {}),
     },
   };
 }
 
-const sigOf = (key, board, body) =>
-  JSON.stringify([key, board?.generatedAt ?? null, board?.figures?.key ?? null, body]);
+const sigOf = (key, board, body, kind = "gpp") =>
+  JSON.stringify([key, kind, board?.generatedAt ?? null, board?.figures?.key ?? null, body]);
 
-function entryFor(key, board, body) {
-  const sig = sigOf(key, board, body);
+function entryFor(key, board, body, kind = "gpp") {
+  const sig = sigOf(key, board, body, kind);
   let e = entries.get(sig);
   if (!e) {
-    e = { id: `f${nextId++}`, sig, key, body, status: "loading", data: null, message: null };
+    e = { id: `f${nextId++}`, sig, key, kind, body, status: "loading", data: null, message: null };
     entries.set(sig, e);
     byId.set(e.id, e);
     while (entries.size > KEEP) {
@@ -103,18 +119,18 @@ function currentEntry(key, board) {
   if (!fillAllowed()) return null;
   const b = fillBody(optimizerState().ks, board, seatedNow(board));
   if (!b?.body) return null;
-  return entries.get(sigOf(key, board, b.body)) ?? null;
+  return entries.get(sigOf(key, board, b.body, b.kind)) ?? null;
 }
 
 function ask(key, board) {
   const b = fillBody(optimizerState().ks, board, seatedNow(board));
   if (!b?.body) return;
-  const known = entries.has(sigOf(key, board, b.body));
-  const e = entryFor(key, board, b.body);
+  const known = entries.has(sigOf(key, board, b.body, b.kind));
+  const e = entryFor(key, board, b.body, b.kind);
   repaint(key, board, true);
   if (known && e.status !== "error") return;
   e.status = "loading";
-  postShowdownGppFill(e.key, e.body)
+  postShowdownGppFill(e.key, e.body, undefined, e.kind === "cash" ? "cash" : undefined)
     .then((data) => {
       if (!data || typeof data !== "object") return fail(e, "The server's answer could not be read.");
       if (data.error || data.ok === false) return fail(e, data.error?.message || "The server refused the request.");
@@ -137,7 +153,11 @@ export function fillAskHtml(key, board) {
   if (!b) return "";
   if (b.problem) return `<div class="sd-gpp-fill-ask sd-gpp-hint-error">${escapeHtml(b.problem)}</div>`;
   const n = b.body.locks.length;
-  return `<div class="sd-gpp-fill-ask"><span>GPP · ${n} in</span><button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" title="Around the men in your seats: the highest-projected finish, then the best finish at each lower copies level, to see what each step of uniqueness costs in points">Fill the rest</button></div>`;
+  const title =
+    b.kind === "cash"
+      ? "Around the men in your seats: the highest-projected CASH finishes, best first"
+      : "Around the men in your seats: the highest-projected finish, then the best finish at each lower copies level, to see what each step of uniqueness costs in points";
+  return `<div class="sd-gpp-fill-ask"><span>${kindLabel(b.kind)} · ${n} in</span><button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" title="${escapeHtml(title)}">Fill the rest</button></div>`;
 }
 
 /** A copies figure as the rows show it: "42 / 100k", "<0.01 / 100k", or "—" when there is none. The fill body sends no field,
@@ -179,14 +199,28 @@ function rowTitle(step) {
 function loadHtml(e, i, confirm) {
   const id = `${e.id}:${i}`;
   const key = `load:fill:${id}`;
-  const btn = `<button type="button" class="sd-gpp-hint-load sd-gpp-fill-load" data-action="sd-fill-load" data-fill="${escapeHtml(id)}" title="Fill in this GPP finish">Load</button>`;
+  const btn = `<button type="button" class="sd-gpp-hint-load sd-gpp-fill-load" data-action="sd-fill-load" data-fill="${escapeHtml(id)}" title="${escapeHtml(`Fill in this ${kindLabel(e.kind)} finish`)}">Load</button>`;
   return anchorHtml(btn, confirm === key ? confirmHtml(REPLACE_QUESTION, { data: key }) : "", { align: "right" });
 }
 
 /** A step's points-off-the-top words, read from its figure, not its place: "top" only when it gives nothing up (when the top
- *  finish has no copies figure the first step is lower than it and says by how much), else "−3.1". */
+ *  finish has no copies figure the first step is lower than it and says by how much), else "−3.1". The card's hover. */
 export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(1)}` : "top";
+}
+
+/** A step's percent off the slate's best lineup, as the rest of the Showdown screen shows it (crawl F23; meter-face.js
+ *  offBestPctText): "Best" at it, "−1.4%" under it; null when the server had no slate best. */
+export function stepOffBestWords(step) {
+  const pct = step?.offBestPct;
+  if (typeof pct !== "number" || !Number.isFinite(pct)) return null;
+  const text = offBestPctText(-pct);
+  return text === "0.0%" ? "Best" : text;
+}
+
+/** The card's score label: "Median" for a TwoGun Cash fill, which ranks by TwoGun's median (the answer's `basis`), else "Proj". */
+export function fillFigureLabel(data) {
+  return data?.basis === "median" ? "Median" : "Proj";
 }
 
 /** One labelled figure in a card's foot. */
@@ -197,15 +231,25 @@ const figHtml = (label, valueHtml) =>
  *  and the salary it leaves, the six men one per row, then the foot: projection, points off the top (red), copies per 100k,
  *  Load. The top card is amber; `n` is the number shown ("?" for the set-apart top with no copies figure). */
 function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = rowTitle(step)) {
+  // Percent off the slate's best, never raw points (crawl F23); the points off this fill's own top are on hover.
   const lostWords = stepLostWords(step);
+  const offWords = stepOffBestWords(step);
+  const offTitle = ` title="${escapeHtml(lostWords === "top" ? "The top finish here" : `${lostWords} pts under the top finish here`)}"`;
   const off =
-    lostWords === "top"
-      ? `<span class="sd-gpp-fill-top">Top</span>`
-      : `<span class="sd-gpp-fill-lost">${escapeHtml(lostWords)}</span>`;
+    offWords === null
+      ? `<span class="sd-gpp-fill-lost"${offTitle}>—</span>`
+      : offWords === "Best"
+        ? `<span class="sd-gpp-fill-top"${offTitle}>Best</span>`
+        : `<span class="sd-gpp-fill-lost"${offTitle}>${escapeHtml(offWords)}</span>`;
   const id = `${e.id}:${which}`;
   const left = typeof step.salary === "number" ? `${money(SALARY_CAP - step.salary)} left` : "";
   const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${escapeHtml(String(n))}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}</div>`;
-  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml("Proj", `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${figHtml("Off top", off)}${figHtml("Copies", `<span class="sd-gpp-fill-copies">${escapeHtml(per100kText(step.copies))}</span>`)}${loadHtml(e, which, confirm)}</div>`;
+  // A Cash finish carries no copies figure: it is ranked by projection alone (rule R102).
+  const copies =
+    e.kind === "cash"
+      ? ""
+      : figHtml("Copies", `<span class="sd-gpp-fill-copies">${escapeHtml(per100kText(step.copies))}</span>`);
+  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillFigureLabel(e.data), `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${figHtml("Off best", off)}${copies}${loadHtml(e, which, confirm)}</div>`;
   return `<div class="sd-gpp-fill-card${extraCls}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(title)}">${head}<div class="sd-gpp-fill-rows ${SD_LOOK_ROWS}">${sixRowsHtml(step, board)}</div>${foot}</div>`;
 }
 
@@ -320,10 +364,11 @@ function panelInner(e, board, confirm) {
   // His men are in every card (unmarked), so the heading names nobody (rule R97: a lineup's men are never a sentence).
   const d = e.data ?? {};
   const hover = e.status === "ok" ? blanksTitle(d) : "";
-  const head = `<div class="sd-gpp-fill-heading"${hover ? ` title="${escapeHtml(hover)}"` : ""}><b>${escapeHtml(FILL_TITLE)}</b></div>`;
-  if (e.status === "loading") return `${head}<div class="sd-gpp-fill-note">Searching the GPP finishes…</div>`;
+  const label = kindLabel(e.kind);
+  const head = `<div class="sd-gpp-fill-heading"${hover ? ` title="${escapeHtml(hover)}"` : ""}><b>${escapeHtml(`${label} ${FILL_TITLE}`)}</b></div>`;
+  if (e.status === "loading") return `${head}<div class="sd-gpp-fill-note">Searching the ${label} finishes…</div>`;
   if (e.status === "error")
-    return `${head}<div class="sd-gpp-hint-error">GPP fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
+    return `${head}<div class="sd-gpp-hint-error">${label} fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
   const steps = Array.isArray(d.steps) ? d.steps : [];
   const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm, board) : "";
   if (!steps.length) {
@@ -331,7 +376,9 @@ function panelInner(e, board, confirm) {
     return `${head}<div class="sd-gpp-fill-note">${escapeHtml(d.reason ?? "No finish was found.")}</div>${rows}${footHtml(d)}`;
   }
   const cards = steps.map((s, i) => stepHtml(e, s, i, confirm, board)).join("");
-  return `${head}${chartHtml(e, d, steps)}<div class="sd-gpp-fill-cards">${cards}${unknown}</div>${footHtml(d)}`;
+  // A Cash fill has no copies, so no optimal-to-unique chart: its cards are simply best first.
+  const chart = e.kind === "cash" ? "" : chartHtml(e, d, steps);
+  return `${head}${chart}<div class="sd-gpp-fill-cards">${cards}${unknown}</div>${footHtml(d)}`;
 }
 
 /** The words after the set-apart top finish's men: why it has no copies estimate (the server's `why`, naming the seats). */
@@ -377,8 +424,9 @@ function stepOf(id) {
 export function fillLineup(id) {
   const step = stepOf(id);
   if (!step) return null;
+  const e = byId.get(String(id ?? "").split(":")[0]);
   return {
-    name: "the GPP fill",
+    name: `the ${kindLabel(e?.kind)} fill`,
     slots: step.slots.map((s) => ({ slot: s.slot, playerId: s.id, personId: s.personId })),
   };
 }
