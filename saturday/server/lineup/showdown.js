@@ -13,11 +13,11 @@
 // The lineups maximise projection: the "lev" and "projMinusOwn" objectives are retired (Adam 2026-10-15, Lev
 // measure to be redesigned; projection minus ownership removed), and a request naming one is built on projection
 // with the classic optimiser's note (optimize.js retiredObjectiveNote).
-import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=adb875fc31";
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=adb875fc31"; // pure leaf: the ten minute limit and its sentence
-import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=adb875fc31"; // pure; the classic Optimizer's median scoring
-import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=adb875fc31"; // pure
-import { listNames } from "./soft.js?v=adb875fc31"; // pure; "A, B and C"
+import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=ca4af8b546";
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=ca4af8b546"; // pure leaf: the ten minute limit and its sentence
+import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=ca4af8b546"; // pure; the classic Optimizer's median scoring
+import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=ca4af8b546"; // pure
+import { listNames } from "./soft.js?v=ca4af8b546"; // pure; "A, B and C"
 import {
   validateLineupRules,
   compileLineupRules,
@@ -25,7 +25,7 @@ import {
   rulesCanHold,
   brokenRule,
   triReach,
-} from "./if-rules.js?v=adb875fc31"; // pure; the if-then rules' one engine, which the stacks are written in
+} from "./if-rules.js?v=ca4af8b546"; // pure; the if-then rules' one engine, which the stacks are written in
 
 export const SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 export const SHOWDOWN_FLEX = Object.freeze(["QB", "RB", "WR", "TE", "K", "DST"]);

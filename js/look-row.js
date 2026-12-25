@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=6a94ddf629";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=6a94ddf629";
-import { teamColours } from "./lineup-card.js?v=6a94ddf629";
-import { liftForDark } from "./team-palette.js?v=6a94ddf629";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=6a94ddf629";
-import { TAG_TITLE } from "./card-gone.js?v=6a94ddf629";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=6a94ddf629";
+import { escapeHtml, money } from "./format.js?v=55b64c0b60";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=55b64c0b60";
+import { teamColours } from "./lineup-card.js?v=55b64c0b60";
+import { liftForDark } from "./team-palette.js?v=55b64c0b60";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=55b64c0b60";
+import { TAG_TITLE } from "./card-gone.js?v=55b64c0b60";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=55b64c0b60";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -165,10 +165,22 @@ const watchedLists = new WeakSet();
 let listWatcher = null;
 function watchLists(root) {
   if (typeof document === "undefined") return;
-  if (!listFontsHooked && document.fonts) {
+  if (!listFontsHooked) {
     listFontsHooked = true;
-    document.fonts.ready.then(() => fitListNames(document));
-    document.fonts.addEventListener?.("loadingdone", () => fitListNames(document));
+    document.fonts?.ready.then(() => fitListNames(document));
+    document.fonts?.addEventListener?.("loadingdone", () => fitListNames(document));
+    // Every draw path (a first draw, a sort, a filter, Showdown's own first paint) adds rows; one refit a frame after any of them. Only rows added are watched, so the fitting's own style change does not call it again.
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      let queued = false;
+      new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          fitListNames(document);
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
   }
   if (typeof ResizeObserver === "undefined" || !root?.querySelectorAll) return;
   listWatcher ??= new ResizeObserver((entries) => entries.forEach((e) => fitListNames(e.target)));
@@ -179,6 +191,9 @@ function watchLists(root) {
     }
   });
 }
+
+// Started as soon as the page loads this file, so a list drawn by any path is fitted (Showdown's first paint never called fitListNames itself).
+if (typeof document !== "undefined" && document.body) watchLists(document);
 
 // Fix 7 item 3: a card can change width after the names were measured (the page's scrollbar arrives once the draw is done: the light theme's switch with the Saved cards open), which cut a name that fitted a moment before.
 // Each card is watched once; when its size changes its names are fitted again (a short name stays short; fitting an already fitted name does nothing, so there is no loop).
