@@ -8,8 +8,8 @@
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=8c26e513a1";
-import { teamLogoHtml } from "./player-row.js?v=8c26e513a1";
+import { escapeHtml } from "./format.js?v=6a94ddf629";
+import { teamLogoHtml } from "./player-row.js?v=6a94ddf629";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -23,7 +23,7 @@ import {
   BOOST_MAX,
   ruleTrigger,
   SHOWDOWN_FORMAT,
-} from "../server/lineup/if-rules.js?v=8c26e513a1";
+} from "../server/lineup/if-rules.js?v=6a94ddf629";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "" };

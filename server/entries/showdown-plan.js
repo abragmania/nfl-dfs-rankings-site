@@ -2,11 +2,11 @@
 // visitor's browser (RULES.md D71): the file names, the match of an entries file to a Showdown game, and the checks on Adam's
 // assignments for one game (planShowdownExport). No file, no network and no clock: every input is passed in. Nothing here imports
 // a node: module; tools/publish.mjs copies this file to out/server/ through site-src/site-entries.js.
-import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=8c26e513a1";
-import { rowIsSidelined } from "../rank/value.js?v=8c26e513a1";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=8c26e513a1";
-import { tabOfMode } from "../showdown/override-tabs.js?v=8c26e513a1"; // a saved lineup's tab is its mode's (optimizer standard Part F)
-import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=8c26e513a1";
+import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=6a94ddf629";
+import { rowIsSidelined } from "../rank/value.js?v=6a94ddf629";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=6a94ddf629";
+import { tabOfMode } from "../showdown/override-tabs.js?v=6a94ddf629"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=6a94ddf629";
 
 const KEY_WEEK_RE = /^(\d{4}-w\d{2})-([A-Z]{4,6})$/;
 
