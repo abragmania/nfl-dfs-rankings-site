@@ -5,7 +5,7 @@
 // app and on the site alike; this file imports the chip text, the limits and validateCountRules from it (served to the page through server.js SHARED_SERVER_FILES and copied to the site through
 // tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS, as variance-pos.js does for sd-variance.js) and only reads the typed boxes into a rule, refuses what it can see at once, and draws.
 // Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js), GPP only. Pure apart from the console warning in cleanStoredRules; the wiring takes its page state as arguments.
-import { escapeHtml } from "./format.js?v=4b8ed8e73f";
+import { escapeHtml } from "./format.js?v=0a50aed287";
 import {
   ruleChip,
   ruleWords,
@@ -13,7 +13,7 @@ import {
   MAX_TEAM_GAME_RULES,
   LINEUP_SIZE,
   validateCountRules,
-} from "../server/lineup/count-rules.js?v=4b8ed8e73f";
+} from "../server/lineup/count-rules.js?v=0a50aed287";
 
 /** The open form and what was typed in it, page-only: a redraw (which any click makes) puts the typed boxes back. */
 export const crUi = {
@@ -263,7 +263,7 @@ export function limitsBodyHtml(rules, parts, maxPerTeam, ruleListHtml = "") {
     );
   const head = `<div class="tgl-row tgl-head"><span>Game</span><span>Min</span><span>Max</span><span>Away</span><span>Min</span><span>Max</span><span>Home</span><span>Min</span><span>Max</span></div>`;
   const draft = crUi.allMax ?? all;
-  const top = `<div class="tgl-top"><label>Max per team<input id="tgl-all" data-cr="allMax" class="tgl-box" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="none" value="${escapeHtml(draft)}" aria-label="Max per team for every team" /></label><button type="button" class="ol sm" data-cr-op="apply-all">Apply all</button><span class="tgl-hint">Not applied to the QB's team or his opponent; a team's own Max always holds. Blank is no limit.</span></div>`;
+  const top = `<div class="tgl-top"><label>Max per team<input id="tgl-all" data-cr="allMax" class="tgl-box" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="none" value="${escapeHtml(draft)}" aria-label="Max per team for every team" /></label><button type="button" class="ol sm" data-cr-op="apply-all">Apply all</button></div>`;
   const offChips = rules
     .map((r, i) => ({ r, i }))
     .filter(({ r }) => !isOwn(r) && splitLive([r], parts).off.length > 0)

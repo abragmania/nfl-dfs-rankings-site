@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=4b8ed8e73f";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=4b8ed8e73f";
-import { remPx } from "./rem-scale.js?v=4b8ed8e73f"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=0a50aed287";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=0a50aed287";
+import { remPx } from "./rem-scale.js?v=0a50aed287"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
@@ -48,7 +48,7 @@ export const SHOWDOWN_COLUMNS = Object.freeze([
   { key: "lock", label: "Lock" },
   { key: "no", label: "NO" }, // NBA parity batch 2 item 1: classic's NO, between Lock and Exclude (showdown/no-picks.js)
   { key: "exclude", label: "Exclude" },
-  { key: "captain", label: "Captain lock and exclude", off: true },
+  { key: "captain", label: "CPT lock", off: true },
   { key: "player", label: "Player", required: true },
   { key: "pos", label: "Pos" },
   { key: "salary", label: "Sal" },

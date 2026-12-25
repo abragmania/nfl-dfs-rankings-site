@@ -5,8 +5,8 @@
 //     nameOf(lineup), post({ set, expect }) -> the server's answer, setLineups(list), redraw(), readEntries() -> { inPlay, file } | { none: true } (throws: unreadable) }.
 // The decisions are spots-core.js's; this file draws them and sends each change once, waiting for the server's answer (never shown before it).
 // G64: the main view holds the chips, the Spot filter and Assign in order; the entries file's spot counts and anything unreadable sit at the foot.
-import { escapeHtml } from "./format.js?v=8c4de1064f";
-import { remPx } from "./rem-scale.js?v=8c4de1064f";
+import { escapeHtml } from "./format.js?v=03199f9eee";
+import { remPx } from "./rem-scale.js?v=03199f9eee";
 import {
   spotHolders,
   spotOf,
@@ -24,8 +24,8 @@ import {
   spotRangeText,
   spotClassOf,
   inPlayOf as countsOf,
-} from "./spots-core.js?v=8c4de1064f";
-import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=8c4de1064f";
+} from "./spots-core.js?v=03199f9eee";
+import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=03199f9eee";
 
 const fresh = () => ({
   key: null,
@@ -83,6 +83,8 @@ export function spotChipHtml(A, lineup) {
     return s.spot
       ? `<span class="spw"><span class="spchip locked" title="This lineup's spot is on the main slate; change it there">${escapeHtml(s.spot)} · main slate</span></span>`
       : "";
+  // No entries file, so no empty "No spot" control (tester's D28); a spot already held still shows.
+  if (s.bad === undefined && !s.spot && u.entries.status !== "ok") return "";
   const holders = s.spot ? (spotHolders(all).bySpot.get(s.spot) ?? []) : [];
   const tag =
     s.bad !== undefined
@@ -128,6 +130,7 @@ export function spotBarHtml(A, classes, { order: withOrder = true } = {}) {
   // order false: Compare is on (no cards to take an order from), so only the Spot filter shows
   const u = spotUi(A),
     all = A.lineups();
+  if (u.entries.status !== "ok") return ""; // the Spot filter, Assign in order and Replace current wait for an entries file (tester's D28)
   const names = heldSpotNames(all).filter((n) => classes.includes(parseSpot(n).cls));
   const keys = [["All", "All"], ["None", "Unassigned"], ...names.map((n) => [n, n])];
   if (u.filter !== "All" && !keys.some(([k]) => k === u.filter)) keys.push([u.filter, u.filter]); // a filter on a spot no lineup holds now stays in view, so it can be undone

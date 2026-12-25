@@ -5,30 +5,19 @@
 // (no other swap is both more unique and higher projected; highest projection first) with a "Show all N" button for the rest.
 // Each swap is one line of aligned columns: the man in with his position and team chips, the salary change, the points change,
 // the expected copies before and after in the "about" rounding, how many times more (or less) unique, and chips (a game-script
-// tag, a man not on TwoGun's board); a row wears one "estimate" label after its fold when a figure on it is under 10 copies (field-explain.js, RULES.md D82);
+// tag, a man not on TwoGun's board);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=814ef83f3b";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=814ef83f3b";
-import {
-  aboutCopies,
-  aboutCopiesWords,
-  bestWords,
-  answerBasis,
-  isEstimate,
-  swapEstimateTitle,
-  estimateLabelHtml,
-} from "./field-explain.js?v=814ef83f3b"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=814ef83f3b";
-import { teamChipHtml } from "../player-row.js?v=814ef83f3b"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=814ef83f3b"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=814ef83f3b"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=f4774b45a7";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=f4774b45a7";
+import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=f4774b45a7"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=f4774b45a7";
+import { teamChipHtml } from "../player-row.js?v=f4774b45a7"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=f4774b45a7"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=f4774b45a7"; // the request; on the public site its stand-in answers it in the browser (D71)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once
-// A fold with no estimate label keeps the label's place: an invisible copy of the same word (visibility hidden, hidden from
-// screen readers, no hover) so the fold figures of a seat end at one x whether or not the row is labelled.
-const LABEL_SLOT = `<span class="sd-est sd-est-slot" aria-hidden="true">estimate</span>`;
 const SUBTITLE_HOVER =
   "Each seat lists its trades that no other swap beats on both uniqueness and projection (a swap is dropped when another for the same seat is at least as unique and at least as high projected, one strictly), highest projection first.";
 
@@ -53,13 +42,19 @@ export function foldText(swap) {
   return `${sigFig2(r)}× ${word} unique`;
 }
 
-/** "about 40 → about 6 copies" from the server's unrounded copies, in the "about" rounding (field-explain.js: under 1 reads
- *  "under 1", 1 to 9.9 whole numbers, 10 and up one significant figure); "copy" when the figure after is 1 or under 1. */
+/** "40 → 6 copies" from the server's unrounded copies, in the "about" rounding (field-explain.js: under 1 reads "<1", 1 to 9.9
+ *  whole numbers, 10 and up one significant figure); "copy" when the figure after is exactly 1. */
 export function copiesChangeText(swap) {
   const a = aboutCopies(swap?.copiesBefore);
   const b = aboutCopies(swap?.copiesAfter);
   if (a === null || b === null) return null;
-  return `${a} → ${aboutCopiesWords(swap.copiesAfter)}`;
+  const short = (s) =>
+    s
+      .replace(/^about /, "")
+      .replace(/^under /, "<")
+      .replace(/ cop(y|ies)$/, "");
+  const after = short(aboutCopiesWords(swap.copiesAfter));
+  return `${short(a)} → ${after} ${after === "1" ? "copy" : "copies"}`;
 }
 
 const finiteNum = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -148,7 +143,8 @@ export function ownWords(m, tail = "") {
 export function tagChipText(tag) {
   return String(tag)
     .replace(/\s*\([^)]*\)\s*$/, "")
-    .replace(" the Captain's", "");
+    .replace(" the Captain's", "")
+    .replace("breaks story", "breaks stack");
 }
 
 /**
@@ -157,9 +153,8 @@ export function tagChipText(tag) {
  * name, team chip), the salary change, the points change, the expected copies before and after ("about 40 → about 6 copies"),
  * how many times more or less unique, then chips: the Captain-story tag, and "not on TwoGun's board, 0%" for a man TwoGun's
  * board has no row for (Q8). The man out is the seat's head above; his figures, and the salary left and points under the best
- * before and after, are in the row's hover. One "estimate" label per row with a figure under 10 copies, after the fold (its hover names the fold and both
- * copies figures, with the bands behind them). `basis` is answerBasis of the placed lineup's own meter answer (its model, its
- * field and its two bests): the swaps answer carries none of it.
+ * before and after, are in the row's hover. `basis` is answerBasis of the placed lineup's own meter answer (its two bests):
+ * the swaps answer carries none of it.
  */
 function swapRowHtml(w, basis = null) {
   const inn = w.in;
@@ -175,19 +170,14 @@ function swapRowHtml(w, basis = null) {
     (inn.notOnBoard
       ? `<span class="sd-swaps-tag sd-swaps-off" title="${escapeHtml(`${inn.name}: ${NOT_ON_BOARD_WORDS}`)}">${escapeHtml(NOT_ON_BOARD_WORDS)}</span>`
       : "");
-  // The label is drawn only when a figure on the row is itself under 10 copies, as on the headline and the card strip; its hover wording is unchanged.
-  const label =
-    isEstimate(w.copiesBefore) || isEstimate(w.copiesAfter)
-      ? estimateLabelHtml(swapEstimateTitle(w.copiesBefore, w.copiesAfter, basis?.model, basis?.field))
-      : "";
   // C22 (round 5): a click on the row makes the swap in the builder's seats (wireSwaps); his name keeps opening his card.
   const pick = `data-swap-seat="${escapeHtml(String(w.seat ?? ""))}" data-swap-slot="${w.slot == null ? "" : escapeHtml(String(w.slot))}" data-swap-in="${escapeHtml(String(inn.id ?? ""))}" tabindex="0" role="button"`;
   return (
     `<div class="sd-swaps-row sd-swaps-pick" ${pick} title="${escapeHtml(`Click to make this swap. ${title}`)}"><span class="sd-swaps-in"><span class="sd-swaps-arrow" aria-hidden="true">→</span>${manHtml(inn)}</span>` +
     `<span class="sd-swaps-sal">${sal ? escapeHtml(sal) : ""}</span>` +
     `<span class="sd-swaps-pts${gain}">${pts ? escapeHtml(pts) : ""}</span>` +
-    `<span class="sd-swaps-copies">${copies ? escapeHtml(copies) + (fold ? "" : label) : ""}</span>` +
-    `<span class="sd-swaps-fold">${fold ? escapeHtml(fold) + (label || LABEL_SLOT) : ""}</span>` +
+    `<span class="sd-swaps-copies">${copies ? escapeHtml(copies) : ""}</span>` +
+    `<span class="sd-swaps-fold">${fold ? escapeHtml(fold) : ""}</span>` +
     `<span class="sd-swaps-tags">${chips}</span></div>`
   );
 }
@@ -246,15 +236,13 @@ export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new 
   const best = b
     ? `<div class="sd-swaps-seat"><div class="sd-swaps-seat-head"><b class="sd-swaps-best">Most projection gained</b><span class="sd-swaps-seat-figs">replaces ${slotLabel(b.seat)} ${escapeHtml(b.out.name)}</span></div>${swapRowHtml(b, basis)}</div>`
     : `<div class="sd-swaps-seat"><div class="sd-meter-none sd-swaps-empty">No single swap raises this lineup's projection.</div></div>`;
-  const script = scriptText(d.before?.script);
-  const scriptHover = scriptTitle(d.before?.script);
-  return `${script ? `<div class="sd-swaps-line"${scriptHover ? ` title="${escapeHtml(scriptHover)}"` : ""}>Game script: ${escapeHtml(script)}</div>` : ""}<div class="sd-swaps-grid">${seats}${best}</div>${skippedHtml(d.skipped)}`;
+  return `<div class="sd-swaps-grid">${seats}${best}</div>${skippedHtml(d.skipped)}`;
 }
 
 /** The whole panel for one state ({status: "loading"|"error"|"ok", data, message}); "" when no state (no complete lineup). */
 export function swapsHtml(st, opts = {}) {
   if (!st || !st.status) return "";
-  const head = `<div class="sd-swaps-title" title="${escapeHtml(SUBTITLE_HOVER)}"><b>Swaps</b> <span class="sd-swaps-sub">Best trades per seat, highest projection first</span></div>`;
+  const head = `<div class="sd-swaps-title" title="${escapeHtml(SUBTITLE_HOVER)}"><b>Swaps</b></div>`;
   let body;
   if (st.status === "loading") body = `<div class="sd-meter-none">Working out swaps…</div>`;
   else if (st.status === "error")

@@ -1,7 +1,7 @@
 // Sort options for the New and Saved lineups lists, and the GPP `Popularity` sort (Adam 2026-10-17: sort by proj, own% and median; the readings
 // themselves are lineup-contrarian.js). Pure; lineup.js imports it and holds the state. Nothing here reads the server.
-import { shownTotal } from "./totals.js?v=8c4de1064f";
-import { escapeHtml, dec1 } from "./format.js?v=8c4de1064f";
+import { shownTotal } from "./totals.js?v=03199f9eee";
+import { escapeHtml, dec1 } from "./format.js?v=03199f9eee";
 
 const finite = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const POPULARITY_TITLE = "The nine men's total Own against the field's; least popular first";
@@ -121,9 +121,9 @@ export function sortRowHtml(tab, keys, current) {
   return `<div class="opt-sort" role="group" aria-label="Sort lineups"><span class="opt-sort-label">Sort:</span>${buttons.join("")}</div>`;
 }
 
-/** A card's median text off the sort's own figure (Adam 2026-10-18: sum the median like the projection, print it, sort by it): "118.4 median";
- *  "— median" with a title when a player lacks one (`anyMedian` true); "" when no player has one. */
+/** A card's median text off the sort's own figure (Adam 2026-10-18: sum the median like the projection, print it, sort by it): "Median 118.4";
+ *  "Median —" with a title when a player lacks one (`anyMedian` true); "" when no player has one. */
 export function medianText(median, anyMedian, missingTitle = "a player has no TwoGun median") {
-  if (finite(median) !== null) return `${dec1(median)} median`;
-  return anyMedian ? `<span title="${escapeHtml(missingTitle)}">— median</span>` : "";
+  if (finite(median) !== null) return `Median ${dec1(median)}`;
+  return anyMedian ? `<span title="${escapeHtml(missingTitle)}">Median —</span>` : "";
 }

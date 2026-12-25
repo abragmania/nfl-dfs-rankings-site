@@ -3,25 +3,25 @@
 // tables, and each pool row's Min % / Max % boxes and lock / In / exclude buttons. Markup only, from
 // the classic Optimizer's own helpers and classes (public/js/lineup.js optimizerControlsHtml, cashControlsHtml,
 // optimizerFooterHtml, newLineupsTabHtml, optLineupCardHtml, rightRowHtml); optimizer.js owns the state and the requests.
-import { escapeHtml, dec1 } from "../format.js?v=8c4de1064f";
-import { buildingHtml, goLabelHtml, buildingRowClass, BUILDING_LABEL } from "../lineup-stop.js?v=8c4de1064f";
-import { statusLineHtml } from "../row-message.js?v=8c4de1064f"; // A14: red only for an error
-import { panelHeadHtml, numberBoxHtml, countNote } from "../lineup-settings.js?v=8c4de1064f";
-import { cashMedianText, unusedCapText, builtInTextCash } from "../lineup-cash.js?v=8c4de1064f";
-import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=8c4de1064f"; // A11
-import { BUILD_FINISHED, SHOW_RESULTS } from "../build-notice.js?v=8c4de1064f"; // A15: the words beside the Build button after a build
-import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js?v=8c4de1064f"; // NBA parity batch 2 items 5 and 6: classic's card row
-import { lookHeadRowHtml } from "../look-row.js?v=8c4de1064f"; // the cards' Sal / Proj / Own title row, classic's
-import { optExposureHtml, seatEntries } from "../lineup-exposure.js?v=8c4de1064f"; // A10: the one exposure table
-import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js?v=8c4de1064f";
-import { showdownPalette } from "./lineup-look.js?v=8c4de1064f";
-import { posPillHtml } from "./table.js?v=8c4de1064f"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
-import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js?v=8c4de1064f";
-import { whenText } from "./figures-label.js?v=8c4de1064f";
-import { poolValue } from "./pool.js?v=8c4de1064f"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
-import { likelyFactText } from "./likely-copies.js?v=8c4de1064f";
-import { keyFigHtml, copiesLabel, offBestText, offBestPctText } from "./meter-face.js?v=8c4de1064f"; // the key figures the meter shows, on the card strip too
-import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js?v=8c4de1064f"; // the field model's words (D82)
+import { escapeHtml, dec1 } from "../format.js?v=03199f9eee";
+import { buildingHtml, goLabelHtml, buildingRowClass, BUILDING_LABEL } from "../lineup-stop.js?v=03199f9eee";
+import { statusLineHtml } from "../row-message.js?v=03199f9eee"; // A14: red only for an error
+import { panelHeadHtml, numberBoxHtml, countNote } from "../lineup-settings.js?v=03199f9eee";
+import { cashMedianText, unusedCapText, builtInTextCash } from "../lineup-cash.js?v=03199f9eee";
+import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=03199f9eee"; // A11
+import { BUILD_FINISHED, SHOW_RESULTS } from "../build-notice.js?v=03199f9eee"; // A15: the words beside the Build button after a build
+import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js?v=03199f9eee"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { lookHeadRowHtml } from "../look-row.js?v=03199f9eee"; // the cards' Sal / Proj / Own title row, classic's
+import { optExposureHtml, seatEntries } from "../lineup-exposure.js?v=03199f9eee"; // A10: the one exposure table
+import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js?v=03199f9eee";
+import { showdownPalette } from "./lineup-look.js?v=03199f9eee";
+import { posPillHtml } from "./table.js?v=03199f9eee"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
+import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js?v=03199f9eee";
+import { whenText } from "./figures-label.js?v=03199f9eee";
+import { poolValue } from "./pool.js?v=03199f9eee"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
+import { likelyFactText } from "./likely-copies.js?v=03199f9eee";
+import { keyFigHtml, copiesLabel, offBestText, offBestPctText } from "./meter-face.js?v=03199f9eee"; // the key figures the meter shows, on the card strip too
+import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js?v=03199f9eee"; // the field model's words (D82)
 import {
   OBJECTIVES,
   TEAM_MAX_TOP,
@@ -44,14 +44,14 @@ import {
   isNo,
   parseGppWithin,
   parseGppCopies,
-} from "./optimizer-state.js?v=8c4de1064f";
-import { noButtonHtml } from "./no-picks.js?v=8c4de1064f"; // NBA parity batch 2 item 1: classic's NO button
-import { filterLineups } from "../lineup-filter.js?v=8c4de1064f";
-import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js?v=8c4de1064f"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=8c4de1064f"; // A13, C11: Load on a result card asks before replacing unsaved slots
-import { crossedNoteHtml } from "../limit-cross.js?v=8c4de1064f"; // item 18
-import { refusalNoteHtml } from "../limit-box.js?v=8c4de1064f"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
-import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js?v=8c4de1064f"; // the Variance % row, classic's too
+} from "./optimizer-state.js?v=03199f9eee";
+import { noButtonHtml } from "./no-picks.js?v=03199f9eee"; // NBA parity batch 2 item 1: classic's NO button
+import { filterLineups } from "../lineup-filter.js?v=03199f9eee";
+import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js?v=03199f9eee"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=03199f9eee"; // A13, C11: Load on a result card asks before replacing unsaved slots
+import { crossedNoteHtml } from "../limit-cross.js?v=03199f9eee"; // item 18
+import { refusalNoteHtml } from "../limit-box.js?v=03199f9eee"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
+import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js?v=03199f9eee"; // the Variance % row, classic's too
 
 // Classic's words (lineup-view.js NO_MATCH_TEXT) for a filter no lineup passes.
 export const NO_MATCH_TEXT = "No lineups here have all of the chosen players."; // the saved section's too (optimizer.js optimizerSavedFilter)
@@ -98,7 +98,7 @@ export function sdGppRowHtml(ms) {
   const dials = on
     ? `<span class="opt-var-boxes">${box("sd-opt-gpp-within", "gppWithin", "Within % of best", Number.isNaN(parseGppWithin(ms.gppWithin)), "Every lineup's projection is at least this close to the best lineup's, in percent", "")}</span><span class="opt-var-boxes">${box("sd-opt-gpp-copies", "gppCopies", "Max copies / 100k", Number.isNaN(parseGppCopies(ms.gppCopies)), "Every lineup has at most this many estimated copies in the field (the lineup meter's figure); blank is no limit", "none")}</span><span class="opt-set-hint">Copies = other entries in a 100,000 field likely holding the same lineup; blank is no limit</span>`
     : ""; // each dial its own group, so the row's gap keeps the two labels apart
-  return `<div class="opt-var-line sd-gpp-line" id="sd-opt-gpp"><div class="opt-var-row" title="Lineups in the shapes the tracked players build in games of this total, each the best of its shape that passes both dials"><span class="opt-var-label">GPP build mode</span><div class="seg opt-chips" role="group" aria-label="GPP build mode">${seg}</div>${dials}</div></div>`;
+  return `<div class="opt-var-line sd-gpp-line" id="sd-opt-gpp"><div class="opt-var-row" title="Lineups in the shapes the tracked players build in games of this total, each the best of its shape that passes both dials"><span class="opt-var-label">Tracked shapes</span><div class="seg opt-chips" role="group" aria-label="Tracked shapes">${seg}</div>${dials}</div></div>`;
 }
 
 /**
@@ -115,9 +115,7 @@ export function teamLimitsHtml(ms, board) {
     const words = `${t} ${which === "min" ? "minimum" : "maximum"}`;
     return `<input class="tgl-box${teamBoxBad(text, which) ? " invalid" : ""}" data-sd-team="${escapeHtml(t)}" data-sd-team-op="${which}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${which === "min" ? "0" : String(TEAM_MAX_TOP)}" value="${escapeHtml(text)}" aria-label="${escapeHtml(words)}" />`;
   };
-  // The rule for blank boxes is the title's hover, not a line under the grid (Adam's iPad walk of 12-24).
-  const hint = `Blank Min is 0; blank Max is ${TEAM_MAX_TOP}, DraftKings' rule. Your locked men always go in.`;
-  const head = `<span class="sd-tl-title" title="${escapeHtml(hint)}">Team limits</span><span class="sd-tl-head">Min</span><span class="sd-tl-head">Max</span>`;
+  const head = `<span class="sd-tl-title">Team limits</span><span class="sd-tl-head">Min</span><span class="sd-tl-head">Max</span>`;
   const lines = teams
     .map((t) => `<span class="tgl-team">${escapeHtml(t)}</span>${box(t, "min")}${box(t, "max")}`)
     .join("");
@@ -206,10 +204,10 @@ export function goRowHtml({
   done = false,
   built = 0,
 }) {
-  // After a build, one line beside the button (Adam 12-24, iPad: three lines said the same thing): how many were built and a Show results button that opens them on the Lineups tab.
+  // After a build, one button under Build (Adam 12-24, iPad: three lines said the same thing) that opens the lineups on the Lineups tab.
   const doneRow =
     done && !showing
-      ? `<div class="opt-done sd-done-row" role="status"><span>${built > 0 ? `${built} lineup${built === 1 ? "" : "s"} built` : BUILD_FINISHED}</span><button type="button" class="seelu sd-show-results" data-action="sd-open-lineups">${SHOW_RESULTS}</button></div>`
+      ? `<div class="opt-done sd-done-row" role="status">${built > 0 ? "" : `<span>${BUILD_FINISHED}</span>`}<button type="button" class="seelu sd-show-results" data-action="sd-open-lineups">${built > 0 ? `Show ${built} lineup${built === 1 ? "" : "s"}` : SHOW_RESULTS}</button></div>`
       : "";
   return `
     <div class="sd-opt-go">
@@ -237,7 +235,7 @@ export function cardMeterHtml(meter) {
   const gapPart =
     offBest === null
       ? ""
-      : keyFigHtml("sd-kf-off", escapeHtml(offBest), offBest.endsWith("%") ? "off best" : "pts off best", {
+      : keyFigHtml("sd-kf-off", escapeHtml(offBest), "off best", {
           title: gapText(meter.gapPts, meter.gapPct) ?? "",
         });
   // 🔵 866b0ce B5: a man TwoGun's board has no row for counts 0% (Q8) and his card row reads "(0% own)", so the strip names him.
@@ -245,16 +243,14 @@ export function cardMeterHtml(meter) {
   const offPart = off ? `<span class="sd-card-offboard">${escapeHtml(off)}</span>` : "";
   if (none) return `<div class="sd-card-meter"><span>${escapeHtml(none)}</span>${gapPart}${offPart}</div>`;
   const u = meter.uniqueness;
-  // The hover is the field line and, from the field model (D82), the calculation sentence; an estimate label rides the figure when it is one.
+  // The hover is the field line and, from the field model (D82), the calculation sentence.
   const head = finite(u.field) === null ? "" : `Expected copies in a ${u.field.toLocaleString("en-US")}-lineup field`;
   const rest = [calcSentence(u, meter.bestProj), modelNote(u.model)].filter(Boolean).join(" ");
   const likely = likelyFactText(u.copies, u.spread);
   const hover = [head, likely, rest].filter(Boolean).join(". ");
-  const est = isEstimate(u.copies) ? estimateLabelHtml(estimateTitle(u.copies, u.model, u.field)) : "";
   const copiesPart = keyFigHtml("sd-kf-copies", escapeHtml(copiesText(u.copies)), escapeHtml(copiesLabel(u.field)), {
     title: hover,
     style: `color:${scaleColour(u.copies, u.scale)}`,
-    tail: est,
   });
   return `<div class="sd-card-meter">${copiesPart}${gapPart}${offPart}</div>`;
 }
@@ -506,7 +502,7 @@ export function openLineupsHtml(v) {
   if (v.built > 0 && !v.done)
     // while the Build row's own line says it was built (v.done), this button would only repeat it
     parts.push(
-      `<div class="two"><button type="button" class="ol sd-open-lineups" data-action="sd-open-lineups">${v.built} lineup${v.built === 1 ? "" : "s"} built: open Lineups</button></div>`,
+      `<div class="two"><button type="button" class="ol sd-open-lineups" data-action="sd-open-lineups">Show ${v.built} lineup${v.built === 1 ? "" : "s"}</button></div>`,
     ); // classic's `.act .two .ol` button
   return parts.length ? `<div class="act opt-results sd-opt-results" id="sd-opt-results">${parts.join("")}</div>` : "";
 }

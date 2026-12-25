@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=814ef83f3b";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=814ef83f3b";
-import { POSITION_CHIPS, CLASSIC_PROJ_FLOOR, store } from "./state.js?v=814ef83f3b";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=814ef83f3b";
-import { rowMessageHtml } from "./row-message.js?v=814ef83f3b";
-import { bumpStepsOf } from "./bump-control.js?v=814ef83f3b";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=814ef83f3b"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=814ef83f3b"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=f4774b45a7";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=f4774b45a7";
+import { POSITION_CHIPS, store } from "./state.js?v=f4774b45a7";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=f4774b45a7";
+import { rowMessageHtml } from "./row-message.js?v=f4774b45a7";
+import { bumpStepsOf } from "./bump-control.js?v=f4774b45a7";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=f4774b45a7"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=f4774b45a7"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
@@ -64,14 +64,9 @@ export function paintPoolOnlyChips(
   paintPoolSwitch(container?.querySelector?.("#pool-view-slot"), view, counts, mode);
 }
 
-/** The count line's words: "165 of 480 players", and while the three-point floor is applying (Show all players off, no search text, not the Out view) why it is short. */
-function filterCountText(shown, total, view = DEFAULT_POOL_VIEW) {
-  const f = store.get().filters;
-  const floorOn = !f.showAllPlayers && !(f.search && f.search.trim()) && view !== "out";
-  return (
-    `${shown} of ${total} player${total === 1 ? "" : "s"}` +
-    (floorOn ? ` · proj above ${CLASSIC_PROJ_FLOOR.toFixed(1)}` : "")
-  ); // "proj": the column's own name (NBA parity batch 5, the lead 11-29: the first row holds the In / Out / All switch)
+/** The count line's words: "165 players" (the tester's D31). */
+function filterCountText(shown) {
+  return `${shown} player${shown === 1 ? "" : "s"}`;
 }
 
 /** The count line from the rows the pool drew (NBA parity batch 5: it follows the view on show), after each draw of the pool. */

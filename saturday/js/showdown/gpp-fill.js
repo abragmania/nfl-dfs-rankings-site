@@ -15,20 +15,20 @@
 // Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=8c4de1064f";
-import { isSampleMode } from "../api.js?v=8c4de1064f";
-import { postShowdownGppFill } from "./api.js?v=8c4de1064f";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=8c4de1064f";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=8c4de1064f";
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=8c4de1064f";
-import { requestFailureText } from "./read-json.js?v=8c4de1064f";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=8c4de1064f";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=8c4de1064f";
-import { showdownPalette } from "./lineup-look.js?v=8c4de1064f";
-import { slotPlayerHtml } from "./lineup-slots.js?v=8c4de1064f";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=8c4de1064f";
+import { escapeHtml, money } from "../format.js?v=03199f9eee";
+import { isSampleMode } from "../api.js?v=03199f9eee";
+import { postShowdownGppFill } from "./api.js?v=03199f9eee";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=03199f9eee";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=03199f9eee";
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=03199f9eee";
+import { requestFailureText } from "./read-json.js?v=03199f9eee";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=03199f9eee";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=03199f9eee";
+import { showdownPalette } from "./lineup-look.js?v=03199f9eee";
+import { slotPlayerHtml } from "./lineup-slots.js?v=03199f9eee";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=03199f9eee";
 
-export const FILL_TITLE = "GPP · optimal → unique";
+export const FILL_TITLE = "Finish options";
 const HOLDER_ID = "sd-gpp-fill-holder";
 const KEEP = 50; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> { id, sig, key, body, status: "loading"|"ok"|"error", data, message }
@@ -59,8 +59,7 @@ export function fillBody(ks, board, seated = []) {
   const locks = held.filter((id) => onBoard(board, id));
   if (locks.length < 1 || locks.length > 5) return null;
   const withinPct = parseGppWithin(g.gppWithin);
-  if (Number.isNaN(withinPct))
-    return { problem: "GPP fill the rest needs the GPP build mode's Within % of best as a number from 0 to 100." };
+  if (Number.isNaN(withinPct)) return { problem: "Tracked shapes: Within % of best must be a number from 0 to 100." };
   // The GPP tab's team limits hold on every finish (sent only when a team has one); limits no lineup could keep say why.
   const limitProblem = teamLimitProblem(g, board);
   if (limitProblem) return { problem: `GPP fill the rest: ${limitProblem}` };
@@ -282,7 +281,7 @@ function chartHtml(e, d, steps) {
         `<text class="sd-gpp-fill-tk" x="${f(x(v))}" y="${base + 10}" text-anchor="middle">${escapeHtml(v.toFixed(step < 1 ? 1 : 0))}</text>`,
     )
     .join("")}`;
-  const labels = `<text class="sd-gpp-fill-ax" x="${CH.l - 4}" y="8" text-anchor="start">Copies / 100k (rarer ↑)</text><text class="sd-gpp-fill-ax" x="${CH.w - CH.r}" y="${CH.h - 2}" text-anchor="end">Proj pts</text>`;
+  const labels = `<text class="sd-gpp-fill-ax" x="${CH.l - 4}" y="8" text-anchor="start">Copies per 100k</text><text class="sd-gpp-fill-ax" x="${CH.w - CH.r}" y="${CH.h - 2}" text-anchor="end">Proj pts</text>`;
   const pts = steps.map((s, i) => [x(s.proj), y(logs[i])]);
   const line = `<polyline class="sd-gpp-fill-line" points="${pts.map(([a, b]) => `${f(a)},${f(b)}`).join(" ")}"/>`;
   const dots = steps
@@ -321,7 +320,7 @@ function panelInner(e, board, confirm) {
   // His men are in every card (unmarked), so the heading names nobody (rule R97: a lineup's men are never a sentence).
   const d = e.data ?? {};
   const hover = e.status === "ok" ? blanksTitle(d) : "";
-  const head = `<div class="sd-gpp-fill-heading"${hover ? ` title="${escapeHtml(hover)}"` : ""}><b>${escapeHtml(FILL_TITLE)}</b><span class="sd-gpp-fill-around">${e.body.locks.length} in</span></div>`;
+  const head = `<div class="sd-gpp-fill-heading"${hover ? ` title="${escapeHtml(hover)}"` : ""}><b>${escapeHtml(FILL_TITLE)}</b></div>`;
   if (e.status === "loading") return `${head}<div class="sd-gpp-fill-note">Searching the GPP finishes…</div>`;
   if (e.status === "error")
     return `${head}<div class="sd-gpp-hint-error">GPP fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
@@ -329,7 +328,7 @@ function panelInner(e, board, confirm) {
   const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm, board) : "";
   if (!steps.length) {
     const rows = unknown ? `<div class="sd-gpp-fill-cards">${unknown}</div>` : "";
-    return `${head}<div class="sd-gpp-fill-note">GPP: ${escapeHtml(d.reason ?? "No finish was found.")}</div>${rows}${footHtml(d)}`;
+    return `${head}<div class="sd-gpp-fill-note">${escapeHtml(d.reason ?? "No finish was found.")}</div>${rows}${footHtml(d)}`;
   }
   const cards = steps.map((s, i) => stepHtml(e, s, i, confirm, board)).join("");
   return `${head}${chartHtml(e, d, steps)}<div class="sd-gpp-fill-cards">${cards}${unknown}</div>${footHtml(d)}`;

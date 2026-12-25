@@ -23,6 +23,7 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl .mode-upload-tile{font-weight:600;font-size:0.7188rem;cursor:pointer}
 .nl .tg-mode{display:flex}
 .nl .tg-mode:empty{display:none}
+.nl .tg-mode-label{font-size:0.7188rem;color:var(--mu);margin-right:0.25rem}
 .nl .tg-mode-switch{display:flex;border:1px solid var(--ln)}
 .nl .tg-mode-btn{border:0;background:none;padding:0.25rem 0.625rem;font-weight:700;font-size:0.7188rem;color:var(--mu);border-radius:0}
 .nl .tg-mode-btn.active{background:var(--p2);color:var(--tx)}

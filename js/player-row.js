@@ -1,7 +1,7 @@
 // The one player row (RULES.md D80): every list that names a player draws him with these functions and never builds its own cell.
-import { escapeHtml, textColourFor, logoFor } from "./format.js?v=814ef83f3b";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=814ef83f3b";
-import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=814ef83f3b";
+import { escapeHtml, textColourFor, logoFor } from "./format.js?v=f4774b45a7";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=f4774b45a7";
+import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=f4774b45a7";
 
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
@@ -88,13 +88,8 @@ export function num1(n) {
 
 export function matchupPillText(row) {
   const opp = opponentLabel(row);
-  const team = num1(row?.impliedTotal);
-  const game = num1(row?.total);
-  const nums = [];
-  if (team !== null && game !== null) nums.push(`${team}tm / ${game}tot`);
-  if (Number.isFinite(row?.spread))
-    nums.push(row.spread < 0 ? num1(row.spread) : row.spread > 0 ? `+${num1(row.spread)}` : "pk");
-  return [opp, nums.join(" / ")].filter(Boolean).join(" · ");
+  const team = num1(row?.impliedTotal); // his team's implied points only (tester's D36): no game total, no spread
+  return [opp, team === null ? "" : `${team} pts`].filter(Boolean).join(" · ");
 }
 
 export function matchupPillHtml(row) {

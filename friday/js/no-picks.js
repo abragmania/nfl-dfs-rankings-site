@@ -3,8 +3,8 @@
 // NO men (each with its own ✕, and clear all). NO is "build without him" for the open mode only (GPP and Cash keep their own lists); it never
 // touches his exclude, projection or exposures. A build sends the list (noForRequest) and the engine applies NBA's rule (server/lineup/no-list.js).
 // Kept in this browser per mode, week and slate, as the classic picks are. The markup helpers are pure and tested in node.
-import { escapeHtml } from "./format.js?v=4b8ed8e73f";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=4b8ed8e73f";
+import { escapeHtml, lastName } from "./format.js?v=0a50aed287";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=0a50aed287";
 
 export const NO_STORAGE_KEY = "nfldfs.noPicks.v1";
 const MODES = ["gpp", "cash"];
@@ -120,21 +120,21 @@ export const noTagHtml = (on) =>
   on ? `<span class="notag" title="On the NO list: builds in this mode leave him out">NO</span>` : "";
 
 /**
- * The red chip over the list: "🚫 NO · GPP", each NO man with his own ✕, and clear all; the men the board no longer has are counted with why (G62).
- * "" with nobody on NO. nameOf(id): his name. Pure.
+ * The red chip over the list: "Not in GPP:", each NO man with his own ✕, and clear all once there are two or more; the men the board no longer has are
+ * counted with why (G62). "" with nobody on NO. nameOf(id): his name. Pure.
  */
 export function noChipHtml({ mode, ids, gone = [], nameOf }) {
   if (!ids.length && !gone.length) return "";
   const men = ids
     .map(
       (id) =>
-        `<span class="nonm">${escapeHtml(nameOf(id))}<button type="button" class="nox" data-nox="${escapeHtml(id)}" title="Clear NO on ${escapeHtml(nameOf(id))}" aria-label="Clear NO on ${escapeHtml(nameOf(id))}">✕</button></span>`,
+        `<span class="nonm">${escapeHtml(lastName(nameOf(id)))}<button type="button" class="nox" data-nox="${escapeHtml(id)}" title="Clear NO on ${escapeHtml(nameOf(id))}" aria-label="Clear NO on ${escapeHtml(nameOf(id))}">✕</button></span>`,
     )
     .join("");
   const goneWords = gone.length
     ? `<span class="nogone" title="Their ids are not on this board, so builds cannot use them anyway">${gone.length} no longer on this board, ignored</span>`
     : "";
-  return `<div class="nobar"><span class="nochip" role="group" aria-label="NO list, ${modeWord(mode)}" title="Builds in ${modeWord(mode)} leave these men out, unless locked (or a stack Lock with his quarterback in play), or held to his Min % share. Their excludes, projections and exposures are untouched."><span class="nolbl">🚫 NO · ${modeWord(mode)}</span>${men}${goneWords}<button type="button" class="noclr" data-noclear>clear all</button></span></div>`;
+  return `<div class="nobar"><span class="nochip" role="group" aria-label="NO list, ${modeWord(mode)}" title="Builds in ${modeWord(mode)} leave these men out, unless locked (or a stack Lock with his quarterback in play), or held to his Min % share. Their excludes, projections and exposures are untouched."><span class="nolbl">Not in ${modeWord(mode)}:</span>${men}${goneWords}${ids.length === 1 && !gone.length ? "" : `<button type="button" class="noclr" data-noclear>clear all</button>`}</span></div>`;
 }
 
 /** Wires the NO buttons, the chip's ✕ and clear all under `container`. ctx: { mode(), key(), commit() }. */

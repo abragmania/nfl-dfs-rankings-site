@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=8c4de1064f";
-import { asOfText, figureLine } from "./figures-label.js?v=8c4de1064f";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=8c4de1064f";
+import { escapeHtml, dec1 } from "../format.js?v=03199f9eee";
+import { asOfText, figureLine } from "./figures-label.js?v=03199f9eee";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=03199f9eee";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=8c4de1064f"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=03199f9eee"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -210,18 +210,11 @@ export function keyFigHtml(cls, numHtml, label, { title = "", style = "", tail =
   return `<span class="sd-kf ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}><b${style ? ` style="${style}"` : ""}>${numHtml}</b><i>${label}${tail}</i></span>`;
 }
 
-/** A verdict word as a small coloured tag after a figure's label ("Rare", "Solid"); "" for none. */
-const verdictTag = (v) => {
-  if (!v?.word) return "";
-  const colour = toneColour(v.tone);
-  return ` <em class="sd-kf-tag"${colour ? ` style="color:${colour}"` : ""}>${escapeHtml(v.word)}</em>`;
-};
-
 /**
  * The meter's key figures, one row (Adam 6:39 PM 12-24: "the number of copies thing is HARD to read"): the expected copies as
- * one big figure in the scale's colour with "copies / 100k" under it (the Unique verdict's word as a tag, the usual range on
- * hover, the "estimate" label when under 10), the points off the best possible in red (the Good verdict's word as a tag, the
- * best's figure in the label), and the chance a win is not shared as a smaller figure. A half the answer lacks is left out.
+ * one big figure in the scale's colour with "copies / 100k" under it (the usual range on hover), the points off the best
+ * possible in red, and the chance a win is not shared as a smaller figure. Two-word labels, no tags (the tester's D9). A half
+ * the answer lacks is left out.
  */
 export function keyFiguresHtml(d, u = null) {
   const figs = [];
@@ -231,41 +224,25 @@ export function keyFiguresHtml(d, u = null) {
       keyFigHtml("sd-kf-copies", escapeHtml(copiesText(u.copies)), escapeHtml(copiesLabel(u.field)), {
         title: likely ? `${likely}. ${likelyBasisText(u.spread)}` : "",
         style: `color:${scaleColour(u.copies, u.scale)}`,
-        tail: `${verdictTag(uniqueVerdict(u.copies))}${estimateHtml(u)}`,
       }),
     );
   }
   const off = d?.projection?.posted === false ? null : (offBestPctText(d?.gapPct) ?? offBestText(d?.gapPts));
   if (off !== null) {
-    const best = isNum(d.bestProj) ? ` (${escapeHtml(dec1(d.bestProj))})` : "";
-    figs.push(
-      keyFigHtml("sd-kf-off", escapeHtml(off), `${off.endsWith("%") ? "" : "pts "}off best${best}`, {
-        title: projectionLineText(d),
-        tail: verdictTag(goodVerdict(d)),
-      }),
-    );
+    figs.push(keyFigHtml("sd-kf-off", escapeHtml(off), "off best", { title: projectionLineText(d) }));
   }
   const solo = u ? soloText(u.aloneChance) : null;
-  if (solo) figs.push(keyFigHtml("sd-kf-solo", escapeHtml(solo), "solo if it wins"));
+  if (solo) figs.push(keyFigHtml("sd-kf-solo", escapeHtml(solo), "solo win"));
   return figs.length ? `<div class="sd-kf-row">${figs.join("")}</div>` : "";
 }
 
-/** The scale's two end words, each with its small note from the answer's anchors (none: the words alone, as before). */
-function scaleEndsHtml(scale) {
-  const notes = scaleEndNotes(scale);
-  const end = (word, note) =>
-    `<span>${word}${note ? `<span class="sd-meter-end-note">${escapeHtml(note)}</span>` : ""}</span>`;
-  return `<div class="sd-meter-ends">${end("Chalky", notes?.chalky)}${end("Unique", notes?.unique)}</div>`;
-}
-
-/** The scale under the key figures: the coloured track with the lineup's marker, and the two ends. */
+/** The scale under the key figures: the coloured track with the lineup's marker. */
 export function scaleHtml(u) {
   return `
       <div class="sd-meter-scale" role="img" aria-label="Uniqueness scale in expected copies, chalky to unique">
         <div class="sd-meter-track" style="background:${scaleGradientCss()}">
           <span class="sd-meter-marker" style="left:${markerPosition(u.copies, u.scale)}%;background:${scaleColour(u.copies, u.scale)}"></span>
         </div>
-        ${scaleEndsHtml(u.scale)}
       </div>`;
 }
 

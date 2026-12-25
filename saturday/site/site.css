@@ -1,8 +1,7 @@
 /* Published copy of the app (D71: it does what the app does, with the visitor's edits kept in their own browser).
    Everything here only HIDES controls that cannot work without the server or stay app-only (upload, Refresh, the
    FantasyPros paste boxes, source on/off boxes, renaming and deleting the app's lineups), plus the Matchups link
-   and the tab-row wrap it needs, and the "saved on this device" note on lineups saved on the site; no other layout,
-   colour or spacing is touched. Stars, notes, typed numbers, the per-cell reset and Reset all are shown and work
+   and the tab-row wrap it needs; no other layout, colour or spacing is touched. Stars, notes, typed numbers, the per-cell reset and Reset all are shown and work
    (site-src/site-overrides.js). Selectors were taken from the view code in public/js (header.js, table.js,
    filterbar.js, tabs.js, lineup.js and the showdown/ files). Clicks on a lineup rename are also swallowed by site.js. */
 
@@ -86,14 +85,6 @@
 .is-site .rn[data-action="lineup-rename-start"]:not([data-id^="device-"]) {
   display: none !important;
 }
-/* The small "saved on this device" note on a lineup saved on this site, after its saved time. */
-.is-site .lc.svc:has([data-action="lineup-load"][data-id^="device-"]) .lt-time::after,
-.is-site .saved-lineup-card:has([data-action="lineup-load"][data-id^="device-"]) .saved-lineup-time::after,
-.is-site .saved-lineup-card:has([data-action="sd-load"][data-id^="device-"]) .saved-lineup-time::after {
-  content: " \00b7  saved on this device"; /* two spaces: a CSS hex escape swallows the first */
-  color: var(--text-dim);
-}
-
 /* Pull now starts the cloud job on GitHub (D71 as amended 12-04, site-src/site-pull.js): its stage and result line sits under the button as a small card,
    with Replace key / Forget key beside the result; the key box is a card fixed under the header's top right. Existing colours and sizes only. */
 .is-site .pull-group { position: relative; flex-wrap: wrap; }

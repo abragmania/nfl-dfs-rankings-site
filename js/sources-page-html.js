@@ -1,9 +1,9 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp } from "./format.js?v=814ef83f3b";
-import { SOURCE_TABS } from "./tabs.js?v=814ef83f3b";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=814ef83f3b"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp } from "./format.js?v=f4774b45a7";
+import { SOURCE_TABS } from "./tabs.js?v=f4774b45a7";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=f4774b45a7"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -168,7 +168,7 @@ export function gapsHtml(kind, gaps, view) {
  * taking rows from the player table below. `open`: the disclosure was open before this redraw (sources-page.js keeps it open across saves).
  */
 export function methodHtml(sec, open = false) {
-  if (!sec.method) return "";
+  if (!sec.method || /^Weighted average\b/.test(sec.method)) return ""; // the tester's D42: the plain weighted line says nothing
   const title = esc(sec.methodFull || sec.method);
   if (!sec.recipe) return `<p class="sp-method" title="${title}">${esc(sec.method)}</p>`;
   return `<details class="sp-method sp-recipe-box" data-recipe="${esc(sec.kind)}"${open ? " open" : ""}><summary title="${title}">${esc(sec.method)}</summary><p class="sp-recipe">${esc(sec.recipe)}</p></details>`;

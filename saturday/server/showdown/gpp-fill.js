@@ -10,16 +10,16 @@
 // finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=8c4de1064f";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=8c4de1064f";
-import { buildPool } from "../lineup/showdown-pool.js?v=8c4de1064f";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=8c4de1064f";
-import { readIncludes } from "../lineup/showdown-includes.js?v=8c4de1064f";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=8c4de1064f"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=8c4de1064f";
-import { checkMeterField } from "./meter-answer.js?v=8c4de1064f";
-import { lineupRows } from "./lineup-rows.js?v=8c4de1064f";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=8c4de1064f";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=03199f9eee";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=03199f9eee";
+import { buildPool } from "../lineup/showdown-pool.js?v=03199f9eee";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=03199f9eee";
+import { readIncludes } from "../lineup/showdown-includes.js?v=03199f9eee";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=03199f9eee"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=03199f9eee";
+import { checkMeterField } from "./meter-answer.js?v=03199f9eee";
+import { lineupRows } from "./lineup-rows.js?v=03199f9eee";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=03199f9eee";
 
 const FILL_FIELDS = ["locks", "includes", "excludes", "no", "withinPct", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -232,9 +232,7 @@ export function fillFrontier({
   if (!topMen)
     return out([], {
       stoppedBy: timedOut ? "time" : "floor",
-      reason: timedOut
-        ? "The search ran out of time before it found a finish."
-        : "No legal lineup holds these locks with the excludes, includes and team limits set.",
+      reason: timedOut ? "The search ran out of time before it found a finish." : "No legal lineup",
     });
   const top = finish(topMen);
   const floor = scoreFloor(top.score, withinPct);

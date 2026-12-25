@@ -1,17 +1,17 @@
 // The Showdown Lineup Builder's saved-lineups view: the saved card (number, letter, slots, totals), the section around the
 // cards (with the "only lineups with" filter and its exposure tables on the live app, D77), the card buttons' wiring and the
 // one-PUT-per-card guard. The panel's state stays in ./lineup.js, which hands what this reads in as arguments.
-import { escapeHtml, dec1 } from "../format.js?v=4b8ed8e73f";
-import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.js?v=4b8ed8e73f"; // the one copy of the number / letter helpers
-import { filterLineups } from "../lineup-filter.js?v=4b8ed8e73f";
-import { wireRenameEnter } from "../rename-focus.js?v=4b8ed8e73f"; // C27: Enter in the rename box saves
-import { requestFailureText } from "./read-json.js?v=4b8ed8e73f";
-import { modeBadgeHtml } from "../lineup-cash.js?v=4b8ed8e73f";
-import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js?v=4b8ed8e73f"; // A12 (round 3): Download DK CSV for the saved lineups ticked
-import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js?v=4b8ed8e73f"; // C11: the replace question beside Load
-import { rowMessageHtml } from "../row-message.js?v=4b8ed8e73f"; // A12: a failed delete, one red sentence on the Load and Delete row
-import { showdownPalette } from "./lineup-look.js?v=4b8ed8e73f";
-import { lookHeadRowHtml } from "../look-row.js?v=4b8ed8e73f"; // the cards' Sal / Proj / Own title row, classic's
+import { escapeHtml, dec1 } from "../format.js?v=0a50aed287";
+import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.js?v=0a50aed287"; // the one copy of the number / letter helpers
+import { filterLineups } from "../lineup-filter.js?v=0a50aed287";
+import { wireRenameEnter } from "../rename-focus.js?v=0a50aed287"; // C27: Enter in the rename box saves
+import { requestFailureText } from "./read-json.js?v=0a50aed287";
+import { modeBadgeHtml } from "../lineup-cash.js?v=0a50aed287";
+import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js?v=0a50aed287"; // A12 (round 3): Download DK CSV for the saved lineups ticked
+import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js?v=0a50aed287"; // C11: the replace question beside Load
+import { rowMessageHtml } from "../row-message.js?v=0a50aed287"; // A12: a failed delete, one red sentence on the Load and Delete row
+import { showdownPalette } from "./lineup-look.js?v=0a50aed287";
+import { lookHeadRowHtml } from "../look-row.js?v=0a50aed287"; // the cards' Sal / Proj / Own title row, classic's
 import {
   sdCardRowHtml,
   sdEmptyCardRowHtml,
@@ -20,11 +20,11 @@ import {
   sdGoneTag,
   sdBannerHtml,
   SD_LOOK_ROWS,
-} from "./card-rows.js?v=4b8ed8e73f"; // NBA parity batch 2 items 5 and 6: classic's card row
-import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=4b8ed8e73f"; // A11
-import { shownTotal } from "../totals.js?v=4b8ed8e73f";
-import { playerFigures } from "./lineup-meter.js?v=4b8ed8e73f";
-import { noLineHtml } from "../no-picks.js?v=4b8ed8e73f"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
+} from "./card-rows.js?v=0a50aed287"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=0a50aed287"; // A11
+import { shownTotal } from "../totals.js?v=0a50aed287";
+import { playerFigures } from "./lineup-meter.js?v=0a50aed287";
+import { noLineHtml } from "../no-picks.js?v=0a50aed287"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
 
 export const SALARY_CAP = 50000;
 export const FLEX_COUNT = 5;
@@ -38,10 +38,12 @@ export function findRow(board, id) {
   );
 }
 
-function formatSavedAt(iso) {
+// The clock alone on the card ("8:25 PM", tester's D27); `full` adds the date and ET for the hover.
+function formatSavedAt(iso, full = false) {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return "";
-  return `${d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+  const date = full ? { month: "short", day: "numeric" } : {};
+  return `${d.toLocaleString("en-US", { timeZone: "America/New_York", ...date, hour: "numeric", minute: "2-digit" })}${full ? " ET" : ""}`;
 }
 
 // `palette`: the Showdown's team colours (lineup-look.js showdownPalette), so a saved row wears the slots' colours as classic's saved rows wear the cards'.
@@ -142,7 +144,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
   } = ui; // hintHtml: the GPP hint's quiet line under the totals (gpp-hint.js cardHintHtml); spotHtml: the Lineups tab's spot chip (NBA parity batch 12, ../saved-spots.js); confirm: the open confirm's key (C11: `load:saved:<id>` asks before replacing unsaved slots); canDelete false: the site's read-only app lineup (no Delete); justSaved: the last Save or Save all saved it
   const busyAttr = busy ? " disabled" : "";
   const prefix = lineupPrefix(lineup, numbers);
-  const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>no letter</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
+  const tagOptions = `<option value=""${lineup.tag ? "" : " selected"}>Label</option>${TAG_OPTIONS.map((t) => `<option value="${t}"${t === lineup.tag ? " selected" : ""}>${t}</option>`).join("")}`;
   const tagHtml = editableTag
     ? `<select class="saved-lineup-tag" data-action="sd-lineup-tag" data-id="${escapeHtml(lineup.id)}" aria-label="Letter for ${escapeHtml(lineup.name)}"${busyAttr}>${tagOptions}</select>`
     : "";
@@ -193,7 +195,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
       <div class="saved-lineup-card-head">
         ${dkSelectHtml(lineup.id, ticked)}${prefix ? `<span class="saved-lineup-prefix">${escapeHtml(prefix)} &middot;</span>` : ""}${nameHtml}
         ${tagHtml}
-        <span class="saved-lineup-time">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>
+        <span class="saved-lineup-time" title="Saved ${escapeHtml(formatSavedAt(lineup.savedAt, true))}">${escapeHtml(formatSavedAt(lineup.savedAt))}</span>
         ${badges}
       </div>${noLineHtml(lineup.build?.no)}${sdBannerHtml(
         board,

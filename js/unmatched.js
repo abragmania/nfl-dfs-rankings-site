@@ -11,7 +11,7 @@
 //   - its name part is exactly the name of a player in the slate's rows (trimmed, case-insensitive), whatever
 //     team the label says, so a traded or newly signed slate player stays visible; or
 //   - the slate has no teams at all (nothing to compare against), so nothing is hidden.
-import { TEAM_BY_ABBR } from "./teams-data.js?v=814ef83f3b";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=f4774b45a7";
 
 /** The team code at the end of a label ("Name (BUF)", "X (QB) (BUF)", "name (buf)"), upper-cased, or null. */
 export function labelTeam(label) {
@@ -72,7 +72,7 @@ export function slateTeamSet(rows) {
 export function injuryUnmatchedHtml(names, escapeHtml) {
   const list = (names ?? []).filter(Boolean);
   if (!list.length) return "";
-  return `<details class="source-unmatched injury-unmatched"><summary>${list.length} injury report ${list.length === 1 ? "entry" : "entries"} with a designation ${list.length === 1 ? "was" : "were"} not placed on a player</summary>${list.map(escapeHtml).join(", ")}</details>`;
+  return `<details class="source-unmatched injury-unmatched"><summary>${list.length} unmatched</summary>${list.map(escapeHtml).join(", ")}</details>`;
 }
 
 /** The markup pieces under a source's row on the Sources page: a small expander of the on-slate names, and a closed one for the rest (D27). */

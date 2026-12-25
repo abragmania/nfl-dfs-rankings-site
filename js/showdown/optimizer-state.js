@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=814ef83f3b";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=814ef83f3b";
-import { noteStoredChange } from "../opt-sync-signal.js?v=814ef83f3b"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=814ef83f3b"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=814ef83f3b";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=f4774b45a7";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=f4774b45a7";
+import { noteStoredChange } from "../opt-sync-signal.js?v=f4774b45a7"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=f4774b45a7"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=f4774b45a7";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,7 +23,7 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=814ef83f3b"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=f4774b45a7"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -91,9 +91,9 @@ export function parseGppCopies(text) {
 export function gppModeProblem(ms, mode) {
   if (mode !== "gpp" || !ms?.gppOn) return null;
   if (Number.isNaN(parseGppWithin(ms.gppWithin)))
-    return "GPP build mode: Within % of best must be a number from 0 to 100.";
+    return "Tracked shapes: Within % of best must be a number from 0 to 100.";
   if (Number.isNaN(parseGppCopies(ms.gppCopies)))
-    return "GPP build mode: Max copies must be a number above 0, or blank for no limit.";
+    return "Tracked shapes: Max copies must be a number above 0, or blank for no limit.";
   return null;
 }
 
@@ -366,8 +366,7 @@ export function poolOptNext(action, ms, row, kind, board) {
   return toggleExclude(ms, row, kind);
 }
 
-/** The line under the heading: "2 included: Jayden Daniels, Brock Purdy · 1 locked: George Kittle" (a Captain lock reads
- *  "Brock Purdy (CPT)"); "" when nobody is included or locked. */
+/** The line under the heading: "Forced 2 · Locked 1"; "" when nobody is included or locked. */
 export function statusLineText(ms, board, seated = []) {
   const { candOf, rowOf } = boardIndex(board);
   const nameOf = (person) => rowOf.get(person)?.name ?? person;
@@ -377,10 +376,10 @@ export function statusLineText(ms, board, seated = []) {
   };
   const parts = [];
   const inc = ms.includes.filter((id) => rowOf.has(id));
-  if (inc.length) parts.push(`${inc.length} included: ${inc.map(nameOf).join(", ")}`);
+  if (inc.length) parts.push(`Forced ${inc.length}`);
   // The men clicked into the lineup are not counted here: the working lineup is just below (Adam's iPad walk of 12-24); a padlock is said as locked.
-  const locks = ms.locks.filter((id) => candOf.has(id)).map(label);
-  if (locks.length) parts.push(`${locks.length} locked: ${locks.join(", ")}`);
+  const locks = ms.locks.filter((id) => candOf.has(id));
+  if (locks.length) parts.push(`Locked ${locks.length}`);
   return parts.join(" · ");
 }
 
@@ -621,7 +620,7 @@ const OBJECTIVE_WORD = { proj: "projection", median: "median" };
 /** The basis a cash build is made by, as the server picks it (server/lineup/cash.js cashBasis) from the board's mode.cashMode:
  *  TwoGun's median while TwoGun is this game's only ticked projection source ("twogun"), else the projection. */
 export function cashBasisText(cashMode) {
-  return cashMode === "twogun" ? "TwoGun's median" : "Projection";
+  return cashMode === "twogun" ? "Median" : "Projection";
 }
 
 /** The one-line summary beside Make (classic optSummaryText): "20 lineups by projection, 2 unique players between any two · max 4
@@ -629,7 +628,7 @@ export function cashBasisText(cashMode) {
 export function summaryText(ms, mode, board, variancePos = null) {
   const s = buildSettings(ms, mode, board, [], variancePos);
   if (mode === "cash")
-    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).replace(/^Projection$/, "projection")} · ${teamLimitsSummary(s, board)}`;
+    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).toLowerCase()} · ${teamLimitsSummary(s, board)}`;
   const parts = [
     `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
   ];
@@ -640,7 +639,7 @@ export function summaryText(ms, mode, board, variancePos = null) {
   if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0
   if (s.gppMode)
     parts.push(
-      `GPP build mode: within ${s.gppWithinPct}% of best${s.gppMaxCopies === null ? "" : `, at most ${s.gppMaxCopies} copies`}`,
+      `Tracked shapes: within ${s.gppWithinPct}% of best${s.gppMaxCopies === null ? "" : `, at most ${s.gppMaxCopies} copies`}`,
     );
   return parts.join(" · ");
 }

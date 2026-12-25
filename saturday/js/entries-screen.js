@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=8c4de1064f";
-import { lineupLabel } from "./lineup-tags.js?v=8c4de1064f";
-import { shownTotal } from "./totals.js?v=8c4de1064f";
+import { escapeHtml, dec1 } from "./format.js?v=03199f9eee";
+import { lineupLabel } from "./lineup-tags.js?v=03199f9eee";
+import { shownTotal } from "./totals.js?v=03199f9eee";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -13,25 +13,6 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export const CLASSIC_ROSTER_COLUMNS = Object.freeze(["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"]);
 /** The Showdown roster columns (server/lineup/dk-showdown-entries.js DK_SHOWDOWN_SLOTS), for the Showdown tab's config. */
 export const SHOWDOWN_ROSTER_COLUMNS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
-
-const STEPS = [
-  [
-    "Upload",
-    "Drop the entries CSV from DraftKings (Lineups, Edit Entries, Download CSV). Every entry row is read with its contest.",
-  ],
-  [
-    "Give lineups",
-    "Each contest is offered your saved lineups 1, 2, 3 in number order, one per entry. Double ups, 50/50s and head-to-heads are Cash and take your Cash lineups; everything else is GPP.",
-  ],
-  [
-    "Confirm",
-    "Suggestions are not written until you confirm them, per GPP and Cash tab. A row you set by hand stays as you set it.",
-  ],
-  [
-    "Download",
-    "Your file comes back byte for byte except the player cells of the rows with a lineup. Upload it on DraftKings' Upload Lineups page. Refused after the first kickoff.",
-  ],
-];
 
 /** The one-line status of each numbered step, { text, bad }: red when something still needs doing (NBA tabStatus). `s`: { file, entries,
  *  contests, n, waiting, locked, downloaded, noLineups }. */
@@ -83,31 +64,17 @@ ${b.locked ? stat("LOCK", "Locked", "the first game has kicked off", "red", b.lo
 <div class="barx"><button type="button" class="ol" data-action="entries-upload" title="Read a fresh DraftKings entries file; you can also drop it anywhere on this screen">New DK file</button><button type="button" class="go" data-action="entries-download" data-file="${esc(b.f.file)}" title="${esc(b.dlTitle)}"${off ? " disabled" : ""}>${b.busy ? "Preparing…" : `Download for DraftKings (${b.n})`}</button></div></div>`;
 }
 
-/** Screen 1 (NBA uploadHtml): the drop box, how entries work, the columns the app reads and this week's files. `m`: the section model
- *  (uploading, files, emptyText, rosterColumns). One wording for the app and the site (G74): the app keeps the file on this machine, the
- *  site in the visitor's browser. */
+/** Screen 1 (NBA uploadHtml): the drop box with the three steps and its one button, and this week's files once there are any (the
+ *  tester's D41: no explanation text). `m`: the section model (uploading, files). */
 export function uploadScreenHtml(m) {
-  const cols = ["Entry ID", "Contest Name", "Contest ID", "Entry Fee", ...(m.rosterColumns ?? [])];
-  const roster = m.rosterColumns ? "" : `<span class="wide">then the roster columns</span>`;
-  const kept =
-    "the file is kept (the app: on this computer; the website: in this browser only), so your picks are still here after a reload";
   const files = m.files ?? [];
   return `<div class="up-grid">
 <section class="drop" data-drop tabindex="0">
 <svg style="width:3.25rem;height:3.25rem" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M26 36V10M14 21l12-12 12 12M8 38v6h36v-6"/></svg>
-<h2>Drop your DraftKings entries file here</h2>
-<p>The CSV from DraftKings: Lineups, Edit Entries, Download CSV. Every entry row is read, then each entry is given one of your saved lineups.</p>
+<h2>1 Upload · 2 Assign · 3 Download</h2>
 <div class="dbtn"><button type="button" class="go" data-action="entries-upload"${m.uploading ? " disabled" : ""}>${m.uploading ? "Uploading…" : "Choose file"}</button></div>
-<small>DKEntries.csv · ${kept}</small>
 </section>
-<aside class="how">
-<h4>How entries work</h4>
-${STEPS.map((s, i) => `<div class="step"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${esc(s[1])}</p></div></div>`).join("")}
-</aside>
-<section class="cols"><h4>What the app looks for in the file</h4><div class="colgrid">${cols.map((c) => `<span>${esc(c)}</span>`).join("")}${roster}</div></section>
-<section class="recent"><h4>Files this week</h4>
-${files.length ? files.map((f) => `<div class="ru"><b>${esc(f.slate?.label ?? "Unknown slate")}</b><span class="en">${plural((f.entries ?? []).length, "entry", "entries")}</span><span class="fname" title="${esc(f.file)}">${esc(f.file)}</span><button type="button" class="ol" data-action="entries-open-file" data-file="${esc(f.file)}">Open</button></div>`).join("") : `<div class="ru dim entries-empty">${esc(m.emptyText)}</div>`}
-</section></div>`;
+${files.length ? `<section class="recent"><h4>Files this week</h4>${files.map((f) => `<div class="ru"><b>${esc(f.slate?.label ?? "Unknown slate")}</b><span class="en">${plural((f.entries ?? []).length, "entry", "entries")}</span><span class="fname" title="${esc(f.file)}">${esc(f.file)}</span><button type="button" class="ol" data-action="entries-open-file" data-file="${esc(f.file)}">Open</button></div>`).join("")}</section>` : ""}</div>`;
 }
 
 /**

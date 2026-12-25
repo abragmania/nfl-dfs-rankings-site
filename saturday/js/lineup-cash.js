@@ -2,9 +2,9 @@
 // Must = the lock, Want = his cash pool, Fine = the default; Want and Fine retired Monday 11-23 item 4 for NBA's Lock, NO and Exclude). No DOM access; lineup.js (job 3b) wires it.
 // lineup.js savePersisted writes playerMax, playerMin, mode, cash (the Want lists only, kept and ignored since 11-23), sort and the count-defaults version; the slots, locks, excludes, stack panels, Spread defenses, avoided games and Cash's
 // lineup count and cap per team live per slate in the browser's one memory (memory.js, lineup-memory-sync.js). loadedId and saveName live in memory (swapModeStash keeps them).
-import { escapeHtml, money, dec1 } from "./format.js?v=8c4de1064f";
-import { shownTotal } from "./totals.js?v=8c4de1064f";
-import { rowIsOut } from "./out.js?v=8c4de1064f";
+import { escapeHtml, money, dec1 } from "./format.js?v=03199f9eee";
+import { shownTotal } from "./totals.js?v=03199f9eee";
+import { rowIsOut } from "./out.js?v=03199f9eee";
 
 const SALARY_CAP = 50000;
 export const UNUSED_CAP_WARN = 400;
@@ -145,13 +145,13 @@ export function scoreOfRow(row, basis) {
   return median !== null && rowIsOut(row) ? 0 : median;
 }
 
-/** The median total of a cash lineup built by median: "98.0 median", or "— median (a player has no TwoGun median)"; "" on any other basis (the card's totals block carries it after the four figures). */
+/** The median total of a cash lineup built by median: "Median 98.0", or "Median — (a player has no TwoGun median)"; "" on any other basis (the card's totals block carries it after the four figures). */
 export function cashMedianText(lineup, basis) {
   if (basis !== "median") return "";
   const meds = (lineup?.players ?? []).map((p) => p.median);
   const allMed = meds.length > 0 && meds.every((m) => finite(m) !== null);
   const sum = lineup?.median === null ? null : allMed ? shownTotal(meds) : finite(lineup?.median);
-  return sum === null ? "— median (a player has no TwoGun median)" : `${dec1(sum)} median`;
+  return sum === null ? "Median — (a player has no TwoGun median)" : `Median ${dec1(sum)}`;
 }
 
 export function unusedCapText(salary, cap = SALARY_CAP) {

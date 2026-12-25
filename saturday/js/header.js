@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=8c4de1064f";
-import { uploadCsv, isSampleMode } from "./api.js?v=8c4de1064f";
-import { routeDkUpload } from "./dk-csv-kind.js?v=8c4de1064f";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=8c4de1064f";
-import { slateTileText } from "./state.js?v=8c4de1064f";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=8c4de1064f";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=03199f9eee";
+import { uploadCsv, isSampleMode } from "./api.js?v=03199f9eee";
+import { routeDkUpload } from "./dk-csv-kind.js?v=03199f9eee";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=03199f9eee";
+import { slateTileText } from "./state.js?v=03199f9eee";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=03199f9eee";
 
 // Builds one amber pill per stale-or-failed source id. `sources` may be null/empty (right after an
 // upload, before the board has loaded) in which case the id itself is shown as the label, per the
@@ -194,7 +194,7 @@ function modeParts(mode) {
     `<button type="button" class="tg-mode-btn${active === value ? " active" : ""}" data-mode-set="${value}" aria-pressed="${active === value}">${label}</button>`;
   const applies = appliesText(scope);
   const withScope = (text) => (scope ? `${text} · ${scope}` : text);
-  const switchHtml = `<span class="tg-mode-switch" role="group" aria-label="${escapeHtml(scope ? `Numbers for ${scope}` : "Numbers shown")}" title="${escapeHtml(`Whose numbers show: the current sources or TwoGun's.${applies}`)}">${btn("current", "Current")}${btn("twogun", "TwoGun")}</span>`;
+  const switchHtml = `<span class="tg-mode-label">Projections</span><span class="tg-mode-switch" role="group" aria-label="${escapeHtml(scope ? `Numbers for ${scope}` : "Numbers shown")}" title="${escapeHtml(`Whose numbers show: the current sources or TwoGun's.${applies}`)}">${btn("current", "Current")}${btn("twogun", "TwoGun")}</span>`;
   let pill;
   const stale = active === "twogun" && (tg.status === "ok" || tg.status === "stale") ? staleTwoGun(tg) : null;
   if (active === "custom") {

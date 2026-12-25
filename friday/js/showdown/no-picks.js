@@ -4,7 +4,7 @@
 // are one NO: the build leaves him out of both seats unless he is locked or included, or held to his Min % share (server/lineup/showdown-no.js).
 // Kept per game and mode with the Lock and Exclude picks (optimizer-state.js `no`); the buttons carry data-sd-opt, so optimizer.js wirePoolControls
 // wires them as it wires Lock and Exclude. Markup only, pure.
-import { escapeHtml } from "../format.js?v=4b8ed8e73f";
+import { escapeHtml, lastName } from "../format.js?v=0a50aed287";
 
 const modeWord = (mode) => (mode === "cash" ? "Cash" : "GPP");
 
@@ -28,9 +28,12 @@ export function sdNoChipHtml({ mode, men }) {
     .map((r) => {
       const id = escapeHtml(String(r.id));
       const name = escapeHtml(r.name ?? String(r.id));
-      return `<span class="nonm">${name}<button type="button" class="nox" data-sd-opt="no" data-kind="flex" data-id="${id}" title="Clear NO on ${name}" aria-label="Clear NO on ${name}">✕</button></span>`;
+      return `<span class="nonm">${escapeHtml(lastName(r.name ?? String(r.id)))}<button type="button" class="nox" data-sd-opt="no" data-kind="flex" data-id="${id}" title="Clear NO on ${name}" aria-label="Clear NO on ${name}">✕</button></span>`;
     })
     .join("");
-  const clear = `<button type="button" class="noclr" data-sd-opt="no-clear" data-kind="flex" data-id="${escapeHtml(String(men[0].id))}">clear all</button>`;
-  return `<div class="nobar"><span class="nochip" role="group" aria-label="NO list, ${word}" title="Builds in ${word} leave these men out as Captain and at FLEX, unless locked or included, or held to his Min % share. Their excludes, projections and exposures are untouched."><span class="nolbl">🚫 NO · ${word}</span>${each}${clear}</span></div>`;
+  const clear =
+    men.length === 1
+      ? ""
+      : `<button type="button" class="noclr" data-sd-opt="no-clear" data-kind="flex" data-id="${escapeHtml(String(men[0].id))}">clear all</button>`;
+  return `<div class="nobar"><span class="nochip" role="group" aria-label="NO list, ${word}" title="Builds in ${word} leave these men out as Captain and at FLEX, unless locked or included, or held to his Min % share. Their excludes, projections and exposures are untouched."><span class="nolbl">Not in ${word}:</span>${each}${clear}</span></div>`;
 }

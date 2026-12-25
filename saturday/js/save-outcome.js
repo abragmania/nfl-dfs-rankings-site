@@ -1,7 +1,7 @@
 // What a Save or a Save all of lineups did, in plain words (PROJECT.md Part 4 item 5, Adam 6:30 PM 11-09): a lineup already saved is never refused and never saved
 // twice. Its card reads Saved ✓, a hand-built one says where it is saved, and Save all says how many it saved, how many it skipped as already saved and which it could not
 // save, with the reason (nothing dropped silently, G62). Classic and Showdown, the app and the public site. Pure; no DOM, no requests.
-import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=8c4de1064f";
+import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=03199f9eee";
 
 /** The server's and the site's answer for a lineup whose men are already saved in that mode (server/lineups/duplicate.js DUPLICATE_CODE). */
 export const ALREADY_SAVED_CODE = "DUPLICATE_LINEUP";
@@ -38,9 +38,9 @@ export function saveOutcome({ asked, saved = 0, skipped = [], failed = [] }) {
   return { text: parts.join(" "), tone: failed.length ? TONE_ERROR : TONE_NOTICE };
 }
 
-/** What a Load says, where the lineup went (walkthrough friction, PROJECT.md Part 4 item 5): `name` the lineup's, `mode` "gpp" or "cash" (the tab whose working lineup took it). */
-export function loadedText(name, mode) {
-  return `Loaded ${name ? `"${name}"` : "the lineup"} into your ${mode === "cash" ? "Cash" : "GPP"} lineup here.`;
+/** What a Load says (walkthrough friction, PROJECT.md Part 4 item 5): one word, the tester's D8. */
+export function loadedText() {
+  return "Loaded";
 }
 
 /** A hand-built lineup's Save that found it already saved: where it is, never a refusal. `name` the saved twin's name when the list has it. */

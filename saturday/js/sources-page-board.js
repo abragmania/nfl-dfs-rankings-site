@@ -3,19 +3,17 @@
 // per season and week), and a Showdown game's page the same way (makeSiteShowdownApi -> site-src/site-sd-sources.js, per game); nothing is sent to
 // a server. A slate or game whose inputs were not published, and sample data, get the read-only page built from the board it already holds
 // (selectionFromBoard). Also the names a source gave that matched nobody on the slate (D27), which the rows show as a small expander.
-import { escapeHtml } from "./format.js?v=8c4de1064f";
-import { activeSlateRows } from "./state.js?v=8c4de1064f";
-import { slateTeamSet, unmatchedPartsHtml } from "./unmatched.js?v=8c4de1064f";
-import { sourceIsTicked } from "./sources-page-html.js?v=8c4de1064f";
-import { SHORT_LABEL } from "./source-labels.js?v=8c4de1064f";
+import { escapeHtml } from "./format.js?v=03199f9eee";
+import { activeSlateRows } from "./state.js?v=03199f9eee";
+import { slateTeamSet, unmatchedPartsHtml } from "./unmatched.js?v=03199f9eee";
+import { sourceIsTicked } from "./sources-page-html.js?v=03199f9eee";
+import { SHORT_LABEL } from "./source-labels.js?v=03199f9eee";
 
 export const SAMPLE_NOTE = "This is sample data, so the sources cannot be changed here.";
 export const SHOWDOWN_SITE_NOTE =
   "This game's source choices are made in the app: its inputs were not published with it. This shows the sources the published board was built from.";
 export const MAIN_SITE_NOTE =
   "The main slate's source choices are made in the app: its inputs were not published with it. This shows the sources the published board was built from.";
-export const SITE_QUIET =
-  "Changes re-rank the board in your browser from the data published with it. They are kept in this browser only.";
 const OFF_WHY = "This source was switched off when the board was published, so nothing was pulled for it.";
 
 // Board source status -> the page's: the board says live/file/ok for a good pull, stale for a kept copy (as server/sources/selection-view.js does).
@@ -119,7 +117,7 @@ export function selectionFromBoard(board, showdown, opts = {}) {
     appliesTo: "",
     writable: edit.on,
     note: edit.on ? "" : edit.note,
-    quiet: edit.on ? SITE_QUIET : "",
+    quiet: "",
     sections,
     shownOnly: [],
     siteLocal: { changed },
@@ -143,7 +141,7 @@ export function makeSiteMainApi(fns) {
     const r = await fns.postSources({ slate: "main", ...patch });
     if (!r || r.ok === false || !r.body)
       throw new Error(r?.error?.message ?? "The source choices could not be read on this device.");
-    return { ...r.body, quiet: SITE_QUIET, siteLocal: { changed: r.body.siteLocal?.changed ?? 0 } };
+    return { ...r.body, quiet: "", siteLocal: { changed: r.body.siteLocal?.changed ?? 0 } };
   };
   return {
     get: () => body({ op: "read" }),
@@ -167,8 +165,8 @@ export function makeSiteShowdownApi(fns) {
     const r = await fns.postSources(patch);
     if (!r || r.ok === false || !r.body)
       throw new Error(r?.error?.message ?? "The source choices could not be read on this device.");
-    // As the classic page on the site: the line that changes are kept in this browser only, and (with the visitor's own choices showing) the count and the one button that puts them back.
-    return { ...r.body, quiet: SITE_QUIET, siteLocal: { changed: r.body.siteLocal?.changed ?? 0 } };
+    // As the classic page on the site: (with the visitor's own choices showing) the count and the one button that puts them back.
+    return { ...r.body, quiet: "", siteLocal: { changed: r.body.siteLocal?.changed ?? 0 } };
   };
   return {
     get: (slate) => body({ showdown: slate, op: "read" }),

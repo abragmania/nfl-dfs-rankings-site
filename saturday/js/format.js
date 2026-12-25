@@ -2,7 +2,7 @@
 // slicing the clock characters straight out of a string (D30): we never construct a Date, never
 // convert timezones, never validate — we just print the characters the server or the CSV gave us.
 
-import { isDarkTheme } from "./theme-choice.js?v=8c4de1064f"; // NBA parity batch 13: Navy is a dark page too
+import { isDarkTheme } from "./theme-choice.js?v=03199f9eee"; // NBA parity batch 13: Navy is a dark page too
 
 export function escapeHtml(value) {
   return String(value).replace(
@@ -16,6 +16,14 @@ export function escapeHtml(value) {
         "'": "&#39;",
       })[c],
   );
+}
+
+/** "Tanner McKee" reads "McKee", "Marvin Harrison Jr." "Harrison Jr."; a one-word name stays. For two-word labels. */
+export function lastName(name) {
+  const words = String(name ?? "")
+    .trim()
+    .split(/\s+/);
+  return words.length > 1 ? words.slice(1).join(" ") : words[0];
 }
 
 export function money(n) {
