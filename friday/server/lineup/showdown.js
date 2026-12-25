@@ -13,11 +13,11 @@
 // The lineups maximise projection: the "lev" and "projMinusOwn" objectives are retired (Adam 2026-10-15, Lev
 // measure to be redesigned; projection minus ownership removed), and a request naming one is built on projection
 // with the classic optimiser's note (optimize.js retiredObjectiveNote).
-import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=7e144f0537";
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=7e144f0537"; // pure leaf: the ten minute limit and its sentence
-import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=7e144f0537"; // pure; the classic Optimizer's median scoring
-import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=7e144f0537"; // pure
-import { listNames } from "./soft.js?v=7e144f0537"; // pure; "A, B and C"
+import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=1cbed8755a";
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=1cbed8755a"; // pure leaf: the ten minute limit and its sentence
+import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=1cbed8755a"; // pure; the classic Optimizer's median scoring
+import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=1cbed8755a"; // pure
+import { listNames } from "./soft.js?v=1cbed8755a"; // pure; "A, B and C"
 
 export const SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 export const SHOWDOWN_FLEX = Object.freeze(["QB", "RB", "WR", "TE", "K", "DST"]);

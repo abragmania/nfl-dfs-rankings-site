@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=7e144f0537";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=7e144f0537";
-import { remPx } from "./rem-scale.js?v=7e144f0537"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=1cbed8755a";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=1cbed8755a";
+import { remPx } from "./rem-scale.js?v=1cbed8755a"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in the standard's order (A1): star, name, Sal, Proj, Own, Val, then the row controls, thumbs, lock, exclude, Min %, Max %, then the rest: the columns the retired ranked list had
  *  (C9, C10, C17): Pos (the name cell already carries the position chip, so it starts off), TwoGun's Med, Nuke, 3x% and 4x% (drawn only on a TwoGun board, on by default), Tags (on by default: the tags he researched stay on screen). */

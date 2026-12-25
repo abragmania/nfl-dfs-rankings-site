@@ -3,7 +3,7 @@
 // weight the board was published with. Only read now, once, to carry what still maps into the visitor's choices in the new form (G62: what cannot be
 // carried is counted and said at the Sources page foot); nothing writes this form any more. The re-blend that used to live here is gone: the board is
 // made by the app's own applySources from the baked engine inputs.
-import { TWOGUN_ID, validateSelection, SELECTION_VERSION } from "../server/sources/selection-core.js?v=7e144f0537";
+import { TWOGUN_ID, validateSelection, SELECTION_VERSION } from "../server/sources/selection-core.js?v=1cbed8755a";
 
 export const WEIGHTS_PREFIX = "nfldfs-site-weights:";
 export const weightsKey = (season, week) => `${WEIGHTS_PREFIX}${season}-w${String(week).padStart(2, "0")}`;

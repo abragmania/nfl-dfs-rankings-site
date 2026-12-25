@@ -1,7 +1,7 @@
 // Sort options for the New and Saved lineups lists, and the GPP `Popularity` sort (Adam 2026-10-17: sort by proj, own% and median; the readings
 // themselves are lineup-contrarian.js). Pure; lineup.js imports it and holds the state. Nothing here reads the server.
-import { shownTotal } from "./totals.js?v=7e144f0537";
-import { escapeHtml, dec1 } from "./format.js?v=7e144f0537";
+import { shownTotal } from "./totals.js?v=1cbed8755a";
+import { escapeHtml, dec1 } from "./format.js?v=1cbed8755a";
 
 const finite = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const POPULARITY_TITLE = "The nine men's total Own against the field's; least popular first";

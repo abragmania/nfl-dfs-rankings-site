@@ -572,6 +572,8 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .mode-tile.active{background:var(--am);border-color:var(--am);color:#000}
 .nl .mode-tile{margin-left:-1px}
 @media (min-width:901px){.nl .top>:is(.grow,#top-slates,#tg-mode,.header-actions){order:1}.nl .top .themes{margin-left:auto}} /* the theme switch ends the first line, so more slates never push it onto a third */
+/* Up to 900 wide the narrow table's spare width goes to the Player column, not to a wide empty Exclude cell (Adam's iPad, 7:40 PM 12-24). */
+@media (max-width:900px){.nl #thead th.k-excl,.nl #sd-thead th.k-excl{width:2.75rem}.nl #thead th.pl,.nl #sd-thead th.pl{width:auto}}
 @media (max-width:900px){.nl .mode-tile{font-size:0.75rem;padding:0.4375rem 0.5rem}.nl .mode-upload-tile{margin-left:-1px}}
 .nl .mode-upload-tile{margin-left:0.5rem}
 /* The Showdown's one game line in the filter bar's right half (showdown/game-tile.js) and the quiet line over the bar. */

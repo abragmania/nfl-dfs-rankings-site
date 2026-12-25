@@ -6,15 +6,15 @@
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
 // exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
-import { escapeHtml } from "../format.js?v=17744f332f";
-import { isSampleMode } from "../api.js?v=17744f332f";
-import { onSitePage } from "../tabs.js?v=17744f332f"; // the one is-site check
-import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=17744f332f"; // the one JSON reader's sentences (🔵 866b0ce B4)
-import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=17744f332f"; // the requests; on the public site its stand-in answers them in the browser (D71)
-import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=17744f332f";
-import { twogunTicked } from "./figures-label.js?v=17744f332f";
-import { sigFig2, copiesText } from "./field-explain.js?v=17744f332f"; // the field model's words (D82)
-import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=17744f332f"; // the panel's face (split out at the 600-line ceiling)
+import { escapeHtml } from "../format.js?v=ef49527a10";
+import { isSampleMode } from "../api.js?v=ef49527a10";
+import { onSitePage } from "../tabs.js?v=ef49527a10"; // the one is-site check
+import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=ef49527a10"; // the one JSON reader's sentences (🔵 866b0ce B4)
+import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=ef49527a10"; // the requests; on the public site its stand-in answers them in the browser (D71)
+import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=ef49527a10";
+import { twogunTicked } from "./figures-label.js?v=ef49527a10";
+import { sigFig2, copiesText } from "./field-explain.js?v=ef49527a10"; // the field model's words (D82)
+import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=ef49527a10"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
@@ -28,7 +28,7 @@ export {
   sourceTitle,
   toneColour,
   meterHover,
-} from "./meter-face.js?v=17744f332f";
+} from "./meter-face.js?v=ef49527a10";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";

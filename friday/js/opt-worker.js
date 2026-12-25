@@ -4,8 +4,8 @@
 // back to the page's thread when the browser cannot. Message in: {id, kind, args} (kind "showdown": the arguments of
 // site-showdown.js showdownGenerateResponse; otherwise those of site-generate.js generateResponse); messages out: {id, partial} (the
 // engine's answer so far) after each finished lineup, then {id, response}.
-import { generateResponse, errorBody } from "./site-generate.js?v=7e144f0537";
-import { showdownGenerateResponse, SHOWDOWN_GENERATE_FAILED } from "./site-showdown.js?v=7e144f0537";
+import { generateResponse, errorBody } from "./site-generate.js?v=1cbed8755a";
+import { showdownGenerateResponse, SHOWDOWN_GENERATE_FAILED } from "./site-showdown.js?v=1cbed8755a";
 
 self.onmessage = (event) => {
   const { id, kind, args } = event.data ?? {};
