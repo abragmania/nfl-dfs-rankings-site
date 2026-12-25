@@ -26,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=f3ac602d49";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=f3ac602d49";
+import { pctToLineups, minLineups } from "./multi.js?v=e22ffa4652";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=e22ffa4652";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -45,14 +45,14 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=f3ac602d49";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=f3ac602d49";
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=f3ac602d49";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=f3ac602d49";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=f3ac602d49"; // the search pool and its notes
-import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=f3ac602d49"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=f3ac602d49";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=f3ac602d49"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=e22ffa4652";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=e22ffa4652";
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=e22ffa4652";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=e22ffa4652";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=e22ffa4652"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=e22ffa4652"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=e22ffa4652";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=e22ffa4652"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -63,8 +63,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=f3ac602d49";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=f3ac602d49"; // R88 Max total own
+} from "./sd-variance.js?v=e22ffa4652";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=e22ffa4652"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -75,8 +75,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=f3ac602d49"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=f3ac602d49";
+} from "./showdown-gpp.js?v=e22ffa4652"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=e22ffa4652";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -94,7 +94,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=f3ac602d49";
+} from "./showdown-multi-board.js?v=e22ffa4652";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -497,7 +497,6 @@ function build(
   const bentOut = new Set();
   const easedUntil = new Map();
   const lineups = [];
-  const madeSix = []; // each made lineup's six candidates, Captain first, for the rules' closing note
   const bends = [];
   const problems = [];
   const madeBefore = () =>
@@ -934,7 +933,6 @@ function build(
       personCounts.set(c.personId, (personCounts.get(c.personId) ?? 0) + 1);
     }
     lineups.push(lineup);
-    madeSix.push(men);
     if (variance && lineups.length === 1) notes.push(varianceNote(variance)); // on a batch with a lineup in it, so a snapshot says it too
     if (onLineup) {
       // A build ended early (site-src/site-worker.js, server/lib/app-build.js) is short of the lineups its percents were sized for, and says so.
@@ -958,9 +956,7 @@ function build(
   notes.push(...unmetMinNotes(plan, usedView, { complete: lineups.length === count, bentKeys, waits: new Map() }));
   const short = shortNote(lineups.length);
   if (short) notes.push(short);
-  // How many of the lineups each rule's IF held in, and which held in none (classic's note, if-rules.js touchedNote).
-  const touched = ready ? ready.touched(madeSix) : null;
-  if (touched) notes.push(touched);
+  // No note on how often each rule fired (Adam 2:08 AM 12-25: grey text he never reads); a rule switched off still says so.
   if (gpp.on) notes.push(...gppSummaryNotes(gpp, gppSkips, { best: gppBest, outside: gppOutside }));
   const answer = shown();
   return {

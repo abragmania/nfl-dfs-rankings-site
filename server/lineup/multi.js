@@ -23,20 +23,19 @@
 // keeps the entry points and re-exports every name it exported before. The multi-*.js files are internal to this one: import the engine through
 // multi.js only. A repo-wide grep (2026-12-04) found two exceptions, both reading multi-settings.js directly: no-list.js and showdown-no.js (minLineups)
 // and tests/no-list.test.mjs (pctToLineups, RULE_KEYS); multi.js re-exports those names too.
-import { warn } from "../lib/log.js?v=f3ac602d49";
-import { BUILD_CEILING_MS } from "./build-control.js?v=f3ac602d49"; // pure leaf: the one ten minute limit
-import { mustAboveCapNotes } from "./qb-stacks.js?v=f3ac602d49"; // pure; per-QB stack settings
-import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=f3ac602d49"; // pure; Min % and soft rules
-import { cashEngineSettings } from "./cash.js?v=f3ac602d49"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { byRealTotal } from "./sd-variance.js?v=f3ac602d49"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=f3ac602d49";
-import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=f3ac602d49"; // pure; team, game and ownership rules
-import { lrCounts, touchedNote } from "./if-rules.js?v=f3ac602d49"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
-import { prepare } from "./multi-prepare.js?v=f3ac602d49";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=f3ac602d49";
-import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=f3ac602d49";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=f3ac602d49"; // pure; a blocked build names its blocker (crawl D7)
-import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=f3ac602d49";
+import { warn } from "../lib/log.js?v=e22ffa4652";
+import { BUILD_CEILING_MS } from "./build-control.js?v=e22ffa4652"; // pure leaf: the one ten minute limit
+import { mustAboveCapNotes } from "./qb-stacks.js?v=e22ffa4652"; // pure; per-QB stack settings
+import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=e22ffa4652"; // pure; Min % and soft rules
+import { cashEngineSettings } from "./cash.js?v=e22ffa4652"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { byRealTotal } from "./sd-variance.js?v=e22ffa4652"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=e22ffa4652";
+import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=e22ffa4652"; // pure; team, game and ownership rules
+import { prepare } from "./multi-prepare.js?v=e22ffa4652";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=e22ffa4652";
+import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=e22ffa4652";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=e22ffa4652"; // pure; a blocked build names its blocker (crawl D7)
+import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=e22ffa4652";
 export {
   RULE_KEYS,
   LEGACY_RULE_KEYS,
@@ -48,9 +47,9 @@ export {
   dkKeyOf,
   pctToLineups,
   minLineups,
-} from "./multi-settings.js?v=f3ac602d49";
-export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=f3ac602d49";
-export { usableDsts } from "./multi-search.js?v=f3ac602d49";
+} from "./multi-settings.js?v=e22ffa4652";
+export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=e22ffa4652";
+export { usableDsts } from "./multi-search.js?v=e22ffa4652";
 
 // --------------------------------------------------------------------------------------------------------
 // Entry point
@@ -285,8 +284,7 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
   notes.push(
     ...mustAboveCapNotes(mustAboveCapItems(st, opts, counts, prevKeys.slice(existingList.length)), b.lineups.length),
   );
-  const touched = lineupRulesTouched(st, b.lineups);
-  if (touched) notes.push(touched);
+  // No note on how often each rule fired (Adam 2:08 AM 12-25: grey text he never reads); a rule switched off still says so.
   const short = shortNote(b.lineups.length);
   if (short) notes.push(short);
   const answer = shown(b.lineups, b.bends);
@@ -302,18 +300,6 @@ function variedOrder(lineups, bends, boosting) {
   const keyed = lineups.map((l) => ({ l, total: l.boost?.proj ?? l.proj }));
   const out = byRealTotal(keyed, bends, [], "total");
   return { lineups: out.lineups.map((k) => k.l), bends: out.bends };
-}
-
-/** The note after a build saying how many of the lineups made each group limit or if-then rule's IF held in, and which held in none (if-rules.js touchedNote); null for none. */
-function lineupRulesTouched(st, lineups) {
-  if (!st.lineupRules?.length || !lineups.length) return null;
-  const counts = lineups.map((l) =>
-    lrCounts(
-      st.lrSets.length,
-      l.ids.map((id) => st.candByKey.get(st.keyOfId.get(String(id)))),
-    ),
-  );
-  return touchedNote(st.lineupRules, counts);
 }
 
 /**

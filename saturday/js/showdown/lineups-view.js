@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=04ebe153ec";
-import { cardHtml, exposureHtml, provenanceShort, provenanceText, provenanceTitle } from "./optimizer-view.js?v=04ebe153ec";
-import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=04ebe153ec";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=04ebe153ec";
+import { escapeHtml } from "../format.js?v=dd78f298f1";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=dd78f298f1";
+import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=dd78f298f1";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=dd78f298f1";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=04ebe153ec"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=04ebe153ec";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=04ebe153ec";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=04ebe153ec";
-import { numberLineups } from "../lineup-tags.js?v=04ebe153ec";
-import { lineupModeOf } from "../lineup-cash.js?v=04ebe153ec";
-import { lineupTotals } from "../lineup-totals.js?v=04ebe153ec";
-import { statusLineHtml } from "../row-message.js?v=04ebe153ec";
-import { playerFigures } from "./lineup-meter.js?v=04ebe153ec";
-import { findRow } from "./lineup-saved.js?v=04ebe153ec";
-import { noLineHtml } from "../no-picks.js?v=04ebe153ec"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=dd78f298f1"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=dd78f298f1";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=dd78f298f1";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=dd78f298f1";
+import { numberLineups } from "../lineup-tags.js?v=dd78f298f1";
+import { lineupModeOf } from "../lineup-cash.js?v=dd78f298f1";
+import { lineupTotals } from "../lineup-totals.js?v=dd78f298f1";
+import { statusLineHtml } from "../row-message.js?v=dd78f298f1";
+import { playerFigures } from "./lineup-meter.js?v=dd78f298f1";
+import { findRow } from "./lineup-saved.js?v=dd78f298f1";
+import { noLineHtml } from "../no-picks.js?v=dd78f298f1"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=04ebe153ec"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=dd78f298f1"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,7 +44,7 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=04ebe153ec";
+} from "./lineups-store.js?v=dd78f298f1";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -179,15 +179,18 @@ export function recentFirst(list) {
 }
 
 function buildInfoHtml(b) {
+  // No grey lines over the cards (Adam 2:08 AM 12-25: "I'll never read it"): the source and time ride on the build title's hover; only a rule switched off
+  // for the build is drawn, because it changed what was built.
+  return optNotesHtml(drawnNotes(b.notes).filter((n) => /is off for these lineups/.test(n)));
+}
+
+/** The build title's hover: how it was built and its sources with their times. */
+function buildInfoTitle(b) {
   const basis =
     b.mode === "cash"
       ? `Built by ${b.basis === "median" ? "TwoGun's median" : "projection"}`
       : `Built from ${b.boardMode === "twogun" ? "TwoGun's projections" : "this game's sources"}, by ${OBJECTIVE_WORD[b.objective] ?? "projection"}`;
-  // The line itself is only the source and time (Adam 12-24, "TwoGun · 7:15 PM"); how it was built and the full source lines stay on its hover.
-  const full = [basis, provenanceText(b)].filter(Boolean).join(" · ");
-  const title = [full, provenanceTitle(b)].filter(Boolean).join("\n");
-  const short = provenanceShort(b);
-  return `${short ? `<div class="opt-note sdl-build-note" title="${escapeHtml(title)}">${escapeHtml(short)}</div>` : ""}${optNotesHtml(drawnNotes(b.notes))}`;
+  return [[basis, provenanceText(b)].filter(Boolean).join(" · "), provenanceTitle(b)].filter(Boolean).join("\n");
 }
 
 /** A GPP build shows one short line, whatever its stored notes say (a build kept from before the short note printed forty lines of shapes): mode, within N% of
@@ -217,7 +220,7 @@ function buildHeadHtml(b, ui, exposureOn, discarded = 0) {
     ui.confirmRemove === b.id
       ? `<span class="sdl-remove-ask" role="alertdialog" aria-label="${escapeHtml(REMOVE_QUESTION(n))}"><span>${escapeHtml(REMOVE_QUESTION(n))}</span><button type="button" class="sdl-mini danger" data-sdl-remove-yes="${escapeHtml(b.id)}">Remove</button><button type="button" class="sdl-mini" data-sdl-remove-no>Cancel</button></span>`
       : `<button type="button" class="sdl-mini danger" data-sdl-remove="${escapeHtml(b.id)}">Remove build</button>`;
-  return `<div class="sdl-build-head"><span class="sdl-build-title">${escapeHtml(headerText(b))}</span>${staleNoteHtml({ builtMs: Date.parse(b.at), facts: pullFacts("showdown") })}${expBtn}<button type="button" class="sdl-mini" data-sdl-download="${escapeHtml(b.id)}" title="Download this build's lineups as a DraftKings lineup file">Download (${n})</button>${remove}</div>`;
+  return `<div class="sdl-build-head"><span class="sdl-build-title" title="${escapeHtml(buildInfoTitle(b))}">${escapeHtml(headerText(b))}</span>${staleNoteHtml({ builtMs: Date.parse(b.at), facts: pullFacts("showdown") })}${expBtn}<button type="button" class="sdl-mini" data-sdl-download="${escapeHtml(b.id)}" title="Download this build's lineups as a DraftKings lineup file">Download (${n})</button>${remove}</div>`;
 }
 
 /**
