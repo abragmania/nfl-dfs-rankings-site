@@ -786,14 +786,51 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .st-counts { font-weight: 700; }
 .st-counts-out { color: var(--status-out); }
 .st-counts-in { color: var(--success); }
-/* The Injuries tab (injuries-tab.js): the Player status table's look, every column whole; the search box in the card head. */
-.inj-table td.st-c-name { width: auto; }
-.inj-table .inj-c-num { text-align: right; font-variant-numeric: tabular-nums; }
-.inj-table .inj-c-src { color: var(--text-muted); }
-.inj-table .inj-c-proj { font-variant-numeric: tabular-nums; }
-.inj-table .inj-missing { color: var(--status-out); font-weight: 600; }
-.inj-search { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.25rem 0.625rem; width: 15rem; font-size: var(--fs-sm); }
+/* The Injuries tab (injuries-tab.js), as NBA's: headline and pills, then a card per game, three across, as wide as its cards need and centred. */
+.inj-panel { width: 100%; max-width: 86rem; margin: 0 auto; }
+.inj-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.inj-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+.inj-title { margin: 0; font-size: 1.75rem; }
+.inj-sub { color: var(--text); font-size: 1rem; }
+.inj-info { display: inline-block; min-width: 1.25rem; margin-left: 0.5rem; border: 1px solid var(--border); border-radius: 50%; text-align: center; cursor: help; }
+.inj-search { margin-left: auto; background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); padding: 0.375rem 0.625rem; width: 16rem; font-size: var(--fs-sm); }
 .inj-search:focus { outline: none; border-color: var(--accent); }
+.inj-pills { display: inline-flex; border: 1px solid var(--border); }
+.inj-panel .inj-pill { cursor: pointer; background: var(--bg-elevated-2); color: var(--text); border: 0; padding: 0.375rem 0.875rem; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+.inj-panel .inj-pill.active { background: var(--accent); color: var(--on-accent); }
+.inj-grid { display: grid; grid-template-columns: repeat(var(--inj-cols, 3), minmax(0, 28rem)); justify-content: center; align-items: start; gap: 1rem; }
+.inj-card { min-width: 0; background: var(--bg-elevated); border: 1px solid var(--border); }
+.inj-card-h { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0.75rem; background: var(--bg-elevated-2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.inj-match, .inj-team-h { display: inline-flex; align-items: center; gap: 0.375rem; }
+.inj-line { margin-left: auto; }
+.inj-logo { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+.inj-team-h { display: flex; padding: 0.5rem 0.75rem 0.25rem; font-weight: 700; }
+.inj-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.5rem; margin: 0 0.5rem 0.5rem; padding: 0.5rem 0.625rem; background: var(--bg-elevated-2); border-left: 0.25rem solid var(--border); }
+.inj-row-out { border-left-color: var(--status-out); }
+.inj-row-q, .inj-row-d { border-left-color: var(--accent); }
+.inj-row-p { border-left-color: #4da3ff; }
+.inj-row-in { border-left-color: var(--success); }
+.inj-who { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.inj-name { font-size: 1.25rem; font-weight: 700; }
+.inj-badge, .inj-tier { padding: 0.0625rem 0.5rem; font-size: 0.8125rem; font-weight: 800; white-space: nowrap; cursor: help; border: 1px solid var(--border); }
+.inj-b-out { background: var(--status-out); border-color: var(--status-out); color: #ffffff; }
+.inj-b-q { border-color: var(--accent); color: var(--accent-text); }
+.inj-b-d { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.inj-b-p { border-color: #4da3ff; color: #4da3ff; }
+.inj-b-in { border-color: var(--success); color: var(--success); }
+.inj-tier-key { border-color: var(--accent); color: var(--accent-text); }
+.inj-facts { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; column-gap: 0.375rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.inj-facts i { font-style: normal; color: var(--text-muted); }
+.inj-missing { color: var(--status-out); }
+.inj-set { grid-column: 2; grid-row: 1; justify-self: end; white-space: nowrap; }
+.inj-set .sp-seg-btn { padding: 0.125rem 0.5rem; }
+.inj-quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; margin-top: 0.75rem; }
+@media (max-width: 999px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } }
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 600px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } } /* a tablet upright lays out 1180 wide and draws this tab larger */
+@media (max-width: 599px) {
+  .inj-grid { grid-template-columns: minmax(0, 1fr); }
+  .inj-search { margin-left: 0; width: 100%; }
+}
 .sp-status .st-none { padding: 0.5rem 1.125rem; }
 /* The Sources page's Player status, cut to one line (upgrade F2): its table lives on the Injuries tab. */
 .sources-panel:not([hidden]) .sp-statusline { order: 3; grid-column: 1 / -1; padding: 0.375rem 1.125rem; font-size: var(--fs-sm); color: var(--text-muted); }
@@ -2246,8 +2283,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
 /* The Sources page is wider than the other screens (its two source cards need about 1800px to show every column whole). */
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { max-width: min(100vw, 125rem); }
-:is(#classic-main, #showdown-main):has(> #injuries-panel:not([hidden])) { max-width: min(100vw, 125rem); } /* UI sweep 12-06 item 8: the Injuries table fills the content width as Sources does, no centred 97.5rem card */
-@media (min-width: 1181px) { .inj-panel { width: fit-content; max-width: 100%; } } /* a desktop window: the card is as wide as its table's columns, as NBA's, never spread across the window with holes between columns (Adam 7:54 PM 12-24) */
+:is(#classic-main, #showdown-main):has(> #injuries-panel:not([hidden])) { max-width: min(100vw, 125rem); } /* the Injuries cards take the content width Sources does, so three fit (the panel itself stops at its cards' width) */
 .sp-top-solo { grid-template-columns: minmax(0, 1fr); }
 .sp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
 @media (max-width: 1100px) { .sp-top { grid-template-columns: minmax(0, 1fr); } }
@@ -2737,12 +2773,12 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sd-swaps-row > :empty { display: none; }
   .sd-swaps-name { overflow: visible; text-overflow: clip; }
 }
-/* An upright phone: the Sources and Injuries tables read as the player list does, a man or a source over two or three lines, so nothing runs sideways. */
+/* An upright phone: the Sources tables read as the player list does, a source over two or three lines, so nothing runs sideways. */
 @media (max-width: 599px) {
-  :is(.sp-table, .sp-shown-table, .inj-table), :is(.sp-table, .sp-shown-table, .inj-table) tbody { display: block; width: 100%; }
-  .sp-table :is(colgroup, thead), .inj-table thead { display: none; }
-  .sp-table tr, .sp-shown-table tr, .inj-table tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.125rem; padding: 0.3125rem 0.5rem; border-bottom: 1px solid var(--border); }
-  .sp-table td, .sp-shown-table td, .inj-table td { display: block; box-sizing: border-box; width: auto; height: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .sp-table, .sp-shown-table, :is(.sp-table, .sp-shown-table) tbody { display: block; width: 100%; }
+  .sp-table :is(colgroup, thead) { display: none; }
+  .sp-table tr, .sp-shown-table tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.125rem; padding: 0.3125rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .sp-table td, .sp-shown-table td { display: block; box-sizing: border-box; width: auto; height: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
   .sp-table tr:not(.sp-err-row, .sp-um-row) { padding-left: 2.5rem; }
   .sp-table td.sp-c-tick { flex: 0 0 1.5rem; margin-left: -2rem; padding: 0; }
   .sp-table td.sp-c-name { flex: 1 1 0; }
@@ -2756,21 +2792,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sp-table tr:is(.sp-err-row, .sp-um-row) td { flex: 1 1 100%; padding-left: 2rem; }
   .sp-shown-table td:first-child { flex: 1 1 0; padding: 0; }
   .sp-shown-table td.sp-shown-status { width: auto; padding: 0; }
-  .st-table:not(.inj-table) :is(th, td) { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.75rem; }
-  .st-table:not(.inj-table) :is(th, td):first-child { padding-left: 0.5rem; }
-  .inj-table tbody tr::after { content: ""; order: 1; flex: 0 0 100%; height: 0; }
-  .inj-table .sp-seg-btn { padding: 0.125rem 0.375rem; }
-  .inj-table td.st-c-name { flex: 1 1 auto; width: auto; white-space: nowrap; }
-  .inj-table td:is(:nth-child(2), :nth-child(3), .inj-c-num) { flex: 0 0 auto; }
-  .inj-table td.st-c-set { order: 1; flex: 0 0 auto; margin-left: auto; }
-  .inj-table td:is(.inj-c-src, .inj-c-hid, .inj-c-proj) { order: 2; flex: 0 0 auto; max-width: 100%; font-size: 0.75rem; }
-  .inj-table td:nth-child(5) { flex-basis: auto; margin-left: 0; }
-  .inj-table td:nth-child(5)::before { content: "ESPN "; color: var(--text-dim); }
-  .inj-table td:nth-child(6)::before { content: "Sleeper "; color: var(--text-dim); }
-  .inj-table td:nth-child(7)::before { content: "TwoGun "; color: var(--text-dim); }
-  .inj-table td:nth-child(8)::before { content: "Rule "; color: var(--text-dim); }
-  .inj-table td.inj-c-proj::before { content: "Proj "; color: var(--text-dim); }
-  .inj-table td[colspan] { flex: 1 1 100%; }
+  .st-table :is(th, td) { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.75rem; }
+  .st-table :is(th, td):first-child { padding-left: 0.5rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table { display: block; width: 100%; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(thead, tbody) { display: block; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table tr { display: flex; flex-wrap: wrap; align-items: baseline; border-bottom: 1px solid var(--border); }
@@ -2797,9 +2820,6 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sources-panel .st-table :is(th, td) { white-space: nowrap; }
   .sources-panel .sources-page .sp-table, .sources-panel .sources-page .sp-stack .sp-table { --w-posted: 13rem; }
   .sources-panel .sources-page .sp-table td.sp-c-posted { white-space: nowrap; }
-  /* Injuries: the name, the ESPN flag and the projection with its source stay on one line; the two long reason columns give up the width. */
-  .st-table.inj-table td.st-c-name, .st-table.inj-table td.inj-c-proj, .st-table.inj-table td:nth-child(5) { white-space: nowrap; }
-  .st-table.inj-table :is(th, td):not(:first-child) { padding-left: 0.25rem; padding-right: 0.25rem; }
 }
 /* A title opened by a tap where there is no hover (public/js/tap-tip.js), its box, and the small mark that says there is one. */
 .tap-pop { position: fixed; z-index: 1000; box-sizing: border-box; width: max-content; max-width: min(24rem, 100vw); padding: 0.5rem 0.75rem; background: var(--bg-elevated-2); border: 1px solid var(--accent); color: var(--text); font: 500 0.8125rem/1.4 "Space Grotesk", sans-serif; text-align: left; white-space: pre-line; box-shadow: 0 0.75rem 2.5rem #000c; }

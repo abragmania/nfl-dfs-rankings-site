@@ -1,13 +1,18 @@
-// The Injuries tab (Adam 1:08 PM 11-13: "there can be an Injuries area, I can go turn someone from injured to healthy or vice versa"), on classic and Showdown, app and site.
+// The Injuries tab (Adam 1:08 PM 11-13: "there can be an Injuries area, I can go turn someone from injured to healthy or vice versa"), on classic and Showdown, app and site,
+// laid out as NBA's: a headline with Key / + Rotation / All pills, then a card per game in kickoff order with each team's men.
 // Lists every man of the slate on screen whom any injury source tags or hides (ESPN, Sleeper, TwoGun's OUT, a game-day inactive, a ruled-out note; never DraftKings' Status column,
 // Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources) and every man
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=fc240988a5";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=fc240988a5";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=fc240988a5";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=fc240988a5";
+import { escapeHtml, money, dec1 } from "./format.js?v=969fcca59e";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=969fcca59e";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=969fcca59e";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=969fcca59e";
+import { teamLogoHtml } from "./player-row.js?v=969fcca59e";
+import { spreadLabel } from "./gamestrip.js?v=969fcca59e";
+import { kickoffClockPart } from "./format.js?v=969fcca59e";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=969fcca59e";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -181,91 +186,261 @@ export function injuryRows(rows, { search = "", keepOrder = null } = {}) {
   return out.sort((a, b) => pos(a) - pos(b) || sorted(a, b));
 }
 
-const cellHtml = (cls, { text, title }) =>
-  `<td class="${cls}"${title ? ` title="${attr(title)}"` : ""}>${text ? escapeHtml(text) : `<span class="sp-quiet">${DASH}</span>`}</td>`;
+/** The pills, in order: the words and what the headline and the no-injury line call that set. */
+export const PILLS = Object.freeze([
+  { key: "key", label: "Key", noun: "key injury", nouns: "key injuries", none: "key injuries" },
+  {
+    key: "rotation",
+    label: "+ Rotation",
+    noun: "key or rotation injury",
+    nouns: "key and rotation injuries",
+    none: "key or rotation injuries",
+  },
+  { key: "all", label: "All injuries", noun: "injury", nouns: "injuries", none: "listed injuries" },
+]);
+
+const KEY_SLOTS = { QB: 1, RB: 1, WR: 3, TE: 1 }; // the starters that make a skill slot Key: QB1, RB1, WR1-3, TE1
+
+/** His tier off the depth chart (row.depth, server/rank/depth.js): { level: "key" | "rotation" | "deep", label, title }, or null when it is not known. */
+export function tierOf(row) {
+  const d = row?.depth;
+  if (!d) return null;
+  const slot = `${d.band}${d.ordinal}`;
+  const starter = d.string === 1;
+  // Backs are numbered RB1, RB2, ... down one list (rank/depth.js), so the third is the last of the rotation.
+  const rotates = d.band === "RB" ? d.ordinal <= 3 : d.string <= 2;
+  const level = starter && d.ordinal <= (KEY_SLOTS[d.band] ?? 0) ? "key" : rotates ? "rotation" : "deep";
+  const label = starter ? slot : d.string === 2 ? `${slot} backup` : `${slot} #${d.string}`;
+  return {
+    level,
+    label,
+    title: `NFL Depth Charts: ${starter ? "starts at" : `number ${d.string} at`} ${slot} for ${row.team ?? "his team"}.`,
+  };
+}
+
+/** Whether a listed man shows under a pill. A man Adam set shows under every one, so his setting is never out of sight. */
+export function inPill(row, pill) {
+  if (pill === "all" || statusSettingOf(row)) return true;
+  const level = tierOf(row)?.level;
+  return level === "key" || (pill === "rotation" && level === "rotation");
+}
+
+const bare = (text) => text.replace(/\s*\((?:flag|differs from ESPN|his calls not in use)\)$/, "");
+
+/** The coloured status badge: { word, cls }. Out is what the board decides; any other word is the source's tag on a man who stays In. */
+export function badgeOf(row) {
+  if (rowIsOut(row)) return { word: "OUT", cls: "out" };
+  if (statusSettingOf(row) === "in" && listedOut(row)) return { word: "IN", cls: "in" };
+  const s = sourceCells(row);
+  const word = label(row?.status) || bare(s.espn.text) || bare(s.sleeper.text);
+  // No report tag means no badge: TwoGun's own PLAY call is not the injury report's word (his standing order: the report's tags as they are).
+  if (!word) return { word: "", cls: "none" };
+  const w = word.toLowerCase();
+  if (w === "q" || w === "questionable") return { word: "Q", cls: "q" };
+  if (w === "d" || w === "doubtful") return { word: "D", cls: "d" };
+  if (w === "p" || w === "probable") return { word: "P", cls: "p" };
+  // A feed's "Out" or "IR" the board does not act on: said as a flag, never drawn as the red OUT.
+  return { word: `${word} flag`, cls: "d" };
+}
+
+/** The injury itself where the source's note names it in brackets ("Robinson (knee) was ..."), else "". */
+export function bodyPart(row) {
+  const note = [row?.injury?.comment, row?.injury?.longComment].filter(Boolean).join(" ");
+  const last = String(row?.name ?? "")
+    .replace(/\s+(Jr\.?|Sr\.?|I{2,3}|IV|V)$/i, "")
+    .split(/\s+/)
+    .pop();
+  if (!last) return "";
+  const at = note.indexOf(`${last} (`);
+  if (at < 0) return "";
+  const m = note.slice(at + last.length + 2).match(/^([A-Za-z][A-Za-z /,-]{1,30})\)/);
+  return m ? m[1].toLowerCase() : "";
+}
+
+/** What the badge opens on a hover or a tap: each source's word and what the board does with him. */
+export function sourcesTip(row) {
+  const s = sourceCells(row);
+  const h = hiddenCell(row);
+  const lines = [
+    ["ESPN", s.espn],
+    ["Sleeper", s.sleeper],
+    ["TwoGun", s.twogun],
+    ["Inactive / ruled out", s.rule],
+  ].map(([name, c]) => `${name}: ${c.text || DASH}`);
+  lines.push(`Board: ${h.hidden ? "Hidden" : "Shown"}, ${h.short.replace(/^Shown:\s*/, "")}`);
+  if (s.sleeper.text.includes("differs")) lines.push(s.sleeper.title);
+  // The note once: several sources' readings carry the same long text, which would run off a small screen.
+  const note = h.why || s.espn.title || s.sleeper.title || s.twogun.title;
+  if (note) lines.push(note);
+  return [...new Set(lines)].join("\n");
+}
 
 function rowHtml(r, canWrite) {
-  const s = sourceCells(r);
-  const h = hiddenCell(r);
   const p = projCell(r);
-  const hidden = `<td class="inj-c-hid"${h.why ? ` title="${attr(h.why)}"` : ""}><span class="st-counts ${h.hidden ? "st-counts-out" : "st-counts-in"}">${h.hidden ? "Hidden" : "Shown"}</span>${h.hidden || h.short !== "Shown" ? ` <span class="sp-quiet">${escapeHtml(h.hidden ? h.short : h.short.replace(/^Shown:\s*/, ""))}</span>` : ""}</td>`;
-  const proj = `<td class="inj-c-proj${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">${escapeHtml(p.text)}${p.from ? ` <span class="sp-quiet">${escapeHtml(p.from)}</span>` : p.missing ? ` <span class="sp-quiet">type one on the Optimizer</span>` : ""}</td>`;
+  const b = badgeOf(r);
+  const tier = tierOf(r);
+  const part = bodyPart(r);
+  const facts = [
+    escapeHtml(r.pos ?? ""),
+    r.salary == null ? DASH : `<b>${escapeHtml(money(r.salary))}</b>`,
+    part ? escapeHtml(part) : "",
+    `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from ? ` ${escapeHtml(p.from)}` : ""}</span>`,
+  ].filter(Boolean);
   return (
-    `<tr data-id="${attr(r.id)}"><td class="st-c-name">${escapeHtml(r.name ?? "")}</td><td>${escapeHtml(r.team ?? "")}</td><td>${escapeHtml(r.pos ?? "")}</td><td class="inj-c-num">${r.salary == null ? DASH : escapeHtml(money(r.salary))}</td>` +
-    `${cellHtml("inj-c-src", s.espn)}${cellHtml("inj-c-src", s.sleeper)}${cellHtml("inj-c-src", s.twogun)}${cellHtml("inj-c-src", s.rule)}` +
-    `${hidden}${proj}<td class="st-c-set">${statusSegHtml(r, canWrite)}</td></tr>`
+    `<div class="inj-row inj-row-${b.cls}" data-id="${attr(r.id)}">` +
+    (b.word
+      ? `<div class="inj-who"><span class="inj-name">${escapeHtml(r.name ?? "")}</span>` +
+        `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(b.word)}</span>`
+      : `<div class="inj-who"><span class="inj-name tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
+    (tier
+      ? `<span class="inj-tier inj-tier-${tier.level} tap-tip" title="${attr(tier.title)}">${escapeHtml(tier.label)}</span>`
+      : "") +
+    `</div><div class="inj-facts">${facts.join(`<i>·</i>`)}</div>` +
+    `<div class="inj-set">${statusSegHtml(r, canWrite)}</div></div>`
   );
 }
 
-const HEAD = [
-  "Player",
-  "Team",
-  "Pos",
-  "Salary",
-  "ESPN",
-  "Sleeper",
-  "TwoGun",
-  "Inactive / ruled out",
-  "Board now",
-  "Proj",
-  "In / Out",
-];
+const logo = (team) => teamLogoHtml(team, "inj-logo", 24);
+const matchup = (g) => `${g.away} @ ${g.home}`;
 
-/** The table and its count line for `rows` (the slate on screen's board rows). */
-export function injuriesTableHtml(rows, { search = "", canWrite = true, keepOrder = null } = {}) {
-  const list = injuryRows(rows, { search, keepOrder });
-  const hidden = list.filter((r) => rowIsOut(r)).length;
-  const mine = list.filter((r) => statusSettingOf(r)).length;
+function cardHtml(game, list, canWrite) {
+  const teams = game ? [game.away, game.home] : [...new Set(list.map((r) => r.team))];
+  const sections = teams
+    .map((team) => {
+      const men = list.filter((r) => r.team === team);
+      if (!men.length) return "";
+      return `<div class="inj-team"><div class="inj-team-h">${logo(team)}<span>${escapeHtml(TEAM_BY_ABBR[team]?.nickname ?? team ?? "")}</span></div>${men.map((r) => rowHtml(r, canWrite)).join("")}</div>`;
+    })
+    .join("");
+  let head = `<span class="inj-when">Game not listed</span>`;
+  if (game) {
+    const spread = spreadLabel(game, game.favorite).replace(/[()]/g, "");
+    const line = [
+      spread ? `${escapeHtml(game.favorite ?? "")} <b>${escapeHtml(spread)}</b>` : "",
+      game.total == null ? "" : `O/U <b>${escapeHtml(game.total)}</b>`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    head =
+      `<span class="inj-when">${escapeHtml(kickoffClockPart(game.kickoffEt))}</span>` +
+      `<span class="inj-match">${logo(game.away)}<b>${escapeHtml(game.away)}</b><span>@</span>${logo(game.home)}<b>${escapeHtml(game.home)}</b></span>` +
+      `<span class="inj-line">${line}</span>`;
+  }
+  return `<section class="inj-card"><header class="inj-card-h">${head}</header>${sections}</section>`;
+}
+
+/** The slate's games that have a man on it, in kickoff order. */
+function slateGames(rows, games) {
+  const teams = new Set((rows ?? []).map((r) => r?.team));
+  return (games ?? [])
+    .filter((g) => teams.has(g.away) || teams.has(g.home))
+    .sort((a, b) => String(a.kickoffUtc ?? a.kickoffEt ?? "").localeCompare(String(b.kickoffUtc ?? b.kickoffEt ?? "")));
+}
+
+/** The headline, its count line, the game cards and the games with none, for `rows` (the slate on screen's board rows) and its `games`. */
+export function injuriesBoardHtml(
+  rows,
+  { games = [], pill = "key", search = "", canWrite = true, keepOrder = null } = {},
+) {
+  const set = PILLS.find((p) => p.key === pill) ?? PILLS[0];
   const q = String(search ?? "").trim();
-  const count = `${list.length} ${q ? `found for "${escapeHtml(q)}"` : "listed"}${hidden ? `, ${hidden} hidden` : ""}${mine ? `, ${mine} set by you` : ""}`;
-  const empty = q
-    ? "No player on this slate matches."
-    : "No source tags anyone on this slate, and you have set no one. Search to mark a player Out.";
-  const body = list.length
-    ? list.map((r) => rowHtml(r, canWrite)).join("")
-    : `<tr><td colspan="${HEAD.length}" class="sp-quiet">${escapeHtml(empty)}</td></tr>`;
-  return `<span class="inj-count" data-inj-count>${count}</span><table class="st-table inj-table"><thead><tr>${HEAD.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+  const held = new Set((keepOrder ?? []).map(String));
+  const found = injuryRows(rows, { search, keepOrder });
+  // A search finds anyone, whatever the pill; a man already on screen stays on it (Q74).
+  const list = q ? found : found.filter((r) => held.has(String(r.id)) || inPill(r, set.key));
+  const out = list.filter((r) => rowIsOut(r)).length;
+  const unsure = list.filter((r) => ["q", "d"].includes(badgeOf(r).cls)).length;
+  const mine = list.filter((r) => statusSettingOf(r)).length;
+  const noDepth = found.filter((r) => !r.depth).length;
+  const title = q
+    ? `<b>${list.length}</b> found for "${escapeHtml(q)}"`
+    : `<b>${list.length}</b> ${list.length === 1 ? set.noun : set.nouns}`;
+  const counts = [
+    out ? `<b>${out}</b> out` : "",
+    unsure ? `<b>${unsure}</b> questionable or doubtful` : "",
+    mine ? `<b>${mine}</b> set by you` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const unknown = noDepth
+    ? ` <span class="inj-info tap-tip" title="${attr(`${noDepth} listed ${noDepth === 1 ? "player has" : "players have"} no place on the NFL Depth Charts file we hold, so ${noDepth === 1 ? "he shows" : "they show"} under All injuries only.`)}">i</span>`
+    : "";
+  const shown = slateGames(rows, games);
+  const inGame = (r, g) => r.team === g.away || r.team === g.home;
+  const cards = shown
+    .map((g) => [g, list.filter((r) => inGame(r, g))])
+    .filter(([, men]) => men.length)
+    .map(([g, men]) => cardHtml(g, men, canWrite));
+  const loose = list.filter((r) => !shown.some((g) => inGame(r, g)));
+  if (loose.length) cards.push(cardHtml(null, loose, canWrite));
+  const quiet = q ? [] : shown.filter((g) => !list.some((r) => inGame(r, g)));
+  const quietLine = quiet.length
+    ? `<div class="inj-quiet"><b>${quiet.length} ${quiet.length === 1 ? "game" : "games"} with no ${set.none}</b><span>${quiet.map((g) => escapeHtml(matchup(g))).join(" · ")}</span></div>`
+    : "";
+  return (
+    `<div class="inj-count" data-inj-count><h3 class="inj-title">${title}</h3><span class="inj-sub">${counts}${unknown}</span></div>` +
+    (cards.length
+      ? `<div class="inj-grid" style="--inj-cols:${Math.min(3, cards.length)}">${cards.join("")}</div>`
+      : "") +
+    quietLine
+  );
 }
 
 const searchOf = new WeakMap(); // container -> the search text typed on its tab (kept for the page's life, like the pools' filters)
-const drawnOf = new WeakMap(); // container -> { rows, canWrite } last drawn, which a keystroke in the search box draws again
+const pillOf = new WeakMap(); // container -> the pill pressed on it
+const drawnOf = new WeakMap(); // container -> { rows, games, canWrite } last drawn, which a keystroke or a pill draws again
 
 /**
  * Draws the tab into `container` (#injuries-panel or #sd-injuries-panel). The search box is drawn once and kept, so a redraw (a board answer after a switch) never takes its
- * caret; only the table under it is redrawn. `rows`: the slate on screen's rows. `canWrite` false: his setting as a word, no buttons.
+ * caret; only what is under and beside it is redrawn. `rows`: the slate on screen's rows; `games`: its games. `canWrite` false: his setting as a word, no buttons.
  */
-export function renderInjuriesPanel(container, rows, { canWrite = true } = {}) {
+export function renderInjuriesPanel(container, rows, { games = [], canWrite = true } = {}) {
   if (!container) return;
   let host = container.querySelector("[data-inj-host]");
   if (!host) {
-    container.innerHTML = `<div class="sp-panel inj-panel"><div class="sp-ch"><h3 class="sp-h">Injuries</h3><input type="search" class="inj-search" data-inj-search placeholder="Find any player to set" aria-label="Find any player on this slate" /><div class="sp-ch-r" data-inj-count-host></div></div><div data-inj-host></div></div>`;
+    const pills = PILLS.map(
+      (p) => `<button type="button" class="inj-pill" data-inj-pill="${p.key}">${p.label}</button>`,
+    ).join("");
+    container.innerHTML = `<div class="inj-panel"><div class="inj-head"><div data-inj-count-host></div><input type="search" class="inj-search" data-inj-search placeholder="Find any player to set" aria-label="Find any player on this slate" /><div class="inj-pills" role="group" aria-label="Which injuries">${pills}</div></div><div data-inj-host></div></div>`;
     host = container.querySelector("[data-inj-host]");
     const box = container.querySelector("[data-inj-search]");
+    const again = () => {
+      const last = drawnOf.get(container) ?? { rows: [], games: [], canWrite: false };
+      draw(container, host, last);
+    };
     box.value = searchOf.get(container) ?? "";
     box.addEventListener("input", () => {
       searchOf.set(container, box.value);
-      const last = drawnOf.get(container) ?? { rows: [], canWrite: false };
-      draw(container, host, last.rows, last.canWrite);
+      again();
     });
+    for (const btn of container.querySelectorAll("[data-inj-pill]"))
+      btn.addEventListener("click", () => {
+        pillOf.set(container, btn.dataset.injPill);
+        again();
+      });
   }
-  drawnOf.set(container, { rows: rows ?? [], canWrite });
-  draw(container, host, rows ?? [], canWrite);
+  drawnOf.set(container, { rows: rows ?? [], games, canWrite });
+  draw(container, host, drawnOf.get(container));
 }
 
-const orderOf = new WeakMap(); // container -> { search, ids } last drawn: a redraw with the same search keeps those rows in place (Q74)
+const orderOf = new WeakMap(); // container -> { view, ids } last drawn: a redraw of the same view keeps those rows in place (Q74)
 
-function draw(container, host, rows, canWrite) {
+function draw(container, host, { rows, games, canWrite }) {
   const search = searchOf.get(container) ?? "";
+  const pill = pillOf.get(container) ?? "key";
+  const view = `${pill}\n${search}`;
   const last = orderOf.get(container);
   // Held only while the tab is on screen: a redraw behind another tab sorts afresh, so a new Out still comes back to the top next time he opens it.
   const onScreen = container.offsetParent !== null;
-  const keepOrder = onScreen && last && last.search === search ? last.ids : null;
-  host.innerHTML = injuriesTableHtml(rows, { search, canWrite, keepOrder });
-  orderOf.set(container, { search, ids: [...host.querySelectorAll("tr[data-id]")].map((tr) => tr.dataset.id) });
+  const keepOrder = onScreen && last && last.view === view ? last.ids : null;
+  host.innerHTML = injuriesBoardHtml(rows, { games, pill, search, canWrite, keepOrder });
+  orderOf.set(container, { view, ids: [...host.querySelectorAll(".inj-row[data-id]")].map((el) => el.dataset.id) });
+  for (const btn of container.querySelectorAll("[data-inj-pill]")) {
+    const active = btn.dataset.injPill === pill;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  }
   const count = host.querySelector("[data-inj-count]");
   const countHost = container.querySelector("[data-inj-count-host]");
-  if (count && countHost) {
-    countHost.innerHTML = count.innerHTML;
-    count.remove();
-  }
+  if (count && countHost) countHost.replaceChildren(count);
 }
