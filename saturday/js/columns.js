@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=b609f29090";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=b609f29090";
-import { remPx } from "./rem-scale.js?v=b609f29090"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=027ae1dbcf";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=027ae1dbcf";
+import { remPx } from "./rem-scale.js?v=027ae1dbcf"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
@@ -17,7 +17,7 @@ export const CLASSIC_GPP_COLUMNS = Object.freeze([
   { key: "no", label: "NO" }, // Monday 11-23 item 4: NBA's NO, between Lock and Exclude (no-picks.js)
   { key: "exclude", label: "Exclude" },
   { key: "player", label: "Player", required: true },
-  { key: "pos", label: "Pos", off: true },
+  { key: "pos", label: "Pos" },
   { key: "salary", label: "Sal" },
   { key: "proj", label: "Proj" },
   { key: "value", label: "Val" },
@@ -50,6 +50,7 @@ export const SHOWDOWN_COLUMNS = Object.freeze([
   { key: "exclude", label: "Exclude" },
   { key: "captain", label: "Captain lock and exclude", off: true },
   { key: "player", label: "Player", required: true },
+  { key: "pos", label: "Pos" },
   { key: "salary", label: "Sal" },
   { key: "proj", label: "Proj" },
   { key: "value", label: "Val" },
@@ -60,8 +61,13 @@ export const SHOWDOWN_COLUMNS = Object.freeze([
   { key: "cpt_max_pct", label: "CPT Max %", off: true },
 ]);
 
-/** The order's edition: a remembered choice from before NBA's order (12-24) has no `v`, keeps its ticks and takes the new order; one saved since keeps his own order. */
-export const COLUMNS_ORDER_V = 2;
+/** The list's edition: a remembered choice from before NBA's order (12-24) has no `v`, keeps its ticks and takes the new order; one saved since keeps his own order.
+ *  Edition 3 gave Pos its own column: a choice saved before it has Pos shown. */
+export const COLUMNS_ORDER_V = 3;
+const OWN_ORDER_SINCE_V = 2;
+
+/** The table's column widths: one `col` per drawn column, classed by its key (list-look.css sizes each), so a fixed-layout table keeps every column where it is. */
+export const colsHtml = (keys) => keys.map((k) => `<col class="c-${escapeHtml(k)}">`).join("");
 
 const keysOf = (defs) => defs.map((c) => c.key);
 const byKey = (defs) => new Map(defs.map((c) => [c.key, c]));
@@ -80,7 +86,7 @@ export function cleanColumns(defs, saved) {
   if (!saved || typeof saved !== "object" || !Array.isArray(saved.order)) return defaultColumns(defs);
   const map = byKey(defs);
   const order = (
-    saved.v === COLUMNS_ORDER_V ? [...new Set(saved.order)] : keysOf(defs).filter((k) => saved.order.includes(k))
+    saved.v >= OWN_ORDER_SINCE_V ? [...new Set(saved.order)] : keysOf(defs).filter((k) => saved.order.includes(k))
   ).filter((k) => typeof k === "string" && map.has(k));
   const added = [];
   keysOf(defs).forEach((k, i) => {
@@ -90,7 +96,9 @@ export function cleanColumns(defs, saved) {
     if (map.get(k).off) added.push(k); // a column the list gained since it was remembered comes back in its default state: an `off` one stays off
   });
   const hidden = Array.isArray(saved.hidden)
-    ? [...new Set(saved.hidden)].filter((k) => map.has(k) && !map.get(k).required)
+    ? [...new Set(saved.hidden)].filter(
+        (k) => map.has(k) && !map.get(k).required && (k !== "pos" || saved.v >= COLUMNS_ORDER_V),
+      )
     : [];
   return { order, hidden: [...new Set([...hidden, ...added])], v: COLUMNS_ORDER_V };
 }

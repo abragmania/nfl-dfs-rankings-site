@@ -1,8 +1,8 @@
 // The page's message toast (NBA parity batch 5, Adam 1:11 PM 11-29; adapted from NBA's toast.js): an amber notice beside the control just clicked (a pool row, a lineup
 // slot or a button), at the page's bottom when that control is off screen; it ends by itself after 4 seconds. One element for the page (#toast in index.html, inside a .nl
-// host so board.css's .nl .toast styles it). watchPoolMoves says `Moved to Out: <name>` / `Moved to In: <name>` when a click takes a man out of the pool view on show.
-import { remPx } from "./rem-scale.js?v=b609f29090"; // G71: the offsets are design px on the 1920 page
-import { movedWord } from "./pool-view.js?v=b609f29090";
+// host so board.css's .nl .toast styles it). watchPoolMoves says `Out: <name> · Undo` / `In: <name>` off the rows when a click takes a man out of the pool view on show.
+import { remPx } from "./rem-scale.js?v=027ae1dbcf"; // G71: the offsets are design px on the 1920 page
+import { movedWord } from "./pool-view.js?v=027ae1dbcf";
 
 const CONTROL =
   "tr[data-id], [data-action='slot-remove'], [data-action='clear-cpt'], [data-action='clear-flex'], button";
@@ -36,8 +36,24 @@ function track(doc) {
   );
 }
 
-/** Shows `msg` in the page's toast: beside the control clicked last when it is on screen, else at the bottom. A page with no #toast shows nothing and says so in the console. */
-export function showToast(msg, doc = typeof document === "undefined" ? null : document) {
+/** A move's toast is placed off the rows: over the strip above the list on show while it is in sight, else at the top of the window (the sticky bars). */
+function placeOffRows(t, doc) {
+  const strip = [...(doc.querySelectorAll?.(".poolstrip") ?? [])].find((s) => {
+    const r = s.getBoundingClientRect();
+    if (!r.width || r.top < 0 || r.bottom > window.innerHeight) return false;
+    return s.contains(doc.elementFromPoint(r.left + 1, r.top + r.height / 2)); // not behind a sticky bar
+  });
+  const r = strip?.getBoundingClientRect();
+  const chip = strip?.querySelector(".nochip")?.getBoundingClientRect(); // the NO chip in the strip stays readable: the toast goes right of it
+  const left = chip ? Math.min(chip.right + remPx(8), window.innerWidth - t.offsetWidth - remPx(12)) : r?.left;
+  t.style.cssText = r
+    ? `left:${left}px;top:${r.top}px;bottom:auto;transform:none;box-sizing:border-box;height:${r.height}px;padding-top:0;padding-bottom:0;display:flex;align-items:center;gap:${remPx(6)}px;white-space:nowrap`
+    : `top:${remPx(4)}px;bottom:auto`;
+}
+
+/** Shows `msg` in the page's toast: beside the control clicked last when it is on screen, else at the bottom. `move` (a pool move): off the rows instead, with
+ *  `Undo` when `move.undo` is given. A page with no #toast shows nothing and says so in the console. */
+export function showToast(msg, doc = typeof document === "undefined" ? null : document, move = null) {
   const t = doc?.getElementById?.("toast");
   if (!t) {
     if (doc) console.error(`No #toast on the page for: ${msg}`);
@@ -52,6 +68,21 @@ export function showToast(msg, doc = typeof document === "undefined" ? null : do
   hideTimer = setTimeout(() => {
     t.hidden = true;
   }, SHOW_MS);
+  if (move) {
+    if (move.undo) {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-undo";
+      btn.textContent = "Undo";
+      btn.addEventListener("click", () => {
+        t.hidden = true;
+        move.undo();
+      });
+      t.append(" · ", btn);
+    }
+    placeOffRows(t, doc);
+    return;
+  }
   const live =
     lastClick && (lastClick.el.isConnected ? lastClick.el : lastClick.sel ? doc.querySelector(lastClick.sel) : null);
   const r = live ? live.getBoundingClientRect() : lastClick?.rect;
@@ -81,7 +112,13 @@ export function watchPoolMoves(screen, doc = typeof document === "undefined" ? n
     const wasOut = screen.isOut(id);
     setTimeout(() => {
       const word = movedWord(view, wasOut, screen.isOut(id));
-      if (word) showToast(`${word}: ${screen.nameOf(id) ?? "he"}`, doc);
+      if (!word) return;
+      // Undo presses the same Exclude button again (it is still there: the man keeps his row); a move made any other way has none.
+      const sel = lastClick?.sel; // kept now: the press on Undo becomes the last click itself
+      const toggle = Boolean(sel) && /\[data-action="row-exclude"\]|\[data-sd-opt=/.test(sel);
+      showToast(`${word.replace(/^Moved to /, "")}: ${screen.nameOf(id) ?? "he"}`, doc, {
+        undo: toggle ? () => doc.querySelector(sel)?.click() : null,
+      });
     }, 0);
   };
   doc.addEventListener("click", before, true);

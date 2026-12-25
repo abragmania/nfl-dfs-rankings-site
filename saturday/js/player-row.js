@@ -1,7 +1,7 @@
 // The one player row (RULES.md D80): every list that names a player draws him with these functions and never builds its own cell.
-import { escapeHtml, textColourFor, logoFor } from "./format.js?v=b609f29090";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=b609f29090";
-import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=b609f29090";
+import { escapeHtml, textColourFor, logoFor } from "./format.js?v=027ae1dbcf";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=027ae1dbcf";
+import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=027ae1dbcf";
 
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
@@ -103,17 +103,20 @@ export function matchupPillHtml(row) {
 }
 
 /**
- * The pool rows' matchup (the Player cell's `.l2`, classic and Showdown; Adam 10:01 AM 11-15 and 1:21 PM 11-16, ARCHIVE.md "Monday 11-16 orders" item 7): the opponent as its own narrow column
- * in the Player cell (look.css lays `.l1` and `.l2` side by side from 901px up, so every row's matchup starts at one left edge; under the name on a narrow screen). `opp` is opponentLabel's
- * text ("v KC", "@LV", or "").
+ * The pool rows' matchup (the Player cell's `.l2`, classic and Showdown): the second line of the row, small and dim, the opponent and the kickoff, as NBA's.
+ * `opp` is opponentLabel's text ("v KC", "@LV", or ""); `when` the kickoff as card-gone.js chipTime writes it, null when the slate file has none.
  */
-export function poolMatchupHtml(row, opp) {
-  return opp ? `<span class="mu">${escapeHtml(String(opp))}</span>` : "";
+export function poolMatchupHtml(row, opp, when = null) {
+  const text = [opp, when].filter(Boolean).join(" · ");
+  return text ? `<span class="mu">${escapeHtml(text)}</span>` : "";
 }
 
-/** A greyed row's few words (seat-picker `short`, plain text) on a line of their own under the name and matchup. */
+/** A greyed row's small badge on the name line, from seat-picker's few words (`short`): no projection, Captain or locked. A row too dear or with no seat left is
+ *  only dimmed (its sentence stays the row's hover): no line is ever added under a name. */
 export function poolWhyHtml(whyText) {
-  return whyText ? `<div class="l3"><span class="blk-why">${escapeHtml(String(whyText))}</span></div>` : "";
+  const t = String(whyText ?? "");
+  const badge = /no projection/i.test(t) ? "no proj" : /locked/i.test(t) ? "locked" : /captain/i.test(t) ? "CPT" : "";
+  return badge ? `<span class="pbadge">${badge}</span>` : "";
 }
 
 /** The position chip of a pool row: one class per position (`pos-qb`, `pos-rb`, `pos-wr`, `pos-te`, `pos-dst`, `pos-k`) so look.css can colour each its own. */

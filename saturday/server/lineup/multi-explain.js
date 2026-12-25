@@ -1,7 +1,7 @@
 // The Optimizer engine's bends, quarterback pre-checks and the reasons a lineup could not be made (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { rowIsOut } from "../rank/sidelined.js?v=b609f29090"; // pure: the public site runs this engine in the browser (D69)
-import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js?v=b609f29090"; // pure; per-QB stack settings
+import { rowIsOut } from "../rank/sidelined.js?v=027ae1dbcf"; // pure: the public site runs this engine in the browser (D69)
+import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js?v=027ae1dbcf"; // pure; per-QB stack settings
 import {
   listNames,
   lowestScoreFirst,
@@ -10,10 +10,10 @@ import {
   bendLabel,
   bendTrials,
   diagnosisSentence,
-} from "./soft.js?v=b609f29090"; // pure; Min % and soft rules
-import { objectiveScore } from "./objective.js?v=b609f29090"; // pure; cash mode job 1, 2026-10-17
-import { explainRules, teamCapWords } from "./count-rules.js?v=b609f29090"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { collidingRules, joinRuleWords } from "./if-rules.js?v=b609f29090"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+} from "./soft.js?v=027ae1dbcf"; // pure; Min % and soft rules
+import { objectiveScore } from "./objective.js?v=027ae1dbcf"; // pure; cash mode job 1, 2026-10-17
+import { explainRules, teamCapWords } from "./count-rules.js?v=027ae1dbcf"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { collidingRules, joinRuleWords } from "./if-rules.js?v=027ae1dbcf"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import {
   RULE_KEYS,
   RULE_LABELS,
@@ -25,9 +25,9 @@ import {
   normaliseSettings,
   ownStackActive,
   oppStackActive,
-} from "./multi-settings.js?v=b609f29090";
-import { prepare, prepareLineup } from "./multi-prepare.js?v=b609f29090";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=b609f29090";
+} from "./multi-settings.js?v=027ae1dbcf";
+import { prepare, prepareLineup } from "./multi-prepare.js?v=027ae1dbcf";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=027ae1dbcf";
 
 /** Lineup n bent by soft.js chooseBend's trial; {why} when nothing bends, {timedOut} past the deadline (a trial's lineup then is not proven best, so none is chosen).
  *  `vary`: a varied build's variedState for this lineup's draws (each trial searches on them), else null. */

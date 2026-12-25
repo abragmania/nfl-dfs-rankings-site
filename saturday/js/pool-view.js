@@ -3,7 +3,7 @@
 // (default view)", "in should be the default"). In: the men a build in the open mode can use (no excluded man, no man out tonight). Out: only the excluded and Out men.
 // All: everyone. In is the view every time the page opens (never remembered). Locked and Starred stay filters inside any view. One copy for the classic Optimizer
 // (lineup-pool.js) and the Showdown's (showdown/pool.js); each screen says who is Out (outIdsOf with its own tests). Pure but for paintPoolSwitch, which takes the element.
-import { escapeHtml } from "./format.js?v=b609f29090";
+import { escapeHtml } from "./format.js?v=027ae1dbcf";
 
 export const POOL_VIEWS = Object.freeze(["in", "out", "all"]);
 export const DEFAULT_POOL_VIEW = "in";
@@ -96,6 +96,22 @@ export function sizerRowsOf(union, shown) {
     return true;
   });
 }
+
+/** The list does not move under the finger: while the filters, the view and the slate (`sig`) stay as they were, a man drawn last time stays in his row
+ *  (greyed when a click made him Out) though the view would now drop him; Adam's next filter change takes him away. `memory`: {sig, ids}, kept by the caller;
+ *  `shown`: the rows the view lists now; `passing`: the slate's rows under the filters alone. */
+export function holdRows(memory, sig, shown, passing) {
+  const listed = new Set(shown.map((r) => String(r.id)));
+  const held =
+    memory.sig === sig ? passing.filter((r) => memory.ids.has(String(r.id)) && !listed.has(String(r.id))) : [];
+  const rows = held.length ? [...shown, ...held] : shown;
+  memory.sig = sig;
+  memory.ids = new Set(rows.map((r) => String(r.id)));
+  return rows;
+}
+
+/** The filters and view as one text, for holdRows (a Set in the filters is read as its members). */
+export const holdSig = (parts) => JSON.stringify(parts, (_, v) => (v instanceof Set ? [...v] : v));
 
 /** The short toast for a man his click took out of the view on show: "Moved to Out" or "Moved to In"; null when he stays in view (All, or no move). Pure. */
 export function movedWord(view, wasOut, isOut) {

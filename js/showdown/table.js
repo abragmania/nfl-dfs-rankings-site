@@ -2,9 +2,9 @@
 // td.ctl, td.pl with .who / .l1 / .l2, td.num.sal, td.num.proj, td.num.bar.own, td.num.bar.val, td.bmp, td.lim), so the one look sheet (public/look/) draws both pools. Same columns as before
 // (no Lev, standard A2): Player, Sal, CPT Sal, Proj, CPT Proj, Own, CPT Own, Val (one column: Captain value is identical to FLEX value since Captain price and points are both 1.5x);
 // words per optimizer standard D1, 2026-11-03. The pool's cells carry the star and the typed Proj and Own editors through `hooks` (B2, B3; showdown/pool-edit.js).
-import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=4745fc76ef";
-import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=4745fc76ef";
-import { adamTouched } from "../out.js?v=4745fc76ef"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
+import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=7f3680ff46";
+import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=7f3680ff46";
+import { adamTouched } from "../out.js?v=7f3680ff46"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
 import {
   playerLineHtml,
   showPos,
@@ -13,10 +13,11 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "../player-row.js?v=4745fc76ef";
-import { cardNameHtml } from "../lineup-card.js?v=4745fc76ef";
-import { sdShowAll } from "./show-all.js?v=4745fc76ef";
-import { rowWithGame } from "./lineup-slots.js?v=4745fc76ef";
+} from "../player-row.js?v=7f3680ff46";
+import { cardNameHtml } from "../lineup-card.js?v=7f3680ff46";
+import { chipTime } from "../card-gone.js?v=7f3680ff46"; // the one kickoff text
+import { sdShowAll } from "./show-all.js?v=7f3680ff46";
+import { rowWithGame } from "./lineup-slots.js?v=7f3680ff46";
 
 /** The rows a Showdown list shows: every man with the Showdown's own `Show all players` on (C24: not classic's switch), else without the men listed out (D45). */
 export function shownRows(rows, showAll = sdShowAll(), { keepTouched = false } = {}) {
@@ -109,13 +110,13 @@ function projCellHtml(value, row, extraTitlePrefix = "") {
 // (`playerCell(row)`), the bumped figure in the Proj cell or, on the Captain tab, the CPT proj cell (`projCell(row, proj, isCpt)`), the Val cell (`valueCell(row)`), a class on the row (`rowClass(row)`) and the row controls' cells
 // (`ctlCell(row, key)`), and the row's own attributes (`rowAttrs(row)`: the pool's click, keyboard stop and title). Without hooks a row is drawn as the retired Rankings tab drew it.
 
-/** The Player cell's inside, the classic pool's (lineup-pool.js): logo, name with his status label (`tagWrap(tag)` draws its place; null keeps the tag) on the first line, the opponent beside them (look.css; under them on a narrow screen), the team only for a team with no logo (poolMatchupHtml).
- *  `extra`: what follows the position on the first line (the seat tag and padlock); `why`: the few words of a greyed row's reason (plain text) after the matchup. */
+/** The Player cell's inside, the classic pool's (lineup-pool.js): logo, name with his status label (`tagWrap(tag)` draws its place; null keeps the tag) on the first line, the opponent and kickoff on the second, the team chip only for a team with no logo.
+ *  `extra`: what follows the status label on the first line (the seat tag and padlock); `why`: the few words of a greyed row's reason, drawn as a badge after it. */
 export function playerWhoHtml(row, { nameHtml = cardNameHtml(row), tagWrap, extra = "", why = "", game = null } = {}) {
   const tag = outTagHtml(row) || statusTagsHtml(row);
   const tagInner = typeof tagWrap === "function" ? (tagWrap(tag) ?? tag) : tag;
   const opp = opponentLabel(rowWithGame(row, game)); // `game`: the board's game, so the matchup reads `@NYG` / `v WAS` as classic's does (the one helper, opponentLabel)
-  return `<div class="who">${teamLogoHtml(row.team, "logo", 24)}<div class="whot"><div class="l1"><span class="name player-name" title="${escapeHtml(row.name ?? "")}">${nameHtml}</span>${tagInner}${poolNoLogoTeamHtml(row)}${extra}</div><div class="l2">${poolMatchupHtml(row, opp)}</div>${poolWhyHtml(why)}</div>${poolPosHtml(row.pos)}</div>`; // Monday 11-23 item 5: the position chip after the name and matchup, as NBA's Pos column
+  return `<div class="who">${teamLogoHtml(row.team, "logo", 24)}<div class="whot"><div class="l1"><span class="name player-name" title="${escapeHtml(row.name ?? "")}">${nameHtml}</span>${tagInner}${poolNoLogoTeamHtml(row)}${extra}${poolWhyHtml(why)}</div><div class="l2">${poolMatchupHtml(row, opp, chipTime(game?.kickoffUtc))}</div></div>${poolPosHtml(row.pos)}</div>`; // the chip shows only where the Pos column does not (list-look.css)
 }
 
 // A pool figure's hover (the retired Captain | FLEX lists' rule, D41): the board's projHow (a Captain's with its 1.5x line) plus what TwoGun
