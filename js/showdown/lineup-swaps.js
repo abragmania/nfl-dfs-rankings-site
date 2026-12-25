@@ -8,15 +8,15 @@
 // tag, a man not on TwoGun's board);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=ff53ef5842";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=ff53ef5842";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=ff53ef5842"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=ff53ef5842";
-import { teamChipHtml } from "../player-row.js?v=ff53ef5842"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=ff53ef5842"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=ff53ef5842"; // the request; on the public site its stand-in answers it in the browser (D71)
-import { optimizerState, optimizerLive } from "./optimizer.js?v=ff53ef5842"; // the tab's stacks, read when a request is made
-import { requestStacks, stacksProblem } from "./stacks-view.js?v=ff53ef5842";
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=dba476b05c";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=dba476b05c";
+import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=dba476b05c"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=dba476b05c";
+import { teamChipHtml } from "../player-row.js?v=dba476b05c"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=dba476b05c"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=dba476b05c"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { optimizerState, optimizerLive } from "./optimizer.js?v=dba476b05c"; // the tab's stacks, read when a request is made
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=dba476b05c";
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once

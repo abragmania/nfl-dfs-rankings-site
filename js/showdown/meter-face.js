@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=ff53ef5842";
-import { asOfText, figureLine } from "./figures-label.js?v=ff53ef5842";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=ff53ef5842";
+import { escapeHtml, dec1 } from "../format.js?v=dba476b05c";
+import { asOfText, figureLine } from "./figures-label.js?v=dba476b05c";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=dba476b05c";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=ff53ef5842"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=dba476b05c"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -190,6 +190,15 @@ export function offBestPctText(gapPct) {
   if (!isNum(gapPct)) return null;
   const v = Number(gapPct.toFixed(1));
   return `${v < 0 ? MINUS : v > 0 ? "+" : ""}${dec1(Math.abs(v))}%`;
+}
+
+/** A fill step's percent off the slate's best lineup, as the rest of the screen shows it (crawl F23): "Best" at it, "−1.4%" under it; null
+ *  when the server had no slate best. Here, not in gpp-fill.js, so Classic's fill (lineup-fill.js) can use it without loading the Showdown page. */
+export function stepOffBestWords(step) {
+  const pct = step?.offBestPct;
+  if (typeof pct !== "number" || !Number.isFinite(pct)) return null;
+  const text = offBestPctText(-pct);
+  return text === "0.0%" ? "Best" : text;
 }
 
 /** "−14.2" (a real minus) for points under the best, "+0.4" over it, "0.0" at it; null when the gap is missing. */
