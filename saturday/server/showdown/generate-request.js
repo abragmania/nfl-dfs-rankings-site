@@ -13,17 +13,17 @@
 // Pure and browser-safe: no node modules, no network, no storage. It is not free of logging: its imports (the engine
 // server/lineup/showdown-multi.js, and multi.js and optimize.js) reach server/lib/log.js, and the site build swaps that
 // file for site-src/browser-log.js (tools/publish.mjs), so the published copy runs in a browser.
-import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=58a250a811";
-import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=58a250a811";
-import { minLineups, pctToLineups } from "../lineup/multi.js?v=58a250a811";
+import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=5154614b6c";
+import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=5154614b6c";
+import { minLineups, pctToLineups } from "../lineup/multi.js?v=5154614b6c";
 import {
   CPT_MULTIPLIER,
   SHOWDOWN_MAX_FROM_TEAM,
   SHOWDOWN_SLOTS,
   readTeamLimits,
   readStacks,
-} from "../lineup/showdown.js?v=58a250a811";
-import { maxTotalOwnError } from "../lineup/max-own.js?v=58a250a811"; // R88 Max total own
+} from "../lineup/showdown.js?v=5154614b6c";
+import { maxTotalOwnError } from "../lineup/max-own.js?v=5154614b6c"; // R88 Max total own
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import {
   MAX_LINEUPS,
@@ -32,23 +32,23 @@ import {
   maxPerTeamOk,
   MAX_PER_TEAM_SENTENCE,
   lockedTeamBreak,
-} from "../lineup/showdown-multi.js?v=58a250a811";
-import { rosterTest } from "../lineup/showdown-pool.js?v=58a250a811";
-import { figureOf, CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=58a250a811"; // the engine's figure accessor: whether a median build has a figure to build on
-import { readIncludes, withIncludes } from "../lineup/showdown-includes.js?v=58a250a811";
-import { readShowdownRules } from "../lineup/showdown-rules.js?v=58a250a811";
-import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=58a250a811";
+} from "../lineup/showdown-multi.js?v=5154614b6c";
+import { CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=5154614b6c";
+import { readIncludes } from "../lineup/showdown-includes.js?v=5154614b6c";
+import { readShowdownRules, rulesByPerson } from "../lineup/showdown-rules.js?v=5154614b6c";
+import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=5154614b6c";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   SHOWDOWN_VARIANCE_POSITIONS,
-} from "../lineup/sd-variance.js?v=58a250a811";
-import { rowIsSidelined } from "../rank/sidelined.js?v=58a250a811"; // pure: the one copy of who the board lists sidelined (D45)
-import { bumpFigures } from "../overrides/merge.js?v=58a250a811"; // pure: the ± bump's one copy (Adam 2026-10-22)
-import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=58a250a811"; // NBA parity batch 2 item 1: NO
+} from "../lineup/sd-variance.js?v=5154614b6c";
+import { rowIsSidelined } from "../rank/sidelined.js?v=5154614b6c"; // pure: the one copy of who the board lists sidelined (D45)
+import { bumpFigures } from "../overrides/merge.js?v=5154614b6c"; // pure: the ± bump's one copy (Adam 2026-10-22)
+import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=5154614b6c"; // NBA parity batch 2 item 1: NO
 
-// lineupRules: the GPP lineup rules (server/lineup/lineup-rules.js shape, D81); classic's settings.rules is unrelated.
+// lineupRules: the group limits and if-then rules with a seat on each man and set (../lineup/if-rules.js shape, read by ../lineup/showdown-rules.js), GPP and Cash;
+// classic's settings.rules is unrelated.
 // maxPerTeam (3, 4 or 5; absent = 5) and mode ("gpp" or "cash", showdown-cash.js) are the classic Optimizer's twins (Adam 2026-10-18);
 // teamLimits ({"<team>": {min, max}}) is the per-team Min and Max that replaced the Max per team control (Adam 2:07 PM 12-24), and
 // maxPerTeam is still read as the Max of a team with none of its own, for saved settings that carry it.
@@ -343,7 +343,6 @@ export function validateShowdownGenerateSettings(raw, rows) {
   // lock already puts him in); set only when one is left, so a request without includes is unchanged.
   const includeIds = validateIdArray(raw.includes, "includes");
   if (includeIds.error) return { error: includeIds.error };
-  let includeSet = new Set();
   if (includeIds.ids.length) {
     const capOf = (key, person) => {
       const pct = out[key]?.[person]?.pct;
@@ -359,27 +358,14 @@ export function validateShowdownGenerateSettings(raw, rows) {
     });
     if (read.error) return { error: read.error };
     if (read.people.length) out.includes = read.people;
-    includeSet = new Set(read.people);
   }
-  // Lineup rules (D81): refused when malformed, naming someone off the board, or contradicting each other or the locks.
-  // A rule naming a man is judged by this build's own pool (rosterTest: a median build rosters a priced, not-out man with
-  // a median whatever his projection; an included man is let in, withIncludes), exactly
-  // as the engine judges it (D81). For a median build whose figure no row carries (the engine then answers
-  // NO_MEDIAN_GPP_SENTENCE before any rule is read), or a Projection build where no row projects above
-  // 0 (nothing posted, so D45 rosters nobody), any priced man can sit: the rules are judged on everything but who the build
-  // could seat, so the answer is the build's own sentence, not a rule sentence about a pool that seats nobody (code review
-  // of 7bafd38).
+  // The group limits and if-then rules (Adam 8:22 PM 12-24; ../lineup/showdown-rules.js, classic's engine with a seat on each man and set), GPP and Cash: refused
+  // only when malformed, with the engine's own sentence; an older Showdown rule is read into the one shape. Kept with each man's person id; a rule naming a man
+  // the build cannot use (off the board, excluded, no projection) is the engine's to switch off with a note, never a refusal, as classic's is.
   if (raw.lineupRules !== undefined && raw.lineupRules !== null) {
-    const ruleBoard = showdownBoard(rows, out.excludes);
-    const objective = out.objective ?? "proj";
-    const projects = (r) => typeof r.proj === "number" && Number.isFinite(r.proj) && r.proj > 0;
-    const judged = objective === "proj" ? rows.some(projects) : rows.some((r) => figureOf(r, objective) !== null);
-    const canRoster = judged
-      ? rosterTest(ruleBoard, objective)
-      : (c) => typeof c.salary === "number" && Number.isFinite(c.salary);
-    const read = readShowdownRules(raw.lineupRules, ruleBoard, out.locks, withIncludes(canRoster, includeSet));
+    const read = readShowdownRules(raw.lineupRules);
     if (read.error) return { error: read.error };
-    out.lineupRules = read.rules;
+    out.lineupRules = rulesByPerson(read.rules, personOf);
   }
   return { settings: out };
 }
@@ -431,6 +417,7 @@ export function enrichShowdownResult(result, rows) {
     ...(l.median !== undefined ? { median: l.median } : {}),
     ...(l.bent !== undefined ? { bent: l.bent } : {}),
     ...(l.gpp !== undefined ? { gpp: l.gpp } : {}), // the GPP build mode's facts for the card (../lineup/showdown-gpp.js)
+    ...(l.boost !== undefined ? { boost: l.boost } : {}), // a raise or cut that fired: the raised total and the rules' names (../lineup/showdown-rules.js); proj stays plain
     slots: l.slots.map((sl) => {
       const r = rowOf.get(sl.personId) ?? {};
       const cpt = sl.slot === "CPT";

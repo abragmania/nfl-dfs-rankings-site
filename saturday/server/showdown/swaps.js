@@ -13,8 +13,9 @@
 // Game script is only a tag on a swap (storyOf below), never a filter, a hide or a weight: every position stays in every seat.
 // The tab's stacks (body.stacks, Adam 8:25 PM 12-24; ../lineup/showdown.js readStacks, sent only while one is on) are a filter:
 // a lineup that keeps them is offered only swaps that keep them, the count left out said; a lineup he made that does not keep
-// them still gets every swap (nothing stops him) and the answer says the stack is not kept.
-import { refuseNonJsonPost } from "../lib/origin.js?v=58a250a811";
+// them still gets every swap (nothing stops him) and the answer says the stack is not kept. The tab's group limits and if-then rules (body.lineupRules, Adam
+// 8:22 PM 12-24; ../lineup/showdown-rules.js) are the same filter.
+import { refuseNonJsonPost } from "../lib/origin.js?v=5154614b6c";
 import {
   showdownCandidates,
   rosterable,
@@ -22,12 +23,13 @@ import {
   readStacks,
   stacksKept,
   stackName,
-} from "../lineup/showdown.js?v=58a250a811";
-import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=58a250a811";
-import { boardTwoGun } from "./lineup-rows.js?v=58a250a811"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=58a250a811";
-import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=58a250a811"; // the field model's figures for a lineup, as the meter reads them
-import { readTab } from "./override-tabs.js?v=58a250a811"; // the asked Optimizer tab: Cash swaps rank by projection
+} from "../lineup/showdown.js?v=5154614b6c";
+import { SHOWDOWN_CAP, showdownBoard } from "../lineup/showdown-multi.js?v=5154614b6c";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=5154614b6c";
+import { boardTwoGun } from "./lineup-rows.js?v=5154614b6c"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=5154614b6c";
+import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=5154614b6c"; // the field model's figures for a lineup, as the meter reads them
+import { readTab } from "./override-tabs.js?v=5154614b6c"; // the asked Optimizer tab: Cash swaps rank by projection
 
 export const SWAPS_PER_SEAT = 3;
 // No copies floor any more: the old ranking divided uniqueness gained by points lost, so a man posted at 0% (zero copies, an
@@ -122,7 +124,10 @@ const manOut = (m) => ({
  * gapPtsAfter) beside its copies. `rank`: "unique" (GPP, the frontier above) or "proj" (Cash: each seat's every legal swap by
  * points gained, cashOrder; `frontier` is then that count and `bestProjection` the same as GPP's). `stacks` (readStacks'
  * form) with `teams` (the game's two): when the lineup keeps them, a swap that breaks them is not offered; the answer then
- * carries stacks: { name, kept, notOffered (the swaps left out for breaking them) }; no `stacks` key while they are off.
+ * carries stacks: { name, kept, notOffered (the swaps left out for breaking them) }; no `stacks` key while they are off. `rulesKeep(six men)`: whether six
+ * men keep the tab's group limits and if-then rules (rulesKeeper), the same filter; the answer then carries rules: { kept, notOffered }. `rulesTotal(six men)`:
+ * their total with the tab's raises and cuts (rulesTotaler), when one is live: each swap's projChange and projAfter, and so the Cash order, are on it, and
+ * before.adjProj carries the lineup's own.
  */
 export function findSwaps({
   cpt,
@@ -135,9 +140,16 @@ export function findSwaps({
   rank = "unique",
   stacks = null,
   teams = [],
+  rulesKeep = null,
+  rulesTotal = null,
 }) {
   const started = performance.now();
   const six = [cpt, ...flex];
+  // A rule's raise or cut (rulesTotaler): each swap's points change is measured on the raised totals, as Build ranks lineups; absent, on the men's own points.
+  const totalBefore = rulesTotal ? rulesTotal(six) : null;
+  // The tab's group limits and if-then rules, as the stacks: a lineup keeping them is offered only swaps that keep them.
+  const rulesHeld = rulesKeep ? rulesKeep(six) : false;
+  let breaksRules = 0;
   // The stack check is the build's own re-check (showdown.js stacksKept), on football positions with the Captain first.
   const keepsStacks = (men) =>
     stacksKept(
@@ -177,10 +189,14 @@ export function findSwaps({
         breaksStack++;
         continue;
       }
+      if (rulesHeld && !rulesKeep(men)) {
+        breaksRules++;
+        continue;
+      }
       legal++;
       const after = measure(men);
       const copiesAfter = after.copies;
-      const projChange = man.proj - outMan.proj;
+      const projChange = rulesTotal ? rulesTotal(men) - totalBefore : man.proj - outMan.proj;
       const swap = {
         seat: s === 0 ? "CPT" : "FLEX",
         slot: s === 0 ? null : s - 1,
@@ -199,7 +215,7 @@ export function findSwaps({
             : copiesBefore / copiesAfter,
         zeroCopies: isNum(copiesAfter) && copiesAfter === 0,
         projChange: round2(projChange),
-        projAfter: round2(proj + projChange),
+        projAfter: round2((totalBefore ?? proj) + projChange),
         salaryChange: salaryAfter - salary,
         salaryAfter,
         tag: tagFor(storyBefore, storyOf(men[0], men.slice(1)), men[0]),
@@ -230,7 +246,15 @@ export function findSwaps({
     ? { rule: storyBefore.rule, broken: storyBefore.broken, partners: storyBefore.partners.map((m) => m.name) }
     : null;
   return {
-    before: { copies: copiesBefore, proj: round2(proj), salary, script, left: before.left, gapPts: before.gapPts },
+    before: {
+      copies: copiesBefore,
+      proj: round2(proj),
+      ...(totalBefore !== null ? { adjProj: round2(totalBefore) } : {}), // the raised total the swaps' points changes are measured from
+      salary,
+      script,
+      left: before.left,
+      gapPts: before.gapPts,
+    },
     seats,
     bestProjection,
     skipped: {
@@ -240,9 +264,47 @@ export function findSwaps({
     },
     legal,
     ...(stacks ? { stacks: { name: stackName(stacks), kept: stackHeld, notOffered: breaksStack } } : {}),
+    ...(rulesKeep ? { rules: { kept: rulesHeld, notOffered: breaksRules } } : {}),
     ms: round2(performance.now() - started),
   };
 }
+
+/**
+ * Whether six swap men (Captain first; each { id: his person id, team, pos }) keep the tab's group limits and if-then rules (checked, person ids), judged by the
+ * build's own engine (../lineup/showdown-rules.js) on the board `rows`, every man usable (his own lineup is his; nothing he placed switches a rule off). Null when
+ * no rule is on.
+ */
+export function rulesKeeper(rows, lineupRules) {
+  const ready = readyFor(rows, lineupRules);
+  if (!ready) return null;
+  return (men) => ready.keeps(asCandidates(men));
+}
+
+/**
+ * Six swap men's total with the tab's raises and cuts (each man's own `proj`, the Captain's already at the multiplier), the build's own scoring
+ * (../lineup/showdown-rules.js total); null when no raise or cut is live, so the swaps measure points as they always did.
+ */
+export function rulesTotaler(rows, lineupRules) {
+  const ready = readyFor(rows, lineupRules);
+  if (!ready?.boosting) return null;
+  return (men) => ready.total(asCandidates(men));
+}
+
+const readyFor = (rows, lineupRules) => {
+  const board = showdownBoard(rows);
+  return prepareShowdownRules(lineupRules, { board, pool: board.candidates });
+};
+
+/** Swap men (Captain first) as the rules' engine reads candidates: his person, team, football position, seat and points. */
+const asCandidates = (men) =>
+  men.map((x, i) => ({
+    id: `${i === 0 ? "cpt" : "flex"}:${x.id}`,
+    personId: String(x.id),
+    team: x.team,
+    realPos: x.pos,
+    pos: i === 0 ? "CPT" : x.pos,
+    score: x.proj,
+  }));
 
 // ---- One board (the meter's halves, injected so this file never imports the meter's route file) ------------------------
 
@@ -288,7 +350,12 @@ function menFromRows(rows, isNotOnBoard, projOf) {
  * missing, D29). A figure TwoGun alone is ticked for is worded as TwoGun's (board-view.js boardTwoGun, Adam 2026-10-20),
  * every other as our sources'.
  */
-export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, rank = "unique", stacks = null } = {}) {
+export function measureSwaps(
+  board,
+  checked,
+  m,
+  { cap = SHOWDOWN_CAP, curves, rank = "unique", stacks = null, lineupRules = null } = {},
+) {
   // A Cash lineup's swaps (rank "proj") are judged on points alone: no ownership, curves or field best are needed.
   const cash = rank === "proj";
   if (!curves && !cash) throw new Error("measureSwaps: the field curves were not given.");
@@ -330,7 +397,10 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, ra
   const skip = new Set(excludes);
   const offered = (men, isCpt) => men.filter((x) => !skip.has(x.id) && !(isCpt && skip.has(x.cptId)));
   // The tab's stacks, judged on the game's two teams.
-  const stackArgs = stacks ? { stacks, teams: [...new Set(rows.map((r) => r.team))] } : {};
+  const stackArgs = {
+    ...(stacks ? { stacks, teams: [...new Set(rows.map((r) => r.team))] } : {}),
+    ...(lineupRules ? { rulesKeep: rulesKeeper(rows, lineupRules), rulesTotal: rulesTotaler(rows, lineupRules) } : {}),
+  };
   if (cash) {
     // Copies are null; salary left is the cap less the six prices; the gap to the field's best is not worked out on Cash.
     const cashMeasure = (men) => ({ copies: null, left: cap - men.reduce((a, x) => a + x.salary, 0), gapPts: null });
@@ -375,11 +445,20 @@ export function swapsAnswer(board, body, { loadCurves, rank = "unique" }, m) {
   let meterBody = body;
   let stacks = null;
   if (body && typeof body === "object" && !Array.isArray(body) && Object.hasOwn(body, "stacks")) {
-    const { stacks: rawStacks, ...rest } = body;
+    const { stacks: rawStacks, ...rest } = meterBody;
     meterBody = rest;
     const read = readStacks(rawStacks);
     if (read.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: read.error };
     stacks = read.stacks;
+  }
+  // So do the tab's group limits and if-then rules (../lineup/showdown-rules.js), each man held to his person id.
+  let lineupRules = null;
+  if (body && typeof body === "object" && !Array.isArray(body) && Object.hasOwn(body, "lineupRules")) {
+    const { lineupRules: rawRules, ...rest } = meterBody;
+    meterBody = rest;
+    const read = readShowdownRules(rawRules);
+    if (read.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: read.error };
+    if (read.rules.length) lineupRules = rulesByPerson(read.rules, showdownBoard(board.rows ?? []).personOf);
   }
   const checked = m.validateMeterBody(meterBody, board.rows ?? []);
   if (checked.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: checked.error };
@@ -395,7 +474,10 @@ export function swapsAnswer(board, body, { loadCurves, rank = "unique" }, m) {
       log: { message: "showdown swaps: the field curves could not be loaded", extra: { error: loaded.error } },
     };
   try {
-    return { ok: true, result: measureSwaps(board, checked, m, { curves: loaded.curves, rank, stacks }) };
+    return {
+      ok: true,
+      result: measureSwaps(board, checked, m, { curves: loaded.curves, rank, stacks, lineupRules }),
+    };
   } catch (e) {
     const why = refusalSentence(e); // a field-model refusal's plain sentence; a bug keeps the generic text
     return {

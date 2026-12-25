@@ -5,7 +5,7 @@
 // rule (locks, includes, excludes, Max %, minimum unique, Max per team, the lineup rules, Max total own, the cap). A shape
 // with no such lineup is skipped and its draws go to the next shape; the skips are named in the notes, never dropped.
 // Pure: no files; the copies measurer comes in as a function (../showdown/gpp-copies.js, built in the build's worker).
-import { shapeWords, shapeParts } from "./sd-gpp-shapes.js?v=d012743daf";
+import { shapeWords, shapeParts } from "./sd-gpp-shapes.js?v=2fcbc9645d";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -163,9 +163,10 @@ export function shapeKeyWords(parts) {
  * (the best lineup's figure minus this one's, two decimals), copies (the estimate, or null) }. `men`: the six search
  * candidates, the Captain first.
  */
-export function gppLineupFacts(men, { bestScore, measure }) {
+export function gppLineupFacts(men, { bestScore, measure, total = null }) {
   const sides = men.map((c) => ({ team: c.team, pos: c.realPos ?? c.pos }));
-  const score = men.reduce((a, c) => a + c.score, 0);
+  // `total`: the lineup's own total when a rule's raise or cut is live (showdown-rules.js), so it is measured against the raised best it was searched on.
+  const score = isNum(total) ? total : men.reduce((a, c) => a + c.score, 0);
   const copies = measure(men);
   return {
     shape: shapeParts(sides).key,

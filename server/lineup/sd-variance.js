@@ -5,7 +5,7 @@
 // uniform in 1 ± his DraftKings position's percent, shared by his Captain and FLEX candidates, so the 1.5x stays exact. Seeded from
 // a fixed constant plus the saved lineups' count plus the lineup index (sd-rng.js), never the clock, so a request on the same
 // saved lineups is repeatable and a build after a save draws afresh. Pure and browser-safe (D71): the public site runs this copy.
-import { makeRng } from "./sd-rng.js?v=d012743daf";
+import { makeRng } from "./sd-rng.js?v=2fcbc9645d";
 
 const VARIANCE_SEED = 0x56415249; // fixed, so one request always varies alike
 
@@ -129,10 +129,11 @@ export function realMen(best, poolById) {
 /**
  * A varied batch's answer order: best real total first (`objective`'s own total, the projection or the median), a tie in search
  * order. Lineups are made in varied order, so without this the batch would read in no order. bends and problems name a lineup by
- * its place, so they are renumbered with it. New arrays; the inputs are left as they are. Pure.
+ * its place, so they are renumbered with it. New arrays; the inputs are left as they are. Pure. `totalOf(lineup)`: the total to order by when it is not
+ * `objective`'s own (a Showdown rule's raise or cut, showdown-multi.js); absent, as before.
  */
-export function byRealTotal(lineups, bends, problems, objective) {
-  const total = (l) => l[objective] ?? -Infinity;
+export function byRealTotal(lineups, bends, problems, objective, totalOf = null) {
+  const total = (l) => (totalOf ? totalOf(l) : l[objective]) ?? -Infinity;
   const order = lineups.map((l, i) => i).sort((a, b) => total(lineups[b]) - total(lineups[a]) || a - b);
   const placeOf = new Map(order.map((from, to) => [from + 1, to + 1]));
   const renumber = (list) =>

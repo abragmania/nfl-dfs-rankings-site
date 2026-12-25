@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=d012743daf";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=d012743daf";
-import { noteStoredChange } from "../opt-sync-signal.js?v=d012743daf"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=d012743daf"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=d012743daf";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=2fcbc9645d";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=2fcbc9645d";
+import { noteStoredChange } from "../opt-sync-signal.js?v=2fcbc9645d"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=2fcbc9645d"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=2fcbc9645d";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,7 +23,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=d012743daf"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=2fcbc9645d"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=2fcbc9645d"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=2fcbc9645d"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -94,6 +96,11 @@ export function stacksSummary(s) {
   return `stack: ${parts.join(", ")}`;
 }
 
+/** The request's lineupRules for a mode's state: its finished rules that are switched on (an unfinished one is said beside its line and never sent), or null when none. */
+export function rulesSettings(ms) {
+  return requestRules(ms); // rules-view.js holds the one copy, which the Fill the rest, swaps and hint requests read too
+}
+
 /** A fresh mode state. */
 export function defaultModeState(mode) {
   const base = {
@@ -106,7 +113,8 @@ export function defaultModeState(mode) {
     excludes: [],
     no: [],
     stacks: defaultStacks(),
-  }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
+    rules: [],
+  }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids); rules: the group limits and if-then rules (Adam 8:22 PM 12-24), each tab its own, in if-rules.js shape with seats
   return mode === "cash"
     ? base
     : {
@@ -191,6 +199,10 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
     no: strList(raw.no),
     stacks: cleanStacks(raw.stacks),
   };
+  // The rules as storage gives them back: a malformed one is left out and counted (said under the rules: rulesDropped, only when one was), never thrown.
+  const rulesRead = cleanStoredLineupRules(raw.rules, { showdown: true });
+  out.rules = rulesRead.rules;
+  if (rulesRead.dropped) out.rulesDropped = rulesRead.dropped;
   if (mode === "gpp") {
     out.minUnique = textOr(raw.minUnique, d.minUnique);
     out.maxTotalOwn = textOr(raw.maxTotalOwn, d.maxTotalOwn); // R88
@@ -661,6 +673,8 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
   }
   const stacks = stacksSettings(ms.stacks); // GPP and Cash alike, only while one is on
   if (stacks) settings.stacks = stacks;
+  const lineupRules = rulesSettings(ms); // GPP and Cash alike, only while a finished one is on
+  if (lineupRules) settings.lineupRules = lineupRules;
   if (ms.includes.length) settings.includes = [...ms.includes];
   if ((ms.no ?? []).length) settings.no = [...ms.no]; // NBA parity batch 2 item 1: sent only when someone is on NO, as includes
   return settings;
@@ -686,14 +700,16 @@ export function cashBasisText(cashMode) {
 export function summaryText(ms, mode, board, variancePos = null) {
   const s = buildSettings(ms, mode, board, [], variancePos);
   const stackWords = stacksSummary(s.stacks); // only when it will be sent
+  const ruleWords = lineupRulesRequestText(s.lineupRules ?? []); // the rules sent, "" for none
   if (mode === "cash")
-    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).toLowerCase()} · ${teamLimitsSummary(s, board)}${stackWords ? ` · ${stackWords}` : ""}`;
+    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).toLowerCase()} · ${teamLimitsSummary(s, board)}${stackWords ? ` · ${stackWords}` : ""}${ruleWords ? ` · ${ruleWords}` : ""}`;
   const parts = [
     `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
   ];
   if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
   parts.push(teamLimitsSummary(s, board));
   if (stackWords) parts.push(stackWords);
+  if (ruleWords) parts.push(ruleWords);
   const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
   if (capped.size) parts.push(`caps on ${plural(capped.size, "player")}`);
   if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0

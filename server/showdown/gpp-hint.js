@@ -10,6 +10,8 @@
 // them, his locked men winning over them (liftTeamLimits).
 // stacks: the GPP tab's stacks (Adam 8:25 PM 12-24, ../lineup/showdown.js readStacks), sent only while one is on: a suggestion
 // keeps them (the build's own stacksGate); his own lineup is never judged by them.
+// lineupRules: the GPP tab's group limits and if-then rules (Adam 8:22 PM 12-24, ../lineup/showdown-rules.js), sent only while one is on: a suggestion keeps them,
+// his locked men winning over a rule as in a build; his own lineup is never judged by them.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch with the shape gate and the copies check on each
 // finished lineup, as ../lineup/showdown-multi.js runs it in GPP build mode), on the GPP tab's served board.
 // Pure apart from the curves, which come in through loadCurves.
@@ -21,16 +23,18 @@ import {
   readStacks,
   compileStacks,
   stacksGate,
-} from "../lineup/showdown.js?v=d012743daf";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=d012743daf";
-import { buildPool } from "../lineup/showdown-pool.js?v=d012743daf";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=d012743daf";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=d012743daf";
-import { validateMeterBody } from "./meter-answer.js?v=d012743daf";
-import { lineupRows } from "./lineup-rows.js?v=d012743daf";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=d012743daf";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=d012743daf"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { readIncludes } from "../lineup/showdown-includes.js?v=d012743daf";
+  joinGates,
+} from "../lineup/showdown.js?v=2fcbc9645d";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=2fcbc9645d";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=2fcbc9645d";
+import { buildPool } from "../lineup/showdown-pool.js?v=2fcbc9645d";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=2fcbc9645d";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=2fcbc9645d";
+import { validateMeterBody } from "./meter-answer.js?v=2fcbc9645d";
+import { lineupRows } from "./lineup-rows.js?v=2fcbc9645d";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=2fcbc9645d";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=2fcbc9645d"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { readIncludes } from "../lineup/showdown-includes.js?v=2fcbc9645d";
 
 const HINT_FIELDS = [
   "cpt",
@@ -43,6 +47,7 @@ const HINT_FIELDS = [
   "field",
   "teamLimits",
   "stacks",
+  "lineupRules",
 ];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
@@ -63,7 +68,7 @@ export function validateHintBody(body, rows) {
     return { error: "The request must be an object of {cpt, flex, locks, excludes, maxCopies, field}." };
   const unknown = Object.keys(body).find((k) => !HINT_FIELDS.includes(k));
   if (unknown) return { error: `Unknown field "${unknown}"; send {cpt, flex, locks, excludes, maxCopies, field}.` };
-  const { locks, maxCopies, teamLimits, no, includes, stacks, ...meterBody } = body;
+  const { locks, maxCopies, teamLimits, no, includes, stacks, lineupRules, ...meterBody } = body;
   const m = validateMeterBody(meterBody, rows);
   if (m.error) return { error: m.error };
   if (!Object.hasOwn(body, "maxCopies"))
@@ -86,6 +91,8 @@ export function validateHintBody(body, rows) {
   if (limits.error) return { error: limits.error };
   const stackRead = readStacks(stacks);
   if (stackRead.error) return { error: stackRead.error };
+  const ruleRead = readShowdownRules(lineupRules);
+  if (ruleRead.error) return { error: ruleRead.error };
   // The GPP tab's includes, read as Build reads them (readIncludes, one lineup): only so an included NO man is kept.
   const inc = readIncludes(includes ?? [], showdownBoard(rows, m.excludes), { locks: lockIds });
   if (inc.error) return { error: inc.error };
@@ -102,6 +109,7 @@ export function validateHintBody(body, rows) {
     teamLimits: limits.limits,
     // Only while one is on, so a body without stacks is checked to exactly what it was.
     ...(stackRead.stacks ? { stacks: stackRead.stacks } : {}),
+    ...(ruleRead.rules.length ? { lineupRules: rulesByPerson(ruleRead.rules, board.personOf) } : {}),
   };
 }
 
@@ -124,6 +132,7 @@ export function pickGppHint({
   measure,
   teamLimits = null,
   stacks = null,
+  lineupRules = null,
   cap = SHOWDOWN_CAP,
 }) {
   const board = showdownBoard(rows, excludes);
@@ -147,29 +156,49 @@ export function pickGppHint({
     teamLimits ?? readTeamLimits(null, board.teams, null).limits,
     [...lockSet].map((id) => board.byCand.get(id)?.team).filter((t) => t !== undefined),
   ).limits;
-  const best = exactSearch(pool, {
+  // The tab's rules hold in the suggestion as in a build, his locked men winning over them (../lineup/showdown-rules.js).
+  const ready = lineupRules
+    ? prepareShowdownRules(lineupRules, {
+        board,
+        pool,
+        locked: [...lockSet].map((id) => board.byCand.get(id)).filter(Boolean),
+        nameOf: (p) => board.rowOfPerson.get(p)?.name ?? p,
+      })
+    : null;
+  const inner = joinGates(stacks ? stacksGate(compileStacks(stacks, board.teams)) : null, ready?.gate ?? null);
+  // A rule's raise or cut, as Build scores it: his lineup and the suggestion are each measured on their own raised total, and the search runs on
+  // the largest figures with each finished lineup's own total deciding (exactSearch leafScore).
+  const boosting = Boolean(ready?.boosting);
+  const totalOf = (six) => (boosting ? ready.total(six) : six.reduce((a, c) => a + c.score, 0));
+  const hisTotal = boosting ? totalOf(his.map((c) => ({ ...c, score: c.proj }))) : hisScore;
+  const poolById = new Map(pool.map((c) => [c.id, c]));
+  const found = exactSearch(boosting ? ready.boostPool(pool) : pool, {
     lockIds: [...lockSet],
     cap,
     maxFromTeam: SHOWDOWN_MAX_FROM_TEAM,
-    floor: hisScore + MIN_GAIN,
-    // The tab's stacks hold in the suggestion as in a build (stacksGate, the build's own).
-    ruleGate: shapeGate(s.parts, { inner: stacks ? stacksGate(compileStacks(stacks, board.teams)) : null, leafCheck }),
+    floor: hisTotal + MIN_GAIN,
+    // The tab's stacks and rules hold in the suggestion as in a build (stacksGate, the build's own).
+    ruleGate: shapeGate(s.parts, { inner, leafCheck }),
     teamLimits: limits,
+    leafScore: boosting ? ready.leafScore : null,
   });
-  if (!best) return { hint: null, shape: s.key, reason: NO_BETTER_SENTENCE };
+  if (!found) return { hint: null, shape: s.key, reason: NO_BETTER_SENTENCE };
+  const best = found.map((c) => poolById.get(c.id) ?? c);
   const flex = best
     .filter((c) => c.pos !== "CPT")
     .sort((a, b) => b.score - a.score || a.salary - b.salary || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const men = [best.find((c) => c.pos === "CPT"), ...flex];
-  const score = men.reduce((a, c) => a + c.score, 0);
+  const score = totalOf(men);
   const copies = measure(men);
+  const fired = boosting ? ready.fired(men) : [];
   return {
     hint: {
       slots: men.map((c) => ({ slot: c.pos === "CPT" ? "CPT" : "FLEX", id: c.id, personId: c.personId })),
-      proj: round2(score),
-      gain: round2(score - hisScore),
+      proj: round2(men.reduce((a, c) => a + c.score, 0)),
+      gain: round2(score - hisTotal), // on the raised totals while a raise or cut is live
       copies: isNum(copies) ? copies : null,
       salary: men.reduce((a, c) => a + c.salary, 0),
+      ...(fired.length ? { boost: { proj: round2(score), rules: fired } } : {}), // a rule's raise or cut changed the suggestion
     },
     shape: s.key,
     words: shapeWords(men.map((c) => ({ team: c.team, pos: c.realPos ?? c.pos }))),

@@ -1,109 +1,249 @@
-// Showdown GPP lineup rules (Adam 2026-10-18, D81): hard, never bent, above Max %, Min % and minimum unique. Joins the
-// pure lineup-rules.js to the board, exactSearch's ruleGate, the engine and the request checks. Pure.
+// Showdown's group limits and if-then rules (Adam 8:22 PM 12-24: everything classic's rules have, AND, OR, NOT, at least, at most and exactly N of a group, raise or cut by a
+// percent when a man is in, with every man and every group held to Captain, FLEX or either). One engine: classic's (if-rules.js), read with its Showdown format (six seats, K a
+// position, a role on each man and each set). This file joins it to a Showdown board and its exact search (showdown.js exactSearch): the rules checked at the boundary, an older
+// Showdown rule (the retired engine's { if: {who, where, match}, then: {who, where, op, n} }) read into the one shape so nothing he saved is lost, each rule compiled against the
+// build's pool (a rule naming a man the build cannot use is off for the build with a note, never a refusal), his locks winning over a rule (a note each), the search gate (the
+// stacks' own, showdown.js stacksGate), the raises and cuts scored inside each lineup (exactSearch leafScore) and the re-check of every lineup made. Pure: no I/O.
 import {
   validateLineupRules,
-  staticContradictions,
-  ruleWarnings,
+  compileLineupRules,
+  liftLineupRules,
+  lrMembership,
+  lrCounts,
+  brokenRule,
+  hasBoosts,
+  boostCeiling,
+  boostedTotal,
+  boostRulesFired,
   ruleSentence,
-  rulesBroken,
-  createRuleTracker,
-  suffixCounts,
-} from "./lineup-rules.js?v=d012743daf";
-import { rosterable, SHOWDOWN_SLOTS } from "./showdown.js?v=d012743daf";
+  touchedNote,
+  SHOWDOWN_FORMAT,
+} from "./if-rules.js?v=2fcbc9645d";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=2fcbc9645d";
 
-const SCOPES = Object.freeze(["cpt", "flex", "any"]);
-const SEAT_MAX = Object.freeze({ cpt: 1, flex: SHOWDOWN_SLOTS.length - 1, any: SHOWDOWN_SLOTS.length });
-const seatOf = (c) => (c.pos === "CPT" ? "cpt" : "flex");
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });
+const FLEX_SEATS = SHOWDOWN_SLOTS.length - 1;
 
-/** The rule module's ctx for a showdownBoard and its locks: a seat is unavailable when it is not in the engine's pool.
- *  `canRoster` (candidate -> boolean) is the build's own test (showdown-pool.js rosterTest: a median build
- *  rosters by its own figure, D81; showdown-includes.js withIncludes lets an included man in); absent, the projection
- *  build's rosterable. */
-export function showdownRuleContext(board, lockIds = [], canRoster = rosterable) {
-  const locks = new Set(lockIds);
-  const usable = { cpt: new Set(), flex: new Set() };
-  for (const c of board.candidates) {
-    if (!board.excluded.has(c.id) && (locks.has(c.id) || canRoster(c))) usable[seatOf(c)].add(c.personId);
+/** True when `raw` is a rule of the retired Showdown engine: its THEN is one object, never a list. */
+export function isOldShowdownRule(raw) {
+  return isObj(raw) && isObj(raw.then);
+}
+
+/** The retired engine's seat word as a role: "cpt" and "flex" as they are, "any" none; anything else is passed on so the check names it. */
+const oldRole = (where) => (Object.hasOwn(OLD_SEATS, where) ? OLD_SEATS[where] : where);
+const withRole = (obj, role) => (role === null || role === undefined ? obj : { ...obj, role });
+
+/**
+ * One rule of the retired Showdown engine read into the one shape, nothing dropped: its IF ("any" or "all" of its men at a seat) becomes OR or AND of "the man is at that
+ * seat", its THEN a count of its men at the seat; "at least 0" (which asks nothing) becomes "at most 6", which asks nothing too. A rule already in the one shape comes back as it is.
+ */
+export function migrateShowdownRule(raw) {
+  if (!isOldShowdownRule(raw)) return raw;
+  const out = {};
+  if (raw.id !== undefined) out.id = raw.id;
+  if (raw.on !== undefined) out.on = raw.on;
+  const extra = Object.keys(raw).filter((k) => !["id", "on", "if", "then"].includes(k));
+  for (const k of extra) out[k] = raw[k]; // the check names an unknown field, as the retired engine did
+  if (raw.if === null || raw.if === undefined) out.if = null;
+  else if (!isObj(raw.if)) out.if = raw.if;
+  else {
+    const role = oldRole(raw.if.where ?? "any");
+    const who = raw.if.who;
+    if (!Array.isArray(who)) out.if = withRole({ has: who ?? null }, role);
+    else {
+      const tests = who.map((id) => withRole({ has: id }, role));
+      out.if = tests.length === 1 ? tests[0] : raw.if.match === "all" ? { and: tests } : { or: tests };
+    }
   }
-  const people = [...board.rowOfPerson.keys()];
-  const cannotSit = {
-    cpt: new Set(people.filter((p) => !usable.cpt.has(p))),
-    flex: new Set(people.filter((p) => !usable.flex.has(p))),
+  const t = raw.then;
+  const role = oldRole(t.where ?? "any");
+  const vacuous = t.op === "atLeast" && t.n === 0;
+  out.then = [
+    { set: withRole({ who: t.who }, role), op: vacuous ? "atMost" : t.op, n: vacuous ? SHOWDOWN_SLOTS.length : t.n },
+  ];
+  return out;
+}
+
+/**
+ * Showdown's rules checked at the boundary: { rules } (the one shape, canonical) or { error } with one plain sentence. An older Showdown rule is read first (migrateShowdownRule).
+ * `draft`: the page's own remembered list, where a rule may still be missing its man (if-rules.js validateLineupRules).
+ */
+export function readShowdownRules(raw, { draft = false } = {}) {
+  if (raw === undefined || raw === null) return { rules: [] };
+  const list = Array.isArray(raw) ? raw.map(migrateShowdownRule) : raw;
+  return validateLineupRules(list, { draft, showdown: true });
+}
+
+/** Every player id of checked rules read as his person id (`personOf`: a FLEX or Captain id to his person; an id it lacks stays as it is), each man once in a set. */
+export function rulesByPerson(rules, personOf) {
+  const p = (id) => (id === null ? null : (personOf.get(String(id)) ?? String(id)));
+  const set = (s) => {
+    if (!Array.isArray(s.who)) return s;
+    const who = [...new Set(s.who.map(p))];
+    if (!s.roles) return { ...s, who };
+    const roles = {};
+    for (const [id, r] of Object.entries(s.roles)) roles[p(id)] = r;
+    return { ...s, who, roles };
+  };
+  const cond = (c) => {
+    if (!c) return c;
+    if ("has" in c) return { ...c, has: p(c.has) };
+    if ("count" in c) return { ...c, count: set(c.count) };
+    if ("not" in c) return { not: cond(c.not) };
+    return "and" in c ? { and: c.and.map(cond) } : { or: c.or.map(cond) };
+  };
+  return rules.map((r) => ({ ...r, if: cond(r.if), then: r.then.map((e) => ({ ...e, set: set(e.set) })) }));
+}
+
+/** The showdown's one game as the rules read it, and both ways it may be written ("ATL@GB" and "GB@ATL"). */
+function gameCodes(teams) {
+  const [a, b] = [...teams].sort();
+  return { code: `${a}@${b}`, both: new Set([`${a}@${b}`, `${b}@${a}`]) };
+}
+
+/** A rule's game sets written as the one code, so either way of writing the game reads it. */
+function oneGame(rules, codes) {
+  const set = (s) => (s.game && codes.both.has(s.game) ? { ...s, game: codes.code } : s);
+  const cond = (c) => {
+    if (!c) return c;
+    if ("count" in c) return { ...c, count: set(c.count) };
+    if ("not" in c) return { not: cond(c.not) };
+    if ("and" in c) return { and: c.and.map(cond) };
+    if ("or" in c) return { or: c.or.map(cond) };
+    return c;
+  };
+  return rules.map((r) => ({ ...r, if: cond(r.if), then: r.then.map((e) => ({ ...e, set: set(e.set) })) }));
+}
+
+/**
+ * The rules made ready for one Showdown search, or null when none is on. `rules`: checked (readShowdownRules), person ids (rulesByPerson). `board`: showdownBoard; `pool`: the
+ * candidates the search may use (locks included); `locked`: his locked candidates, who win over a rule; `nameOf(person)`. Returns {
+ *   notes: the rules off for the build (a man it cannot use, a team the game lacks) and every lift his locks made, one sentence each;
+ *   rules, sets: the compiled rules his locks have lifted, and their counted sets;
+ *   gate: exactSearch's ruleGate (showdown.js stacksGate), null when every rule is off;
+ *   boosting: whether a raise or cut is live; boostPool(pool) the pool with each man a raise or cut can reach searched on his largest figure; leafScore(six) a finished lineup's
+ *     total with the raises and cuts its men fire, on the scores boostPool kept (both for exactSearch);
+ *   total(six) the same total on candidates' own scores; fired(six) the names of the rules whose raise or cut changed a man of it;
+ *   keeps(six) the re-check of a finished lineup, counted afresh; broken(six) the name of the first rule it breaks, or null;
+ *   counts(six) its counts for touchedNote, live (the names of the rules on), sentences (each rule on in words) }.
+ */
+export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf = (p) => p }) {
+  const on = (rules ?? []).filter((r) => r.on !== false);
+  if (!on.length) return null;
+  const codes = gameCodes(board.teams);
+  const poolPeople = new Set(pool.map((c) => c.personId));
+  const offWhy = (id) => {
+    const person = board.personOf.get(String(id));
+    if (person === undefined) return "is not in this game";
+    if (board.excluded.has(person)) return "is excluded";
+    return "cannot be picked in this build (no projection, or every seat of his excluded)";
+  };
+  const compiled = compileLineupRules(oneGame(on, codes), {
+    keyOf: (id) => board.personOf.get(String(id)),
+    poolKeys: poolPeople,
+    offWhy,
+    teams: new Set(board.teams),
+    games: codes.both,
+    nameOf: (id) => nameOf(board.personOf.get(String(id)) ?? String(id)),
+    manOf: (id) => {
+      const row = board.rowOfPerson.get(board.personOf.get(String(id)));
+      if (!row) return null;
+      return { team: row.team, opp: board.teams.find((t) => t !== row.team) ?? null, game: codes.code };
+    },
+  });
+  const notes = compiled.off.map(({ rule, why }) => `The rule "${rule.name}" is off for these lineups: ${why}.`);
+  const { sets } = compiled;
+  const S = sets.length;
+  const memo = new Map();
+  const inOf = (c) => {
+    let m = memo.get(c.id);
+    if (!m) {
+      m = lrMembership(sets, stackMan(c, codes.code));
+      memo.set(c.id, m);
+    }
+    return m;
+  };
+  const man = (c) => ({ key: c.personId, inLr: inOf(c) });
+  // His locks win: the most of each set that can still join them is the free Captain seat and the FLEX seats left, filled from the pool's men he has not locked.
+  const lockedPeople = new Set(locked.map((c) => c.personId));
+  const cptOpen = locked.some((c) => c.pos === "CPT") ? 0 : 1;
+  const flexOpen = Math.max(0, FLEX_SEATS - locked.filter((c) => c.pos !== "CPT").length);
+  const free = pool.filter((c) => !lockedPeople.has(c.personId));
+  const reachOf = (k) => {
+    let cpt = 0;
+    let flex = 0;
+    for (const c of free) {
+      if (!inOf(c)[k]) continue;
+      if (c.pos === "CPT") cpt++;
+      else flex++;
+    }
+    return Math.min(cptOpen, cpt) + Math.min(flexOpen, flex);
+  };
+  const lifted = liftLineupRules(compiled.rules, sets, locked.map(man), pool.map(man), nameOf, {
+    reachOf,
+    fmt: SHOWDOWN_FORMAT,
+  });
+  notes.push(...lifted.notes);
+  const live = lifted.rules;
+  const countsOf = (six) => lrCounts(S, six.map(man));
+  const boosting = hasBoosts(live);
+  // A finished lineup's total with the raises and cuts its men fire, each man's figure read by `valueOf(candidate)`.
+  const totalOn = (six, valueOf) => {
+    const men = six.map((c) => ({ key: c.personId, inLr: inOf(c), v: valueOf(c) }));
+    return boostedTotal(live, lrCounts(S, men), men, (m) => m.v, false);
   };
   return {
-    resolvePerson: (id) => board.personOf.get(String(id)) ?? null,
-    scopes: SCOPES,
-    maxSeats: SHOWDOWN_SLOTS.length,
-    seatMax: SEAT_MAX,
-    nameOf: (p) => board.rowOfPerson.get(p)?.name ?? p,
-    locks: [...locks]
-      .filter((id) => board.byCand.has(id))
-      .map((id) => ({ personId: board.byCand.get(id).personId, where: seatOf(board.byCand.get(id)) })),
-    unavailable: new Set(people.filter((p) => cannotSit.cpt.has(p) && cannotSit.flex.has(p))),
-    cannotSit,
-    teams: board.teams,
-    teamOf: (p) => board.rowOfPerson.get(p)?.team ?? null,
-    people,
+    notes,
+    rules: live,
+    sets,
+    gate: live.length ? stacksGate({ rules: live, sets }, codes.code) : null,
+    boosting,
+    boostPool: (list) =>
+      boosting
+        ? list.map((c) => {
+            const most = boostCeiling(live, { inLr: inOf(c) });
+            if (most === null) return c;
+            // His largest figure, never under his own; a figure at or below zero can only be lifted to zero (a raised or cut figure is never below zero).
+            return { ...c, rulesScore: c.score, score: c.score > 0 ? c.score * most + 1e-7 : Math.max(0, c.score) };
+          })
+        : list,
+    leafScore: boosting ? (six) => totalOn(six, (c) => c.rulesScore ?? c.score) : null,
+    total: (six) => (boosting ? totalOn(six, (c) => c.score) : sumOf(six)),
+    fired: (six) => (boosting ? boostRulesFired(live, countsOf(six), six.map(man)) : []),
+    keeps: (six) => brokenRule(live, freshCounts(sets, six, codes.code), true) === -1,
+    broken: (six) => {
+      const i = brokenRule(live, freshCounts(sets, six, codes.code), true);
+      return i === -1 ? null : live[i].name;
+    },
+    counts: countsOf,
+    live: live.map((r) => r.name),
+    sentences: live.map((r) => ruleSentence(r.src, (id) => nameOf(board.personOf.get(String(id)) ?? String(id)))),
+    touched: (lineupsSix) => touchedNote(live, lineupsSix.map(countsOf)),
   };
 }
 
-/** Validated rules (person ids), or {error} with every contradiction; `active` false runs the engine as with no rules.
- *  `canRoster` is the build's own can-roster test, passed to showdownRuleContext (D81). */
-export function readShowdownRules(raw, board, lockIds, canRoster = rosterable) {
-  const ctx = showdownRuleContext(board, lockIds, canRoster);
-  const v = validateLineupRules(raw, ctx);
-  if (v.error) return { error: v.error };
-  const clash = staticContradictions(v.rules, ctx);
-  if (clash.length) return { error: clash.join(" ") };
-  return {
-    rules: v.rules,
-    active: v.rules.some((r) => r.on !== false),
-    warnings: ruleWarnings(v.rules, ctx),
-    nameOf: ctx.nameOf,
-  };
+const sumOf = (six) => six.reduce((a, c) => a + c.score, 0);
+
+/** A finished lineup's counts worked out afresh from each man's seat, apart from the search's own memo: the re-check of every lineup made. */
+function freshCounts(sets, six, game) {
+  const N = new Int16Array(Math.max(1, sets.length));
+  for (const c of six) {
+    const m = lrMembership(sets, stackMan(c, game));
+    for (let k = 0; k < sets.length; k++) N[k] += m[k];
+  }
+  return N;
 }
 
-/** exactSearch's ruleGate: a fresh tracker per Captain; `flex` must be his whole FLEX list in search order. */
-export function searchGate(rules) {
-  return (capt, lockedFlex, flex) => {
-    const tracker = createRuleTracker(rules);
-    tracker.add({ personId: capt.personId, where: "cpt" });
-    for (const c of lockedFlex) tracker.add({ personId: c.personId, where: "flex" });
-    const ahead = suffixCounts(flex, rules, "flex");
-    let at = 0;
-    const aheadCount = (r) => ({ ifAhead: ahead[r].ifAhead[at], thenAhead: ahead[r].thenAhead[at] });
-    return {
-      open(start, left) {
-        at = start;
-        return !tracker.violated() && tracker.canStillMeet(left, aheadCount);
-      },
-      leaf: () => tracker.leafOk(),
-      add: (c) => tracker.add({ personId: c.personId, where: "flex" }),
-      remove: (c) => tracker.remove({ personId: c.personId, where: "flex" }),
-    };
-  };
-}
-
-/** The independent re-check (rulesBroken): a made lineup that breaks a rule is a bug, so it throws (engine: failed). */
-export function assertKeepsRules(lineup, number, rules, nameOf) {
-  const seats = lineup.slots.map((s) => ({ personId: s.personId, where: s.slot === "CPT" ? "cpt" : "flex" }));
-  const broken = rulesBroken(seats, rules, nameOf);
-  if (broken.length)
-    throw new Error(`lineup ${number} broke a lineup rule (${broken.map((b) => b.replace(/\.$/, "")).join("; ")})`);
-}
-
-/** The note when the rules leave fewer lineups than asked, naming every rule that is on. */
-export function rulesShortNote({ made, count, saved, cap, rules, nameOf }) {
-  const list = rules
-    .map((rule, i) => ({ rule, N: i + 1 }))
-    .filter(({ rule }) => rule.on !== false)
-    .map(({ rule, N }) => `Rule ${N}: ${ruleSentence(rule, nameOf)}`)
-    .join(" ");
-  const limits = `with the locks, the excludes and the $${cap.toLocaleString("en-US")} cap`;
-  if (made === 0 && !saved) return `No lineup keeps every lineup rule ${limits}, so no lineups were made. ${list}`;
+/** The note when the rules leave fewer lineups than asked, naming every rule that is on (`ready`: prepareShowdownRules' answer). */
+export function rulesShortNote({ made, count, saved, cap, ready }) {
+  const list = ready.live.map((name, i) => `"${name}": ${ready.sentences[i]}.`).join(" ");
+  const limits = `with the locks, the includes, the excludes, the team limits and the $${cap.toLocaleString("en-US")} cap`;
+  if (made === 0 && !saved)
+    return `No lineup keeps every group limit and if-then rule ${limits}, so no lineups were made. ${list}`;
   const word = (n) => `${n} lineup${n === 1 ? "" : "s"}`;
   return (
-    `The lineup rules allow only ${word(made)}${saved ? " besides the saved ones" : ""} ${limits}; ` +
+    `The group limits and if-then rules allow only ${word(made)}${saved ? " besides the saved ones" : ""} ${limits}; ` +
     `${made} of the ${count} asked for ${made === 1 ? "was" : "were"} made. ${list}`
   );
 }

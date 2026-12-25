@@ -10,6 +10,8 @@
 // finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
 // stacks: the tab's stacks (Adam 8:25 PM 12-24, ../lineup/showdown.js readStacks), sent only while one is on: every finish
 // offered keeps them (the build's own stacksGate); when none can around his seats, the answer names the stack rule.
+// lineupRules: the tab's group limits and if-then rules (Adam 8:22 PM 12-24, ../lineup/showdown-rules.js), each man and set held to a seat: every finish offered
+// keeps them, his locked seats winning over a rule as in a build (a note each); when none can, the answer says the rules are what his start cannot keep.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
 import {
@@ -24,22 +26,34 @@ import {
   stacksGate,
   stackName,
   stackSentence,
-} from "../lineup/showdown.js?v=916c442ef4";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=916c442ef4";
-import { buildPool } from "../lineup/showdown-pool.js?v=916c442ef4";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=916c442ef4";
-import { readIncludes } from "../lineup/showdown-includes.js?v=916c442ef4";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=916c442ef4"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=916c442ef4";
-import { checkMeterField, halvesOf } from "./meter-answer.js?v=916c442ef4";
-import { bestLegalProjection } from "../lineup/sd-field-model.js?v=916c442ef4"; // the meter's best (its bestFor caches this one copy)
-import { lineupRows } from "./lineup-rows.js?v=916c442ef4";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=916c442ef4";
-import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=916c442ef4"; // percent off best, the GPP build cards' one copy (crawl F23)
-import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=916c442ef4"; // a blocked fill names its blocker (crawl D7)
-import { cashBasis } from "../lineup/cash.js?v=916c442ef4"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
+  joinGates,
+} from "../lineup/showdown.js?v=f8997cf852";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=f8997cf852";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=f8997cf852";
+import { buildPool } from "../lineup/showdown-pool.js?v=f8997cf852";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=f8997cf852";
+import { readIncludes } from "../lineup/showdown-includes.js?v=f8997cf852";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=f8997cf852"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=f8997cf852";
+import { checkMeterField, halvesOf } from "./meter-answer.js?v=f8997cf852";
+import { bestLegalProjection } from "../lineup/sd-field-model.js?v=f8997cf852"; // the meter's best (its bestFor caches this one copy)
+import { lineupRows } from "./lineup-rows.js?v=f8997cf852";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=f8997cf852";
+import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=f8997cf852"; // percent off best, the GPP build cards' one copy (crawl F23)
+import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=f8997cf852"; // a blocked fill names its blocker (crawl D7)
+import { cashBasis } from "../lineup/cash.js?v=f8997cf852"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
 
-const FILL_FIELDS = ["locks", "includes", "excludes", "no", "withinPct", "field", "teamLimits", "stacks"];
+const FILL_FIELDS = [
+  "locks",
+  "includes",
+  "excludes",
+  "no",
+  "withinPct",
+  "field",
+  "teamLimits",
+  "stacks",
+  "lineupRules",
+];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -116,6 +130,8 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
   if (limits.error) return { error: limits.error };
   const stackRead = readStacks(body.stacks);
   if (stackRead.error) return { error: stackRead.error };
+  const ruleRead = readShowdownRules(body.lineupRules);
+  if (ruleRead.error) return { error: ruleRead.error };
   // NO as Build obeys it (tester on the live site, 12-24: a NO man was in suggested finishes): a NO man the fill would pick
   // on its own joins the excludes; one he locked, seated or included is kept.
   const no = applySuggestionNo({ no: body.no, board, lockIds, includePeople: inc.people, excludes });
@@ -129,6 +145,7 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
     field: f.field,
     teamLimits: limits.limits,
     stacks: stackRead.stacks,
+    lineupRules: ruleRead.rules.length ? rulesByPerson(ruleRead.rules, board.personOf) : null,
     noNotes: no.notes,
     // The ids NO added to his excludes: a blocked fill names them as NO, not as excludes.
     noIds: no.excludes.filter((id) => !own.has(id)),
@@ -171,7 +188,8 @@ const sixKey = (six) =>
 /**
  * One search set-up on the board's rows: the board under `excludes`, the pool scored by `objective` ("proj", or "median" for
  * a TwoGun Cash basis) holding `lockIds` and `includePeople`, and the team limits with his held men winning over them.
- * `stacks` (readStacks' form, or null): every lineup the search gives back keeps them (the build's own stacksGate).
+ * `stacks` (readStacks' form, or null): every lineup the search gives back keeps them (the build's own stacksGate); `lineupRules` (checked, person ids, or null)
+ * the same, his locked seats winning over a rule (each lift said in `lifted.notes`). A raise or cut does not reorder a fill: the finishes stay ranked on the board's figures.
  * Returns { board, lockSet, includeSet, lifted, poolNotes, search(leafCheck, floor) -> men or null, timedOut() }; poolNotes
  * are buildPool's (who a median build left out for want of a figure, a locked man counted as 0), worded for `boardMode`. Pure.
  */
@@ -186,13 +204,14 @@ function searchContext({
   deadline,
   boardMode,
   stacks = null,
+  lineupRules = null,
 }) {
   const board = showdownBoard(rows, excludes);
   const stackGate = stacks ? stacksGate(compileStacks(stacks, board.teams)) : null;
   const lockSet = new Set(lockIds.map(String));
   const includeSet = new Set(includePeople.map(String));
   // The team limits, his locked and included men winning over them (each lift said in `notes`).
-  const lifted = liftTeamLimits(
+  const teamsLifted = liftTeamLimits(
     teamLimits ?? readTeamLimits(null, board.teams, null).limits,
     [
       ...[...lockSet].map((id) => board.byCand.get(id)?.team).filter((t) => t !== undefined),
@@ -202,24 +221,48 @@ function searchContext({
   );
   const poolNotes = [];
   const pool = buildPool(board, lockSet, objective, poolNotes, boardMode, includeSet);
+  // The tab's rules against this pool, his locked seats winning over them (../lineup/showdown-rules.js); their notes ride with the team limits' lifts.
+  const ready = lineupRules
+    ? prepareShowdownRules(lineupRules, {
+        board,
+        pool,
+        locked: [...lockSet].map((id) => board.byCand.get(id)).filter(Boolean),
+        nameOf: (p) => board.rowOfPerson.get(p)?.name ?? p,
+      })
+    : null;
+  const lifted = { ...teamsLifted, notes: [...teamsLifted.notes, ...(ready?.notes ?? [])] };
+  const gate = joinGates(ready?.gate ?? null, stackGate);
+  // A rule's raise or cut, as Build scores it: each man it can reach searched on his largest figure, each finished lineup on its own raised total
+  // (exactSearch leafScore); the men handed back are the pool's own, with their own scores.
+  const boosting = Boolean(ready?.boosting);
+  const searchPool = boosting ? ready.boostPool(pool) : pool;
+  const poolById = boosting ? new Map(pool.map((c) => [c.id, c])) : null;
   let timedOut = false;
   const search = (leafCheck, floor) => {
     const stats = {};
-    const best = exactSearch(pool, {
+    const best = exactSearch(searchPool, {
       lockIds: [...lockSet],
       cap,
       maxFromTeam: SHOWDOWN_MAX_FROM_TEAM,
       floor,
       includePeople: includeSet.size ? includeSet : null,
-      ruleGate: leafCheck ? leafGate(leafCheck, stackGate) : stackGate,
+      ruleGate: leafCheck ? leafGate(leafCheck, gate) : gate,
       deadline,
       stats,
       teamLimits: lifted.limits,
+      leafScore: boosting ? ready.leafScore : null,
     });
     if (stats.timedOut) timedOut = true;
-    return best;
+    return best && boosting ? best.map((c) => poolById.get(c.id)) : best;
   };
-  return { board, lockSet, includeSet, lifted, poolNotes, search, timedOut: () => timedOut };
+  // A finish's total as the search ranked it (raised while a raise or cut is live), and the raise it carries for the card, or null.
+  const totalOf = (six) => (boosting ? ready.total(six) : six.reduce((a, c) => a + c.score, 0));
+  const boostOf = (six) => {
+    if (!boosting) return null;
+    const rules = ready.fired(six);
+    return rules.length ? { proj: round2(ready.total(six)), rules } : null;
+  };
+  return { board, lockSet, includeSet, lifted, poolNotes, search, totalOf, boostOf, timedOut: () => timedOut };
 }
 
 /**
@@ -283,6 +326,12 @@ function fillBlocker(args, { names, noIds = [] }) {
     if (free.search(null, -Infinity) && !free.timedOut())
       return `No finish keeps the stack rule "${stackName(args.stacks)}" (${stackSentence(args.stacks)}) with the men in your seats.`;
   }
+  // Then the tab's group limits and if-then rules, as the stacks above.
+  if (args.lineupRules) {
+    const free = searchContext({ ...args, lineupRules: null });
+    if (free.search(null, -Infinity) && !free.timedOut())
+      return "No finish keeps your group limits and if-then rules with the men in your seats.";
+  }
   const noSet = new Set(noIds.map(String));
   const nameOf = (id) => ({ id, name: names(id) });
   const teams = [...(args.teamLimits ?? new Map())]
@@ -340,6 +389,7 @@ export function fillFrontier({
   offBestOf = () => null,
   teamLimits = null,
   stacks = null,
+  lineupRules = null,
   noIds = [],
   boardMode = undefined,
   kind = "gpp",
@@ -349,8 +399,20 @@ export function fillFrontier({
   now = Date.now,
 }) {
   const deadline = now() + budgetMs;
-  const args = { rows, lockIds, includePeople, excludes, teamLimits, objective, cap, deadline, boardMode, stacks };
-  const { board, lockSet, lifted, poolNotes, search, timedOut: ranOut } = searchContext(args);
+  const args = {
+    rows,
+    lockIds,
+    includePeople,
+    excludes,
+    teamLimits,
+    objective,
+    cap,
+    deadline,
+    boardMode,
+    stacks,
+    lineupRules,
+  };
+  const { board, lockSet, lifted, poolNotes, search, totalOf, boostOf, timedOut: ranOut } = searchContext(args);
   const cash = kind === "cash";
   // One copies figure per lineup per request: the walk meets the same finished lineups again under each lower cap.
   const known = new Map();
@@ -377,7 +439,10 @@ export function fillFrontier({
         pos: c.realPos ?? c.pos,
         locked: lockSet.has(c.id),
       })),
-      score: six.reduce((a, c) => a + c.score, 0),
+      // The total the search ranked it by (raised while a rule's raise or cut is live); `plain` the board's own sum, shown as Proj; `boost` the raise, or null.
+      score: totalOf(six),
+      plain: six.reduce((a, c) => a + c.score, 0),
+      boost: boostOf(six),
       copies: isNum(copies) ? copies : null,
       salary: six.reduce((a, c) => a + c.salary, 0),
       // Percent off the screen's one best figure (crawl F23: not the fill's own top), read by the route's meterOffBest.
@@ -405,12 +470,13 @@ export function fillFrontier({
   const top = finish(topMen);
   const step = (f, first = null) => ({
     slots: f.slots,
-    proj: round2(f.score),
+    proj: round2(f.plain),
     copies: f.copies,
     salary: f.salary,
     lost: round2(top.score - f.score),
     copiesDropped: first && isNum(f.copies) ? f.copies - first.copies : null,
     offBestPct: f.offBestPct,
+    ...(f.boost ? { boost: f.boost } : {}), // a rule's raise or cut changed it: the raised total and the rules, as on a built card
   });
   if (cash) {
     // Cash: the next-best distinct finish each time, by score alone, until MAX_SHOWN or no other finish is left.

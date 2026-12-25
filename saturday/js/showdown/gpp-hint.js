@@ -7,16 +7,17 @@
 // app: never on the public site (desktop only), in sample mode or for a Cash lineup.
 // One request per lineup and board: answers are kept by the lineup, the board build and the dials, so a redraw asks nothing;
 // the working lineup asks when it fills, a card when it comes into view; one request is out at a time.
-import { escapeHtml } from "../format.js?v=58a250a811";
-import { isSampleMode } from "../api.js?v=58a250a811";
-import { postShowdownGppHint } from "./api.js?v=58a250a811";
-import { optimizerState, optimizerLive } from "./optimizer.js?v=58a250a811";
-import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=58a250a811";
-import { copiesText } from "./field-explain.js?v=58a250a811";
-import { requestFailureText } from "./read-json.js?v=58a250a811";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=58a250a811";
-import { lineupModeOf } from "../lineup-cash.js?v=58a250a811";
-import { requestStacks, stacksProblem } from "./stacks-view.js?v=58a250a811";
+import { escapeHtml } from "../format.js?v=5154614b6c";
+import { isSampleMode } from "../api.js?v=5154614b6c";
+import { postShowdownGppHint } from "./api.js?v=5154614b6c";
+import { optimizerState, optimizerLive } from "./optimizer.js?v=5154614b6c";
+import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=5154614b6c";
+import { copiesText } from "./field-explain.js?v=5154614b6c";
+import { requestFailureText } from "./read-json.js?v=5154614b6c";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=5154614b6c";
+import { lineupModeOf } from "../lineup-cash.js?v=5154614b6c";
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=5154614b6c";
+import { requestRules } from "./rules-view.js?v=5154614b6c"; // the GPP tab's group limits and if-then rules (Adam 8:22 PM 12-24)
 
 const KEEP = 300; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> entry { id, sig, key, body, status: "idle"|"loading"|"ok"|"error", data, message, place }
@@ -52,6 +53,7 @@ export function hintDials(ks) {
     includes: [...(g.includes ?? [])].map(String), // so an included NO man is kept, as Build keeps him
     locks: [...(g.locks ?? [])].map(String),
     stacks: requestStacks(g.stacks), // the GPP tab's stacks, kept by a suggestion; null while none is on
+    rules: requestRules(g), // the GPP tab's group limits and if-then rules, kept by a suggestion; null while none is on (Adam 8:22 PM 12-24)
     state: g,
   };
 }
@@ -86,6 +88,7 @@ export function hintBody(board, cptId, flexIds, dials, locked = false) {
     maxCopies: dials.maxCopies,
     ...(teamLimits ? { teamLimits } : {}),
     ...(dials.stacks ? { stacks: dials.stacks } : {}),
+    ...(dials.rules ? { lineupRules: dials.rules } : {}),
   };
 }
 
@@ -95,7 +98,12 @@ export function hintWords(data) {
   const h = data?.hint;
   if (!h || typeof h.gain !== "number") return null;
   const copies = copiesText(h.copies);
-  return `GPP hint: same shape, +${h.gain.toFixed(1)} pts, ${copies === null ? "copies unknown" : `${copies} ${copies === "1" ? "copy" : "copies"}`}`;
+  // A rule's raise or cut changed the suggestion: its gain is on the raised totals, so the line says which rules (Adam 8:22 PM 12-24).
+  const raised =
+    Array.isArray(h.boost?.rules) && h.boost.rules.length
+      ? `, raised by ${h.boost.rules.map((r) => `"${r}"`).join(", ")}`
+      : "";
+  return `GPP hint: same shape, +${h.gain.toFixed(1)} pts${raised}, ${copies === null ? "copies unknown" : `${copies} ${copies === "1" ? "copy" : "copies"}`}`;
 }
 
 function entryFor(key, board, body, place) {
@@ -174,7 +182,10 @@ function repaintEntry(e) {
 export function hintStale(body, ks) {
   const dials = hintDials(ks);
   if (!dials || !body) return true;
-  return JSON.stringify(body.stacks ?? null) !== JSON.stringify(dials.stacks ?? null);
+  return (
+    JSON.stringify(body.stacks ?? null) !== JSON.stringify(dials.stacks ?? null) ||
+    JSON.stringify(body.lineupRules ?? null) !== JSON.stringify(dials.rules ?? null)
+  );
 }
 
 /** The GPP tab's stacks changed with no redraw (stacks-view.js wireStacks): every hint line on the page asked under other stacks,

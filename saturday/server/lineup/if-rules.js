@@ -2,8 +2,9 @@
 // One rule shape for both kinds, close to Showdown's lineup-rules.js ({ id, on, if, then }) so one later step can share them:
 //   { id, name, on, if: null | Cond, then: [Effect, ...] }     a rule with no IF is a group limit: its effects hold in every lineup
 //   Set:    { who: [ids] } picked men, or { team }, { game }, { pos: [..] }, { pos, team }, { pos, game }
-//           Showdown only (validateLineupRules' showdown option): any of these with role "cpt" or "flex", the men held to that seat; { role } alone is everyone in it
-//   Cond:   { has: id }                     the man is in the lineup
+//           Showdown only (validateLineupRules' showdown option): any of these with role "cpt" or "flex", the men held to that seat; { role } alone is everyone in it;
+//           a picked set may instead hold each man to his own seat, { who, roles: { id: "cpt" | "flex" } }, a man with none counting at either (Adam 8:22 PM 12-24)
+//   Cond:   { has: id }                     the man is in the lineup; Showdown only: { has: id, role } the man is at Captain or at FLEX
 //           { count: Set, op, n }           at least or at most n men of the set are in the lineup (a team or a game "has n men" is a team or game set)
 //           { and: [Cond..] } | { or: [Cond..] } | { not: Cond }, nested
 //   Effect: { set: Set, op: "atLeast"|"atMost"|"exactly", n } or { set: Set, op: "none" } (forbid the set)
@@ -65,8 +66,8 @@ const joinAnd = (items) =>
 /** The most men of the set one classic lineup can hold (its positions' slots, the FLEX shared by RB, WR and TE); in Showdown's format the seats the set may use. */
 export function setCapacity(set, fmt = CLASSIC_FORMAT) {
   if (fmt.roles) {
-    const seats = set.role ? fmt.seats[set.role] : fmt.size;
-    return Array.isArray(set.who) ? Math.min(seats, set.who.length) : seats;
+    if (Array.isArray(set.who)) return rolesCapacity(set, fmt);
+    return set.role ? fmt.seats[set.role] : fmt.size;
   }
   if (Array.isArray(set.who)) return Math.min(LINEUP_SIZE, set.who.length);
   const pos = set.pos ?? RULE_POSITIONS;
@@ -105,7 +106,7 @@ function readSet(raw, label, draft, rel = false, fmt = CLASSIC_FORMAT) {
     if (read.error) return read;
     return { set: { rel: raw.rel, pos: read.pos } };
   }
-  const extra = Object.keys(raw).find((k) => !SET_FIELDS.includes(k) && k !== "role");
+  const extra = Object.keys(raw).find((k) => !SET_FIELDS.includes(k) && k !== "role" && k !== "roles");
   if (extra !== undefined) return fail(`${label} has an unknown field: ${extra}.`);
   let role = null;
   if (raw.role !== undefined) {
@@ -115,8 +116,10 @@ function readSet(raw, label, draft, rel = false, fmt = CLASSIC_FORMAT) {
     role = raw.role;
   }
   const withRole = (set) => (role ? { ...set, role } : set);
+  if (raw.roles !== undefined && raw.who === undefined)
+    return fail(`${label} gives a seat to each man, but it picks no men.`);
   if (raw.who !== undefined) {
-    if (Object.keys(raw).filter((k) => k !== "role").length !== 1)
+    if (Object.keys(raw).filter((k) => k !== "role" && k !== "roles").length !== 1)
       return fail(`${label} mixes picked players with a team, game or position; use one or the other.`);
     if (!Array.isArray(raw.who)) return fail(`${label}'s picked players must be a list.`);
     if (raw.who.length > MAX_WHO)
@@ -128,6 +131,13 @@ function readSet(raw, label, draft, rel = false, fmt = CLASSIC_FORMAT) {
       if (!who.includes(id)) who.push(id);
     }
     if (!who.length && !draft) return fail(`${label} has no players picked.`);
+    // Showdown: each picked man may carry his own seat (roles: {id: "cpt" | "flex"}; a man with none counts at either seat).
+    if (raw.roles !== undefined) {
+      const read = readRoles(raw.roles, who, role, label, fmt);
+      if (read.error) return read;
+      if (read.roles) return { set: { who, roles: read.roles } };
+      if (read.role) return { set: { who, role: read.role } };
+    }
     return { set: withRole({ who }) };
   }
   const set = {};
@@ -156,6 +166,54 @@ function readSet(raw, label, draft, rel = false, fmt = CLASSIC_FORMAT) {
 }
 
 /**
+ * A picked set's own seat per man (Showdown only): { roles } (canonical, in the set's order; null when no man has one or every man has the same, which is then the set's
+ * `role`) or { error }. A man's seat set to "either" (null or "") is left out. A set held to one seat may not give a man the other.
+ */
+function readRoles(raw, who, role, label, fmt) {
+  if (!fmt.roles) return fail(`${label} names a seat (Captain or FLEX), which only Showdown has.`);
+  if (!isObj(raw)) return fail(`${label}'s seats must be an object keyed by player id.`);
+  const roles = {};
+  for (const [rawId, v] of Object.entries(raw)) {
+    const id = idText(rawId);
+    if (!who.includes(id)) return fail(`${label} gives a seat to a man it does not pick: ${String(rawId)}.`);
+    if (v === null || v === undefined || v === "") continue;
+    if (!RULE_ROLES.includes(v)) return fail(`${label}'s seat must be Captain or FLEX: ${String(v)} is neither.`);
+    if (role && v !== role)
+      return fail(`${label} holds its men to ${ROLE_WORD[role].slice(3)} but one of them to ${ROLE_WORD[v].slice(3)}.`);
+    roles[id] = v;
+  }
+  if (role) return { roles: null, role };
+  const ordered = {};
+  for (const id of who) if (roles[id]) ordered[id] = roles[id];
+  const seats = Object.values(ordered);
+  if (!seats.length) return { roles: null, role: null };
+  if (seats.length === who.length && seats.every((s) => s === seats[0])) return { roles: null, role: seats[0] };
+  return { roles: ordered, role: null };
+}
+
+/** The most men of a picked set one Showdown lineup can hold, each man held to his own seat or either (a set with `roles`). */
+function rolesCapacity(set, fmt) {
+  let cptOnly = 0;
+  let flexOnly = 0;
+  let either = 0;
+  for (const id of set.who) {
+    const r = set.roles?.[id] ?? set.role ?? null;
+    if (r === "cpt") cptOnly++;
+    else if (r === "flex") flexOnly++;
+    else either++;
+  }
+  const flexSeats = fmt.seats.flex;
+  const withoutCaptain = Math.min(flexSeats, flexOnly + either);
+  const withCaptain =
+    cptOnly > 0
+      ? 1 + Math.min(flexSeats, flexOnly + either)
+      : either > 0
+        ? 1 + Math.min(flexSeats, flexOnly + either - 1)
+        : 0;
+  return Math.max(withoutCaptain, withCaptain);
+}
+
+/**
  * A count's n checked against its op and the set's room: null or the sentence. `draft`: a picked-players set may still be filling, so its room is not held against n yet
  * (incompleteWhy, which checks the finished form, still keeps such a rule out of a Build); a team, game or position set's room is fixed and always checked.
  */
@@ -164,8 +222,9 @@ function countError(op, n, set, label, draft = false, fmt = CLASSIC_FORMAT) {
   const size = fmt.size;
   if (op === "atMost" || op === "none") {
     if (op === "none") return null;
-    if (!Number.isInteger(n) || n < 0 || n > size - 1)
-      return `${label}'s "at most" is a whole number from 0 to ${size - 1}.`;
+    // Showdown also takes "at most 6", which asks nothing: an older Showdown rule's "at least 0" is read as it (showdown-rules.js migrateShowdownRules).
+    const most = fmt.roles ? size : size - 1;
+    if (!Number.isInteger(n) || n < 0 || n > most) return `${label}'s "at most" is a whole number from 0 to ${most}.`;
     return null;
   }
   const lo = op === "exactly" ? 0 : 1;
@@ -183,13 +242,22 @@ function readCond(raw, label, depth, tally, draft, fmt = CLASSIC_FORMAT) {
   const keys = Object.keys(raw);
   const only = (allowed) => keys.find((k) => !allowed.includes(k));
   if ("has" in raw) {
-    const extra = only(["has"]);
+    const extra = only(["has", "role"]);
     if (extra !== undefined) return fail(`${label}'s IF has an unknown field: ${extra}.`);
     tally.n++;
-    if ((raw.has === null || raw.has === "") && draft) return { cond: { has: null } };
+    // Showdown: "the man is at Captain" or "at FLEX" (role "cpt" or "flex"); absent or null is either seat.
+    let role = null;
+    if (raw.role !== undefined && raw.role !== null && raw.role !== "") {
+      if (!fmt.roles) return fail(`${label}'s IF names a seat (Captain or FLEX), which only Showdown has.`);
+      if (!RULE_ROLES.includes(raw.role))
+        return fail(`${label}'s IF seat must be Captain or FLEX: ${String(raw.role)} is neither.`);
+      role = raw.role;
+    }
+    const withRole = (cond) => (role ? { ...cond, role } : cond);
+    if ((raw.has === null || raw.has === "") && draft) return { cond: withRole({ has: null }) };
     const id = idText(raw.has);
     if (!id) return fail(`${label}'s IF names a player id that is not text: ${String(raw.has)}.`);
-    return { cond: { has: id } };
+    return { cond: withRole({ has: id }) };
   }
   if ("count" in raw) {
     const extra = only(["count", "op", "n"]);
@@ -349,9 +417,9 @@ export function validateLineupRules(raw, { draft = false, showdown = false } = {
   return { rules };
 }
 
-/** Why a draft rule cannot be sent yet, or null when it is complete (the page keeps it, says this beside it and leaves it out of the Build). */
-export function incompleteWhy(rule) {
-  const checked = validateLineupRules([rule]);
+/** Why a draft rule cannot be sent yet, or null when it is complete (the page keeps it, says this beside it and leaves it out of the Build). `opts`: { showdown } as validateLineupRules. */
+export function incompleteWhy(rule, opts = {}) {
+  const checked = validateLineupRules([rule], { showdown: Boolean(opts.showdown) });
   return checked.error ? checked.error.replace(/^Rule 1\b/, `Rule "${rule?.name ?? ""}"`) : null;
 }
 
@@ -395,7 +463,8 @@ export function setWords(set, nameOf = plainName, trigger = null) {
   }
   if (Array.isArray(set.who)) {
     if (!set.who.length) return "(no player picked)";
-    const names = set.who.map((id) => nameOf(id));
+    // Showdown: a man held to his own seat is named with it ("Smith at Captain").
+    const names = set.who.map((id) => (set.roles?.[id] ? `${nameOf(id)} ${ROLE_WORD[set.roles[id]]}` : nameOf(id)));
     return names.length <= 3 ? joinAnd(names) : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
   }
   const pos = set.pos ? set.pos.join("/") : null;
@@ -407,7 +476,8 @@ export function setWords(set, nameOf = plainName, trigger = null) {
 
 /** The IF in words: "Allen is in the lineup and not (at least 2 of KC players)". */
 export function condWords(cond, nameOf = plainName, top = true) {
-  if ("has" in cond) return `${cond.has === null ? "(pick a player)" : nameOf(cond.has)} is in the lineup`;
+  if ("has" in cond)
+    return `${cond.has === null ? "(pick a player)" : nameOf(cond.has)} is ${cond.role ? ROLE_WORD[cond.role] : "in the lineup"}`;
   if ("count" in cond) return `${OP_WORD[cond.op]} ${cond.n} of ${setWords(cond.count, nameOf)}`;
   if ("not" in cond) return `not (${condWords(cond.not, nameOf, true)})`;
   const join = "and" in cond ? " and " : " or ";
@@ -436,13 +506,17 @@ export function ruleSentence(rule, nameOf = plainName) {
 
 const setKeyOf = (set, keyOf) =>
   Array.isArray(set.who)
-    ? `who|${set.role ?? ""}|${[...new Set(set.who.map((id) => keyOf(id) ?? `id:${id}`))].sort().join(",")}`
+    ? `who|${set.role ?? ""}|${[...new Set(set.who.map((id) => `${keyOf(id) ?? `id:${id}`}${set.roles?.[id] ? `:${set.roles[id]}` : ""}`))].sort().join(",")}`
     : `f|${set.team ?? ""}|${set.game ?? ""}|${(set.pos ?? []).join("/")}|${set.notKey ?? ""}|${set.role ?? ""}`;
 
 /** True when the man ({key, team, game, pos}, and in Showdown his seat `role`, "cpt" or "flex") is in the compiled set. */
 export function inCompiledSet(def, man) {
   if (def.role && man.role !== def.role) return false;
-  if (def.keys) return def.keys.has(man.key);
+  if (def.keys) {
+    if (!def.keys.has(man.key)) return false;
+    const own = def.roleOf?.get(man.key); // Showdown: the man's own seat in a picked set
+    return !own || own === man.role;
+  }
   if (def.notKey !== undefined && def.notKey !== null && man.key === def.notKey) return false;
   if (def.team && upper(man.team) !== def.team) return false;
   if (def.game && upper(man.game) !== def.game) return false;
@@ -471,6 +545,15 @@ export function compileLineupRules(rules, ctx) {
           ? {
               keys: new Set(set.who.map((id) => ctx.keyOf(id)).filter((k) => k !== undefined)),
               role: set.role ?? null,
+              ...(set.roles
+                ? {
+                    roleOf: new Map(
+                      Object.entries(set.roles)
+                        .map(([id, r]) => [ctx.keyOf(id), r])
+                        .filter(([k]) => k !== undefined),
+                    ),
+                  }
+                : {}),
               src,
             }
           : {
@@ -497,7 +580,8 @@ export function compileLineupRules(rules, ctx) {
     return { set: { ...where, ...(set.pos ? { pos: set.pos } : {}), notKey: ctx.keyOf(trigger) ?? null } };
   };
   const compileCond = (c) => {
-    if ("has" in c) return { t: "a", k: intern({ who: [c.has] }), op: "atLeast", n: 1 };
+    if ("has" in c)
+      return { t: "a", k: intern({ who: [c.has], ...(c.role ? { role: c.role } : {}) }), op: "atLeast", n: 1 };
     if ("count" in c) return { t: "a", k: intern(c.count), op: c.op, n: c.n };
     if ("not" in c) return { t: "!", x: compileCond(c.not) };
     return { t: "and" in c ? "&" : "|", xs: (c.and ?? c.or).map(compileCond) };
@@ -753,11 +837,14 @@ export function triReach(node, N, reachOf) {
  * join as final, so a rule the locks make unavoidable is caught too), an effect's most that they pass is raised to
  * their count, and an effect's least that the pool cannot reach (his excludes and the slots his locks leave) is lowered to what can be reached; a note for each. `locked`: the
  * locked men (Min % men are not locks: they bend instead), `pool`: every man the build may use, locks included, each with `inLr`. Returns { rules (same order), notes }.
+ * `opts` (Showdown, showdown-rules.js): { reachOf(k) the most men of set k that can still join his locked men, an upper bound; fmt the lineup's format for a set's room }.
+ * Absent, classic's positions and slots count the room, as always.
  */
-export function liftLineupRules(rules, sets, locked, pool, nameOf = plainName) {
+export function liftLineupRules(rules, sets, locked, pool, nameOf = plainName, opts = {}) {
   const N = lrCounts(sets.length, locked);
   const lockedKeys = new Set(locked.map((m) => m.key));
-  const reachOf = joinRoom(sets.length, locked, pool, lockedKeys);
+  const reachOf = opts.reachOf ?? joinRoom(sets.length, locked, pool, lockedKeys);
+  const fmt = opts.fmt ?? CLASSIC_FORMAT;
   const notes = [];
   const out = rules.map((r) => {
     if (r.cond && triReach(r.cond, N, reachOf) !== 1) return r;
@@ -773,7 +860,7 @@ export function liftLineupRules(rules, sets, locked, pool, nameOf = plainName) {
         return { ...e, hi: have };
       }
       if (e.lo > have) {
-        const reach = Math.min(setCapacity(sets[e.k].src), have + reachOf(e.k));
+        const reach = Math.min(setCapacity(sets[e.k].src, fmt), have + reachOf(e.k));
         if (reach < e.lo) {
           changed = true;
           notes.push(

@@ -13,11 +13,11 @@
 // The lineups maximise projection: the "lev" and "projMinusOwn" objectives are retired (Adam 2026-10-15, Lev
 // measure to be redesigned; projection minus ownership removed), and a request naming one is built on projection
 // with the classic optimiser's note (optimize.js retiredObjectiveNote).
-import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=58a250a811";
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=58a250a811"; // pure leaf: the ten minute limit and its sentence
-import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=58a250a811"; // pure; the classic Optimizer's median scoring
-import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=58a250a811"; // pure
-import { listNames } from "./soft.js?v=58a250a811"; // pure; "A, B and C"
+import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=5154614b6c";
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=5154614b6c"; // pure leaf: the ten minute limit and its sentence
+import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=5154614b6c"; // pure; the classic Optimizer's median scoring
+import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=5154614b6c"; // pure
+import { listNames } from "./soft.js?v=5154614b6c"; // pure; "A, B and C"
 import {
   validateLineupRules,
   compileLineupRules,
@@ -25,7 +25,7 @@ import {
   rulesCanHold,
   brokenRule,
   triReach,
-} from "./if-rules.js?v=58a250a811"; // pure; the if-then rules' one engine, which the stacks are written in
+} from "./if-rules.js?v=5154614b6c"; // pure; the if-then rules' one engine, which the stacks are written in
 
 export const SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 export const SHOWDOWN_FLEX = Object.freeze(["QB", "RB", "WR", "TE", "K", "DST"]);
@@ -307,6 +307,9 @@ export function cheapestTable(flex, valueOf = (c) => c.salary) {
  *   teamLimits Map team -> {min, max} (readTeamLimits, already lifted for the locks): both hard. A team's Max replaces
  *            `maxFromTeam` for it; a branch that can no longer reach every team's Min with the seats left is cut. Absent,
  *            every team is held to `maxFromTeam` and the search is exactly as before.
+ *   leafScore (six) -> the finished lineup's own total, for the rules' raises and cuts (showdown-rules.js): each candidate's
+ *            `score` is then an upper bound on what he can add, so every cut stays sound, and a lineup is kept on its own total.
+ *            Absent, a lineup's total is its scores' sum and the search is exactly as before.
  * Forced men are `lockIds`. A branch whose cheapest possible completion already breaks the cap is cut (sound, so the
  * lineup found never changes).
  */
@@ -324,6 +327,7 @@ export function exactSearch(
     includePeople = null,
     ownLimit = null,
     teamLimits = null,
+    leafScore = null,
   },
 ) {
   const maxOf = (team) => teamLimits?.get(team)?.max ?? maxFromTeam;
@@ -427,8 +431,13 @@ export function exactSearch(
       if (gate && !gate.open(start, left)) return;
       if (left === 0) {
         if (violations === 0 && score > bestScore + 1e-9 && (!gate || gate.leaf())) {
-          bestScore = score;
-          best = [capt, ...held, ...pick];
+          // A raise or cut: the men's scores are upper bounds, and the finished lineup's own total decides (leafScore).
+          const six = [capt, ...held, ...pick];
+          const total = leafScore ? leafScore(six) : score;
+          if (total > bestScore + 1e-9) {
+            bestScore = total;
+            best = six;
+          }
         }
         return;
       }
@@ -779,11 +788,11 @@ export function compileStacks(stacks, teams) {
   return { rules, sets };
 }
 
-/** A search candidate as the compiled sets read a man: his person, team, football position and seat. */
-const stackMan = (c) => ({
+/** A search candidate as the compiled sets read a man: his person, team, football position and seat; `game` the showdown's one game code, when a rule reads it. */
+export const stackMan = (c, game = null) => ({
   key: c.personId,
   team: c.team,
-  game: null,
+  game,
   pos: String(c.realPos ?? c.pos ?? "")
     .trim()
     .toUpperCase(),
@@ -793,15 +802,15 @@ const stackMan = (c) => ({
 /**
  * exactSearch's ruleGate for compiled rules held to seats (compileStacks): per Captain, the counts of the men placed and, for each set, how many of the FLEX still in the search
  * order could join; a branch is cut when no finish can keep the rules (if-rules.js rulesCanHold), and a full lineup must break none (brokenRule). Exact: nothing is cut that
- * some finish would keep.
+ * some finish would keep. `game`: the showdown's one game code, for a rule that names the game (showdown-rules.js); the stacks name none.
  */
-export function stacksGate({ rules, sets }) {
+export function stacksGate({ rules, sets }, game = null) {
   const S = sets.length;
   const memo = new Map();
   const inOf = (c) => {
     let m = memo.get(c.id);
     if (!m) {
-      m = lrMembership(sets, stackMan(c));
+      m = lrMembership(sets, stackMan(c, game));
       memo.set(c.id, m);
     }
     return m;

@@ -17,7 +17,8 @@
 // Bends (least change, the lineup marked bent): Min forcing first, then Max %, then minimum unique. Locks, includes,
 // excludes, the cap and the DraftKings rules never bend. Output is deterministic: a tie in points is settled by the search order, which never varies.
 // Variance (settings.variancePos, a percent per position, or the older settings.variance at every position; GPP only, sd-variance.js) varies each lineup's search, repeatably; every number shown stays real.
-// Lineup rules (settings.lineupRules, D81) are hard too: enforced inside the search, never bent (showdown-rules.js).
+// The group limits and if-then rules (settings.lineupRules, Adam 8:22 PM 12-24; classic's engine with a seat on each man and set, showdown-rules.js) are hard too, in GPP
+// and Cash: enforced inside the search, never bent, his locks winning over them; a raise or cut scores each lineup inside the search.
 // So are the stacks (settings.stacks, Adam 8:25 PM 12-24; showdown.js readStacks), in GPP and Cash, his locks winning over them.
 // The team limits are hard as well: settings.teamLimits, a Min (0 to 6) and a Max (1 to 5) per team (Adam 2:07 PM 12-24,
 // showdown.js readTeamLimits), and the older settings.maxPerTeam (3, 4 or 5; absent = 5, DraftKings' rule; Adam 2026-10-18),
@@ -25,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=58a250a811";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=58a250a811";
+import { pctToLineups, minLineups } from "./multi.js?v=5154614b6c";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=5154614b6c";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -44,21 +45,14 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=58a250a811";
-import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=58a250a811";
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=58a250a811";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=58a250a811";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=58a250a811"; // the search pool and its notes
-import {
-  readIncludes,
-  withIncludes,
-  noIncludeFitSentence,
-  roleMax,
-  captainSteer,
-  solveSteered,
-} from "./showdown-includes.js?v=58a250a811"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=58a250a811";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=58a250a811"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=5154614b6c";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=5154614b6c";
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=5154614b6c";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=5154614b6c";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=5154614b6c"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=5154614b6c"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=5154614b6c";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=5154614b6c"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -69,8 +63,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=58a250a811";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=58a250a811"; // R88 Max total own
+} from "./sd-variance.js?v=5154614b6c";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=5154614b6c"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -81,8 +75,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=58a250a811"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=58a250a811";
+} from "./showdown-gpp.js?v=5154614b6c"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=5154614b6c";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -100,7 +94,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=58a250a811";
+} from "./showdown-multi-board.js?v=5154614b6c";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -126,9 +120,10 @@ const round1 = (n) => Math.round(n * 10) / 10;
  * @param {object[]} args.rows      the showdown board rows
  * @param {object}   args.settings  { count, minUnique, locks, includes (FLEX or Captain ids; each man in every lineup at
  *   either role, showdown-includes.js), excludes, cap, captainMaxExposure, captainMinExposure (his Captain seat),
- *   flexMaxExposure, flexMinExposure (his overall share, either seat) (each {"<person id>": {pct}}), lineupRules (lineup-rules.js shape), notes (carried
+ *   flexMaxExposure, flexMinExposure (his overall share, either seat) (each {"<person id>": {pct}}), lineupRules (if-rules.js shape with seats, or the retired
+ *   Showdown shape, read by showdown-rules.js readShowdownRules), notes (carried
  *   notes), maxPerTeam (3, 4 or 5; absent = 5), teamLimits ({"<team>": {min, max}}, showdown.js readTeamLimits), objective ("proj" or "median"; anything else builds on projection),
- *   mode ("gpp" or absent, or "cash": showdown-cash.js, which ignores minUnique, the exposures, lineupRules and objective),
+ *   mode ("gpp" or absent, or "cash": showdown-cash.js, which ignores minUnique, the exposures and objective),
  *   variancePos ({QB, RB, WR, TE, DST, K}, each a percent from 0 to 100; absent or 0 is none) or the older variance (one percent at
  *   every position, read only when variancePos is absent); cash ignores both; sd-variance.js }
  * @param {object[]} [args.existing] saved lineups of this showdown ({slots:[{slot, playerId}]}); they count for minimum
@@ -140,8 +135,9 @@ const round1 = (n) => Math.round(n * 10) / 10;
  * @returns {{lineups: {slots: {slot, id, personId}[], salary, proj, bent?}[], exposure: {personId, cpt, flex}[], notes: string[],
  *   bends: {lineup, label}[], problems: {lineup, problems: string[]}[], ruleWarnings: string[], failed?: true}} Never throws.
  *   `problems` lists any lineup that broke a hard rule (checkShowdownLineup); the route refuses to serve one. `failed` marks
- *   a crash inside the engine (its note says what), which the route answers as a 500, never as zero lineups; a lineup that
- *   breaks a lineup rule is one. `ruleWarnings`: "Rule N never applies" sentences (lineup-rules.js ruleWarnings).
+ *   a crash inside the engine (its note says what), which the route answers as a 500, never as zero lineups. A lineup that
+ *   breaks a group limit or if-then rule is in `problems`; one a raise or cut changed carries `boost` ({ proj: its raised total, rules: the rules' names }, classic's shape). `ruleWarnings`: always empty now (the
+ *   rules' sentences are notes), kept in the shape.
  */
 export function generateShowdownLineups(args) {
   const notes = [...(Array.isArray(args?.settings?.notes) ? args.settings.notes : [])];
@@ -199,7 +195,7 @@ function build(
 ) {
   const deadline = num(deadlineGiven) ?? Infinity; // epoch ms: the page-thread fallback's ten minute limit (site-src/site-worker.js); none in the app's worker
   const s = settings && typeof settings === "object" ? settings : {};
-  let ruleWarnings = [];
+  const ruleWarnings = []; // kept in the answer's shape; the rules' notes now go with the other notes (showdown-rules.js)
   const none = () => ({ lineups: [], exposure: [], notes, bends: [], problems: [], ruleWarnings });
   if (!Array.isArray(rows) || rows.length === 0) {
     notes.push("No player rows were supplied, so there is nothing to build lineups from.");
@@ -347,15 +343,14 @@ function build(
   const teamLimits = lifted.limits;
   const includeNames = inc.people.map((p) => board.rowOfPerson.get(p).name);
   const canRoster = rosterTest(board, objective);
-  // The engine's own check of the lineup rules (the route refuses these first, generate-request.js), D81, judged by
-  // this build's own pool (canRoster, the included men let in as the locked are), as the route judges them.
-  const ruleSet = readShowdownRules(s.lineupRules, board, locks, withIncludes(canRoster, includeSet));
-  if (ruleSet.error) {
-    notes.push(`${ruleSet.error} No lineups were made.`);
+  // The group limits and if-then rules (Adam 8:22 PM 12-24; showdown-rules.js, classic's engine with a seat on each man and set): checked here as the route checks
+  // them first (generate-request.js); a malformed list builds nothing. Each is compiled against the pool below.
+  const ruleRead = readShowdownRules(s.lineupRules);
+  if (ruleRead.error) {
+    notes.push(`${ruleRead.error} No lineups were made.`);
     return none();
   }
-  ruleWarnings = ruleSet.warnings;
-  const ruleGate = ruleSet.active ? searchGate(ruleSet.rules) : null;
+  const ruleList = rulesByPerson(ruleRead.rules, board.personOf);
 
   // R88 Max total own (max-own.js): GPP only, hard, never bent; while set a seat with no ownership figure cannot be picked (named in a note),
   // a held one, or held men already past it, build nothing. Every solve below, bends and diagnoses included, carries it.
@@ -378,6 +373,17 @@ function build(
   const pool = ownGate.pool;
   const ownLimit = ownRead.limit === null ? null : { cap: ownUnits(ownRead.limit), unitsOf: (c) => ownUnits(c.own) }; // the real figure: a varied copy keeps it
   const poolIds = new Set(pool.map((c) => c.id));
+  // The rules against this build's pool: one naming a man the build cannot use is off with a note, never a refusal; his locks win over the rest (a note each); hard in
+  // every solve below, GPP and Cash alike, never bent. A raise or cut scores each lineup inside the search (exactSearch leafScore), never an edit to the pool.
+  const ready = prepareShowdownRules(ruleList, {
+    board,
+    pool,
+    locked: locks.map((id) => board.byCand.get(id)),
+    nameOf: (p) => board.rowOfPerson.get(p)?.name ?? p,
+  });
+  if (ready) notes.push(...ready.notes);
+  const ruleGate = ready?.gate ?? null;
+  const boosting = Boolean(ready?.boosting);
   // Stacks (Adam 8:25 PM 12-24; showdown.js): one ready-made rule of the if-then rules' engine, hard in every solve below, GPP and Cash alike, never bent; his
   // locks win over it (it is off for the build, said once). The route refuses a bad one first (generate-request.js).
   const stackRead = readStacks(s.stacks);
@@ -407,7 +413,8 @@ function build(
   notes.push(...varianceIgnoredNotes(s, SHOWDOWN_VARIANCE_POSITIONS)); // the route refuses these first
   if (gpp.on && resolveVariance(s, SHOWDOWN_VARIANCE_POSITIONS)) notes.push(GPP_VARIANCE_SENTENCE);
   const variance = s.mode === "cash" || gpp.on ? null : resolveVariance(s, SHOWDOWN_VARIANCE_POSITIONS); // {pos: pct}, or null: off
-  const poolById = variance ? new Map(pool.map((c) => [c.id, c])) : null;
+  // The search's copies (varied figures, a raise's largest figure) are read back as the real candidates.
+  const poolById = variance || boosting ? new Map(pool.map((c) => [c.id, c])) : null;
   const posOfPerson = (id) =>
     String(board.rowOfPerson.get(id)?.pos ?? "")
       .trim()
@@ -490,6 +497,7 @@ function build(
   const bentOut = new Set();
   const easedUntil = new Map();
   const lineups = [];
+  const madeSix = []; // each made lineup's six candidates, Captain first, for the rules' closing note
   const bends = [];
   const problems = [];
   const madeBefore = () =>
@@ -497,7 +505,7 @@ function build(
   // The answer's order: made order, or best real total first on a varied batch.
   const shown = () =>
     variance
-      ? byRealTotal(lineups, bends, problems, objective)
+      ? byRealTotal(lineups, bends, problems, objective, boosting ? (l) => l.boost?.proj ?? l[objective] : null) // a raise or cut orders by the raised total
       : { lineups: [...lineups], bends: [...bends], problems: [...problems] };
 
   const named = (map) => [...map].map(([id, { pct }]) => ({ name: capName(id), pct }));
@@ -529,7 +537,9 @@ function build(
   }) => {
     const search = pool.filter((c) => (!capped(c) || capsOff.has(c.id)) && !steer.has(c.id)); // steer: captainSteer's look-ahead
     const stats = {};
-    const best = exactSearch(factors ? variedPool(search, factors) : search, {
+    const varied = factors ? variedPool(search, factors) : search;
+    const boosted = boosting && !noRules; // the rules' diagnosis searches with no rule, so with no raise or cut either
+    const best = exactSearch(boosted ? ready.boostPool(varied) : varied, {
       lockIds: free ? [] : [...locks, ...forced],
       cap,
       maxFromTeam: maxPerTeam,
@@ -541,9 +551,10 @@ function build(
       includePeople: noIncludes || free ? null : includeSet,
       ownLimit, // R88: never lifted, not even by a diagnosis
       teamLimits: free ? readLimits.limits : teamLimits, // hard, never bent; the within-% best holds nobody, so nothing lifts its limits
+      leafScore: boosted ? ready.leafScore : null,
     });
     if (stats.timedOut) ranOut = true;
-    return { best: factors ? realMen(best, poolById) : best, timedOut: Boolean(stats.timedOut) }; // past the deadline `best` is null: a lineup not proven best is never served
+    return { best: factors || boosted ? realMen(best, poolById) : best, timedOut: Boolean(stats.timedOut) }; // past the deadline `best` is null: a lineup not proven best is never served
   };
   // The rules ran out: nothing keeps them with every Max, Min and uniqueness eased, though something would without them.
   const rulesExhausted = () => {
@@ -636,8 +647,10 @@ function build(
     const top = solve({ capsOff, priorsOff: true });
     const free = locks.length || includeSet.size ? solve({ capsOff, priorsOff: true, free: true }) : top;
     if (top.best) {
-      const heldBest = top.best.reduce((a, c) => a + c.score, 0);
-      const freeBest = free.best ? free.best.reduce((a, c) => a + c.score, 0) : heldBest;
+      // The search's own totals: with a raise or cut live, each lineup's total with the ones its men fire (the dial's floor is read on the same totals).
+      const totalOf = (six) => (boosting ? ready.total(six) : six.reduce((a, c) => a + c.score, 0));
+      const heldBest = totalOf(top.best);
+      const freeBest = free.best ? totalOf(free.best) : heldBest;
       const freeFloor = scoreFloor(freeBest, gpp.withinPct);
       gppBest = freeBest;
       if (heldBest < freeFloor - 1e-9) {
@@ -828,16 +841,7 @@ function build(
       } else if (gpp.on && gppBest !== null) {
         notes.push(gppRanOutNote(lineups.length, count, gpp));
       } else if (rulesExhausted()) {
-        notes.push(
-          rulesShortNote({
-            made: lineups.length,
-            count,
-            saved: savedCount > 0,
-            cap,
-            rules: ruleSet.rules,
-            nameOf: ruleSet.nameOf,
-          }),
-        );
+        notes.push(rulesShortNote({ made: lineups.length, count, saved: savedCount > 0, cap, ready }));
       } else if (stacksExhausted()) {
         notes.push(stacksShortNote({ made: lineups.length, count, saved: savedCount > 0, cap, stacks }));
       } else if (s.mode === "cash") {
@@ -875,7 +879,12 @@ function build(
     };
     if (objective !== "proj") lineup[objective] = round2(men.reduce((a, c) => a + c.score, 0)); // the build's own total (median)
     if (gpp.on) {
-      lineup.gpp = gppLineupFacts(men, { bestScore: gppBest, measure: gpp.measure });
+      // With a raise or cut live, the best was found on raised totals, so the lineup is measured on its own raised total too.
+      lineup.gpp = gppLineupFacts(men, {
+        bestScore: gppBest,
+        measure: gpp.measure,
+        total: boosting ? ready.total(men) : null,
+      });
       if (gppFallback) {
         lineup.gpp.outside = gppFallback.kind; // built outside the tracked shapes: "shape", "copies" or "plain"
         if (gppFallback.kind === "copies") gppOutside.copies.push(gppFallback.copies);
@@ -910,14 +919,22 @@ function build(
       cpt: c.pos === "CPT",
     }));
     if (!stacksKept(seated, stacks, board.teams)) broken.push("the lineup breaks the stack rule");
+    // The group limits and if-then rules, re-counted afresh from each man's seat (showdown-rules.js keeps).
+    const ruleBroken = ready ? ready.broken(men) : null;
+    if (ruleBroken !== null) broken.push(`the lineup breaks the rule "${ruleBroken}"`);
     if (broken.length) problems.push({ lineup: n + 1, problems: broken });
-    assertKeepsRules(lineup, n + 1, ruleSet.rules, ruleSet.nameOf);
+    if (boosting) {
+      const fired = ready.fired(men);
+      // As classic's: the raised total and the rules whose raise or cut changed a man of it, for the card; proj stays the plain sum.
+      if (fired.length) lineup.boost = { proj: round2(ready.total(men)), rules: fired };
+    }
     priors.push(new Set(men.map(keyOf)));
     for (const c of men) {
       counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
       personCounts.set(c.personId, (personCounts.get(c.personId) ?? 0) + 1);
     }
     lineups.push(lineup);
+    madeSix.push(men);
     if (variance && lineups.length === 1) notes.push(varianceNote(variance)); // on a batch with a lineup in it, so a snapshot says it too
     if (onLineup) {
       // A build ended early (site-src/site-worker.js, server/lib/app-build.js) is short of the lineups its percents were sized for, and says so.
@@ -941,6 +958,9 @@ function build(
   notes.push(...unmetMinNotes(plan, usedView, { complete: lineups.length === count, bentKeys, waits: new Map() }));
   const short = shortNote(lineups.length);
   if (short) notes.push(short);
+  // How many of the lineups each rule's IF held in, and which held in none (classic's note, if-rules.js touchedNote).
+  const touched = ready ? ready.touched(madeSix) : null;
+  if (touched) notes.push(touched);
   if (gpp.on) notes.push(...gppSummaryNotes(gpp, gppSkips, { best: gppBest, outside: gppOutside }));
   const answer = shown();
   return {

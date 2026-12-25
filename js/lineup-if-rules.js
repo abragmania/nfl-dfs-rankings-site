@@ -6,7 +6,9 @@
 // keeps its own job). The rule logic (the shape, the check, the words) is server/lineup/if-rules.js, served to the page through server.js SHARED_SERVER_FILES and copied to the site
 // through tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS. Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js); an unfinished rule is kept, said
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
-import { escapeHtml } from "./format.js?v=d012743daf";
+// Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
+// and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
+import { escapeHtml } from "./format.js?v=2fcbc9645d";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -19,10 +21,44 @@ import {
   BOOST_OPS,
   BOOST_MAX,
   ruleTrigger,
-} from "../server/lineup/if-rules.js?v=d012743daf";
+  SHOWDOWN_FORMAT,
+} from "../server/lineup/if-rules.js?v=2fcbc9645d";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "" };
+const LR_UI = lrUi; // the same object, for the wiring, whose own `lrUi` is the caller's
+/** The page state a view draws with: Showdown passes its own (`view.ui`), so its open rules and armed pick never mix with classic's. */
+const uiOf = (view) => view?.ui ?? lrUi;
+/** The shared check's options for a view: Showdown's format when `view.showdown`. */
+const checkOpts = (view) => (view?.showdown ? { showdown: true } : {});
+// Showdown's seat choices, beside each man and on each set (Adam 8:22 PM 12-24): "" is either seat.
+const ROLE_CHOICES = Object.freeze([
+  ["", "Either"],
+  ["cpt", "Captain"],
+  ["flex", "FLEX"],
+]);
+const SD_POS_CHOICES = Object.freeze([
+  ["QB", "QB"],
+  ["RB", "RB"],
+  ["WR", "WR"],
+  ["TE", "TE"],
+  ["K", "K"],
+  ["DST", "DST"],
+  ["WR/TE", "WR or TE"],
+  ["RB/WR/TE", "RB, WR or TE"],
+]);
+const SD_SET_KINDS = Object.freeze([
+  ["players", "players I pick"],
+  ["team", "a team"],
+  ["pos", "a position"],
+  ["posteam", "a position on a team"],
+  ["seat", "anyone"],
+]);
+const SD_TEST_CHOICES = Object.freeze([
+  ["has", "this player"],
+  ["atLeast", "at least"],
+  ["atMost", "at most"],
+]);
 
 const POS_CHOICES = Object.freeze([
   ["QB", "QB"],
@@ -73,9 +109,9 @@ const whole = (t) => {
 
 /**
  * A remembered rule list read back: { rules, dropped }. Each rule is held to the shared check in its draft form (a man not picked yet is allowed), so a malformed one is left out,
- * counted (the section's closed line says it) and warned about, never thrown; a repeated id is given a fresh one.
+ * counted (the section's closed line says it) and warned about, never thrown; a repeated id is given a fresh one. `opts`: { showdown } for Showdown's remembered rules.
  */
-export function cleanStoredLineupRules(raw) {
+export function cleanStoredLineupRules(raw, opts = {}) {
   if (raw === undefined || raw === null) return { rules: [], dropped: 0 };
   if (!Array.isArray(raw)) {
     console.warn("nfldfs: the remembered group limits and if-then rules are not a list; ignored");
@@ -84,7 +120,7 @@ export function cleanStoredLineupRules(raw) {
   const rules = [];
   let dropped = 0;
   for (const r of raw.slice(0, MAX_LINEUP_RULES)) {
-    const checked = validateLineupRules([r], { draft: true });
+    const checked = validateLineupRules([r], { draft: true, showdown: Boolean(opts.showdown) });
     if (checked.error) {
       dropped++;
       continue;
@@ -106,13 +142,14 @@ export function newRuleId(rules) {
   return `r${n}`;
 }
 
-/** What a Build sends and what it cannot: `live` (switched on and complete, sent as they are), `incomplete` ([{ rule, why }], switched on but unfinished: said in the Build's notes). */
-export function usableLineupRules(rules) {
+/** What a Build sends and what it cannot: `live` (switched on and complete, sent as they are), `incomplete` ([{ rule, why }], switched on but unfinished: said in the Build's notes).
+ *  `opts`: { showdown } for Showdown's rules. */
+export function usableLineupRules(rules, opts = {}) {
   const live = [];
   const incomplete = [];
   for (const r of rules ?? []) {
     if (!r.on) continue;
-    const why = incompleteWhy(r);
+    const why = incompleteWhy(r, opts);
     if (why) incomplete.push({ rule: r, why });
     else live.push(clone(r));
   }
@@ -174,21 +211,25 @@ export function setKind(set) {
   if (set?.pos && set.game) return "posgame";
   if (set?.team) return "team";
   if (set?.game) return "game";
+  if (set?.role && !set.pos) return "seat"; // Showdown: anyone at a seat
   return "pos";
 }
 
-/** A set of `kind`, keeping what it can of `set` (its team, game or positions). */
+/** A set of `kind`, keeping what it can of `set` (its team, game or positions; in Showdown its seat). */
 function setOfKind(kind, set, parts) {
   const team = set?.team ?? parts.teams?.[0];
   const game = set?.game ?? parts.games?.[0];
   const pos = set?.pos ?? ["WR"];
   if (REL_OF_KIND[kind]) return set?.pos ? { rel: REL_OF_KIND[kind], pos: set.pos } : { rel: REL_OF_KIND[kind] };
-  if (kind === "players") return { who: [] };
-  if (kind === "team") return { team };
-  if (kind === "game") return { game };
-  if (kind === "posteam") return { pos, team };
-  if (kind === "posgame") return { pos, game };
-  return { pos };
+  // Showdown's seat on the set goes with it to the new kind; classic's sets carry none, so theirs are as before.
+  const seated = (s) => (set?.role ? { ...s, role: set.role } : s);
+  if (kind === "seat") return { role: set?.role ?? "cpt" };
+  if (kind === "players") return seated({ who: [] });
+  if (kind === "team") return seated({ team });
+  if (kind === "game") return seated({ game });
+  if (kind === "posteam") return seated({ pos, team });
+  if (kind === "posgame") return seated({ pos, game });
+  return seated({ pos });
 }
 
 /** The rule's IF as a group (the editor always edits a group at the top; a rule written by hand may hold one test). */
@@ -244,7 +285,7 @@ export function editLineupRule(rules, id, path, field, value, view) {
   if (rule.if !== null) rule.if = rootGroup(rule);
   // Every edit is held to the shared check in its draft form before it is kept, so the editor can never make a rule the remembered list would have to drop on reload.
   const done = () => {
-    const checked = validateLineupRules([rule], { draft: true });
+    const checked = validateLineupRules([rule], { draft: true, ...checkOpts(view) });
     if (checked.error) return { msg: checked.error.replace(/^Rule 1\b/, `Rule "${rule.name}"`) };
     return { rules: rules.map((r, i) => (i === at0 ? rule : r)) };
   };
@@ -325,16 +366,22 @@ export function editLineupRule(rules, id, path, field, value, view) {
     return done();
   }
   if (field === "n") {
+    const size = view.showdown ? SHOWDOWN_FORMAT.size : LINEUP_SIZE;
     const n = whole(value);
-    if (!Number.isInteger(n) || n > LINEUP_SIZE)
-      return { msg: `The count is a whole number from 0 to ${LINEUP_SIZE}.` };
+    if (!Number.isInteger(n) || n > size) return { msg: `The count is a whole number from 0 to ${size}.` };
     node.n = n;
     return done();
   }
   if (field === "has") {
     const pid = view.idOf(value);
     if (pid === null) return { msg: `No player called ${String(value).trim() || "that"} is on this slate.` };
-    replaceAt(rule, at, { has: pid });
+    replaceAt(rule, at, node.role ? { has: pid, role: node.role } : { has: pid }); // Showdown: his seat stays
+    return done();
+  }
+  if (field === "role") {
+    // Showdown: the test's man at Captain, at FLEX or either.
+    const { role: _old, ...rest } = node;
+    replaceAt(rule, at, value ? { ...rest, role: String(value) } : rest);
     return done();
   }
   const set = setOf(node);
@@ -351,9 +398,34 @@ export function editLineupRule(rules, id, path, field, value, view) {
   else if (field === "who-add") {
     const pid = view.idOf(value);
     if (pid === null) return { msg: `No player called ${String(value).trim() || "that"} is on this slate.` };
-    if (!set.who.includes(pid)) put({ who: [...set.who, pid] });
-  } else if (field === "who-del") put({ who: set.who.filter((x) => x !== String(value)) });
-  else return { msg: "That choice is not one this rule knows." };
+    if (!set.who.includes(pid)) put({ ...set, who: [...set.who, pid] }); // a set's seat (Showdown) stays; classic's picked set holds only its men
+  } else if (field === "who-del") {
+    const gone = String(value);
+    const next = { ...set, who: set.who.filter((x) => x !== gone) };
+    if (set.roles) {
+      const roles = { ...set.roles };
+      delete roles[gone];
+      if (Object.keys(roles).length) next.roles = roles;
+      else delete next.roles;
+    }
+    put(next);
+  } else if (field === "srole") {
+    // Showdown: the whole set at Captain, at FLEX or either; a picked set's own seats per man give way to it.
+    const { role: _r, roles: _m, ...rest } = set;
+    put(value ? { ...rest, role: String(value) } : rest);
+  } else if (field === "mrole") {
+    // Showdown: one picked man's own seat ("<id>|<cpt, flex or blank>"); a seat the whole set had becomes each man's own first.
+    const [pid, seat] = String(value).split("|");
+    const roles = {};
+    for (const id of set.who) {
+      const own = set.roles?.[id] ?? set.role;
+      if (own) roles[id] = own;
+    }
+    if (seat) roles[pid] = seat;
+    else delete roles[pid];
+    const { role: _r, roles: _m, ...rest } = set;
+    put(Object.keys(roles).length ? { ...rest, roles } : rest);
+  } else return { msg: "That choice is not one this rule knows." };
   return done();
 }
 
@@ -382,33 +454,46 @@ const btn = (rid, path, op, text, title = "") =>
   `<button type="button" class="lr-btn" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="${op}"${title ? ` title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"` : ""}>${text}</button>`;
 const numBox = (rid, path, n) =>
   `<input class="lr-n" ${field(rid, path, "n")} inputmode="numeric" maxlength="1" autocomplete="off" value="${escapeHtml(n ?? "")}" aria-label="How many" />`;
-const isPicking = (rid, path, f) => lrUi.pick?.id === rid && lrUi.pick.path === path && lrUi.pick.f === f;
-const pickBtn = (rid, path, f) =>
-  isPicking(rid, path, f)
+const isPicking = (rid, path, f, view) => {
+  const ui = uiOf(view);
+  return ui.pick?.id === rid && ui.pick.path === path && ui.pick.f === f;
+};
+const pickBtn = (rid, path, f, view) =>
+  isPicking(rid, path, f, view)
     ? `<button type="button" class="lr-btn lr-picking" data-lr-op="pick-done">Done picking</button><span class="lr-hint">click players in the list</span>`
     : `<button type="button" class="lr-btn" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="pick" data-lr-target="${f}" title="Then click players in the list to add them">Pick from list</button>`;
-const nameBox = (rid, path, f, placeholder) =>
-  `<input class="lr-who" ${field(rid, path, f)} list="lr-players" autocomplete="off" placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(placeholder)}" />`;
+/** The name boxes' shared list of the slate's players: Showdown's has its own id, so the two never share one. */
+const listIdOf = (view) => (view?.showdown ? "sd-lr-players" : "lr-players");
+const nameBox = (rid, path, f, placeholder, view) =>
+  `<input class="lr-who" ${field(rid, path, f)} list="${listIdOf(view)}" autocomplete="off" placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(placeholder)}" />`;
+/** Showdown's seat picker (Captain, FLEX or Either) for field `f`; `current` the seat as the rule holds it, `prefix` the value's prefix (a picked man's id and a bar). */
+const roleSel = (rid, path, f, current, label, prefix = "") =>
+  `<select class="lr-role" ${field(rid, path, f)} aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${ROLE_CHOICES.map(
+    ([v, text]) =>
+      `<option value="${escapeHtml(`${prefix}${v}`)}"${v === (current ?? "") ? " selected" : ""}>${escapeHtml(text)}</option>`,
+  ).join("")}</select>`;
 
 /**
  * A set's choices: its kind, then its team, game or positions, or its picked men as chips with × and a name box. `rel` (a raise or cut's set only): { offer, who } where `offer` says
  * the IF names one man, so his teammates, opponents and game are offered, and `who` is his name ("his" before he is picked).
  */
 function setHtml(rid, path, set, view, rel = null) {
+  const sd = Boolean(view.showdown);
+  const posChoices = sd ? SD_POS_CHOICES : POS_CHOICES;
   const kind = setKind(set);
   const isRel = Boolean(REL_OF_KIND[kind]);
   const relKinds =
     rel && (rel.offer || isRel)
-      ? REL_SET_KINDS.map(([v, label]) => [
+      ? REL_SET_KINDS.filter(([v]) => !sd || v !== "ingame").map(([v, label]) => [
           v,
           rel.who ? label.replace(/^his /, `${rel.who}'s `).replace(/ his /, ` ${rel.who}'s `) : label,
         ])
       : [];
-  const out = [sel(rid, path, "skind", [...SET_KINDS, ...relKinds], kind, "Which players")];
+  const out = [sel(rid, path, "skind", [...(sd ? SD_SET_KINDS : SET_KINDS), ...relKinds], kind, "Which players")];
   if (kind === "posteam" || kind === "posgame" || kind === "pos")
-    out.push(sel(rid, path, "pos", POS_CHOICES, (set.pos ?? ["WR"]).join("/"), "Position"));
+    out.push(sel(rid, path, "pos", posChoices, (set.pos ?? ["WR"]).join("/"), "Position"));
   if (isRel)
-    out.push(sel(rid, path, "pos", [[ANY_POS, "any position"], ...POS_CHOICES], (set.pos ?? []).join("/"), "Position"));
+    out.push(sel(rid, path, "pos", [[ANY_POS, "any position"], ...posChoices], (set.pos ?? []).join("/"), "Position"));
   if (kind === "team" || kind === "posteam") {
     const teams = view.parts.teams.includes(set.team) ? view.parts.teams : [set.team, ...view.parts.teams];
     out.push(
@@ -436,14 +521,24 @@ function setHtml(rid, path, set, view, rel = null) {
     );
   }
   if (kind === "players") {
+    // Showdown: each picked man's own seat beside his name, and the whole group's seat after the picker ("all at").
+    const manSeat = (pid) =>
+      sd
+        ? roleSel(rid, path, "mrole", set.roles?.[pid] ?? set.role ?? "", `${view.nameOf(pid)}'s seat`, `${pid}|`)
+        : "";
     const chips = set.who
       .map(
         (pid) =>
-          `<span class="ovc lr-chip">${escapeHtml(view.nameOf(pid))}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
+          `<span class="ovc lr-chip">${escapeHtml(view.nameOf(pid))}${manSeat(pid)}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
       )
       .join("");
-    out.push(`${chips}${nameBox(rid, path, "who-add", "add a player")}${pickBtn(rid, path, "who")}`);
-  }
+    out.push(`${chips}${nameBox(rid, path, "who-add", "add a player", view)}${pickBtn(rid, path, "who", view)}`);
+    if (sd && set.who.length > 1)
+      out.push(
+        `<span>all at</span>${roleSel(rid, path, "srole", set.roles ? "" : (set.role ?? ""), "The group's seat")}`,
+      );
+  } else if (sd && !isRel)
+    out.push(`<span>at</span>${roleSel(rid, path, "srole", set.role ?? "", "The group's seat")}`);
   return out.join("");
 }
 
@@ -473,11 +568,13 @@ function condHtml(rid, path, node, view, top) {
     )}${del}</div><div class="lr-kids">${kids}<div class="lr-line">${btn(rid, path, "add-test", "+ test")}${deep ? "" : btn(rid, path, "add-group", "+ group")}</div></div></div>`;
   }
   const kind = "has" in inner ? "has" : inner.op;
+  // Showdown: the man's seat beside him ("Smith at Captain", "McKee at FLEX", "Stroud anywhere").
+  const hasSeat = view.showdown ? `<span>at</span>${roleSel(rid, path, "role", inner.role ?? "", "His seat")}` : "";
   const body =
     kind === "has"
-      ? `${inner.has === null ? "" : `<span class="ovc lr-chip">${escapeHtml(view.nameOf(inner.has))}</span>`}${nameBox(rid, path, "has", inner.has === null ? "type a name" : "change player")}${pickBtn(rid, path, "has")}`
+      ? `${inner.has === null ? "" : `<span class="ovc lr-chip">${escapeHtml(view.nameOf(inner.has))}</span>`}${nameBox(rid, path, "has", inner.has === null ? "type a name" : "change player", view)}${pickBtn(rid, path, "has", view)}${hasSeat}`
       : `${numBox(rid, path, inner.n)}<span>of</span>${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>`;
-  return `<div class="lr-line">${notBox}${sel(rid, path, "test", TEST_CHOICES, kind, "Test")}${body}${del}</div>`;
+  return `<div class="lr-line">${notBox}${sel(rid, path, "test", view.showdown ? SD_TEST_CHOICES : TEST_CHOICES, kind, "Test")}${body}${del}</div>`;
 }
 
 /** True when the IF can name one man for a raise or cut of his teammates, opponents or game: its "is in the lineup" tests all name him, or one still waits for its man. */
@@ -528,8 +625,8 @@ function effectHtml(rid, i, e, view, only, rule) {
 /** One rule: closed, its line (on/off, name, sentence, Edit, ×); open, the sentence of choices. */
 function ruleHtml(rule, view) {
   const rid = rule.id;
-  const open = lrUi.open.has(rid);
-  const why = incompleteWhy(rule);
+  const open = uiOf(view).open.has(rid);
+  const why = incompleteWhy(rule, checkOpts(view));
   const onBox = `<input type="checkbox" class="lr-on" ${field(rid, "", "on")}${rule.on ? " checked" : ""} aria-label="${escapeHtml(`${rule.name} on or off`)}" title="On or off" />`;
   const sentence = ruleSentence(rule, view.nameOf);
   const flag = why ? `<span class="lr-unfinished" title="${escapeHtml(why)}">not finished, not used</span>` : "";
@@ -565,9 +662,11 @@ export function lineupRulesHtml(rules, view, dropped = 0) {
   const list = rules ?? [];
   const full = list.length >= MAX_LINEUP_RULES;
   const add = `<div class="lr-line lr-adds"><button type="button" class="ov" data-lr-op="add-limit"${full ? " disabled" : ""}>+ group limit</button><button type="button" class="ov" data-lr-op="add-if"${full ? " disabled" : ""}>+ if-then rule</button>${dropped ? `<span class="lr-hint">${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read</span>` : ""}</div>`;
-  const msg = lrUi.msg ? `<div class="ovmsg lr-msg">${escapeHtml(lrUi.msg)}</div>` : "";
-  const players = `<datalist id="lr-players">${view.players.map((p) => `<option value="${escapeHtml(p.label)}"></option>`).join("")}</datalist>`;
-  return `<div class="opt-subtitle">Group limits and if-then rules</div>${list.map((r) => ruleHtml(r, view)).join("")}${add}${msg}${players}`;
+  const ui = uiOf(view);
+  const msg = ui.msg ? `<div class="ovmsg lr-msg">${escapeHtml(ui.msg)}</div>` : "";
+  const players = `<datalist id="${listIdOf(view)}">${view.players.map((p) => `<option value="${escapeHtml(p.label)}"></option>`).join("")}</datalist>`;
+  const title = view.title ?? "Group limits and if-then rules"; // Showdown's panel names it in two words
+  return `<div class="opt-subtitle">${escapeHtml(title)}</div>${list.map((r) => ruleHtml(r, view)).join("")}${add}${msg}${players}`;
 }
 
 /** The name boxes' list and lookups for the slate on screen: { players: [{id, label}], nameOf(id), idOf(text), labelOf(id) }; a man no longer on the board keeps his id as his name. */
@@ -605,11 +704,12 @@ export function playerView(rows) {
 
 /**
  * The clicks and choices of the rule list, once per draw: `ctx` = { get() the rules, set(rules) keeps them, view() as lineupRulesHtml's plus idOf and labelOf, active() false on
- * Cash, commit() redraws }.
+ * Cash, commit() redraws }; Showdown adds ui (its own page state, as its view's) and pool (its player table, whose rows carry data-id).
  * A choice or a typed box is read on change: kept, or refused with the reason under the list. "Pick from list" arms the pool table (#lineup-pool): a click on a row there, but not on
  * its buttons or boxes, adds that man to the armed part instead of the lineup.
  */
 export function wireLineupRules(root, ctx) {
+  const lrUi = ctx.ui ?? LR_UI; // the classic page's state unless the caller has its own
   const apply = (made, after) => {
     lrUi.msg = made.msg ?? "";
     if (!made.msg) {
@@ -656,7 +756,7 @@ export function wireLineupRules(root, ctx) {
       }
     });
   });
-  const pool = root.querySelector("#lineup-pool");
+  const pool = ctx.pool ?? root.querySelector("#lineup-pool");
   if (pool && !pool.dataset.lrPickWired) {
     pool.dataset.lrPickWired = "1";
     pool.addEventListener(

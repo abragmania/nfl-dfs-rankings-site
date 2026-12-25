@@ -2,12 +2,13 @@
 // lineups, lock guys, exclude, same functionality as the classic/cash"; PROJECT.md D39): the Showdown twin of
 // server/lineup/cash.js, whose basis rule and sentences it imports. The server picks the basis (TwoGun's median when the
 // board mode is "twogun", the projection when "current", never the ceiling), adds no points of any kind, and turns off minimum unique
-// players, the four Max % and Min % settings and the lineup rules. What stays is the X best distinct lineups by that
+// players and the four Max % and Min % settings. What stays is the X best distinct lineups by that
 // basis (a lineup's identity is slot-plus-man, so the same six men under another Captain is a distinct lineup), with
-// locks, includes (Adam 2026-10-19), excludes, Max per team and the hard Showdown rules. Pure and browser-safe (D69): no node: import.
-import { cashBasis, carried, CASH_NOTES } from "./cash.js?v=58a250a811";
-import { listNames } from "./soft.js?v=58a250a811";
-import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=58a250a811"; // pure; R88
+// locks, includes (Adam 2026-10-19), excludes, Max per team, the stacks, the group limits and if-then rules (each tab its own, Adam 8:22 PM 12-24)
+// and the hard Showdown rules. Pure and browser-safe (D69): no node: import.
+import { cashBasis, carried, CASH_NOTES } from "./cash.js?v=5154614b6c";
+import { listNames } from "./soft.js?v=5154614b6c";
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=5154614b6c"; // pure; R88
 
 export const SHOWDOWN_CASH_DEFAULTS = Object.freeze({ count: 5, minUnique: 1 }); // optimizer standard D9: five lineups, as GPP
 
@@ -19,7 +20,6 @@ const EXPOSURE_KEYS = Object.freeze(["captainMaxExposure", "captainMinExposure",
  *  (board.mode.cashMode, server/showdown/optimizer-routes.js noteModeOf) as classic's does. */
 export const SHOWDOWN_CASH_REFUSED = Object.freeze([
   { keys: ["objective"], error: CASH_NOTES.basis },
-  { keys: ["lineupRules"], error: CASH_NOTES.rules },
   { keys: EXPOSURE_KEYS, error: CASH_NOTES.exposure },
   { keys: ["minUnique"], error: CASH_NOTES.unique }, // Cash: no minimum unique, Adam 2026-10-17
   { keys: ["maxTotalOwn"], error: MAX_OWN_CASH_SENTENCE }, // R88 Max total own is GPP only
@@ -44,7 +44,7 @@ export function showdownCashSettings(settings, rows, boardMode) {
   if (basis.fatal) return { settings: null, notes: [], fatal: basis.fatal };
   const notes = SHOWDOWN_CASH_REFUSED.filter(({ keys }) => keys.some((k) => carried(s[k]))).map(({ error }) => error);
   const out = { ...s };
-  for (const k of [...EXPOSURE_KEYS, "lineupRules", "maxTotalOwn"]) delete out[k];
+  for (const k of [...EXPOSURE_KEYS, "maxTotalOwn"]) delete out[k];
   Object.assign(out, {
     count: s.count ?? SHOWDOWN_CASH_DEFAULTS.count,
     minUnique: SHOWDOWN_CASH_DEFAULTS.minUnique,

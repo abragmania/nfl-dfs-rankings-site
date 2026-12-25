@@ -145,7 +145,8 @@ const SHOWDOWN_STACK_DEFAULTS = {
   bringBack: { on: false, n: "1" },
   rbs: false,
 };
-const SHOWDOWN_CASH_DEFAULTS = { count: "5", maxPerTeam: "5", stacks: SHOWDOWN_STACK_DEFAULTS };
+// rules: each tab's group limits and if-then rules (optimizer-state.js defaultModeState), none until he adds one.
+const SHOWDOWN_CASH_DEFAULTS = { count: "5", maxPerTeam: "5", stacks: SHOWDOWN_STACK_DEFAULTS, rules: [] };
 const SHOWDOWN_GPP_DEFAULTS = {
   ...SHOWDOWN_CASH_DEFAULTS,
   minUnique: "1",
