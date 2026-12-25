@@ -10,18 +10,18 @@
 //     (makeSiteShowdownApi), with "Apply to every game" over the published games. A slate or game whose inputs were not published, sample data,
 //     or the server saying writable:false, is read-only with every control disabled and no save (sample data and the unpublished: built from
 //     the board the page holds, sources-page-board.js).
-import { escapeHtml } from "./format.js?v=d1d4dad1f5";
-import { onSitePage } from "./tabs.js?v=d1d4dad1f5";
-import { isSampleMode, postSources } from "./api.js?v=d1d4dad1f5";
-import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=d1d4dad1f5";
-import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=d1d4dad1f5";
-import { dataAsOfHtml } from "./data-as-of.js?v=d1d4dad1f5"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
-import { playerStatusTableHtml } from "./status-switch.js?v=d1d4dad1f5"; // Adam 2026-11-12: the Player status card
+import { escapeHtml } from "./format.js?v=fc37a4d2e8";
+import { onSitePage } from "./tabs.js?v=fc37a4d2e8";
+import { isSampleMode, postSources } from "./api.js?v=fc37a4d2e8";
+import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=fc37a4d2e8";
+import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=fc37a4d2e8";
+import { dataAsOfHtml } from "./data-as-of.js?v=fc37a4d2e8"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
+import { playerStatusRows } from "./status-switch.js?v=fc37a4d2e8"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
 
 export const DEBOUNCE_MS = 300;
 export const SAVED_MS = 1600;
-export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=d1d4dad1f5";
-export { selectionFromBoard } from "./sources-page-board.js?v=d1d4dad1f5";
+export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=fc37a4d2e8";
+export { selectionFromBoard } from "./sources-page-board.js?v=fc37a4d2e8";
 
 const SKELETON = `<div class="sources-page"><div class="sp-asof-host"></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
 export const NOT_A_LIST = "The server answered, but not with a list of sources the page can read.";
@@ -432,6 +432,23 @@ function wire(st) {
     const btn = e.target?.closest?.("[data-players]");
     if (btn) st.ctx.onPlayersTab?.(btn.dataset.players);
   });
+  // "open Injuries" is the top bar's own Injuries button (classic's or Showdown's, whichever is on screen), so the one place that opens the tab stays one.
+  st.statusEl?.addEventListener("click", (e) => {
+    if (!e.target?.closest?.("[data-action='open-injuries']")) return;
+    for (const id of ["injuries-btn", "sd-injuries-btn"]) {
+      const bar = document.getElementById(id);
+      if (bar && bar.offsetParent !== null) {
+        bar.click();
+        return;
+      }
+    }
+  });
+}
+
+/** The one line that stands where the Player status table was: how many men the sources or Adam have set, and the way to the Injuries tab, which holds them all. Pure. */
+export function playerStatusLineHtml(rows) {
+  const n = playerStatusRows(rows).length;
+  return `<div class="sp-statusline"><span>${n} status${n === 1 ? "" : "es"} listed</span> · <button type="button" class="sp-linkbtn" data-action="open-injuries">open Injuries</button></div>`;
 }
 
 // ---------- drawing and reading ----------
@@ -526,10 +543,7 @@ export function renderSourcesPage(container, ctx) {
           siteNotes.length ? { ...ctx.asOf, lines: [...(ctx.asOf.lines ?? []), ...siteNotes] } : ctx.asOf,
         )
       : "";
-  if (st.statusEl)
-    st.statusEl.innerHTML = Array.isArray(ctx.board?.rows)
-      ? playerStatusTableHtml(ctx.board.rows, { canWrite: Boolean(ctx.canSetStatus) })
-      : ""; // Adam 2026-11-12: who is in or out
+  if (st.statusEl) st.statusEl.innerHTML = Array.isArray(ctx.board?.rows) ? playerStatusLineHtml(ctx.board.rows) : ""; // Adam 2026-11-12: who is in or out
   st.headEl.innerHTML = playersHeadHtml(ctx.activeKey);
   if (onSitePage() && !ctx.readOnly)
     probeSite(container, ctx.slate, typeof ctx.api?.probe === "function" ? ctx.api : siteApiFor(ctx));

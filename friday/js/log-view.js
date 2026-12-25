@@ -1,8 +1,8 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=3d25546265";
-import { teamLogoHtml } from "./player-row.js?v=3d25546265";
+import { escapeHtml } from "./format.js?v=bed5862d22";
+import { teamLogoHtml } from "./player-row.js?v=bed5862d22";
 
 /** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
 export const BY_FILTERS = Object.freeze([
@@ -158,9 +158,11 @@ export function rowHtml(r) {
     `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
     `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
     `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>` +
-    `<td class="lg-ft"><span class="lg-f">${escapeHtml(valueText(r.from))}</span><span class="lg-ar ${d}">→</span><span class="lg-to ${d}">${escapeHtml(valueText(r.to))}</span></td>` +
+    `<td class="lg-fr"><span class="lg-f">${escapeHtml(valueText(r.from))}</span></td>` +
+    `<td class="lg-tt"><span class="lg-to ${d}">${escapeHtml(valueText(r.to))}</span></td>` +
     `<td class="lg-n lg-mv ${mv === "—" ? "" : d}">${escapeHtml(mv)}</td>` +
-    `<td class="lg-bw"><span class="lg-tag b-${escapeHtml(r.by)}">${escapeHtml(byWord(r.by))}</span></td><td class="lg-why" title="${escapeHtml(r.why)}">${escapeHtml(r.why)}</td></tr>`
+    // A sync row's reason is always the same sentence, so its Why is left blank.
+    `<td class="lg-bw"><span class="lg-tag b-${escapeHtml(r.by)}">${escapeHtml(byWord(r.by))}</span></td>${r.by === "sync" ? `<td class="lg-why"></td>` : `<td class="lg-why" title="${escapeHtml(r.why)}">${escapeHtml(r.why)}</td>`}</tr>`
   );
 }
 
@@ -168,8 +170,8 @@ export function rowHtml(r) {
 export function tableHtml(rows) {
   if (!rows.length) return `<div class="lg-empty">No change matches.</div>`;
   return (
-    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-ft"><col class="c-mv"><col class="c-bw"><col class="c-why"></colgroup>` +
-    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From → To</th><th class="lg-n">Move</th><th class="h-bw">By</th><th class="h-why">Why</th></tr></thead>` +
+    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-fr"><col class="c-to"><col class="c-mv"><col class="c-bw"><col class="c-why"></colgroup>` +
+    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From</th><th>To</th><th class="lg-n">Move</th><th class="h-bw">By</th><th class="h-why">Why</th></tr></thead>` +
     `<tbody>${rows
       .slice(0, ROW_CAP)
       .map((r) => rowHtml(r))

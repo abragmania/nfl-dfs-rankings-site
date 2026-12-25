@@ -4,15 +4,15 @@
 // It runs on the Cash tab only, again when the Cash tab's figures, padlocks, excludes, avoided games or Max per team change, after a pause, the latest asked winning and an older answer dropped; a Build of his always goes first
 // (buildAfterQuiet, lineup-optimizer.js doGenerate). It is never a build on screen: it never touches the tab's results, notices, Lineups or saved lineups. The list (lineup-left-out.js leftOutReport) is worked out at each draw from the slots on screen,
 // so a click in the lineup moves it at once without asking again.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=d1d4dad1f5";
-import { store, activeSlate, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js?v=d1d4dad1f5";
-import { state, opt, LINEUP_SLOTS } from "./lineup.js?v=d1d4dad1f5";
-import { buildCashSettings } from "./lineup-cash.js?v=d1d4dad1f5";
-import { leftOutReport, wayInText, fieldText, salaryLeftOf } from "./lineup-left-out.js?v=d1d4dad1f5";
-import { slateKeyOf } from "./lineup-optimizer.js?v=d1d4dad1f5";
-import { postLineupGenerate } from "./api.js?v=d1d4dad1f5";
-import { teamLogoHtml } from "./player-row.js?v=d1d4dad1f5";
-import { teamVars } from "./look-row.js?v=d1d4dad1f5";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=fc37a4d2e8";
+import { store, activeSlate, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js?v=fc37a4d2e8";
+import { state, opt, LINEUP_SLOTS } from "./lineup.js?v=fc37a4d2e8";
+import { buildCashSettings } from "./lineup-cash.js?v=fc37a4d2e8";
+import { leftOutReport, wayInText, fieldText, salaryLeftOf } from "./lineup-left-out.js?v=fc37a4d2e8";
+import { slateKeyOf } from "./lineup-optimizer.js?v=fc37a4d2e8";
+import { postLineupGenerate } from "./api.js?v=fc37a4d2e8";
+import { teamLogoHtml } from "./player-row.js?v=fc37a4d2e8";
+import { teamVars } from "./look-row.js?v=fc37a4d2e8";
 
 export const LEFT_OUT_COUNT = 10; // the quiet build's lineups: the optimal set the panel reads
 const DELAY_MS = 600; // a run of padlock, exclude or typed-number clicks asks once

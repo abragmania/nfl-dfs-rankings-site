@@ -1,12 +1,47 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=3d25546265";
-import { uploadCsv, isSampleMode } from "./api.js?v=3d25546265";
-import { routeDkUpload } from "./dk-csv-kind.js?v=3d25546265";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=3d25546265";
-import { slateTileText } from "./state.js?v=3d25546265";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=3d25546265";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=bed5862d22";
+import { uploadCsv, isSampleMode } from "./api.js?v=bed5862d22";
+import { routeDkUpload } from "./dk-csv-kind.js?v=bed5862d22";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=bed5862d22";
+import { slateTileText } from "./state.js?v=bed5862d22";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=bed5862d22";
+
+// The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
+const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** The clock's text for an instant (ms since the epoch), in Eastern time whatever the viewer's machine says. Pure. */
+export function etClockText(nowMs) {
+  if (!Number.isFinite(nowMs)) return "";
+  const p = Object.fromEntries(ET_CLOCK_PARTS.formatToParts(new Date(nowMs)).map((x) => [x.type, x.value]));
+  return `${p.weekday} ${p.month}/${p.day} ${p.hour}:${p.minute} ${String(p.dayPeriod ?? "").toUpperCase()} ET`;
+}
+
+/** Fills `el` with the clock now and again at each minute change. Returns a stop function. */
+export function startEtClock(el, { now = () => Date.now(), setT = setTimeout, clearT = clearTimeout } = {}) {
+  if (!el) return () => {};
+  let timer = null;
+  const tick = () => {
+    const t = now();
+    el.textContent = etClockText(t);
+    timer = setT(tick, 60000 - (t % 60000) + 50);
+  };
+  tick();
+  return () => clearT(timer);
+}
+
+// Started where the page has the clock's place (index.html's #et-clock); a test or a page without one starts nothing.
+// typeof first: optional chaining on an undeclared `document` (Node importing this file in a test) still throws.
+if (typeof document !== "undefined" && typeof document.getElementById === "function")
+  startEtClock(document.getElementById("et-clock"));
 
 // Builds one amber pill per stale-or-failed source id. `sources` may be null/empty (right after an
 // upload, before the board has loaded) in which case the id itself is shown as the label, per the
@@ -445,7 +480,8 @@ export function kickoffDateAndClock(kickoffEt) {
   if (typeof kickoffEt !== "string") return "";
   const m = kickoffEt.match(/^\d{4}-(\d{2})-(\d{2})T/);
   const datePart = m ? `${Number(m[1])}/${Number(m[2])}` : "";
-  const clock = kickoffClockPart(kickoffEt);
+  // Printed as the game strip prints it: no " PM" (gamestrip.js).
+  const clock = kickoffClockPart(kickoffEt).replace(/ PM$/, "");
   return [datePart, clock].filter(Boolean).join(" ");
 }
 

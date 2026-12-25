@@ -685,6 +685,8 @@
 .nl tr.team.blk:hover td{background:none}
 .nl tr.excl.blk td{opacity:.3}
 .nl tr.blk .blk-why{color:var(--am);font-weight:600} /* why he cannot go in, under his name (walkthrough friction): the full sentence stays the hover */
+.nl .pbadge.fitchip{border-color:var(--gr,#2e9d5b);color:var(--gr,#2e9d5b)} /* a row that fits an open seat within the salary left, once a man is seated */
+.nl .chkchip{display:inline-flex;align-items:center;margin-left:0.375rem;padding:0.125rem 0.5rem;border:1px solid var(--am);color:var(--am);font-size:0.75rem;font-weight:800;white-space:nowrap;cursor:help} /* typed projections that differ from TwoGun's; the two numbers are the hover and the tap */
 .nl .opt .slot.pick{cursor:pointer}
 .nl .opt .slot.pick:hover{background-color:#ffffff0f}
 .nl .opt .slot.pick:hover .sl{outline:1px solid var(--am);outline-offset:1px}

@@ -9,7 +9,7 @@
 // each with its own DraftKings id and price (D13: both prices are read from the file, never computed). The Captain
 // cell carries the CPT row's id. Not carried from classic (D81): the latest-kickoff FLEX choice (one game), second
 // slates (each game is its own key) and the two-games rule, which becomes "a man from each team".
-import { parseEntriesCsv, buildUpload, describe, salaryNotes, injuryNotes } from "./dk-entries.js?v=d1d4dad1f5";
+import { parseEntriesCsv, buildUpload, describe, salaryNotes, injuryNotes } from "./dk-entries.js?v=fc37a4d2e8";
 
 /** The Showdown roster columns, in the file's column order. */
 export const DK_SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);

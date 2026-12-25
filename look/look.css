@@ -33,6 +33,7 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl .header-actions{position:relative}
 .nl .header-actions .upload-info{position:absolute;left:0;top:100%;margin-top:0.125rem;font-size:0.625rem;line-height:0.75rem;pointer-events:auto}
 .nl .chip.upload-btn{cursor:pointer;display:inline-flex;align-items:center}
+.nl .brand .et-clock{font:500 0.75rem "JetBrains Mono",monospace;color:var(--mu);white-space:nowrap;letter-spacing:0} /* the live Eastern clock (header.js startEtClock), the header's own small font; it joins the brand, so no row is added */
 .nl .brand .mode-tag{background:none;border:0;padding:0;margin:0;font:500 0.75rem "JetBrains Mono",monospace;color:var(--mu);letter-spacing:0}
 .nl #tg-pill,.nl #pills-row{margin:0}
 .nl .header-sub{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.75rem;padding:0 0 0.125rem}

@@ -4,14 +4,14 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=d1d4dad1f5";
-import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=d1d4dad1f5";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=d1d4dad1f5";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=d1d4dad1f5";
-import { playerLineHtml } from "./player-row.js?v=d1d4dad1f5";
-import { posPillHtml } from "./showdown/table.js?v=d1d4dad1f5"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=d1d4dad1f5";
-import { sourceIsTicked } from "./sources-page-html.js?v=d1d4dad1f5"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { escapeHtml, dec1 } from "./format.js?v=fc37a4d2e8";
+import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=fc37a4d2e8";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=fc37a4d2e8";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=fc37a4d2e8";
+import { playerLineHtml } from "./player-row.js?v=fc37a4d2e8";
+import { posPillHtml } from "./showdown/table.js?v=fc37a4d2e8"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=fc37a4d2e8";
+import { sourceIsTicked } from "./sources-page-html.js?v=fc37a4d2e8"; // the one tick predicate (the Sources page and the Showdown tables use it too)
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -156,6 +156,15 @@ function withShortHead(c) {
   return { ...c, short, headTitle: c.headTitle ? `${c.label}. ${c.headTitle}` : c.label };
 }
 
+/**
+ * A source's column is left out when no player on the slate has a number in it (upgrade F3: four of six ownership columns were all dashes). The source itself
+ * stays on the Sources page's cards above, with its own status. Player, blend and coverage columns always stay; with no rows at all nothing is dropped. Pure.
+ */
+export function dropEmptySourceColumns(cols, rows, valueOf) {
+  if (!rows?.length) return cols;
+  return cols.filter((c) => !c.key.startsWith("src:") || rows.some((r) => valueOf(r, c.key) != null));
+}
+
 // The Projections table under the Sources page's Players heading: the paste box, the floor note and the sortable table. Which
 // sources feed it and their weights are the Sources page above (sources-page.js), not cards here.
 export function renderProjectionsPanel(container, board, callbacks) {
@@ -182,13 +191,13 @@ export function renderProjectionsPanel(container, board, callbacks) {
 
   // The player table sorts like the Projected Ownership table (Adam, 2026-10-10): the wrapper and <table> are
   // rendered once above; a header click rebuilds only thead and tbody.
-  const cols = projectionColumns(sources, isProjectionNotUsed);
   const valueOf = (r, col) => {
     if (col === "player") return r.name ?? null;
     if (col === "proj") return r.proj ?? null;
     if (col === "cov") return r.coverage ?? null;
     return r.projBySource?.[col.slice(4)] ?? null;
   };
+  const cols = dropEmptySourceColumns(projectionColumns(sources, isProjectionNotUsed), activeSlateRows(board), valueOf);
   // A sort left over from a source that is no longer a column falls back to Proj high to low.
   if (!cols.some((c) => c.key === projSort.col)) projSort = { col: "proj", dir: "desc" };
 
@@ -331,13 +340,13 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
   wireShowAllButtons(container);
 
-  const cols = ownershipColumns(sources, isKeptOnly);
   const valueOf = (r, col) => {
     if (col === "player") return r.name ?? null;
     if (col === "own") return r.own ?? null;
     if (col === "cov") return coverageFn(r);
     return r.ownBySource?.[col.slice(4)] ?? null;
   };
+  const cols = dropEmptySourceColumns(ownershipColumns(sources, isKeptOnly), rows, valueOf);
   // A sort left over from a source that is no longer a column (a different week's sources) falls back to Own% high to low.
   if (!cols.some((c) => c.key === ownSort.col)) ownSort = { col: "own", dir: "desc" };
 
@@ -363,6 +372,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=d1d4dad1f5"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=fc37a4d2e8"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=d1d4dad1f5";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=fc37a4d2e8";

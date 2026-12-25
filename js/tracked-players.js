@@ -6,11 +6,11 @@
 // On the public site (D71) the page shows the same list and takes the visitor's ticks, kept in this browser only (SITE_MARKS_KEY,
 // laid over the baked registry): tools/publish.mjs rewrites TRACKED_URL to the baked copy, which is how the page knows where it runs.
 // The app is unchanged.
-import { escapeHtml, localStamp } from "./format.js?v=d1d4dad1f5";
-import { sortArrowHtml } from "./table.js?v=d1d4dad1f5";
-import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=d1d4dad1f5";
-import { makeFilterDebounce } from "./filter-debounce.js?v=d1d4dad1f5";
-import { remPx } from "./rem-scale.js?v=d1d4dad1f5"; // G71: the 420px floor on the table box grows with the page's root size
+import { escapeHtml, localStamp } from "./format.js?v=fc37a4d2e8";
+import { sortArrowHtml } from "./table.js?v=fc37a4d2e8";
+import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=fc37a4d2e8";
+import { makeFilterDebounce } from "./filter-debounce.js?v=fc37a4d2e8";
+import { remPx } from "./rem-scale.js?v=fc37a4d2e8"; // G71: the 420px floor on the table box grows with the page's root size
 import {
   LIST_CHOICES,
   DEFAULT_SORT,
@@ -26,7 +26,7 @@ import {
   keyStep,
   stepKey,
   cursorAfter,
-} from "./tracked-players-view.js?v=d1d4dad1f5";
+} from "./tracked-players-view.js?v=fc37a4d2e8";
 
 const TRACKED_URL = "baked/tracked-players.json";
 const SITE = TRACKED_URL.startsWith("baked/");
@@ -545,7 +545,7 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && els.tbody) {
-  const { wireThemeToggle } = await import("./header.js?v=d1d4dad1f5");
+  const { wireThemeToggle } = await import("./header.js?v=fc37a4d2e8");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
   init();
 }

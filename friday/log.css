@@ -13,16 +13,16 @@
 #log-panel .lg-by:last-child{border-right:0}
 #log-panel .lg-by.on{background:var(--am);color:#000}
 #log-panel .lg-t{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
-#log-panel .lg-t .c-at{width:9.5rem}#log-panel .lg-t .c-tm{width:5.25rem}#log-panel .lg-t .c-nm{width:13rem}#log-panel .lg-t .c-ps{width:3.5rem}#log-panel .lg-t .c-wh{width:12rem}#log-panel .lg-t .c-ft{width:11.5rem}#log-panel .lg-t .c-mv{width:4.5rem}#log-panel .lg-t .c-bw{width:7.5rem}
+#log-panel .lg-t .c-at{width:9.5rem}#log-panel .lg-t .c-tm{width:5.25rem}#log-panel .lg-t .c-nm{width:13rem}#log-panel .lg-t .c-ps{width:3.5rem}#log-panel .lg-t .c-wh{width:12rem}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:7.5rem}#log-panel .lg-t .c-mv{width:4.5rem}#log-panel .lg-t .c-bw{width:7.5rem}
 #log-panel .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;background:var(--p)}
 #log-panel .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
 #log-panel .lg-t .lg-n{text-align:right}
-#log-panel .lg-t td.lg-why,#log-panel .lg-t td.lg-ft,#log-panel .lg-t td.lg-nm{white-space:normal;overflow:visible;text-overflow:clip} /* the reason, a name and a from-to are read whole */
+#log-panel .lg-t td.lg-why,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt,#log-panel .lg-t td.lg-nm{white-space:normal;overflow:visible;text-overflow:clip} /* the reason, a name, a From and a To are read whole */
 /* A tablet: the fixed columns are narrower, so Why keeps room; a name or a from-to wraps rather than being cut. */
 @media (min-width:701px) and (max-width:1300px){
-  #log-panel .lg-t .c-at{width:8.25rem}#log-panel .lg-t .c-tm{width:4.25rem}#log-panel .lg-t .c-nm{width:11rem}#log-panel .lg-t .c-ps{width:2.75rem}#log-panel .lg-t .c-wh{width:9.25rem}#log-panel .lg-t .c-ft{width:10rem}#log-panel .lg-t .c-mv{width:3.25rem}#log-panel .lg-t .c-bw{width:4.5rem}
+  #log-panel .lg-t .c-at{width:8.25rem}#log-panel .lg-t .c-tm{width:4.25rem}#log-panel .lg-t .c-nm{width:11rem}#log-panel .lg-t .c-ps{width:2.75rem}#log-panel .lg-t .c-wh{width:9.25rem}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:6.25rem}#log-panel .lg-t .c-mv{width:3.25rem}#log-panel .lg-t .c-bw{width:4.5rem}
   #log-panel .lg-t td,#log-panel .lg-t th{padding-left:0.375rem;padding-right:0.375rem}
-  #log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-wh,#log-panel .lg-t td.lg-ft{white-space:normal;overflow:visible;text-overflow:clip}
+  #log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-wh,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip}
 }
 #log-panel .lg-mv{font-weight:600}
 /* A change's size (log-view.js changeSize): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
@@ -37,7 +37,6 @@
 #log-panel .lg-tm b{font-weight:600}
 #log-panel .lg-nm .player-name{cursor:pointer;font-weight:600;color:var(--tx)}
 #log-panel .lg-nm .player-name:hover{color:var(--am);text-decoration:underline}
-#log-panel .lg-ar{margin:0 0.4rem;color:var(--dim)}
 #log-panel .up{color:var(--gr)}
 #log-panel .dn{color:var(--rd)}
 #log-panel .lg-tag{display:inline-block;padding:0.05rem 0.45rem;border:1px solid var(--ln);font-size:0.6875rem;font-weight:600;letter-spacing:0.02em}
@@ -56,8 +55,8 @@
   #log-panel .lg-teams{flex:1 1 100%}
   #log-panel .c-ps,#log-panel .c-wh,#log-panel .c-bw,#log-panel .c-why,#log-panel .lg-ps,#log-panel .lg-wh,#log-panel .lg-bw,#log-panel .lg-why,#log-panel th.h-ps,#log-panel th.h-wh,#log-panel th.h-bw,#log-panel th.h-why{display:none}
   #log-panel .lg-tm b{display:none}#log-panel .lg-tm .logo{margin:0}
-  #log-panel .lg-t .c-at{width:5rem}#log-panel .lg-t .c-tm{width:2rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-ft{width:8.25rem}#log-panel .lg-t .c-mv{width:3rem}#log-panel .lg-ar{margin:0 0.125rem}
+  #log-panel .lg-t .c-at{width:5rem}#log-panel .lg-t .c-tm{width:2rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:4.25rem}#log-panel .lg-t .c-mv{width:3rem}
   #log-panel .lg-t td,#log-panel .lg-t th{padding:0.3rem 0.25rem}
   #log-panel .lg-t td{font-size:0.75rem}
-  #log-panel .lg-t td.lg-at,#log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-ft{white-space:normal;overflow:visible;text-overflow:clip} /* a time, a name or a from-to wraps, never cut */
+  #log-panel .lg-t td.lg-at,#log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip} /* a time, a name, a From or a To wraps, never cut */
 }

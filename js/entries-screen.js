@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=d1d4dad1f5";
-import { lineupLabel } from "./lineup-tags.js?v=d1d4dad1f5";
-import { shownTotal } from "./totals.js?v=d1d4dad1f5";
+import { escapeHtml, dec1 } from "./format.js?v=fc37a4d2e8";
+import { lineupLabel } from "./lineup-tags.js?v=fc37a4d2e8";
+import { shownTotal } from "./totals.js?v=fc37a4d2e8";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -108,7 +108,7 @@ export function exportScreenHtml(x) {
 <div class="ck ${n ? "ok" : "bad"}">${n ? "✓" : "✗"} ${n} of ${plural(total, "entry has", "entries have")} a lineup and will change</div>
 ${x.waiting ? `<div class="ck amb">⚠ ${plural(x.waiting, "suggestion is", "suggestions are")} not confirmed, so not in the file. <button type="button" class="lnk" data-action="entries-go" data-screen="entries">Confirm in step 2</button></div>` : `<div class="ck ok">✓ No suggestion waiting</div>`}
 <div class="ck ${x.locked ? "bad" : "ok"}">${x.locked ? `✗ ${esc(x.locked)}` : "✓ The kickoff is checked again when you download"}</div>
-<div class="ck muted">Every lineup is checked when you download: salary cap, positions, players on this slate, never the same lineup twice in a contest. A failed check refuses the file and names the entry.</div>
+<div class="ck ok tap-tip" title="Every lineup is checked when you download: salary cap, positions, players on this slate, never the same lineup twice in a contest. A failed check refuses the file and names the entry.">✓ Every lineup is checked at download</div>
 </div></div>
 ${x.resultHtml}
 <div class="mapcol xt"><div class="mh"><span class="t">Will change</span><span class="muted">${plural(n, "entry", "entries")}</span></div>

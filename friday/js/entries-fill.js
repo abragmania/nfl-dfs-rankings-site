@@ -2,7 +2,7 @@
 // lists, the per-file fill model (planFill plus the proposals still valid), the strip's HTML and each contest's header.
 // Split out of entries.js for size (🔵 2026-10-17); entries.js imports and re-exports every name here. Imports only
 // format.js, entries-plan.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, money, dec1 } from "./format.js?v=3d25546265";
+import { escapeHtml, money, dec1 } from "./format.js?v=bed5862d22";
 import {
   groupByContest,
   effectiveClasses,
@@ -13,9 +13,9 @@ import {
   lineupModeOf,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=3d25546265";
-import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=3d25546265";
-import { shownTotal } from "./totals.js?v=3d25546265";
+} from "./entries-plan.js?v=bed5862d22";
+import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=bed5862d22";
+import { shownTotal } from "./totals.js?v=bed5862d22";
 
 /** "Name - 152.3 proj - $49,800": how one saved lineup reads in a picker. With `numbers` (numberLineups) the name part
  *  is the "1 · A · name" label (Adam 2026-10-17, plan item 7a). `nameOf(lineup, numbers)` (the Showdown tab adds the Captain) is that label;
@@ -419,8 +419,7 @@ export function fillStripHtml(file, m, cls = null) {
         </div>
         <div class="entries-fill-bar"><span class="entries-fill-title">Contests</span>${cBtn("all", "All")}${cBtn("none", "None")}${classChoice}${foldBtn("fold", "Fold all")}${foldBtn("unfold", "Unfold all")}<span class="muted">${tickedC} of ${shown.length} in the suggestions</span></div>
         <div class="entries-fill-bar">
-          <label class="entries-check"><input type="checkbox" data-fill="overwrite" data-file="${f}"${fill.overwrite ? " checked" : ""} /><span>Replace rows already assigned</span></label>
-          <span class="muted">A replaced row keeps its own pick when the suggestion would hand it the same lineup. Lineups go in number order, 1 to the number of entries, one per entry.</span>
+          <label class="entries-check"><input type="checkbox" data-fill="overwrite" data-file="${f}"${fill.overwrite ? " checked" : ""} /><span class="tap-tip" title="A replaced row keeps its own pick when the suggestion would hand it the same lineup. Lineups go in number order, 1 to the number of entries, one per entry.">Replace rows already assigned</span></label>
         </div>
       </div>`;
 }

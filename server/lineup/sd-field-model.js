@@ -21,11 +21,11 @@
 // and Z is the two-factor Z times that average. A file whose builds carry ownCap (./sd-field-builds.js OWN_CAP) also
 // shrinks each lineup by its size per nat of ownership product above the board's own threshold, worked out in the same
 // pass over the legal lineups; without ownCap the cap is off and the file reads exactly as before.
-import { CPT_MULTIPLIER, optimizeShowdown, showdownCandidates } from "./showdown.js?v=d1d4dad1f5";
-import { DEFAULT_FIELD } from "./sd-uniqueness.js?v=d1d4dad1f5";
-import { fieldRefusal } from "./sd-field-dp.js?v=d1d4dad1f5"; // a table that does not fit the lineup or curves is a plain refusal, not a bug
-import { TABLE_RULE } from "./sd-field-swaps.js?v=d1d4dad1f5"; // the table-points definition a table-unit file must name (imports nothing from here)
-import { METER_TERMS, buildsError, boardBuilds, usesGameTerms, split51GameOf } from "./sd-field-builds.js?v=d1d4dad1f5"; // version 4's third factor: how the field builds around its captain (imports nothing from here)
+import { CPT_MULTIPLIER, optimizeShowdown, showdownCandidates } from "./showdown.js?v=fc37a4d2e8";
+import { DEFAULT_FIELD } from "./sd-uniqueness.js?v=fc37a4d2e8";
+import { fieldRefusal } from "./sd-field-dp.js?v=fc37a4d2e8"; // a table that does not fit the lineup or curves is a plain refusal, not a bug
+import { TABLE_RULE } from "./sd-field-swaps.js?v=fc37a4d2e8"; // the table-points definition a table-unit file must name (imports nothing from here)
+import { METER_TERMS, buildsError, boardBuilds, usesGameTerms, split51GameOf } from "./sd-field-builds.js?v=fc37a4d2e8"; // version 4's third factor: how the field builds around its captain (imports nothing from here)
 
 // Version 2 (2026-10-26, the rare-end diagnosis step 2): the seat pair ownershipExponents { captain, flex } replaces version
 // 1's single ownershipExponent. Version 3 (2026-10-26, the table-points plan step 2) adds the gap unit "table" with its

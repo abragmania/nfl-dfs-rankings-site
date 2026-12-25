@@ -1,7 +1,7 @@
 // What a Save or a Save all of lineups did, in plain words (PROJECT.md Part 4 item 5, Adam 6:30 PM 11-09): a lineup already saved is never refused and never saved
 // twice. Its card reads Saved ✓, a hand-built one says where it is saved, and Save all says how many it saved, how many it skipped as already saved and which it could not
 // save, with the reason (nothing dropped silently, G62). Classic and Showdown, the app and the public site. Pure; no DOM, no requests.
-import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=d1d4dad1f5";
+import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=fc37a4d2e8";
 
 /** The server's and the site's answer for a lineup whose men are already saved in that mode (server/lineups/duplicate.js DUPLICATE_CODE). */
 export const ALREADY_SAVED_CODE = "DUPLICATE_LINEUP";

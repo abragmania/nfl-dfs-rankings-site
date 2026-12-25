@@ -5,7 +5,7 @@
 //   bannerHtml: kept for its callers and always empty since 12-24 (an Out man has only his row's tag; a man missing from the board is our fault, logged).
 // Kickoff times are the DraftKings salary file's own (RULES.md D13, D30), read through classic-seat.js kickoffLookup, never re-derived. Whether a man is Out is the build's own
 // test (out.js outForBuild, R82), so the In / Out switch, the optimizer and the cards agree. The card's own figures stay as they were; only these read the live board.
-import { outForBuild } from "./out.js?v=d1d4dad1f5";
+import { outForBuild } from "./out.js?v=fc37a4d2e8";
 
 export const TAG_NOW_OUT = "now Out";
 export const TAG_OUT = "Out";
@@ -18,7 +18,10 @@ export const TAG_TITLE = Object.freeze({
   [TAG_OFF]: "No longer on this slate's board",
 });
 
-/** "2026-11-29T18:00:00Z" to "1:00pm" (Eastern, NBA's chipWhen form); null when the text is not a readable time. */
+/**
+ * "2026-11-29T18:00:00Z" to "1:00" (Eastern, printed as the game strip prints it: an afternoon or evening time has no "pm"; a morning one keeps "am" so a London game
+ * is not read as an afternoon one); null when the text is not a readable time. Only the printing differs from the salary file's time, never the value.
+ */
 export function chipTime(iso) {
   const ms = Date.parse(iso ?? "");
   if (!Number.isFinite(ms)) return null;
@@ -27,7 +30,7 @@ export function chipTime(iso) {
     hour: "numeric",
     minute: "2-digit",
   });
-  return text.replace(/\s*([AP])M$/i, (_, ap) => ap.toLowerCase() + "m");
+  return text.replace(/\s*PM$/i, "").replace(/\s*AM$/i, "am");
 }
 
 /**
