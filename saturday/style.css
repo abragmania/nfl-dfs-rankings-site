@@ -2595,7 +2595,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel .sdl-actions { display: flex; justify-content: flex-end; margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); } /* Save all unsaved (N), classic's Lineups button (PROJECT.md Part 4 item 5) */
 #sd-lineups-panel .sdl-actions .sdl-btn:disabled { opacity: .5; cursor: default; }
 /* The Recently generated | Saved switch with its counts stays in view while he scrolls the cards and saves (Adam 8:15 PM 12-24) */
-#sd-lineups-panel .sdl-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: var(--sp-2) 0; box-shadow: 0 1px 0 var(--border-subtle, rgba(127, 127, 127, 0.25)); }
+#sd-lineups-panel .sdl-bar { position: sticky; top: var(--tabs-h, 0px); z-index: 5; background: var(--bg); padding: var(--sp-2) 0; box-shadow: 0 1px 0 var(--border-subtle, rgba(127, 127, 127, 0.25)); }
 #sd-lineups-panel #sdl-body > .lineup-status { margin: 0 0 var(--sp-2); } /* a save's words stand apart from the column under them */
 .saved-lineup-card.just-saved { border-color: var(--success); } /* Saved marks what the last Save or Save all saved */
 .saved-lineup-badge-new { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); }

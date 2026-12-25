@@ -185,7 +185,7 @@
 /* The spot filter: each button on one line; the row wraps between buttons. */
 .nl #lineups .lt-sort button{white-space:nowrap}
 /* The Recently generated | Saved switch with its counts stays in view while he scrolls the cards and saves (Adam 8:15 PM 12-24) */
-.nl #lineups .lt-bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:0.375rem 0;margin-bottom:0.125rem;box-shadow:0 1px 0 var(--ln)}
+.nl #lineups .lt-bar{position:sticky;top:var(--tabs-h,0px);z-index:5;background:var(--bg);padding:0.375rem 0;margin-bottom:0.125rem;box-shadow:0 1px 0 var(--ln)}
 /* NBA parity batch 12: the spot filter, the spot chip and its menu are in spots.css (classic and Showdown alike). */
 /* Phone: the summary tiles wrap two or three to a row and the download button takes its own row. */
 @media (max-width:599px){

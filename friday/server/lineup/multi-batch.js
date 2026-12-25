@@ -1,16 +1,16 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=b854a47af7"; // pure: the public site runs this engine in the browser (D69)
-import { assignSlots } from "./dk-entries.js?v=b854a47af7";
-import { warn } from "../lib/log.js?v=b854a47af7";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=b854a47af7"; // pure leaf: the one ten minute limit
-import { countsTowardStack } from "./stack-rules.js?v=b854a47af7"; // pure leaf; one copy of the stack predicate
-import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=b854a47af7"; // pure; per-QB stack settings
-import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=b854a47af7"; // pure; Min % and soft rules
-import { lineupFactors, varianceNote } from "./sd-variance.js?v=b854a47af7"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=b854a47af7"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=b854a47af7"; // pure; R88 Max total own
-import { brokenRule, lrCounts, boostBound, boostedTotal, boostRulesFired } from "./if-rules.js?v=b854a47af7"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=89e87270ec"; // pure: the public site runs this engine in the browser (D69)
+import { assignSlots } from "./dk-entries.js?v=89e87270ec";
+import { warn } from "../lib/log.js?v=89e87270ec";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=89e87270ec"; // pure leaf: the one ten minute limit
+import { countsTowardStack } from "./stack-rules.js?v=89e87270ec"; // pure leaf; one copy of the stack predicate
+import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=89e87270ec"; // pure; per-QB stack settings
+import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=89e87270ec"; // pure; Min % and soft rules
+import { lineupFactors, varianceNote } from "./sd-variance.js?v=89e87270ec"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=89e87270ec"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=89e87270ec"; // pure; R88 Max total own
+import { brokenRule, lrCounts, boostBound, boostedTotal, boostRulesFired } from "./if-rules.js?v=89e87270ec"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -26,8 +26,8 @@ import {
   stackRuleOf,
   normaliseSettings,
   dkKeyOf,
-} from "./multi-settings.js?v=b854a47af7";
-import { prepareLineup } from "./multi-prepare.js?v=b854a47af7";
+} from "./multi-settings.js?v=89e87270ec";
+import { prepareLineup } from "./multi-prepare.js?v=89e87270ec";
 import {
   configTables,
   cmpCand,
@@ -36,8 +36,8 @@ import {
   availableLists,
   searchOne,
   defenseBans,
-} from "./multi-search.js?v=b854a47af7";
-import { bendLineup, countRulesWhy, lineupRulesWhy, mustCapCause } from "./multi-explain.js?v=b854a47af7";
+} from "./multi-search.js?v=89e87270ec";
+import { bendLineup, countRulesWhy, lineupRulesWhy, mustCapCause } from "./multi-explain.js?v=89e87270ec";
 
 function emptyExposure() {
   const out = {};

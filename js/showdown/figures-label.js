@@ -5,7 +5,7 @@
 // server/showdown/board-view.js boardFigures), with a link to the Sources page, where Adam picks the sources. Pure: text and html
 // builders only, no DOM, no storage, no network; view.js puts the pill in #sd-figures-pill, and the meter's hover reads
 // figureLine (the label left the meter's face on 2026-10-29). A board with no figures (the dev sample, public/dev/showdown-sample.json) gets no label and no pill.
-import { escapeHtml } from "../format.js?v=52885bff5b";
+import { escapeHtml } from "../format.js?v=08a2aef82e";
 
 const TWOGUN_ID = "twogun";
 const LINEUP_KINDS = ["projection", "sdOwnFlex", "sdOwnCpt"]; // select-showdown.js LINEUP_KINDS
