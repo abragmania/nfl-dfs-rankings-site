@@ -1140,6 +1140,41 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
     .nl .work>.opt>.opt-side{display:block;position:absolute;top:0;left:27rem;width:calc(100% - 27rem);max-width:30rem;border-left:1px solid var(--ln)}
   }
 }
+/* Desktop Classic, as Showdown (Adam 12-25, wasted space): an empty seat is one short line; a Tags column with no tag on any row is only as wide as its
+   title, so the list ends on its last filled column and the panel has room for seats and Build left, settings and built lineups right. */
+@media (min-width:1181px){
+  .nl .work:not(.sd-work)>.opt .lu.wk .crow.wkr.empty{height:2rem;min-height:2rem}
+  .nl .work:not(.sd-work) .tbl table.lineup-pool-table:not(:has(td.tags-cell>*)) col.c-tags{width:2.75rem}
+  /* The filter row packs as Showdown's: the boxes keep their placeholders as names, Reset shows only when something is overridden. */
+  .nl #filterbar .fil>label{font-size:0;gap:0}
+  .nl #filterbar .fil>label>input{font-size:0.7188rem}
+  .nl #filterbar .confirm-anchor:has(.reset-btn:disabled){display:none}
+}
+@media (min-width:1831px){
+  /* A tag on any row would widen Tags to 11.875rem and drop the panel back to one column; its pills wrap inside 6rem instead. */
+  .nl .work:not(.sd-work) .tbl table.lineup-pool-table:has(td.tags-cell>*) col.c-tags{width:6rem}
+  /* The filter rows never widen the list past its columns (they sit inside #pool-top, which has no box of its own). */
+  .nl .work:not(.sd-work) .pool #filterbar>:is(.tools,.fil){width:0;min-width:100%}
+  /* Named: the seats' own box is a container too, and an unnamed query inside it would measure that. */
+  .nl .work:not(.sd-work)>.opt{container-name:classic-opt}
+  @container classic-opt (min-width:40rem){
+    .nl .work:not(.sd-work)>.opt>*{--seats:clamp(20rem,100cqw - 23.5rem,26rem);box-sizing:border-box;max-width:var(--seats)}
+    /* Narrower figure tracks in both columns, so a name keeps the room; a long one wraps at its space. */
+    .nl .work:not(.sd-work)>.opt .lu.wk .wkh,.nl .work:not(.sd-work)>.opt .lu.wk .wkr{grid-template-columns:2.25rem 1.5rem minmax(0,1fr) 3.5rem 2.25rem 2.75rem 1.5rem}
+    .nl .work:not(.sd-work)>.opt .lu.wk .wkr .pn{white-space:normal;line-height:1.15;font-size:0.9375rem;text-align:left}
+    .nl .work:not(.sd-work)>.opt .lu.wk .wkr :is(.ss,.sp,.so){font-size:0.875rem}
+    .nl .work:not(.sd-work)>.opt .lu.wk .cap .capt{column-gap:0.5rem}
+    .nl .work:not(.sd-work)>.opt .lu.wk .cap .capt b{font-size:1.25rem}
+    .nl .work:not(.sd-work)>.opt .topgo .opt-go{font-size:0.875rem}
+    .nl .work:not(.sd-work) .built{padding:0.25rem}
+    .nl .work:not(.sd-work) :is(.bl-h,.bl-r){grid-template-columns:1.75rem 1.125rem minmax(0,1fr) 3rem 2rem 2.5rem}
+    .nl .work:not(.sd-work) .bl-r>.logo.sm{width:1.125rem;height:1.125rem}
+    .nl .work:not(.sd-work) .bl-r>b{font-size:0.875rem;white-space:nowrap} /* the lineups column has the width for the slate's longest name on one line (rules repo 3:48 AM 12-25) */
+    .nl .work:not(.sd-work) :is(.bl-h,.bl-r)>span{font-size:0.75rem}
+    .nl .work:not(.sd-work)>.opt>.opt-side{display:block;position:absolute;top:0;left:var(--seats);width:calc(100% - var(--seats));max-width:30rem;border-left:1px solid var(--ln)}
+    .nl .work:not(.sd-work) .built{grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr))}
+  }
+}
 /* An iPad either way up: the panel flows with the page, so none of it is cut at the screen's foot and no scroll sits inside the page's scroll. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
   .nl .work>.opt,.nl .work.sd-work>.opt{position:static;max-height:none;overflow:visible}
