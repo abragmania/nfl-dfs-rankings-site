@@ -154,6 +154,14 @@
   .nl #lineups .lt-ex .ext thead th{position:sticky;top:1.625rem;z-index:2;background:var(--p);box-shadow:inset 0 -1px var(--ln)}
   .nl #lineups .cp-scroll thead tr:not(.cp-cap) th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px var(--ln)}
 }
+/* An iPad either way up (Adam's walk of 12-24): the cards flow with the page, never a scroll inside the page's scroll that cuts a card in half. */
+@media (min-width:600px) and (max-width:1180px){
+  .nl #lineups .lt-cards{max-height:none;overflow-y:visible}
+}
+/* Where the buttons stack in a column (900 and under), the download message takes its own height: its row-wise 14rem basis became a tall empty gap. */
+@media (max-width:900px){
+  .nl #lineups .lt-btns .dk-status{flex:0 0 auto}
+}
 /* The exposure table fits its column: a long name ends in an ellipsis, so the Filter buttons are never cut off. */
 .nl #lineups .lt-ex .ext td.ex-name{max-width:0;overflow:hidden;text-overflow:ellipsis}
 .nl #lineups .lt-ex .ext td.ex-name>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

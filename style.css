@@ -1193,6 +1193,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .sd-kf > b { font: 800 1.75rem "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
 .sd-kf > i { font-style: normal; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-dim); }
 .sd-kf-off > b { color: var(--rd, var(--danger)); }
+.sd-kf-off.sd-kf-best > b { color: var(--text); } /* the best lineup: "Best", no alarm colour */
 .sd-kf-solo > b { font-size: 1.125rem; color: var(--text-muted); }
 .sd-kf-tag { font-style: normal; font-weight: 800; }
 .sd-kf .sd-est { text-transform: none; letter-spacing: 0; }
@@ -2676,4 +2677,29 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 /* Up to 1830 wide the Optimizer spans the page; its lineup seats and Build row stay a compact block instead of stretching edge to edge (Adam 6:44 PM 12-24). */
 @media (max-width: 1830px) {
   .lu.wk { max-width: 34rem; }
+}
+/* An iPad either way up (820 and 1180 wide, Adam's walk of 12-24): the Sources and Injuries tables fit their cards with nothing cut and no sideways scroll,
+   headers and long cells wrap instead, and the per-player table flows with the page rather than scrolling in a short box of its own. */
+@media (max-width: 1180px) {
+  .sp-top { grid-template-columns: minmax(0, 1fr); }
+  .sp-table, .sp-stack .sp-table, .sources-page :is(.sp-table, .sp-stack .sp-table) { min-width: 0; --w-tick: 3.5rem; --w-weight: 5rem; --w-share: 3.75rem; --w-pulled: 6.25rem; --w-posted: 8.5rem; --w-cov: 5.25rem; --w-status: 6.5rem; }
+  .sp-table th { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0; vertical-align: bottom; }
+  .sp-table td { height: auto; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .sp-table td.sp-c-name, .sp-table td.sp-c-posted { white-space: normal; overflow: visible; }
+  .st-table th, .st-table td { white-space: normal; padding-left: 0.3125rem; padding-right: 0.3125rem; }
+  .st-table td { height: auto; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .st-table .sp-seg-btn { padding: 0.125rem 0.4375rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table .player-cell { flex-wrap: wrap; row-gap: 0.125rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded) { max-height: none !important; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table td:first-child { white-space: normal; }
+  /* Showdown Swaps: a row is two lines, the man in whole on the first, his figures under him, so no name is cut and no tag runs into the price. */
+  .sd-swaps-seat, .nl .sd-left .sd-swaps-seat { display: block; }
+  .sd-swaps-seat-head { flex-wrap: wrap; }
+  .sd-swaps-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; row-gap: 0.125rem; }
+  .sd-swaps-row > .sd-swaps-in { flex: 1 0 100%; }
+  .sd-swaps-row > :empty { display: none; }
+  .sd-swaps-name { overflow: visible; text-overflow: clip; }
+}
+@media (max-width: 900px) {
+  .sources-panel:not([hidden]) :is(.sp-asof, .sp-shown) { grid-column: 1 / -1; }
 }

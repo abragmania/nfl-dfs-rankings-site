@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=1723988cf3";
-import { asOfText, figureLine } from "./figures-label.js?v=1723988cf3";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=1723988cf3";
+import { escapeHtml, dec1 } from "../format.js?v=17744f332f";
+import { asOfText, figureLine } from "./figures-label.js?v=17744f332f";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=17744f332f";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=1723988cf3"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=17744f332f"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -194,6 +194,12 @@ export function offBestText(gapPts) {
 
 /** One key figure: the number big and bold, its tiny muted label under it (Adam 6:39 PM 12-24: "make the key numbers stand out clearly"). */
 export function keyFigHtml(cls, numHtml, label, { title = "", style = "", tail = "" } = {}) {
+  // the best lineup itself reads "Best" in the plain text colour, never a red "0.0 pts off best" (iPad walk, item 15); the meter and the cards' strip both come here
+  if (cls === "sd-kf-off" && numHtml === "0.0") {
+    cls = "sd-kf-off sd-kf-best";
+    numHtml = "Best";
+    label = String(label).replace(/^pts off best/, "top proj");
+  }
   return `<span class="sd-kf ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}><b${style ? ` style="${style}"` : ""}>${numHtml}</b><i>${label}${tail}</i></span>`;
 }
 

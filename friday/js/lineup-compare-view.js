@@ -1,19 +1,20 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=91b4e44109";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=91b4e44109";
-import { logo } from "./look-row.js?v=91b4e44109";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=7e144f0537";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=7e144f0537";
+import { logo } from "./look-row.js?v=7e144f0537";
 import {
   shownCols,
   sortedRows,
   bestMarks,
+  shownValue,
   playerGrid,
   h2hLineups,
   headToHead,
   tagsOf,
   freshCompare,
-} from "./lineup-compare.js?v=91b4e44109";
+} from "./lineup-compare.js?v=7e144f0537";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
@@ -74,7 +75,7 @@ function tableHtml(lineups, state, tags, opts) {
             v == null
               ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`)
               : FMT[c.k](v, r.s, r.l, tagOf.get(r.l.key));
-          return `<td class="${c.text ? "tx" : "n"} c-${c.k}${best.get(c.k) === v && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
+          return `<td class="${c.text ? "tx" : "n"} c-${c.k}${best.get(c.k) === shownValue(c, v) && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
         })
         .join("");
       return `<tr class="${state.col === r.l.key ? "hl" : ""}${picked ? " pk-on" : ""}" data-cmp="col" data-key="${escapeHtml(r.l.key)}"><td class="pk"><input type="checkbox" data-cmp="pick" data-key="${escapeHtml(r.l.key)}"${picked ? " checked" : ""} aria-label="Pick ${escapeHtml(r.l.name)} for head to head" title="Pick for head to head"></td>${tds}</tr>`;
@@ -164,7 +165,7 @@ function h2hHtml(lineups, state, tags) {
         return `<td class="n">${fmt(v)}${i > 0 && d != null ? `<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : word[dkey](d)}</em>` : ""}</td>`;
       })
       .join("")}</tr>`;
-  const caption = `<div class="cp-cap"><b>${shared}</b> men in all · <b>${differ}</b> that differ</div>`;
+  const caption = `<div class="cp-cap"><b>${shared}</b> shared · <b>${differ}</b> differ</div>`;
   return `${caption}<div class="cp-scroll cp-hbox"><table class="cp-t cp-h"><thead><tr>${MAN_HEADS}${head}</tr></thead><tbody>${body}${foot("Projection", "proj", dec1, "proj")}${foot("Salary", "salary", money, "salary")}${foot("Total own", "own", pct1, "own")}</tbody></table></div>`;
 }
 

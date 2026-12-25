@@ -8,7 +8,7 @@
 // name: QB ... FLEX, or CPT), cpt (true in a Showdown Captain seat), salary, proj, own (the figures of his seat in this lineup, as its card
 // shows them), fig: { salary, proj, own } (the figures his grid row shows: classic the same, Showdown his FLEX ones), game (a label, or null) }.
 // A figure a lineup or a man does not carry is null and shows as a dash with its reason, never 0 (router Data rules).
-import { lookTotals } from "./look-adapter.js?v=91b4e44109";
+import { lookTotals } from "./look-adapter.js?v=7e144f0537";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -83,16 +83,16 @@ export function lineupStats(l, top = null) {
 export const COLS = Object.freeze([
   { k: "name", label: "Lineup", text: true, v: (s, l) => nameOf(l) },
   { k: "mode", label: "Mode", text: true, v: (s, l) => l.mode ?? null },
-  { k: "proj", label: "Proj", best: 1, v: (s) => s.proj },
+  { k: "proj", label: "Proj", best: 1, dp: 1, v: (s) => s.proj },
   { k: "gap", label: "Gap to top", v: (s) => s.gap },
   { k: "sal", label: "Salary used", best: 1, v: (s) => s.sal },
   { k: "left", label: "Salary left", best: -1, v: (s) => s.left },
-  { k: "own", label: "Total own", best: -1, v: (s) => s.own },
+  { k: "own", label: "Total own", best: -1, dp: 1, v: (s) => s.own },
   { k: "lo", label: "Lowest own man", text: true, v: (s) => s.lo?.v ?? null },
   { k: "hi", label: "Highest own man", text: true, v: (s) => s.hi?.v ?? null },
   { k: "u5", label: "Under 5% own", best: 1, gpp: true, v: (s) => s.u5 },
   { k: "u10", label: "Under 10% own", best: 1, gpp: true, v: (s) => s.u10 },
-  { k: "value", label: "Pts per $1K", best: 1, v: (s) => s.value },
+  { k: "value", label: "Pts per $1K", best: 1, dp: 2, v: (s) => s.value },
   {
     k: "stack",
     label: "Biggest game stack",
@@ -144,6 +144,9 @@ export function sortedRows(lineups, state) {
   });
 }
 
+/** A figure as the table prints it (`dp`: the column's decimals), so lineups that read the same tie: five lineups all showing 2.88 shade none (iPad walk, item 15). */
+export const shownValue = (c, v) => (num(v) && c?.dp != null ? Number(v.toFixed(c.dp)) : v);
+
 /** NBA's shading rule: a column's best figure is shaded only when it tells lineups apart (not when every row ties, nor when half the rows or more share it);
  *  a column of nothing but zeros is dimmed. Returns { best: Map(col key -> value), zero: Set(col key) }. */
 export function bestMarks(rows, cols) {
@@ -154,7 +157,8 @@ export function bestMarks(rows, cols) {
     const vals = rows
       .filter((r) => !(c.gpp && r.l.mode === "Cash"))
       .map((r) => c.v(r.s, r.l))
-      .filter(num); // a Cash row has no GPP figure
+      .filter(num) // a Cash row has no GPP figure
+      .map((v) => shownValue(c, v));
     if (vals.length && vals.every((v) => v === 0)) {
       zero.add(c.k);
       continue;

@@ -85,6 +85,18 @@ html[data-theme="light"] :is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:#d
 :is(#lineups,.cp-sd) .cp-h tr.tot em.dn{color:var(--rd)}
 /* The foot: what the screen's marks mean (G64), at the small body size */
 :is(#lineups,.cp-sd) .cp-foot{display:flex;flex-direction:column;gap:0.1875rem;padding-top:0.5rem;border-top:1px solid var(--ln);font-size:0.75rem;color:var(--mu)}
+/* A portrait iPad (Adam's walk of 12-24): the table of lineups fits the screen with no sideways scroll; its titles wrap over their columns, a man's
+   ownership goes under his name, and the lineup's tag sits over its name. */
+@media (max-width:900px){
+  :is(#lineups,.cp-sd) .cp-l{white-space:normal;font-size:0.6875rem}
+  :is(#lineups,.cp-sd) .cp-l th,:is(#lineups,.cp-sd) .cp-l td{padding-left:0.25rem;padding-right:0.25rem}
+  :is(#lineups,.cp-sd) .cp-l th button{white-space:normal;text-align:inherit}
+  :is(#lineups,.cp-sd) .cp-l thead th{font-size:0.625rem}
+  :is(#lineups,.cp-sd) .cp-l .cp-tag{display:block;min-width:0;margin-right:0}
+  :is(#lineups,.cp-sd) .cp-l .cp-pc{display:block;margin-left:0}
+  :is(#lineups,.cp-sd) .cp-l .pn{white-space:normal;font-size:0.6875rem}
+  :is(#lineups,.cp-sd) .cp-l td.na{font-size:0.625rem}
+}
 /* Showdown's box carries the look's tokens (.nl), not its page colour */
 .cp-sd{background:none;color:var(--tx);margin-top:0.25rem}
 html[data-theme="light"] .nl.cp-sd{background:none}
