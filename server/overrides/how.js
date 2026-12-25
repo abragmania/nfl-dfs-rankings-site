@@ -1,9 +1,9 @@
 // The sentence a served Showdown row carries for Adam's typed projection and his ± bump (moved verbatim out of server/rank/select-showdown.js in round 4, item 7, so the public site's
 // Showdown overlay writes the same sentence without importing the whole selection engine, whose TwoGun overlay holds the publish guard's own path patterns). Pure and browser-safe.
-import { BUMP_PCT } from "./merge.js?v=c54b2d6c0a";
-import { rowIsOut, statusSetting } from "../rank/sidelined.js?v=c54b2d6c0a";
-import { toNumber } from "../rank/value-core.js?v=c54b2d6c0a";
-import { fmt } from "../showdown/offence-how.js?v=c54b2d6c0a";
+import { BUMP_PCT } from "./merge.js?v=814ef83f3b";
+import { rowIsOut, statusSetting } from "../rank/sidelined.js?v=814ef83f3b";
+import { toNumber } from "../rank/value-core.js?v=814ef83f3b";
+import { fmt } from "../showdown/offence-how.js?v=814ef83f3b";
 
 /**
  * The sentences for Adam's typed projection and his ± bump on a merged row (Adam 2026-10-22: "Adam's +10% adjustment:
