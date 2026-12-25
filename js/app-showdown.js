@@ -1,7 +1,7 @@
 // The mode row, the Showdown list and upload, and applyMode (moved out of public/app.js unchanged; app.js calls configureShowdown first).
-import { store, slateKeyFromHashString } from "./state.js?v=d0be3dd176";
-import { renderModeRow, sideSlateHrefs } from "./header.js?v=d0be3dd176";
-import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=d0be3dd176";
+import { store, slateKeyFromHashString } from "./state.js?v=88c0fa30a6";
+import { renderModeRow, sideSlateHrefs } from "./header.js?v=88c0fa30a6";
+import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=88c0fa30a6";
 import {
   renderShowdownView,
   showdownKeyFromHash,
@@ -10,12 +10,13 @@ import {
   openShowdownTab,
   setBoardShownHook,
   showdownGameLabel,
-} from "./showdown/view.js?v=d0be3dd176";
-import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=d0be3dd176";
-import { renderShowdownTab } from "./showdown-tab.js?v=d0be3dd176";
-import { shownTab, onSitePage } from "./tabs.js?v=d0be3dd176";
-import { syncExpandUi } from "./expand.js?v=d0be3dd176";
-import { setListedGames } from "./pull-now.js?v=d0be3dd176";
+} from "./showdown/view.js?v=88c0fa30a6";
+import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=88c0fa30a6";
+import { renderShowdownTab } from "./showdown-tab.js?v=88c0fa30a6";
+import { shownTab, onSitePage } from "./tabs.js?v=88c0fa30a6";
+import { syncExpandUi } from "./expand.js?v=88c0fa30a6";
+import { setListedGames } from "./pull-now.js?v=88c0fa30a6";
+import { noteShowdownGames } from "./opt-sync.js?v=88c0fa30a6";
 
 // What the moved code used to close over in app.js: the element map and three app.js functions.
 let el;
@@ -187,7 +188,8 @@ export async function loadShowdownList() {
     showdownPlayed = [];
     showdownListError = e?.message || "the server did not return the list"; // a thrown value with no message is still unknown, never "none loaded" (🔵 low)
   }
-  setListedGames(showdownList); // the freshness tag's game day counts the listed Showdown games' kickoffs
+  noteShowdownGames(showdownList); // a game of another week: its Optimizer settings are compared too
+  setListedGames(showdownList); //the freshness tag's game day counts the listed Showdown games' kickoffs
   showdownListRead = true; // 🔵 2026-10-17 (cold read is unknown): the first read has returned, by success or failure
   renderModeRowNow();
   if (shownTab(store.get().activeTab) === "showdown") renderShowdownTabNow(); // the list arrives after the first draw

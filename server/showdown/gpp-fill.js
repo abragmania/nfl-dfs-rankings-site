@@ -9,15 +9,15 @@
 // finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=d0be3dd176";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=d0be3dd176";
-import { buildPool } from "../lineup/showdown-pool.js?v=d0be3dd176";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=d0be3dd176";
-import { readIncludes } from "../lineup/showdown-includes.js?v=d0be3dd176";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=d0be3dd176";
-import { checkMeterField } from "./meter-answer.js?v=d0be3dd176";
-import { lineupRows } from "./lineup-rows.js?v=d0be3dd176";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=d0be3dd176";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=88c0fa30a6";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=88c0fa30a6";
+import { buildPool } from "../lineup/showdown-pool.js?v=88c0fa30a6";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=88c0fa30a6";
+import { readIncludes } from "../lineup/showdown-includes.js?v=88c0fa30a6";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=88c0fa30a6";
+import { checkMeterField } from "./meter-answer.js?v=88c0fa30a6";
+import { lineupRows } from "./lineup-rows.js?v=88c0fa30a6";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=88c0fa30a6";
 
 const FILL_FIELDS = ["locks", "includes", "excludes", "withinPct", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

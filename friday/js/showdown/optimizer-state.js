@@ -11,10 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=0f48ed6604";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=0f48ed6604";
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=0f48ed6604"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=0f48ed6604";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=8fa8b67363";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=8fa8b67363";
+import { noteStoredChange } from "../opt-sync-signal.js?v=8fa8b67363"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=8fa8b67363"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=8fa8b67363";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -22,7 +23,7 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=0f48ed6604"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=8fa8b67363"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -193,6 +194,7 @@ export function writeKeyState(getStorage, key, keyState) {
     all[key] = keyState;
     getStorage().setItem(STORAGE_KEY, JSON.stringify(all));
     clearUnreadable(STORAGE_KEY); // saved again: the damaged copy is replaced
+    noteStoredChange(); // upgrade job D: the app's copy follows (opt-sync.js)
     return true;
   } catch (e) {
     return false;

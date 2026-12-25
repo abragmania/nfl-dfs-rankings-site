@@ -19,9 +19,9 @@ import {
   TWOGUN_ID,
   APPLIES_TO_CLASSIC,
   APPLIES_TO_SHOWDOWN,
-} from "./selection-core.js?v=9f75d0d643";
-import { twogunStatus, twogunNote } from "../twogun/overlay.js?v=9f75d0d643";
-import { centralStampToEasternText } from "../lib/et.js?v=9f75d0d643";
+} from "./selection-core.js?v=d9712d193c";
+import { twogunStatus, twogunNote } from "../twogun/overlay.js?v=d9712d193c";
+import { centralStampToEasternText } from "../lib/et.js?v=d9712d193c";
 
 const STATUS = Object.freeze({ ok: "ok", live: "ok", file: "ok", stale: "cached", failed: "failed" });
 const METHOD = Object.freeze({

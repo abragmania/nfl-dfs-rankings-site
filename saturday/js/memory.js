@@ -7,8 +7,10 @@
 // The rules that keep a remembered thing honest: storage that is blocked, full or damaged is only a lost convenience (the page still draws; a full quota drops the older weeks and tries once more, saying so in the
 // console, updateMemory); a man who is gone, has a new id, or belongs to another week or slate is dropped with a sentence (cleanLineupIds says who), never thrown at and never stood in for; a lock the lineup does
 // not contain is not brought back (GPP's locks are kept only for the men in the slots; Cash's Must may have no slot; Showdown's reseat refuses a lock for a man seated in the other seat, seats.js).
+// The app keeps a copy of each slate's and game's entry for every computer (upgrade job D, opt-sync.js): each write here signals it; the public site keeps this browser's only.
 // Pure helpers first (tests/memory.test.mjs), then the storage.
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=9f75d0d643";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=d9712d193c";
+import { noteStoredChange } from "./opt-sync-signal.js?v=d9712d193c"; // upgrade job D: a write is sent on to the app's copy
 export const MEMORY_KEY = "nfldfs.memory.v1";
 const VERSION = 1;
 
@@ -117,6 +119,7 @@ export function updateMemory(mutate, storage = browserStorage()) {
   try {
     storage.setItem(MEMORY_KEY, JSON.stringify(memory));
     clearUnreadable(MEMORY_KEY); // saved again: the damaged copy is replaced
+    noteStoredChange(); // the app's copy follows (opt-sync.js)
     return true;
   } catch (first) {
     const pruned = pruneOldWeeks(memory);
@@ -130,6 +133,7 @@ export function updateMemory(mutate, storage = browserStorage()) {
     try {
       storage.setItem(MEMORY_KEY, JSON.stringify(memory));
       clearUnreadable(MEMORY_KEY);
+      noteStoredChange();
       return true;
     } catch (second) {
       console.warn(
