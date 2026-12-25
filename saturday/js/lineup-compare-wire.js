@@ -1,8 +1,8 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's wiring, for classic's Lineups tab and Showdown's. One delegated click
 // listener per screen box (the box keeps it across redraws, which replace only its markup) routes every data-cmp control through
 // lineup-compare.js compareClick; Escape goes back to the cards from whichever Compare screen is on show. Browser only.
-import { compareClick } from "./lineup-compare.js?v=6e66edda24";
-import { remPx } from "./rem-scale.js?v=6e66edda24"; // G71: the fixed gaps grow with the page's root size
+import { compareClick } from "./lineup-compare.js?v=a1f0a1b376";
+import { remPx } from "./rem-scale.js?v=a1f0a1b376"; // G71: the fixed gaps grow with the page's root size
 
 const wired = new WeakSet();
 const screens = new Set(); // { isOpen(), close() } of each screen that has a Compare view

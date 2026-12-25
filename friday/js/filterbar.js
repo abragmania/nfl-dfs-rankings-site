@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=44dbeea6e3";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=44dbeea6e3";
-import { POSITION_CHIPS, CLASSIC_PROJ_FLOOR, store } from "./state.js?v=44dbeea6e3";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=44dbeea6e3";
-import { rowMessageHtml } from "./row-message.js?v=44dbeea6e3";
-import { bumpStepsOf } from "./bump-control.js?v=44dbeea6e3";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=44dbeea6e3"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=44dbeea6e3"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=5d2c9e68b8";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=5d2c9e68b8";
+import { POSITION_CHIPS, CLASSIC_PROJ_FLOOR, store } from "./state.js?v=5d2c9e68b8";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=5d2c9e68b8";
+import { rowMessageHtml } from "./row-message.js?v=5d2c9e68b8";
+import { bumpStepsOf } from "./bump-control.js?v=5d2c9e68b8";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=5d2c9e68b8"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=5d2c9e68b8"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
@@ -138,7 +138,8 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
     })
     .join("");
 
-  // The approved look's row order (PROJECT.md Part 4 item 5): positions, Locked / In Out All / Starred, search, the count, Columns (#columns-slot, filled at each draw by lineup.js); then salary, Clear filters, Starred QBs only, Show all, Reset all; then the team chips.
+  // The approved look's row order (PROJECT.md Part 4 item 5): positions, Locked / In Out All / Starred, search, Columns (#columns-slot, filled at each draw by lineup.js); then the count, salary, Clear filters, Starred QBs only, Show all, Reset all; then the team chips.
+  // The first row is the one that stays pinned over the list, so it holds only what fits on one line (the count rides the second).
   container.innerHTML = `
     <div class="tools">
       <div class="tabs" id="pos-chips">${chipsHtml}</div>
@@ -148,10 +149,10 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
         <button type="button" id="starred-toggle" class="chip starred toggle-chip${filters.starredOnly ? " active" : ""}" title="${starredChipAttrs(null, filters.starredOnly).title}">${favoritesChipLabel()}</button>
       </div>
       <input id="search-input" class="search" type="search" placeholder="Search players" value="${escapeHtml(filters.search ?? "")}" />
-      <span id="filter-count" class="cnt filter-count"></span>
       <span id="columns-slot" class="colslot"></span>
     </div>
     <div class="fil">
+      <span id="filter-count" class="cnt filter-count"></span>
       <label>Min salary<input id="salary-min" class="search salb" type="number" step="100" placeholder="min" value="${filters.salaryMin ?? ""}" /></label>
       <label>Max salary<input id="salary-max" class="search salb" type="number" step="100" placeholder="max" value="${filters.salaryMax ?? ""}" /></label>
       <button type="button" id="clear-filters-btn" class="chip">Clear filters</button>

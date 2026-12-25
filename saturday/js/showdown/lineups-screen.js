@@ -1,16 +1,17 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=6e66edda24";
-import { nextExpSort } from "../lineup-exposure.js?v=6e66edda24";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=6e66edda24";
-import { uniqueSavedName } from "../lineup.js?v=6e66edda24";
-import { postShowdownLineup } from "./api.js?v=6e66edda24";
-import { requestFailureText } from "./read-json.js?v=6e66edda24";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=6e66edda24";
-import { optimizerState } from "./optimizer.js?v=6e66edda24";
-import { saveExp } from "./view-memory.js?v=6e66edda24";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=6e66edda24";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=a1f0a1b376";
+import { nextExpSort } from "../lineup-exposure.js?v=a1f0a1b376";
+import { heightVar } from "../pin-list.js?v=a1f0a1b376";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=a1f0a1b376";
+import { uniqueSavedName } from "../lineup.js?v=a1f0a1b376";
+import { postShowdownLineup } from "./api.js?v=a1f0a1b376";
+import { requestFailureText } from "./read-json.js?v=a1f0a1b376";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=a1f0a1b376";
+import { optimizerState } from "./optimizer.js?v=a1f0a1b376";
+import { saveExp } from "./view-memory.js?v=a1f0a1b376";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=a1f0a1b376";
 import {
   keptBuilds,
   keptNote,
@@ -23,8 +24,8 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=6e66edda24";
-import { takeWantedView } from "./lineups-nav.js?v=6e66edda24";
+} from "./lineups-store.js?v=a1f0a1b376";
+import { takeWantedView } from "./lineups-nav.js?v=a1f0a1b376";
 import {
   freshUi,
   controlBarHtml,
@@ -32,21 +33,21 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=6e66edda24";
-import { statusLineHtml } from "../row-message.js?v=6e66edda24";
-import { fitNames } from "../look-row.js?v=6e66edda24"; // NBA parity batch 7
-import { nextSort } from "../lineup-sort.js?v=6e66edda24"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=6e66edda24";
+} from "./lineups-view.js?v=a1f0a1b376";
+import { statusLineHtml } from "../row-message.js?v=a1f0a1b376";
+import { fitNames } from "../look-row.js?v=a1f0a1b376"; // NBA parity batch 7
+import { nextSort } from "../lineup-sort.js?v=a1f0a1b376"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=a1f0a1b376";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=6e66edda24"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=6e66edda24";
-import { wireSpots } from "../saved-spots.js?v=6e66edda24";
-import { showdownSpots } from "./sd-spots.js?v=6e66edda24"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=a1f0a1b376"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=a1f0a1b376";
+import { wireSpots } from "../saved-spots.js?v=a1f0a1b376";
+import { showdownSpots } from "./sd-spots.js?v=a1f0a1b376"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -157,6 +158,7 @@ function draw() {
   wireSdCompare(container, () => last.key, redraw); // NBA parity batch 10: the switch, the Compare controls and Escape (wired once per box)
   wireBar(container, hands);
   wireBody(container, hands);
+  heightVar(container.querySelector("#sdl-bar"), container, "--sdl-bar-h"); // the Save all / Download row pins right under the bar
   hands.focus(container); // an open confirm or rename box takes the keyboard, as it did on the Optimizer tab
   if (typing) {
     const next = container.querySelector("#sdl-text");
@@ -237,6 +239,7 @@ function wireBody(body, hands) {
   body
     .querySelectorAll("[data-sdl-download]")
     .forEach((btn) => btn.addEventListener("click", () => downloadBuild(btn.dataset.sdlDownload)));
+  body.querySelector("[data-sdl-download-all]")?.addEventListener("click", () => downloadShown());
   body.querySelectorAll("[data-sdl-remove]").forEach((btn) =>
     btn.addEventListener("click", () => {
       ui.confirmRemove = btn.dataset.sdlRemove;
@@ -417,14 +420,29 @@ function downloadBuild(id) {
   const { board, key } = last;
   const build = keptBuilds(key).find((b) => b.id === id);
   if (!build) return;
-  const stem = build.mode === "cash" ? "Cash" : "Lineup";
-  const made = dkLineupCsv({
-    kind: "showdown",
-    lineups: build.lineups.map((l) => ({ ...l, name: `${stem} ${l.index + 1}` })),
-    board,
-    slateKey: key,
-  });
-  if (made.text) downloadText(dkCsvFileName(`${key}-${build.mode}`), made.text);
+  writeCsv(named(build.mode, build.lineups), `${key}-${build.mode}`);
+}
+
+/** The pinned row's Download: every lineup on screen (the Mode switch, the player box and the chosen men decide which) in one file. */
+function downloadShown() {
+  const { board, key } = last;
+  const uids = new Set(shownRecentUids(viewData(lineupsHands(board, key))));
+  const lineups = keptBuilds(key).flatMap((b) =>
+    named(
+      b.mode,
+      b.lineups.filter((l) => uids.has(l.uid)),
+    ),
+  );
+  writeCsv(lineups, key);
+}
+
+const named = (mode, lineups) =>
+  lineups.map((l) => ({ ...l, name: `${mode === "cash" ? "Cash" : "Lineup"} ${l.index + 1}` }));
+
+function writeCsv(lineups, fileKey) {
+  const { board, key } = last;
+  const made = dkLineupCsv({ kind: "showdown", lineups, board, slateKey: key });
+  if (made.text) downloadText(dkCsvFileName(fileKey), made.text);
   setMsg(
     made.text ? dkCsvShortStatus(made) : `Nothing downloaded: ${dkCsvShortStatus(made)}`,
     made.text && !made.skipped.length ? "notice" : "warn",

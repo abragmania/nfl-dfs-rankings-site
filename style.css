@@ -2596,6 +2596,9 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel .sdl-actions .sdl-btn:disabled { opacity: .5; cursor: default; }
 /* The Recently generated | Saved switch with its counts stays in view while he scrolls the cards and saves (Adam 8:15 PM 12-24) */
 #sd-lineups-panel .sdl-bar { position: sticky; top: var(--tabs-h, 0px); z-index: 5; background: var(--bg); padding: var(--sp-2) 0; box-shadow: 0 1px 0 var(--border-subtle, rgba(127, 127, 127, 0.25)); }
+/* Save all and Download (Recently generated) and the ticked lineups' row (Saved) pin right under that bar (--sdl-bar-h, lineups-screen.js). */
+#sd-lineups-panel .sdl-actions, #sd-lineups-panel .dk-download { position: sticky; top: calc(var(--tabs-h, 0px) + var(--sdl-bar-h, 0px)); z-index: 4; background: var(--bg); margin: 0; padding: var(--sp-1) 0 var(--sp-2); }
+#sd-lineups-panel .sdl-actions { gap: var(--sp-2); }
 #sd-lineups-panel #sdl-body > .lineup-status { margin: 0 0 var(--sp-2); } /* a save's words stand apart from the column under them */
 .saved-lineup-card.just-saved { border-color: var(--success); } /* Saved marks what the last Save or Save all saved */
 .saved-lineup-badge-new { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); }

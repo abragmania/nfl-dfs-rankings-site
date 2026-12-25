@@ -611,9 +611,6 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* The Showdown panel beside its pool: the lineup box, the settings and the totals are sized for the panel's 36rem, not the classic panel's wider column. The pool's spare width is shared by its columns. */
 @media (min-width:1831px){
   .nl .sd-work #sd-thead th:last-child,.nl .sd-work #sd-tbody td:last-child{width:auto}
-  .nl .sd-work .opt .set4.set5{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .nl .sd-work .opt .set4.set5>:nth-child(2){border-right:0}
-  .nl .sd-work .opt .set4.set5>:nth-child(n+3){border-top:1px solid var(--ln)}
   .nl .sd-work .opt .lu.wk{padding:0 0.625rem 0.5rem}
   .nl .sd-work .opt .lu.wk .luh{padding:0.5rem 0 0.375rem}
   .nl .sd-work .opt .lu.wk .luh>span:first-child{font-size:1rem;white-space:nowrap}
@@ -740,14 +737,11 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .tbl :is(#tbody,#sd-tbody) td.bmp{padding-left:0.5rem;padding-right:0.5rem}
   .nl .tbl :is(#thead th,#sd-thead th).bmp{padding-left:0.75rem;padding-right:0.25rem} /* the two thumbs sit right of the cell's middle; the title follows them */
 }
-/* 1181 to 1830 (a large iPad landscape, a laptop): the list with its filters on the left, the Optimizer beside it in its own scrolling column. */
-@media (min-width:1181px) and (max-width:1830px){
+/* 1180 to 1830 (an iPad landscape, a laptop): the list with its filters on the left, the Optimizer beside it in its own scrolling column. */
+@media (min-width:1180px) and (max-width:1830px){
   .nl .work,.nl .work.sd-work{grid-template-columns:minmax(0,1fr) 27rem;align-items:start}
   .nl .work>.pool,.nl .work.sd-work>.sd-left{grid-column:1;grid-row:1;min-width:0;max-width:100%}
   .nl .work>.opt,.nl .work.sd-work>.opt{grid-column:2;grid-row:1;align-self:start;position:sticky;top:var(--tabs-h,0px);max-height:calc(100dvh - var(--tabs-h,0px) - 0.5rem);overflow-y:auto;overflow-x:hidden}
-  /* The list scrolls in its own box, sideways too, with its head at the box's top. */
-  .nl .tbl{position:sticky;top:var(--filterbar-h,0px);overflow:auto;max-height:calc(100dvh - var(--filterbar-h,0px) - 0.75rem)}
-  .nl .tbl #thead th,.nl .tbl #sd-thead th{top:0!important}
   .nl .opt .set4,.nl .opt .set4.set5{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nl .opt .lu.wk{padding:0 0.5rem 0.5rem}
   .nl .opt .lu.wk .wkh,.nl .opt .lu.wk .wkr{grid-template-columns:2.5rem 1.75rem minmax(0,1fr) 3.875rem 2.5rem 3rem 1.625rem;column-gap:0.3125rem;padding-left:0.25rem;padding-right:0.25rem}
@@ -756,8 +750,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
   .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
 }
-/* Up to 1180 (an iPad either way up, phones): the Optimizer folds away above, the list and its filters are one block, and the lineup strip rides with the filters. */
-@media (max-width:1180px){
+/* Under 1180 (a portrait iPad, phones): the Optimizer folds away above, the list and its filters are one block, and the lineup strip rides with the filters. */
+@media (max-width:1179px){
   .nl .work,.nl .work.sd-work{grid-template-columns:minmax(0,1fr)}
   .nl .work>.pool,.nl .work.sd-work>.sd-left{min-width:0;max-width:100%}
   .nl .tbl :is(#thead th.k-tg,#tbody td.tg-col){padding-left:0.25rem;padding-right:0.25rem}
@@ -826,12 +820,12 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .fbar{display:contents}
   .nl .lus{position:sticky;top:0;z-index:3}
 }
-/* The unfolded panel on a portrait tablet: settings across the top, slots left; totals, Fill the rest, Build and Save right. The slots float and everything after them flows beside them: a grid would share row heights, so a tall Fill the rest would stretch the slots. */
-@media (min-width:700px) and (max-width:1180px){
+/* The unfolded panel on a portrait tablet: the count and Build across the top, slots left, totals, Fill the rest and Save right, the settings across below. The slots float and what follows them flows beside them: a grid would share row heights, so a tall Fill the rest would stretch the slots. */
+@media (min-width:700px) and (max-width:1179px){
   .nl .work>.opt,.nl .work.sd-work>.opt{--lu-w:min(58%,30rem);display:flow-root}
   .nl .opt.phone-open #sd-opt-panel{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--ln)}
-  .nl .opt #sd-opt-panel>.set4{flex:1 1 100%;grid-template-columns:repeat(4,max-content);justify-content:start}
-  .nl .opt #sd-opt-panel>.set4.set2{grid-template-columns:repeat(2,max-content)}
+  .nl .opt #sd-opt-panel>.set4{flex:1 1 100%;grid-template-columns:repeat(3,max-content);justify-content:start}
+  .nl .opt #sd-opt-panel>.set4.set2{grid-template-columns:max-content}
   .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 24rem;border-bottom:0;border-right:1px solid var(--ln)}
   .nl .opt #sd-opt-panel>.opt-var-line{flex:1 1 auto}
   .nl .opt #sd-opt-panel>.opt-lockinfo{flex:1 1 100%}
@@ -847,16 +841,14 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt.phone-open>#sd-gpp-fill-holder>.sd-gpp-fill{margin:0}
   .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
   .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
-  .nl .opt>.cntrow{float:left;border-bottom:0}
-  .nl .opt>.setop-fold{float:left;width:auto;border:0}
-  .nl .opt>.foldb{clear:both}
+  .nl .opt.phone-open>.lu.wk~:is(.setop-fold,.foldb,#sd-opt-panel){clear:both;margin-left:0;margin-right:0}
 }
 /* A portrait iPad (Adam's walk of 12-24): the per-row Value is hidden here, so its empty column goes and the name takes the room. */
 @media (min-width:700px) and (max-width:900px){
   .nl .opt .lu.wk .wkh,.nl .opt .lu.wk .wkr{grid-template-columns:2.5rem 1.625rem minmax(0,1fr) 4.25rem 2.75rem 3.25rem 1.625rem}
 }
 /* An iPad either way up: when Fill the rest's cards run full width under the seats, the Build and Save block comes straight under them at the left, at the seats' width, not stranded in the right half. */
-@media (min-width:700px) and (max-width:1180px){
+@media (min-width:700px) and (max-width:1179px){
   .nl .opt.phone-open>#sd-gpp-fill-holder:has(>.sd-gpp-fill)~:is(.act,#sd-build-status){clear:both;margin-left:0.75rem;margin-right:0.75rem;max-width:var(--lu-w)}
 }
 /* A portrait iPad: every game of the slate is on screen, four tiles to a row, instead of three and a half in a sideways strip. */
@@ -932,3 +924,39 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* The site's published line: in full on a wide screen; up to 1180 only its time ("Published 7:43 PM"), the full line in its hover. A width rule, kept out of site.css. */
 .site-published .sp-pub-short{display:none}
 @media (max-width:1180px){.site-published .sp-pub-full{display:none}.site-published .sp-pub-short{display:inline}}
+/* ===== The top of the Optimizer panel: Lineups to make and Build on one row, the working lineup right under it (tester F34). ===== */
+.nl .opt .topgo{display:flex;align-items:center;border-bottom:1px solid var(--ln)}
+.nl .opt .topgo>.cntrow{border-bottom:0;flex:0 0 auto}
+.nl .opt .topgo>.cntrow label{flex-direction:column;align-items:flex-start;gap:0.125rem} /* the words over the box, so Build keeps its place beside it in the narrowest panel */
+.nl .opt .topgo .opt-numbox{flex-direction:column;align-items:flex-start;gap:0.125rem}
+.nl .opt .topgo>.act{flex:1 1 0;min-width:0;margin:0.375rem 1rem 0.375rem 0}
+.nl .opt .topgo .gomsg{display:none} /* its words are the hover only */
+.nl .opt .topgo .sd-opt-go{margin:0}
+@media (min-width:1180px){.nl .work.sd-work>.opt .set4.set5{grid-template-columns:repeat(2,minmax(0,1fr))}.nl .work.sd-work>.opt .set4.set5>:nth-child(2){border-right:0}.nl .work.sd-work>.opt .set4.set5>.setc{grid-column:1 / -1;border-top:1px solid var(--ln)}.nl .work.sd-work>.opt .set4.set2{grid-template-columns:minmax(0,1fr)}}
+/* ===== What stays on screen while the list scrolls with the page (tester C3 to C5): one filter row, the lineup strip, the column titles. The list has no scroll box of its own; pin-list.js stacks the pinned rows. ===== */
+@media (min-width:600px){
+  .nl #pool-top,.nl #filterbar{display:contents}
+  .nl #filterbar>.tools,.nl #lineup-strip{position:sticky;top:calc(var(--tabs-h,0px) + var(--pin-at,0px));z-index:8;background:var(--bg)}
+  .nl #filterbar>.tools{flex-wrap:nowrap;gap:0.25rem;padding:0.25rem 0;margin:0}
+  .nl #filterbar>.tools>*{flex-shrink:0}
+  .nl #filterbar>.tools :is(.tabs button,.chip){padding-left:0.4375rem;padding-right:0.4375rem;min-width:0}
+  .nl #filterbar>.tools .search{flex:1 1 5rem;min-width:5rem;width:5rem}
+  .nl #filterbar>.tools .colslot{margin-left:auto}
+  .nl .tbl{position:static;overflow:visible;max-height:none}
+  /* A list too wide for its column swipes sideways in its own box; pin-list.js keeps its titles under the pinned rows. */
+  .nl .tbl.swipes{overflow-x:auto;overflow-y:hidden}
+  .nl .tbl.swipes table thead{position:relative;top:0;z-index:3}
+  .nl .tbl.swipes table :is(#thead,#sd-thead) th{top:0!important}
+}
+/* An iPad on its side: the Showdown list keeps its columns beside the panel with no sideways swipe. */
+@media (min-width:1180px) and (max-width:1279px){
+  .nl .work.sd-work{grid-template-columns:minmax(0,1fr) 25rem}
+  .nl .work.sd-work .tbl col.c-player{width:16.5rem}
+}
+@media (min-width:600px) and (max-width:1830px){
+  .nl .tbl table thead{top:var(--filterbar-h,0px)}
+  /* The Showdown's bar sits on the list: the lineup strip and the Captain | FLEX switch stay, the filters scroll away. */
+  .nl [data-sd-bar-slot],.nl [data-sd-bar-slot]>#sd-filterbar:not([hidden]){display:contents}
+  .nl [data-sd-bar-slot] :is(.lus,#sd-pool-tabs){position:sticky;top:calc(var(--tabs-h,0px) + var(--pin-at,0px));z-index:8;background:var(--bg)}
+  .nl [data-sd-bar-slot] #sd-pool-tabs{width:100%;border:0;margin:0;padding:0.25rem 0}
+}

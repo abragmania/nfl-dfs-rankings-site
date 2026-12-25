@@ -7,15 +7,15 @@
 // app: never on the public site (desktop only), in sample mode or for a Cash lineup.
 // One request per lineup and board: answers are kept by the lineup, the board build and the dials, so a redraw asks nothing;
 // the working lineup asks when it fills, a card when it comes into view; one request is out at a time.
-import { escapeHtml } from "../format.js?v=6e66edda24";
-import { isSampleMode } from "../api.js?v=6e66edda24";
-import { postShowdownGppHint } from "./api.js?v=6e66edda24";
-import { optimizerState, optimizerLive } from "./optimizer.js?v=6e66edda24";
-import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=6e66edda24";
-import { copiesText } from "./field-explain.js?v=6e66edda24";
-import { requestFailureText } from "./read-json.js?v=6e66edda24";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=6e66edda24";
-import { lineupModeOf } from "../lineup-cash.js?v=6e66edda24";
+import { escapeHtml } from "../format.js?v=a1f0a1b376";
+import { isSampleMode } from "../api.js?v=a1f0a1b376";
+import { postShowdownGppHint } from "./api.js?v=a1f0a1b376";
+import { optimizerState, optimizerLive } from "./optimizer.js?v=a1f0a1b376";
+import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=a1f0a1b376";
+import { copiesText } from "./field-explain.js?v=a1f0a1b376";
+import { requestFailureText } from "./read-json.js?v=a1f0a1b376";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=a1f0a1b376";
+import { lineupModeOf } from "../lineup-cash.js?v=a1f0a1b376";
 
 const KEEP = 300; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> entry { id, sig, key, body, status: "idle"|"loading"|"ok"|"error", data, message, place }

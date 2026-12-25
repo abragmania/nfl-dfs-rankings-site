@@ -2,14 +2,14 @@
 // The second instance of the shared Entries layer (entries-wire.js createEntriesWire): its own api functions, storage namespace, ids
 // and empty-list sentence, the game's complete saved lineups from getShowdownLineups(key), and the Captain-aware file key
 // (entries-plan.js showdownFileKeyOf) in place of classic's second-slates array. Classic's instance is never touched.
-import { createEntriesWire } from "../entries-wire.js?v=324efd6bc8";
-import { showdownFileKeyOf } from "../entries-plan.js?v=324efd6bc8";
-import { currentSummary, cellName, SHOWDOWN_ROSTER_COLUMNS } from "../entries.js?v=324efd6bc8";
-import { lineupLabel } from "../lineup-tags.js?v=324efd6bc8";
-import { escapeHtml } from "../format.js?v=324efd6bc8";
-import { getShowdownLineups, getShowdownEntries, postShowdownEntriesUpload, postShowdownEntriesExport } from "./api.js?v=324efd6bc8";
-import { requestFailureText } from "./read-json.js?v=324efd6bc8";
-import { slateLockedText } from "../dk-lineup-csv.js?v=324efd6bc8";
+import { createEntriesWire } from "../entries-wire.js?v=d67cc79675";
+import { showdownFileKeyOf } from "../entries-plan.js?v=d67cc79675";
+import { currentSummary, cellName, SHOWDOWN_ROSTER_COLUMNS } from "../entries.js?v=d67cc79675";
+import { lineupLabel } from "../lineup-tags.js?v=d67cc79675";
+import { escapeHtml } from "../format.js?v=d67cc79675";
+import { getShowdownLineups, getShowdownEntries, postShowdownEntriesUpload, postShowdownEntriesExport } from "./api.js?v=d67cc79675";
+import { requestFailureText } from "./read-json.js?v=d67cc79675";
+import { slateLockedText } from "../dk-lineup-csv.js?v=d67cc79675";
 
 export const SHOWDOWN_ENTRIES_NS = "nfldfs.sdentries";
 /** No file yet for the game on screen; it names no Build step. */
