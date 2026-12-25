@@ -124,7 +124,7 @@ html[data-theme="light"] .ent .go{color:#fff}html[data-theme="light"] .ent .go:d
 .ent .er.gh .gn{display:inline-flex;align-items:center;gap:0.625rem;font:700 0.9375rem "Space Grotesk";flex:1 1 auto;min-width:0}
 .ent .er.gh .gc2{font:500 0.75rem "JetBrains Mono";white-space:nowrap}.ent .er.gh .gc2 b{font-weight:600}
 .ent .er.gh.done .entries-contest-name{color:var(--mu)}
-.ent .entries-contest-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .entries-contest-name{min-width:0;overflow-wrap:anywhere} /* a long contest name takes a second line, never cut */
 .ent .entries-fee{font:500 0.75rem "JetBrains Mono";color:var(--mu)}
 .ent .entries-fold{background:none;border:0;color:var(--mu);padding:0 0.125rem;font-size:0.875rem}
 .ent .entries-class{display:inline-flex;align-items:center;gap:0.25rem}
@@ -167,4 +167,7 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
   .ent .er{grid-template-columns:1.5rem minmax(0,1fr) 7rem;row-gap:0.25rem;padding:0.375rem 0.875rem}
   .ent .er .fe,.ent .er.hd{display:none}.ent .er .entries-now,.ent .er .spsel,.ent .er .entries-tag{grid-column:2 / -1}
   .ent .bulk .entries-bulk-lineup{width:100%;max-width:none}
+  /* the two buttons shared the width or took a line each, not 85px past the screen; a row's lineup box takes the whole line, so its salary is read */
+  .ent .barx{flex-wrap:wrap}.ent .barx button{flex:1 1 auto;padding:0 0.75rem}
+  .ent .er .spsel{grid-column:1 / -1}
 }

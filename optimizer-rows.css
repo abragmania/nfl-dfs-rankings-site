@@ -132,7 +132,7 @@ html[data-theme="light"] .nl .side .logo.lg{background:#1c1c2224;box-shadow:0 0 
 .nl .opt .setop-fold{background:var(--p2);color:var(--tx);font-size:0.875rem;letter-spacing:0.02rem}
 .nl .opt .setop{display:flex;align-items:baseline;gap:0.625rem;padding:0.4375rem 1rem;font-size:0.8125rem;color:var(--tx);border-left:0.1875rem solid transparent}
 .nl .opt .setop[aria-expanded="true"]{border-left-color:var(--am)}
-.nl .opt .setop em{flex:1 1 auto;min-width:0;margin-left:0;font-size:0.75rem;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl .opt .setop em{flex:1 1 auto;min-width:0;margin-left:0;font-size:0.75rem;color:var(--mu);overflow-wrap:anywhere} /* a long summary takes a second line, never cut */
 .nl .opt .setop span{float:none;margin-left:auto}
 .nl .opt .setop-fold span{margin-left:0.375rem}
 .nl .opt .setop:hover{background:var(--p2)}

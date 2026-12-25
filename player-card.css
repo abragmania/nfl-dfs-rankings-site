@@ -87,3 +87,9 @@ body.pc-open { overflow: hidden; }
   .pc-head { flex-wrap: wrap; }
   .pc-grade { order: 3; }
 }
+/* An upright phone: the game log's columns are set close, its titles on two lines, so it is read with no sideways swipe. */
+@media (max-width: 599px) {
+  .pc-log-table, .pc-log-wide { font-size: 0.5625rem; }
+  .pc-log-table th, .pc-log-table td { padding-left: 0.0625rem; padding-right: 0.0625rem; }
+  .pc-log-table thead th { white-space: normal; vertical-align: bottom; }
+}

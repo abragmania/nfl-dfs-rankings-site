@@ -2276,7 +2276,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-table th:last-child, .sp-table td:last-child { padding-right: 1.125rem; }
 /* A name wraps to a second line rather than being cut (👁 round 2, findings 2 and 3); the whole text stays the hover. A source's own Posted
    stamp never wraps (👁 round 4, V1: "...12:42 PM" / "GMT" made one row 33px against 17px); the column is wide enough for the longest one seen. */
-.sp-table td.sp-c-name { white-space: nowrap; text-overflow: clip; line-height: 1.2; padding-left: 0; }
+.sp-table td.sp-c-name { white-space: normal; line-height: 1.2; padding-left: 0; }
 .sp-table td.sp-c-posted { white-space: nowrap; text-overflow: ellipsis; }
 .sp-table tbody tr:last-child td { border-bottom: 0; }
 .sp-table :is(th:nth-child(n+3):nth-child(-n+7), td.sp-c-weight, td.sp-c-share, td.sp-c-pulled, td.sp-c-posted, td.sp-c-cov) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -2801,6 +2801,11 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   :is(.ent .mh .t[title], .sdl-build-title[title], #lineups .lt-bh b[title], .sp-asof-stamps tr[title] th)::after { content: " ⓘ"; font-weight: 400; color: var(--text-dim); }
   :is(.ent .mh .t, .sdl-build-title, #lineups .lt-bh b, .sp-asof-stamps tr)[title] { cursor: pointer; }
   .sp-asof-stamps th { white-space: nowrap; } /* the mark stays on its label's line */
+}
+
+/* A phone: the Players count and its button take their own line under the tabs, no longer printed over them. */
+@media (max-width: 599px) {
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-note:has([data-action="show-all"]) { position: static; height: auto; margin: 0.625rem 0.75rem 0.25rem; }
 }
 
 /* A desktop: Player status stands beside the per-player table instead of each leaving the rest of its row blank, and the bottom cards are as wide as what they hold. */

@@ -1,8 +1,8 @@
 // The Optimizer's objective helpers (moved out of multi.js, cash mode job 1, 2026-10-17; plan CQ6): the number a lineup
 // maximises, per player. Pure and browser-safe: the public site runs the engine in the browser (D69), so no node: imports.
 // The Ceiling objective was removed 2026-11-03 (optimizer standard A21): the feed keeps TwoGun's ceilings, nothing here reads them.
-import { TYPE_A_PROJECTION } from "../rank/sidelined.js?v=673fb4b06c"; // pure; the words for Adam's In on a man with no number
-import { medianOf } from "./cash.js?v=673fb4b06c"; // pure; the cash build's median (cash mode job 1, 2026-10-17)
+import { TYPE_A_PROJECTION } from "../rank/sidelined.js?v=5b8bf304bb"; // pure; the words for Adam's In on a man with no number
+import { medianOf } from "./cash.js?v=5b8bf304bb"; // pure; the cash build's median (cash mode job 1, 2026-10-17)
 
 /**
  * The note a build carries when its request (or a setting saved before 2026-10-15) names a retired objective:

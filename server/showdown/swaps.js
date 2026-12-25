@@ -15,7 +15,7 @@
 // a lineup that keeps them is offered only swaps that keep them, the count left out said; a lineup he made that does not keep
 // them still gets every swap (nothing stops him) and the answer says the stack is not kept. The tab's group limits and if-then rules (body.lineupRules, Adam
 // 8:22 PM 12-24; ../lineup/showdown-rules.js) are the same filter.
-import { refuseNonJsonPost } from "../lib/origin.js?v=2be661305b";
+import { refuseNonJsonPost } from "../lib/origin.js?v=f6e8b424d0";
 import {
   showdownCandidates,
   rosterable,
@@ -23,13 +23,13 @@ import {
   readStacks,
   stacksKept,
   stackName,
-} from "../lineup/showdown.js?v=2be661305b";
-import { SHOWDOWN_CAP, showdownBoard } from "../lineup/showdown-multi.js?v=2be661305b";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=2be661305b";
-import { boardTwoGun } from "./lineup-rows.js?v=2be661305b"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=2be661305b";
-import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=2be661305b"; // the field model's figures for a lineup, as the meter reads them
-import { readTab } from "./override-tabs.js?v=2be661305b"; // the asked Optimizer tab: Cash swaps rank by projection
+} from "../lineup/showdown.js?v=f6e8b424d0";
+import { SHOWDOWN_CAP, showdownBoard } from "../lineup/showdown-multi.js?v=f6e8b424d0";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=f6e8b424d0";
+import { boardTwoGun } from "./lineup-rows.js?v=f6e8b424d0"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=f6e8b424d0";
+import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=f6e8b424d0"; // the field model's figures for a lineup, as the meter reads them
+import { readTab } from "./override-tabs.js?v=f6e8b424d0"; // the asked Optimizer tab: Cash swaps rank by projection
 
 export const SWAPS_PER_SEAT = 3;
 // No copies floor any more: the old ranking divided uniqueness gained by points lost, so a man posted at 0% (zero copies, an

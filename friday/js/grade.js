@@ -1,6 +1,6 @@
 // D33: z-score bands v1..v5 (v1 z >= 1.5 best, v3 within 0.5 none, v5 z <= -1.5 worst) within position; FLEX pools RB/WR/TE.
 // D42: only rows projected 3+ and not out are in the pool. D50: a group needs GRADE_MIN_GROUP numbers and an SD above 0.
-import { rowIsOut } from "./out.js?v=6ac6360c5b";
+import { rowIsOut } from "./out.js?v=78cb12e377";
 
 const GRADE_MIN_GROUP = 3;
 const FLEX_POSITIONS = new Set(["RB", "WR", "TE"]);

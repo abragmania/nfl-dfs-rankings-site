@@ -55,6 +55,9 @@ html[data-theme="light"] :is(.nl #lineups,#sd-lineups-panel){--sc0:#1a7f37;--sc1
 :is(.nl #lineups,#sd-lineups-panel) .spord .on-order:disabled{cursor:wait;opacity:0.6}
 :is(.nl #lineups,#sd-lineups-panel) .spord label{display:flex;align-items:center;gap:0.3125rem;font-size:0.6875rem;color:var(--sp-mu);white-space:nowrap}
 
+/* A phone: the filter takes its own line, so "Unassigned" is whole. */
+@media (max-width:599px){:is(.nl #lineups,#sd-lineups-panel) .spbar{flex-wrap:wrap}:is(.nl #lineups,#sd-lineups-panel) .spf{flex:1 1 100%}}
+
 /* The banners: the move-spot offer, Undo after Assign in order or a move (with the count warnings), a refusal. */
 :is(.nl #lineups,#sd-lineups-panel) .sprun{display:flex;align-items:center;gap:0.625rem;margin:0 0 0.625rem;padding:0.5rem 0.75rem;border:1px solid var(--sp-am);background:color-mix(in srgb,var(--sp-am) 7%,transparent);font-size:0.75rem;color:var(--sp-tx)}
 :is(.nl #lineups,#sd-lineups-panel) .sprun>span{flex:1 1 auto;min-width:0}

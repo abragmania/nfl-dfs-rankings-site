@@ -125,9 +125,9 @@
   .nl #sd-pool-tbl #sd-tbody tr[data-id] { border-bottom: 1px solid var(--ln); padding: 0.125rem 0; }
   .nl #sd-pool-tbl #sd-tbody tr.pool-sizer { display: none; } /* a collapsed table row only; as a flex row it would take room */
   .nl #sd-pool-tbl :is(#sd-thead th, #sd-tbody td) { box-sizing: border-box; position: static; width: auto; height: auto; min-width: 0; padding: 0; border: 0; box-shadow: none; }
-  .nl #sd-pool-tbl :is(#sd-thead th.pl, #sd-tbody td.pl) { flex: 0 0 calc(100% - 9.5rem); overflow: hidden; text-align: left; }
+  .nl #sd-pool-tbl :is(#sd-thead th.pl, #sd-tbody td.pl) { flex: 0 0 calc(100% - 10.25rem); overflow: hidden; text-align: left; }
   .nl #sd-pool-tbl :is(#sd-thead th.k-sal, #sd-tbody td.sal) { flex: 0 0 3.75rem; text-align: right; }
-  .nl #sd-pool-tbl :is(#sd-thead th.k-proj, #sd-tbody td.proj) { flex: 0 0 2.75rem; text-align: right; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-proj, #sd-tbody td.proj) { flex: 0 0 3.5rem; text-align: right; } /* "no proj" clear of the salary */
   .nl #sd-pool-tbl :is(#sd-thead th.k-own, #sd-tbody td.own) { flex: 0 0 3rem; text-align: right; }
   .nl #sd-pool-tbl #sd-thead th { white-space: normal; line-height: 1.1; } /* "CPT Sal" takes two lines on the Captain list, never prints over its neighbor */
   .nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own),.nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
@@ -146,9 +146,9 @@
   .nl .tbl:not(#sd-pool-tbl) :is(#thead tr:not(.bandrow), #tbody tr[data-id]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
   .nl .tbl:not(#sd-pool-tbl) #tbody tr.pool-sizer { display: none; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th, #tbody td) { height: auto; border: 0; box-shadow: none; }
-  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.pl, #tbody td.pl) { flex: 0 0 calc(100% - 9.5rem); overflow: hidden; text-align: left; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.pl, #tbody td.pl) { flex: 0 0 calc(100% - 10.25rem); overflow: hidden; text-align: left; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-sal, #tbody td.sal) { flex: 0 0 3.75rem; text-align: right; }
-  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-proj, #tbody td.proj) { flex: 0 0 2.75rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-proj, #tbody td.proj) { flex: 0 0 3.5rem; text-align: right; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-own, #tbody td.own) { flex: 0 0 3rem; text-align: right; }
   .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own), .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
   .nl .tbl:not(#sd-pool-tbl) #tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
