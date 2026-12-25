@@ -1,8 +1,8 @@
 // The Optimizer engine's per-lineup lists: exposure caps, then dominance trimming (split from multi-search.js under R87 when R88's Max total own
 // pushed it past 600 lines, moved not edited; see multi.js for the search's description). multi-search.js re-exports both names it exported.
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { MAX_AT } from "./soft.js?v=27b814e173"; // pure; Min % and soft rules
-import { POSITIONS, cmpId, ownStackActive, oppStackActive } from "./multi-settings.js?v=27b814e173";
+import { MAX_AT } from "./soft.js?v=e148f6a3fc"; // pure; Min % and soft rules
+import { POSITIONS, cmpId, ownStackActive, oppStackActive } from "./multi-settings.js?v=e148f6a3fc";
 
 // --------------------------------------------------------------------------------------------------------
 // Per-lineup lists: exposure caps, then dominance trimming
