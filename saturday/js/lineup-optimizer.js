@@ -6,19 +6,19 @@
 // cards' Save, Discard and Remove build in lineup-optimizer-saves.js, the exposure panel's sort and pick buttons in
 // lineup-optimizer-picks.js; this file keeps cash mode's basis and summary, Build, Stop, the notice and wireOptimizer, and
 // re-exports the moved public names so every caller still imports from here.
-import { store, activeSlate, activeSlateRows, activeSlateGames, slateDisplayName } from "./state.js?v=cf921f83ea";
-import { newBuildId } from "./lineup-builds.js?v=cf921f83ea";
-import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js?v=cf921f83ea"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
-import { compareState } from "./lineup-filter.js?v=cf921f83ea";
-import { wireQbStacks } from "./lineup-qb-stacks.js?v=cf921f83ea";
-import { postLineupGenerate, stopLineupGenerate, canStopLineupGenerate } from "./api.js?v=cf921f83ea";
-import { afterBuildingDelay, goSitsBelow, stopFailure, goWordsFor } from "./lineup-stop.js?v=cf921f83ea";
-import { createNoticeController } from "./build-notice.js?v=cf921f83ea"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Build row is off screen
-import { ruleOn, countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "./lineup-settings.js?v=cf921f83ea";
-import { answerTone } from "./row-message.js?v=cf921f83ea";
-import { wireLimitBox, flushOpenLimit, limitRefusals } from "./limit-box.js?v=cf921f83ea"; // A3: the Min % and Max % boxes
-import { limitsCrossed } from "./limit-cross.js?v=cf921f83ea"; // item 18: the row says `Min is above Max`
-import { boardHasMedians, buildCashSettings, CASH_NO_MEDIAN_TEXT, CASH_UNKNOWN_BASIS_TEXT } from "./lineup-cash.js?v=cf921f83ea";
+import { store, activeSlate, activeSlateRows, activeSlateGames, slateDisplayName } from "./state.js?v=1dfd8fd5b0";
+import { newBuildId } from "./lineup-builds.js?v=1dfd8fd5b0";
+import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js?v=1dfd8fd5b0"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
+import { compareState } from "./lineup-filter.js?v=1dfd8fd5b0";
+import { wireQbStacks } from "./lineup-qb-stacks.js?v=1dfd8fd5b0";
+import { postLineupGenerate, stopLineupGenerate, canStopLineupGenerate } from "./api.js?v=1dfd8fd5b0";
+import { afterBuildingDelay, goSitsBelow, stopFailure, goWordsFor } from "./lineup-stop.js?v=1dfd8fd5b0";
+import { createNoticeController } from "./build-notice.js?v=1dfd8fd5b0"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Build row is off screen
+import { ruleOn, countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "./lineup-settings.js?v=1dfd8fd5b0";
+import { answerTone } from "./row-message.js?v=1dfd8fd5b0";
+import { wireLimitBox, flushOpenLimit, limitRefusals } from "./limit-box.js?v=1dfd8fd5b0"; // A3: the Min % and Max % boxes
+import { limitsCrossed } from "./limit-cross.js?v=1dfd8fd5b0"; // item 18: the row says `Min is above Max`
+import { boardHasMedians, buildCashSettings, CASH_NO_MEDIAN_TEXT, CASH_UNKNOWN_BASIS_TEXT } from "./lineup-cash.js?v=1dfd8fd5b0";
 import {
   state,
   opt,
@@ -38,21 +38,21 @@ import {
   qbStacksForRequest,
   qbGlobals,
   setMode,
-} from "./lineup.js?v=cf921f83ea";
-import { heldSplit, optSummaryText, stackDefaultsApply, STACK_INERT_TITLE, openSetops } from "./lineup-view.js?v=cf921f83ea";
-import { requestTab } from "./lineup-tabs.js?v=cf921f83ea"; // Part F: the GPP | Cash click's gate
-import { variancePosProblem, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=cf921f83ea"; // GPP variance per position (Adam 2026-11-11)
-import { buildAfterQuiet } from "./lineup-left-out-panel.js?v=cf921f83ea"; // Part F: a Build goes before the quiet Left out build
-import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js?v=cf921f83ea"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+} from "./lineup.js?v=1dfd8fd5b0";
+import { heldSplit, optSummaryText, stackDefaultsApply, STACK_INERT_TITLE, openSetops } from "./lineup-view.js?v=1dfd8fd5b0";
+import { requestTab } from "./lineup-tabs.js?v=1dfd8fd5b0"; // Part F: the GPP | Cash click's gate
+import { variancePosProblem, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=1dfd8fd5b0"; // GPP variance per position (Adam 2026-11-11)
+import { buildAfterQuiet } from "./lineup-left-out-panel.js?v=1dfd8fd5b0"; // Part F: a Build goes before the quiet Left out build
+import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js?v=1dfd8fd5b0"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   usableLineupRules,
   incompleteNotes,
   wireLineupRules,
   playerView,
   lineupRulesSummary,
-} from "./lineup-if-rules.js?v=cf921f83ea"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
-import { noForRequest, noNamesOf } from "./no-picks.js?v=cf921f83ea"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
-import { keepClassicBuild } from "./classic-kept-builds.js?v=cf921f83ea"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
+} from "./lineup-if-rules.js?v=1dfd8fd5b0"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { noForRequest, noNamesOf } from "./no-picks.js?v=1dfd8fd5b0"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
+import { keepClassicBuild } from "./classic-kept-builds.js?v=1dfd8fd5b0"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
 // The R87 split's three files (see the head): imported last, so every module above loads in the order it did before the split.
 import {
   parsePct,
@@ -67,14 +67,15 @@ import {
   minLockSkips,
   playerMinPositionProblem,
   lockedIds,
+  includeIds,
   requestCount,
   minProblemFor,
   pctsOf,
   buildGeneratePayload,
   slateKeyOf,
-} from "./lineup-optimizer-request.js?v=cf921f83ea";
-import { saveGenerated, discardGenerated } from "./lineup-optimizer-saves.js?v=cf921f83ea";
-import { wireExposureSort, wirePickButtons, currentRowById } from "./lineup-optimizer-picks.js?v=cf921f83ea";
+} from "./lineup-optimizer-request.js?v=1dfd8fd5b0";
+import { saveGenerated, discardGenerated } from "./lineup-optimizer-saves.js?v=1dfd8fd5b0";
+import { wireExposureSort, wirePickButtons, currentRowById } from "./lineup-optimizer-picks.js?v=1dfd8fd5b0";
 export {
   parseWhole,
   parsePct,
@@ -109,8 +110,8 @@ export {
   buildGenerateSettings,
   buildGeneratePayload,
   slotsForSave,
-} from "./lineup-optimizer-request.js?v=cf921f83ea";
-export { tabOfUid, removeBuild, saveGeneratedUids, rereadSavedLineups } from "./lineup-optimizer-saves.js?v=cf921f83ea";
+} from "./lineup-optimizer-request.js?v=1dfd8fd5b0";
+export { tabOfUid, removeBuild, saveGeneratedUids, rereadSavedLineups } from "./lineup-optimizer-saves.js?v=1dfd8fd5b0";
 export { currentRowById };
 
 // ---- Cash mode job 3b, 2026-10-17 (PROJECT.md Part 4 "Cash mode"; the pure pieces are in lineup-cash.js) ----
@@ -206,6 +207,7 @@ async function doGenerate() {
   const madeForWeek = seasonWeekKey(board);
   const madeForSlate = store.get().activeSlateKey ?? null;
   let locks = lockedIds(state.slots, state.locks);
+  let includes = includeIds(state.includes, locks, state.excludes); // Every lineup (crawl F19): a man already seated or locked is held once, as a lock
   const slateNotes = [];
   let avoid = cash ? [...opt.cash.avoid] : [...opt.avoid];
   if (slate) {
@@ -220,6 +222,14 @@ async function doGenerate() {
         `${leftOut} locked player${leftOut === 1 ? " is" : "s are"} not in the ${slateDisplayName(slate)}'s games and ${leftOut === 1 ? "was" : "were"} left out of these lineups.`,
       );
     }
+    const keptIn = includes.filter((id) => inSlate.has(id));
+    const inOut = includes.length - keptIn.length;
+    includes = keptIn;
+    if (inOut > 0) {
+      slateNotes.push(
+        `${inOut} Every lineup player${inOut === 1 ? " is" : "s are"} not in the ${slateDisplayName(slate)}'s games and ${inOut === 1 ? "was" : "were"} left out of these lineups.`,
+      );
+    }
   }
   const gameIds = new Set(activeSlateGames(board).map((g) => String(g.id)));
   avoid = avoid.filter((g) => gameIds.has(g));
@@ -229,7 +239,10 @@ async function doGenerate() {
     form = { objective: null };
     sent = {
       slate: slateKey,
-      settings: buildCashSettings(opt.cash, { locks, excludes: [...state.excludes], avoidGames: avoid }),
+      settings: {
+        ...buildCashSettings(opt.cash, { locks, excludes: [...state.excludes], avoidGames: avoid }),
+        ...(includes.length ? { includes } : {}), // Every lineup holds in Cash too, as a lock does
+      },
     };
   } else {
     form = {
@@ -240,6 +253,7 @@ async function doGenerate() {
       rules: opt.rules,
       avoid,
       locks,
+      includes,
       excludes: [...state.excludes],
       objective: effectiveObjective(opt.objective),
       maxPerTeam: opt.maxPerTeam,
@@ -270,7 +284,7 @@ async function doGenerate() {
       playerMin,
       {
         posOf: (id) => String(rowAt(id)?.pos ?? "").toUpperCase(),
-        locked: new Set(locks),
+        locked: new Set([...locks, ...includes]), // a man in every lineup takes a slot in each, as a lock does
         posMax: opt.maxExp,
         asked: sent.settings.count,
         keyOf: (id) => dkKeyOfRow(rowAt(id), id),

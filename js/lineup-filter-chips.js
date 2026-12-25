@@ -2,7 +2,7 @@
 // its caret), the Locked chip, the In / Out / All switch (NBA parity batch 5), the Starred QBs only chip (standard C12)
 // and the pool count, each repainted on every draw. They read and write lineup.js's one `state` and `opt`; lineup.js
 // re-exports every name it exported before. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
-import { store, activeSlateRows } from "./state.js?v=b8752058af";
+import { store, activeSlateRows } from "./state.js?v=a38c4974e3";
 import {
   setPoolOnly,
   poolOnlyView,
@@ -11,11 +11,11 @@ import {
   classicPoolCounts,
   poolShownCount,
   installPoolMoveToast,
-} from "./lineup-pool.js?v=b8752058af"; // NBA parity batch 5: the In / Out / All view
-import { ruleOn } from "./lineup-settings.js?v=b8752058af";
-import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js?v=b8752058af";
-import { starredQbChipView } from "./lineup-view.js?v=b8752058af";
-import { state, opt, commit } from "./lineup.js?v=b8752058af";
+} from "./lineup-pool.js?v=a38c4974e3"; // NBA parity batch 5: the In / Out / All view
+import { ruleOn } from "./lineup-settings.js?v=a38c4974e3";
+import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js?v=a38c4974e3";
+import { starredQbChipView } from "./lineup-view.js?v=a38c4974e3";
+import { state, opt, commit } from "./lineup.js?v=a38c4974e3";
 
 // The sticky filter bar (#pool-top, app.js and renderFilterBar's element) is moved into the pool column after each redraw, so it is one live element and typing keeps its caret. Before a redraw it is taken out of the mount.
 export function parkPoolTop(container) {
@@ -79,6 +79,7 @@ export function syncStarredQbChip() {
   paintStarredQbChip(bar, starredQbChipView(store.get().board));
   paintPoolOnlyChips(bar, {
     locked: state.locks.size,
+    every: state.includes.size, // Every lineup (crawl F19)
     only: poolOnlyView(),
     view: poolViewNow(),
     counts: classicPoolCounts(activeSlateRows(store.get().board)),

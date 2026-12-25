@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=b8752058af";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=b8752058af";
-import { remPx } from "./rem-scale.js?v=b8752058af"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=a38c4974e3";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=a38c4974e3";
+import { remPx } from "./rem-scale.js?v=a38c4974e3"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
@@ -13,6 +13,7 @@ import { remPx } from "./rem-scale.js?v=b8752058af"; // G71: the margin under th
 export const CLASSIC_GPP_COLUMNS = Object.freeze([
   { key: "star", label: "Star" },
   { key: "thumbs", label: "Thumbs" },
+  { key: "in", label: "Every lineup" }, // crawl F19: Showdown's Every lineup, beside Lock as there; on by default
   { key: "lock", label: "Lock" },
   { key: "no", label: "NO" }, // Monday 11-23 item 4: NBA's NO, between Lock and Exclude (no-picks.js)
   { key: "exclude", label: "Exclude" },

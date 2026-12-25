@@ -26,12 +26,12 @@
 // actions (Save, rename, letter, delete, Load, Clear lineup) to lineup-saved.js, the panel wiring to lineup-wire.js and the filter
 // bar's chips to lineup-filter-chips.js; the state, storage, entry points and afterSave stay here, and every name is re-exported.
 // The mutable `state` and `opt` are imported only by: app.js (opt), lineup-left-out-panel.js, lineup-memory-sync.js, lineup-pool.js, look-lineups.js, lineup-view.js, lineup-optimizer.js, lineup-slots.js, lineup-saved.js, lineup-wire.js, lineup-filter-chips.js (tests/lineup-state-importers.test.mjs fails on any other).
-import { store, activeSlateRows } from "./state.js?v=3052f9f692";
-import { storableClassicFilters } from "./memory.js?v=3052f9f692";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=3052f9f692"; // a saved setting the browser cannot read is named at the page's foot
-import { noteStoredChange } from "./opt-sync-signal.js?v=3052f9f692";
-import { focusOpenRename } from "./rename-focus.js?v=3052f9f692"; // the rename box: focused and selected on open, Enter saves
-import { keepPoolHeadInView } from "./lineup-pool.js?v=3052f9f692"; // A15: a filter from far down puts the table back in view; NBA parity batch 5: the In / Out / All view
+import { store, activeSlateRows } from "./state.js?v=c6acdff83d";
+import { storableClassicFilters } from "./memory.js?v=c6acdff83d";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=c6acdff83d"; // a saved setting the browser cannot read is named at the page's foot
+import { noteStoredChange } from "./opt-sync-signal.js?v=c6acdff83d";
+import { focusOpenRename } from "./rename-focus.js?v=c6acdff83d"; // the rename box: focused and selected on open, Enter saves
+import { keepPoolHeadInView } from "./lineup-pool.js?v=c6acdff83d"; // A15: a filter from far down puts the table back in view; NBA parity batch 5: the In / Out / All view
 import {
   saveClassicMemory,
   syncLineupMemory,
@@ -39,8 +39,8 @@ import {
   migrateLegacyLineups,
   droppedMenSentence,
   currentMemoryKey,
-} from "./lineup-memory-sync.js?v=3052f9f692"; // A9: the browser's memory of the settings and the working lineups, per slate
-import { cleanSortState } from "./lineup-sort.js?v=3052f9f692"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
+} from "./lineup-memory-sync.js?v=c6acdff83d"; // A9: the browser's memory of the settings and the working lineups, per slate
+import { cleanSortState } from "./lineup-sort.js?v=c6acdff83d"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
 import {
   optExposureHtml,
   exposureLimit,
@@ -48,24 +48,24 @@ import {
   exposureMark,
   zeroMinRows,
   defaultExpState,
-} from "./lineup-exposure.js?v=3052f9f692";
-import { newQbState, listedQbs, pruneEntries, qbStacksPayload } from "./lineup-qb-stacks.js?v=3052f9f692";
-import { getLineups } from "./api.js?v=3052f9f692";
-import { renderEntriesSection, wireEntries } from "./entries-wire.js?v=3052f9f692";
-import { snapPanelMaxHeight } from "./scroll-panels.js?v=3052f9f692";
-import { defaultCashState, cleanCashState, swapModeStash, COUNT_DEFAULTS_VERSION } from "./lineup-cash.js?v=3052f9f692";
-import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters } from "./lineup-tabs.js?v=3052f9f692"; // Part F: GPP and Cash each keep their own batch, messages and filter
-import { syncKeptBuilds } from "./classic-kept-builds.js?v=3052f9f692"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): the recently generated builds kept on the server
-import { syncLeftOut } from "./lineup-left-out-panel.js?v=3052f9f692"; // Part F: the Cash tab's Left out panel
-import { ruleOn } from "./lineup-settings.js?v=3052f9f692";
-import { setPoolCallbacks, panelHtml, stripData } from "./lineup-view.js?v=3052f9f692";
-import { paintLineupStrip } from "./lineup-strip.js?v=3052f9f692";
-import { removeSlot as removeStripMan } from "./lineup-slots.js?v=3052f9f692";
-import { fitNames } from "./look-row.js?v=3052f9f692"; // a row shows the short name only where the whole name does not fit
-import { LOOK_SORT_KEYS } from "./lineup-sort.js?v=3052f9f692";
-import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./lineup-pool-edit.js?v=3052f9f692"; // C9, C17: the pool's typed Proj and Own, taken over from the retired ranked list
-import { takeOpenLimit, restoreOpenLimit, limitRefusals, dropOlderLimitRefusals, noteLimitPress } from "./limit-box.js?v=3052f9f692"; // A3: the Min % and Max % boxes survive a redraw; a refused text is held
-import { wireStaleMessages } from "./stale-messages.js?v=3052f9f692"; // item 17: a one-shot message goes at the next click on any control
+} from "./lineup-exposure.js?v=c6acdff83d";
+import { newQbState, listedQbs, pruneEntries, qbStacksPayload } from "./lineup-qb-stacks.js?v=c6acdff83d";
+import { getLineups } from "./api.js?v=c6acdff83d";
+import { renderEntriesSection, wireEntries } from "./entries-wire.js?v=c6acdff83d";
+import { snapPanelMaxHeight } from "./scroll-panels.js?v=c6acdff83d";
+import { defaultCashState, cleanCashState, swapModeStash, COUNT_DEFAULTS_VERSION } from "./lineup-cash.js?v=c6acdff83d";
+import { newClassicTabs, bindClassicTabFields, clearTabBuilds, clearTabFilters } from "./lineup-tabs.js?v=c6acdff83d"; // Part F: GPP and Cash each keep their own batch, messages and filter
+import { syncKeptBuilds } from "./classic-kept-builds.js?v=c6acdff83d"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): the recently generated builds kept on the server
+import { syncLeftOut } from "./lineup-left-out-panel.js?v=c6acdff83d"; // Part F: the Cash tab's Left out panel
+import { ruleOn } from "./lineup-settings.js?v=c6acdff83d";
+import { setPoolCallbacks, panelHtml, stripData } from "./lineup-view.js?v=c6acdff83d";
+import { paintLineupStrip } from "./lineup-strip.js?v=c6acdff83d";
+import { removeSlot as removeStripMan } from "./lineup-slots.js?v=c6acdff83d";
+import { fitNames } from "./look-row.js?v=c6acdff83d"; // a row shows the short name only where the whole name does not fit
+import { LOOK_SORT_KEYS } from "./lineup-sort.js?v=c6acdff83d";
+import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./lineup-pool-edit.js?v=c6acdff83d"; // C9, C17: the pool's typed Proj and Own, taken over from the retired ranked list
+import { takeOpenLimit, restoreOpenLimit, limitRefusals, dropOlderLimitRefusals, noteLimitPress } from "./limit-box.js?v=c6acdff83d"; // A3: the Min % and Max % boxes survive a redraw; a refused text is held
+import { wireStaleMessages } from "./stale-messages.js?v=c6acdff83d"; // item 17: a one-shot message goes at the next click on any control
 import {
   cleanPlayerMax,
   boardModeOf,
@@ -73,10 +73,10 @@ import {
   lockedIds,
   refreshBuildNotice,
   resetBuildNotice,
-} from "./lineup-optimizer.js?v=3052f9f692";
-import { isAlreadySavedAnswer, alreadySavedText } from "./save-outcome.js?v=3052f9f692"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
-import { parkPoolTop, seatPoolTop, syncStarredQbChip } from "./lineup-filter-chips.js?v=3052f9f692"; // R87: the filter bar's chips, moved out of this file
-import { wire, focusOpenConfirm } from "./lineup-wire.js?v=3052f9f692"; // R87: the panel's wiring, moved out of this file
+} from "./lineup-optimizer.js?v=c6acdff83d";
+import { isAlreadySavedAnswer, alreadySavedText } from "./save-outcome.js?v=c6acdff83d"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
+import { parkPoolTop, seatPoolTop, syncStarredQbChip } from "./lineup-filter-chips.js?v=c6acdff83d"; // R87: the filter bar's chips, moved out of this file
+import { wire, focusOpenConfirm } from "./lineup-wire.js?v=c6acdff83d"; // R87: the panel's wiring, moved out of this file
 
 export const LINEUP_SLOTS = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"];
 export const SALARY_CAP = 50000;
@@ -105,6 +105,7 @@ const STORAGE_KEY = "nfldfs.lineupBuilder.v1";
 export const state = {
   slots: new Array(LINEUP_SLOTS.length).fill(null), // each: {id, slot} or null; row fields are read live
   locks: new Set(), // player ids (strings) the Optimizer must use (D70: a filled slot is always one)
+  includes: new Set(), // Every lineup (crawl F19): player ids every build holds at any slot he fits; never seated in this lineup, unlike a lock
   excludes: new Set(), // player ids (strings) that must never appear
   addError: null, // set when Add is blocked, or as a non-blocking warning after a successful Add
   addErrorId: null, // the pool row (board id) whose click made addError: the message is drawn beside that row (row-message.js, standard A14)
@@ -303,12 +304,13 @@ function validateAgainstBoard(board) {
   const rowById = new Map((board.rows ?? []).map((r) => [String(r.id), r]));
   // A9: a re-upload or a refresh of the same week that no longer has a man (a new id, or he left the file) takes him out, and a sentence names him; his name is the old board's or the memory's, never blank.
   const lost = sameWeek
-    ? [...new Set([...state.slots.filter(Boolean).map((s) => String(s.id)), ...state.locks])].filter(
+    ? [...new Set([...state.slots.filter(Boolean).map((s) => String(s.id)), ...state.locks, ...state.includes])].filter(
         (id) => !rowById.has(id),
       )
     : [];
   if (lost.length) state.memoryNote = droppedMenSentence(lost, before);
   for (const id of [...state.locks]) if (!rowById.has(id)) state.locks.delete(id);
+  for (const id of [...state.includes]) if (!rowById.has(id)) state.includes.delete(id); // as locks go
   for (const id of [...state.excludes]) if (!rowById.has(id)) state.excludes.delete(id);
   for (const key of Object.keys(opt.cash.want)) opt.cash.want[key] = opt.cash.want[key].filter((id) => rowById.has(id)); // Cash mode job 3b: Want ids off the board go, as locks do
   for (const map of [...Object.values(opt.playerMax), ...Object.values(opt.playerMin)])
@@ -584,6 +586,15 @@ export function qbStacksForRequest(board, notes) {
   );
 }
 
+const includeStash = {}; // mode -> the Every lineup ids it had when the page last left it (page-only)
+
+/** Every lineup's button (crawl F19): sets or clears the man for every build of this tab. An excluded man cannot be set; setting one clears nothing else. */
+export function toggleInclude(id) {
+  const key = String(id);
+  if (state.includes.has(key)) state.includes.delete(key);
+  else if (!state.excludes.has(key)) state.includes.add(key);
+}
+
 /** The mode switch: the build on screen goes under its mode and the other mode's comes back, through hydrate's slot
  *  normalising and the board check (🔵 on 3a). */
 export function setMode(next) {
@@ -603,6 +614,9 @@ export function setMode(next) {
   );
   state.slots = normalSlots(swapped.slots) ?? new Array(LINEUP_SLOTS.length).fill(null);
   state.locks = new Set(swapped.locks.map(String));
+  // Every lineup is each tab's own, as its locks are: the page-only copy here, the memory's (restoreForMode below) when there is one.
+  includeStash[opt.mode] = [...state.includes];
+  state.includes = new Set(includeStash[next] ?? []);
   state.excludes = new Set(swapped.excludes.map(String));
   state.loadedId = swapped.loadedId;
   state.saveName = swapped.saveName;
@@ -652,7 +666,7 @@ export {
   optNotesHtml,
   bendsLineHtml,
   cardIsSaved,
-} from "./lineup-view.js?v=3052f9f692";
+} from "./lineup-view.js?v=c6acdff83d";
 export {
   parseWhole,
   parsePct,
@@ -680,10 +694,10 @@ export {
   buildGenerateSettings,
   buildGeneratePayload,
   slotsForSave,
-} from "./lineup-optimizer.js?v=3052f9f692";
+} from "./lineup-optimizer.js?v=c6acdff83d";
 // R87: the names moved to lineup-slots.js, lineup-saved.js and lineup-filter-chips.js, still importable from here.
-export { computeTotals, unlockPool, lockPool, removeSlot, pickPoolRow, placeBySlotName } from "./lineup-slots.js?v=3052f9f692";
-export { savePayload, lineupBusy, doLoadLineup, workingLineupUnsaved, clearAllHasContent } from "./lineup-saved.js?v=3052f9f692";
+export { computeTotals, unlockPool, lockPool, removeSlot, pickPoolRow, placeBySlotName } from "./lineup-slots.js?v=c6acdff83d";
+export { savePayload, lineupBusy, doLoadLineup, workingLineupUnsaved, clearAllHasContent } from "./lineup-saved.js?v=c6acdff83d";
 export {
   togglePoolOnly,
   clearPoolOnly,
@@ -692,4 +706,4 @@ export {
   syncStarredQbChip,
   starredQbViewNow,
   toggleStarredQbOnly,
-} from "./lineup-filter-chips.js?v=3052f9f692";
+} from "./lineup-filter-chips.js?v=c6acdff83d";

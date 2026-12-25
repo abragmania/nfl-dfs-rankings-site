@@ -1,7 +1,7 @@
 // The Optimizer engine's bends, quarterback pre-checks and the reasons a lineup could not be made (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { rowIsOut } from "../rank/sidelined.js?v=b8752058af"; // pure: the public site runs this engine in the browser (D69)
-import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js?v=b8752058af"; // pure; per-QB stack settings
+import { rowIsOut } from "../rank/sidelined.js?v=a38c4974e3"; // pure: the public site runs this engine in the browser (D69)
+import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js?v=a38c4974e3"; // pure; per-QB stack settings
 import {
   listNames,
   lowestScoreFirst,
@@ -10,10 +10,10 @@ import {
   bendLabel,
   bendTrials,
   diagnosisSentence,
-} from "./soft.js?v=b8752058af"; // pure; Min % and soft rules
-import { objectiveScore } from "./objective.js?v=b8752058af"; // pure; cash mode job 1, 2026-10-17
-import { explainRules, teamCapWords } from "./count-rules.js?v=b8752058af"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { collidingRules, joinRuleWords } from "./if-rules.js?v=b8752058af"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+} from "./soft.js?v=a38c4974e3"; // pure; Min % and soft rules
+import { objectiveScore } from "./objective.js?v=a38c4974e3"; // pure; cash mode job 1, 2026-10-17
+import { explainRules, teamCapWords } from "./count-rules.js?v=a38c4974e3"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { collidingRules, joinRuleWords } from "./if-rules.js?v=a38c4974e3"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import {
   RULE_KEYS,
   RULE_LABELS,
@@ -25,11 +25,11 @@ import {
   normaliseSettings,
   ownStackActive,
   oppStackActive,
-} from "./multi-settings.js?v=b8752058af";
-import { idList } from "./multi-settings.js?v=b8752058af";
-import { blockerTrials, blockerSentence } from "./no-lineup-blocker.js?v=b8752058af"; // pure; a blocked build names its blocker (crawl D7)
-import { prepare, prepareLineup } from "./multi-prepare.js?v=b8752058af";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=b8752058af";
+} from "./multi-settings.js?v=a38c4974e3";
+import { idList } from "./multi-settings.js?v=a38c4974e3";
+import { blockerTrials, blockerSentence } from "./no-lineup-blocker.js?v=a38c4974e3"; // pure; a blocked build names its blocker (crawl D7)
+import { prepare, prepareLineup } from "./multi-prepare.js?v=a38c4974e3";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=a38c4974e3";
 
 /** Lineup n bent by soft.js chooseBend's trial; {why} when nothing bends, {timedOut} past the deadline (a trial's lineup then is not proven best, so none is chosen).
  *  `vary`: a varied build's variedState for this lineup's draws (each trial searches on them), else null. */
@@ -146,7 +146,7 @@ function lineupRulesWhy(c, pin = null) {
 }
 
 /**
- * The tester's crawl, section D item 7: when no lineup at all can be made, the one lock, the Max per team or the one exclude that
+ * The tester's crawl, section D item 7: when no lineup at all can be made, the one lock, include, the Max per team or the one exclude that
  * blocks it (./no-lineup-blocker.js), each lifted alone and the lineup searched again with every other setting as it stands,
  * on the quarterback checks' node allowance. Returns "No legal lineup: <blocker>", "No legal lineup: too many settings together",
  * or "No legal lineup" (nothing to lift, or a check that ran out of room).
@@ -157,16 +157,23 @@ function settingBlockerWhy(c) {
   const names = new Map((c.rows ?? []).filter((r) => r && r.id != null).map((r) => [String(r.id), r.name ?? null]));
   const man = (id) => ({ id, name: names.get(String(id)) ?? null });
   const locks = idList(base.locks);
+  const includes = idList(base.includes).filter((id) => !locks.includes(id)); // Every lineup (crawl F19), named "included"
   const excludes = idList(base.excludes);
   const maxPerTeam = num(base.maxPerTeam);
   const settings =
     maxPerTeam !== null && maxPerTeam >= 1
       ? [{ key: "maxPerTeam", label: `max ${Math.trunc(maxPerTeam)} per team` }]
       : [];
-  const trials = blockerTrials({ locks: locks.map(man), settings, excludes: excludes.map(man) });
+  const trials = blockerTrials({
+    locks: locks.map(man),
+    includes: includes.map(man),
+    settings,
+    excludes: excludes.map(man),
+  });
   return blockerSentence(trials, (t) => {
     const lifted = { ...base, count: opts.count };
     if (t.kind === "lock") lifted.locks = locks.filter((id) => id !== t.id);
+    else if (t.kind === "include") lifted.includes = includes.filter((id) => id !== t.id);
     else if (t.kind === "exclude") lifted.excludes = excludes.filter((id) => id !== t.id);
     else if (t.key === "maxPerTeam") delete lifted.maxPerTeam;
     const o2 = normaliseSettings(lifted, c.slate, c.existingCount, []);

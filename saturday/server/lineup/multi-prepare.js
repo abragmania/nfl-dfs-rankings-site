@@ -1,12 +1,12 @@
 // The Optimizer engine's candidate pool and bound-table preparation (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=cf921f83ea"; // pure: the public site runs this engine in the browser (D69)
-import { countsTowardStack } from "./stack-rules.js?v=cf921f83ea"; // pure leaf; one copy of the stack predicate
-import { qbStackPrepare } from "./qb-stacks.js?v=cf921f83ea"; // pure; per-QB stack settings
-import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=cf921f83ea"; // pure; Min % and soft rules
-import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=cf921f83ea"; // pure; cash mode job 1, 2026-10-17
-import { medianOf } from "./cash.js?v=cf921f83ea"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { membership, poolShortfalls } from "./count-rules.js?v=cf921f83ea"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=1dfd8fd5b0"; // pure: the public site runs this engine in the browser (D69)
+import { countsTowardStack } from "./stack-rules.js?v=1dfd8fd5b0"; // pure leaf; one copy of the stack predicate
+import { qbStackPrepare } from "./qb-stacks.js?v=1dfd8fd5b0"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=1dfd8fd5b0"; // pure; Min % and soft rules
+import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=1dfd8fd5b0"; // pure; cash mode job 1, 2026-10-17
+import { medianOf } from "./cash.js?v=1dfd8fd5b0"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { membership, poolShortfalls } from "./count-rules.js?v=1dfd8fd5b0"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   compileLineupRules,
   lrMembership,
@@ -15,8 +15,8 @@ import {
   hasBoosts,
   boostCeiling,
   boostBound,
-} from "./if-rules.js?v=cf921f83ea"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
-import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=cf921f83ea"; // pure; R88 Max total own
+} from "./if-rules.js?v=1dfd8fd5b0"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=1dfd8fd5b0"; // pure; R88 Max total own
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -38,8 +38,8 @@ import {
   keptSidelinedNote,
   noSourceProjectionNote,
   pctToLineups,
-} from "./multi-settings.js?v=cf921f83ea";
-import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=cf921f83ea";
+} from "./multi-settings.js?v=1dfd8fd5b0";
+import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=1dfd8fd5b0";
 
 /** prepare() for one lineup: `forced` Min players are locks for it alone; the spread-defense cap stays the batch's. */
 function prepareLineup(rows, o, forced, spreadCap, notes) {
@@ -486,8 +486,18 @@ function prepare(rows, opts, notes) {
   };
 
   const forcedIds = opts.forced ?? new Set();
-  const held = forcedIds.size ? "locked and Min %" : "locked";
-  const heldAre = forcedIds.size ? "locked or held by a Min %" : "locked";
+  // Every lineup men (crawl F19) are among the locks here (multi-settings.js heldOf), so the sentences name them too.
+  const incl = opts.includes?.size > 0;
+  const held = forcedIds.size
+    ? `locked${incl ? ", every-lineup" : ""} and Min %`
+    : incl
+      ? "locked and every-lineup"
+      : "locked";
+  const heldAre = forcedIds.size
+    ? `locked${incl ? ", in every lineup" : ""} or held by a Min %`
+    : incl
+      ? "locked or in every lineup"
+      : "locked";
   const early = lockProblem(rows, opts, byId, heldAre);
   if (early) return stop(early);
 

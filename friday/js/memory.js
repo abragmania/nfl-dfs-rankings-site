@@ -9,8 +9,8 @@
 // not contain is not brought back (GPP's locks are kept only for the men in the slots; Cash's Must may have no slot; Showdown's reseat refuses a lock for a man seated in the other seat, seats.js).
 // The app keeps a copy of each slate's and game's entry for every computer (upgrade job D, opt-sync.js): each write here signals it; the public site keeps this browser's only.
 // Pure helpers first (tests/memory.test.mjs), then the storage.
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=3052f9f692";
-import { noteStoredChange } from "./opt-sync-signal.js?v=3052f9f692"; // upgrade job D: a write is sent on to the app's copy
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=c6acdff83d";
+import { noteStoredChange } from "./opt-sync-signal.js?v=c6acdff83d"; // upgrade job D: a write is sent on to the app's copy
 export const MEMORY_KEY = "nfldfs.memory.v1";
 const VERSION = 1;
 
@@ -275,17 +275,28 @@ export function restoreClassicLineup(raw, has, slotCount = 9, { slotlessLocks = 
   }
   const held = new Set(locks);
   const excludes = strings(raw?.excludes).filter((id) => has(id) && !inSlots.has(id) && !held.has(id));
-  return { slots: cleaned.ids, locks, excludes, gone, unlocked };
+  // Every lineup (crawl F19): kept while on the board and not excluded; one who left the board is named with the others the lineup lost.
+  const excluded = new Set(excludes);
+  const includes = [];
+  for (const id of strings(raw?.includes)) {
+    if (has(id)) {
+      if (!excluded.has(id)) includes.push(id);
+    } else gone.push(nameOfLock(id));
+  }
+  return { slots: cleaned.ids, locks, excludes, includes, gone, unlocked };
 }
 
-/** What classic stores of its lineup: each slot as {id, name} (the name only so a man who is gone can be named), the locks and the excludes, and a name for each locked man (a Must can have no slot). */
-export function storableClassicLineup(slots, locks, excludes, nameOf = () => "") {
+/** What classic stores of its lineup: each slot as {id, name} (the name only so a man who is gone can be named), the locks and the excludes, and a name for each locked man (a Must can have no slot).
+ *  `includes` (Every lineup, crawl F19) is stored, with each man's name, only when there is one, so a lineup with none is stored as before. */
+export function storableClassicLineup(slots, locks, excludes, nameOf = () => "", includes = []) {
   const lockIds = [...(locks ?? [])].map(String);
+  const includeIds = [...(includes ?? [])].map(String);
   return {
     slots: (slots ?? []).map((s) => (s && s.id != null ? { id: String(s.id), name: nameOf(String(s.id)) } : null)),
     locks: lockIds,
     excludes: [...(excludes ?? [])].map(String),
-    names: Object.fromEntries(lockIds.map((id) => [id, nameOf(id)])),
+    names: Object.fromEntries([...lockIds, ...includeIds].map((id) => [id, nameOf(id)])),
+    ...(includeIds.length ? { includes: includeIds } : {}),
   };
 }
 

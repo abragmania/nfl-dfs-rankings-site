@@ -4,7 +4,7 @@
 // has nothing remembered starts from the defaults, so a new week builds at once (C12) and a cap set last week is not this week's. A man who is gone or off the slate on screen is dropped and NAMED, never
 // replaced; a loaded saved lineup, an open confirm and the Undo of Cash's Make them Must belong to the slate they were made on and go with it. Storage that is blocked or damaged only loses the convenience.
 // This module reads and writes lineup.js's `state` and `opt` (lineup.js imports it back: the two are one cycle, used only at call time).
-import { store, activeSlateRows, activeSlateGames } from "./state.js?v=b8752058af";
+import { store, activeSlateRows, activeSlateGames } from "./state.js?v=a38c4974e3";
 import {
   readMemory,
   updateMemory,
@@ -14,19 +14,19 @@ import {
   restoreClassicLineup,
   storableClassicLineup,
   setOnScreen,
-} from "./memory.js?v=b8752058af";
-import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=b8752058af";
+} from "./memory.js?v=a38c4974e3";
+import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=a38c4974e3";
 import {
   COUNT_DEFAULTS_VERSION,
   CASH_DEFAULTS_BROWSER,
   countAfterDefaultsChange,
   cleanCashState,
-} from "./lineup-cash.js?v=b8752058af";
-import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=b8752058af";
-import { defaultExpState } from "./lineup-exposure.js?v=b8752058af";
-import { ruleOn } from "./lineup-settings.js?v=b8752058af";
-import { rowIsOut } from "./table.js?v=b8752058af";
-import { slateKeyOf } from "./lineup-optimizer.js?v=b8752058af";
+} from "./lineup-cash.js?v=a38c4974e3";
+import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=a38c4974e3";
+import { defaultExpState } from "./lineup-exposure.js?v=a38c4974e3";
+import { ruleOn } from "./lineup-settings.js?v=a38c4974e3";
+import { rowIsOut } from "./table.js?v=a38c4974e3";
+import { slateKeyOf } from "./lineup-optimizer.js?v=a38c4974e3";
 import {
   state,
   opt,
@@ -39,7 +39,7 @@ import {
   OPT_STACK_OWN_MAX,
   OPT_STACK_OPP_MAX,
   clearLoaded,
-} from "./lineup.js?v=b8752058af";
+} from "./lineup.js?v=a38c4974e3";
 
 let memoryKey = null; // the slate the working lineup and the settings on screen belong to (memory.js classicMemoryKey)
 let legacyPending = null; // the lineups an older browser kept in lineup.js's own storage key, {gpp, cash}: waiting for the main slate (see migrateLegacyLineups)
@@ -135,7 +135,7 @@ export function saveClassicMemory() {
     const nameOf = namer(board, entry);
     entry.lineups = {
       ...(entry.lineups ?? {}),
-      [mode]: storableClassicLineup(state.slots, state.locks, state.excludes, nameOf),
+      [mode]: storableClassicLineup(state.slots, state.locks, state.excludes, nameOf, state.includes),
     };
     entry.settings = currentSettings();
   });
@@ -151,6 +151,7 @@ export function restoreModeLineup(board, entry, mode) {
   state.slots = got.slots.map((id, i) => (id ? { id, slot: LINEUP_SLOTS[i] } : null));
   state.locks = new Set(got.locks);
   state.excludes = new Set(got.excludes);
+  state.includes = new Set(got.includes ?? []); // Every lineup (crawl F19), the tab's own
   const out = [...new Set([...got.slots, ...got.locks])]
     .filter((id) => id && rowIsOut(byId.get(id)))
     .map((id) => byId.get(id).name);

@@ -17,25 +17,25 @@ import {
   pairBreak,
   lockedQbBlocksRow,
   qbEntryByKey,
-} from "./multi.js?v=3052f9f692";
-import { retiredObjectiveNote } from "./optimize.js?v=3052f9f692";
-import { OBJECTIVES } from "./objectives.js?v=3052f9f692";
-import { validateIdArray } from "./id-checks.js?v=3052f9f692";
-import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=3052f9f692";
-import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=3052f9f692";
-import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=3052f9f692";
-import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=3052f9f692";
-import { validateLineupRules } from "./if-rules.js?v=3052f9f692"; // group limits and if-then rules (Adam 2:13 PM 12-24)
-import { lineupModeOf } from "../lineups/validate.js?v=3052f9f692";
+} from "./multi.js?v=c6acdff83d";
+import { retiredObjectiveNote } from "./optimize.js?v=c6acdff83d";
+import { OBJECTIVES } from "./objectives.js?v=c6acdff83d";
+import { validateIdArray } from "./id-checks.js?v=c6acdff83d";
+import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=c6acdff83d";
+import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=c6acdff83d";
+import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=c6acdff83d";
+import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=c6acdff83d";
+import { validateLineupRules } from "./if-rules.js?v=c6acdff83d"; // group limits and if-then rules (Adam 2:13 PM 12-24)
+import { lineupModeOf } from "../lineups/validate.js?v=c6acdff83d";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=3052f9f692";
-import { validateCountRules, poolShortfalls } from "./count-rules.js?v=3052f9f692";
-import { applyNo } from "./no-list.js?v=3052f9f692";
-import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=3052f9f692"; // R88 Max total own
+} from "./sd-variance.js?v=c6acdff83d";
+import { validateCountRules, poolShortfalls } from "./count-rules.js?v=c6acdff83d";
+import { applyNo } from "./no-list.js?v=c6acdff83d";
+import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=c6acdff83d"; // R88 Max total own
 
 // An older saved request may still carry the D55 rule keys D73 replaced; they are accepted (and must be booleans).
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];
@@ -44,6 +44,7 @@ export const GENERATE_SETTING_KEYS = new Set([
   "count",
   "minUnique",
   "locks",
+  "includes", // Every lineup (crawl F19): in every built lineup at any slot he fits, never seated in the hand lineup
   "excludes",
   "catchers",
   "maxExposure",
@@ -149,8 +150,9 @@ function minPctError(out, ctx) {
   if (!ctx.rowOf) return null;
   const posOf = (id) => String(ctx.rowOf(id)?.pos ?? "").toUpperCase();
   const locksAt = { QB: 0, RB: 0, WR: 0, TE: 0, DST: 0 };
-  for (const id of out.locks) if (posOf(id) in locksAt) locksAt[posOf(id)]++;
-  const lockedKeys = new Set(out.locks.map((id) => dkKeyOf(ctx.rowOf(id) ?? {}, id)));
+  const held = heldIds(out); // a man in every lineup takes a slot in each, as a lock does
+  for (const id of held) if (posOf(id) in locksAt) locksAt[posOf(id)]++;
+  const lockedKeys = new Set(held.map((id) => dkKeyOf(ctx.rowOf(id) ?? {}, id)));
   // Rows the pool drops, or the locks keep out (a pair rule, the locked QB's stack, the per-team limit), take no slot:
   // the engine builds without them and says so. Twin rows of one man are counted once.
   const rules = Object.fromEntries(RULE_KEYS.map((k) => [k, out.rules?.[k] ?? true]));
@@ -181,7 +183,7 @@ function minPctError(out, ctx) {
     };
   };
   const allowRb = new Set(out.allowRbGames ?? []);
-  const lockClash = (id) => out.locks.some((l) => ctx.rowOf(l) && pairBreak(side(id), side(l), rules, allowRb));
+  const lockClash = (id) => held.some((l) => ctx.rowOf(l) && pairBreak(side(id), side(l), rules, allowRb));
   const byKey = new Map();
   for (const [id, { pct }] of mins) {
     const row = ctx.rowOf(id);
@@ -299,8 +301,31 @@ function idListsChecked(raw, out, ctx) {
       return `${names} ${outside.length === 1 ? "is" : "are"} locked but not in the ${ctx.slateName}'s games. Unlock ${outside.length === 1 ? "him" : "them"} or build on the main slate.`;
     }
   }
+  return includesChecked(raw, out, ctx);
+}
+
+/** Every lineup (crawl F19): `includes`, men every built lineup holds at whatever slot he fits. Each must be on the board and the slate, and
+ *  never excluded; one also locked is in every lineup already, so he is held once, as a lock. Sets out.includes only when one is left. */
+function includesChecked(raw, out, ctx) {
+  const result = validateIdArray(raw.includes, "includes");
+  if (result.error) return result.error;
+  const ids = [...new Set(result.ids.map(String))];
+  const unknown = ids.filter((id) => !ctx.boardIds.has(id));
+  if (unknown.length) return `includes names a player who is not on the board: ${unknown.join(", ")}`;
+  const names = (list) => list.map((id) => ctx.nameOf(id)).join(", ");
+  const both = ids.filter((id) => out.excludes.includes(id));
+  if (both.length)
+    return `${names(both)} ${both.length === 1 ? "is" : "are"} both in every lineup and excluded. Take ${both.length === 1 ? "him" : "them"} off one of the two.`;
+  const outside = ctx.slateName ? ids.filter((id) => !ctx.slateIds.has(id)) : [];
+  if (outside.length)
+    return `${names(outside)} ${outside.length === 1 ? "is" : "are"} set for every lineup but not in the ${ctx.slateName}'s games. Take ${outside.length === 1 ? "him" : "them"} off Every lineup or build on the main slate.`;
+  const kept = ids.filter((id) => !out.locks.includes(id));
+  if (kept.length) out.includes = kept;
   return null;
 }
+
+/** The men every lineup holds: his locks, then his Every lineup men. */
+const heldIds = (out) => [...out.locks, ...(out.includes ?? [])];
 
 function exposuresChecked(raw, out, ctx) {
   if (raw.maxExposure !== undefined && raw.maxExposure !== null) {
@@ -335,7 +360,7 @@ function noListChecked(raw, out, ctx, state) {
     if (noUnknown.length) state.notes.push(noUnknownNote(noUnknown));
     const args = {
       noIds: noIds.filter((id) => ctx.boardIds.has(id)),
-      locks: out.locks,
+      locks: heldIds(out), // a man in every lineup is kept off NO as a lock is
       excludes: out.excludes,
       playerMinExposure: out.playerMinExposure,
       playerMaxExposure: out.playerMaxExposure,
@@ -406,12 +431,12 @@ function spreadDstChecked(raw, out, ctx) {
   // Spread defenses (Adam 2026-10-16): classic only; a locked defense can't be spread.
   if (raw.spreadDst !== undefined && raw.spreadDst !== null) {
     if (typeof raw.spreadDst !== "boolean") return "spreadDst must be true or false";
-    if (
-      raw.spreadDst &&
-      ctx.rowOf &&
-      out.locks.some((id) => String(ctx.rowOf(id)?.pos ?? "").toUpperCase() === "DST")
-    ) {
+    const isDst = (id) => String(ctx.rowOf(id)?.pos ?? "").toUpperCase() === "DST";
+    if (raw.spreadDst && ctx.rowOf && out.locks.some(isDst)) {
       return "A locked defense can't be spread; unlock it or turn off Spread defenses.";
+    }
+    if (raw.spreadDst && ctx.rowOf && (out.includes ?? []).some(isDst)) {
+      return "A defense in every lineup can't be spread; take it off Every lineup or turn off Spread defenses.";
     }
     if (raw.spreadDst) out.spreadDst = true;
   }

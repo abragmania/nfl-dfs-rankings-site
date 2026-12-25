@@ -4,11 +4,11 @@
 // browser's copies of the route's pool, pair-rule and locked-stack skips, the generate request's settings and payload, and the
 // slots a saved lineup sends. lineup-optimizer.js re-exports every one of them, so callers still import from it. `opt` is
 // lineup.js's (read by playerMaxFor and playerMinFor only); this file holds no state of its own.
-import { FLEX_POS, activeSlate, isTwoGunMode } from "./state.js?v=3052f9f692";
-import { outForBuild } from "./out.js?v=3052f9f692"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
-import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js?v=3052f9f692"; // A10: the one exposure table
-import { ruleOn } from "./lineup-settings.js?v=3052f9f692";
-import { lineupModeOf } from "./lineup-cash.js?v=3052f9f692";
+import { FLEX_POS, activeSlate, isTwoGunMode } from "./state.js?v=c6acdff83d";
+import { outForBuild } from "./out.js?v=c6acdff83d"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
+import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js?v=c6acdff83d"; // A10: the one exposure table
+import { ruleOn } from "./lineup-settings.js?v=c6acdff83d";
+import { lineupModeOf } from "./lineup-cash.js?v=c6acdff83d";
 import {
   opt,
   LINEUP_SLOTS,
@@ -23,8 +23,8 @@ import {
   OPT_DEFAULT_STACK,
   OPT_RULES,
   dkIdentity,
-} from "./lineup.js?v=3052f9f692";
-import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=3052f9f692"; // GPP variance per position (Adam 2026-11-11)
+} from "./lineup.js?v=c6acdff83d";
+import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=c6acdff83d"; // GPP variance per position (Adam 2026-11-11)
 
 // ---- Pure helpers (exported for tests/optimizer-ui.test.mjs) ----
 
@@ -408,6 +408,20 @@ export function playerMinPositionProblem(minMap, ctx, nameOf = (id) => id) {
   return null;
 }
 
+/** The Every lineup ids a build sends (crawl F19): each man set for every lineup who is not already held (seated or locked: `held`, lockedIds)
+ *  and not excluded, in the order given. Strings, no repeats. */
+export function includeIds(includes, held, excludes) {
+  const skip = new Set([...(held ?? [])].map(String));
+  const out = [];
+  for (const id of includes ?? []) {
+    const key = String(id);
+    if (skip.has(key) || excludes?.has?.(key)) continue;
+    skip.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
 /** The locked player ids: every filled slot, then any pool Lock not already placed. Strings, no repeats. */
 export function lockedIds(slots, locks) {
   const out = [];
@@ -462,6 +476,9 @@ export function buildGenerateSettings(form) {
     stackOpp: parseWhole(form.stackOpp, 0, OPT_STACK_OPP_MAX, OPT_DEFAULT_STACK.stackOpp),
     stackOppOrMore: form.stackOppOrMore === undefined ? OPT_DEFAULT_STACK.stackOppOrMore : Boolean(form.stackOppOrMore),
   };
+  // Every lineup (crawl F19): sent only when there is one, so a build without any sends what it always did.
+  const includes = (form.includes ?? []).map(String);
+  if (includes.length) settings.includes = includes;
   if (MAX_TEAM_OPTIONS.includes(String(form.maxPerTeam ?? "")) && String(form.maxPerTeam ?? "") !== "") {
     settings.maxPerTeam = Number(form.maxPerTeam);
   }

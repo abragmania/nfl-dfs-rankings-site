@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=b8752058af";
-import { uploadCsv, isSampleMode } from "./api.js?v=b8752058af";
-import { routeDkUpload } from "./dk-csv-kind.js?v=b8752058af";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=b8752058af";
-import { slateTileText } from "./state.js?v=b8752058af";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=b8752058af";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=a38c4974e3";
+import { uploadCsv, isSampleMode } from "./api.js?v=a38c4974e3";
+import { routeDkUpload } from "./dk-csv-kind.js?v=a38c4974e3";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=a38c4974e3";
+import { slateTileText } from "./state.js?v=a38c4974e3";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=a38c4974e3";
 
 // Builds one amber pill per stale-or-failed source id. `sources` may be null/empty (right after an
 // upload, before the board has loaded) in which case the id itself is shown as the label, per the

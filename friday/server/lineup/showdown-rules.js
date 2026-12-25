@@ -8,8 +8,8 @@ import {
   rulesBroken,
   createRuleTracker,
   suffixCounts,
-} from "./lineup-rules.js?v=3052f9f692";
-import { rosterable, SHOWDOWN_SLOTS } from "./showdown.js?v=3052f9f692";
+} from "./lineup-rules.js?v=c6acdff83d";
+import { rosterable, SHOWDOWN_SLOTS } from "./showdown.js?v=c6acdff83d";
 
 const SCOPES = Object.freeze(["cpt", "flex", "any"]);
 const SEAT_MAX = Object.freeze({ cpt: 1, flex: SHOWDOWN_SLOTS.length - 1, any: SHOWDOWN_SLOTS.length });

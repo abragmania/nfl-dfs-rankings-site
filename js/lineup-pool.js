@@ -3,7 +3,7 @@
 // them the rest, offered through the Columns list: Pos, TwoGun's Med, Nuke, 3x% and 4x% (a TwoGun board only) and Tags. One text size on every row. No inner scroll box: the page scrolls, the
 // head sticks under the filter bar (style.css), and the results sit directly below. The first part (the pick rules, the greying, the click's message) moved here from lineup-view.js unchanged.
 // Typed numbers are wired by lineup-pool-edit.js; the writes are app.js's tableCallbacks (setPoolCallbacks).
-import { escapeHtml, money, pct1, dec1 } from "./format.js?v=b8752058af";
+import { escapeHtml, money, pct1, dec1 } from "./format.js?v=a38c4974e3";
 import {
   CLASSIC_GPP_COLUMNS,
   CLASSIC_CASH_COLUMNS,
@@ -11,9 +11,9 @@ import {
   loadColumns,
   shownKeys,
   colsHtml,
-} from "./columns.js?v=b8752058af"; // A17
-import { chipTime } from "./card-gone.js?v=b8752058af";
-import { kickoffLookup } from "./classic-seat.js?v=b8752058af"; // the second line's kickoff: the salary file's own (D13)
+} from "./columns.js?v=a38c4974e3"; // A17
+import { chipTime } from "./card-gone.js?v=a38c4974e3";
+import { kickoffLookup } from "./classic-seat.js?v=a38c4974e3"; // the second line's kickoff: the salary file's own (D13)
 import {
   store,
   matchesPosition,
@@ -23,9 +23,9 @@ import {
   activeSlateRows,
   isTwoGunMode,
   DEFAULT_SORT,
-} from "./state.js?v=b8752058af";
-import { sortableHeadHtml } from "./tabs.js?v=b8752058af";
-import { bandRowHtml, CLASSIC_BAND_OF } from "./column-bands.js?v=b8752058af"; // NBA parity batch 13: the band row over the column heads
+} from "./state.js?v=a38c4974e3";
+import { sortableHeadHtml } from "./tabs.js?v=a38c4974e3";
+import { bandRowHtml, CLASSIC_BAND_OF } from "./column-bands.js?v=a38c4974e3"; // NBA parity batch 13: the band row over the column heads
 import {
   gradedCellHtml,
   rowIsOut,
@@ -38,7 +38,7 @@ import {
   twoGunMarkerTexts,
   projFlagMarkerHtml,
   opponentLabel,
-} from "./table.js?v=b8752058af";
+} from "./table.js?v=a38c4974e3";
 import {
   playerTagHtml,
   teamLogoHtml,
@@ -47,9 +47,9 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "./player-row.js?v=b8752058af";
-import { rowsGradedForView } from "./grade.js?v=b8752058af";
-import { adamTouched, outForBuild } from "./out.js?v=b8752058af"; // a man Adam marked In / Out or typed a projection on stays listed under the floor (his edit is never out of reach); outForBuild: the Out view's test
+} from "./player-row.js?v=a38c4974e3";
+import { rowsGradedForView } from "./grade.js?v=a38c4974e3";
+import { adamTouched, outForBuild } from "./out.js?v=a38c4974e3"; // a man Adam marked In / Out or typed a projection on stays listed under the floor (his edit is never out of reach); outForBuild: the Out view's test
 import {
   DEFAULT_POOL_VIEW,
   cleanPoolView,
@@ -60,22 +60,23 @@ import {
   sizerRowsOf,
   holdRows,
   holdSig,
-} from "./pool-view.js?v=b8752058af"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
-import { watchPoolMoves } from "./toast.js?v=b8752058af"; // and its `Moved to Out` / `Moved to In` toast
-import { remPx } from "./rem-scale.js?v=b8752058af"; // G71: a fixed gap added to measured pixels grows with the page's root size
-import { cardNameHtml } from "./lineup-card.js?v=b8752058af"; // cardNameHtml: the short name a phone shows (style.css, max-width 700px)
-import { paletteForRows } from "./team-palette.js?v=b8752058af";
-import { teamVars, LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=b8752058af";
-import { bumpControlHtml, bumpFigureOnlyHtml } from "./bump-control.js?v=b8752058af"; // since A1 the thumbs are their own column, disabled like the star when no write is wired
-import { messageIsFor, rowMessageHtml, TONE_WARN } from "./row-message.js?v=b8752058af";
-import { poolPicker } from "./lineup-pool-fit.js?v=b8752058af"; // A18, D3: what a click on each pool row may do, and why a row is greyed
-import { typedFigureHtml, resetXHtml } from "./typed-proj.js?v=b8752058af"; // B12: the figure span and the x beside it that clears his typed numbers and bump (shared with the Showdown pool)
-import { statusSwitchHtml } from "./status-switch.js?v=b8752058af"; // the status mark as a plain label: Adam 1:35 PM 11-16, a click near a name never flips In / Out (the switch lives on the Injuries tab and the Sources page's Player status card)
-import { crossedNoteHtml } from "./limit-cross.js?v=b8752058af"; // item 18: Min % above Max % is said under the Max box
-import { refusalNoteHtml } from "./limit-box.js?v=b8752058af"; // item 7: a refused Min % / Max % text is drawn beside its row until the next press
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity } from "./lineup.js?v=b8752058af";
-import { slateKeyOf, playerMaxFor, playerMinFor, parsePct, lockedIds } from "./lineup-optimizer.js?v=b8752058af";
-import { noListKey, noIds, splitByBoard, noCellHtml, noTagHtml, noChipHtml } from "./no-picks.js?v=b8752058af"; // Monday 11-23 item 4: NBA's NO
+} from "./pool-view.js?v=a38c4974e3"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { watchPoolMoves } from "./toast.js?v=a38c4974e3"; // and its `Moved to Out` / `Moved to In` toast
+import { remPx } from "./rem-scale.js?v=a38c4974e3"; // G71: a fixed gap added to measured pixels grows with the page's root size
+import { cardNameHtml } from "./lineup-card.js?v=a38c4974e3"; // cardNameHtml: the short name a phone shows (style.css, max-width 700px)
+import { paletteForRows } from "./team-palette.js?v=a38c4974e3";
+import { teamVars, LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=a38c4974e3";
+import { rowIconButtonHtml } from "./row-controls.js?v=a38c4974e3"; // the Every lineup button, Showdown's own (crawl F19)
+import { bumpControlHtml, bumpFigureOnlyHtml } from "./bump-control.js?v=a38c4974e3"; // since A1 the thumbs are their own column, disabled like the star when no write is wired
+import { messageIsFor, rowMessageHtml, TONE_WARN } from "./row-message.js?v=a38c4974e3";
+import { poolPicker } from "./lineup-pool-fit.js?v=a38c4974e3"; // A18, D3: what a click on each pool row may do, and why a row is greyed
+import { typedFigureHtml, resetXHtml } from "./typed-proj.js?v=a38c4974e3"; // B12: the figure span and the x beside it that clears his typed numbers and bump (shared with the Showdown pool)
+import { statusSwitchHtml } from "./status-switch.js?v=a38c4974e3"; // the status mark as a plain label: Adam 1:35 PM 11-16, a click near a name never flips In / Out (the switch lives on the Injuries tab and the Sources page's Player status card)
+import { crossedNoteHtml } from "./limit-cross.js?v=a38c4974e3"; // item 18: Min % above Max % is said under the Max box
+import { refusalNoteHtml } from "./limit-box.js?v=a38c4974e3"; // item 7: a refused Min % / Max % text is drawn beside its row until the next press
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity } from "./lineup.js?v=a38c4974e3";
+import { slateKeyOf, playerMaxFor, playerMinFor, parsePct, lockedIds } from "./lineup-optimizer.js?v=a38c4974e3";
+import { noListKey, noIds, splitByBoard, noCellHtml, noTagHtml, noChipHtml } from "./no-picks.js?v=a38c4974e3"; // Monday 11-23 item 4: NBA's NO
 
 /** The identity of every currently-placed player (🔵 finding 6), used both to make a click on an already-placed
  *  row take him out and to block adding the same DraftKings player twice under a different board id. */
@@ -222,6 +223,7 @@ function sortableHeads() {
 const PLAIN_HEADS = {
   thumbs: `<th class="bmp k-thumbs" title="Thumbs: raise or lower his projection 5% a press">Thumbs</th>`, // the Columns list's words (A1, A17)
   // every column is titled; the full words on hover
+  in: `<th class="ctl k-in" title="Every lineup: he is in all of them, at any slot he fits (the optimizer picks it); he is not put in your lineup">Every lineup</th>`, // Showdown's words and look (crawl F19)
   lock: `<th class="ctl k-lock" title="Lock puts a player in the lineup" aria-label="Lock">Lock</th>`,
   no: `<th class="ctl k-no" title="NO: builds in this mode leave him out" aria-label="NO">NO</th>`,
   exclude: `<th class="ctl k-excl" title="Exclude keeps a player out of every lineup" aria-label="Exclude">Excl</th>`,
@@ -252,7 +254,7 @@ export function setPoolView(next) {
 /** The classic Out set (pool-view.js outIdsOf) over `rows`: his excludes for the open mode, and every man a build drops for being out (out.js outForBuild, minRowOut's
  *  tests), never a man a build takes as he is (his locks and the men in the working lineup: the build's own lockedIds). */
 export function classicOutIds(rows) {
-  const kept = new Set(lockedIds(state.slots, state.locks));
+  const kept = new Set([...lockedIds(state.slots, state.locks), ...state.includes]); // a build holds an Every lineup man as it holds a lock
   return outIdsOf(rows, {
     dropped: (row) => state.excludes.has(String(row.id)) || outForBuild(row),
     kept: (row) => kept.has(String(row.id)),
@@ -265,6 +267,7 @@ function floorKeeps(noSet) {
   return (row) =>
     adamTouched(row) ||
     state.locks.has(String(row.id)) ||
+    state.includes.has(String(row.id)) ||
     state.excludes.has(String(row.id)) ||
     noSet.has(String(row.id)) ||
     slotIds.has(String(row.id));
@@ -493,6 +496,7 @@ function rightRowHtml(
   const minBad = Number.isNaN(parsePct(minText));
   const locked = state.locks.has(id);
   const excluded = state.excludes.has(id);
+  const every = state.includes.has(id); // Every lineup (crawl F19)
   // 🔵 finding 6: "already placed" is a DraftKings-identity comparison, not a board-id comparison (classicPickAction); A18: poolPicker also greys a row that cannot go in.
   const pick = picked.action;
   const inLineup = placedSet.has(dkIdentity(row));
@@ -512,7 +516,7 @@ function rightRowHtml(
     star: () =>
       `<td class="ctl"><button type="button" class="fav${row.starred ? " on" : ""}" title="${row.starred ? "Starred" : "Star"}" data-action="toggle-star" data-id="${idAttr(id)}"${poolCallbacks?.onToggleStar ? "" : " disabled"}>${row.starred ? "★" : "☆"}</button></td>`,
     player: () =>
-      `<td class="pl"><div class="who">${teamLogoHtml(row.team, "logo", 24)}<div class="whot"><div class="l1"><span class="name player-name" title="${name}">${cardNameHtml(row)}</span>${noTagHtml(isNo)}${statusSwitchHtml(row, playerTagHtml(row), { canWrite: false })}${poolNoLogoTeamHtml(row)}${markerHtml(twoGunMarkerTexts(row, "status"))}${greyed ? poolWhyHtml(picked.short) : ""}</div><div class="l2">${poolMatchupHtml(row, opponentLabel(row), kickoff)}</div></div>${posShown ? poolPosHtml(row.pos) : ""}</div>${poolRowMessageHtml(id)}</td>`,
+      `<td class="pl"><div class="who">${teamLogoHtml(row.team, "logo", 24)}<div class="whot"><div class="l1"><span class="name player-name" title="${name}">${cardNameHtml(row)}</span>${every ? `<span class="sd-every" title="In every lineup">Every</span>` : ""}${noTagHtml(isNo)}${statusSwitchHtml(row, playerTagHtml(row), { canWrite: false })}${poolNoLogoTeamHtml(row)}${markerHtml(twoGunMarkerTexts(row, "status"))}${greyed ? poolWhyHtml(picked.short) : ""}</div><div class="l2">${poolMatchupHtml(row, opponentLabel(row), kickoff)}</div></div>${posShown ? poolPosHtml(row.pos) : ""}</div>${poolRowMessageHtml(id)}</td>`,
     salary: () => `<td class="num sal">${money(row.salary)}${markerHtml(twoGunMarkerTexts(row, "salary"))}</td>`,
     proj: () =>
       `<td class="num proj"><div class="editable-cell" data-field="proj" data-id="${idAttr(id)}">${projCellInner(row, { canReset: !noWrite })}</div></td>`,
@@ -520,6 +524,16 @@ function rightRowHtml(
       `<td class="num bar own">${ownBar}<span class="v"><div class="editable-cell" data-field="own" data-id="${idAttr(id)}">${ownCellInner(row, { canReset: !noWrite })}</div></span></td>`,
     value: () => `<td class="num bar val"><span class="v">${gradedCellHtml(row.value, row.valueGrade)}</span></td>`,
     thumbs: () => `<td class="bmp">${bumpControlHtml(row, { enabled: Boolean(poolCallbacks?.onBump) })}</td>`,
+    in: () =>
+      `<td class="ctl">${rowIconButtonHtml({
+        kind: "in",
+        on: every,
+        title: every
+          ? "In every lineup, at any slot he fits. Click to take him off"
+          : "Put him in every lineup, at any slot he fits (not in your lineup)",
+        attrs: `data-action="row-include" data-id="${idAttr(id)}"`,
+        disabled: excluded,
+      })}</td>`,
     lock: () =>
       `<td class="ctl"><button type="button" class="lk${locked ? " on" : ""}" data-action="row-lock" data-id="${idAttr(id)}" aria-pressed="${locked}" title="${locked ? "Locked in every lineup. Click to unlock" : "Lock him into your lineup and every build"}"${excluded ? " disabled" : ""}>${LOCK_ICON}</button></td>`,
     no: () => noCellHtml(row, isNo),

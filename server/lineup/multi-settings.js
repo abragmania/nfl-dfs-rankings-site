@@ -1,12 +1,12 @@
 // The Optimizer engine's constants, small helpers and settings (split from multi.js under R87, moved not edited; see multi.js for the engine's description).
 // Internal to multi.js under R87: import through multi.js, never from this file (exceptions: no-list.js, showdown-no.js and tests/no-list.test.mjs read minLineups, pctToLineups and RULE_KEYS directly).
-import { rowIsOut, statusSetting, inNeedsNumber, twogunCallsOut } from "../rank/sidelined.js?v=b8752058af"; // pure: the public site runs this engine in the browser (D69)
-import { parseEntries, globalRule } from "./qb-stacks.js?v=b8752058af"; // pure; per-QB stack settings
-import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js?v=b8752058af"; // pure; cash mode job 1, 2026-10-17
-import { resolveVariance, varianceIgnoredNotes, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js?v=b8752058af"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { validateCountRules } from "./count-rules.js?v=b8752058af"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { validateLineupRules } from "./if-rules.js?v=b8752058af"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
-import { readMaxTotalOwn } from "./max-own.js?v=b8752058af"; // pure; R88 Max total own
+import { rowIsOut, statusSetting, inNeedsNumber, twogunCallsOut } from "../rank/sidelined.js?v=a38c4974e3"; // pure: the public site runs this engine in the browser (D69)
+import { parseEntries, globalRule } from "./qb-stacks.js?v=a38c4974e3"; // pure; per-QB stack settings
+import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js?v=a38c4974e3"; // pure; cash mode job 1, 2026-10-17
+import { resolveVariance, varianceIgnoredNotes, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js?v=a38c4974e3"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { validateCountRules } from "./count-rules.js?v=a38c4974e3"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { validateLineupRules } from "./if-rules.js?v=a38c4974e3"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+import { readMaxTotalOwn } from "./max-own.js?v=a38c4974e3"; // pure; R88 Max total own
 
 // --------------------------------------------------------------------------------------------------------
 // Constants
@@ -38,7 +38,7 @@ export const LEGACY_RULE_KEYS = Object.freeze(["qbStack", "oneOffensivePerOtherT
 
 /** What the lineups maximise: "proj" (projection, as optimize.js scores it) only; "ceil" was removed (optimizer standard A21,
  *  2026-11-03) and is refused. The retired "lev" and "projMinusOwn" are built on projection with optimize.js retiredObjectiveNote's note. */
-import { OBJECTIVES } from "./objectives.js?v=b8752058af"; // the names live in a leaf so request checks need not load this engine
+import { OBJECTIVES } from "./objectives.js?v=a38c4974e3"; // the names live in a leaf so request checks need not load this engine
 export { OBJECTIVES };
 
 /** D73: the most teammates and opponents the QB stack can ask for, and the defaults (1 or more, 0 or more). */
@@ -284,7 +284,10 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     spreadDst: spreadFlag(s.spreadDst, notes),
     objective,
     fatal,
-    locks: idList(s.locks),
+    // Every lineup (crawl F19): an included man is held in every lineup at whatever slot he fits, which is what a classic lock already is
+    // to this engine, so he joins the locks here, where every later step (bends, checks, blocker trials) reads them; `includes` keeps who he is.
+    locks: heldOf(s),
+    includes: new Set(idList(s.includes)),
     excludes: new Set(idList(s.excludes)),
     allowRbGames: new Set(idList(s.allowRbGames).map(upper)),
     avoidGames: new Set(idList(s.avoidGames).map(upper)),
@@ -301,6 +304,15 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     bendNodeLimit: num(s._bendNodeLimit) ?? Infinity, // tests only; a bend's trials have no limit in use
     stats: s._stats && typeof s._stats === "object" ? s._stats : null,
   };
+}
+
+/** The locks, then each included man not already locked; with no includes, the locks exactly as given. */
+function heldOf(s) {
+  const locks = idList(s.locks);
+  const includes = idList(s.includes);
+  if (!includes.length) return locks;
+  const have = new Set(locks);
+  return [...locks, ...includes.filter((id) => !have.has(id) && have.add(id))];
 }
 
 /** A percent of the batch as whole lineups, rounded up (50% of 5 is 3); 0% is 0. The epsilon keeps 20% of 5 at 1. */

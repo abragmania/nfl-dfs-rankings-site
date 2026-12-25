@@ -98,6 +98,8 @@
 /* ---- Showdown's row controls: the Every lineup button and badge, the padlock badge, the count in the filter bar; on a touch screen the four buttons are 32px or more, in a taller row. ---- */
 .nl .ctl .row-ico.sd-row-in { width: 2rem; font-size: 0.5625rem; letter-spacing: 0; }
 .nl .tbl table.sd-pool-table col.c-in { width: 2.25rem; } /* "lineup" in the column title and "Every" on the button fit whole */
+.nl .tbl table.lineup-pool-table col.c-in { width: 2.25rem; } /* Classic's Every lineup column (crawl F19), Showdown's width */
+.nl .tbl table.lineup-pool-table #tbody td.ctl button.sd-row-in { width: 2rem; } /* "Every" whole on a touch screen's taller buttons too */
 .nl .sd-every { flex: none; padding: 0 0.25rem; border: 1px solid var(--am); color: var(--am); font-size: 0.5625rem; font-weight: 800; line-height: 0.8125rem; text-transform: uppercase; }
 .nl .sd-pool-table .sd-lock-ico { flex: none; padding: 0 0.1875rem; border: 1px solid currentColor; line-height: 0.8125rem; }
 .nl .sd-every-count { color: var(--mu); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
