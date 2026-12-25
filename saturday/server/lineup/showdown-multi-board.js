@@ -4,7 +4,7 @@
 // lineup (checkShowdownLineup), the Max % / Min % reader (pctMap), a figure build's projection total, the batch's Captain and
 // FLEX exposure (exposureOf), and the small number and id helpers the engine shares with them. showdown-multi.js imports these
 // and re-exports the public ones, so every caller still imports from showdown-multi.js. Pure: no network, no clock, no file.
-import { showdownCandidates, rosterable, SHOWDOWN_SLOTS, SHOWDOWN_MAX_FROM_TEAM, CPT_MULTIPLIER } from "./showdown.js?v=61585439f3";
+import { showdownCandidates, rosterable, SHOWDOWN_SLOTS, SHOWDOWN_MAX_FROM_TEAM, CPT_MULTIPLIER } from "./showdown.js?v=0d9f71c709";
 
 export const SHOWDOWN_CAP = 50000;
 

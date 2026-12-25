@@ -12,9 +12,9 @@
 // D27 (his unmatched names listed under board.unmatched.bySource.twogun); D29 (his ownership is a published number;
 // a player he lists none for keeps the current number or a blank); D30 (stale only when TwoGun has something up that the
 // app does not hold, never by an age); R82 (row.src.status is "twogun", "espn", "sleeper" or null); D40 (the recipes say where every figure came from); D52 (a player he projects loses the blend's "no projection" flags so he is not hidden or left out).
-import { remergeOverrides } from "../rank/remerge.js?v=2e57e2cc7b";
-import { spreadForTeam } from "../rank/games.js?v=2e57e2cc7b";
-import { toNumber } from "../rank/value-core.js?v=2e57e2cc7b";
+import { remergeOverrides } from "../rank/remerge.js?v=e54d71d8de";
+import { spreadForTeam } from "../rank/games.js?v=e54d71d8de";
+import { toNumber } from "../rank/value-core.js?v=e54d71d8de";
 import {
   rowIsInactive,
   rowHideKind,
@@ -22,11 +22,11 @@ import {
   uploadStampText,
   listWordsOf,
   listFeedOf,
-} from "../rank/sidelined.js?v=2e57e2cc7b";
-import { noLocalPaths } from "../lib/notes.js?v=2e57e2cc7b";
-import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=2e57e2cc7b";
-import { easternClockText } from "../lib/et.js?v=2e57e2cc7b";
-import { TWOGUN_ID } from "../sources/selection-core.js?v=2e57e2cc7b";
+} from "../rank/sidelined.js?v=e54d71d8de";
+import { noLocalPaths } from "../lib/notes.js?v=e54d71d8de";
+import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=e54d71d8de";
+import { easternClockText } from "../lib/et.js?v=e54d71d8de";
+import { TWOGUN_ID } from "../sources/selection-core.js?v=e54d71d8de";
 
 export { TWOGUN_ID }; // the one copy lives in selection-core.js
 export const TWOGUN_LABEL = "TwoGun";

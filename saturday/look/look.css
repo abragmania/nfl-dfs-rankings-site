@@ -1022,3 +1022,24 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .opt .act .two{display:flex;flex-wrap:wrap}
 .nl .opt .act .two button.ol,.nl .opt .act>button.seelu,.nl .sd-opt .sd-opt-go .sd-done-row .seelu{flex:0 0 auto;width:auto}
 .nl .opt .opt-tlogo{width:1rem;height:1rem;object-fit:contain;vertical-align:middle;margin-right:0.25rem}
+/* A phone on its side has about 390px of height (rules repo 1:28 AM 12-25): the header's three rows fold to one row that swipes sideways, the
+   status panel drops below it on the screen (fixed, so the swiping row cannot clip it), the Lineups summary takes one row, and the pinned
+   Lineups bar is one swiping row, so the cards get the screen. */
+@media (max-width:900px) and (orientation:landscape) and (max-height:500px){
+  html .nl .top{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;gap:0.375rem;padding:0.25rem 0}
+  html body .nl .top>:is(div,nav,span,a){flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:none!important;overflow:visible!important} /* each group its own width, so none spills over its neighbour; important because the header's own rules carry ids */
+  html .nl .top .pnpanel{position:fixed;left:0.5rem;top:3rem}
+  /* The row's order: tabs, slates, then Pull now and the data status in view (he always sees when data is stale), the rest, the themes last (rules repo 1:35 AM 12-25). */
+  html body .nl .top>.vtabs{order:1!important}
+  html body .nl .top>#top-slates{order:2!important}
+  html body .nl .top>.header-actions{order:3!important}
+  html body .nl .top>.header-actions>.pull-group{order:-1!important}
+  html body .nl .top>#tg-mode{order:4!important}
+  html body .nl .top>#mode-row{order:5!important}
+  html body .nl .top>.themes{order:9!important}
+  html .nl #lineups .lt-sum{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html .nl #lineups .lt-top{flex-direction:row;align-items:center}
+  html .nl #lineups .lt-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  html .nl #lineups .lt-bar>*{flex:none}
+  html .nl #lineups .lt-sort{flex-wrap:nowrap}
+}

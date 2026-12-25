@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=2e57e2cc7b";
-import { asOfText, figureLine } from "./figures-label.js?v=2e57e2cc7b";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=2e57e2cc7b";
+import { escapeHtml, dec1 } from "../format.js?v=e54d71d8de";
+import { asOfText, figureLine } from "./figures-label.js?v=e54d71d8de";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=e54d71d8de";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=2e57e2cc7b"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=e54d71d8de"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
