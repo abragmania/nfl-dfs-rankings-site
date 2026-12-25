@@ -4,7 +4,7 @@
 // are one NO: the build leaves him out of both seats unless he is locked or included, or held to his Min % share (server/lineup/showdown-no.js).
 // Kept per game and mode with the Lock and Exclude picks (optimizer-state.js `no`); the buttons carry data-sd-opt, so optimizer.js wirePoolControls
 // wires them as it wires Lock and Exclude. Markup only, pure.
-import { escapeHtml } from "../format.js?v=ef49527a10";
+import { escapeHtml } from "../format.js?v=f6d62ae3dd";
 
 const modeWord = (mode) => (mode === "cash" ? "Cash" : "GPP");
 
