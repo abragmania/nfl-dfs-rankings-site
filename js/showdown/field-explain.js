@@ -3,7 +3,7 @@
 // "estimate" label with the basis it carries on hover, and the panel's two verdict lines. Pure and browser-safe, its own file to keep
 // lineup-meter.js and meter-face.js under the 600-line ceiling. Every figure here comes from the server's answer (`parts`, `left`, `gap`, `scale`, `model`); nothing is a
 // number typed in by hand except the two fall-back ends of the scale and the 10-copy line below which a figure is an estimate.
-import { escapeHtml, money, dec1 } from "../format.js?v=27f34321f3";
+import { escapeHtml, money, dec1 } from "../format.js?v=389c872017";
 
 export const COPIES_FLOOR = 0.01; // below this a figure reads "<0.01"
 

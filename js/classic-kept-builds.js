@@ -4,8 +4,8 @@
 // Remove build is kept there too. The page's tab state stays the page's: this module turns a tab's `results` into the kept record and back, and lays the
 // server's list on the tabs when the slate on screen is read. On the public site the stand-in answers keptInBrowser and nothing changes (page-only, as before).
 // Classic builds were never in the browser's storage, so there is nothing to copy up.
-import { createKeptBuilds } from "./kept-builds.js?v=27f34321f3";
-import { classicSlateId, BUILD_MODES, shownTime } from "./kept-builds-core.js?v=27f34321f3";
+import { createKeptBuilds } from "./kept-builds.js?v=389c872017";
+import { classicSlateId, BUILD_MODES, shownTime } from "./kept-builds-core.js?v=389c872017";
 
 const client = createKeptBuilds();
 let shownId = null; // the slate on screen

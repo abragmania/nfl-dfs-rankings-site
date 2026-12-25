@@ -22,8 +22,8 @@ import {
   isPaced,
   isForbid,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=1afbf5c890";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=1afbf5c890";
+} from "./if-rules.js?v=c9464066eb";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=c9464066eb";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });

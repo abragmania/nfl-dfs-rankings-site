@@ -15,24 +15,24 @@
     })();
   </script>
   <title>NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="site/site.css?v=1afbf5c890">
-  <link rel="stylesheet" href="player-card.css?v=1afbf5c890" />
+  <link rel="stylesheet" href="style.css?v=c9464066eb" />
+  <link rel="stylesheet" href="site/site.css?v=c9464066eb">
+  <link rel="stylesheet" href="player-card.css?v=c9464066eb" />
   <!-- The approved classic look: the app's own copy of NBA's stylesheets at commit a39b37e, scoped under .nl (never a live link), and NFL's additions. -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="look/board.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="look/lineups.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="look/theme-light.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="look/look.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="look/compare.css?v=1afbf5c890" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
-  <link rel="stylesheet" href="look/rules.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="look/spots.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="entries.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="log.css?v=1afbf5c890" /><!-- Adam 12-14: the Log tab -->
+  <link rel="stylesheet" href="look/board.css?v=c9464066eb" />
+  <link rel="stylesheet" href="look/lineups.css?v=c9464066eb" />
+  <link rel="stylesheet" href="look/theme-light.css?v=c9464066eb" />
+  <link rel="stylesheet" href="look/look.css?v=c9464066eb" />
+  <link rel="stylesheet" href="look/compare.css?v=c9464066eb" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
+  <link rel="stylesheet" href="look/rules.css?v=c9464066eb" />
+  <link rel="stylesheet" href="look/spots.css?v=c9464066eb" />
+  <link rel="stylesheet" href="entries.css?v=c9464066eb" />
+  <link rel="stylesheet" href="log.css?v=c9464066eb" /><!-- Adam 12-14: the Log tab -->
 
-  <link rel="stylesheet" href="optimizer-rows.css?v=1afbf5c890" />
-  <link rel="stylesheet" href="look/list-look.css?v=1afbf5c890" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
-  <link rel="stylesheet" href="look/theme-navy.css?v=1afbf5c890" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
+  <link rel="stylesheet" href="optimizer-rows.css?v=c9464066eb" />
+  <link rel="stylesheet" href="look/list-look.css?v=c9464066eb" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
+  <link rel="stylesheet" href="look/theme-navy.css?v=c9464066eb" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
   <script>
     // Dark mode is the default (2026-09-27 brief): set <html data-theme> before first paint so the
     // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light",
@@ -130,6 +130,8 @@
     <div id="injuries-panel" class="panel" hidden></div>
     <!-- The Cash ranks tab (cash-ranks-tab.js): each man's share of the near-best cash lineups, the must-plays, a column per position and the best lineup. -->
     <div id="cash-ranks-panel" class="panel" hidden></div>
+    <!-- The GM tab (gm-tab.js): one game's two offenses, six depth-chart columns each. -->
+    <div id="gm-panel" class="panel" hidden></div>
     <div id="empty-state" class="empty-state" hidden></div>
   </main>
 
@@ -168,8 +170,8 @@
   <div class="nl toast-host"><div id="toast" class="toast" role="status" hidden></div></div>
 
   <script>window.__NFLDFS_STORAGE_NS="nfldfs-saturday:";</script>
-  <script type="module" src="site/storage-ns.js?v=1afbf5c890"></script>
-  <script type="module" src="app.js?v=1afbf5c890"></script>
+  <script type="module" src="site/storage-ns.js?v=c9464066eb"></script>
+  <script type="module" src="app.js?v=c9464066eb"></script>
   <script>
     // Dev/QA convenience only: "?tab=lineup" (or any tab key) clicks that tab's button once it exists,
     // so a headless screenshot can land straight on a non-default tab without a separate DevTools
@@ -233,6 +235,6 @@
       }, 100);
     })();
   </script>
-  <script type="module" src="site/site.js?v=1afbf5c890"></script>
+  <script type="module" src="site/site.js?v=c9464066eb"></script>
 </body>
 </html>
