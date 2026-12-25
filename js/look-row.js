@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=55b64c0b60";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=55b64c0b60";
-import { teamColours } from "./lineup-card.js?v=55b64c0b60";
-import { liftForDark } from "./team-palette.js?v=55b64c0b60";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=55b64c0b60";
-import { TAG_TITLE } from "./card-gone.js?v=55b64c0b60";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=55b64c0b60";
+import { escapeHtml, money } from "./format.js?v=41c0412b5f";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=41c0412b5f";
+import { teamColours } from "./lineup-card.js?v=41c0412b5f";
+import { liftForDark } from "./team-palette.js?v=41c0412b5f";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=41c0412b5f";
+import { TAG_TITLE } from "./card-gone.js?v=41c0412b5f";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=41c0412b5f";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -148,12 +148,16 @@ export function fitListNames(root = typeof document !== "undefined" ? document :
   watchLists(root);
   root?.querySelectorAll?.(".lineup-pool-table td.pl .l1 .name").forEach((n) => {
     n.style.fontSize = "";
-    if (n.scrollWidth <= n.clientWidth + 1) return;
+    // Measured to the fraction of a pixel: whole-pixel scrollWidth and clientWidth read equal while the text ran 0.4px over and the browser still drew the ellipsis (the rules repo's 4:40 AM picture).
+    const text = n.querySelector(".nm-full") ?? n.firstElementChild ?? n;
+    const fits = () =>
+      text.getBoundingClientRect().width <= n.getBoundingClientRect().width + 0.01 && n.scrollWidth <= n.clientWidth;
+    if (fits()) return;
     const base = parseFloat(getComputedStyle(n).fontSize);
     if (!(base > 0)) return;
     for (const step of NAME_STEPS) {
       n.style.fontSize = `${(base * step).toFixed(2)}px`;
-      if (n.scrollWidth <= n.clientWidth + 1) return;
+      if (fits()) return;
     }
   });
 }
