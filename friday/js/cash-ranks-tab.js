@@ -5,18 +5,18 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store } from "./state.js?v=8d49278199";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=8d49278199";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=8d49278199";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=8d49278199";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=8d49278199";
-import { readMemory } from "./memory.js?v=8d49278199";
-import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=8d49278199";
-import { postLineupGenerate } from "./api.js?v=8d49278199";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=8d49278199";
-import { posPillHtml } from "./showdown/table.js?v=8d49278199";
-import { statusSegHtml, statusSwitchHtml } from "./status-switch.js?v=8d49278199";
-import { cardPlayerRowHtml, cardDecor, shortName } from "./lineup-card.js?v=8d49278199";
+import { store } from "./state.js?v=efbea81330";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=efbea81330";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=efbea81330";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=efbea81330";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=efbea81330";
+import { readMemory } from "./memory.js?v=efbea81330";
+import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=efbea81330";
+import { postLineupGenerate } from "./api.js?v=efbea81330";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=efbea81330";
+import { posPillHtml } from "./showdown/table.js?v=efbea81330";
+import { statusSegHtml, statusSwitchHtml } from "./status-switch.js?v=efbea81330";
+import { cardPlayerRowHtml, cardDecor, shortName } from "./lineup-card.js?v=efbea81330";
 import {
   cashRanksRequest,
   nearBest,
@@ -30,7 +30,7 @@ import {
   stopNoteOf,
   CASH_RANK_POSITIONS,
   NEAR_BEST_PCT,
-} from "./cash-ranks.js?v=8d49278199";
+} from "./cash-ranks.js?v=efbea81330";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -230,11 +230,11 @@ function subLineHtml(row) {
 }
 
 /** The large card: the must-plays and the top man of each column. */
-function bigCardHtml(s, r, held, { must = false } = {}) {
+function bigCardHtml(s, r, held, { must = false, nameCls = null } = {}) {
   const row = s.row ?? { id: s.id, name: s.id };
   const id = String(s.id);
   return `<div class="cr-card${must ? " cr-must-card" : ""}" data-id="${attr(id)}">
-    <div class="cr-who" data-card-id="${attr(id)}">${playerIdentityHtml(row, { tag: "main", pos: true, posHtml: posPillHtml, nameCls: nameSizeClass(row.name) })}</div>
+    <div class="cr-who" data-card-id="${attr(id)}">${playerIdentityHtml(row, { tag: "main", pos: true, posHtml: posPillHtml, nameCls: nameCls ?? nameSizeClass(row.name) })}</div>
     ${subLineHtml(row)}
     <div class="cr-share"><b>${Math.round(s.share)}%</b> <span>${escapeHtml(shareOfText(r.near.within.length, r.near.capped, r.near.incomplete))}</span></div>
     <div class="cr-figs">${figuresHtml(row, r.basis)}</div>
@@ -372,8 +372,12 @@ function panelHtml(board) {
   const err = errText ? `<div class="cr-err cr-err-${view.errorTone}" role="status">${escapeHtml(errText)}</div>` : "";
   const waiting = !r && view.running ? `<div class="cr-wait">Finding the best cash lineups...</div>` : "";
   const must = r?.columns.must ?? [];
+  // One name size across the row, the one its longest name needs, so the share figures line up.
+  const mustNameCls = nameSizeClass(
+    must.map((s) => String(s.row?.name ?? s.id)).reduce((a, b) => (b.length > a.length ? b : a), ""),
+  );
   const mustHtml = must.length
-    ? `<section class="cr-must"><div class="cr-sec-h"><b>Must play</b> <span>${must.length}</span></div><div class="cr-must-grid">${must.map((s) => bigCardHtml(s, r, held, { must: true })).join("")}</div></section>`
+    ? `<section class="cr-must"><div class="cr-sec-h"><b>Must play</b> <span>${must.length}</span></div><div class="cr-must-grid">${must.map((s) => bigCardHtml(s, r, held, { must: true, nameCls: mustNameCls })).join("")}</div></section>`
     : "";
   const depth = r ? Math.max(0, ...CASH_RANK_POSITIONS.map((p) => shownRest(p, r.columns.byPos[p] ?? []).length)) : 0;
   const chipsOf = (p) => must.filter((s) => String(s.row?.pos ?? "").toUpperCase() === p);

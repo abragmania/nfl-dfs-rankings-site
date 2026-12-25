@@ -1,7 +1,7 @@
 // One colour per team for the lineup card rows, picked so no two teams on the slate look alike (Team rows, Adam
 // 2026-10-18: every team keeps its real primary; close colours are told apart by lightness, never a hue shift; only a primary on the page background may take its secondary). Pure and browser-safe.
-import { TEAM_BY_ABBR } from "./teams-data.js?v=e24e28374c";
-import { contrastRatio } from "./format.js?v=e24e28374c";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=a6cdba5036";
+import { contrastRatio } from "./format.js?v=a6cdba5036";
 
 // Two colours clash when their CIELAB distance (CIE76 delta E) is under this: below it a reader cannot tell two rows apart.
 // One distance for the clash test and the nudge (Adam 2026-10-18: "give each team its own color scheme and they all look

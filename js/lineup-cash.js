@@ -2,9 +2,9 @@
 // Must = the lock, Want = his cash pool, Fine = the default; Want and Fine retired Monday 11-23 item 4 for NBA's Lock, NO and Exclude). No DOM access; lineup.js (job 3b) wires it.
 // lineup.js savePersisted writes playerMax, playerMin, mode, cash (the Want lists only, kept and ignored since 11-23), sort and the count-defaults version; the slots, locks, excludes, stack panels, Spread defenses, avoided games and Cash's
 // lineup count and cap per team live per slate in the browser's one memory (memory.js, lineup-memory-sync.js). loadedId and saveName live in memory (swapModeStash keeps them).
-import { escapeHtml, money, dec1 } from "./format.js?v=e24e28374c";
-import { shownTotal } from "./totals.js?v=e24e28374c";
-import { rowIsOut } from "./out.js?v=e24e28374c";
+import { escapeHtml, money, dec1 } from "./format.js?v=a6cdba5036";
+import { shownTotal } from "./totals.js?v=a6cdba5036";
+import { rowIsOut } from "./out.js?v=a6cdba5036";
 
 const SALARY_CAP = 50000;
 export const UNUSED_CAP_WARN = 400;

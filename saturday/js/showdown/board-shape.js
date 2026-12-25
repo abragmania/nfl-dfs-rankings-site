@@ -1,8 +1,8 @@
 // The Showdown board's pure shaping, moved verbatim out of view.js (the 600-line cap, 2026-10-22): the
 // normalize step a loaded board goes through, the Rankings table's sort and filter, and two small words helpers for the header band
 // and the legend. Nothing here reads view.js's state; view.js passes what each function needs and owns the request tokens and the DOM.
-import { TEAM_BY_ABBR } from "../teams-data.js?v=67762eebbf";
-import { applyGrades } from "../grade.js?v=67762eebbf";
+import { TEAM_BY_ABBR } from "../teams-data.js?v=3fc9c918e4";
+import { applyGrades } from "../grade.js?v=3fc9c918e4";
 
 // --------------------------------------------------------------------------------------------------------
 // Normalize: real field names only (server/showdown/board.js rows and server/showdown/routes.js
