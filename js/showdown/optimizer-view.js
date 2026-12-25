@@ -3,23 +3,25 @@
 // tables, and each pool row's Min % / Max % boxes and lock / In / exclude buttons. Markup only, from
 // the classic Optimizer's own helpers and classes (public/js/lineup.js optimizerControlsHtml, cashControlsHtml,
 // optimizerFooterHtml, newLineupsTabHtml, optLineupCardHtml, rightRowHtml); optimizer.js owns the state and the requests.
-import { escapeHtml, dec1 } from "../format.js?v=5e67b0ea21";
-import { buildingHtml, goLabelHtml, buildingRowClass, BUILDING_LABEL } from "../lineup-stop.js?v=5e67b0ea21";
-import { statusLineHtml } from "../row-message.js?v=5e67b0ea21"; // A14: red only for an error
-import { panelHeadHtml, numberBoxHtml, countNote } from "../lineup-settings.js?v=5e67b0ea21";
-import { cashMedianText, unusedCapText, builtInTextCash } from "../lineup-cash.js?v=5e67b0ea21";
-import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=5e67b0ea21"; // A11
-import { BUILD_FINISHED, SHOW_RESULTS } from "../build-notice.js?v=5e67b0ea21"; // A15: the words beside the Build button after a build
-import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js?v=5e67b0ea21"; // NBA parity batch 2 items 5 and 6: classic's card row
-import { optExposureHtml, seatEntries } from "../lineup-exposure.js?v=5e67b0ea21"; // A10: the one exposure table
-import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js?v=5e67b0ea21";
-import { showdownPalette } from "./lineup-look.js?v=5e67b0ea21";
-import { posPillHtml } from "./table.js?v=5e67b0ea21"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
-import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js?v=5e67b0ea21";
-import { poolValue } from "./pool.js?v=5e67b0ea21"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
-import { likelyFactText } from "./likely-copies.js?v=5e67b0ea21";
-import { keyFigHtml, copiesLabel, offBestText } from "./meter-face.js?v=5e67b0ea21"; // the key figures the meter shows, on the card strip too
-import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js?v=5e67b0ea21"; // the field model's words (D82)
+import { escapeHtml, dec1 } from "../format.js?v=52885bff5b";
+import { buildingHtml, goLabelHtml, buildingRowClass, BUILDING_LABEL } from "../lineup-stop.js?v=52885bff5b";
+import { statusLineHtml } from "../row-message.js?v=52885bff5b"; // A14: red only for an error
+import { panelHeadHtml, numberBoxHtml, countNote } from "../lineup-settings.js?v=52885bff5b";
+import { cashMedianText, unusedCapText, builtInTextCash } from "../lineup-cash.js?v=52885bff5b";
+import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=52885bff5b"; // A11
+import { BUILD_FINISHED, SHOW_RESULTS } from "../build-notice.js?v=52885bff5b"; // A15: the words beside the Build button after a build
+import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js?v=52885bff5b"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { lookHeadRowHtml } from "../look-row.js?v=52885bff5b"; // the cards' Sal / Proj / Own title row, classic's
+import { optExposureHtml, seatEntries } from "../lineup-exposure.js?v=52885bff5b"; // A10: the one exposure table
+import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js?v=52885bff5b";
+import { showdownPalette } from "./lineup-look.js?v=52885bff5b";
+import { posPillHtml } from "./table.js?v=52885bff5b"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
+import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js?v=52885bff5b";
+import { whenText } from "./figures-label.js?v=52885bff5b";
+import { poolValue } from "./pool.js?v=52885bff5b"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
+import { likelyFactText } from "./likely-copies.js?v=52885bff5b";
+import { keyFigHtml, copiesLabel, offBestText } from "./meter-face.js?v=52885bff5b"; // the key figures the meter shows, on the card strip too
+import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js?v=52885bff5b"; // the field model's words (D82)
 import {
   OBJECTIVES,
   TEAM_MAX_TOP,
@@ -42,14 +44,14 @@ import {
   isNo,
   parseGppWithin,
   parseGppCopies,
-} from "./optimizer-state.js?v=5e67b0ea21";
-import { noButtonHtml } from "./no-picks.js?v=5e67b0ea21"; // NBA parity batch 2 item 1: classic's NO button
-import { filterLineups } from "../lineup-filter.js?v=5e67b0ea21";
-import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js?v=5e67b0ea21"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=5e67b0ea21"; // A13, C11: Load on a result card asks before replacing unsaved slots
-import { crossedNoteHtml } from "../limit-cross.js?v=5e67b0ea21"; // item 18
-import { refusalNoteHtml } from "../limit-box.js?v=5e67b0ea21"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
-import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js?v=5e67b0ea21"; // the Variance % row, classic's too
+} from "./optimizer-state.js?v=52885bff5b";
+import { noButtonHtml } from "./no-picks.js?v=52885bff5b"; // NBA parity batch 2 item 1: classic's NO button
+import { filterLineups } from "../lineup-filter.js?v=52885bff5b";
+import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js?v=52885bff5b"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=52885bff5b"; // A13, C11: Load on a result card asks before replacing unsaved slots
+import { crossedNoteHtml } from "../limit-cross.js?v=52885bff5b"; // item 18
+import { refusalNoteHtml } from "../limit-box.js?v=52885bff5b"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
+import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js?v=52885bff5b"; // the Variance % row, classic's too
 
 // Classic's words (lineup-view.js NO_MATCH_TEXT) for a filter no lineup passes.
 export const NO_MATCH_TEXT = "No lineups here have all of the chosen players."; // the saved section's too (optimizer.js optimizerSavedFilter)
@@ -113,7 +115,9 @@ export function teamLimitsHtml(ms, board) {
     const words = `${t} ${which === "min" ? "minimum" : "maximum"}`;
     return `<input class="tgl-box${teamBoxBad(text, which) ? " invalid" : ""}" data-sd-team="${escapeHtml(t)}" data-sd-team-op="${which}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${which === "min" ? "0" : String(TEAM_MAX_TOP)}" value="${escapeHtml(text)}" aria-label="${escapeHtml(words)}" />`;
   };
-  const head = `<span class="sd-tl-title">Team limits</span><span class="sd-tl-head">Min</span><span class="sd-tl-head">Max</span><span class="tgl-hint">Blank Min is 0; blank Max is ${TEAM_MAX_TOP}, DraftKings' rule. Your locked men always go in.</span>`;
+  // The rule for blank boxes is the title's hover, not a line under the grid (Adam's iPad walk of 12-24).
+  const hint = `Blank Min is 0; blank Max is ${TEAM_MAX_TOP}, DraftKings' rule. Your locked men always go in.`;
+  const head = `<span class="sd-tl-title" title="${escapeHtml(hint)}">Team limits</span><span class="sd-tl-head">Min</span><span class="sd-tl-head">Max</span>`;
   const lines = teams
     .map((t) => `<span class="tgl-team">${escapeHtml(t)}</span>${box(t, "min")}${box(t, "max")}`)
     .join("");
@@ -333,7 +337,7 @@ export function cardHtml(lineup, index, o) {
           <button type="button" class="saved-lineup-btn danger" data-sd-opt-discard="${uid}"${o.busy ? " disabled" : ""}>Discard</button>
         </span>
       </div>
-      ${banner}<div class="opt-card-players ${SD_LOOK_ROWS}">${rows}</div>
+      ${banner}<div class="opt-card-players ${SD_LOOK_ROWS}">${lookHeadRowHtml()}${rows}</div>
       ${totals}
       ${o.cash ? "" : cardMeterHtml(lineup.meter)}
       ${o.cash ? "" : cardGppHtml(lineup.gpp)}
@@ -362,18 +366,47 @@ export function batchHeadText(r, n) {
   return `${n} lineup${n === 1 ? "" : "s"} from the last Build (${r.boardMode === "twogun" ? "TwoGun's projections" : "this game's sources"}, by ${OBJECTIVE_WORD[r.objective] ?? "projection"})`;
 }
 
+/** The projection and ownership halves the provenance lines read: the meter's halves on GPP (which carry the as-of's kind), else the
+ *  answer's projection and ownership, else the board's own build time; null for a half none of those names. */
+function provenanceHalves(r) {
+  const named = (h) => Boolean(h && (h.source || h.asOf));
+  const board = r.boardBuiltAt ? { asOf: r.boardBuiltAt, asOfFrom: "board built" } : null;
+  const proj = [r.meter?.projection?.posted ? r.meter.projection : null, r.projection, board].find(named) ?? null;
+  const own =
+    [
+      r.meter?.ownership?.posted ? r.meter.ownership : null,
+      r.ownership?.status === "posted" || (r.ownership && !("status" in r.ownership)) ? r.ownership : null,
+      board,
+    ].find(named) ?? null;
+  return { proj, own };
+}
+
+/** The clock time of an as-of ("7:15 PM"), else the as-of as the page writes it; null when missing. */
+function clockOf(half) {
+  const when = whenText(half?.asOf);
+  if (when === null) return null;
+  const m = /\d{1,2}:\d{2}\s*[AP]M/i.exec(when);
+  return m ? m[0] : when;
+}
+
+/** The Lineups tab's short source line for a build (Adam 12-24): its source and time, "TwoGun · 7:15 PM"; the ownership half is
+ *  added only when its source or time differs ("TwoGun · 7:15 PM · Ownership: RotoGrinders · 6:40 PM"). The full line stays on the
+ *  hover (provenanceText). "" when neither half is named. */
+export function provenanceShort(r) {
+  const { proj, own } = provenanceHalves(r);
+  const label = (name) => (typeof name === "string" && name ? name : "this game's sources");
+  const part = (half, name) => [label(name), clockOf(half) ?? "time missing"].join(" · ");
+  const p = proj ? part(proj, r.names?.projection) : null;
+  const o = own ? part(own, r.names?.ownership) : null;
+  if (p && o && o !== p) return `${p} · Ownership: ${o}`;
+  return p ?? (o ? `Ownership: ${o}` : "");
+}
+
 /** The source and as-of of the batch's figures (every figure carries its source): "Projections: TwoGun, Oct 19, 6:07 PM ·
  *  Ownership: TwoGun, ...": the meter's halves on GPP (which carry the as-of's kind), else the answer's projection and ownership
  *  (board.figures), else the board's own build time; each half named as the board names it at Make (r.names, figures-label.js halfName). */
 export function provenanceText(r) {
-  const named = (h) => Boolean(h && (h.source || h.asOf));
-  const board = r.boardBuiltAt ? { asOf: r.boardBuiltAt, asOfFrom: "board built" } : null;
-  const proj = [r.meter?.projection?.posted ? r.meter.projection : null, r.projection, board].find(named);
-  const own = [
-    r.meter?.ownership?.posted ? r.meter.ownership : null,
-    r.ownership?.status === "posted" || (r.ownership && !("status" in r.ownership)) ? r.ownership : null,
-    board,
-  ].find(named);
+  const { proj, own } = provenanceHalves(r);
   return [
     proj ? sourceLineText(proj, r.names?.projection, "Projections") : null,
     own ? sourceLineText(own, r.names?.ownership, "Ownership") : null,
@@ -404,9 +437,16 @@ export function exposureHtml(lineups, board, expState, marks, pick = null, of = 
     of === null
       ? `${n} ${noun} lineup${n === 1 ? "" : "s"}`
       : `${n} of ${of} ${noun} lineup${of === 1 ? "" : "s"}, filtered`;
+  // The Lineups tab's table says only "5 built" (Adam's iPad walk of 12-24): its CPT and FLEX columns show the seats apart.
+  const subtitle =
+    noun === "built"
+      ? of === null
+        ? `${n} built`
+        : `${n} of ${of} built`
+      : `${lead}; Captain and FLEX counted apart, never summed`;
   return optExposureHtml(entries, expState, "seats", pick, marks, {
     title: "Exposure",
-    subtitle: `${lead}; Captain and FLEX counted apart, never summed`,
+    subtitle,
     posHtml: posPillHtml, // Adam 2026-10-22: the lists' coloured position pill
   });
 }

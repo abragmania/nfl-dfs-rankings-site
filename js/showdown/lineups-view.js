@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=5e67b0ea21";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=5e67b0ea21";
-import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=5e67b0ea21";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=5e67b0ea21";
+import { escapeHtml } from "../format.js?v=52885bff5b";
+import { cardHtml, exposureHtml, provenanceShort, provenanceText, provenanceTitle } from "./optimizer-view.js?v=52885bff5b";
+import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=52885bff5b";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=52885bff5b";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=5e67b0ea21"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=5e67b0ea21";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=5e67b0ea21";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=5e67b0ea21";
-import { numberLineups } from "../lineup-tags.js?v=5e67b0ea21";
-import { lineupModeOf } from "../lineup-cash.js?v=5e67b0ea21";
-import { lineupTotals } from "../lineup-totals.js?v=5e67b0ea21";
-import { statusLineHtml } from "../row-message.js?v=5e67b0ea21";
-import { playerFigures } from "./lineup-meter.js?v=5e67b0ea21";
-import { findRow } from "./lineup-saved.js?v=5e67b0ea21";
-import { noLineHtml } from "../no-picks.js?v=5e67b0ea21"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=52885bff5b"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=52885bff5b";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=52885bff5b";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=52885bff5b";
+import { numberLineups } from "../lineup-tags.js?v=52885bff5b";
+import { lineupModeOf } from "../lineup-cash.js?v=52885bff5b";
+import { lineupTotals } from "../lineup-totals.js?v=52885bff5b";
+import { statusLineHtml } from "../row-message.js?v=52885bff5b";
+import { playerFigures } from "./lineup-meter.js?v=52885bff5b";
+import { findRow } from "./lineup-saved.js?v=52885bff5b";
+import { noLineHtml } from "../no-picks.js?v=52885bff5b"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -31,7 +31,7 @@ import {
   spotFootHtml,
   spotFiltered,
   spotEmptyText,
-} from "../saved-spots.js?v=5e67b0ea21"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=52885bff5b"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -43,7 +43,7 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=5e67b0ea21";
+} from "./lineups-store.js?v=52885bff5b";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -181,9 +181,31 @@ function buildInfoHtml(b) {
     b.mode === "cash"
       ? `Built by ${b.basis === "median" ? "TwoGun's median" : "projection"}`
       : `Built from ${b.boardMode === "twogun" ? "TwoGun's projections" : "this game's sources"}, by ${OBJECTIVE_WORD[b.objective] ?? "projection"}`;
-  const prov = provenanceText(b);
-  const title = provenanceTitle(b);
-  return `<div class="opt-note sdl-build-note"${title ? ` title="${escapeHtml(title)}"` : ""}>${escapeHtml([basis, prov].filter(Boolean).join(" · "))}</div>${optNotesHtml(b.notes)}`;
+  // The line itself is only the source and time (Adam 12-24, "TwoGun · 7:15 PM"); how it was built and the full source lines stay on its hover.
+  const full = [basis, provenanceText(b)].filter(Boolean).join(" · ");
+  const title = [full, provenanceTitle(b)].filter(Boolean).join("\n");
+  const short = provenanceShort(b);
+  return `${short ? `<div class="opt-note sdl-build-note" title="${escapeHtml(title)}">${escapeHtml(short)}</div>` : ""}${optNotesHtml(drawnNotes(b.notes))}`;
+}
+
+/** A GPP build shows one short line, whatever its stored notes say (a build kept from before the short note printed forty lines of shapes): mode, within N% of
+ *  best, max copies; the per-shape list and every other GPP sentence stay off the screen (rules repo 8:28 PM 12-24). Other builds' notes are drawn as stored. */
+export function drawnNotes(notes) {
+  const list = (notes ?? []).filter((n) => typeof n === "string");
+  const gpp = list.filter((n) => /^GPP build mode/.test(n));
+  if (!gpp.length) return list;
+  const all = gpp.join(" ");
+  const within = all.match(/within (\d+(?:\.\d+)?)% of (?:the )?best/);
+  const copies = all.match(/max (\d+) copies|at most (\d+) (?:estimated )?copies/);
+  return [
+    [
+      "GPP build mode",
+      within ? `within ${within[1]}% of best` : "",
+      copies ? `max ${copies[1] ?? copies[2]} copies` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  ];
 }
 
 function buildHeadHtml(b, ui, exposureOn) {

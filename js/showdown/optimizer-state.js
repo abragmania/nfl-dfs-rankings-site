@@ -11,10 +11,10 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=5e67b0ea21";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=5e67b0ea21";
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=5e67b0ea21"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=5e67b0ea21";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=52885bff5b";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=52885bff5b";
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=52885bff5b"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=52885bff5b";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -22,7 +22,7 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=5e67b0ea21"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=52885bff5b"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -376,11 +376,7 @@ export function statusLineText(ms, board, seated = []) {
   const parts = [];
   const inc = ms.includes.filter((id) => rowOf.has(id));
   if (inc.length) parts.push(`${inc.length} included: ${inc.map(nameOf).join(", ")}`);
-  // Round 3 fix batch (item 11), the classic Optimizer's words: a man clicked into the lineup is held by the Build and said as in the lineup; a padlock only as locked.
-  const padlocked = new Set(ms.locks);
-  const inLineup = seated.filter((id) => candOf.has(id) && !padlocked.has(id));
-  // A count only: the men are in the working lineup's vertical card just below (rule R97, Adam 7:19 PM 12-24).
-  if (inLineup.length) parts.push(`${inLineup.length} in the lineup`);
+  // The men clicked into the lineup are not counted here: the working lineup is just below (Adam's iPad walk of 12-24); a padlock is said as locked.
   const locks = ms.locks.filter((id) => candOf.has(id)).map(label);
   if (locks.length) parts.push(`${locks.length} locked: ${locks.join(", ")}`);
   return parts.join(" · ");

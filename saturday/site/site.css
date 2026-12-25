@@ -20,6 +20,18 @@
     text-overflow: ellipsis;
   }
 }
+/* The published line: in full on a wide screen; up to 1180 only its time ("Published 7:43 PM"), the full line in its hover. */
+.site-published .sp-pub-short {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .site-published .sp-pub-full {
+    display: none;
+  }
+  .site-published .sp-pub-short {
+    display: inline;
+  }
+}
 /* Link to the week's Matchups column at the end of the tab row, shown only when the build carried one (site.js reads
    baked/meta.json). Sized like a tab but outlined in the accent colour with an arrow, so it reads as another page.
    The row wraps on a narrow screen so the link is never pushed out of sight; its width is held to the screen's

@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=a44b37c7f5";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=a44b37c7f5";
-import { teamColours } from "./lineup-card.js?v=a44b37c7f5";
-import { liftForDark } from "./team-palette.js?v=a44b37c7f5";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=a44b37c7f5";
-import { TAG_TITLE } from "./card-gone.js?v=a44b37c7f5";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=a44b37c7f5";
+import { escapeHtml, money } from "./format.js?v=8d9b91857e";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=8d9b91857e";
+import { teamColours } from "./lineup-card.js?v=8d9b91857e";
+import { liftForDark } from "./team-palette.js?v=8d9b91857e";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=8d9b91857e";
+import { TAG_TITLE } from "./card-gone.js?v=8d9b91857e";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=8d9b91857e";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -101,6 +101,11 @@ export function lookRowHtml(
       ? `crow wkr tm${locked ? " locked" : " hand"}${cls ? ` ${cls}` : ""}`
       : `crow lead tm lr${locked ? " locked" : ""}${cls ? ` ${cls}` : ""}`; // a row with a swap button takes its column by :has(>.swp) (optimizer-rows.css), so the row's classes stay as they were
   return `<div class="${classes}"${cardId} style="${teamVars(man.team, palette)}"${attrs ? ` ${attrs}` : ""}><span class="sl${dot ? " hasdot" : ""}" title="Roster slot ${escapeHtml(slot)}">${escapeHtml(slot)}${dot}</span>${logo(man.team)}${nameCell(man, note, noteHtml, showPos)}${figures}</div>`;
+}
+
+/** A card's tiny muted title row over its seat rows: Sal, Proj and Own over the three figure columns, in the rows' own columns (Adam's iPad walk of 12-24). `swap`: the card's rows carry a swap button, so the row keeps its column. */
+export function lookHeadRowHtml({ swap = false } = {}) {
+  return `<div class="lrh crow lead lr" aria-hidden="true"><span class="sl"></span><span class="lrh-logo"></span><div class="sn"></div>${swap ? `<span class="swp lrh-gap"></span>` : ""}<span class="ss">Sal</span><span class="sp">Proj</span><span class="so">Own</span></div>`;
 }
 
 /** An open slot: the slot box and the word (`Empty`, `Not on this slate`) only, as NBA's card-row draws an open seat (Adam 11-23: no how-to-fill text). `kind` as lookRowHtml. */

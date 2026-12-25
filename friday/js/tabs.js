@@ -4,14 +4,14 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=d1bf49d370";
-import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=d1bf49d370";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=d1bf49d370";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=d1bf49d370";
-import { playerLineHtml } from "./player-row.js?v=d1bf49d370";
-import { posPillHtml } from "./showdown/table.js?v=d1bf49d370"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=d1bf49d370";
-import { sourceIsTicked } from "./sources-page-html.js?v=d1bf49d370"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { escapeHtml, dec1 } from "./format.js?v=b854a47af7";
+import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=b854a47af7";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=b854a47af7";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=b854a47af7";
+import { playerLineHtml } from "./player-row.js?v=b854a47af7";
+import { posPillHtml } from "./showdown/table.js?v=b854a47af7"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=b854a47af7";
+import { sourceIsTicked } from "./sources-page-html.js?v=b854a47af7"; // the one tick predicate (the Sources page and the Showdown tables use it too)
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -138,7 +138,22 @@ export function projectionColumns(sources, isNotUsed = isProjectionNotUsed) {
     ...sources.filter((s) => !isNotUsed(s)).map((s) => ({ key: `src:${s.id}`, label: s.label })),
     ...sources.filter(isNotUsed).map((s) => unusedColumn(`src:${s.id}`, s.label)),
     { key: "cov", label: "Coverage" },
-  ];
+  ].map(withShortHead);
+}
+
+// A source's head in a word for an iPad, where the full names stacked four and five lines deep (Adam's walk of 12-24):
+// the letters in its brackets ("One Week Season (FTN)" is FTN), else its first word; the full name stays the head's text and hover.
+export function shortHead(label) {
+  const text = String(label ?? "");
+  const bracket = /\(([^)]+)\)\s*$/.exec(text);
+  if (bracket) return bracket[1];
+  return text.split(/\s+/)[0] || text;
+}
+function withShortHead(c) {
+  if (!c.key.startsWith("src:")) return c;
+  const short = shortHead(c.label);
+  if (short === c.label) return c;
+  return { ...c, short, headTitle: c.headTitle ? `${c.label}. ${c.headTitle}` : c.label };
 }
 
 // The Projections table under the Sources page's Players heading: the paste box, the floor note and the sortable table. Which
@@ -245,8 +260,8 @@ function ownershipColumns(sources, isNotUsed) {
     { key: "own", label: "Own%" },
     ...sources.filter((s) => !isNotUsed(s)).map((s) => ({ key: `src:${s.id}`, label: s.label })),
     ...sources.filter(isNotUsed).map((s) => unusedColumn(`src:${s.id}`, s.label)),
-    { key: "cov", label: "Quoted coverage" },
-  ];
+    { key: "cov", label: "Quoted coverage", short: "Coverage" },
+  ].map(withShortHead);
 }
 
 // `reserveArrow`: the Projections and Projected Ownership tables draw the (hidden) arrow span on every header so a sort click moves no column (D80);
@@ -258,7 +273,8 @@ export function sortableHeadHtml(cols, sort, reserveArrow = false) {
       const arrow = reserveArrow ? sortArrowHtml(active, sort.dir, true) : active ? sortArrowText(sort.dir) : "";
       const extra = c.cls ? ` ${escapeHtml(c.cls)}` : ""; // a column's own class (the Optimizer pool's lineup-star-col)
       const hover = c.headTitle ? ` title="${escapeHtml(c.headTitle)}"` : ""; // an unused source column says why it is dimmed (UNUSED_COL)
-      return `<th data-col="${escapeHtml(c.key)}" class="sortable${sort.col === c.key ? " sorted" : ""}${extra}"${hover}>${escapeHtml(c.label)}${arrow}</th>`;
+      const short = c.short && c.short !== c.label ? ` data-short="${escapeHtml(c.short)}"` : ""; // the shorter head an iPad shows (style.css), the full one stays the text
+      return `<th data-col="${escapeHtml(c.key)}" class="sortable${sort.col === c.key ? " sorted" : ""}${extra}"${hover}${short}>${escapeHtml(c.label)}${arrow}</th>`;
     })
     .join("");
   return `<tr>${head}</tr>`;
@@ -347,6 +363,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=d1bf49d370"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=b854a47af7"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=d1bf49d370";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=b854a47af7";

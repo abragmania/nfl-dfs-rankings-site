@@ -485,6 +485,7 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
   .nl #tbody td.own .b{display:none}
   .nl #tbody td.own{text-align:right}
   .nl #tbody td.ctl button{width:2rem;height:2rem}
+  .nl #thead th.ctl:not(:first-child),.nl #tbody td.ctl:not(:first-child){order:1} /* the desktop's NBA order puts Lock, NO and Exclude before the name; a phone row keeps them at its end */
   .nl #tbody td.cs{grid-column:1/-1;grid-row:2;padding:0 0 0.25rem 2.125rem}
   .nl #tbody td.cs .tabs button{min-height:2rem;padding:0 0.625rem;font-size:0.75rem}
   .nl #tbody tr[data-id]{border-bottom:1px solid var(--ln);padding:0.125rem 0}
@@ -895,4 +896,60 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .top .stamps span{white-space:nowrap}
   .nl .top .stamps span:nth-child(2n){border-right:0}
   .nl .top .stamps span:nth-child(-n+2):not(:last-child){border-bottom:1px solid var(--ln)}
+  /* A Showdown's facts are three (Season, Week, Cap): the Cap takes the whole second line, so no empty box sits beside it. */
+  .nl .top .stamps span:last-child:nth-child(odd){grid-column:1 / -1;border-right:0}
 }
+/* A desktop window (1831 up; 1920 and 2560 are the same page in rem): as NBA's board, the player list is as wide as its columns and the Optimizer panel, at NBA's width, sits right beside it,
+   so nothing spans the window's spare width (Adam 7:54 PM 12-24). The filter bar and the notes under the list take the list's width and never widen it. Placed last so it follows every width rule above. */
+@media (min-width:1831px){
+  .nl .work,.nl .work.sd-work{grid-template-columns:minmax(0,max-content) 27rem;justify-content:start}
+  .nl .work .pool>:not(.tbl){width:0;min-width:100%}
+  .nl #sd-filterbar{width:max-content;max-width:100%} /* the Showdown's filter bar sits above the work area: its rows pack left instead of pushing Columns and Full screen to the window's edge */
+  .nl #sd-filterbar .fil{flex-wrap:nowrap}
+  .nl #sd-filterbar .fil>*{flex-shrink:0;white-space:nowrap}
+  .nl .tbl table.lineup-pool-table{width:auto;min-width:0;max-width:100%}
+  .nl #thead th:last-child,.nl #tbody td:last-child{width:auto}
+  .nl .work>.opt .set4,.nl .work>.opt .set4.set5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nl .work>.opt .lu.wk{padding:0 0.5rem 0.5rem}
+  .nl .work>.opt .lu.wk .luh{flex-wrap:wrap;row-gap:0.25rem}
+  .nl .work>.opt .lu.wk .luh>span:first-child{font-size:1rem;white-space:nowrap}
+  .nl .work>.opt .lu.wk .luhr{font-size:0.75rem;white-space:nowrap;margin-left:auto}
+  .nl .work>.opt .lu.wk .clr{min-height:1.75rem;padding:0.125rem 0.625rem;font-size:0.75rem}
+  .nl .work>.opt .lu.wk .wkh,.nl .work>.opt .lu.wk .wkr{grid-template-columns:2.5rem 1.75rem minmax(0,1fr) 3.875rem 2.5rem 3rem 1.625rem;column-gap:0.3125rem;padding-left:0.25rem;padding-right:0.25rem}
+  .nl .work>.opt .lu.wk .wkh span:nth-child(5),.nl .work>.opt .lu.wk .wkr .sv{display:none}
+  .nl .work>.opt .lu.wk .wkr .slt{display:none}
+  .nl .work>.opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
+  .nl .work>.opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
+}
+/* An iPad either way up (Adam's walk of 12-24): the Current | TwoGun switch rides at the start of the slate pills' row instead of a row of its own. */
+@media (min-width:600px) and (max-width:1180px){
+  .nl .top>#tg-mode{order:3;flex:0 0 auto;align-self:center}
+  .nl .top #top-slates{flex:1 1 calc(100% - 12rem)} /* too wide for what the first row leaves, so the pills always start the row */
+}
+/* A landscape iPad: the Optimizer's seats take more of the panel's width (the right half sat empty while names were cut to an initial). */
+@media (min-width:901px) and (max-width:1180px){
+  .nl .work>.opt,.nl .work.sd-work>.opt{--lu-w:min(56%,40rem)}
+  /* The Showdown pool's spare width goes to the Player column, not to a wide empty Max % cell; the Captain | FLEX switch is as wide as its two buttons. */
+  .nl #sd-thead th.pl{width:100%} /* the column that takes what is left, as the wide screen's last cell does */
+  .nl #sd-thead th:is(.lim,.k-lim){width:3.75rem}
+  .nl #sd-tbody td:last-child{width:auto} /* the wide screen's 100% last cell is what stretched Max % */
+  .nl .sd-pool-tabs{width:max-content;border-right:0;padding-right:0}
+  /* The Lineups summary strip stays one line; the buttons beside it go under it when the line is full. */
+  .nl #lineups .lt-top{flex-wrap:wrap}
+  .nl #lineups .lt-sum{flex-wrap:nowrap}
+  .nl #lineups .lt-sum div{padding-right:0.75rem;padding-left:0.625rem}
+}
+/* An iPad either way up: a seated man's name keeps its width and his matchup gives way (an ellipsis, its hover whole), so the name is never cut. */
+@media (min-width:700px) and (max-width:1180px){
+  .nl .opt .lu.wk .wkr .pn{flex-shrink:0}
+  .nl .opt .lu.wk .wkr .slt{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+/* Up to 1180: Fill the rest's cards are three to a row (two on a portrait iPad), so each name shows whole. */
+@media (max-width:1180px){
+  .nl .sd-gpp-fill-cards{grid-template-columns:repeat(auto-fill,minmax(22rem,1fr))}
+}
+/* A lineup card's title row over its seats (look-row.js lookHeadRowHtml): Sal, Proj and Own over their columns, tiny and muted, no tint and no slot box. */
+.nl .crow.lrh{height:auto!important;min-height:0!important;padding-top:0.125rem!important;padding-bottom:0!important;background:none!important;box-shadow:none!important;border:0!important;cursor:default}
+.nl .crow.lrh>.sl,.nl .crow.lrh>.lrh-logo,.nl .crow.lrh>.swp,.nl .crow.lrh>.sn{height:0!important;min-height:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.nl .crow.lrh>:is(.ss,.sp,.so){line-height:1!important;padding-top:0!important;padding-bottom:0!important}
+.nl .crow.lrh>:is(.ss,.sp,.so){font:600 0.5625rem "JetBrains Mono",monospace!important;letter-spacing:0.03em;text-transform:uppercase;color:var(--dim)!important;text-align:right}

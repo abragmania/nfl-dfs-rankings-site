@@ -2244,6 +2244,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 /* The Sources page is wider than the other screens (its two source cards need about 1800px to show every column whole). */
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { max-width: min(100vw, 125rem); }
 :is(#classic-main, #showdown-main):has(> #injuries-panel:not([hidden])) { max-width: min(100vw, 125rem); } /* UI sweep 12-06 item 8: the Injuries table fills the content width as Sources does, no centred 97.5rem card */
+@media (min-width: 1181px) { .inj-panel { width: fit-content; max-width: 100%; } } /* a desktop window: the card is as wide as its table's columns, as NBA's, never spread across the window with holes between columns (Adam 7:54 PM 12-24) */
 .sp-top-solo { grid-template-columns: minmax(0, 1fr); }
 .sp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
 @media (max-width: 1100px) { .sp-top { grid-template-columns: minmax(0, 1fr); } }
@@ -2593,6 +2594,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel #sd-saved-lineups .saved-lineup-card-head { min-height: 1.25rem; }
 #sd-lineups-panel .sdl-actions { display: flex; justify-content: flex-end; margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); } /* Save all unsaved (N), classic's Lineups button (PROJECT.md Part 4 item 5) */
 #sd-lineups-panel .sdl-actions .sdl-btn:disabled { opacity: .5; cursor: default; }
+/* The Recently generated | Saved switch with its counts stays in view while he scrolls the cards and saves (Adam 8:15 PM 12-24) */
+#sd-lineups-panel .sdl-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: var(--sp-2) 0; box-shadow: 0 1px 0 var(--border-subtle, rgba(127, 127, 127, 0.25)); }
 #sd-lineups-panel #sdl-body > .lineup-status { margin: 0 0 var(--sp-2); } /* a save's words stand apart from the column under them */
 .saved-lineup-card.just-saved { border-color: var(--success); } /* Saved marks what the last Save or Save all saved */
 .saved-lineup-badge-new { color: var(--success); background: color-mix(in srgb, var(--success) 15%, transparent); }
@@ -2684,7 +2687,12 @@ tr.cmp-held > td.ex-f { opacity: 1; }
    headers and long cells wrap instead, and the per-player table flows with the page rather than scrolling in a short box of its own. */
 @media (max-width: 1180px) {
   .sp-top { grid-template-columns: minmax(0, 1fr); }
-  .sp-table, .sp-stack .sp-table, .sources-page :is(.sp-table, .sp-stack .sp-table) { min-width: 0; --w-tick: 3.5rem; --w-weight: 5rem; --w-share: 3.75rem; --w-pulled: 6.25rem; --w-posted: 8.5rem; --w-cov: 5.25rem; --w-status: 6.5rem; }
+  .sp-table, .sp-stack .sp-table, .sources-page :is(.sp-table, .sp-stack .sp-table) { min-width: 0; --w-tick: 3.5rem; --w-weight: 5rem; --w-share: 3.75rem; --w-pulled: 6.25rem; --w-posted: 8.5rem; --w-cov: 6.25rem; --w-status: 6.5rem; }
+  .sp-table td.sp-c-cov { overflow: visible; text-overflow: clip; }
+  /* The per-player tables' source heads in a word (tabs.js shortHead), the full name in the hover, so a head is one or two lines, not five. */
+  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short] { font-size: 0; }
+  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short]::before { content: attr(data-short); font-size: 0.7188rem; }
+  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short] .sort-arrow { font-size: 0.7188rem; }
   .sp-table th { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0; vertical-align: bottom; }
   .sp-table td { height: auto; padding-top: 0.25rem; padding-bottom: 0.25rem; }
   .sp-table td.sp-c-name, .sp-table td.sp-c-posted { white-space: normal; overflow: visible; }

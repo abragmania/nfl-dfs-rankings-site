@@ -9,14 +9,14 @@
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch with the shape gate and the copies check on each
 // finished lineup, as ../lineup/showdown-multi.js runs it in GPP build mode), on the GPP tab's served board.
 // Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=d1bf49d370";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=d1bf49d370";
-import { buildPool } from "../lineup/showdown-pool.js?v=d1bf49d370";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=d1bf49d370";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=d1bf49d370";
-import { validateMeterBody } from "./meter-answer.js?v=d1bf49d370";
-import { lineupRows } from "./lineup-rows.js?v=d1bf49d370";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=d1bf49d370";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=b854a47af7";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=b854a47af7";
+import { buildPool } from "../lineup/showdown-pool.js?v=b854a47af7";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=b854a47af7";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=b854a47af7";
+import { validateMeterBody } from "./meter-answer.js?v=b854a47af7";
+import { lineupRows } from "./lineup-rows.js?v=b854a47af7";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=b854a47af7";
 
 const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "maxCopies", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

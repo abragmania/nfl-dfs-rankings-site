@@ -7,21 +7,21 @@
 // in the ownership figures shows.
 // The filter bar above the builder (view.js) writes poolState.filters; poolVisibleRows is the ONE call the pool's body and the bar's
 // count both read, so the two always agree. lineup.js owns the lineup and draws this pool in its panel; this file draws, sorts and wires.
-import { escapeHtml, pct1 } from "../format.js?v=5e67b0ea21";
-import { rowMessageHtml, messageIsFor } from "../row-message.js?v=5e67b0ea21";
-import { statusSwitchHtml } from "../status-switch.js?v=5e67b0ea21"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
-import { shortName, cardNameHtml } from "../lineup-card.js?v=5e67b0ea21"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
-import { teamVars } from "../look-row.js?v=5e67b0ea21"; // the classic pool's team tint (--t1, --t2)
-import { sortableHeadHtml } from "../tabs.js?v=5e67b0ea21"; // the classic pool's one sortable head cell
-import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=5e67b0ea21"; // NBA parity batch 13: the band row over the column heads
-import { showdownPalette } from "./lineup-look.js?v=5e67b0ea21";
-import { SHOWDOWN_COLUMNS, loadColumns, shownKeys } from "../columns.js?v=5e67b0ea21"; // A17
-import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=5e67b0ea21";
-import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=5e67b0ea21";
-import { playerFigures } from "./lineup-meter.js?v=5e67b0ea21";
-import { readingShortText, halfName, stampText } from "./figures-label.js?v=5e67b0ea21";
-import { noTagHtml } from "../no-picks.js?v=5e67b0ea21"; // NBA parity batch 2 item 1: classic's NO tag by the name
-import { sdNoChipHtml } from "./no-picks.js?v=5e67b0ea21"; // and the red NO chip over the list
+import { escapeHtml, pct1 } from "../format.js?v=52885bff5b";
+import { rowMessageHtml, messageIsFor } from "../row-message.js?v=52885bff5b";
+import { statusSwitchHtml } from "../status-switch.js?v=52885bff5b"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
+import { shortName, cardNameHtml } from "../lineup-card.js?v=52885bff5b"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
+import { teamVars } from "../look-row.js?v=52885bff5b"; // the classic pool's team tint (--t1, --t2)
+import { sortableHeadHtml } from "../tabs.js?v=52885bff5b"; // the classic pool's one sortable head cell
+import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=52885bff5b"; // NBA parity batch 13: the band row over the column heads
+import { showdownPalette } from "./lineup-look.js?v=52885bff5b";
+import { SHOWDOWN_COLUMNS, loadColumns, shownKeys } from "../columns.js?v=52885bff5b"; // A17
+import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=52885bff5b";
+import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=52885bff5b";
+import { playerFigures } from "./lineup-meter.js?v=52885bff5b";
+import { readingShortText, halfName, stampText } from "./figures-label.js?v=52885bff5b";
+import { noTagHtml } from "../no-picks.js?v=52885bff5b"; // NBA parity batch 2 item 1: classic's NO tag by the name
+import { sdNoChipHtml } from "./no-picks.js?v=52885bff5b"; // and the red NO chip over the list
 import {
   DEFAULT_POOL_VIEW,
   cleanPoolView,
@@ -30,8 +30,8 @@ import {
   poolCounts,
   sizerRowHtml,
   sizerRowsOf,
-} from "../pool-view.js?v=5e67b0ea21"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
-import { rowIsOut } from "../table.js?v=5e67b0ea21"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
+} from "../pool-view.js?v=52885bff5b"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { rowIsOut } from "../table.js?v=52885bff5b"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
 
 // ---------- the filter bar's state and the one call ----------
 

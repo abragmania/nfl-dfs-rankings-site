@@ -1,9 +1,9 @@
 // Pieces of the Optimizer's lineup slots and new-lineup cards (lineup.js).
-import { escapeHtml, money, dec1, pct1, textColourFor } from "./format.js?v=a44b37c7f5";
-import { fillForDark, fillForLight, solidRow, barColour, liftForDark } from "./team-palette.js?v=a44b37c7f5";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=a44b37c7f5";
-import { playerIdentityHtml, matchupPillHtml, teamLogoHtml } from "./player-row.js?v=a44b37c7f5";
-import { lineupRoles, roleTagsHtml, stackLabel } from "./lineup-marks.js?v=a44b37c7f5";
+import { escapeHtml, money, dec1, pct1, textColourFor } from "./format.js?v=8d9b91857e";
+import { fillForDark, fillForLight, solidRow, barColour, liftForDark } from "./team-palette.js?v=8d9b91857e";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=8d9b91857e";
+import { playerIdentityHtml, matchupPillHtml, teamLogoHtml } from "./player-row.js?v=8d9b91857e";
+import { lineupRoles, roleTagsHtml, stackLabel } from "./lineup-marks.js?v=8d9b91857e";
 
 const NAME_SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 

@@ -19,7 +19,7 @@ import {
   STORAGE_UNAVAILABLE_MESSAGE,
   storageKey,
   spotDeviceList,
-} from "./site-lineups.js?v=a44b37c7f5";
+} from "./site-lineups.js?v=8d9b91857e";
 import {
   boardWithEdits,
   putEdits,
@@ -27,12 +27,12 @@ import {
   resetAllEdits,
   classicAdapter,
   effectiveStatus,
-} from "./site-overrides.js?v=a44b37c7f5";
-import { findDuplicate } from "../server/lineups/duplicate.js?v=a44b37c7f5";
-import { lineupModeOf } from "../server/lineups/validate.js?v=a44b37c7f5";
-import { readTab, tabOfMode } from "../server/showdown/override-tabs.js?v=a44b37c7f5"; // the app routes' tab reading, one copy (optimizer standard Part F)
-import { buildCard, precheck, identityOf } from "../server/playercard/build.js?v=a44b37c7f5";
-import { ndcAbbr, teamFileUrl, gamelogUrl, teamFileProblem, gamelogProblem } from "../server/playercard/ndc-files.js?v=a44b37c7f5";
+} from "./site-overrides.js?v=8d9b91857e";
+import { findDuplicate } from "../server/lineups/duplicate.js?v=8d9b91857e";
+import { lineupModeOf } from "../server/lineups/validate.js?v=8d9b91857e";
+import { readTab, tabOfMode } from "../server/showdown/override-tabs.js?v=8d9b91857e"; // the app routes' tab reading, one copy (optimizer standard Part F)
+import { buildCard, precheck, identityOf } from "../server/playercard/build.js?v=8d9b91857e";
+import { ndcAbbr, teamFileUrl, gamelogUrl, teamFileProblem, gamelogProblem } from "../server/playercard/ndc-files.js?v=8d9b91857e";
 import {
   loadMainEngine,
   visitorMainBoard,
@@ -41,19 +41,19 @@ import {
   carryProjectionToMain,
   clearMainChoices,
   NOT_APPLIED_SENTENCE,
-} from "./site-main-sources.js?v=a44b37c7f5";
-import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./site-sd-sources.js?v=a44b37c7f5";
-import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js?v=a44b37c7f5";
+} from "./site-main-sources.js?v=8d9b91857e";
+import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./site-sd-sources.js?v=8d9b91857e";
+import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js?v=8d9b91857e";
 import {
   classicFullOf,
   hasCashLineup,
   listClassicEntries,
   uploadClassicEntries,
   exportClassicEntries,
-} from "./site-entries.js?v=a44b37c7f5";
-import { createWorkerRunner, endedSiteResult } from "./site-worker.js?v=a44b37c7f5";
-import { sitePull } from "./site-pull.js?v=a44b37c7f5"; // the header's Pull now: the cloud job through GitHub's API
-import { getJson, publishMeta } from "./site-fetch.js?v=a44b37c7f5"; // Part 4 item 7: every baked read revalidates
+} from "./site-entries.js?v=8d9b91857e";
+import { createWorkerRunner, endedSiteResult } from "./site-worker.js?v=8d9b91857e";
+import { sitePull } from "./site-pull.js?v=8d9b91857e"; // the header's Pull now: the cloud job through GitHub's API
+import { getJson, publishMeta } from "./site-fetch.js?v=8d9b91857e"; // Part 4 item 7: every baked read revalidates
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
 
@@ -426,6 +426,15 @@ async function showdownSourcesCall({ showdown: gameKey, op, change }) {
  * mode, engine, bakedBoard } and answers as the step does. A slate published since the page loaded is refused, as every other write is.
  */
 async function mainSourcesStep(work) {
+  const first = await mainSourcesStepOnce(work);
+  if (first?.error?.code !== "SITE_UPDATED") return first;
+  // Right after a publish GitHub Pages can answer one file new and another old for a moment, so the inputs and the board disagree on
+  // the first read (Adam's walk of 12-24: the Sources tables gone until reopened). The refusal comes before anything is kept, and the
+  // stale inputs were dropped (forgetMainEngine), so one fresh read of both is taken; a slate that really changed is still refused.
+  return mainSourcesStepOnce(work);
+}
+
+async function mainSourcesStepOnce(work) {
   const mode = await activeMode();
   const [pub, bakedBoard, engine] = await Promise.all([
     publishedSlate(),
@@ -485,11 +494,11 @@ const runGenerate = createWorkerRunner({
   failed: GENERATE_FAILED,
   busy: () => siteError("GENERATE_BUSY", "Lineups are already being made; try again when that finishes."), // the route's own 409, so a Build waits out the quiet Left out build (lineup-left-out-panel.js)
   finish: async (args, partial, reason) =>
-    (await import("./site-generate.js?v=a44b37c7f5")).generateResponse({
+    (await import("./site-generate.js?v=8d9b91857e")).generateResponse({
       ...args,
       partial: endedSiteResult(partial, reason, args.body?.settings?.count ?? 1),
     }),
-  onPage: async (args, deadline) => (await import("./site-generate.js?v=a44b37c7f5")).generateResponse({ ...args, deadline }),
+  onPage: async (args, deadline) => (await import("./site-generate.js?v=8d9b91857e")).generateResponse({ ...args, deadline }),
 });
 
 /** Ends the build in hand with the lineups finished so far (the Stop button). */
@@ -546,7 +555,7 @@ export async function postLineupSwaps(payload) {
     const [board, slate] = await Promise.all([bakedVisitorBoard(tabOfMode(payload?.mode)), baked("baked/slate.json")]);
     if (!board || board.ok === false)
       return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
-    const { swapAnswer } = await import("../server/lineup/swap-list.js?v=a44b37c7f5");
+    const { swapAnswer } = await import("../server/lineup/swap-list.js?v=8d9b91857e");
     const answer = swapAnswer(payload, {
       rows: board.rows ?? [],
       secondSlates: Array.isArray(board.slates) ? board.slates : [],

@@ -20,11 +20,24 @@ export function formatPublished(iso) {
   return `Published ${text} ET`;
 }
 
-// The header items the site adds: the published stamp, when the build carries one.
+// "Published 8:40 PM", Eastern time: the stamp an iPad's header shows (the day is in the hover, the full line).
+export function formatPublishedShort(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  const text = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(d);
+  return `Published ${text}`;
+}
+
+// The header items the site adds: the published stamp, when the build carries one (`short`: the iPad's shorter line, site.css).
 export function siteHeaderItems(meta) {
   const items = [];
   const text = formatPublished(meta?.publishedAt);
-  if (text) items.push({ tag: "span", className: "site-published", text });
+  if (text)
+    items.push({ tag: "span", className: "site-published", text, short: formatPublishedShort(meta?.publishedAt) });
   return items;
 }
 
@@ -82,7 +95,18 @@ async function showPublished() {
         const nodes = items.map((item) => {
           const el = document.createElement(item.tag);
           el.className = item.className;
-          el.textContent = item.text;
+          if (!item.short) {
+            el.textContent = item.text;
+            return el;
+          }
+          el.title = item.text;
+          const full = document.createElement("span");
+          full.className = "sp-pub-full";
+          full.textContent = item.text;
+          const short = document.createElement("span");
+          short.className = "sp-pub-short";
+          short.textContent = item.short;
+          el.append(full, short);
           return el;
         });
         box.prepend(...nodes);

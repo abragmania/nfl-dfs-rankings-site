@@ -3,30 +3,31 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=a44b37c7f5";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=a44b37c7f5";
-import { remPx } from "./rem-scale.js?v=a44b37c7f5"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=8d9b91857e";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=8d9b91857e";
+import { remPx } from "./rem-scale.js?v=8d9b91857e"; // G71: the margin under the list grows with the page's root size
 
-/** Classic GPP, in the standard's order (A1): star, name, Sal, Proj, Own, Val, then the row controls, thumbs, lock, exclude, Min %, Max %, then the rest: the columns the retired ranked list had
- *  (C9, C10, C17): Pos (the name cell already carries the position chip, so it starts off), TwoGun's Med, Nuke, 3x% and 4x% (drawn only on a TwoGun board, on by default), Tags (on by default: the tags he researched stay on screen). */
+/** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
+ *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
+ *  (drawn only on a TwoGun board, NBA's second figure band), then Min % and Max % (NBA has none; they are the row's other inputs) and Tags (on by default: the tags he researched stay on screen). */
 export const CLASSIC_GPP_COLUMNS = Object.freeze([
   { key: "star", label: "Star" },
-  { key: "player", label: "Player", required: true },
-  { key: "salary", label: "Sal" },
-  { key: "proj", label: "Proj" },
-  { key: "own", label: "Own" },
-  { key: "value", label: "Val" },
   { key: "thumbs", label: "Thumbs" },
   { key: "lock", label: "Lock" },
   { key: "no", label: "NO" }, // Monday 11-23 item 4: NBA's NO, between Lock and Exclude (no-picks.js)
   { key: "exclude", label: "Exclude" },
-  { key: "min_pct", label: "Min %" },
-  { key: "max_pct", label: "Max %" },
+  { key: "player", label: "Player", required: true },
   { key: "pos", label: "Pos", off: true },
+  { key: "salary", label: "Sal" },
+  { key: "proj", label: "Proj" },
+  { key: "value", label: "Val" },
+  { key: "own", label: "Own" },
   { key: "tgMed", label: "Med" },
   { key: "tgNuke", label: "Nuke" },
   { key: "tgP3x", label: "3x%" },
   { key: "tgP4x", label: "4x%" },
+  { key: "min_pct", label: "Min %" },
+  { key: "max_pct", label: "Max %" },
   { key: "tags", label: "Tags" }, // on by default: the tags he researched stay on screen, as the retired ranked list showed them
 ]);
 
@@ -38,38 +39,49 @@ export const CLASSIC_CASH_COLUMNS = Object.freeze(
   CLASSIC_GPP_COLUMNS.filter((c) => !["min_pct", "max_pct"].includes(c.key)),
 );
 
-/** Showdown: the same standard order (star first, B2); In sits beside Lock (D4, where a seat choice exists), Captain holds the Captain's lock and exclude on the FLEX list (C21). */
+/** Showdown: classic's NBA order (star first, B2): the row controls, In beside Lock (D4, where a seat choice exists) and Captain (the Captain's lock and exclude on the FLEX list, C21)
+ *  after Exclude, then the name, Sal, Proj, Val, Own (each the seat's own figure, CPT or FLEX), then the Min % and Max % boxes. */
 export const SHOWDOWN_COLUMNS = Object.freeze([
   { key: "star", label: "Star" },
-  { key: "player", label: "Player", required: true },
-  { key: "salary", label: "Sal" },
-  { key: "proj", label: "Proj" },
-  { key: "own", label: "Own" },
-  { key: "value", label: "Val" },
   { key: "thumbs", label: "Thumbs" },
   { key: "in", label: "In" }, // on by default (Adam 8:09 PM 12-03: he could not find the In button; the 11-13 mock-up had left it off until ticked); the Captain pair stays off until he ticks it
   { key: "lock", label: "Lock" },
   { key: "no", label: "NO" }, // NBA parity batch 2 item 1: classic's NO, between Lock and Exclude (showdown/no-picks.js)
   { key: "exclude", label: "Exclude" },
+  { key: "captain", label: "Captain lock and exclude", off: true },
+  { key: "player", label: "Player", required: true },
+  { key: "salary", label: "Sal" },
+  { key: "proj", label: "Proj" },
+  { key: "value", label: "Val" },
+  { key: "own", label: "Own" },
   { key: "min_pct", label: "Min %" },
   { key: "max_pct", label: "Max %" },
   { key: "cpt_min_pct", label: "CPT Min %", off: true }, // C21: the Captain list's Min % and Max % boxes, reachable from the FLEX row (the same limits); off until Adam ticks them
   { key: "cpt_max_pct", label: "CPT Max %", off: true },
-  { key: "captain", label: "Captain lock and exclude", off: true },
 ]);
+
+/** The order's edition: a remembered choice from before NBA's order (12-24) has no `v`, keeps its ticks and takes the new order; one saved since keeps his own order. */
+export const COLUMNS_ORDER_V = 2;
 
 const keysOf = (defs) => defs.map((c) => c.key);
 const byKey = (defs) => new Map(defs.map((c) => [c.key, c]));
 
 /** The standard's order with every column ticked, except those a list marks `off` (offered, not shown until ticked). */
-export const defaultColumns = (defs) => ({ order: keysOf(defs), hidden: defs.filter((c) => c.off).map((c) => c.key) });
+export const defaultColumns = (defs) => ({
+  order: keysOf(defs),
+  hidden: defs.filter((c) => c.off).map((c) => c.key),
+  v: COLUMNS_ORDER_V,
+});
 
 /** A remembered state made safe: a column that no longer exists and a repeat are dropped, a column it does not know yet goes back after its
- *  standard neighbour, a required column is never hidden; anything that is not a state gives the standard's. */
+ *  standard neighbour, a required column is never hidden; anything that is not a state gives the standard's. A state from an older edition
+ *  of the order (no `v`) keeps its ticks and takes the standard's order. */
 export function cleanColumns(defs, saved) {
   if (!saved || typeof saved !== "object" || !Array.isArray(saved.order)) return defaultColumns(defs);
   const map = byKey(defs);
-  const order = [...new Set(saved.order)].filter((k) => typeof k === "string" && map.has(k));
+  const order = (
+    saved.v === COLUMNS_ORDER_V ? [...new Set(saved.order)] : keysOf(defs).filter((k) => saved.order.includes(k))
+  ).filter((k) => typeof k === "string" && map.has(k));
   const added = [];
   keysOf(defs).forEach((k, i) => {
     if (order.includes(k)) return;
@@ -80,7 +92,7 @@ export function cleanColumns(defs, saved) {
   const hidden = Array.isArray(saved.hidden)
     ? [...new Set(saved.hidden)].filter((k) => map.has(k) && !map.get(k).required)
     : [];
-  return { order, hidden: [...new Set([...hidden, ...added])] };
+  return { order, hidden: [...new Set([...hidden, ...added])], v: COLUMNS_ORDER_V };
 }
 
 /** The stored text to a state; missing or unreadable text gives the standard's (a damaged remembered choice is only a lost convenience). */
