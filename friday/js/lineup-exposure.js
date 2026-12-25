@@ -2,11 +2,11 @@
 // (`Seat` in Showdown, whose men have a `CPT` and a `FLEX` column, counted apart and never summed). It replaces classic's five boxes, one per position, and Showdown's two tables. A man's
 // name opens his player card (A7) and the small `Filter` button beside it is the only-lineups-with filter. The sort and the filter are the optimizer's page state (`opt.exp`, kept in the browser
 // by memory.js, A9). Pure helpers first (tests/exposure-table.test.mjs), then the markup.
-import { escapeHtml, pct1 } from "./format.js?v=f96463c31f";
-import { store } from "./state.js?v=f96463c31f";
-import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=f96463c31f";
-import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=f96463c31f";
-import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=f96463c31f"; // NBA parity batch 2 item 2: classic's figure formats
+import { escapeHtml, pct1 } from "./format.js?v=d8918b22ac";
+import { store } from "./state.js?v=d8918b22ac";
+import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=d8918b22ac";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=d8918b22ac";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=d8918b22ac"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
@@ -226,6 +226,15 @@ export function seatEntries(tables, rowOf = () => null) {
 
 // ---------- the markup ----------
 
+/** A tablet (the iPad range of lineups.css, either way up) shows the exposure table above the cards, the full width: two tables side by side, the first half of the rows left.
+ *  `rows`: the row markup; `table(part)`: one whole table, its own header row, around some of them. Every other screen gets one table. */
+export function tabletHalves(rows, table) {
+  const tablet = globalThis.matchMedia?.("(pointer: coarse) and (min-width: 901px) and (max-width: 1180px)").matches;
+  if (!tablet || rows.length < 2) return table(rows);
+  const half = Math.ceil(rows.length / 2);
+  return `<div class="ext2">${table(rows.slice(0, half))}${table(rows.slice(half))}</div>`;
+}
+
 const pctText = (pct, count) =>
   `${escapeHtml(String(Math.round(pct ?? 0)))}% <span class="opt-exp-count">(${escapeHtml(String(count ?? 0))})</span>`;
 
@@ -292,13 +301,17 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
     const mark = exposureMark({ id: s.key, count: s.count }, marks, null);
     return `<td class="opt-exp-pct${seat === "cpt" ? " sd-cpt-col" : ""}${mark ? " exp-off" : ""}"${mark ? ` title="${escapeHtml(mark.title)}"` : ""}>${pctText(s.pct, s.count)}${filterBtn(s.key, `${e.name ?? ""} (${seat === "cpt" ? "CPT" : "FLEX"})`)}</td>`;
   }
+  const rows = shown.map((e) => {
+    const mark = kind === "classic" ? exposureMark(e, marks, null) : null;
+    return `<tr class="opt-exp-row${mark ? " exp-off" : ""}">${cols.map((c) => cell[c.key](e)).join("")}</tr>`;
+  });
+  const table = (part) =>
+    `<table class="opt-exp-table"><thead><tr>${head}</tr></thead><tbody>${part.join("")}</tbody></table>`;
+  // Showdown's seat table (eleven columns) is one table across the full width at normal type; halves left its type unreadable (rules repo 5:21 AM 12-25).
   const body = shown.length
-    ? `<table class="opt-exp-table"><thead><tr>${head}</tr></thead><tbody>${shown
-        .map((e) => {
-          const mark = kind === "classic" ? exposureMark(e, marks, null) : null;
-          return `<tr class="opt-exp-row${mark ? " exp-off" : ""}">${cols.map((c) => cell[c.key](e)).join("")}</tr>`;
-        })
-        .join("")}</tbody></table>`
+    ? kind === "seats"
+      ? table(rows)
+      : tabletHalves(rows, table)
     : `<div class="opt-exp-empty">None</div>`;
   const options = kind === "seats" ? SEAT_FILTERS : OPT_POSITIONS;
   const chip = (value) =>

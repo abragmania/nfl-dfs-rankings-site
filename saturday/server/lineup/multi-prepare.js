@@ -1,12 +1,12 @@
 // The Optimizer engine's candidate pool and bound-table preparation (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=5bc75b6fd8"; // pure: the public site runs this engine in the browser (D69)
-import { countsTowardStack } from "./stack-rules.js?v=5bc75b6fd8"; // pure leaf; one copy of the stack predicate
-import { qbStackPrepare } from "./qb-stacks.js?v=5bc75b6fd8"; // pure; per-QB stack settings
-import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=5bc75b6fd8"; // pure; Min % and soft rules
-import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=5bc75b6fd8"; // pure; cash mode job 1, 2026-10-17
-import { medianOf } from "./cash.js?v=5bc75b6fd8"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { membership, poolShortfalls } from "./count-rules.js?v=5bc75b6fd8"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=e749876b50"; // pure: the public site runs this engine in the browser (D69)
+import { countsTowardStack } from "./stack-rules.js?v=e749876b50"; // pure leaf; one copy of the stack predicate
+import { qbStackPrepare } from "./qb-stacks.js?v=e749876b50"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=e749876b50"; // pure; Min % and soft rules
+import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=e749876b50"; // pure; cash mode job 1, 2026-10-17
+import { medianOf } from "./cash.js?v=e749876b50"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { membership, poolShortfalls } from "./count-rules.js?v=e749876b50"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   compileLineupRules,
   lrMembership,
@@ -16,8 +16,8 @@ import {
   boostCeiling,
   boostBound,
   droppedNote,
-} from "./if-rules.js?v=5bc75b6fd8"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
-import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=5bc75b6fd8"; // pure; R88 Max total own
+} from "./if-rules.js?v=e749876b50"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=e749876b50"; // pure; R88 Max total own
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -39,8 +39,8 @@ import {
   keptSidelinedNote,
   noSourceProjectionNote,
   pctToLineups,
-} from "./multi-settings.js?v=5bc75b6fd8";
-import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=5bc75b6fd8";
+} from "./multi-settings.js?v=e749876b50";
+import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=e749876b50";
 
 /** prepare() for one lineup: `forced` Min players are locks for it alone; the spread-defense cap stays the batch's. */
 function prepareLineup(rows, o, forced, spreadCap, notes) {

@@ -219,8 +219,6 @@
   html #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html .nl #lineups .lt-cards > .lc,
   html #sd-lineups-panel .sdl-cards > :is(.opt-card, .saved-lineup-card, .sdl-gone) { zoom: 1.7; }
-  /* an open exposure table takes its own row over the cards, so they stay two across */
-  html #sd-lineups-panel .sdl-grid:not(.sdl-exp-closed) { grid-template-columns: minmax(0, 1fr); }
 }
 /* A tablet either way up: the exposure table takes its own row, so the zoomed cards have the whole width; in a classic card the name has its own
    line (the matchup under it, wrapping only if it must) and the slot and figure columns are trimmed, so no name is lost. */
@@ -232,13 +230,29 @@
   html .nl #lineups .lt-cards .lc .crow .sn1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.25rem; }
   html .nl #lineups .lt-cards .lc .crow .pn { white-space: normal; text-align: left; line-height: 1.15; }
   html .nl #lineups .lt-cards .lc .crow .slt { flex-basis: 100%; margin-left: 0; text-align: left; line-height: 1.1; }
+  /* Showdown: an open exposure table takes its own row over the cards, either way up (beside them on its side the cards ran over each other), as two tables side by side. */
+  html #sd-lineups-panel .sdl-grid:not(.sdl-exp-closed) { grid-template-columns: minmax(0, 1fr); }
+  html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box { width: 100%; }
+  html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table { width: 100%; font-size: 0.875rem; } /* one table, the full width, the page's normal type */
+  html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table :is(th, td, td *) { font-size: 0.875rem; }
+  html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table th { font-size: 0.75rem; }
+  html #sd-lineups-panel .sdl-exposure .ext2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
+  html #sd-lineups-panel.nl .sdl-exposure .ext2 .opt-exp-table { width: 100%; }
+  html #sd-lineups-panel.nl .sdl-exposure .ext2 .opt-exp-table :is(th, td) { padding-left: 0.125rem; padding-right: 0.125rem; }
 }
-/* On the iPad, either way up, the exposure table is one folded line above the cards (it stays as he left it); the cards go two across the full width. Opened, the table takes the full width above the cards, zoomed to it so no gap opens in its columns: never a blank beside it (rules repo 4:56 AM 12-25). */
+/* On the iPad, either way up, the exposure table is one folded line above the cards (it stays as he left it); the cards go two across the full width. Opened, it is two tables side by side at the page's type size, together the full width above the cards (look-lineups.js exposureHtml splits the rows), names whole. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
   html .nl #lineups .lt-body { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
   html .nl #lineups .lt-extog { display: block; order: 0; width: 100%; min-height: 2.25rem; text-align: left; padding: 0 0.75rem; background: var(--p2); border: 1px solid var(--ln); color: var(--tx); font-weight: 700; cursor: pointer; }
   html .nl #lineups .lt-ex { order: 1; display: none; }
-  html .nl #lineups .lt-body.exopen .lt-ex { display: block; width: max-content; zoom: 2.3; }
+  html .nl #lineups .lt-body.exopen .lt-ex { display: block; width: 100%; justify-self: stretch; }
+  html .nl #lineups .lt-ex .ext2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
+  html .nl #lineups .lt-ex .ext { width: 100%; font-size: 0.875rem; }
+  html .nl #lineups .lt-ex .ext :is(td, th, .pn, .slt, .ex-n, .xf) { font-size: inherit; }
+  html .nl #lineups .lt-ex .ext :is(.ex-n, .slt) { font-size: 0.75rem; }
+  html .nl #lineups .lt-ex .ext .xf { min-height: 1.75rem; }
+  html .nl #lineups .lt-ex .ext td.ex-name { max-width: none; }
+  html .nl #lineups .lt-ex .ext td.ex-name > * { overflow: visible; }
   html .nl #lineups .lt-cards { order: 2; width: 100%; grid-template-columns: repeat(auto-fill, minmax(min(33rem, 100%), 1fr)); }
 }
 /* A tablet's closed Exposure button sits at the right of the Download row instead of taking a row of its own. */

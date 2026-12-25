@@ -239,7 +239,8 @@
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-own { width: 3.375rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col:is(.c-min_pct, .c-max_pct) { width: 2.75rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) td.lim input { width: 2.375rem; }
-  .nl .tbl table.lineup-pool-table:not(.sd-pool-table):not(:has(td.tags-cell>*)) col.c-tags { width: 3rem; }
+  /* No row has a tag: the Tags column goes, header and cells (the desktop keeps a narrow one). */
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table):not(:has(td.tags-cell>*)) :is(col.c-tags, th.k-tags, td.tags-cell) { display: none; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #thead tr:not(.bandrow) th:not(.ctl, .bmp) { font-size: 0.75rem; padding-left: 0.125rem; padding-right: 0.125rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #tbody td.num { padding-left: 0.125rem; padding-right: 0.125rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #thead th.pl { padding-left: 0.375rem; }

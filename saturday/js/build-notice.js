@@ -6,8 +6,8 @@
 // It is never drawn while the Build row is on screen (the row says it itself, beside its button), it goes when the row or the results come into view, when it is dismissed or its link is pressed, when the next
 // build starts and when the slate changes. style.css makes it part of the sticky stack: it sits under the filter bar and the table head and the lineup band sit under it (--filterbar-h includes it).
 // Pure helpers first (tests/build-notice.test.mjs), then the controller one Optimizer makes of them.
-import { escapeHtml } from "./format.js?v=5bc75b6fd8";
-import { BUILDING_LABEL, BUILDING_MESSAGE, STOP_LABEL, STOPPING_LABEL } from "./lineup-stop.js?v=5bc75b6fd8";
+import { escapeHtml } from "./format.js?v=e749876b50";
+import { BUILDING_LABEL, BUILDING_MESSAGE, STOP_LABEL, STOPPING_LABEL } from "./lineup-stop.js?v=e749876b50";
 
 export const BUILD_FINISHED = "Build finished.";
 export const SHOW_RESULTS = "Show results";

@@ -1,9 +1,9 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp } from "./format.js?v=5bc75b6fd8";
-import { SOURCE_TABS } from "./tabs.js?v=5bc75b6fd8";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=5bc75b6fd8"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp } from "./format.js?v=e749876b50";
+import { SOURCE_TABS } from "./tabs.js?v=e749876b50";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=e749876b50"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -255,7 +255,8 @@ export function scopeLineHtml(data, view) {
   if (data.scopeKind !== "showdown") return "";
   const applied = appliedLineText(data.applied);
   const err = view.errors.get("apply-all");
-  return `<p class="sp-note">${esc(SCOPE_LINE)} <span class="sp-seg"><button type="button" class="sp-seg-btn" data-sp="apply-all"${view.ro ? " disabled" : ""} title="Copies this game's Projections, FLEX and Captain choices to every other loaded game, and its Projections choices to the main slate.">${esc(APPLY_ALL_LABEL)}</button></span>${err ? ` <span class="sp-err" role="alert">${esc(err)}</span>` : ""}</p>${applied ? `<p class="sp-note">${esc(applied)}</p>` : ""}`;
+  // No grey line (Adam 2:08 AM 12-25): the scope sentence rides on the row's hover, the button stays.
+  return `<p class="sp-note" title="${esc(SCOPE_LINE)}"><span class="sp-seg"><button type="button" class="sp-seg-btn" data-sp="apply-all"${view.ro ? " disabled" : ""} title="Copies this game's Projections, FLEX and Captain choices to every other loaded game, and its Projections choices to the main slate.">${esc(APPLY_ALL_LABEL)}</button></span>${err ? ` <span class="sp-err" role="alert">${esc(err)}</span>` : ""}</p>${applied ? `<p class="sp-note">${esc(applied)}</p>` : ""}`;
 }
 
 /** The public site's line about weights kept in this browser, with the one button that puts every one of them back. */

@@ -2,9 +2,9 @@
 // minimum unique, the position caps, the four rules, max per team, the default stack, Spread defenses, the Variance % boxes, the avoided games of GPP and of Cash, Cash's count and max per team, the per-QB stack panels,
 // the exposure table's sort and filter). The pure cleaners are here
 // (tests/lineup-memory.test.mjs); lineup-memory-sync.js reads and writes through them. A remembered setting that is not valid reads as the default, never as an error.
-import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js?v=5bc75b6fd8";
-import { cleanStoredRules } from "./lineup-count-rules.js?v=5bc75b6fd8"; // GPP team, game and ownership rules (items 8 and 9)
-import { cleanStoredLineupRules } from "./lineup-if-rules.js?v=5bc75b6fd8"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js?v=e749876b50";
+import { cleanStoredRules } from "./lineup-count-rules.js?v=e749876b50"; // GPP team, game and ownership rules (items 8 and 9)
+import { cleanStoredLineupRules } from "./lineup-if-rules.js?v=e749876b50"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const text = (v, fallback) => (typeof v === "string" ? v : fallback);

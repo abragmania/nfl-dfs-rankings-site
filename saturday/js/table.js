@@ -2,8 +2,8 @@
 // matchup text and the sort arrow. The ranked list that used to draw them (renderTableHead, renderTableBody, the click-to-type wiring) is retired: the Optimizer's pool
 // (lineup-pool.js, optimizer standard C9, C10, C17, round 5) draws these cells and lineup-pool-edit.js wires the typed boxes. Rows with a null projection show "no proj" and stay visible
 // (D27); a player nobody published an ownership number for shows an em dash in Own (still click-to-type, D28); the app never estimates one. There is no Lev column (A2).
-import { escapeHtml, money, dec1, dec2 } from "./format.js?v=5bc75b6fd8";
-import { store } from "./state.js?v=5bc75b6fd8";
+import { escapeHtml, money, dec1, dec2 } from "./format.js?v=e749876b50";
+import { store } from "./state.js?v=e749876b50";
 import {
   twoGunOutReason,
   rowIsOut,
@@ -13,7 +13,7 @@ import {
   rowList,
   listMeaningOf,
   listReasonText,
-} from "./out.js?v=5bc75b6fd8";
+} from "./out.js?v=e749876b50";
 
 // TwoGun mode only (D25 as amended 2026-10-15: his published figures used as he publishes them): four more columns after Val, each read from row.tg and sortable (state.js sortValue). Current
 // mode never shows them. The Ceil and Ceil/$ columns were removed (optimizer standard A21, 2026-11-03).
@@ -348,4 +348,4 @@ export function sortArrowHtml(active, dir, reserve = false) {
 }
 
 // The typed-number box is typed-edit.js's (moved there in round 4, so the Showdown pool and the classic pool use the same one); re-exported for the callers that still read it here.
-export { EDIT_HINT, NOT_SAVED_TEXT, readTypedNumber, closeDecision, startEdit, showNotSaved } from "./typed-edit.js?v=5bc75b6fd8";
+export { EDIT_HINT, NOT_SAVED_TEXT, readTypedNumber, closeDecision, startEdit, showNotSaved } from "./typed-edit.js?v=e749876b50";
