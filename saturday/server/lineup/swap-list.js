@@ -6,8 +6,8 @@
 // Every man of the seat's positions that is not offered is counted under its reason (G62), so the list says what it passed over.
 //
 // Pure and browser-safe (the public site answers the same request in the browser: site-src/api.js postLineupSwaps); its imports are pure.
-import { rowIsOut, twogunCallsOut, statusSetting } from "../rank/sidelined.js?v=26d68d394d";
-import { validateLineupSlots } from "../lineups/validate.js?v=26d68d394d";
+import { rowIsOut, twogunCallsOut, statusSetting } from "../rank/sidelined.js?v=61585439f3";
+import { validateLineupSlots } from "../lineups/validate.js?v=61585439f3";
 
 export const SWAP_LIST_SIZE = 5;
 export const CLASSIC_SEATS = Object.freeze(["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"]);

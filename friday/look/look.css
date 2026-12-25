@@ -251,6 +251,14 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl #lineups .lt-cards{grid-template-columns:repeat(auto-fill,minmax(24rem,1fr))} /* Adam 11-23: more than two cards to a row at 1920 wide (NBA's grid; its minimum is 21.875rem) */
 /* Three cards across on a desktop window (Adam 7:48 PM 12-24); tablets keep their own count below 1181. */
 @media (min-width:1181px){.nl #lineups .lt-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* A tablet (laid out 901 to 1180 wide): cards the width of their content, two beside the exposure table, more when it is closed (rules repo 1:17 AM 12-25). */
+@media (min-width:901px) and (max-width:1180px){.nl #lineups .lt-cards{grid-template-columns:repeat(auto-fill,21.875rem);justify-content:start}}
+/* A phone on its side (640 to 900 wide) takes two cards across too (Adam 1:23 AM 12-25); upright, two would cut the names, so one stays. */
+@media (min-width:640px) and (max-width:900px){html .nl #lineups .lt-cards{grid-template-columns:repeat(2,minmax(0,1fr))}} /* html: outranks the phone block's one column further down */
+/* A card's name never gives way: the game text shrinks first, and on a tablet or phone card the kickoff time is dropped (rules repo 1:23 AM 12-25). */
+.nl #lineups .lt-cards .sn1 .pn{flex-shrink:0}
+.nl #lineups .lt-cards .sn1 .gmx{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:clip}
+@media (max-width:1180px){.nl #lineups .lt-cards .sn1 .gtm{display:none}}
 .nl #lineups .lt-body{grid-template-columns:minmax(30rem,max-content) minmax(0,1fr)} /* the exposure column takes the room its NBA columns need, as NBA's does */
 /* NBA parity batch 2 items 5 and 6: these card-row rules also dress the Showdown Lineups cards' rows (#sd-lineups-panel .sd-look, showdown/card-rows.js); :is keeps classic's specificity. */
 :is(.nl #lineups,#sd-lineups-panel .sd-look,.sd-gpp-fill-card .sd-look) .crow.lead.lr{grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 2.875rem 2rem 2.5rem;padding:0 0.25rem 0 0;min-height:1.75rem;align-items:stretch;gap:0.25rem}
