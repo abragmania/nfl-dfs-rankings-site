@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=7c0a10ea74";
-import { lineupLabel } from "./lineup-tags.js?v=7c0a10ea74";
-import { shownTotal } from "./totals.js?v=7c0a10ea74";
+import { escapeHtml, dec1 } from "./format.js?v=a5f37e77fd";
+import { lineupLabel } from "./lineup-tags.js?v=a5f37e77fd";
+import { shownTotal } from "./totals.js?v=a5f37e77fd";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -55,7 +55,7 @@ export function barHtml(b) {
     `<div class="bst${cls === "red" ? " entries-locked" : ""}"${title ? ` title="${esc(title)}"` : ""}><small>${small}</small><b class="${cls}">${big}</b><span>${sub}</span></div>`;
   const off = b.n === 0 || b.busy || Boolean(b.locked);
   return `<div class="bar"><div class="barl"><div class="barr">
-${stat("SLATE", esc(b.label), "your DraftKings entries file", "", `Entries file: ${b.f.file}`)}
+${stat("SLATE", esc(b.label), "", "", `Your DraftKings entries file: ${b.f.file}`)}
 ${stat("ENTRIES", b.entries, `in ${plural(b.contests, "contest", "contests")}`)}
 ${stat("GPP · CASH", `${b.gpp} · ${b.cash}`, "entries")}
 ${stat("WILL CHANGE", b.n, `of ${b.entries} have a lineup`, b.n ? "pk" : "")}

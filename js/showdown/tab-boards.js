@@ -3,8 +3,8 @@
 // own numbered flow (write-seq.js, write-runner.js, the classic page's rule): an answer older than one already painted on that tab is not painted. An answer is kept for the
 // tab it was asked for and painted only while that tab is on screen, so a late answer for the other tab never paints over the one shown. A star or a note is kept once for both
 // tabs, so a write of one re-reads the other tab's board. DOM-free; view.js gives it the reads, the tab on screen and the painter.
-import { makeWriteSeq } from "../write-seq.js?v=7c0a10ea74";
-import { makeBoardFlow } from "../write-runner.js?v=7c0a10ea74";
+import { makeWriteSeq } from "../write-seq.js?v=a5f37e77fd";
+import { makeBoardFlow } from "../write-runner.js?v=a5f37e77fd";
 
 export const BOARD_TABS = Object.freeze(["gpp", "cash"]);
 export const otherTab = (tab) => (tab === "cash" ? "gpp" : "cash");

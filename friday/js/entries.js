@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=d8918b22ac";
+import { escapeHtml } from "./format.js?v=0511889df1";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -24,8 +24,8 @@ import {
   classifyContest,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=d8918b22ac";
-import { lineupLabel } from "./lineup-tags.js?v=d8918b22ac";
+} from "./entries-plan.js?v=0511889df1";
+import { lineupLabel } from "./lineup-tags.js?v=0511889df1";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -45,8 +45,8 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=d8918b22ac";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=d8918b22ac";
+} from "./entries-fill.js?v=0511889df1";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=0511889df1";
 import {
   barHtml,
   stepsNavHtml,
@@ -55,7 +55,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=d8918b22ac";
+} from "./entries-screen.js?v=0511889df1";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -468,7 +468,7 @@ function selectBarHtml(s, tab, mine) {
 function stepTwoHtml(s) {
   const { f, m, view } = s;
   const file = escapeHtml(f.file);
-  const intro = `<div class="mh"><span class="t">Give each DraftKings entry a lineup</span><span class="muted">Each contest is suggested your saved lineups 1, 2, 3 in number order, one per entry; Cash contests take your Cash lineups.</span><span class="grow"></span><span class="muted">${s.entries.length} entr${s.entries.length === 1 ? "y" : "ies"} in ${contestCount(s.entries)} contest${contestCount(s.entries) === 1 ? "" : "s"}</span></div>`;
+  const intro = `<div class="mh"><span class="t" title="Each contest is suggested your saved lineups 1, 2, 3 in number order, one per entry; Cash contests take your Cash lineups.">Give each DraftKings entry a lineup</span><span class="grow"></span><span class="muted">${s.entries.length} entr${s.entries.length === 1 ? "y" : "ies"} in ${contestCount(s.entries)} contest${contestCount(s.entries) === 1 ? "" : "s"}</span></div>`;
   if (!m) {
     return `<section class="mapcol">${intro}<div class="rs entries-empty">${escapeHtml(view?.noLineupsText ?? ENTRIES_TAB_DEFAULTS.noLineupsText)}</div>${rowsHtml(groupByContest(s.entries), s)}</section>`;
   }

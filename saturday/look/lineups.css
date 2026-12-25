@@ -236,6 +236,9 @@
   html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table { width: 100%; font-size: 0.875rem; } /* one table, the full width, the page's normal type */
   html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table :is(th, td, td *) { font-size: 0.875rem; }
   html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table th { font-size: 0.75rem; }
+  /* The name column takes only its names, so the spare width goes between the figures, not into a hole after the name. */
+  html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table td.opt-exp-name { width: 1%; }
+  html #sd-lineups-panel.nl .sdl-exposure .opt-exp-box > .opt-exp-table th:not(.opt-exp-player, .opt-exp-pos) { text-align: right; } /* each head over its figures */
   html #sd-lineups-panel .sdl-exposure .ext2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
   html #sd-lineups-panel.nl .sdl-exposure .ext2 .opt-exp-table { width: 100%; }
   html #sd-lineups-panel.nl .sdl-exposure .ext2 .opt-exp-table :is(th, td) { padding-left: 0.125rem; padding-right: 0.125rem; }
@@ -274,4 +277,35 @@
   .nl #lineups .lt-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .nl #lineups .lt-sum div{border-bottom:1px solid var(--ln)}
   .nl #lineups .lt-dl{width:100%;min-height:2.25rem}
+}
+/* Phone exposure, both slates: each man takes two lines, so no column is behind a swipe or cut. The head row is laid on the same tracks, so every column still sorts. */
+@media (max-width:599px){
+  .nl #lineups .lt-body .lt-ex{width:100%;justify-self:stretch;align-self:stretch}
+  .nl #lineups .lt-ex .ext,.nl #lineups .lt-ex .ext :is(thead,tbody){display:block;width:100%}
+  .nl #lineups .lt-ex .ext tr{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));align-items:center}
+  .nl #lineups .lt-ex .ext :is(th,td){display:block;grid-row:2;min-width:0;border-bottom:0;text-align:right}
+  .nl #lineups .lt-ex .ext tr{border-bottom:1px solid var(--ln)}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(1){grid-column:1;text-align:left}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(2){grid-column:1/5;grid-row:1;text-align:left}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(3){grid-column:5;grid-row:1}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(4){grid-column:2}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(5){grid-column:3}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(6){grid-column:4}
+  .nl #lineups .lt-ex .ext :is(th,td):nth-child(7){grid-column:5}
+  .nl #lineups .lt-ex .ext :is(th:nth-child(8),td.ex-f){display:none}
+
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt),#sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(thead,tbody){display:block;width:100%}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr{display:grid;grid-template-columns:7rem 6.75rem 3.25rem minmax(0,1fr) minmax(0,1fr);align-items:center;border-bottom:1px solid var(--ln)}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td){display:block;grid-row:2;min-width:0;border-bottom:0;text-align:right}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(1){grid-column:1}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(2){grid-column:2}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(3){grid-column:1/3;grid-row:1;text-align:left}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(4){display:none}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(5){grid-column:3}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(6){grid-column:4/6}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(7){grid-column:3;grid-row:1}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(8){grid-column:4;grid-row:1}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) :is(th,td):nth-child(9){grid-column:5;grid-row:1}
+  #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) td.opt-exp-pct .opt-pick.opt-filter-btn{margin-left:0.1875rem;padding:0 0.1875rem}
+  #sd-lineups-panel.nl .sdl-exposure :is(.opt-exp-box,.opt-exp-table){width:100%}
 }

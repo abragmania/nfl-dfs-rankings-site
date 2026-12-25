@@ -2787,16 +2787,25 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   #sd-lineups-panel .sdl-bar .sdl-btn { padding-left: 0.4375rem; padding-right: 0.4375rem; }
   #sd-lineups-panel .sdl-bar .sdl-filter { width: 10rem; min-width: 0; flex: 0 1 10rem; } /* the hint whole */
 }
-/* A tablet (lays out 1180 wide): the Sources tables are as wide as their columns, as on a desktop, and a source's pull time and status show whole. */
+/* A tablet (lays out 1180 wide): every Sources card and its table take the page's whole column, so no blank band is left beside them, and a source's pull time and status show whole. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
-  .sources-panel .sp-top { max-width: 62rem; }
   .sources-panel .sources-page .sp-table, .sources-panel .sources-page .sp-stack .sp-table { min-width: 0; --w-pulled: 9rem; --w-status: 8.5rem; }
-  .sources-panel:not([hidden]) :is(.sp-slim, .sp-status) { justify-self: start; width: fit-content; max-width: 100%; }
-  .sources-panel:not([hidden]) .sp-players-head,
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { justify-self: start; width: 62rem; max-width: 100%; }
-  .sources-panel .st-table { width: auto; }
-  .sources-panel .st-table :is(th, td) { padding-right: 2rem; white-space: nowrap; }
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; }
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-group,
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded):has(> .source-value-table:is(.sd-fit, .sv-classic)) { width: fit-content; }
+  .sources-panel .st-table :is(th, td) { white-space: nowrap; }
+}
+/* A desktop: Player status stands beside the per-player table instead of each leaving the rest of its row blank, and the bottom cards are as wide as what they hold. */
+@media (min-width: 1831px) {
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: max-content max-content minmax(0, 1fr) 50rem; }
+  .sources-panel:not([hidden]) .sp-players-head { grid-column: 1 / 4; width: auto; justify-self: stretch; align-self: start; }
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1 / 4; width: auto; justify-self: stretch; align-self: start; }
+  .sources-panel:not([hidden]) .sp-status { grid-column: 4; grid-row: span 2; width: auto; justify-self: stretch; align-self: start; order: 4; }
+  .sp-status .st-scroll { max-height: 20.375rem; } /* ten whole rows, about the table beside it */
+  .sources-panel .st-table { width: 100%; }
+  .sources-panel .st-table :is(th, td) { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .sources-panel .st-table td:is(.st-c-name, .st-c-src) { width: auto; }
+  .sources-panel .st-table td.st-c-src { white-space: normal; font-size: 0.75rem; } /* the longest report on one line, so the box ends on a whole row */
+  .sources-panel .st-table .sp-seg-btn { padding-left: 0.4375rem; padding-right: 0.4375rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td) { padding-left: 0.4375rem; padding-right: 0.4375rem; }
+  .sources-panel:not([hidden]) .sp-asof { grid-column: 1; }
+  .sources-panel:not([hidden]) .sp-shown { grid-column: 2; }
+  .sources-panel:not([hidden]) .sp-notes { grid-column: 3 / -1; }
 }
