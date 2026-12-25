@@ -738,7 +738,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* Tablet and laptop layout (Adam 12-24, iPad: blocks across the whole screen look silly, the list is far from its filters, he taps men and cannot see them land). */
 /* The Captain | FLEX switch is its own larger control at every width. */
 .nl .sd-pool-tabs{margin-right:0.625rem;padding-right:0.875rem;border-right:2px solid var(--ln)}
-.nl .sd-pool-tabs button{font-size:0.875rem;font-weight:800;min-width:5.25rem;min-height:2.25rem;border:1px solid var(--am);color:var(--am);background:none}
+.nl .sd-pool-tabs button{font-size:0.8125rem;font-weight:800;min-width:4.5rem;min-height:1.875rem;border:1px solid var(--am);color:var(--am);background:none}
 .nl .sd-pool-tabs button.on{background:var(--am);color:#000}
 .lus{display:none}
 /* Up to 1830 every column title sits over its column (Adam 6:34 PM 12-24): a title takes its cells' own side padding, the Projection column keeps the room its typed-number cross takes in both, and a sorted number title carries its arrow on the left, so the word still ends where the figures end. */
@@ -807,7 +807,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .top .vtabs button,.nl .top .themes button,.nl .top .header-actions .chip,.nl .top #top-slates button,.nl .top .mode-upload-tile{min-height:1.75rem;padding:0.1875rem 0.3125rem;font-size:0.6875rem}
   .nl .top .header-actions .updated,.nl .top .header-actions button{min-height:1.75rem;padding-top:0.1875rem;padding-bottom:0.1875rem}
   .nl .sd-pool-tabs{width:max-content;border-right:0;padding-right:0}
-  .nl .sd-pool-tabs button{min-width:8rem;min-height:2.75rem;font-size:1rem}
+  .nl .sd-pool-tabs button{min-width:5rem;min-height:2.25rem;font-size:0.875rem}
   /* A name is never cut: the Player column takes the room it needs and the far columns (Exclude, Min %, Max %) scroll. */
   .nl .tbl td.pl,.nl .tbl td.pl :is(.who,.whot,.l1,.l2,.name){max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;min-width:max-content}
   .nl .top #top-slates,.nl .top #top-slates .mode-row,.nl .top #top-slates .mode-row-inner{display:contents}
