@@ -233,6 +233,14 @@
   html .nl #lineups .lt-cards .lc .crow .pn { white-space: normal; text-align: left; line-height: 1.15; }
   html .nl #lineups .lt-cards .lc .crow .slt { flex-basis: 100%; margin-left: 0; text-align: left; line-height: 1.1; }
 }
+/* On the iPad, either way up, the exposure table is one folded line above the cards (it stays as he left it); the cards go two across the full width. Opened, the table takes the full width above the cards, zoomed to it so no gap opens in its columns: never a blank beside it (rules repo 4:56 AM 12-25). */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  html .nl #lineups .lt-body { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  html .nl #lineups .lt-extog { display: block; order: 0; width: 100%; min-height: 2.25rem; text-align: left; padding: 0 0.75rem; background: var(--p2); border: 1px solid var(--ln); color: var(--tx); font-weight: 700; cursor: pointer; }
+  html .nl #lineups .lt-ex { order: 1; display: none; }
+  html .nl #lineups .lt-body.exopen .lt-ex { display: block; width: max-content; zoom: 2.3; }
+  html .nl #lineups .lt-cards { order: 2; width: 100%; grid-template-columns: repeat(auto-fill, minmax(min(33rem, 100%), 1fr)); }
+}
 /* A tablet's closed Exposure button sits at the right of the Download row instead of taking a row of its own. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
   html #sd-lineups-panel .sdl-grid.sdl-exp-closed > .sdl-exposure { justify-self: end; position: relative; z-index: 5; margin-top: -2.25rem; }

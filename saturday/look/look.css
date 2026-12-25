@@ -869,6 +869,16 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl #filterbar .tchips::-webkit-scrollbar{display:none}
   .nl #filterbar .tchips>*{flex:0 0 auto}
 }
+/* A tablet either way up: every game shows, none behind a swipe. The cards shrink to share the row and wrap to a second one past nine games. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  .nl .games{display:flex;flex-wrap:wrap;overflow:visible;gap:0.3125rem}
+  .nl .game{flex:1 1 8.5rem;max-width:12.5rem;min-width:0;padding-left:0.25rem;padding-right:0.25rem}
+  .nl .games .side{grid-template-columns:1.375rem 1.875rem 2.25rem auto;gap:0.125rem;padding-left:0.3125rem;padding-right:0.125rem}
+  .nl .games .side .logo.lg{width:1.375rem;height:1.375rem}
+  .nl .games .gh{gap:0.5rem}
+  .nl .games .gh2{flex-wrap:wrap;column-gap:0.5rem}
+  .nl .games .gh2 .wx{white-space:normal}
+}
 /* A landscape iPad: the game details switch sits on its own line under the strip, never over the Optimizer bar. */
 @media (min-width:901px) and (max-width:1180px){
   .nl .gs-toggle{position:static;display:block;margin:0 0 0.25rem auto}
@@ -1054,16 +1064,23 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 }
 /* An upright phone: the Showdown game line wraps instead of running past the screen's edge (seen at 390 wide, 2:05 AM 12-25). */
 @media (max-width:599px){.nl .sd-gl{margin-left:0;white-space:normal;flex-wrap:wrap;row-gap:0.125rem}}
-/* An upright phone: the header's three groups (tabs; slates and Upload; Pull now, status and the rest) are each one swiping row, so the list starts on
-   the first screen instead of under half a screen of header (seen at 390 by 844, 2:06 AM 12-25). Pull now and the status lead their row. */
+/* An upright phone: the header's three groups (tabs; slates and Upload; Pull now, status and the rest) wrap onto as many rows as they need, so
+   nothing is behind a sideways swipe. The tabs are small, four to a row; Pull now and the status lead their row. */
 @media (max-width:599px) and (orientation:portrait){
-  html body .nl .top>:is(.vtabs,#top-slates,.header-actions),
-  html body .nl .top #top-slates .mode-row-inner{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
-  html body .nl .top #top-slates .mode-row-inner{overflow:visible}
-  html body .nl .top #top-slates .mode-row{width:max-content}
-  html body .nl .top>:is(.vtabs,.header-actions)>*,html body .nl .top>.vtabs>nav>*,
-  html body .nl .top #top-slates .mode-row-inner>*{flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
-  html body .nl .top>.header-actions>.pull-group{order:-1;flex-wrap:nowrap!important}
+  html body .nl .top>:is(.vtabs,#top-slates,.header-actions){flex:1 1 100%;max-width:100%;min-width:0;overflow:visible}
+  html body .nl .top>.vtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px}
+  html body .nl .top>.vtabs>:is(button,a),html body .nl .top>.vtabs>nav>*{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0.25rem 0.125rem;font-size:0.6875rem;border:1px solid var(--ln);white-space:normal}
+  html body .nl .top #top-slates .mode-row,html body .nl .top #top-slates .mode-row-inner{width:auto;max-width:100%;flex-wrap:wrap;overflow:visible}
+  html body .nl .top>.vtabs>nav>a{grid-column:span 2}
+  html body .nl .top{row-gap:0.25rem}
+  html body .nl .top>.header-actions{flex-wrap:wrap;gap:0.25rem}
+  html body .nl .top>.header-actions>.pull-group{order:-1;flex:1 1 100%;flex-wrap:nowrap;align-items:stretch;min-width:0}
+  html body .nl .top>.header-actions>.pull-group>.chip{flex:0 0 auto}
+  html body .nl .top>.header-actions>.pull-group>.upload-info{flex:1 1 0;min-width:0;white-space:normal}
+  html body .nl .top>.header-actions>.pull-group>.upload-info *{white-space:normal;font-size:0.6875rem}
+  html body .nl .top :is(.header-actions button,.header-actions .chip,#top-slates button,.vtabs button,.vtabs a,.themes button){min-height:2rem;padding-top:0.125rem;padding-bottom:0.125rem;font-size:0.6875rem}
+  html body .nl .top>.header-actions>:is(.chip,button){flex:1 1 auto;justify-content:center;text-align:center;padding-left:0.375rem;padding-right:0.375rem}
+  html body .nl .top>.header-actions>:has(>.sp-pub-short){flex:1 1 100%;font-size:0.6875rem} /* its own line, so the buttons share one */
 }
 /* An upright phone: the filters are one Filters row that opens on tap, so the first player is near the top. The Captain | FLEX switch and the game
    line are not filters and stay; the season, week and cap stamps give way as on a tablet. */
@@ -1158,7 +1175,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   /* Named: the seats' own box is a container too, and an unnamed query inside it would measure that. */
   .nl .work:not(.sd-work)>.opt{container-name:classic-opt}
   @container classic-opt (min-width:40rem){
-    .nl .work:not(.sd-work)>.opt>*{--seats:clamp(20rem,100cqw - 23.5rem,26rem);box-sizing:border-box;max-width:var(--seats)}
+    .nl .work:not(.sd-work)>.opt>*{--seats:clamp(22.5rem,100cqw - 23.5rem,26rem);box-sizing:border-box;max-width:var(--seats)}
     /* Narrower figure tracks in both columns, so a name keeps the room; a long one wraps at its space. */
     .nl .work:not(.sd-work)>.opt .lu.wk .wkh,.nl .work:not(.sd-work)>.opt .lu.wk .wkr{grid-template-columns:2.25rem 1.5rem minmax(0,1fr) 3.5rem 2.25rem 2.75rem 1.5rem}
     .nl .work:not(.sd-work)>.opt .lu.wk .wkr .pn{white-space:normal;line-height:1.15;font-size:0.9375rem;text-align:left}
@@ -1169,7 +1186,9 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
     .nl .work:not(.sd-work) .built{padding:0.25rem}
     .nl .work:not(.sd-work) :is(.bl-h,.bl-r){grid-template-columns:1.75rem 1.125rem minmax(0,1fr) 3rem 2rem 2.5rem}
     .nl .work:not(.sd-work) .bl-r>.logo.sm{width:1.125rem;height:1.125rem}
-    .nl .work:not(.sd-work) .bl-r>b{font-size:0.875rem;white-space:nowrap} /* the lineups column has the width for the slate's longest name on one line (rules repo 3:48 AM 12-25) */
+    .nl .work:not(.sd-work) .bl-r>b{font-size:0.875rem} /* one line where it fits; the very longest name wraps at its space rather than run into the salary */
+    .nl .work:not(.sd-work)>.opt .lu.wk .wkr .sn1{display:flex;flex-wrap:wrap;align-items:center;column-gap:0.25rem} /* a status chip goes under the name it would squeeze */
+    html .nl .work:not(.sd-work)>.opt .lu.wk .crow.wkr:not(.empty){height:auto!important;min-height:2.625rem} /* the seat grows for it, never over the next */
     .nl .work:not(.sd-work) :is(.bl-h,.bl-r)>span{font-size:0.75rem}
     .nl .work:not(.sd-work)>.opt>.opt-side{display:block;position:absolute;top:0;left:var(--seats);width:calc(100% - var(--seats));max-width:30rem;border-left:1px solid var(--ln)}
     .nl .work:not(.sd-work) .built{grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr))}

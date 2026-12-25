@@ -2733,6 +2733,51 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sd-swaps-row > :empty { display: none; }
   .sd-swaps-name { overflow: visible; text-overflow: clip; }
 }
+/* An upright phone: the Sources and Injuries tables read as the player list does, a man or a source over two or three lines, so nothing runs sideways. */
+@media (max-width: 599px) {
+  :is(.sp-table, .sp-shown-table, .inj-table), :is(.sp-table, .sp-shown-table, .inj-table) tbody { display: block; width: 100%; }
+  .sp-table :is(colgroup, thead), .inj-table thead { display: none; }
+  .sp-table tr, .sp-shown-table tr, .inj-table tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.125rem; padding: 0.3125rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .sp-table td, .sp-shown-table td, .inj-table td { display: block; box-sizing: border-box; width: auto; height: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .sp-table tr:not(.sp-err-row, .sp-um-row) { padding-left: 2.5rem; }
+  .sp-table td.sp-c-tick { flex: 0 0 1.5rem; margin-left: -2rem; padding: 0; }
+  .sp-table td.sp-c-name { flex: 1 1 0; }
+  .sp-table td.sp-c-weight { flex: 0 0 auto; }
+  .sp-table td.sp-c-share { flex: 0 0 2.75rem; }
+  .sp-table tr:not(.sp-err-row, .sp-um-row)::after { content: ""; order: 1; flex: 0 0 100%; height: 0; }
+  .sp-table td:is(.sp-c-pulled, .sp-c-posted, .sp-c-cov, .sp-c-status) { order: 2; flex: 0 0 auto; max-width: 100%; text-align: left; font-size: 0.75rem; }
+  .sp-table td.sp-c-pulled::before { content: "Pulled "; color: var(--text-dim); }
+  .sp-table td.sp-c-posted:not(:empty)::before { content: "Posted "; color: var(--text-dim); }
+  .sp-table tr:is(.sp-err-row, .sp-um-row) td:first-child { display: none; }
+  .sp-table tr:is(.sp-err-row, .sp-um-row) td { flex: 1 1 100%; padding-left: 2rem; }
+  .sp-shown-table td:first-child { flex: 1 1 0; padding: 0; }
+  .sp-shown-table td.sp-shown-status { width: auto; padding: 0; }
+  .st-table:not(.inj-table) :is(th, td) { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.75rem; }
+  .st-table:not(.inj-table) :is(th, td):first-child { padding-left: 0.5rem; }
+  .inj-table tbody tr::after { content: ""; order: 1; flex: 0 0 100%; height: 0; }
+  .inj-table .sp-seg-btn { padding: 0.125rem 0.375rem; }
+  .inj-table td.st-c-name { flex: 1 1 auto; width: auto; white-space: nowrap; }
+  .inj-table td:is(:nth-child(2), :nth-child(3), .inj-c-num) { flex: 0 0 auto; }
+  .inj-table td.st-c-set { order: 1; flex: 0 0 auto; margin-left: auto; }
+  .inj-table td:is(.inj-c-src, .inj-c-hid, .inj-c-proj) { order: 2; flex: 0 0 auto; max-width: 100%; font-size: 0.75rem; }
+  .inj-table td:nth-child(5) { flex-basis: auto; margin-left: 0; }
+  .inj-table td:nth-child(5)::before { content: "ESPN "; color: var(--text-dim); }
+  .inj-table td:nth-child(6)::before { content: "Sleeper "; color: var(--text-dim); }
+  .inj-table td:nth-child(7)::before { content: "TwoGun "; color: var(--text-dim); }
+  .inj-table td:nth-child(8)::before { content: "Rule "; color: var(--text-dim); }
+  .inj-table td.inj-c-proj::before { content: "Proj "; color: var(--text-dim); }
+  .inj-table td[colspan] { flex: 1 1 100%; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table { display: block; width: 100%; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(thead, tbody) { display: block; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table tr { display: flex; flex-wrap: wrap; align-items: baseline; border-bottom: 1px solid var(--border); }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td) { display: block; box-sizing: border-box; flex: 1 1 0; width: auto; min-width: 0; padding: 0.125rem 0.1875rem; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):first-child { flex: 0 0 100%; min-width: 0; padding-left: 0.5rem; text-align: left; }
+  :is(#projections-panel, #ownership-panel) .source-value-table.sv-classic th[data-col] { width: auto; }
+  /* The source heads in small mixed case, so "FantasyPros" fits a column without breaking inside the word. */
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):not(:first-child) { padding-left: 0.0625rem; padding-right: 0.0625rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table th { font-size: 0.5625rem; text-transform: none; letter-spacing: -0.02em; }
+  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short]::before { font-size: 0.5625rem; }
+}
 @media (max-width: 900px) {
   .sources-panel:not([hidden]) :is(.sp-asof, .sp-shown) { grid-column: 1 / -1; }
 }

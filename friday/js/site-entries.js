@@ -13,8 +13,8 @@
 // byte-for-byte self-check runs). The lock is the earliest kickoff stored with the published slate (D13, D30); `nowMs` is the clock,
 // read once by the caller for the after-lock refusal (D55). The lineups offered are the ones passed in: the app's baked lineups and
 // this device's (the Lineups tab's own list).
-import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=2fea7ec2dc";
-import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=2fea7ec2dc";
+import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=f96463c31f";
+import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=f96463c31f";
 import {
   detectSlate,
   planExport,
@@ -25,7 +25,7 @@ import {
   uploadFileName,
   downloadFileName,
   isPlainObject,
-} from "../server/entries/plan.js?v=2fea7ec2dc";
+} from "../server/entries/plan.js?v=f96463c31f";
 import {
   matchShowdownGame,
   gameSummary,
@@ -33,12 +33,12 @@ import {
   filePrefix,
   uploadFileName as showdownUploadFileName,
   downloadFileName as showdownDownloadFileName,
-} from "../server/entries/showdown-plan.js?v=2fea7ec2dc";
-import { lineupRows } from "../server/showdown/lineup-rows.js?v=2fea7ec2dc";
-import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=2fea7ec2dc";
-import { tabOfMode } from "../server/showdown/override-tabs.js?v=2fea7ec2dc";
-import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=2fea7ec2dc";
-import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=2fea7ec2dc";
+} from "../server/entries/showdown-plan.js?v=f96463c31f";
+import { lineupRows } from "../server/showdown/lineup-rows.js?v=f96463c31f";
+import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=f96463c31f";
+import { tabOfMode } from "../server/showdown/override-tabs.js?v=f96463c31f";
+import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=f96463c31f";
+import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=f96463c31f";
 
 export const ENTRIES_STORAGE_PREFIX = "nfldfs-site-entries:";
 export const ENTRIES_STORAGE_MESSAGE =
