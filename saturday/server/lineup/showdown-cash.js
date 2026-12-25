@@ -6,9 +6,9 @@
 // basis (a lineup's identity is slot-plus-man, so the same six men under another Captain is a distinct lineup), with
 // locks, includes (Adam 2026-10-19), excludes, Max per team, the stacks, the group limits and if-then rules (each tab its own, Adam 8:22 PM 12-24)
 // and the hard Showdown rules. Pure and browser-safe (D69): no node: import.
-import { cashBasis, carried, CASH_NOTES } from "./cash.js?v=5b8bf304bb";
-import { listNames } from "./soft.js?v=5b8bf304bb";
-import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=5b8bf304bb"; // pure; R88
+import { cashBasis, carried, CASH_NOTES } from "./cash.js?v=852b6e4258";
+import { listNames } from "./soft.js?v=852b6e4258";
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=852b6e4258"; // pure; R88
 
 export const SHOWDOWN_CASH_DEFAULTS = Object.freeze({ count: 5, minUnique: 1 }); // optimizer standard D9: five lineups, as GPP
 

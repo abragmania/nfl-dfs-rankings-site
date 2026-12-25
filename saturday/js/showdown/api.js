@@ -59,7 +59,7 @@ import {
   FRESH_FETCH,
   versionedUrl,
   publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
-} from "../site-showdown.js?v=5b8bf304bb";
+} from "../site-showdown.js?v=852b6e4258";
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
 
@@ -225,7 +225,9 @@ export async function getShowdownEntries(key) {
 export async function postShowdownEntriesUpload(csv) {
   try {
     const index = await getShowdowns();
-    const keys = (Array.isArray(index?.showdowns) ? index.showdowns : [])
+    // Played games too, as the app's upload matches every game: a game leaves `showdowns` at kickoff but its board stays published.
+    const keys = [index?.showdowns, index?.played]
+      .flatMap((list) => (Array.isArray(list) ? list : []))
       .map((s) => s?.key)
       .filter((k) => typeof k === "string");
     const reads = await Promise.allSettled(keys.map((k) => getBakedBoard(k)));
