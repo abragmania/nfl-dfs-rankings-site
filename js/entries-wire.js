@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=a5f37e77fd";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=2be661305b";
 import {
   rangeTick,
   clearContest,
@@ -14,8 +14,8 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=a5f37e77fd";
-import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=a5f37e77fd";
+} from "./entries.js?v=2be661305b";
+import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=2be661305b";
 import {
   FILL_DEFAULT,
   handPick,
@@ -26,12 +26,12 @@ import {
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
-} from "./entries-fill.js?v=a5f37e77fd";
-import { createEntriesStorage } from "./entries-storage.js?v=a5f37e77fd";
-import { createScreenBindings } from "./entries-wire-screen.js?v=a5f37e77fd";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=a5f37e77fd";
-import { slateLockedText } from "./dk-lineup-csv.js?v=a5f37e77fd"; // the one reading of a slate's lock, the DraftKings download's
-import { store } from "./state.js?v=a5f37e77fd";
+} from "./entries-fill.js?v=2be661305b";
+import { createEntriesStorage } from "./entries-storage.js?v=2be661305b";
+import { createScreenBindings } from "./entries-wire-screen.js?v=2be661305b";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=2be661305b";
+import { slateLockedText } from "./dk-lineup-csv.js?v=2be661305b"; // the one reading of a slate's lock, the DraftKings download's
+import { store } from "./state.js?v=2be661305b";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 
@@ -307,7 +307,7 @@ export function createEntriesWire(config = {}) {
     refresh();
     try {
       if (!uploadRouter) throw new Error("The upload is not connected to the page.");
-      const r = await uploadRouter(file); // the header's status line says what happened too
+      const r = await uploadRouter(file, { errorShownByCaller: true }); // a refusal shows once, here
       if (!r?.ok) ent.uploadError = r?.message ?? "The upload failed.";
     } catch (e) {
       ent.uploadError = e.message;

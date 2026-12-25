@@ -2435,7 +2435,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 /* A desktop window (tester, the Sources spreads): every Sources table is as wide as its columns, as NBA's, never spread across a 1920 or 2560 screen. */
 @media (min-width: 1181px) {
   .sources-panel .sp-top { max-width: 120rem; }
-  .sources-panel:not([hidden]) :is(.sp-slim, .sp-status, .sp-players-head) { justify-self: start; width: fit-content; max-width: 100%; }
+  .sources-panel:not([hidden]) :is(.sp-status, .sp-players-head) { justify-self: start; width: fit-content; max-width: 100%; }
+  .sources-panel:not([hidden]) .sp-slim { justify-content: space-between; max-width: 120rem; } /* the Lines / Injuries strip ends where the cards above it end */
   .sources-panel:not([hidden]) .sp-players-head { width: 72.5rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { justify-self: start; width: 72.5rem; max-width: 100%; } /* the table's card: the header, its Show all note and the table end on one edge */
   .sources-panel .st-table { width: auto; }
@@ -2792,6 +2793,16 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sources-panel .sources-page .sp-table, .sources-panel .sources-page .sp-stack .sp-table { min-width: 0; --w-pulled: 9rem; --w-status: 8.5rem; }
   .sources-panel .st-table :is(th, td) { white-space: nowrap; }
 }
+/* A title opened by a tap where there is no hover (public/js/tap-tip.js), its box, and the small mark that says there is one. */
+.tap-pop { position: fixed; z-index: 1000; box-sizing: border-box; width: max-content; max-width: min(24rem, 100vw); padding: 0.5rem 0.75rem; background: var(--bg-elevated-2); border: 1px solid var(--accent); color: var(--text); font: 500 0.8125rem/1.4 "Space Grotesk", sans-serif; text-align: left; white-space: pre-line; box-shadow: 0 0.75rem 2.5rem #000c; }
+.tap-only { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .tap-only { display: inline; padding: 0 0.375rem; font-weight: 400; cursor: pointer; }
+  :is(.ent .mh .t[title], .sdl-build-title[title], #lineups .lt-bh b[title], .sp-asof-stamps tr[title] th)::after { content: " ⓘ"; font-weight: 400; color: var(--text-dim); }
+  :is(.ent .mh .t, .sdl-build-title, #lineups .lt-bh b, .sp-asof-stamps tr)[title] { cursor: pointer; }
+  .sp-asof-stamps th { white-space: nowrap; } /* the mark stays on its label's line */
+}
+
 /* A desktop: Player status stands beside the per-player table instead of each leaving the rest of its row blank, and the bottom cards are as wide as what they hold. */
 @media (min-width: 1831px) {
   :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: max-content max-content minmax(0, 1fr) 50rem; }

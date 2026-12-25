@@ -1,8 +1,8 @@
 // RULES.md D73 (amended 2026-10-17): per-QB stack settings, entry { min, max, oppMin, oppMax, players }; null = blank = follow the global (server/lineup/qb-stacks.js).
-import { escapeHtml, money, dec1 } from "./format.js?v=0511889df1";
-import { rowIsOut } from "./table.js?v=0511889df1";
-import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=0511889df1";
-import { hasRealProjection } from "./state.js?v=0511889df1";
+import { escapeHtml, money, dec1 } from "./format.js?v=6ac6360c5b";
+import { rowIsOut } from "./table.js?v=6ac6360c5b";
+import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=6ac6360c5b";
+import { hasRealProjection } from "./state.js?v=6ac6360c5b";
 
 export const SKILL_POS = Object.freeze(["RB", "WR", "TE"]);
 export const SPREAD_HINT = "Max 20% per DST";

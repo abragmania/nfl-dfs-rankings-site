@@ -171,6 +171,7 @@
 .nl .top .pnrow span{min-width:0}
 .nl .top .pnrow b{white-space:nowrap}
 .nl .top .pnrow small{color:var(--dim);font-size:0.6563rem}
+.nl .top .pnpanel .pndet{width:0;min-width:100%} /* the rows set the panel's width; a long sentence wraps inside it, never stretching a blank band across the card */
 .nl .top .pnlast,.nl .top .pnread{color:var(--mu);font-size:0.6563rem;margin-top:0.125rem}
 @media (max-width:900px){
   .nl .top .pngroup{display:contents}

@@ -60,7 +60,7 @@ html[data-theme="light"] .ent .go{color:#fff}html[data-theme="light"] .ent .go:d
 .ent .tabs3{display:flex;gap:0.625rem;margin-bottom:0.625rem}
 .ent .tab3{flex:1;display:grid;grid-template-columns:2.75rem 1fr;grid-template-rows:auto auto;column-gap:0.875rem;align-items:center;text-align:left;border:1px solid var(--ln);background:var(--p);color:var(--tx);padding:0.625rem 1rem;min-height:4rem;min-width:0}
 .ent .tab3 b{grid-row:1 / span 2;width:2.5rem;height:2.5rem;display:grid;place-items:center;background:var(--p2);color:var(--mu);font:800 1.25rem "Space Grotesk"}
-.ent .tab3 .tt{font:700 1.25rem "Space Grotesk"}.ent .tab3 small{font:600 0.75rem "JetBrains Mono";color:var(--gr);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent .tab3 .tt{font:700 1.25rem "Space Grotesk"}.ent .tab3 small{font:600 0.75rem "JetBrains Mono";color:var(--gr)} /* a long status takes a second line, never cut */
 .ent .tab3.bad small{color:var(--rd2)}.ent .tab3.on{border-color:var(--am);background:var(--tint-am);box-shadow:inset 0 -0.1875rem var(--am)}.ent .tab3.on b{background:var(--am);color:#111}
 .ent .subtabs{display:flex;gap:0;padding:0.5rem 0.875rem 0}.ent .subtabs button{border:1px solid var(--ln);background:none;color:var(--mu);padding:0.5rem 1.375rem;font:700 0.8125rem "JetBrains Mono"}.ent .subtabs button.on{background:var(--am);color:#111;border-color:var(--am)}
 .ent .subtabs .opt-tab-n{font-weight:500;opacity:.8;margin-left:0.25rem}

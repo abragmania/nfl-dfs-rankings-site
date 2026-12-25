@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=a5f37e77fd";
-import { uploadCsv, isSampleMode } from "./api.js?v=a5f37e77fd";
-import { routeDkUpload } from "./dk-csv-kind.js?v=a5f37e77fd";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=a5f37e77fd";
-import { slateTileText } from "./state.js?v=a5f37e77fd";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=a5f37e77fd";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=2be661305b";
+import { uploadCsv, isSampleMode } from "./api.js?v=2be661305b";
+import { routeDkUpload } from "./dk-csv-kind.js?v=2be661305b";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=2be661305b";
+import { slateTileText } from "./state.js?v=2be661305b";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=2be661305b";
 
 // Builds one amber pill per stale-or-failed source id. `sources` may be null/empty (right after an
 // upload, before the board has loaded) in which case the id itself is shown as the label, per the
@@ -378,7 +378,13 @@ export function wireUpload(
     }
     return fail("classic", data.error?.message ?? "unknown error");
   };
-  const handleFile = async (file) => {
+  // `errorShownByCaller`: the Entries tab's own upload draws the refusal on its screen, so the header line does not repeat it.
+  const handleFile = async (file, { errorShownByCaller = false } = {}) => {
+    const r = await route(file);
+    if (errorShownByCaller && r && !r.ok) setStatus("", false);
+    return r;
+  };
+  const route = async (file) => {
     setStatus(`Uploading ${file.name}...`, false);
     try {
       return await routeDkUpload(file, {

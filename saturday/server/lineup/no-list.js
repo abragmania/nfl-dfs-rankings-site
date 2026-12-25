@@ -4,7 +4,7 @@
 // at least one lineup of this build is held to it: his Max % for this build is the share of exactly those lineups, or his own Max when lower
 // (NBA heldTo). Every other NO man joins this build's excludes (his saved exclude is not changed) and a Max % on him is left out of this
 // build's settings only. Pure and browser-safe (the site copies it).
-import { minLineups } from "./multi-settings.js?v=6240974337";
+import { minLineups } from "./multi-settings.js?v=673fb4b06c";
 
 /**
  * in: { noIds, locks, excludes, playerMinExposure, playerMaxExposure, count } (ids as strings; the two exposure maps {id: {pct}} or
