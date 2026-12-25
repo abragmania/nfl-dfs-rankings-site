@@ -17,20 +17,20 @@
 // no copies, and every word says CASH (rule R102). Each card's "Off best" is percent off the slate's best lineup (crawl F23).
 // Shown on the live app only: never on the public site (desktop only) or in sample mode.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=c6acdff83d";
-import { isSampleMode } from "../api.js?v=c6acdff83d";
-import { postShowdownGppFill } from "./api.js?v=c6acdff83d";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=c6acdff83d";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=c6acdff83d";
-import { stacksProblem } from "./stacks-view.js?v=c6acdff83d"; // the tab's stacks: a box out of range, said as Build says it
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=c6acdff83d";
-import { offBestPctText } from "./meter-face.js?v=c6acdff83d"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
-import { requestFailureText } from "./read-json.js?v=c6acdff83d";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=c6acdff83d";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=c6acdff83d";
-import { showdownPalette } from "./lineup-look.js?v=c6acdff83d";
-import { slotPlayerHtml } from "./lineup-slots.js?v=c6acdff83d";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=c6acdff83d";
+import { escapeHtml, money } from "../format.js?v=31401cdd46";
+import { isSampleMode } from "../api.js?v=31401cdd46";
+import { postShowdownGppFill } from "./api.js?v=31401cdd46";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=31401cdd46";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=31401cdd46";
+import { stacksProblem } from "./stacks-view.js?v=31401cdd46"; // the tab's stacks: a box out of range, said as Build says it
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=31401cdd46";
+import { offBestPctText } from "./meter-face.js?v=31401cdd46"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
+import { requestFailureText } from "./read-json.js?v=31401cdd46";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=31401cdd46";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=31401cdd46";
+import { showdownPalette } from "./lineup-look.js?v=31401cdd46";
+import { slotPlayerHtml } from "./lineup-slots.js?v=31401cdd46";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=31401cdd46";
 
 export const FILL_TITLE = "finishes"; // after the tab's label: "GPP finishes", "CASH finishes"
 const HOLDER_ID = "sd-gpp-fill-holder";

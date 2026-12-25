@@ -1,12 +1,12 @@
 // The Optimizer engine's constants, small helpers and settings (split from multi.js under R87, moved not edited; see multi.js for the engine's description).
 // Internal to multi.js under R87: import through multi.js, never from this file (exceptions: no-list.js, showdown-no.js and tests/no-list.test.mjs read minLineups, pctToLineups and RULE_KEYS directly).
-import { rowIsOut, statusSetting, inNeedsNumber, twogunCallsOut } from "../rank/sidelined.js?v=c6acdff83d"; // pure: the public site runs this engine in the browser (D69)
-import { parseEntries, globalRule } from "./qb-stacks.js?v=c6acdff83d"; // pure; per-QB stack settings
-import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js?v=c6acdff83d"; // pure; cash mode job 1, 2026-10-17
-import { resolveVariance, varianceIgnoredNotes, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js?v=c6acdff83d"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { validateCountRules } from "./count-rules.js?v=c6acdff83d"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { validateLineupRules } from "./if-rules.js?v=c6acdff83d"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
-import { readMaxTotalOwn } from "./max-own.js?v=c6acdff83d"; // pure; R88 Max total own
+import { rowIsOut, statusSetting, inNeedsNumber, twogunCallsOut } from "../rank/sidelined.js?v=31401cdd46"; // pure: the public site runs this engine in the browser (D69)
+import { parseEntries, globalRule } from "./qb-stacks.js?v=31401cdd46"; // pure; per-QB stack settings
+import { FIGURE_BUILDS, figureOf, retiredObjectiveNote } from "./objective.js?v=31401cdd46"; // pure; cash mode job 1, 2026-10-17
+import { resolveVariance, varianceIgnoredNotes, CLASSIC_VARIANCE_POSITIONS } from "./sd-variance.js?v=31401cdd46"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { validateCountRules } from "./count-rules.js?v=31401cdd46"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { validateLineupRules } from "./if-rules.js?v=31401cdd46"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+import { readMaxTotalOwn } from "./max-own.js?v=31401cdd46"; // pure; R88 Max total own
 
 // --------------------------------------------------------------------------------------------------------
 // Constants
@@ -38,7 +38,7 @@ export const LEGACY_RULE_KEYS = Object.freeze(["qbStack", "oneOffensivePerOtherT
 
 /** What the lineups maximise: "proj" (projection, as optimize.js scores it) only; "ceil" was removed (optimizer standard A21,
  *  2026-11-03) and is refused. The retired "lev" and "projMinusOwn" are built on projection with optimize.js retiredObjectiveNote's note. */
-import { OBJECTIVES } from "./objectives.js?v=c6acdff83d"; // the names live in a leaf so request checks need not load this engine
+import { OBJECTIVES } from "./objectives.js?v=31401cdd46"; // the names live in a leaf so request checks need not load this engine
 export { OBJECTIVES };
 
 /** D73: the most teammates and opponents the QB stack can ask for, and the defaults (1 or more, 0 or more). */
@@ -302,6 +302,9 @@ function normaliseSettings(settings, slate, existingCount, notes) {
     checkUsed: 0, // nodes the quarterback checks and their diagnoses have used, against checkTotalLimit
     deadline: num(s._deadline) ?? undefined, // epoch ms: the page-thread fallback's ten minute limit (site-src/site-worker.js); none in the app's worker
     bendNodeLimit: num(s._bendNodeLimit) ?? Infinity, // tests only; a bend's trials have no limit in use
+    // Classic Fill the rest (classic-fill.js): every finish keeps every setting, so a lineup no setting allows ends the batch instead of
+    // being bent; set only by classic-fill.js, never by a request (the request check refuses unknown keys).
+    noBend: s._noBend === true,
     stats: s._stats && typeof s._stats === "object" ? s._stats : null,
   };
 }

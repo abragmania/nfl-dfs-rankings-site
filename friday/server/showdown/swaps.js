@@ -14,7 +14,7 @@
 // The tab's stacks (body.stacks, Adam 8:25 PM 12-24; ../lineup/showdown.js readStacks, sent only while one is on) are a filter:
 // a lineup that keeps them is offered only swaps that keep them, the count left out said; a lineup he made that does not keep
 // them still gets every swap (nothing stops him) and the answer says the stack is not kept.
-import { refuseNonJsonPost } from "../lib/origin.js?v=c6acdff83d";
+import { refuseNonJsonPost } from "../lib/origin.js?v=31401cdd46";
 import {
   showdownCandidates,
   rosterable,
@@ -22,12 +22,12 @@ import {
   readStacks,
   stacksKept,
   stackName,
-} from "../lineup/showdown.js?v=c6acdff83d";
-import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=c6acdff83d";
-import { boardTwoGun } from "./lineup-rows.js?v=c6acdff83d"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=c6acdff83d";
-import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=c6acdff83d"; // the field model's figures for a lineup, as the meter reads them
-import { readTab } from "./override-tabs.js?v=c6acdff83d"; // the asked Optimizer tab: Cash swaps rank by projection
+} from "../lineup/showdown.js?v=31401cdd46";
+import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=31401cdd46";
+import { boardTwoGun } from "./lineup-rows.js?v=31401cdd46"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=31401cdd46";
+import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=31401cdd46"; // the field model's figures for a lineup, as the meter reads them
+import { readTab } from "./override-tabs.js?v=31401cdd46"; // the asked Optimizer tab: Cash swaps rank by projection
 
 export const SWAPS_PER_SEAT = 3;
 // No copies floor any more: the old ranking divided uniqueness gained by points lost, so a man posted at 0% (zero copies, an

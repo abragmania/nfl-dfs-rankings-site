@@ -1,16 +1,16 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=c6acdff83d"; // pure: the public site runs this engine in the browser (D69)
-import { assignSlots } from "./dk-entries.js?v=c6acdff83d";
-import { warn } from "../lib/log.js?v=c6acdff83d";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=c6acdff83d"; // pure leaf: the one ten minute limit
-import { countsTowardStack } from "./stack-rules.js?v=c6acdff83d"; // pure leaf; one copy of the stack predicate
-import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=c6acdff83d"; // pure; per-QB stack settings
-import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=c6acdff83d"; // pure; Min % and soft rules
-import { lineupFactors, varianceNote } from "./sd-variance.js?v=c6acdff83d"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=c6acdff83d"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=c6acdff83d"; // pure; R88 Max total own
-import { brokenRule, lrCounts, boostBound, boostedTotal, boostRulesFired } from "./if-rules.js?v=c6acdff83d"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=31401cdd46"; // pure: the public site runs this engine in the browser (D69)
+import { assignSlots } from "./dk-entries.js?v=31401cdd46";
+import { warn } from "../lib/log.js?v=31401cdd46";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=31401cdd46"; // pure leaf: the one ten minute limit
+import { countsTowardStack } from "./stack-rules.js?v=31401cdd46"; // pure leaf; one copy of the stack predicate
+import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=31401cdd46"; // pure; per-QB stack settings
+import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=31401cdd46"; // pure; Min % and soft rules
+import { lineupFactors, varianceNote } from "./sd-variance.js?v=31401cdd46"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=31401cdd46"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=31401cdd46"; // pure; R88 Max total own
+import { brokenRule, lrCounts, boostBound, boostedTotal, boostRulesFired } from "./if-rules.js?v=31401cdd46"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -26,8 +26,8 @@ import {
   stackRuleOf,
   normaliseSettings,
   dkKeyOf,
-} from "./multi-settings.js?v=c6acdff83d";
-import { prepareLineup } from "./multi-prepare.js?v=c6acdff83d";
+} from "./multi-settings.js?v=31401cdd46";
+import { prepareLineup } from "./multi-prepare.js?v=31401cdd46";
 import {
   configTables,
   cmpCand,
@@ -36,9 +36,9 @@ import {
   availableLists,
   searchOne,
   defenseBans,
-} from "./multi-search.js?v=c6acdff83d";
-import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=c6acdff83d";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=c6acdff83d"; // pure; crawl D7's sentences
+} from "./multi-search.js?v=31401cdd46";
+import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=31401cdd46";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=31401cdd46"; // pure; crawl D7's sentences
 
 function emptyExposure() {
   const out = {};
@@ -180,7 +180,9 @@ function deadlineNote(c, b) {
 /** Lineup n when the search found none: its bend ({players, bent}), or null after the note that ends the batch. */
 function bendOrStop(c, b, n, forced, lst, vary) {
   const { opts, st, notes } = c;
-  const bd = bendLineup(c, forced, lst, n, vary);
+  // A fill (opts.noBend): no bend is tried; once lineups exist, every legal finish is already in the batch, so it ends without a note.
+  if (opts.noBend && b.lineups.length) return null;
+  const bd = opts.noBend ? { players: null, why: null } : bendLineup(c, forced, lst, n, vary);
   if (bd.timedOut) {
     deadlineNote(c, b);
     return null;
@@ -196,6 +198,12 @@ function bendOrStop(c, b, n, forced, lst, vary) {
     // found either, the settings block it together. Otherwise the bend's own diagnosis stands.
     const blocked = !rulesWhy && !b.lineups.length ? settingBlockerWhy(c) : NO_LEGAL;
     const together = blocked === TOGETHER && !/relaxing/.test(bd.why ?? "");
+    if (opts.noBend) {
+      // A fill's start no finish can keep: "No legal lineup" and its blocker, the sentence classic-fill.js shows.
+      notes.push(rulesWhy ? `${NO_LEGAL}: ${rulesWhy}.` : `${blocked}.`);
+      if (opts.maxTotalOwn !== null) notes.push(limitShortNote(opts.maxTotalOwn));
+      return null;
+    }
     notes.push(
       rulesWhy
         ? `Lineup ${n + 1} of ${opts.count} could not be made: ${rulesWhy}. ${madeBefore}`
