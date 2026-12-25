@@ -126,18 +126,60 @@ export function applyScope(stores, key, data) {
   return stores;
 }
 
-/** How many values a scope's data sets: non-empty strings, numbers and true count 1 each, wherever they sit; null, "", false and empty containers count 0. Pure. */
-export function setCount(v) {
-  if (Array.isArray(v)) return v.reduce((n, x) => n + setCount(x), 0);
-  if (isObject(v)) return Object.values(v).reduce((n, x) => n + setCount(x), 0);
-  return v === null || v === undefined || v === "" || v === false ? 0 : 1;
+// The pages' starting values that are not blank, as their owners define them (lineup-memory-sync.js defaultSettings, showdown/optimizer-state.js
+// defaultModeState). Copied, since this file loads before any page module; tests/opt-sync.test.mjs holds the owners' fresh values to "untouched".
+const CLASSIC_DEFAULTS = {
+  count: "5",
+  minUnique: "1",
+  rules: { noSameTeamRbs: true, noSameGameRbs: true, noDstVsOwnPlayers: true },
+  stackOwn: 1,
+  stackOwnOrMore: true,
+  stackOpp: 0,
+  stackOppOrMore: true,
+  cashCount: "5",
+};
+const SHOWDOWN_CASH_DEFAULTS = { count: "5", maxPerTeam: "5" };
+const SHOWDOWN_GPP_DEFAULTS = {
+  ...SHOWDOWN_CASH_DEFAULTS,
+  minUnique: "1",
+  objective: "proj",
+  gppWithin: "16",
+  gppCopies: "3",
+};
+
+/** True when `v` holds something other than its default `d`; with no default, anything but null, "", false and containers of only those. */
+function differs(v, d) {
+  if (v === undefined || v === null) return false;
+  if (isObject(v)) return Object.keys(v).some((k) => differs(v[k], d?.[k]));
+  if (d !== undefined) return canonicalJson(v) !== canonicalJson(d);
+  if (Array.isArray(v)) return v.some((x) => differs(x));
+  return v !== "" && v !== false;
+}
+
+/**
+ * True when a scope's data holds no hand-made choice: no filled slot, lock, exclude, NO, include, Min or Max box, Want entry or team limit, and no setting
+ * off its default. What a page only looks at (filters, sorts, the GPP or Cash tab) is no choice. Pure.
+ */
+export function isUntouched(data) {
+  const memory = data?.memory ?? {};
+  const { exp, countsV, ...settings } = memory.settings ?? {};
+  const { mode, countsV: stateCountsV, gpp, cash, ...state } = data?.state ?? {};
+  return !(
+    differs(settings, CLASSIC_DEFAULTS) ||
+    differs([memory.lineups, memory.lineup, memory.lineupCash, data?.playerMax, data?.playerMin, data?.want]) ||
+    differs(state) ||
+    differs(gpp, SHOWDOWN_GPP_DEFAULTS) ||
+    differs(cash, SHOWDOWN_CASH_DEFAULTS)
+  );
 }
 
 /**
  * The merge rule, per scope. `local` is {key: data}; `records` the sync key's {key: {stamp, hash}}: the app's stamp this browser last saw and what it held
  * then; `server` is {key: {stamp, data}}. This browser's copy is sent only when the app's has not moved on since it was seen; otherwise the app's is newer
- * and goes into the browser, and a change made here meanwhile is named in `lost`. Returns {apply: {key: entry}, push: {key: {base, data}} (base: the app's
- * stamp the change was made on, 0 for none), same: [keys equal on both], lost: [keys]}. Pure.
+ * and goes into the browser, and a change made here meanwhile is named in `lost`. Two exceptions, so a blank never wins: an untouched copy this browser never
+ * synced is not sent, and an untouched app copy gives way to a touched one that was never synced or has a change not yet sent. A blank the browser did sync
+ * and then changed is a clearing by hand, and one it holds unchanged gives way to the app's newer clearing. Returns {apply: {key: entry},
+ * push: {key: {base, data}} (base: the app's stamp the change was made on, 0 for none), same: [keys equal on both], lost: [keys]}. Pure.
  */
 export function planMerge(local, records, server) {
   const apply = {};
@@ -148,8 +190,10 @@ export function planMerge(local, records, server) {
     const mine = local?.[key];
     const theirs = server?.[key];
     const rec = records?.[key];
+    const synced = isObject(rec);
+    const touched = mine !== undefined && !isUntouched(mine);
     if (!theirs) {
-      push[key] = { base: 0, data: mine };
+      if (synced || touched) push[key] = { base: 0, data: mine };
       continue;
     }
     if (!mine) {
@@ -157,15 +201,14 @@ export function planMerge(local, records, server) {
       continue;
     }
     const hash = dataHash(mine);
-    const changed = isObject(rec) && rec.hash !== hash;
+    const changed = synced && rec.hash !== hash;
     if (hash === dataHash(theirs.data)) same.push(key);
     else if (changed && rec.stamp === theirs.stamp) push[key] = { base: theirs.stamp, data: mine };
-    // A scope this browser has never synced, holding more set values than the app's copy: a blank page that loaded first (a fresh browser, a phone)
-    // must not wipe the real setup of the browser he works in, so the fuller copy is sent (the lead's live check, 12-24: a fresh page stored defaults).
-    else if (!isObject(rec) && setCount(mine) > setCount(theirs.data)) push[key] = { base: theirs.stamp, data: mine };
+    else if (touched && (!synced || changed) && isUntouched(theirs.data))
+      push[key] = { base: theirs.stamp, data: mine };
     else {
       apply[key] = theirs;
-      if (changed) lost.push(key);
+      if (changed || (!synced && touched)) lost.push(key);
     }
   }
   return { apply, push, same, lost };
@@ -173,13 +216,14 @@ export function planMerge(local, records, server) {
 
 /**
  * The scopes changed since the app last confirmed them: {key: {stamp, base, data}}, base the app's stamp last seen (0 for none), stamp now or one past
- * base so it always moves forward. Pure.
+ * base so it always moves forward. An untouched scope with no record and no write in `onWire` was never a choice and is not sent. Pure.
  */
-export function changedScopes(scopes, records, now) {
+export function changedScopes(scopes, records, now, onWire = new Set()) {
   const out = {};
   for (const [key, data] of Object.entries(scopes)) {
     const rec = records?.[key];
     if (isObject(rec) && rec.hash === dataHash(data)) continue;
+    if (!isObject(rec) && !onWire.has(key) && isUntouched(data)) continue;
     const base = isObject(rec) && Number.isFinite(rec.stamp) ? rec.stamp : 0;
     out[key] = { stamp: Math.max(now, base + 1), base, data };
   }

@@ -8,8 +8,8 @@
 //   Optimizer modules hold their settings in memory), as it does when it comes back on screen and finds the app's copy has moved on;
 //   a board or Showdown list of another week runs the comparison again.
 // The app unreachable and sample mode leave the browser's copy working as before; the public site reads the published copy and sends nothing.
-import { getOptSettings, postOptSettings } from "./api.js?v=7b0255b3de";
-import { onStoredChange } from "./opt-sync-signal.js?v=7b0255b3de";
+import { getOptSettings, postOptSettings } from "./api.js?v=324efd6bc8";
+import { onStoredChange } from "./opt-sync-signal.js?v=324efd6bc8";
 import {
   MEMORY_KEY,
   BUILDER_KEY,
@@ -23,7 +23,7 @@ import {
   writeBodies,
   dataHash,
   waitForApp,
-} from "./opt-sync-core.js?v=7b0255b3de";
+} from "./opt-sync-core.js?v=324efd6bc8";
 
 const DEBOUNCE_MS = 1200; // a burst of clicks goes as one write
 let synced = null; // {season, week, showdownWeeks} of the app's copy, once it answered; null keeps every write in the browser only
@@ -199,7 +199,7 @@ export function flushOptSync(keepalive = false) {
   const st = browserStorage();
   if (!st || !synced || reloading) return;
   if (!keepalive && inflight.size) return schedule(); // one write at a time, each on the stamp the last one left
-  const changed = changedScopes(scopesOf(readStores(st), synced), readRecords(st, synced), Date.now());
+  const changed = changedScopes(scopesOf(readStores(st), synced), readRecords(st, synced), Date.now(), pending);
   for (const [key, entry] of Object.entries(changed)) {
     const onWire = pending.get(key);
     if (!onWire) continue;
@@ -254,6 +254,9 @@ function merge(answer, late) {
   const records = readRecords(st, w);
   const local = scopesOf(stores, w);
   const plan = planMerge(local, records, answer.scopes);
+  // the public site sends nothing, so at load the published copy goes in wherever this browser's would have been sent; a page already drawn keeps its own
+  if (readOnly && !late)
+    for (const key of Object.keys(plan.push)) if (answer.scopes[key]) plan.apply[key] = answer.scopes[key];
   const applied = Object.entries(plan.apply);
   if (late && applied.length) return loadNewer();
   for (const [key, entry] of applied) applyScope(stores, key, entry.data);
