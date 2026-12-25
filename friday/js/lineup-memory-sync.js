@@ -4,7 +4,7 @@
 // has nothing remembered starts from the defaults, so a new week builds at once (C12) and a cap set last week is not this week's. A man who is gone or off the slate on screen is dropped and NAMED, never
 // replaced; a loaded saved lineup, an open confirm and the Undo of Cash's Make them Must belong to the slate they were made on and go with it. Storage that is blocked or damaged only loses the convenience.
 // This module reads and writes lineup.js's `state` and `opt` (lineup.js imports it back: the two are one cycle, used only at call time).
-import { store, activeSlateRows, activeSlateGames } from "./state.js?v=26b035b03b";
+import { store, activeSlateRows, activeSlateGames } from "./state.js?v=7794f39c3d";
 import {
   readMemory,
   updateMemory,
@@ -14,19 +14,19 @@ import {
   restoreClassicLineup,
   storableClassicLineup,
   setOnScreen,
-} from "./memory.js?v=26b035b03b";
-import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=26b035b03b";
+} from "./memory.js?v=7794f39c3d";
+import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=7794f39c3d";
 import {
   COUNT_DEFAULTS_VERSION,
   CASH_DEFAULTS_BROWSER,
   countAfterDefaultsChange,
   cleanCashState,
-} from "./lineup-cash.js?v=26b035b03b";
-import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=26b035b03b";
-import { defaultExpState } from "./lineup-exposure.js?v=26b035b03b";
-import { ruleOn } from "./lineup-settings.js?v=26b035b03b";
-import { rowIsOut } from "./table.js?v=26b035b03b";
-import { slateKeyOf } from "./lineup-optimizer.js?v=26b035b03b";
+} from "./lineup-cash.js?v=7794f39c3d";
+import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=7794f39c3d";
+import { defaultExpState } from "./lineup-exposure.js?v=7794f39c3d";
+import { ruleOn } from "./lineup-settings.js?v=7794f39c3d";
+import { rowIsOut } from "./table.js?v=7794f39c3d";
+import { slateKeyOf } from "./lineup-optimizer.js?v=7794f39c3d";
 import {
   state,
   opt,
@@ -39,7 +39,7 @@ import {
   OPT_STACK_OWN_MAX,
   OPT_STACK_OPP_MAX,
   clearLoaded,
-} from "./lineup.js?v=26b035b03b";
+} from "./lineup.js?v=7794f39c3d";
 
 let memoryKey = null; // the slate the working lineup and the settings on screen belong to (memory.js classicMemoryKey)
 let legacyPending = null; // the lineups an older browser kept in lineup.js's own storage key, {gpp, cash}: waiting for the main slate (see migrateLegacyLineups)

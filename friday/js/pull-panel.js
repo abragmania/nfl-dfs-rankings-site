@@ -2,7 +2,7 @@
 // beside Pull now is a button, and pressing it opens this panel under the header: the most recent pull, whether one runs now, what the last cycle did for
 // each source (the server's rows, server/pullnow/steps.js), the refresh's own sources, and the light check. A failed source is red, a skipped or unknown
 // one amber, each with its reason (G62); explanations live here, never in the header row. Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp } from "./format.js?v=26b035b03b";
+import { escapeHtml as esc, localStamp } from "./format.js?v=7794f39c3d";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {
@@ -214,7 +214,10 @@ export function wirePanel(infoEl, { onToggle = () => {} } = {}) {
     if (e.key === "Escape") set(false);
   });
   doc?.addEventListener?.("mousedown", (e) => {
-    if (open && !infoEl.contains(e.target) && !panel?.contains(e.target)) set(false);
+    // On an upright phone the header's buttons are part of this menu (look.css): closing on their press would hide them before the click landed.
+    const inMenu =
+      doc.defaultView?.matchMedia?.("(max-width: 599px)").matches && e.target?.closest?.(".header-actions");
+    if (open && !inMenu && !infoEl.contains(e.target) && !panel?.contains(e.target)) set(false);
   });
   return {
     isOpen: () => open,

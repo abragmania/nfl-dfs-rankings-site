@@ -161,6 +161,8 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 .ent .up-grid .recent{min-width:min(40rem,100%)}
 /* Phone: the two-column blocks stack, the bar wraps and the row grid becomes two lines. */
 @media (max-width:599px){
+  /* The page keeps every tab's side padding: Entries' wider one narrowed the header, which took a different shape on this tab. */
+  body:has(#entries-panel:not([hidden]) .ent){padding-left:0.5rem;padding-right:0.5rem}
   .ent .up-grid,.ent .tiles{grid-template-columns:minmax(0,1fr)}
   .ent .how,.ent .drop,.ent .cols{grid-column:auto;grid-row:auto}
   .ent .colgrid{grid-template-columns:repeat(4,1fr)}
