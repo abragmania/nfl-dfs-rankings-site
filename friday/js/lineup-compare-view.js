@@ -1,9 +1,9 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=d76079fa83";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=d76079fa83";
-import { logo } from "./look-row.js?v=d76079fa83";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=26b035b03b";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=26b035b03b";
+import { logo } from "./look-row.js?v=26b035b03b";
 import {
   shownCols,
   sortedRows,
@@ -14,7 +14,7 @@ import {
   headToHead,
   tagsOf,
   freshCompare,
-} from "./lineup-compare.js?v=d76079fa83";
+} from "./lineup-compare.js?v=26b035b03b";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
@@ -169,16 +169,15 @@ function h2hHtml(lineups, state, tags) {
   return `${caption}<div class="cp-scroll cp-hbox"><table class="cp-t cp-h"><thead><tr>${MAN_HEADS}${head}</tr></thead><tbody>${body}${foot("Projection", "proj", dec1, "proj")}${foot("Salary", "salary", money, "salary")}${foot("Total own", "own", pct1, "own")}</tbody></table></div>`;
 }
 
-/** The sentences that explain the screen, at its foot (G64). `figures`: where the figures come from (as built, or the live board). */
-function footHtml({ showdown, figures }) {
+/** The sentences that explain the screen, on one mark's hover or tap. `figures`: where the figures come from (as built, or the live board). */
+function helpHtml({ showdown, figures }) {
   const bits = [
     "Click a heading to sort, click it again to reverse; click a row or a lineup's number to highlight its column. Tick two or more lineups for head to head.",
     "The best figure in a column is shaded when it tells the lineups apart. Men in every lineup are dimmed in the grid: they do not separate the lineups.",
     `G1, G2 are GPP lineups and C1, C2 Cash ones, by lineup number.${showdown ? " C in the grid marks a Captain seat; his row shows his FLEX figures." : ""}`,
     figures ? `Figures: ${figures}.` : "",
-    "Esc or Cards goes back to the cards.",
   ].filter(Boolean);
-  return `<div class="cp-foot">${bits.map((b) => `<span>${escapeHtml(b)}</span>`).join("")}</div>`;
+  return `<span class="tap-tip cp-help" title="${escapeHtml(bits.join("\n"))}">ⓘ</span>`;
 }
 
 /** Above this many lineups the grid cannot show them all beside head to head at 1920 (about 33 lineup columns fit there), so the two stack. */
@@ -197,10 +196,9 @@ export function compareHtml(lineups, state = freshCompare(), opts = {}) {
   const many = lineups.length > STACK_AT; // 👁 finding 1: with many lineups the grid takes the whole width and head to head goes under it
   return (
     `<div class="cp" data-cmp-screen>` +
-    `<section class="cp-tsec"><div class="cp-h3"><h3>Summary</h3><span class="cp-n">${lineups.length} lineup${lineups.length === 1 ? "" : "s"}${picks ? ` · ${picks} ticked` : ""}</span>${clear}<button type="button" class="ol sm cp-back" data-cmp="show" data-v="cards" title="Back to the cards (Esc)">Back to cards</button></div>${tableHtml(lineups, state, tags, opts)}</section>` +
+    `<section class="cp-tsec"><div class="cp-h3"><h3>Summary</h3><span class="cp-n">${lineups.length} lineup${lineups.length === 1 ? "" : "s"}${picks ? ` · ${picks} ticked` : ""}</span>${helpHtml(opts)}${clear}<button type="button" class="ol sm cp-back" data-cmp="show" data-v="cards" title="Back to the cards (Esc)">Back to cards</button></div>${tableHtml(lineups, state, tags, opts)}</section>` +
     `<div class="cp-row${many ? " cp-stack" : ""}"><section class="cp-gsec"><div class="cp-h3"><h3>Grid</h3></div>${gridHtml(lineups, state, tags, opts)}</section>` +
     `<section class="cp-hsec"><div class="cp-h3"><h3>Top two</h3></div>${h2hHtml(lineups, state, tags)}</section></div>` +
-    footHtml(opts) +
     `</div>`
   );
 }

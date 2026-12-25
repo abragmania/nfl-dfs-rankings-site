@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=74b98990fd";
-import { uploadCsv, isSampleMode } from "./api.js?v=74b98990fd";
-import { routeDkUpload } from "./dk-csv-kind.js?v=74b98990fd";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=74b98990fd";
-import { slateTileText } from "./state.js?v=74b98990fd";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=74b98990fd";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=3c83f229ab";
+import { uploadCsv, isSampleMode } from "./api.js?v=3c83f229ab";
+import { routeDkUpload } from "./dk-csv-kind.js?v=3c83f229ab";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=3c83f229ab";
+import { slateTileText } from "./state.js?v=3c83f229ab";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=3c83f229ab";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -211,7 +211,8 @@ export function modePillHtml(cls, text, title) {
 export function staleTwoGun(tg) {
   if (tg?.status !== "stale" && !tg?.stale) return null;
   // The note after this sentence says when it was checked and what to press.
-  if (tg.newerUp) return { text: "Newer TwoGun numbers up", sentence: "TwoGun's figures here are stale." };
+  if (tg.newerUp)
+    return { text: "Newer projections are available: press Pull now", sentence: "TwoGun's figures here are stale." };
   return {
     text: "Older TwoGun file in use",
     sentence: "An older TwoGun file is in use: the newest one could not be read.",
@@ -244,7 +245,7 @@ function modeParts(mode) {
     const stamp = tg.boardUpdated ? ` Board stamped ${tg.boardUpdated}.` : "";
     pill = modePillHtml(
       "pill-warning",
-      withScope(stale.text),
+      tg.newerUp ? stale.text : withScope(stale.text),
       `${stale.sentence}${stamp}${tg.note ? ` ${tg.note}` : ""}${applies}`,
     );
   } else if (tg.status === "ok") {

@@ -10,8 +10,8 @@
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=b603f335cf";
-import { teamLogoHtml } from "./player-row.js?v=b603f335cf";
+import { escapeHtml } from "./format.js?v=3384845a15";
+import { teamLogoHtml } from "./player-row.js?v=3384845a15";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -27,7 +27,7 @@ import {
   SHOWDOWN_FORMAT,
   MAX_UNLESS,
   impossibleWords,
-} from "../server/lineup/if-rules.js?v=b603f335cf";
+} from "../server/lineup/if-rules.js?v=3384845a15";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };
@@ -261,7 +261,7 @@ export function addLineupRule(rules, kind, parts) {
           name: `If-then rule ${n}`,
           on: true,
           if: { and: [{ has: null }] },
-          then: [{ set: defaultSet(parts), op: "atLeast", n: 1 }],
+          then: [{ set: { who: [] }, op: "atLeast", n: 1 }], // no team chosen for him: he says who it is about
         }
       : { id, name: `Group limit ${n}`, on: true, if: null, then: [{ set: defaultSet(parts), op: "atMost", n: 3 }] };
   return { rules: [...(rules ?? []), rule], id };
@@ -925,6 +925,15 @@ export function playerView(rows) {
   };
 }
 
+/** True when `text` names exactly one player and no longer name starts with it (he may still be typing a "III"). */
+export function isWholeName(view, text) {
+  const t = String(text ?? "")
+    .trim()
+    .toLowerCase();
+  const id = view.idOf(t);
+  return Boolean(id) && !view.players.some((p) => p.id !== id && p.label.toLowerCase().startsWith(t));
+}
+
 /** An open editor lets the Optimizer panel grow and leave its pinned place (rules.css), so the rule just opened is brought back on screen once the redraw has happened. */
 function showRule(id) {
   globalThis.requestAnimationFrame?.(() => {
@@ -962,11 +971,22 @@ export function wireLineupRules(root, ctx) {
     ctx.commit();
   };
   root.querySelectorAll("[data-lr-f]").forEach((el) => {
-    el.addEventListener("change", () => {
+    let taken = false; // the redraw drops the box, and a browser may still send its change
+    const read = () => {
       const value = el.type === "checkbox" ? el.checked : el.value;
       const { lrRule: id, lrPath: path, lrF: f } = el.dataset;
       apply(editLineupRule(ctx.get(), id, path, f, value, ctx.view()), undefined, { id, path, f });
+    };
+    el.addEventListener("change", () => {
+      if (!taken) read();
     });
+    // A name box takes a whole name as it is typed, without waiting for Tab.
+    if (el.getAttribute?.("list"))
+      el.addEventListener("input", () => {
+        if (taken || !isWholeName(ctx.view(), el.value)) return;
+        taken = true;
+        read();
+      });
   });
   root.querySelectorAll("[data-lr-op]").forEach((b) => {
     b.addEventListener("click", () => {

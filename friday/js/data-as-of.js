@@ -1,8 +1,8 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=d76079fa83";
-import { boardStamps } from "./stamps.js?v=d76079fa83";
+import { escapeHtml } from "./format.js?v=26b035b03b";
+import { boardStamps } from "./stamps.js?v=26b035b03b";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -89,11 +89,16 @@ export function dataAsOfHtml(board, { games = null, lines = [] } = {}) {
   return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<section class="sp-notes" aria-label="Notes"><div class="sp-ch"><h3 class="sp-asof-title">Notes</h3></div><ul class="sp-asof-notes">${notes}</ul></section>` : ""}`;
 }
 
-/** The main view's one short line: the injury report or the figures' pull when it is a saved copy or missing ("Injuries: saved copy"), else "". */
+const STALE_WORDS = Object.freeze({
+  Injuries: { saved: "Showing the last saved injury report", missing: "Injury report: missing" },
+  Pulled: { saved: "Showing the last saved projections", missing: "Projections: missing" },
+});
+
+/** The main view's one short line: the injury report or the figures' pull when it is a saved copy or missing, else "". */
 export function staleLineText(board, { games = null } = {}) {
   if (!board) return "";
   return boardStamps(board, { games })
     .filter((s) => (s.label === "Injuries" || s.label === "Pulled") && (s.missing || /saved copy/.test(s.text)))
-    .map((s) => `${s.label}: ${s.missing ? "missing" : "saved copy"}`)
+    .map((s) => STALE_WORDS[s.label][s.missing ? "missing" : "saved"])
     .join(" · ");
 }

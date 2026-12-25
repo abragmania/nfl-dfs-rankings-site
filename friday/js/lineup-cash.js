@@ -2,9 +2,9 @@
 // Must = the lock, Want = his cash pool, Fine = the default; Want and Fine retired Monday 11-23 item 4 for NBA's Lock, NO and Exclude). No DOM access; lineup.js (job 3b) wires it.
 // lineup.js savePersisted writes playerMax, playerMin, mode, cash (the Want lists only, kept and ignored since 11-23), sort and the count-defaults version; the slots, locks, excludes, stack panels, Spread defenses, avoided games and Cash's
 // lineup count and cap per team live per slate in the browser's one memory (memory.js, lineup-memory-sync.js). loadedId and saveName live in memory (swapModeStash keeps them).
-import { escapeHtml, money, dec1 } from "./format.js?v=d76079fa83";
-import { shownTotal } from "./totals.js?v=d76079fa83";
-import { rowIsOut } from "./out.js?v=d76079fa83";
+import { escapeHtml, money, dec1 } from "./format.js?v=26b035b03b";
+import { shownTotal } from "./totals.js?v=26b035b03b";
+import { rowIsOut } from "./out.js?v=26b035b03b";
 
 const SALARY_CAP = 50000;
 export const UNUSED_CAP_WARN = 400;
@@ -110,7 +110,7 @@ export function cashHeadLine(mustRows, wantRows, inRows = []) {
   if (inRows?.length) parts.push(`${inRows.length} in the lineup`);
   if (mustRows?.length) parts.push(`${mustRows.length} Lock: ${names(mustRows)}`);
   if (wantRows?.length) parts.push(`${wantRows.length} Want: ${names(wantRows)}`);
-  return parts.length ? parts.join(" · ") : "No Lock players"; // Monday 11-23 item 4: Want retired
+  return parts.join(" · "); // nothing to say draws no line
 }
 
 function parseWhole(text, min, max, fallback) {

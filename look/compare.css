@@ -83,8 +83,8 @@ html[data-theme="light"] :is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:#d
 :is(#lineups,.cp-sd) .cp-h tr.tot em{font-style:normal;font-weight:600;font-size:0.6875rem;color:var(--mu);margin-left:0.375rem}
 :is(#lineups,.cp-sd) .cp-h tr.tot em.up{color:var(--gr)}
 :is(#lineups,.cp-sd) .cp-h tr.tot em.dn{color:var(--rd)}
-/* The foot: what the screen's marks mean (G64), at the small body size */
-:is(#lineups,.cp-sd) .cp-foot{display:flex;flex-direction:column;gap:0.1875rem;padding-top:0.5rem;border-top:1px solid var(--ln);font-size:0.75rem;color:var(--mu)}
+/* What the screen's marks mean, behind one mark by the Summary title */
+:is(#lineups,.cp-sd) .cp-help{font-size:0.875rem;color:var(--mu);cursor:help}
 /* An iPad, which lays out 1180 wide either way up, and a phone (Adam's walk of 12-24): the table of lineups fits the screen with no sideways scroll;
    its titles wrap over their columns, a man's ownership goes under his name, and the lineup's tag sits over its name. */
 @media (max-width:1439px){
@@ -112,7 +112,7 @@ html[data-theme="light"] :is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:#d
   :is(#lineups,.cp-sd) .cp .cp-l tbody td.c-name{grid-column:2 / -1}
   :is(#lineups,.cp-sd) .cp .cp-l tbody td.na{display:none}
   :is(#lineups,.cp-sd) .cp .cp-l .cp-tag{display:inline;margin-right:0.375rem}
-  :is(#lineups,.cp-sd) .cp-l tbody td::before{display:block;font-size:0.625rem;font-weight:600;color:var(--mu)}
+  :is(#lineups,.cp-sd) .cp-l tbody td::before{display:block;white-space:normal;font-size:0.625rem;font-weight:600;color:var(--mu)}
   :is(#lineups,.cp-sd) .cp-l td.c-mode::before{content:"Mode"}
   :is(#lineups,.cp-sd) .cp-l td.c-proj::before{content:"Proj"}
   :is(#lineups,.cp-sd) .cp-l td.c-gap::before{content:"Gap to top"}
