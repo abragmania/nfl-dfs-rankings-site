@@ -8,7 +8,7 @@
 // console, updateMemory); a man who is gone, has a new id, or belongs to another week or slate is dropped with a sentence (cleanLineupIds says who), never thrown at and never stood in for; a lock the lineup does
 // not contain is not brought back (GPP's locks are kept only for the men in the slots; Cash's Must may have no slot; Showdown's reseat refuses a lock for a man seated in the other seat, seats.js).
 // Pure helpers first (tests/memory.test.mjs), then the storage.
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=0d786c5299";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=d1bf49d370";
 export const MEMORY_KEY = "nfldfs.memory.v1";
 const VERSION = 1;
 

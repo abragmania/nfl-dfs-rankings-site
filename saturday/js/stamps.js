@@ -5,9 +5,9 @@
 //   Lock      the first kickoff of the slate or game on screen, as the salary file wrote it (D30: the stored kickoff, no time logic of our own).
 // A stamp with no time reads `missing`, never a guess: every time here is one the board carries, read, or the earliest/latest of those it carries. Pure and browser-safe: text and
 // html builders only, no DOM, no storage, no network.
-import { escapeHtml, localStamp, MONTHS } from "./format.js?v=e8ed415464";
-import { whenShort, shortSortKey } from "./player-card-body.js?v=e8ed415464"; // the one reading of a source's time (an ISO stamp or TwoGun's Eastern text) and its ordering
-import { sourceIsTicked } from "./sources-page-html.js?v=e8ed415464"; // the one tick predicate
+import { escapeHtml, localStamp, MONTHS } from "./format.js?v=a44b37c7f5";
+import { whenShort, shortSortKey } from "./player-card-body.js?v=a44b37c7f5"; // the one reading of a source's time (an ISO stamp or TwoGun's Eastern text) and its ordering
+import { sourceIsTicked } from "./sources-page-html.js?v=a44b37c7f5"; // the one tick predicate
 
 export const MISSING = "missing";
 const PULLED_KINDS = new Set(["projection", "kicker", "ownership"]);

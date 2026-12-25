@@ -727,7 +727,7 @@
 .nl body.fs-list .colsw{margin-left:0}
 .nl body.fs-list #thead th:last-child,.nl body.fs-list #tbody td:last-child{width:auto} /* the spare width spreads over the columns instead of stranding the last one */
 /* Full screen keeps the list compact, as NBA's: the table is as wide as its columns, never stretched across a wide window (Adam 7:52 PM 12-24). */
-body.fs-list table.lineup-pool-table,.nl body.fs-list table.lineup-pool-table{width:auto;max-width:100%}
+body.fs-list .tbl table.lineup-pool-table,body.fs-list.nl .tbl table.lineup-pool-table,body.fs-list .nl .tbl table.lineup-pool-table{width:auto;min-width:0;max-width:100%;table-layout:auto}
 body.fs-list table.lineup-pool-table th.pl,body.fs-list table.lineup-pool-table td.pl{width:16rem;max-width:16rem}
 @media (max-width:1300px){
   .nl .work,.nl .pool{min-width:0;max-width:100%}
