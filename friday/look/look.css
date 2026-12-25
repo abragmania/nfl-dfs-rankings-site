@@ -953,3 +953,6 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .crow.lrh>.sl,.nl .crow.lrh>.lrh-logo,.nl .crow.lrh>.swp,.nl .crow.lrh>.sn{height:0!important;min-height:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 .nl .crow.lrh>:is(.ss,.sp,.so){line-height:1!important;padding-top:0!important;padding-bottom:0!important}
 .nl .crow.lrh>:is(.ss,.sp,.so){font:600 0.5625rem "JetBrains Mono",monospace!important;letter-spacing:0.03em;text-transform:uppercase;color:var(--dim)!important;text-align:right}
+/* The site's published line: in full on a wide screen; up to 1180 only its time ("Published 7:43 PM"), the full line in its hover. A width rule, kept out of site.css. */
+.site-published .sp-pub-short{display:none}
+@media (max-width:1180px){.site-published .sp-pub-full{display:none}.site-published .sp-pub-short{display:inline}}

@@ -11,10 +11,10 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=dae12bce80";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=dae12bce80";
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=dae12bce80"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=dae12bce80";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=d0be3dd176";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=d0be3dd176";
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=d0be3dd176"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=d0be3dd176";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -22,7 +22,7 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=dae12bce80"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=d0be3dd176"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS

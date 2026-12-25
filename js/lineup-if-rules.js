@@ -6,7 +6,7 @@
 // keeps its own job). The rule logic (the shape, the check, the words) is server/lineup/if-rules.js, served to the page through server.js SHARED_SERVER_FILES and copied to the site
 // through tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS. Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js); an unfinished rule is kept, said
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
-import { escapeHtml } from "./format.js?v=dae12bce80";
+import { escapeHtml } from "./format.js?v=d0be3dd176";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -19,7 +19,7 @@ import {
   BOOST_OPS,
   BOOST_MAX,
   ruleTrigger,
-} from "../server/lineup/if-rules.js?v=dae12bce80";
+} from "../server/lineup/if-rules.js?v=d0be3dd176";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "" };
