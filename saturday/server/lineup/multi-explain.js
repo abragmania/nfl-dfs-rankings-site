@@ -1,7 +1,7 @@
 // The Optimizer engine's bends, quarterback pre-checks and the reasons a lineup could not be made (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { rowIsOut } from "../rank/sidelined.js?v=33aaaf992d"; // pure: the public site runs this engine in the browser (D69)
-import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js?v=33aaaf992d"; // pure; per-QB stack settings
+import { rowIsOut } from "../rank/sidelined.js?v=74b98990fd"; // pure: the public site runs this engine in the browser (D69)
+import { stackTrials, setsTeammates, setsOpponents } from "./qb-stacks.js?v=74b98990fd"; // pure; per-QB stack settings
 import {
   listNames,
   lowestScoreFirst,
@@ -10,10 +10,10 @@ import {
   bendLabel,
   bendTrials,
   diagnosisSentence,
-} from "./soft.js?v=33aaaf992d"; // pure; Min % and soft rules
-import { objectiveScore } from "./objective.js?v=33aaaf992d"; // pure; cash mode job 1, 2026-10-17
-import { explainRules, teamCapWords } from "./count-rules.js?v=33aaaf992d"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { collidingRules, joinRuleWords } from "./if-rules.js?v=33aaaf992d"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+} from "./soft.js?v=74b98990fd"; // pure; Min % and soft rules
+import { objectiveScore } from "./objective.js?v=74b98990fd"; // pure; cash mode job 1, 2026-10-17
+import { explainRules, teamCapWords } from "./count-rules.js?v=74b98990fd"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { collidingRules, joinRuleWords } from "./if-rules.js?v=74b98990fd"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
 import {
   RULE_KEYS,
   RULE_LABELS,
@@ -25,11 +25,11 @@ import {
   normaliseSettings,
   ownStackActive,
   oppStackActive,
-} from "./multi-settings.js?v=33aaaf992d";
-import { idList } from "./multi-settings.js?v=33aaaf992d";
-import { blockerTrials, blockerSentence } from "./no-lineup-blocker.js?v=33aaaf992d"; // pure; a blocked build names its blocker (crawl D7)
-import { prepare, prepareLineup } from "./multi-prepare.js?v=33aaaf992d";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=33aaaf992d";
+} from "./multi-settings.js?v=74b98990fd";
+import { idList } from "./multi-settings.js?v=74b98990fd";
+import { blockerTrials, blockerSentence } from "./no-lineup-blocker.js?v=74b98990fd"; // pure; a blocked build names its blocker (crawl D7)
+import { prepare, prepareLineup } from "./multi-prepare.js?v=74b98990fd";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=74b98990fd";
 
 /** Lineup n bent by soft.js chooseBend's trial; {why} when nothing bends, {timedOut} past the deadline (a trial's lineup then is not proven best, so none is chosen).
  *  `vary`: a varied build's variedState for this lineup's draws (each trial searches on them), else null. */

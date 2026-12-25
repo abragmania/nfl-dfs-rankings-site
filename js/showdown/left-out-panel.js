@@ -6,14 +6,14 @@
 // It runs on the Cash tab only, again when the Cash tab's figures, padlocks, excludes or Max per team change, after a pause, the latest asked winning and an older answer dropped;
 // a Build of his always goes first (optimizer.js setQuietBuildHook). It is never a build on screen: it never touches the tab's results, notices, Lineups or saved lineups. The list
 // itself (left-out.js leftOutReport) is worked out at each draw from the seats on screen, so a click in the lineup moves it at once without asking again.
-import { escapeHtml, money, dec1, pct1 } from "../format.js?v=cbc5548b79";
-import { leftOutReport } from "./left-out.js?v=cbc5548b79";
-import { state } from "./seats.js?v=cbc5548b79";
-import { optimizerLive, optimizerState, postShowdownGenerate, setQuietBuildHook } from "./optimizer.js?v=cbc5548b79";
-import { requestFailureText } from "./read-json.js?v=cbc5548b79";
-import { posPillHtml } from "./table.js?v=cbc5548b79";
-import { SALARY_CAP } from "./lineup-saved.js?v=cbc5548b79";
-import { teamLimitsOf } from "./optimizer-state.js?v=cbc5548b79"; // the Build's own team limits, so the quiet build and the reasons keep them
+import { escapeHtml, money, dec1, pct1 } from "../format.js?v=b603f335cf";
+import { leftOutReport } from "./left-out.js?v=b603f335cf";
+import { state } from "./seats.js?v=b603f335cf";
+import { optimizerLive, optimizerState, postShowdownGenerate, setQuietBuildHook } from "./optimizer.js?v=b603f335cf";
+import { requestFailureText } from "./read-json.js?v=b603f335cf";
+import { posPillHtml } from "./table.js?v=b603f335cf";
+import { SALARY_CAP } from "./lineup-saved.js?v=b603f335cf";
+import { teamLimitsOf } from "./optimizer-state.js?v=b603f335cf"; // the Build's own team limits, so the quiet build and the reasons keep them
 
 export const LEFT_OUT_COUNT = 10; // the quiet build's lineups: the optimal set the panel reads
 const DELAY_MS = 600; // a run of padlock, exclude or typed-number clicks asks once
