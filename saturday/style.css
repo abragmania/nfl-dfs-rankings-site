@@ -2792,6 +2792,11 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
   .sources-panel .sources-page .sp-table, .sources-panel .sources-page .sp-stack .sp-table { min-width: 0; --w-pulled: 9rem; --w-status: 8.5rem; }
   .sources-panel .st-table :is(th, td) { white-space: nowrap; }
+  .sources-panel .sources-page .sp-table, .sources-panel .sources-page .sp-stack .sp-table { --w-posted: 13rem; }
+  .sources-panel .sources-page .sp-table td.sp-c-posted { white-space: nowrap; }
+  /* Injuries: the name, the ESPN flag and the projection with its source stay on one line; the two long reason columns give up the width. */
+  .st-table.inj-table td.st-c-name, .st-table.inj-table td.inj-c-proj, .st-table.inj-table td:nth-child(5) { white-space: nowrap; }
+  .st-table.inj-table :is(th, td):not(:first-child) { padding-left: 0.25rem; padding-right: 0.25rem; }
 }
 /* A title opened by a tap where there is no hover (public/js/tap-tip.js), its box, and the small mark that says there is one. */
 .tap-pop { position: fixed; z-index: 1000; box-sizing: border-box; width: max-content; max-width: min(24rem, 100vw); padding: 0.5rem 0.75rem; background: var(--bg-elevated-2); border: 1px solid var(--accent); color: var(--text); font: 500 0.8125rem/1.4 "Space Grotesk", sans-serif; text-align: left; white-space: pre-line; box-shadow: 0 0.75rem 2.5rem #000c; }

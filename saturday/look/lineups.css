@@ -261,6 +261,8 @@
 /* A tablet's closed Exposure button sits at the right of the Download row instead of taking a row of its own. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
   html #sd-lineups-panel .sdl-grid.sdl-exp-closed > .sdl-exposure { justify-self: end; position: relative; z-index: 5; margin-top: -2.25rem; }
+  /* Saved: the ticked lineups' row is shorter than a title row, so the button is raised onto its line. */
+  html #sd-lineups-panel .sdl-bar:has(> .dk-download) + #sdl-body .sdl-grid.sdl-exp-closed > .sdl-exposure { margin-top: -2.75rem; }
 }
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: landscape) {
   html .nl #lineups .lt-cards,
