@@ -49,7 +49,11 @@ export function pinHeads() {
   for (const box of document.querySelectorAll(".work .tbl")) {
     const table = box.querySelector("table");
     const head = table?.tHead;
-    if (!head || !box.clientWidth) continue;
+    if (!head) continue;
+    // Rows, columns and fonts can widen the table after this pass; without the recheck it stays unmarked and runs under the Optimizer panel.
+    watch(box, pinHeads);
+    watch(table, pinHeads);
+    if (!box.clientWidth) continue;
     box.classList.toggle("swipes", table.offsetWidth > box.clientWidth + 1);
     let shift = 0;
     if (box.classList.contains("swipes") && getComputedStyle(box).position === "static") {

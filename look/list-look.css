@@ -90,8 +90,10 @@
 }
 /* A touch screen's row buttons are taller, inside the same row and column. */
 @media (pointer: coarse) and (min-width: 600px) {
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button { width: 1.625rem; height: 1.875rem; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 1.625rem; height: 1.875rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-lock, .c-exclude) { width: 2.125rem; }
+  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 4.25rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button { width: 2rem; height: 2rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 2rem; height: 2rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-ctl { width: auto; gap: 0.125rem; }
 }
 
@@ -123,6 +125,17 @@
   .nl .tbl table.sd-pool-table col.c-captain { width: 4.25rem; }
   .nl .tbl table.sd-pool-table #sd-tbody td.ctl button:is(.row-ico, .nob) { width: 2rem; height: 2rem; }
   .nl .tbl table.sd-pool-table #sd-tbody td { height: 2.25rem; }
+}
+
+/* A portrait tablet shows the 1180px page (14px root) shrunk to about 0.7: the row buttons are 2.875rem, 28px on the glass, in columns and rows just big enough to hold them. */
+@media (pointer: coarse) and (min-width: 901px) and (orientation: portrait) {
+  .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 2.9375rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 2.9375rem; }
+  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 6rem; }
+  .nl .tbl table.lineup-pool-table col.c-captain { width: 5rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button:is(button, .sd-row-in) { width: 2.875rem; height: 2.875rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 2.875rem; height: 2.875rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.9375rem; }
 }
 
 /* ---- The full-screen list: the Optimizer panel is hidden and the table takes the whole width ---- */
