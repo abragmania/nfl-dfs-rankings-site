@@ -132,6 +132,7 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl .opt-var-line .opt-var-pos{font-size:0.625rem;color:var(--dim)}
 .nl .opt-var-line .opt-var-input{width:2.75rem;height:1.375rem;background:var(--p2);border:1px solid var(--ln);padding:0 0.25rem;font-size:0.8125rem;border-radius:0;color:var(--tx);box-sizing:border-box}
 .nl .opt-var-line .opt-var-input.invalid{border-color:var(--rd)}
+.nl .opt #sd-opt-gpp .opt-var-boxes{gap:0.875rem} /* the two GPP dials' labels stay apart */
 .nl .cntrow .opt-numbox{display:inline-flex;align-items:center;gap:0.5rem}
 .nl .cntrow .opt-unit-note{font-size:0.625rem;color:var(--dim)}
 .nl .set2{display:grid;grid-template-columns:1fr 1fr}

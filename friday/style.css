@@ -2321,6 +2321,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sd-card-meter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.125rem 0.5rem; font-size: var(--fs-sm); color: var(--text-muted); }
 .sd-card-meter > span:not(.sd-kf) { grid-column: 1 / -1; white-space: normal; }
 .sd-card-meter .sd-kf > b { font-size: 1.125rem; }
+/* The GPP build mode's line is the card's own content, not grey sub-text, on a tablet or phone. */
+@media (max-width: 1180px) { .sd-card-gpp { color: var(--text); } }
 /* The Showdown's other tabs (Lineups, Entries, Sources) on the app's own page: the page grows with the window up to 2480px (classic keeps its 1560px). */
 #showdown-main { max-width: min(100vw, 155rem); }
 #showdown-main { padding-top: var(--sp-2); } /* item 7 (lead 3:10 PM 11-11): no tall empty band between the header and the tabs */
@@ -2783,8 +2785,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
    Hotfix 11-29 (Adam 7:29 PM: two across): the cards flex, they are no longer a fixed 25.375rem. The page is always 120rem wide and a real vertical scrollbar takes about 15px of it, which a fixed three-card row
    beside the exposure column could not spare; min(24rem, 100%) keeps a window narrower than one card working. */
 #sd-lineups-panel .sdl-cards, #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 0.625rem; }
-/* Three cards across on a desktop window (Adam 7:48 PM 12-24). */
-@media (min-width: 1181px) { #sd-lineups-panel .sdl-cards, #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Three cards across on a desktop window (Adam 7:48 PM 12-24), each the width of its content, never stretched. */
+@media (min-width: 1181px) { #sd-lineups-panel .sdl-cards, #sd-lineups-panel .saved-lineups-list.sdl-cards { grid-template-columns: repeat(3, minmax(0, 25rem)); justify-content: start; } }
 #sd-lineups-panel .sdl-cards :is(.opt-card, .saved-lineup-card) { border-radius: 0; padding: 0.375rem 0.5rem 0.5rem; gap: 0.25rem; }
 #sd-lineups-panel .sd-look { gap: 0; }
 /* NBA parity batch 7 (NBA lineups.css .lt-bad, classic's look/lineups.css): the red line on a Showdown card holding a man who is Out or off the board; the card's own gap spaces it. */

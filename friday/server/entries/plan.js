@@ -3,10 +3,10 @@
 // site-src/site-entries.js): the week tag, the file stamp, the entries summary, the id-match ranking and the slate detection, the
 // upload file's name, the checks on Adam's assignments (planExport) and the download's name. No file, no network and no clock:
 // every input is passed in. Nothing here imports a node: module.
-import { assignSlots, lateSwapSlots, validateLineup, idOfCell, earliestKickoffMs } from "../lineup/dk-entries.js?v=59af7fc2b9";
-import { rowIsSidelined } from "../rank/value.js?v=59af7fc2b9";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=59af7fc2b9";
-import { tabOfMode } from "../showdown/override-tabs.js?v=59af7fc2b9"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+import { assignSlots, lateSwapSlots, validateLineup, idOfCell, earliestKickoffMs } from "../lineup/dk-entries.js?v=1104524236";
+import { rowIsSidelined } from "../rank/value.js?v=1104524236";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=1104524236";
+import { tabOfMode } from "../showdown/override-tabs.js?v=1104524236"; // a saved lineup's tab is its mode's (optimizer standard Part F)
 
 /** The share of an entries file's players its slate must hold; anything less is refused as no clear slate. */
 export const MIN_MATCH_RATIO = 0.9;
