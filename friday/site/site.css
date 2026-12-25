@@ -11,6 +11,15 @@
   color: var(--text-dim);
   white-space: nowrap;
 }
+/* On an iPad the published line shares one row with the buttons and the data-as-of pill (public/look/look.css): it gives way first. */
+@media (min-width: 600px) and (max-width: 1180px) {
+  .is-site .nl .top .header-actions .site-published {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 /* Link to the week's Matchups column at the end of the tab row, shown only when the build carried one (site.js reads
    baked/meta.json). Sized like a tab but outlined in the accent colour with an arrow, so it reads as another page.
    The row wraps on a narrow screen so the link is never pushed out of sight; its width is held to the screen's

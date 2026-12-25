@@ -818,6 +818,24 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .sd-gl{margin-left:0;white-space:normal;flex-wrap:wrap}
   .nl .tools,.nl .chips{flex-wrap:wrap}
 }
+/* An iPad either way up (Adam 6:54 PM 12-24): the slate pills are one row that scrolls sideways, and the buttons with the data-as-of pill (and the site's published line) are one row, so the Optimizer bar sits higher. */
+@media (min-width:600px) and (max-width:1180px){
+  .nl .top #top-slates{display:block;order:3;flex:1 1 100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nl .top #top-slates::-webkit-scrollbar{display:none}
+  .nl .top #top-slates .mode-row{display:block}
+  .nl .top #top-slates .mode-row-inner{display:flex;flex-wrap:nowrap;width:max-content}
+  .nl .top #top-slates .mode-row-inner>*{flex:0 0 auto;white-space:nowrap}
+  .nl .top .header-actions{order:4;flex:1 1 100%;flex-wrap:nowrap;min-width:0;align-items:center}
+  #classic-header .top>.header-actions{order:4} /* outranks the wide screen's order:1 (an id rule), so the buttons row sits under the slates */
+  .nl .top .header-actions>*{flex:0 0 auto}
+  .nl .top .header-actions .upload-info:empty{display:none}
+  /* The table's own scrollbar never covers the last column (In, Lock, NO): hidden on a touch screen, and the last column keeps a margin. */
+  .nl .tbl tr>:last-child{padding-right:0.75rem}
+}
+@media (min-width:600px) and (max-width:1180px) and (pointer:coarse){
+  .nl .tbl{scrollbar-width:none}
+  .nl .tbl::-webkit-scrollbar{display:none}
+}
 @media (max-width:599px){
   .nl .fbar{display:contents}
   .nl .lus{position:sticky;top:0;z-index:3}
