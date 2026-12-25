@@ -59,7 +59,7 @@ import {
   FRESH_FETCH,
   versionedUrl,
   publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
-} from "../site-showdown.js?v=45006fc5d3";
+} from "../site-showdown.js?v=8a90b1c8f8";
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
 

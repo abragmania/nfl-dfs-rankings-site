@@ -17,19 +17,20 @@
 // no copies, and every word says CASH (rule R102). Each card's "Off best" is percent off the slate's best lineup (crawl F23).
 // Shown on the live app only: never on the public site (desktop only) or in sample mode.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=80c66b2888";
-import { isSampleMode } from "../api.js?v=80c66b2888";
-import { postShowdownGppFill } from "./api.js?v=80c66b2888";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=80c66b2888";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=80c66b2888";
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=80c66b2888";
-import { offBestPctText } from "./meter-face.js?v=80c66b2888"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
-import { requestFailureText } from "./read-json.js?v=80c66b2888";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=80c66b2888";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=80c66b2888";
-import { showdownPalette } from "./lineup-look.js?v=80c66b2888";
-import { slotPlayerHtml } from "./lineup-slots.js?v=80c66b2888";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=80c66b2888";
+import { escapeHtml, money } from "../format.js?v=034177dfdf";
+import { isSampleMode } from "../api.js?v=034177dfdf";
+import { postShowdownGppFill } from "./api.js?v=034177dfdf";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=034177dfdf";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=034177dfdf";
+import { stacksProblem } from "./stacks-view.js?v=034177dfdf"; // the tab's stacks: a box out of range, said as Build says it
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=034177dfdf";
+import { offBestPctText } from "./meter-face.js?v=034177dfdf"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
+import { requestFailureText } from "./read-json.js?v=034177dfdf";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=034177dfdf";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=034177dfdf";
+import { showdownPalette } from "./lineup-look.js?v=034177dfdf";
+import { slotPlayerHtml } from "./lineup-slots.js?v=034177dfdf";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=034177dfdf";
 
 export const FILL_TITLE = "finishes"; // after the tab's label: "GPP finishes", "CASH finishes"
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -57,8 +58,9 @@ export function fillKind(ks) {
 const kindLabel = (kind) => (kind === "cash" ? "CASH" : "GPP");
 
 /**
- * The fill body from the tab's settings: { kind, body } ({ locks, includes, excludes, no?, withinPct (GPP only), teamLimits? }),
- * { kind, problem } (a sentence: the Within % dial is not a number, or team limits no lineup could keep), or null when no fill
+ * The fill body from the tab's settings: { kind, body } ({ locks, includes, excludes, no?, withinPct (GPP only), teamLimits?,
+ * stacks? }), { kind, problem } (a sentence: the Within % dial is not a number, team limits no lineup could keep, or a stack
+ * box out of range), or null when no fill
  * applies (neither tab, no lock, or all six seats locked). Locks are the tab's locks on this board. A Cash body has no Within
  * %: its finishes are ranked by projection alone.
  */
@@ -79,6 +81,10 @@ export function fillBody(ks, board, seated = []) {
   const limitProblem = teamLimitProblem(g, board);
   if (limitProblem) return { kind, problem: `${kindLabel(kind)} fill the rest: ${limitProblem}` };
   const teamLimits = teamLimitsOf(g, board);
+  // The tab's stacks hold on every finish (sent only while one is on); a stack box out of range says why, as for Build.
+  const stackProblem = stacksProblem(g.stacks);
+  if (stackProblem) return { kind, problem: `${kindLabel(kind)} fill the rest: ${stackProblem}` };
+  const stacks = stacksSettings(g.stacks);
   // The tab's NO men, obeyed by the server as Build obeys them (sent only when someone is on NO, as Build sends it); an
   // id this board lacks is named in the answer's foot by the server.
   const no = [...(g.no ?? [])].map(String);
@@ -91,6 +97,7 @@ export function fillBody(ks, board, seated = []) {
       ...(no.length ? { no } : {}),
       ...(cash ? {} : { withinPct }),
       ...(teamLimits ? { teamLimits } : {}),
+      ...(stacks ? { stacks } : {}),
     },
   };
 }
@@ -411,6 +418,16 @@ function repaint(key, board, scroll) {
   endPreview();
   el.outerHTML = fillPanelHtml(key, board, null);
   if (scroll) document.getElementById(HOLDER_ID)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+}
+
+/** The tab's stacks changed with no redraw (stacks-view.js wireStacks): the working lineup's Fill the rest line and the panel are
+ *  drawn again in place for the new settings. The answers are kept by the body, which holds the stacks, so a panel asked under
+ *  other stacks empties (no Load is left that would break the new ones) until he asks again; a bad stack box is said on the line. */
+export function repaintFillHolder() {
+  if (typeof document === "undefined" || lastKey === null || !lastBoard) return;
+  const ask = document.querySelector(".sd-gpp-fill-ask");
+  if (ask) ask.outerHTML = fillAskHtml(lastKey, lastBoard);
+  repaint(lastKey, lastBoard, false);
 }
 
 function stepOf(id) {

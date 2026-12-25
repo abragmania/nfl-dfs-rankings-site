@@ -8,6 +8,8 @@
 // no: the GPP tab's NO men, obeyed as Build obeys them (../lineup/showdown-no.js applySuggestionNo).
 // teamLimits: the GPP tab's per-team Min and Max (Adam 2:07 PM 12-24, ../lineup/showdown.js readTeamLimits), hard on every
 // finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
+// stacks: the tab's stacks (Adam 8:25 PM 12-24, ../lineup/showdown.js readStacks), sent only while one is on: every finish
+// offered keeps them (the build's own stacksGate); when none can around his seats, the answer names the stack rule.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
 import {
@@ -17,22 +19,27 @@ import {
   liftTeamLimits,
   heldWord,
   CPT_MULTIPLIER,
-} from "../lineup/showdown.js?v=80c66b2888";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=80c66b2888";
-import { buildPool } from "../lineup/showdown-pool.js?v=80c66b2888";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=80c66b2888";
-import { readIncludes } from "../lineup/showdown-includes.js?v=80c66b2888";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=80c66b2888"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=80c66b2888";
-import { checkMeterField, halvesOf } from "./meter-answer.js?v=80c66b2888";
-import { bestLegalProjection } from "../lineup/sd-field-model.js?v=80c66b2888"; // the meter's best (its bestFor caches this one copy)
-import { lineupRows } from "./lineup-rows.js?v=80c66b2888";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=80c66b2888";
-import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=80c66b2888"; // percent off best, the GPP build cards' one copy (crawl F23)
-import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=80c66b2888"; // a blocked fill names its blocker (crawl D7)
-import { cashBasis } from "../lineup/cash.js?v=80c66b2888"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
+  readStacks,
+  compileStacks,
+  stacksGate,
+  stackName,
+  stackSentence,
+} from "../lineup/showdown.js?v=034177dfdf";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=034177dfdf";
+import { buildPool } from "../lineup/showdown-pool.js?v=034177dfdf";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=034177dfdf";
+import { readIncludes } from "../lineup/showdown-includes.js?v=034177dfdf";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=034177dfdf"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=034177dfdf";
+import { checkMeterField, halvesOf } from "./meter-answer.js?v=034177dfdf";
+import { bestLegalProjection } from "../lineup/sd-field-model.js?v=034177dfdf"; // the meter's best (its bestFor caches this one copy)
+import { lineupRows } from "./lineup-rows.js?v=034177dfdf";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=034177dfdf";
+import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=034177dfdf"; // percent off best, the GPP build cards' one copy (crawl F23)
+import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=034177dfdf"; // a blocked fill names its blocker (crawl D7)
+import { cashBasis } from "../lineup/cash.js?v=034177dfdf"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
 
-const FILL_FIELDS = ["locks", "includes", "excludes", "no", "withinPct", "field", "teamLimits"];
+const FILL_FIELDS = ["locks", "includes", "excludes", "no", "withinPct", "field", "teamLimits", "stacks"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -107,6 +114,8 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
   if (f.error) return { error: f.error };
   const limits = readTeamLimits(body.teamLimits, board.teams, null);
   if (limits.error) return { error: limits.error };
+  const stackRead = readStacks(body.stacks);
+  if (stackRead.error) return { error: stackRead.error };
   // NO as Build obeys it (tester on the live site, 12-24: a NO man was in suggested finishes): a NO man the fill would pick
   // on its own joins the excludes; one he locked, seated or included is kept.
   const no = applySuggestionNo({ no: body.no, board, lockIds, includePeople: inc.people, excludes });
@@ -119,6 +128,7 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
     withinPct: cash ? null : body.withinPct,
     field: f.field,
     teamLimits: limits.limits,
+    stacks: stackRead.stacks,
     noNotes: no.notes,
     // The ids NO added to his excludes: a blocked fill names them as NO, not as excludes.
     noIds: no.excludes.filter((id) => !own.has(id)),
@@ -161,11 +171,24 @@ const sixKey = (six) =>
 /**
  * One search set-up on the board's rows: the board under `excludes`, the pool scored by `objective` ("proj", or "median" for
  * a TwoGun Cash basis) holding `lockIds` and `includePeople`, and the team limits with his held men winning over them.
+ * `stacks` (readStacks' form, or null): every lineup the search gives back keeps them (the build's own stacksGate).
  * Returns { board, lockSet, includeSet, lifted, poolNotes, search(leafCheck, floor) -> men or null, timedOut() }; poolNotes
  * are buildPool's (who a median build left out for want of a figure, a locked man counted as 0), worded for `boardMode`. Pure.
  */
-function searchContext({ rows, lockIds, includePeople, excludes, teamLimits, objective, cap, deadline, boardMode }) {
+function searchContext({
+  rows,
+  lockIds,
+  includePeople,
+  excludes,
+  teamLimits,
+  objective,
+  cap,
+  deadline,
+  boardMode,
+  stacks = null,
+}) {
   const board = showdownBoard(rows, excludes);
+  const stackGate = stacks ? stacksGate(compileStacks(stacks, board.teams)) : null;
   const lockSet = new Set(lockIds.map(String));
   const includeSet = new Set(includePeople.map(String));
   // The team limits, his locked and included men winning over them (each lift said in `notes`).
@@ -188,7 +211,7 @@ function searchContext({ rows, lockIds, includePeople, excludes, teamLimits, obj
       maxFromTeam: SHOWDOWN_MAX_FROM_TEAM,
       floor,
       includePeople: includeSet.size ? includeSet : null,
-      ruleGate: leafCheck ? leafGate(leafCheck) : null,
+      ruleGate: leafCheck ? leafGate(leafCheck, stackGate) : stackGate,
       deadline,
       stats,
       teamLimits: lifted.limits,
@@ -254,6 +277,12 @@ export function meterOffBest(board, rows, excludes, cap = SHOWDOWN_CAP) {
  * `args` are searchContext's; `names` reads a person or candidate id's name; `noIds`: the excludes that came from NO.
  */
 function fillBlocker(args, { names, noIds = [] }) {
+  // The tab's stacks first: when a finish stands with them off, the stack rule is what his start cannot keep.
+  if (args.stacks) {
+    const free = searchContext({ ...args, stacks: null });
+    if (free.search(null, -Infinity) && !free.timedOut())
+      return `No finish keeps the stack rule "${stackName(args.stacks)}" (${stackSentence(args.stacks)}) with the men in your seats.`;
+  }
   const noSet = new Set(noIds.map(String));
   const nameOf = (id) => ({ id, name: names(id) });
   const teams = [...(args.teamLimits ?? new Map())]
@@ -285,7 +314,8 @@ function fillBlocker(args, { names, noIds = [] }) {
 
 /**
  * The fill frontier, pure. `rows`: lineupRows of the served board (the GPP tab's, or the Cash tab's for `kind` "cash");
- * `lockIds`, `includePeople`, `excludes`, `withinPct`, `noIds` as validateFillBody gives them; `measure(six)`: the copies of
+ * `lockIds`, `includePeople`, `excludes`, `withinPct`, `noIds`, `stacks` as validateFillBody gives them (every step keeps
+ * the stacks); `measure(six)`: the copies of
  * six search candidates (Captain first), a number or null (GPP only); `objective`: the score the finishes are ranked by
  * ("proj", or Cash's basis, "median" on a TwoGun board); `now`: the clock (tests pass their own). Returns {
  *   kind: "gpp" | "cash",
@@ -309,6 +339,7 @@ export function fillFrontier({
   measure = () => null,
   offBestOf = () => null,
   teamLimits = null,
+  stacks = null,
   noIds = [],
   boardMode = undefined,
   kind = "gpp",
@@ -318,7 +349,7 @@ export function fillFrontier({
   now = Date.now,
 }) {
   const deadline = now() + budgetMs;
-  const args = { rows, lockIds, includePeople, excludes, teamLimits, objective, cap, deadline, boardMode };
+  const args = { rows, lockIds, includePeople, excludes, teamLimits, objective, cap, deadline, boardMode, stacks };
   const { board, lockSet, lifted, poolNotes, search, timedOut: ranOut } = searchContext(args);
   const cash = kind === "cash";
   // One copies figure per lineup per request: the walk meets the same finished lineups again under each lower cap.

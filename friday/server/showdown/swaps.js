@@ -1,6 +1,6 @@
 // The Showdown lineup's uniqueness swaps (Adam 2026-10-18, PROJECT.md Part 4): once six men are placed, "show the tradeoffs
 // for uniqueness....like replace this guy with another guy and X more unique.....comes with projection tradeoff".
-//   POST /api/showdown/<key>/lineup/swaps   body {cpt, flex[5], excludes?, field?} (the meter's body); writes nothing
+//   POST /api/showdown/<key>/lineup/swaps   body {cpt, flex[5], excludes?, field?, stacks?} (the meter's body and the tab's stacks); writes nothing
 // For each of the six seats, every legal single swap is measured on the meter's own maths (the fitted field model, RULES.md
 // D82: ./field-figures.js swapMeasurer on the same field table, Z and field's best the meter caches once per board) and
 // the served board's figures (this game's ticked
@@ -11,13 +11,23 @@
 // is `more` (the panel's "show all"). The single best projection-gaining swap is listed beside them. A man with no ownership in the seat's slot is not offered (no copies figure,
 // never 0, D29); a man the app would not roster (a projection of 0 or less, D45) is not offered; both are listed by name.
 // Game script is only a tag on a swap (storyOf below), never a filter, a hide or a weight: every position stays in every seat.
-import { refuseNonJsonPost } from "../lib/origin.js?v=45006fc5d3";
-import { showdownCandidates, rosterable, CPT_MULTIPLIER } from "../lineup/showdown.js?v=45006fc5d3";
-import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=45006fc5d3";
-import { boardTwoGun } from "./lineup-rows.js?v=45006fc5d3"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=45006fc5d3";
-import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=45006fc5d3"; // the field model's figures for a lineup, as the meter reads them
-import { readTab } from "./override-tabs.js?v=45006fc5d3"; // the asked Optimizer tab: Cash swaps rank by projection
+// The tab's stacks (body.stacks, Adam 8:25 PM 12-24; ../lineup/showdown.js readStacks, sent only while one is on) are a filter:
+// a lineup that keeps them is offered only swaps that keep them, the count left out said; a lineup he made that does not keep
+// them still gets every swap (nothing stops him) and the answer says the stack is not kept.
+import { refuseNonJsonPost } from "../lib/origin.js?v=8a90b1c8f8";
+import {
+  showdownCandidates,
+  rosterable,
+  CPT_MULTIPLIER,
+  readStacks,
+  stacksKept,
+  stackName,
+} from "../lineup/showdown.js?v=8a90b1c8f8";
+import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=8a90b1c8f8";
+import { boardTwoGun } from "./lineup-rows.js?v=8a90b1c8f8"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=8a90b1c8f8";
+import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=8a90b1c8f8"; // the field model's figures for a lineup, as the meter reads them
+import { readTab } from "./override-tabs.js?v=8a90b1c8f8"; // the asked Optimizer tab: Cash swaps rank by projection
 
 export const SWAPS_PER_SEAT = 3;
 // No copies floor any more: the old ranking divided uniqueness gained by points lost, so a man posted at 0% (zero copies, an
@@ -110,7 +120,9 @@ const manOut = (m) => ({
  * noFlexOwnership, notRosterable} (names; a man can be in both ownership lists, his Captain and FLEX ownership being
  * separate), legal, ms }. Each swap row carries both sides' salary left and gap (leftBefore, leftAfter, gapPtsBefore,
  * gapPtsAfter) beside its copies. `rank`: "unique" (GPP, the frontier above) or "proj" (Cash: each seat's every legal swap by
- * points gained, cashOrder; `frontier` is then that count and `bestProjection` the same as GPP's).
+ * points gained, cashOrder; `frontier` is then that count and `bestProjection` the same as GPP's). `stacks` (readStacks'
+ * form) with `teams` (the game's two): when the lineup keeps them, a swap that breaks them is not offered; the answer then
+ * carries stacks: { name, kept, notOffered (the swaps left out for breaking them) }; no `stacks` key while they are off.
  */
 export function findSwaps({
   cpt,
@@ -121,9 +133,20 @@ export function findSwaps({
   cap = SHOWDOWN_CAP,
   perSeat = SWAPS_PER_SEAT,
   rank = "unique",
+  stacks = null,
+  teams = [],
 }) {
   const started = performance.now();
   const six = [cpt, ...flex];
+  // The stack check is the build's own re-check (showdown.js stacksKept), on football positions with the Captain first.
+  const keepsStacks = (men) =>
+    stacksKept(
+      men.map((m, i) => ({ team: m.team, pos: m.pos, cpt: i === 0 })),
+      stacks,
+      teams,
+    );
+  const stackHeld = stacks ? keepsStacks(six) : false;
+  let breaksStack = 0;
   const inLineup = new Set(six.map((m) => m.id));
   const salary = six.reduce((a, m) => a + m.salary, 0);
   const proj = six.reduce((a, m) => a + m.proj, 0);
@@ -150,6 +173,10 @@ export function findSwaps({
       if (salaryAfter > cap) continue;
       const men = six.map((m, i) => (i === s ? man : m));
       if (new Set(men.map((m) => m.team)).size < 2) continue;
+      if (stackHeld && !keepsStacks(men)) {
+        breaksStack++;
+        continue;
+      }
       legal++;
       const after = measure(men);
       const copiesAfter = after.copies;
@@ -212,6 +239,7 @@ export function findSwaps({
       notRosterable: [...skipped.notRosterable.values()],
     },
     legal,
+    ...(stacks ? { stacks: { name: stackName(stacks), kept: stackHeld, notOffered: breaksStack } } : {}),
     ms: round2(performance.now() - started),
   };
 }
@@ -260,7 +288,7 @@ function menFromRows(rows, isNotOnBoard, projOf) {
  * missing, D29). A figure TwoGun alone is ticked for is worded as TwoGun's (board-view.js boardTwoGun, Adam 2026-10-20),
  * every other as our sources'.
  */
-export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, rank = "unique" } = {}) {
+export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, rank = "unique", stacks = null } = {}) {
   // A Cash lineup's swaps (rank "proj") are judged on points alone: no ownership, curves or field best are needed.
   const cash = rank === "proj";
   if (!curves && !cash) throw new Error("measureSwaps: the field curves were not given.");
@@ -301,6 +329,8 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, ra
   // Adam's excludes are never offered as a swap-in (a man already placed stays placed); the Captain id removes only his Captain seat.
   const skip = new Set(excludes);
   const offered = (men, isCpt) => men.filter((x) => !skip.has(x.id) && !(isCpt && skip.has(x.cptId)));
+  // The tab's stacks, judged on the game's two teams.
+  const stackArgs = stacks ? { stacks, teams: [...new Set(rows.map((r) => r.team))] } : {};
   if (cash) {
     // Copies are null; salary left is the cap less the six prices; the gap to the field's best is not worked out on Cash.
     const cashMeasure = (men) => ({ copies: null, left: cap - men.reduce((a, x) => a + x.salary, 0), gapPts: null });
@@ -312,6 +342,7 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, ra
       measure: cashMeasure,
       cap,
       rank,
+      ...stackArgs,
     });
     return { ...head, available: true, rank, ...result };
   }
@@ -326,6 +357,7 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, ra
     measure,
     cap,
     rank,
+    ...stackArgs,
   });
   return { ...head, available: true, rank, ...result, zMs: round2(f.ms), zCached: f.cached };
 }
@@ -339,7 +371,17 @@ export function measureSwaps(board, checked, m, { cap = SHOWDOWN_CAP, curves, ra
  * "unique". Pure apart from what `loadCurves` does.
  */
 export function swapsAnswer(board, body, { loadCurves, rank = "unique" }, m) {
-  const checked = m.validateMeterBody(body, board.rows ?? []);
+  // The tab's stacks ride beside the meter's body (the meter itself takes none): taken off it and checked here.
+  let meterBody = body;
+  let stacks = null;
+  if (body && typeof body === "object" && !Array.isArray(body) && Object.hasOwn(body, "stacks")) {
+    const { stacks: rawStacks, ...rest } = body;
+    meterBody = rest;
+    const read = readStacks(rawStacks);
+    if (read.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: read.error };
+    stacks = read.stacks;
+  }
+  const checked = m.validateMeterBody(meterBody, board.rows ?? []);
   if (checked.error) return { ok: false, status: 400, code: "VALIDATION_ERROR", message: checked.error };
   // RULES.md D82: no curves, no copies; the plain sentence names the file, never a fall-back to the straight product. A Cash
   // lineup's swaps use no copies, so they never ask for the curves.
@@ -353,7 +395,7 @@ export function swapsAnswer(board, body, { loadCurves, rank = "unique" }, m) {
       log: { message: "showdown swaps: the field curves could not be loaded", extra: { error: loaded.error } },
     };
   try {
-    return { ok: true, result: measureSwaps(board, checked, m, { curves: loaded.curves, rank }) };
+    return { ok: true, result: measureSwaps(board, checked, m, { curves: loaded.curves, rank, stacks }) };
   } catch (e) {
     const why = refusalSentence(e); // a field-model refusal's plain sentence; a bug keeps the generic text
     return {

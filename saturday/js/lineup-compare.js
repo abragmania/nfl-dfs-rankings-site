@@ -8,7 +8,7 @@
 // name: QB ... FLEX, or CPT), cpt (true in a Showdown Captain seat), salary, proj, own (the figures of his seat in this lineup, as its card
 // shows them), fig: { salary, proj, own } (the figures his grid row shows: classic the same, Showdown his FLEX ones), game (a label, or null) }.
 // A figure a lineup or a man does not carry is null and shows as a dash with its reason, never 0 (router Data rules).
-import { lookTotals } from "./look-adapter.js?v=a97a3eda74";
+import { lookTotals } from "./look-adapter.js?v=12b72cf6f7";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const r1 = (v) => Math.round(v * 10) / 10;

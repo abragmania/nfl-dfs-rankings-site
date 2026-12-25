@@ -2,11 +2,11 @@
 // "only lineups with" or Without side (and take him off, or clear both), plus the board's rows by id they read. Moved out of
 // lineup-optimizer.js unchanged when that file passed the 600-line cap (RULES.md R87, 2026-11-30); wireOptimizer there calls
 // these, and lineup-optimizer.js re-exports currentRowById. `opt` is lineup.js's; this file holds no state of its own.
-import { store } from "./state.js?v=80c66b2888";
-import { toggleMustHave, nextSides } from "./lineup-filter.js?v=80c66b2888";
-import { nextExpSort } from "./lineup-exposure.js?v=80c66b2888"; // A10: the one exposure table
-import { opt, commit, savePersisted, clearMustHave } from "./lineup.js?v=80c66b2888";
-import { identityOf } from "./lineup-optimizer-request.js?v=80c66b2888";
+import { store } from "./state.js?v=034177dfdf";
+import { toggleMustHave, nextSides } from "./lineup-filter.js?v=034177dfdf";
+import { nextExpSort } from "./lineup-exposure.js?v=034177dfdf"; // A10: the one exposure table
+import { opt, commit, savePersisted, clearMustHave } from "./lineup.js?v=034177dfdf";
+import { identityOf } from "./lineup-optimizer-request.js?v=034177dfdf";
 
 /** A10: a header of the exposure panel sorts it (the same column flips, another starts in its own direction) and a `Pos` chip filters it. The sort and the filter are kept in the browser; the whole panel redraws (commit), so the numbers stay with the cards. */
 export function wireExposureSort(container) {

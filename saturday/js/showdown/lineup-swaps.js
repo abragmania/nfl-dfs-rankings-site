@@ -8,13 +8,15 @@
 // tag, a man not on TwoGun's board);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=a97a3eda74";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=a97a3eda74";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=a97a3eda74"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=a97a3eda74";
-import { teamChipHtml } from "../player-row.js?v=a97a3eda74"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=a97a3eda74"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=a97a3eda74"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=12b72cf6f7";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=12b72cf6f7";
+import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=12b72cf6f7"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=12b72cf6f7";
+import { teamChipHtml } from "../player-row.js?v=12b72cf6f7"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=12b72cf6f7"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=12b72cf6f7"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { optimizerState, optimizerLive } from "./optimizer.js?v=12b72cf6f7"; // the tab's stacks, read when a request is made
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=12b72cf6f7";
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once
@@ -207,9 +209,21 @@ function seatHeadHtml(s, locked = false) {
   );
 }
 
-/** What was left out and why, in one line (the names are on hover); "" when nothing was. */
-function skippedHtml(skipped) {
+/** The stacks' one quiet line (server/showdown/swaps.js findSwaps `stacks`): "Stack not kept: <rule>" for a lineup he made that does not keep
+ *  them (its swaps are all still offered); "" while they are off or kept. */
+export function stackLineHtml(stacks) {
+  if (!stacks || stacks.kept !== false) return "";
+  return `<div class="sd-swaps-line">Stack not kept: ${escapeHtml(stacks.name ?? "")}</div>`;
+}
+
+/** What was left out and why, in one line (the names are on hover); "" when nothing was. `stacks`: the answer's, whose swaps that
+ *  would break a kept stack are counted here. */
+function skippedHtml(skipped, stacks = null) {
   const parts = [];
+  if (stacks?.kept && stacks.notOffered > 0)
+    parts.push(
+      `<span title="${escapeHtml(`Each would break the stack rule ${stacks.name ?? ""}`)}">${stacks.notOffered} that break the stack</span>`,
+    );
   const add = (list, text) => {
     if (Array.isArray(list) && list.length)
       parts.push(`<span title="${escapeHtml(list.join(", "))}">${list.length} ${text}</span>`);
@@ -246,7 +260,7 @@ export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new 
   const best = b
     ? `<div class="sd-swaps-seat"><div class="sd-swaps-seat-head"><b class="sd-swaps-best">Most projection gained</b><span class="sd-swaps-seat-figs">replaces ${slotLabel(b.seat)} ${escapeHtml(b.out.name)}</span></div>${swapRowHtml(b, basis, cash)}</div>`
     : `<div class="sd-swaps-seat"><div class="sd-meter-none sd-swaps-empty">No single swap raises this lineup's projection.</div></div>`;
-  return `<div class="sd-swaps-grid">${seats}${best}</div>${skippedHtml(d.skipped)}`;
+  return `<div class="sd-swaps-grid">${seats}${best}</div>${stackLineHtml(d.stacks)}${skippedHtml(d.skipped, d.stacks)}`;
 }
 
 /** The whole panel for one state ({status: "loading"|"error"|"ok", data, message}); "" when no state (no complete lineup). */
@@ -273,8 +287,29 @@ export function swapsHtml(st, opts = {}) {
 
 /** The request body: the meter's (the board path, lineup-meter.js meterRequestBody), for the same lineup and Optimizer excludes
  *  (so an excluded man is never offered as the man in). Null until all six are placed and on the board. */
-export function swapsRequestBody(board, cpt, flex, excludes = []) {
-  return meterRequestBody(board, cpt, flex, excludes);
+export function swapsRequestBody(board, cpt, flex, excludes = [], stacks = null) {
+  const body = meterRequestBody(board, cpt, flex, excludes);
+  // The tab's stacks, only while one is on (requestStacks), so a body without them is the meter's exactly.
+  return body && stacks ? { ...body, stacks } : body;
+}
+
+/** The stacks of the Optimizer tab `tab` ("gpp" or "cash") for showdown `key`, as a request carries them, or null (none on, a bad
+ *  box, another showdown, or no live Optimizer). */
+export function tabStacks(key, tab) {
+  return requestStacks(tabStacksRaw(key, tab));
+}
+
+/** The sentence when a switched-on stack box of that tab is out of range (stacks-view.js stacksProblem), else null: the swaps then
+ *  say it and ask nothing, since swaps measured without the stacks could break them. */
+export function tabStackProblem(key, tab) {
+  return stacksProblem(tabStacksRaw(key, tab));
+}
+
+function tabStacksRaw(key, tab) {
+  if (!optimizerLive()) return null;
+  const o = optimizerState();
+  if (o.key !== key) return null;
+  return o.ks?.[tab === "cash" ? "cash" : "gpp"]?.stacks ?? null;
 }
 
 // ---------- the request: ./api.js's, which the public site's stand-in answers in the browser (RULES.md D71) ----------
@@ -367,13 +402,27 @@ export function syncSwaps({
   excludes = [],
   locked = new Set(),
   tab = undefined,
+  stacks = tabStacks(key, tab),
+  stackProblem = tabStackProblem(key, tab),
 }) {
-  last = { board, key, cpt, flex, container, post, delayMs, enabled, excludes, locked, tab };
+  last = { board, key, cpt, flex, container, post, delayMs, enabled, excludes, locked, tab }; // no stacks: each call reads the tab's afresh
   st.locked = locked; // the seats whose man is locked, marked on the panel (C22)
-  const body = enabled && key ? swapsRequestBody(board, cpt, flex, excludes) : null;
+  const body = enabled && key ? swapsRequestBody(board, cpt, flex, excludes, stacks) : null;
   if (!body) {
     if (st.sig !== null || st.status !== null) reset();
     st.holdH = null; // no complete lineup, no swaps to wait for
+    return;
+  }
+  // A stack box out of range: the panel says it and nothing is asked (swaps without the stacks could break them).
+  if (stackProblem) {
+    const problemSig = JSON.stringify(["stacks", stackProblem]);
+    if (st.sig !== problemSig) {
+      reset();
+      st.sig = problemSig;
+      st.status = "error";
+      st.message = `Swaps: ${stackProblem}`;
+    }
+    st.holdH = null;
     return;
   }
   const sig = lineupSig(key, board, body, cpt, flex, tab); // the meter's own signature: a typed number that changes a placed man's figures re-asks both

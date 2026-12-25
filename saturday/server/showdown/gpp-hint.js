@@ -8,21 +8,42 @@
 // included men, read only so an included NO man is kept, as Build keeps him.
 // teamLimits: the GPP tab's per-team Min and Max (Adam 2:07 PM 12-24, ../lineup/showdown.js readTeamLimits): a suggestion keeps
 // them, his locked men winning over them (liftTeamLimits).
+// stacks: the GPP tab's stacks (Adam 8:25 PM 12-24, ../lineup/showdown.js readStacks), sent only while one is on: a suggestion
+// keeps them (the build's own stacksGate); his own lineup is never judged by them.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch with the shape gate and the copies check on each
 // finished lineup, as ../lineup/showdown-multi.js runs it in GPP build mode), on the GPP tab's served board.
 // Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=a97a3eda74";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=a97a3eda74";
-import { buildPool } from "../lineup/showdown-pool.js?v=a97a3eda74";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=a97a3eda74";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=a97a3eda74";
-import { validateMeterBody } from "./meter-answer.js?v=a97a3eda74";
-import { lineupRows } from "./lineup-rows.js?v=a97a3eda74";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=a97a3eda74";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=a97a3eda74"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { readIncludes } from "../lineup/showdown-includes.js?v=a97a3eda74";
+import {
+  exactSearch,
+  SHOWDOWN_MAX_FROM_TEAM,
+  readTeamLimits,
+  liftTeamLimits,
+  readStacks,
+  compileStacks,
+  stacksGate,
+} from "../lineup/showdown.js?v=12b72cf6f7";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=12b72cf6f7";
+import { buildPool } from "../lineup/showdown-pool.js?v=12b72cf6f7";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=12b72cf6f7";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=12b72cf6f7";
+import { validateMeterBody } from "./meter-answer.js?v=12b72cf6f7";
+import { lineupRows } from "./lineup-rows.js?v=12b72cf6f7";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=12b72cf6f7";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=12b72cf6f7"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { readIncludes } from "../lineup/showdown-includes.js?v=12b72cf6f7";
 
-const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "no", "includes", "maxCopies", "field", "teamLimits"];
+const HINT_FIELDS = [
+  "cpt",
+  "flex",
+  "locks",
+  "excludes",
+  "no",
+  "includes",
+  "maxCopies",
+  "field",
+  "teamLimits",
+  "stacks",
+];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -42,7 +63,7 @@ export function validateHintBody(body, rows) {
     return { error: "The request must be an object of {cpt, flex, locks, excludes, maxCopies, field}." };
   const unknown = Object.keys(body).find((k) => !HINT_FIELDS.includes(k));
   if (unknown) return { error: `Unknown field "${unknown}"; send {cpt, flex, locks, excludes, maxCopies, field}.` };
-  const { locks, maxCopies, teamLimits, no, includes, ...meterBody } = body;
+  const { locks, maxCopies, teamLimits, no, includes, stacks, ...meterBody } = body;
   const m = validateMeterBody(meterBody, rows);
   if (m.error) return { error: m.error };
   if (!Object.hasOwn(body, "maxCopies"))
@@ -63,6 +84,8 @@ export function validateHintBody(body, rows) {
   const board = showdownBoard(rows);
   const limits = readTeamLimits(teamLimits, board.teams, null);
   if (limits.error) return { error: limits.error };
+  const stackRead = readStacks(stacks);
+  if (stackRead.error) return { error: stackRead.error };
   // The GPP tab's includes, read as Build reads them (readIncludes, one lineup): only so an included NO man is kept.
   const inc = readIncludes(includes ?? [], showdownBoard(rows, m.excludes), { locks: lockIds });
   if (inc.error) return { error: inc.error };
@@ -77,13 +100,16 @@ export function validateHintBody(body, rows) {
     field: m.field,
     maxCopies,
     teamLimits: limits.limits,
+    // Only while one is on, so a body without stacks is checked to exactly what it was.
+    ...(stackRead.stacks ? { stacks: stackRead.stacks } : {}),
   };
 }
 
 /**
  * The hint for one lineup, pure. `rows`: lineupRows of the served board; `cptId`, `flexIds`: his lineup (candidate ids);
  * `locks`: his locked candidate ids (kept in the suggestion, in the same seat); `excludes`: the Optimizer's; `maxCopies`:
- * the dial (null: no limit); `measure(six)`: the copies of six search candidates (Captain first), a number or null.
+ * the dial (null: no limit); `measure(six)`: the copies of six search candidates (Captain first), a number or null;
+ * `stacks`: readStacks' form or null, kept by the suggestion.
  * Returns { hint, shape, words?, reason? }: hint is { slots: [{ slot, id, personId }], proj, gain, copies, salary } or
  * null; shape is his lineup's shape key (null when it has none, with the reason). A lineup with no copies figure never
  * passes a set limit.
@@ -97,6 +123,7 @@ export function pickGppHint({
   maxCopies,
   measure,
   teamLimits = null,
+  stacks = null,
   cap = SHOWDOWN_CAP,
 }) {
   const board = showdownBoard(rows, excludes);
@@ -125,7 +152,8 @@ export function pickGppHint({
     cap,
     maxFromTeam: SHOWDOWN_MAX_FROM_TEAM,
     floor: hisScore + MIN_GAIN,
-    ruleGate: shapeGate(s.parts, { leafCheck }),
+    // The tab's stacks hold in the suggestion as in a build (stacksGate, the build's own).
+    ruleGate: shapeGate(s.parts, { inner: stacks ? stacksGate(compileStacks(stacks, board.teams)) : null, leafCheck }),
     teamLimits: limits,
   });
   if (!best) return { hint: null, shape: s.key, reason: NO_BETTER_SENTENCE };

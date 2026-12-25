@@ -7,15 +7,16 @@
 // app: never on the public site (desktop only), in sample mode or for a Cash lineup.
 // One request per lineup and board: answers are kept by the lineup, the board build and the dials, so a redraw asks nothing;
 // the working lineup asks when it fills, a card when it comes into view; one request is out at a time.
-import { escapeHtml } from "../format.js?v=45006fc5d3";
-import { isSampleMode } from "../api.js?v=45006fc5d3";
-import { postShowdownGppHint } from "./api.js?v=45006fc5d3";
-import { optimizerState, optimizerLive } from "./optimizer.js?v=45006fc5d3";
-import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=45006fc5d3";
-import { copiesText } from "./field-explain.js?v=45006fc5d3";
-import { requestFailureText } from "./read-json.js?v=45006fc5d3";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=45006fc5d3";
-import { lineupModeOf } from "../lineup-cash.js?v=45006fc5d3";
+import { escapeHtml } from "../format.js?v=8a90b1c8f8";
+import { isSampleMode } from "../api.js?v=8a90b1c8f8";
+import { postShowdownGppHint } from "./api.js?v=8a90b1c8f8";
+import { optimizerState, optimizerLive } from "./optimizer.js?v=8a90b1c8f8";
+import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=8a90b1c8f8";
+import { copiesText } from "./field-explain.js?v=8a90b1c8f8";
+import { requestFailureText } from "./read-json.js?v=8a90b1c8f8";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=8a90b1c8f8";
+import { lineupModeOf } from "../lineup-cash.js?v=8a90b1c8f8";
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=8a90b1c8f8";
 
 const KEEP = 300; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> entry { id, sig, key, body, status: "idle"|"loading"|"ok"|"error", data, message, place }
@@ -42,12 +43,15 @@ export function hintDials(ks) {
   if (!g?.gppOn) return null;
   const maxCopies = parseGppCopies(g.gppCopies);
   if (Number.isNaN(maxCopies)) return null;
+  // A stack box out of range gives no hint, as a bad dial does: a suggestion without the stacks would break them.
+  if (stacksProblem(g.stacks)) return null;
   return {
     maxCopies,
     excludes: [...(g.excludes ?? [])].map(String),
     no: [...(g.no ?? [])].map(String), // the GPP tab's NO men: the server leaves them out of a suggestion as Build does
     includes: [...(g.includes ?? [])].map(String), // so an included NO man is kept, as Build keeps him
     locks: [...(g.locks ?? [])].map(String),
+    stacks: requestStacks(g.stacks), // the GPP tab's stacks, kept by a suggestion; null while none is on
     state: g,
   };
 }
@@ -81,6 +85,7 @@ export function hintBody(board, cptId, flexIds, dials, locked = false) {
     ...(dials.no?.length && dials.includes?.length ? { includes: dials.includes } : {}),
     maxCopies: dials.maxCopies,
     ...(teamLimits ? { teamLimits } : {}),
+    ...(dials.stacks ? { stacks: dials.stacks } : {}),
   };
 }
 
@@ -161,6 +166,27 @@ function repaintEntry(e) {
   if (typeof document === "undefined") return;
   document.querySelectorAll(`[data-hint-id="${e.id}"]`).forEach((el) => {
     el.innerHTML = innerHtml(e, el.dataset.hintPlace, null);
+  });
+}
+
+/** True when a hint asked with request `body` no longer fits the tab settings `ks`: no hint applies now (a bad dial or stack box)
+ *  or its stacks are not the GPP tab's stacks now. Pure. */
+export function hintStale(body, ks) {
+  const dials = hintDials(ks);
+  if (!dials || !body) return true;
+  return JSON.stringify(body.stacks ?? null) !== JSON.stringify(dials.stacks ?? null);
+}
+
+/** The GPP tab's stacks changed with no redraw (stacks-view.js wireStacks): every hint line on the page asked under other stacks,
+ *  or under stacks that can no longer be read, is emptied in place, so no Load is left that would break the new ones; the next
+ *  draw asks again under the new stacks. */
+export function clearStaleHints() {
+  if (typeof document === "undefined") return;
+  const ks = optimizerState().ks;
+  document.querySelectorAll("[data-hint-id]").forEach((el) => {
+    if (!hintStale(byId.get(el.dataset.hintId)?.body, ks)) return;
+    el.innerHTML = "";
+    el.removeAttribute("data-hint-id"); // an answer still out for the old stacks does not fill it back in
   });
 }
 
