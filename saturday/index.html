@@ -3,25 +3,36 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    // A tablet gets the desktop layout scaled, never a restacked or phone one (Adam 11:57 PM 12-24, via the rules repo): a touch screen whose
+    // shorter side is 700px or more lays the page out 1180px wide, the iPad's landscape width, in both orientations, so portrait shows the
+    // same list-left, Optimizer-right page shrunk to fit. Phones (shorter side under 700) keep the device width.
+    (function () {
+      var shortSide = Math.min(screen.width, screen.height);
+      if (navigator.maxTouchPoints > 0 && shortSide >= 700) {
+        document.querySelector('meta[name="viewport"]').setAttribute("content", "width=1180");
+      }
+    })();
+  </script>
   <title>NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=5154614b6c" />
-  <link rel="stylesheet" href="site/site.css?v=5154614b6c">
-  <link rel="stylesheet" href="player-card.css?v=5154614b6c" />
+  <link rel="stylesheet" href="style.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="site/site.css?v=34e1e8d7da">
+  <link rel="stylesheet" href="player-card.css?v=34e1e8d7da" />
   <!-- The approved classic look: the app's own copy of NBA's stylesheets at commit a39b37e, scoped under .nl (never a live link), and NFL's additions. -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="look/board.css?v=5154614b6c" />
-  <link rel="stylesheet" href="look/lineups.css?v=5154614b6c" />
-  <link rel="stylesheet" href="look/theme-light.css?v=5154614b6c" />
-  <link rel="stylesheet" href="look/look.css?v=5154614b6c" />
-  <link rel="stylesheet" href="look/compare.css?v=5154614b6c" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
-  <link rel="stylesheet" href="look/rules.css?v=5154614b6c" />
-  <link rel="stylesheet" href="look/spots.css?v=5154614b6c" />
-  <link rel="stylesheet" href="entries.css?v=5154614b6c" />
-  <link rel="stylesheet" href="log.css?v=5154614b6c" /><!-- Adam 12-14: the Log tab -->
+  <link rel="stylesheet" href="look/board.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="look/lineups.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="look/theme-light.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="look/look.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="look/compare.css?v=34e1e8d7da" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
+  <link rel="stylesheet" href="look/rules.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="look/spots.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="entries.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="log.css?v=34e1e8d7da" /><!-- Adam 12-14: the Log tab -->
 
-  <link rel="stylesheet" href="optimizer-rows.css?v=5154614b6c" />
-  <link rel="stylesheet" href="look/list-look.css?v=5154614b6c" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
-  <link rel="stylesheet" href="look/theme-navy.css?v=5154614b6c" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
+  <link rel="stylesheet" href="optimizer-rows.css?v=34e1e8d7da" />
+  <link rel="stylesheet" href="look/list-look.css?v=34e1e8d7da" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
+  <link rel="stylesheet" href="look/theme-navy.css?v=34e1e8d7da" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
   <script>
     // Dark mode is the default (2026-09-27 brief): set <html data-theme> before first paint so the
     // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light",
@@ -154,8 +165,8 @@
   <div class="nl toast-host"><div id="toast" class="toast" role="status" hidden></div></div>
 
   <script>window.__NFLDFS_STORAGE_NS="nfldfs-saturday:";</script>
-  <script type="module" src="site/storage-ns.js?v=5154614b6c"></script>
-  <script type="module" src="app.js?v=5154614b6c"></script>
+  <script type="module" src="site/storage-ns.js?v=34e1e8d7da"></script>
+  <script type="module" src="app.js?v=34e1e8d7da"></script>
   <script>
     // Dev/QA convenience only: "?tab=lineup" (or any tab key) clicks that tab's button once it exists,
     // so a headless screenshot can land straight on a non-default tab without a separate DevTools
@@ -219,6 +230,6 @@
       }, 100);
     })();
   </script>
-  <script type="module" src="site/site.js?v=5154614b6c"></script>
+  <script type="module" src="site/site.js?v=34e1e8d7da"></script>
 </body>
 </html>
