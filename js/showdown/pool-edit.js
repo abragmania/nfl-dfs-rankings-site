@@ -10,12 +10,12 @@
 // shown. Every Own figure stays a published number, a typed one or blank (D29).
 // Markup and wiring only: showdown/optimizer.js poolControls supplies the cells to the pool and showdown/lineup.js the writes. The writes are the app's PUT, or on the public site
 // this device's own copy (site-src/showdown-api.js, site-overrides.js): `canWrite` is true where supports("overrides") is.
-import { escapeHtml } from "../format.js?v=a6cdba5036";
-import { startEdit, takeOpenEditor, showNotSaved } from "../typed-edit.js?v=a6cdba5036";
-import { CPT_MULT, bumpStepsOf, bumpUnscaled } from "../bump-control.js?v=a6cdba5036";
-import { statusSwitchClick } from "../status-switch.js?v=a6cdba5036"; // Adam 2026-11-12: In / Out / Auto on the badge
-import { rowIsOut, projWithoutOut } from "../out.js?v=a6cdba5036";
-import { typedFigureHtml } from "../typed-proj.js?v=a6cdba5036"; // the one typed-number figure span, as the classic pool draws it
+import { escapeHtml } from "../format.js?v=b1bb8b704d";
+import { startEdit, takeOpenEditor, showNotSaved } from "../typed-edit.js?v=b1bb8b704d";
+import { CPT_MULT, bumpStepsOf, bumpUnscaled } from "../bump-control.js?v=b1bb8b704d";
+import { statusSwitchClick } from "../status-switch.js?v=b1bb8b704d"; // Adam 2026-11-12: In / Out / Auto on the badge
+import { rowIsOut, projWithoutOut } from "../out.js?v=b1bb8b704d";
+import { typedFigureHtml } from "../typed-proj.js?v=b1bb8b704d"; // the one typed-number figure span, as the classic pool draws it
 
 const idOf = (row) => String(row?.id ?? "");
 const attr = (v) => escapeHtml(String(v ?? ""));

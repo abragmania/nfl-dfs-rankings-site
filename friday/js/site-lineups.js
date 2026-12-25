@@ -26,9 +26,9 @@ import {
   findLineupSlate,
   buildLineupSnapshot,
   applyLineupPatch,
-} from "../server/lineups/validate.js?v=efbea81330";
-import { DUPLICATE_CODE, findDuplicate, duplicateAfterEdit, duplicateMessage } from "../server/lineups/duplicate.js?v=efbea81330";
-import { checkSpotChange } from "../server/lineups/spots-core.js?v=efbea81330"; // NBA parity batch 12: the route's own spot rules
+} from "../server/lineups/validate.js?v=c58443b133";
+import { DUPLICATE_CODE, findDuplicate, duplicateAfterEdit, duplicateMessage } from "../server/lineups/duplicate.js?v=c58443b133";
+import { checkSpotChange } from "../server/lineups/spots-core.js?v=c58443b133"; // NBA parity batch 12: the route's own spot rules
 
 /**
  * NBA parity batch 12 (rules repo 1:17 PM 11-29): POST /api/lineup-spots (or a Showdown game's .../lineups/spots) for the lineups of one storage list,
