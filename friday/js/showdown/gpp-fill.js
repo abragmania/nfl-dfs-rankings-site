@@ -27,7 +27,7 @@ import { showdownPalette } from "./lineup-look.js";
 import { slotPlayerHtml } from "./lineup-slots.js";
 import { shortName } from "../lineup-card.js";
 
-export const FILL_TITLE = "GPP · suggested finishes: optimal → unique";
+export const FILL_TITLE = "GPP · optimal → unique";
 const HOLDER_ID = "sd-gpp-fill-holder";
 const KEEP = 50; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> { id, sig, key, body, status: "loading"|"ok"|"error", data, message }
@@ -258,7 +258,7 @@ function chartHtml(e, d, steps) {
         `<text class="sd-gpp-fill-tk" x="${f(x(v))}" y="${base + 10}" text-anchor="middle">${escapeHtml(v.toFixed(step < 1 ? 1 : 0))}</text>`,
     )
     .join("")}`;
-  const labels = `<text class="sd-gpp-fill-ax" x="${CH.l - 4}" y="8" text-anchor="start">Copies / 100k</text><text class="sd-gpp-fill-ax" x="${CH.w - CH.r}" y="${CH.h - 2}" text-anchor="end">Proj pts</text>`;
+  const labels = `<text class="sd-gpp-fill-ax" x="${CH.l - 4}" y="8" text-anchor="start">Copies / 100k (rarer ↑)</text><text class="sd-gpp-fill-ax" x="${CH.w - CH.r}" y="${CH.h - 2}" text-anchor="end">Proj pts</text>`;
   const pts = steps.map((s, i) => [x(s.proj), y(logs[i])]);
   const line = `<polyline class="sd-gpp-fill-line" points="${pts.map(([a, b]) => `${f(a)},${f(b)}`).join(" ")}"/>`;
   const dots = steps
@@ -275,7 +275,7 @@ function chartHtml(e, d, steps) {
 }
 
 /** The column heads over the rows, short. */
-const COLS_HTML = `<div class="sd-gpp-fill-cols" aria-hidden="true"><span>#</span><span>Adds</span><span>Proj</span><span>Off top</span><span>Copies</span><span></span></div>`;
+const COLS_HTML = `<div class="sd-gpp-fill-cols" aria-hidden="true"><span>#</span><span>Adds</span><span>Proj</span><span>Off top</span><span>Copies / 100k</span><span></span></div>`;
 
 /** The foot: only what applies, each one short muted line (search stopped early, a team limit lifted, seats with no ownership);
  *  "" when nothing applies. */
@@ -288,7 +288,8 @@ function footHtml(d) {
   if (blanks.length) {
     const names = blanks.map((b) => `${b.name} (${b.seat === "CPT" ? "Captain" : "FLEX"})`).join(", ");
     lines.push(
-      `<span title="${escapeHtml(names)}">${blanks.length} seat${blanks.length === 1 ? "" : "s"} with no ownership or projection left out</span>`,
+      // Three muted words on the face; who and why are the hover.
+      `<span title="${escapeHtml(`Left out, no ownership or projection: ${names}`)}">${blanks.length} seat${blanks.length === 1 ? "" : "s"} left out</span>`,
     );
   }
   return lines.length ? `<div class="sd-gpp-fill-foot">${lines.join("<br>")}</div>` : "";

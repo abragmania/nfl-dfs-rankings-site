@@ -129,11 +129,11 @@ function seatListTop(container, focus) {
   paintSdStrip();
 }
 
-/** The pinned bar's Fill the rest button: only while the panel is folded (open, the panel shows its own); "" when no fill applies. */
+/** The pinned bar's Fill the rest button: only while the panel is folded (open, the panel shows its own); "" when no fill applies.
+ *  A settings problem (a bad Within % dial, a team limit no lineup keeps) still shows it: its press opens the panel, which says why. */
 function stripFillHtml() {
   if (panelOpen || !lastBoard) return "";
-  const ask = fillAskHtml(lastKey, lastBoard);
-  return ask.includes("sd-fill-ask")
+  return fillAskHtml(lastKey, lastBoard)
     ? `<button type="button" class="sd-gpp-fill-btn" data-action="sd-fill-ask" data-open-panel>Fill the rest</button>`
     : "";
 }

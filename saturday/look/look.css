@@ -793,11 +793,10 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .lus-figs span+span b{color:var(--am)}
   .nl .lus-figs b.over{color:var(--rd)}
 }
-/* A portrait iPad's open panel: the settings pack side by side, and Fill the rest's cards take the full width (the right column squeezed their names). */
+/* A portrait iPad's open panel: the settings pack side by side. */
 @media (min-width:700px) and (max-width:900px){
   .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 19rem}
   .nl .opt #sd-opt-gpp .seg{flex-wrap:nowrap}
-  .nl .opt.phone-open>.lu.wk~.sd-gpp-fill{clear:both;margin-left:0.75rem;max-width:none}
 }
 /* A portrait iPad (Adam 6:39 PM 12-24): the header's rows are packed and its pills smaller, and nothing in the filters runs off the screen. */
 @media (min-width:600px) and (max-width:900px){
@@ -856,6 +855,9 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt .lu.wk .wkh,.nl .opt .lu.wk .wkr{grid-template-columns:2.5rem 1.625rem minmax(0,1fr) 4.25rem 2.75rem 2.75rem 3.25rem 1.625rem;column-gap:0.3125rem}
   .nl .opt.phone-open .lu.wk>:not(.luh,.wkh,.wkr),.nl .opt.phone-open>.lu.wk~*{margin-left:calc(var(--lu-w) + 1.5rem);margin-right:0.75rem}
   .nl .opt.phone-open>.lu.wk~:is(.opt-results,.lobox){clear:both;margin-left:0;margin-right:0}
+  /* Fill the rest's chart and finishes run the full width under the slots (beside them they were squeezed into a strip). */
+  .nl .opt.phone-open>.lu.wk~#sd-gpp-fill-holder{clear:both;margin-left:0;margin-right:0;padding:0.5rem 0.75rem 0}
+  .nl .opt.phone-open>#sd-gpp-fill-holder>.sd-gpp-fill{margin:0}
   .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
   .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
   .nl .opt>.cntrow{float:left;border-bottom:0}
