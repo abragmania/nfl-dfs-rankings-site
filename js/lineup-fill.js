@@ -4,18 +4,17 @@
 // Cash median board), each a whole vertical lineup card in the look of Showdown's fill cards (the same classes, public/style.css), one man per row,
 // the men the finish adds marked "+", and a foot with its score, percent off the best lineup the tab's settings allow, its total ownership, and Load.
 // The request is the Build's own (lineup-optimizer.js classicBuildRequest), so every finish obeys every setting a Build obeys. GPP and CASH are
-// labelled apart (rule R102). Shown on the live app only: never on the public site or in sample mode.
+// labelled apart (rule R102). Shown on the app and the public site (site-src/api.js postLineupFill); never in sample mode.
 // One request per request body and board: answers are kept by both, so a redraw asks nothing; a change to his men or settings shows nothing old.
-import { escapeHtml, money } from "./format.js?v=dba476b05c";
-import { isSampleMode } from "./api.js?v=dba476b05c";
-import { onSitePage } from "./tabs.js?v=dba476b05c";
-import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=dba476b05c";
-import { lookRowHtml } from "./look-row.js?v=dba476b05c";
-import { paletteForRows } from "./team-palette.js?v=dba476b05c";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=dba476b05c";
-import { stepOffBestWords } from "./showdown/meter-face.js?v=dba476b05c"; // percent off best in Showdown's fill words: "Best", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=dba476b05c";
-import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=dba476b05c";
+import { escapeHtml, money } from "./format.js?v=d012743daf";
+import { isSampleMode, postLineupFill } from "./api.js?v=d012743daf";
+import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=d012743daf";
+import { lookRowHtml } from "./look-row.js?v=d012743daf";
+import { paletteForRows } from "./team-palette.js?v=d012743daf";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=d012743daf";
+import { stepOffBestWords } from "./showdown/meter-face.js?v=d012743daf"; // percent off best in Showdown's fill words: "Best", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=d012743daf";
+import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=d012743daf";
 
 export const FILL_COUNT = 8; // server/lineup/classic-fill.js FILL_COUNT (the browser cannot import server files)
 const KEEP = 30; // answers kept; the oldest go first past this
@@ -25,10 +24,10 @@ let nextId = 1;
 
 const kindLabel = (mode) => (mode === "cash" ? "CASH" : "GPP");
 
-/** True on the live app with a board (not the site, not sample mode). */
+/** True in a page with a board, outside sample mode (the public site answers the fill in the browser). */
 function fillAllowed(board) {
   if (typeof window === "undefined" || !board) return false;
-  return !onSitePage() && !isSampleMode();
+  return !isSampleMode();
 }
 
 /** The men his finishes are built around: seated men, then pool Locks (lockedIds, the ids Build sends as locks). */
@@ -78,20 +77,6 @@ function entryFor(board, mode, sent, slateNotes = []) {
   return e;
 }
 
-/** POST /api/lineup/fill: the server's envelope, or a thrown error when it is not JSON. */
-async function postFill(sent) {
-  const res = await fetch("/api/lineup/fill", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(sent),
-  });
-  try {
-    return await res.json();
-  } catch {
-    throw new Error(`the fill did not return JSON (status ${res.status})`);
-  }
-}
-
 /** Fill the rest pressed: the request is the Build's own; one already answered is shown again without asking. */
 export function askFill(board) {
   if (!fillApplies(board)) return;
@@ -102,7 +87,7 @@ export function askFill(board) {
   if (known && e.status !== "error") return commit();
   e.status = "loading";
   commit();
-  postFill(sent)
+  postLineupFill(sent)
     .then((data) => {
       if (!data || typeof data !== "object") return fail(e, "The server's answer could not be read.");
       if (data.ok === false || data.error) return fail(e, data.error?.message || "The server refused the request.");

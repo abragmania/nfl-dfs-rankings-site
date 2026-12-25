@@ -1,7 +1,7 @@
 // Entry point: wires the DOM to the store and the renderers in public/js/*.js. Kept deliberately
 // thin — every screen concern lives in its own module.
-import "./js/opt-sync-boot.js?v=dba476b05c"; // first: the Optimizer settings are put in step with the app's copy (waiting through an app restart) before anything below reads them
-import { noteBoardWeek } from "./js/opt-sync.js?v=dba476b05c";
+import "./js/opt-sync-boot.js?v=d012743daf"; // first: the Optimizer settings are put in step with the app's copy (waiting through an app restart) before anything below reads them
+import { noteBoardWeek } from "./js/opt-sync.js?v=d012743daf";
 import {
   store,
   filterRows,
@@ -12,8 +12,8 @@ import {
   slateDisplayName,
   sortForBoard,
   DEFAULT_SORT,
-} from "./js/state.js?v=dba476b05c";
-import { createViewMemory, uniqueTeams } from "./js/classic-view-memory.js?v=dba476b05c"; // A9: the filters and the sort per slate
+} from "./js/state.js?v=d012743daf";
+import { createViewMemory, uniqueTeams } from "./js/classic-view-memory.js?v=d012743daf"; // A9: the filters and the sort per slate
 import {
   getBoard,
   getSlate,
@@ -24,7 +24,7 @@ import {
   deleteOverride,
   postProjectionsPaste,
   postMode,
-} from "./js/api.js?v=dba476b05c";
+} from "./js/api.js?v=d012743daf";
 import {
   modeStampText,
   twoGunCoverageText,
@@ -40,11 +40,11 @@ import {
   paintSourcesLink,
   wireSourcesLink,
   wireTrackedLink,
-} from "./js/header.js?v=dba476b05c";
-import { followSideSlate } from "./js/slate-landing.js?v=dba476b05c"; // an uploaded slate with its own games opens on its own page once it is ready
-import { wirePullNow } from "./js/pull-now.js?v=dba476b05c";
-import { uploadEntriesText, setUploadRouter } from "./js/entries-wire.js?v=dba476b05c"; // Adam 2026-10-18: one upload for every DraftKings export
-import { showdownKeyFromHash, showdownRowById, showdownBoardAsOf, showdownBoardNow } from "./js/showdown/view.js?v=dba476b05c";
+} from "./js/header.js?v=d012743daf";
+import { followSideSlate } from "./js/slate-landing.js?v=d012743daf"; // an uploaded slate with its own games opens on its own page once it is ready
+import { wirePullNow } from "./js/pull-now.js?v=d012743daf";
+import { uploadEntriesText, setUploadRouter } from "./js/entries-wire.js?v=d012743daf"; // Adam 2026-10-18: one upload for every DraftKings export
+import { showdownKeyFromHash, showdownRowById, showdownBoardAsOf, showdownBoardNow } from "./js/showdown/view.js?v=d012743daf";
 import {
   configureShowdown,
   setRouteDkFile,
@@ -55,11 +55,11 @@ import {
   renderShowdownTabNow,
   loadShowdownList,
   applyMode,
-} from "./js/app-showdown.js?v=dba476b05c";
-import { adjustScrollPanels } from "./js/scroll-panels.js?v=dba476b05c";
-import { normalizeBoard } from "./js/normalize.js?v=dba476b05c";
-import { applyGrades, rowsGradedForView } from "./js/grade.js?v=dba476b05c";
-import { favoriteRows } from "./js/favorites.js?v=dba476b05c";
+} from "./js/app-showdown.js?v=d012743daf";
+import { adjustScrollPanels } from "./js/scroll-panels.js?v=d012743daf";
+import { normalizeBoard } from "./js/normalize.js?v=d012743daf";
+import { applyGrades, rowsGradedForView } from "./js/grade.js?v=d012743daf";
+import { favoriteRows } from "./js/favorites.js?v=d012743daf";
 import {
   toggleStarredQbOnly,
   starredQbViewNow,
@@ -71,12 +71,12 @@ import {
   hydrateOptimizer,
   lineupsCountNow as optimizerLineupsCount,
   opt as optimizerState,
-} from "./js/lineup.js?v=dba476b05c";
-import { setTabSwitchGate } from "./js/lineup-tabs.js?v=dba476b05c"; // Part F: a GPP | Cash click waits for that tab's board
-import { makeTabBoards, otherTab, tabWord } from "./js/showdown/tab-boards.js?v=dba476b05c"; // Part F: the Showdown's per-tab boards and numbered flows
-import { tabResetQuestion } from "./js/showdown/filter-bar.js?v=dba476b05c"; // Part F: Reset all's question names the tab it clears, the same words as Showdown's
-import { renderGameStrip, getGamestripCollapsed, setGamestripCollapsed } from "./js/gamestrip.js?v=dba476b05c";
-import { renderFilterBar, updateFilterSummary, showButtonError, hasAnyOverride } from "./js/filterbar.js?v=dba476b05c";
+} from "./js/lineup.js?v=d012743daf";
+import { setTabSwitchGate } from "./js/lineup-tabs.js?v=d012743daf"; // Part F: a GPP | Cash click waits for that tab's board
+import { makeTabBoards, otherTab, tabWord } from "./js/showdown/tab-boards.js?v=d012743daf"; // Part F: the Showdown's per-tab boards and numbered flows
+import { tabResetQuestion } from "./js/showdown/filter-bar.js?v=d012743daf"; // Part F: Reset all's question names the tab it clears, the same words as Showdown's
+import { renderGameStrip, getGamestripCollapsed, setGamestripCollapsed } from "./js/gamestrip.js?v=d012743daf";
+import { renderFilterBar, updateFilterSummary, showButtonError, hasAnyOverride } from "./js/filterbar.js?v=d012743daf";
 import {
   renderTabs,
   isSourcesTab,
@@ -87,22 +87,22 @@ import {
   renderLineupPanel,
   renderEntriesPanel,
   INJURIES_TAB,
-} from "./js/tabs.js?v=dba476b05c";
-import { renderInjuriesPanel } from "./js/injuries-tab.js?v=dba476b05c"; // Adam 1:08 PM 11-13: the Injuries tab, where he overrides the D45 hiding
-import { syncLogPanel } from "./js/log-wire.js?v=dba476b05c"; // Adam 12-14: the Log tab's panel
-import { renderSourcesPage, APPLIED_ALL_EVENT } from "./js/sources-page.js?v=dba476b05c"; // the one Sources page (Adam 2026-10-18), shared with the Showdown view
-import { initExpand, syncExpandUi } from "./js/expand.js?v=dba476b05c";
-import { makeFilterDebounce } from "./js/filter-debounce.js?v=dba476b05c";
-import { installSearchClear, searchClearParts, afterBuildClear } from "./js/search-clear.js?v=dba476b05c"; // Adam 11-27 (NBA parity batch 4)
-import { setBuildFinishedHook } from "./js/lineup-optimizer.js?v=dba476b05c";
-import { initPlayerCard } from "./js/player-card.js?v=dba476b05c";
-import { classicCardControls } from "./js/player-card-controls.js?v=dba476b05c";
-import { delegateBumpClicks, bumpPatch } from "./js/bump-control.js?v=dba476b05c"; // Adam 2026-10-22: ± bump
-import { delegateRowReset } from "./js/row-reset.js?v=dba476b05c"; // B12: the pool's row reset (typed numbers and bump)
-import { delegateStatusClicks, statusPatch } from "./js/status-switch.js?v=dba476b05c"; // Adam 2026-11-12: In / Out / Auto per man
-import { stickyHeights } from "./js/build-notice.js?v=dba476b05c"; // A15: the sticky stack's heights, the notice a layer of it
-import { stackPins, isUnboxed, pinHeads } from "./js/pin-list.js?v=dba476b05c";
-import { staleLineText, ownCoverageLine, selfCheckLines, sourceAlarmLines } from "./js/data-as-of.js?v=dba476b05c"; // item 7: the main view's one short stale line; the rest is the Sources page's Data as of block
+} from "./js/tabs.js?v=d012743daf";
+import { renderInjuriesPanel } from "./js/injuries-tab.js?v=d012743daf"; // Adam 1:08 PM 11-13: the Injuries tab, where he overrides the D45 hiding
+import { syncLogPanel } from "./js/log-wire.js?v=d012743daf"; // Adam 12-14: the Log tab's panel
+import { renderSourcesPage, APPLIED_ALL_EVENT } from "./js/sources-page.js?v=d012743daf"; // the one Sources page (Adam 2026-10-18), shared with the Showdown view
+import { initExpand, syncExpandUi } from "./js/expand.js?v=d012743daf";
+import { makeFilterDebounce } from "./js/filter-debounce.js?v=d012743daf";
+import { installSearchClear, searchClearParts, afterBuildClear } from "./js/search-clear.js?v=d012743daf"; // Adam 11-27 (NBA parity batch 4)
+import { setBuildFinishedHook } from "./js/lineup-optimizer.js?v=d012743daf";
+import { initPlayerCard } from "./js/player-card.js?v=d012743daf";
+import { classicCardControls } from "./js/player-card-controls.js?v=d012743daf";
+import { delegateBumpClicks, bumpPatch } from "./js/bump-control.js?v=d012743daf"; // Adam 2026-10-22: ± bump
+import { delegateRowReset } from "./js/row-reset.js?v=d012743daf"; // B12: the pool's row reset (typed numbers and bump)
+import { delegateStatusClicks, statusPatch } from "./js/status-switch.js?v=d012743daf"; // Adam 2026-11-12: In / Out / Auto per man
+import { stickyHeights } from "./js/build-notice.js?v=d012743daf"; // A15: the sticky stack's heights, the notice a layer of it
+import { stackPins, isUnboxed, pinHeads } from "./js/pin-list.js?v=d012743daf";
+import { staleLineText, ownCoverageLine, selfCheckLines, sourceAlarmLines } from "./js/data-as-of.js?v=d012743daf"; // item 7: the main view's one short stale line; the rest is the Sources page's Data as of block
 
 const el = {
   modeRow: document.getElementById("mode-row"),
