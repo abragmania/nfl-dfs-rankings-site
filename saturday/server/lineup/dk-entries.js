@@ -97,9 +97,12 @@ function quoteCell(value) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** The DraftKings id in a roster cell: `Name (44312211)` or a bare `44312211`. Blank when there is none. */
+/** The DraftKings id in a roster cell: `Name (44312211)` or a bare `44312211`, with or without the ` (LOCKED)`
+ *  DraftKings puts after a man whose game has started. Blank when there is none. */
 export function idOfCell(cell) {
-  const s = String(cell ?? "").trim();
+  const s = String(cell ?? "")
+    .replace(/\(LOCKED\)\s*$/i, "")
+    .trim();
   const m = /\((\d+)\)$/.exec(s);
   if (m) return m[1];
   return /^\d+$/.test(s) ? s : "";
@@ -398,6 +401,75 @@ export function assignSlots(playerIds, pool, kickoffById) {
 }
 
 /**
+ * Late swap: the nine slots of an entry once its slate has started. A man whose game has started stays in his slot;
+ * every other slot is filled from the planned lineup, the FLEX (when open) with the latest kickoff as assignSlots does.
+ * `cells`: the entry's nine roster cells as uploaded; `planIds`: the planned lineup's nine file ids, all in `pool`;
+ * `kickoffById`: id -> kickoff for every man of both. Throws a plain sentence when the plan cannot fit around the
+ * started men, or when a man's kickoff is not known (he may have started, so he is never moved or added on a guess).
+ */
+export function lateSwapSlots(cells, planIds, pool, kickoffById, nowMs) {
+  const started = (id) => {
+    const t = Date.parse(lookup(kickoffById, id));
+    if (!Number.isFinite(t))
+      throw new Error(
+        `there is no kickoff time for ${describe(pool, id)}, so whether his game has started is not known.`,
+      );
+    return t <= nowMs;
+  };
+  const nameOf = (id) => `${pool.get(id)?.name ?? `id ${id}`} (${pool.get(id)?.pos ?? "?"})`;
+  const names = (ids) => ids.map(nameOf).join(", ");
+  if (new Set(planIds).size !== planIds.length) throw new Error("a player is in the lineup more than once.");
+  const current = cells.map((cell) => {
+    const id = idOfCell(cell);
+    if (id === "" && String(cell).trim() !== "")
+      throw new Error(`the cell "${cell}" names no player id, so whether it can change is not known.`);
+    return id;
+  });
+  const held = current.map((id) => id !== "" && started(id));
+  const heldIds = current.filter((id, i) => held[i]);
+  const dropped = heldIds.filter((id) => !planIds.includes(id));
+  if (dropped.length)
+    throw new Error(`${names(dropped)} already started in this entry and the lineup does not have him.`);
+  const free = planIds.filter((id) => !heldIds.includes(id));
+  const late = free.filter(started);
+  if (late.length) throw new Error(`${names(late)} already started and is not in this entry, so he cannot be added.`);
+
+  const open = DK_CLASSIC_SLOTS.map((slot, i) => ({ slot, i })).filter((s) => !held[s.i]);
+  const kickoffOf = (id) => Date.parse(lookup(kickoffById, id));
+  const salaryOf = (id) => pool.get(id).salary;
+  const bySalaryDesc = (a, b) => salaryOf(b) - salaryOf(a) || compareIds(a, b);
+  const rest = [...free];
+  const slots = current.slice();
+  const noFit = () =>
+    new Error(
+      `${names(free)} cannot fill the open ${open.map((s) => s.slot).join(", ")} around the started ${names(heldIds) || "men"}.`,
+    );
+  // FLEX first: it takes a man from the one position the plan has to spare over the open position slots.
+  const flex = open.find((s) => s.slot === "FLEX");
+  if (flex) {
+    const spare = free.filter((id) => {
+      const pos = pool.get(id).pos;
+      return (
+        FLEX_POSITIONS.has(pos) &&
+        free.filter((x) => pool.get(x).pos === pos).length > open.filter((s) => s.slot === pos).length
+      );
+    });
+    spare.sort((a, b) => kickoffOf(b) - kickoffOf(a) || salaryOf(a) - salaryOf(b) || compareIds(a, b));
+    if (!spare.length) throw noFit();
+    slots[flex.i] = spare[0];
+    rest.splice(rest.indexOf(spare[0]), 1);
+  }
+  rest.sort(bySalaryDesc);
+  for (const s of open) {
+    if (s.slot === "FLEX") continue;
+    const k = rest.findIndex((id) => pool.get(id).pos === s.slot);
+    if (k < 0) throw noFit();
+    slots[s.i] = rest.splice(k, 1)[0];
+  }
+  return slots;
+}
+
+/**
  * Checks nine ids laid out in slot order against DraftKings' classic rules and the injury statuses passed in.
  * Options: `statusById` (Map or object of id -> status string), `sidelinedIds` (Set or array of ids the board
  * flags as injured), `salaryCap` (default 50000).
@@ -498,7 +570,11 @@ export function buildUpload(parsed, groups, lineups, { byEntry } = {}) {
   const outLines = parsed.lines.map((line, i) => {
     if (!slotsOfLine.has(i)) return line;
     const rawCells = parsed.rawCells[i];
-    const roster = slotsOfLine.get(i).map((id) => quoteCell(pool.get(id).nameId));
+    // A slot keeping its man keeps its cell exactly as uploaded (a started man's cell is never rewritten).
+    const held = parsed.entries.find((e) => e.lineIndex === i).roster;
+    const roster = slotsOfLine
+      .get(i)
+      .map((id, s) => (idOfCell(held[s]) === id ? rawCells[start + s] : quoteCell(pool.get(id).nameId)));
     return [...rawCells.slice(0, start), ...roster, ...rawCells.slice(end)].join(",");
   });
   const text = (parsed.bom ? BOM : "") + outLines.map((line, i) => line + parsed.eols[i]).join("");
@@ -646,7 +722,9 @@ function checkUpload(parsed, text, slotsOfLine, byEntry) {
     const want = slotsOfLine.get(line);
     if (!want) return; // an entry row with no lineup given (byEntry only): its whole line was checked unchanged above
     after.roster.forEach((cell, s) => {
-      if (idOfCell(cell) !== want[s] || cell !== pool.get(want[s]).nameId) {
+      const kept = idOfCell(before.roster[s]) === want[s];
+      const expected = kept ? before.roster[s] : pool.get(want[s]).nameId;
+      if (idOfCell(cell) !== want[s] || cell !== expected) {
         fail(`the ${layout.slots[s]} cell of entry ${before.entryId} does not hold the assigned player.`);
       }
     });

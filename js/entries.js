@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=bc77fcb1a2";
+import { escapeHtml } from "./format.js?v=2198cc595e";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -24,8 +24,8 @@ import {
   classifyContest,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=bc77fcb1a2";
-import { lineupLabel } from "./lineup-tags.js?v=bc77fcb1a2";
+} from "./entries-plan.js?v=2198cc595e";
+import { lineupLabel } from "./lineup-tags.js?v=2198cc595e";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -45,8 +45,8 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=bc77fcb1a2";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=bc77fcb1a2";
+} from "./entries-fill.js?v=2198cc595e";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=2198cc595e";
 import {
   barHtml,
   stepsNavHtml,
@@ -55,7 +55,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=bc77fcb1a2";
+} from "./entries-screen.js?v=2198cc595e";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -125,7 +125,7 @@ export const ENTRIES_TAB_DEFAULTS = Object.freeze({
 /** A DraftKings roster cell `Name (44312211)` as the plain name. */
 export function cellName(cell) {
   return String(cell ?? "")
-    .replace(/\s*\(\d+\)\s*$/, "")
+    .replace(/\s*\(\d+\)(?:\s*\(LOCKED\))?\s*$/i, "")
     .trim();
 }
 
@@ -255,9 +255,10 @@ export function refusalLines(data) {
 export function exportResultOf(res, count) {
   if (res?.ok === true && res.blob) {
     const name = filenameFromDisposition(res.disposition);
+    const changed = res.assigned ?? count; // what was written: a late swap skips some of what was asked for
     return {
       name,
-      done: `Downloaded ${name} with ${count} entr${count === 1 ? "y" : "ies"} changed. Upload it to DraftKings yourself.`,
+      done: `Downloaded ${name} with ${changed} entr${changed === 1 ? "y" : "ies"} changed. Upload it to DraftKings yourself.`,
       warnings: parseListHeader(res.warnings),
       stale: parseListHeader(res.stale),
     };

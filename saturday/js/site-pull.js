@@ -6,7 +6,7 @@
 // until the site's own page serves it, then the page reloads (this site's data layer reads one meta per page load, site-fetch.js, so a reload is how new data comes
 // in). A run that finished but published nothing says why from the step the workflow names "Site not published — <why>" (G62: nothing silent). The runner is
 // called "cloud" in every sentence. Imports only the page load's one meta read; the pure parts are tested in tests/site-pull.test.mjs.
-import { publishMeta } from "./site-fetch.js?v=4e4c92888a";
+import { publishMeta } from "./site-fetch.js?v=d55d278fd3";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";

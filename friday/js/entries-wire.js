@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=38ff1ba719";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=766ab48cd8";
 import {
   rangeTick,
   clearContest,
@@ -14,8 +14,8 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=38ff1ba719";
-import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=38ff1ba719";
+} from "./entries.js?v=766ab48cd8";
+import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=766ab48cd8";
 import {
   FILL_DEFAULT,
   handPick,
@@ -26,12 +26,11 @@ import {
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
-} from "./entries-fill.js?v=38ff1ba719";
-import { createEntriesStorage } from "./entries-storage.js?v=38ff1ba719";
-import { createScreenBindings } from "./entries-wire-screen.js?v=38ff1ba719";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=38ff1ba719";
-import { slateLockedText } from "./dk-lineup-csv.js?v=38ff1ba719"; // the one reading of a slate's lock, the DraftKings download's
-import { store } from "./state.js?v=38ff1ba719";
+} from "./entries-fill.js?v=766ab48cd8";
+import { createEntriesStorage } from "./entries-storage.js?v=766ab48cd8";
+import { createScreenBindings } from "./entries-wire-screen.js?v=766ab48cd8";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=766ab48cd8";
+import { store } from "./state.js?v=766ab48cd8";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 
@@ -614,6 +613,5 @@ function saveBlob(blob, filename) {
 // The classic Entries tab (the main slate's): today's four names, so lineup.js, app.js and the tests import them unchanged.
 const classic = createEntriesWire({
   rosterColumns: CLASSIC_ROSTER_COLUMNS,
-  lockedTextFor: (f) => slateLockedText({ kind: "classic", board: store.get().board, slateKey: f.slate?.key }),
-}); // a locked slate greys Download with its reason
+}); // no lockedTextFor: after the first kickoff the classic file is a late swap, so Download stays on
 export const { renderEntriesSection, wireEntries, uploadEntriesText, setUploadRouter } = classic;

@@ -2,12 +2,12 @@
 // visitor's browser (RULES.md D71): the file names, the match of an entries file to a Showdown game, and the checks on Adam's
 // assignments for one game (planShowdownExport). No file, no network and no clock: every input is passed in. Nothing here imports
 // a node: module; tools/publish.mjs copies this file to out/server/ through site-src/site-entries.js.
-import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=38ff1ba719";
-import { rowIsSidelined } from "../rank/value.js?v=38ff1ba719";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=38ff1ba719";
-import { tabOfMode } from "../showdown/override-tabs.js?v=38ff1ba719"; // a saved lineup's tab is its mode's (optimizer standard Part F)
-import { easternDateStamp } from "../lib/et.js?v=38ff1ba719";
-import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=38ff1ba719";
+import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=766ab48cd8";
+import { rowIsSidelined } from "../rank/value.js?v=766ab48cd8";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=766ab48cd8";
+import { tabOfMode } from "../showdown/override-tabs.js?v=766ab48cd8"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+import { easternDateStamp } from "../lib/et.js?v=766ab48cd8";
+import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=766ab48cd8";
 
 const KEY_WEEK_RE = /^(\d{4}-w\d{2})-([A-Z]{4,6})$/;
 
@@ -156,7 +156,7 @@ export function planShowdownExport({
   if (nowMs >= lockMs)
     return {
       locked: true,
-      error: `The ${label} Showdown has locked (its game has kicked off); DraftKings would refuse these lineups, so no upload file is written.`,
+      error: `The ${label} Showdown has started, so every Captain and FLEX player is locked and no entry can change; no upload file is written.`,
     };
 
   const errors = [];

@@ -3,9 +3,9 @@
 // its imports are the label leaf lineup-tags.js (one copy of the oldest-first order) and lineupModeOf from lineup-cash.js
 // (the one browser copy; lineup-cash.js imports only format.js, totals.js and out.js, so there is no cycle), and the spot rules of the leaf
 // spots-core.js (NBA parity batch 12: the spots Adam gives saved lineups on Saved lead the suggestions, planFill).
-import { byAge } from "./lineup-tags.js?v=4e4c92888a";
-import { lineupModeOf } from "./lineup-cash.js?v=4e4c92888a";
-import { spotHolders, spotName, parseSpot, spotRangeText } from "./spots-core.js?v=4e4c92888a";
+import { byAge } from "./lineup-tags.js?v=d55d278fd3";
+import { lineupModeOf } from "./lineup-cash.js?v=d55d278fd3";
+import { spotHolders, spotName, parseSpot, spotRangeText } from "./spots-core.js?v=d55d278fd3";
 
 export { lineupModeOf };
 
@@ -20,7 +20,7 @@ export function lineupUsedElsewhere(entries, assigned, entry, lineupId) {
 
 /** The DraftKings id at the end of a roster cell `Name (44312211)`; "" when there is none. */
 export function cellId(cell) {
-  const m = /\((\d+)\)\s*$/.exec(String(cell ?? ""));
+  const m = /\((\d+)\)(?:\s*\(LOCKED\))?\s*$/i.exec(String(cell ?? ""));
   return m ? m[1] : "";
 }
 

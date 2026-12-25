@@ -13,8 +13,8 @@
 // byte-for-byte self-check runs). The lock is the earliest kickoff stored with the published slate (D13, D30); `nowMs` is the clock,
 // read once by the caller for the after-lock refusal (D55). The lineups offered are the ones passed in: the app's baked lineups and
 // this device's (the Lineups tab's own list).
-import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=bc77fcb1a2";
-import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=bc77fcb1a2";
+import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=2198cc595e";
+import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=2198cc595e";
 import {
   detectSlate,
   planExport,
@@ -25,7 +25,7 @@ import {
   uploadFileName,
   downloadFileName,
   isPlainObject,
-} from "../server/entries/plan.js?v=bc77fcb1a2";
+} from "../server/entries/plan.js?v=2198cc595e";
 import {
   matchShowdownGame,
   gameNotHeld,
@@ -34,12 +34,12 @@ import {
   filePrefix,
   uploadFileName as showdownUploadFileName,
   downloadFileName as showdownDownloadFileName,
-} from "../server/entries/showdown-plan.js?v=bc77fcb1a2";
-import { lineupRows } from "../server/showdown/lineup-rows.js?v=bc77fcb1a2";
-import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=bc77fcb1a2";
-import { tabOfMode } from "../server/showdown/override-tabs.js?v=bc77fcb1a2";
-import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=bc77fcb1a2";
-import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=bc77fcb1a2";
+} from "../server/entries/showdown-plan.js?v=2198cc595e";
+import { lineupRows } from "../server/showdown/lineup-rows.js?v=2198cc595e";
+import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=2198cc595e";
+import { tabOfMode } from "../server/showdown/override-tabs.js?v=2198cc595e";
+import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=2198cc595e";
+import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=2198cc595e";
 
 export const ENTRIES_STORAGE_PREFIX = "nfldfs-site-entries:";
 export const ENTRIES_STORAGE_MESSAGE =
@@ -244,12 +244,13 @@ function payloadRefusal(b) {
   return null;
 }
 
-/** The written file as a browser download: { ok, blob, disposition, warnings, stale } (public/js/api.js postEntriesExport's own success shape). */
-function download(text, name, warnings, stale) {
+/** The written file as a browser download: { ok, blob, disposition, assigned, warnings, stale } (public/js/api.js postEntriesExport's own success shape). */
+function download(text, name, assigned, warnings, stale) {
   return {
     ok: true,
     blob: new Blob([text], { type: "text/csv; charset=utf-8" }),
     disposition: `attachment; filename="${name}"`,
+    assigned,
     warnings: encodeURIComponent(JSON.stringify(warnings)),
     stale: encodeURIComponent(JSON.stringify(stale)),
   };
@@ -319,7 +320,7 @@ export function exportClassicEntries({
   } catch (e) {
     return refuse("UPLOAD_CHECK_FAILED", e.message, {}, stale);
   }
-  return download(text, downloadFileName(fileStamp(nowMs)), plan.warnings, stale);
+  return download(text, downloadFileName(fileStamp(nowMs)), plan.byEntry.size, plan.warnings, stale);
 }
 
 // ---- Showdown --------------------------------------------------------------------------------------------------------
@@ -458,7 +459,7 @@ export function exportShowdownEntries({ storage, key, payload, slate, lineups, b
   } catch (e) {
     return refuse("UPLOAD_CHECK_FAILED", e.message, {}, stale);
   }
-  return download(built, showdownDownloadFileName(key, fileStamp(nowMs)), plan.warnings, stale);
+  return download(built, showdownDownloadFileName(key, fileStamp(nowMs)), plan.byEntry.size, plan.warnings, stale);
 }
 
 // ---- The saved-lineup letter on this device ------------------------------------------------------------------------------

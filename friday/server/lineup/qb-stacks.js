@@ -1,7 +1,7 @@
 // RULES.md D73 (amended 2026-10-17): per-QB stack settings qbStacks: {qbId: {teammatesMin, teammatesMax, opponentsMin, opponentsMax, players}}; unmarked = available.
 // RULES.md D55 (amended 2026-10-17): teammates count as in the global stack; a QB with no entry keeps the global stack.
 // D69: pure and browser-safe (no node modules, network or logging).
-import { rowIsOut } from "../rank/sidelined.js?v=38ff1ba719"; // pure
+import { rowIsOut } from "../rank/sidelined.js?v=766ab48cd8"; // pure
 
 const ENTRY_KEYS = Object.freeze(["teammatesMin", "teammatesMax", "opponentsMin", "opponentsMax", "players"]);
 const LEGACY_ENTRY_KEYS = Object.freeze(["bringBack"]); // translated by normaliseEntry, never kept

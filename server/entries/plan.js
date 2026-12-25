@@ -3,10 +3,10 @@
 // site-src/site-entries.js): the week tag, the file stamp, the entries summary, the id-match ranking and the slate detection, the
 // upload file's name, the checks on Adam's assignments (planExport) and the download's name. No file, no network and no clock:
 // every input is passed in. Nothing here imports a node: module.
-import { assignSlots, validateLineup, idOfCell, earliestKickoffMs } from "../lineup/dk-entries.js?v=bc77fcb1a2";
-import { rowIsSidelined } from "../rank/value.js?v=bc77fcb1a2";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=bc77fcb1a2";
-import { tabOfMode } from "../showdown/override-tabs.js?v=bc77fcb1a2"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+import { assignSlots, lateSwapSlots, validateLineup, idOfCell, earliestKickoffMs } from "../lineup/dk-entries.js?v=2198cc595e";
+import { rowIsSidelined } from "../rank/value.js?v=2198cc595e";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=2198cc595e";
+import { tabOfMode } from "../showdown/override-tabs.js?v=2198cc595e"; // a saved lineup's tab is its mode's (optimizer standard Part F)
 
 /** The share of an entries file's players its slate must hold; anything less is refused as no clear slate. */
 export const MIN_MATCH_RATIO = 0.9;
@@ -164,8 +164,9 @@ export function isPlainObject(v) {
  *   boardRows     the current board's rows (status and the injured flag, D27 / rowIsSidelined)
  *   injuryReport  the board's { state, source } (R82): "missing" or absent is an error (nothing can be checked), "stale" a warning
  *   assignments   the request's [{ entryId, lineupId }]
- *   nowMs         the clock, read once for the after-lock refusal (D55 amendment)
- * Returns { locked: true, error } when past the earliest kickoff, else { errors, warnings, byEntry }.
+ *   nowMs         the clock, read once: past the earliest kickoff the file is a late swap (lateSwapSlots), where an
+ *                 entry its lineup cannot fit around the started men is skipped, named in `warnings`
+ * Returns { locked: true, error } when the earliest kickoff cannot be read, else { errors, warnings, byEntry }.
  */
 export function planExport({
   parsed,
@@ -185,13 +186,7 @@ export function planExport({
       error:
         "The earliest kickoff of this slate could not be read from the salary file, so the upload file is not written.",
     };
-  if (nowMs >= lockMs) {
-    const name = /slate$/i.test(slate.label) ? slate.label : `${slate.label} slate`;
-    return {
-      locked: true,
-      error: `The ${name} has locked (its first game has kicked off); DraftKings would refuse these lineups, so no upload file is written.`,
-    };
-  }
+  const lateSwap = nowMs >= lockMs;
 
   const errors = [];
   const warnings = [];
@@ -216,6 +211,27 @@ export function planExport({
     assignments.filter((a) => isPlainObject(a) && typeof a.entryId === "string").map((a) => a.entryId.trim()),
   );
   seedLeftAsIs(parsed, assigned, inContest, warnings);
+
+  // Late swap: each entry's men as they stand are read by the salary file's kickoffs, under the entries file's ids.
+  const fileKickoffs = new Map();
+  for (const [id, p] of playerById) {
+    const fileId = slate.fileIdOf(id);
+    if (fileId !== undefined) fileKickoffs.set(fileId, p.kickoffUtc ?? null);
+  }
+  // A skipped entry keeps its lineup in its contest, so no other entry may be written the same one.
+  const skipped = [];
+  const skip = (entry, label, why) => {
+    skipped.push(`${label} was skipped and left as it is: ${why}`);
+    const ids = entry.roster.map(idOfCell);
+    if (ids.some((id) => id === "" || !pool.has(id))) return;
+    const key = `${entry.contestId.trim()}|${[...ids].sort().join(",")}`;
+    const holder = inContest.get(key);
+    if (byEntry.has(holder))
+      errors.push(
+        `Entry ${holder} is the same lineup as entry ${entry.entryId}, which is left as it is, in the same contest (${entry.contestName}); a contest never gets the same lineup twice.`,
+      );
+    else inContest.set(key, `${entry.entryId} (left as it is)`);
+  };
 
   assignments.forEach((a, i) => {
     const n = i + 1;
@@ -282,11 +298,15 @@ export function planExport({
 
     let slots;
     try {
-      slots = assignSlots(fileIds, pool, kickoffById); // the latest-kickoff spare goes to FLEX (D56)
+      // The latest-kickoff spare goes to FLEX (D56); after the first kickoff the started men stay where they are.
+      slots = lateSwap
+        ? lateSwapSlots(entry.roster, fileIds, pool, new Map([...fileKickoffs, ...kickoffById]), nowMs)
+        : assignSlots(fileIds, pool, kickoffById);
     } catch (e) {
-      return errors.push(`${label}: ${e.message}`);
+      return lateSwap ? skip(entry, label, e.message) : errors.push(`${label}: ${e.message}`);
     }
     const verdict = validateLineup(slots, pool, { statusById, sidelinedIds, revived, flagged }); // the file's own prices
+    if (lateSwap && verdict.errors.length) return skip(entry, label, verdict.errors.join(" "));
     for (const e of verdict.errors) errors.push(`${label}: ${e}`);
     for (const w of verdict.warnings) warnings.push(`${label}: ${w}`);
     if (verdict.errors.length) return undefined;
@@ -301,5 +321,9 @@ export function planExport({
     byEntry.set(entryId, slots);
     return undefined;
   });
+  // Every skipped entry is named: beside the download, or as the refusal when nothing at all can be written.
+  if (byEntry.size === 0 && errors.length === 0 && skipped.length)
+    errors.push(...skipped, "No entry can be changed, so no upload file is written.");
+  else warnings.push(...skipped);
   return { errors, warnings, byEntry };
 }
