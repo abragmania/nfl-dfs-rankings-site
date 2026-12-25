@@ -10,7 +10,7 @@ import {
   cleanClassicFilters,
   storableClassicFilters,
   cleanSort,
-} from "./memory.js?v=91aa9dc7b4";
+} from "./memory.js?v=7567aa80a0";
 
 /** The columns a remembered sort may name: the pool's (lineup-pool.js), which every classic list sorts by. */
 export const SORT_COLUMNS = [

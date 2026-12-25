@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=91aa9dc7b4";
-import { asOfText, figureLine } from "./figures-label.js?v=91aa9dc7b4";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=91aa9dc7b4";
+import { escapeHtml, dec1 } from "../format.js?v=7567aa80a0";
+import { asOfText, figureLine } from "./figures-label.js?v=7567aa80a0";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=7567aa80a0";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=91aa9dc7b4"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=7567aa80a0"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -185,6 +185,13 @@ export function copiesLabel(field) {
   return f ? `copies / ${f}` : "copies";
 }
 
+/** "−12.6%" (a real minus) under the best, "+0.4%" over it, "0.0%" at it; null when the percent is missing (Adam 9:34 PM 12-24: percent off best, not raw points). */
+export function offBestPctText(gapPct) {
+  if (!isNum(gapPct)) return null;
+  const v = Number(gapPct.toFixed(1));
+  return `${v < 0 ? MINUS : v > 0 ? "+" : ""}${dec1(Math.abs(v))}%`;
+}
+
 /** "−14.2" (a real minus) for points under the best, "+0.4" over it, "0.0" at it; null when the gap is missing. */
 export function offBestText(gapPts) {
   if (!isNum(gapPts)) return null;
@@ -195,10 +202,10 @@ export function offBestText(gapPts) {
 /** One key figure: the number big and bold, its tiny muted label under it (Adam 6:39 PM 12-24: "make the key numbers stand out clearly"). */
 export function keyFigHtml(cls, numHtml, label, { title = "", style = "", tail = "" } = {}) {
   // the best lineup itself reads "Best" in the plain text colour, never a red "0.0 pts off best" (iPad walk, item 15); the meter and the cards' strip both come here
-  if (cls === "sd-kf-off" && numHtml === "0.0") {
+  if (cls === "sd-kf-off" && (numHtml === "0.0" || numHtml === "0.0%")) {
     cls = "sd-kf-off sd-kf-best";
     numHtml = "Best";
-    label = String(label).replace(/^pts off best/, "top proj");
+    label = String(label).replace(/^(pts )?off best/, "top proj");
   }
   return `<span class="sd-kf ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}><b${style ? ` style="${style}"` : ""}>${numHtml}</b><i>${label}${tail}</i></span>`;
 }
@@ -228,11 +235,11 @@ export function keyFiguresHtml(d, u = null) {
       }),
     );
   }
-  const off = d?.projection?.posted === false ? null : offBestText(d?.gapPts);
+  const off = d?.projection?.posted === false ? null : (offBestPctText(d?.gapPct) ?? offBestText(d?.gapPts));
   if (off !== null) {
     const best = isNum(d.bestProj) ? ` (${escapeHtml(dec1(d.bestProj))})` : "";
     figs.push(
-      keyFigHtml("sd-kf-off", escapeHtml(off), `pts off best${best}`, {
+      keyFigHtml("sd-kf-off", escapeHtml(off), `${off.endsWith("%") ? "" : "pts "}off best${best}`, {
         title: projectionLineText(d),
         tail: verdictTag(goodVerdict(d)),
       }),

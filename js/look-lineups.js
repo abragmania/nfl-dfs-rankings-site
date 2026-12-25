@@ -1,12 +1,12 @@
 // The classic Lineups tab in the approved look (PROJECT.md Part 4 item 5): a summary strip, the Recently generated | Saved switch with the player filter, sort and mode buttons, the exposure panel on the left and the lineup cards on the right. The drawing follows NBA's
 // lineups-tab.js and lineups-list.js (NBA commit a39b37e); every figure is NFL's own (look-adapter.js), nothing computed crosses. The state of the screen (which of the two lists, the mode filter, the typed filter) is `ltState`, page-only; `opt` and `state` (lineup.js) own the batches and the saved list.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=5437780d8e";
-import { store } from "./state.js?v=5437780d8e";
-import { matchupText } from "./table.js?v=5437780d8e"; // D43: the one copy of "vs DAL" / "@ DET"
-import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=5437780d8e";
-import { shownTotal } from "./totals.js?v=5437780d8e";
-import { buildTypeText } from "./lineup-builds.js?v=5437780d8e";
-import { noLineHtml } from "./no-picks.js?v=5437780d8e"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the NO line under a card's heading
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=c54b2d6c0a";
+import { store } from "./state.js?v=c54b2d6c0a";
+import { matchupText } from "./table.js?v=c54b2d6c0a"; // D43: the one copy of "vs DAL" / "@ DET"
+import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=c54b2d6c0a";
+import { shownTotal } from "./totals.js?v=c54b2d6c0a";
+import { buildTypeText } from "./lineup-builds.js?v=c54b2d6c0a";
+import { noLineHtml } from "./no-picks.js?v=c54b2d6c0a"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the NO line under a card's heading
 import {
   lineupFigures,
   medianText,
@@ -15,8 +15,8 @@ import {
   nextSort,
   LOOK_SORT_KEYS,
   lookSortKeysFor,
-} from "./lineup-sort.js?v=5437780d8e";
-import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=5437780d8e"; // Adam 2026-11-04: the GPP popularity read on a card
+} from "./lineup-sort.js?v=c54b2d6c0a";
+import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=c54b2d6c0a"; // Adam 2026-11-04: the GPP popularity read on a card
 import {
   filterLineups,
   filterBarHtml,
@@ -26,7 +26,7 @@ import {
   countedText,
   applyCompare,
   compareState,
-} from "./lineup-filter.js?v=5437780d8e";
+} from "./lineup-filter.js?v=c54b2d6c0a";
 import {
   classicEntries,
   shownExposureEntries,
@@ -35,12 +35,12 @@ import {
   exposureMark,
   zeroMinRows,
   OPT_POSITIONS,
-} from "./lineup-exposure.js?v=5437780d8e";
-import { statusLineHtml, rowMessageHtml, TONE_WARN } from "./row-message.js?v=5437780d8e";
-import { requestTab } from "./lineup-tabs.js?v=5437780d8e";
-import { onSitePage } from "./tabs.js?v=5437780d8e";
-import { canDeleteSaved } from "./delete-words.js?v=5437780d8e";
-import { paletteForRows } from "./team-palette.js?v=5437780d8e";
+} from "./lineup-exposure.js?v=c54b2d6c0a";
+import { statusLineHtml, rowMessageHtml, TONE_WARN } from "./row-message.js?v=c54b2d6c0a";
+import { requestTab } from "./lineup-tabs.js?v=c54b2d6c0a";
+import { onSitePage } from "./tabs.js?v=c54b2d6c0a";
+import { canDeleteSaved } from "./delete-words.js?v=c54b2d6c0a";
+import { paletteForRows } from "./team-palette.js?v=c54b2d6c0a";
 import {
   numberLineups,
   lineupPrefix,
@@ -51,15 +51,15 @@ import {
   sortByLabel,
   movedToTopFirst,
   NO_LABEL,
-} from "./lineup-tags.js?v=5437780d8e";
-import { swapButtonHtml, swapListHtml, wireSwaps } from "./lineup-swap.js?v=5437780d8e"; // upgrade C item L1: a card's swap list
-import { gameDots, gameDotHtml } from "./stack-dots.js?v=5437780d8e"; // upgrade C item S6: the game-stack dots on a GPP card
-import { doLineupPut } from "./lineup-saved.js?v=5437780d8e"; // a saved card's swap and label save through the card's one guarded PUT
-import { slateLineups } from "./entries.js?v=5437780d8e";
-import { cashMedianText, unusedCapText, scoreOfRow, builtInTextCash, lineupModeOf } from "./lineup-cash.js?v=5437780d8e";
-import { confirmHtml, anchorHtml, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=5437780d8e";
-import { dkSelectHtml, dkStatusLinesHtml } from "./dk-lineup-ui.js?v=5437780d8e";
-import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js?v=5437780d8e";
+} from "./lineup-tags.js?v=c54b2d6c0a";
+import { swapButtonHtml, swapListHtml, wireSwaps } from "./lineup-swap.js?v=c54b2d6c0a"; // upgrade C item L1: a card's swap list
+import { gameDots, gameDotHtml } from "./stack-dots.js?v=c54b2d6c0a"; // upgrade C item S6: the game-stack dots on a GPP card
+import { doLineupPut } from "./lineup-saved.js?v=c54b2d6c0a"; // a saved card's swap and label save through the card's one guarded PUT
+import { slateLineups } from "./entries.js?v=c54b2d6c0a";
+import { cashMedianText, unusedCapText, scoreOfRow, builtInTextCash, lineupModeOf } from "./lineup-cash.js?v=c54b2d6c0a";
+import { confirmHtml, anchorHtml, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=c54b2d6c0a";
+import { dkSelectHtml, dkStatusLinesHtml } from "./dk-lineup-ui.js?v=c54b2d6c0a";
+import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js?v=c54b2d6c0a";
 import {
   lookMan,
   lookTotals,
@@ -69,9 +69,9 @@ import {
   valueText,
   MISSING_WHY,
   NO_FIGURE,
-} from "./look-adapter.js?v=5437780d8e";
-import { lookRowHtml, lookEmptyRowHtml, lookHeadRowHtml, logo } from "./look-row.js?v=5437780d8e";
-import { cardExtras, goneTag, bannerHtml } from "./card-gone.js?v=5437780d8e"; // NBA parity batch 7: the game stamp, the "now Out" tag and the red banner
+} from "./look-adapter.js?v=c54b2d6c0a";
+import { lookRowHtml, lookEmptyRowHtml, lookHeadRowHtml, logo } from "./look-row.js?v=c54b2d6c0a";
+import { cardExtras, goneTag, bannerHtml } from "./card-gone.js?v=c54b2d6c0a"; // NBA parity batch 7: the game stamp, the "now Out" tag and the red banner
 import {
   builtSameMap,
   savedSameMap,
@@ -80,8 +80,8 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "./lineup-card-marks.js?v=5437780d8e"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts, onPullFacts } from "./pull-known.js?v=5437780d8e";
+} from "./lineup-card-marks.js?v=c54b2d6c0a"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts, onPullFacts } from "./pull-known.js?v=c54b2d6c0a";
 import {
   state,
   opt,
@@ -92,7 +92,7 @@ import {
   placeBySlotName,
   commit,
   setMode,
-} from "./lineup.js?v=5437780d8e";
+} from "./lineup.js?v=c54b2d6c0a";
 import {
   identityOf,
   slateKeyOf,
@@ -104,9 +104,9 @@ import {
   tabOfUid,
   removeBuild,
   currentRowById,
-} from "./lineup-optimizer.js?v=5437780d8e";
-import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js?v=5437780d8e";
-import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js?v=5437780d8e"; // NBA parity batch 11
+} from "./lineup-optimizer.js?v=c54b2d6c0a";
+import { savedOfActiveSlate, boardMediansForSort } from "./lineup-view.js?v=c54b2d6c0a";
+import { keptBuildsWords, earlierBoardText } from "./classic-kept-builds.js?v=c54b2d6c0a"; // NBA parity batch 11
 import {
   spotChipHtml,
   spotBarHtml,
@@ -115,15 +115,15 @@ import {
   spotFiltered,
   spotEmptyText,
   wireSpots,
-} from "./saved-spots.js?v=5437780d8e";
-import { classicSpots } from "./classic-spots.js?v=5437780d8e"; // NBA parity batch 12: Spots on Saved
+} from "./saved-spots.js?v=c54b2d6c0a";
+import { classicSpots } from "./classic-spots.js?v=c54b2d6c0a"; // NBA parity batch 12: Spots on Saved
 import {
   compareOn,
   syncClassicCompare,
   classicCompareSwitchHtml,
   classicCompareHtml,
   wireClassicCompare,
-} from "./lineup-compare-classic.js?v=5437780d8e"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+} from "./lineup-compare-classic.js?v=c54b2d6c0a"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
 
 /** The screen's page state: the text typed in the player filter and, on a phone, whether the exposure table is open. The mode shown is the tab's own (`opt.mode`, D74: the board, the exposure and every download belong to one mode); which list shows is `opt.resultsTab`. */
 export const ltState = { q: "", exposureOpen: false, drawn: { key: null, n: 0 } };

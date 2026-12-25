@@ -5,7 +5,7 @@
 // rule (locks, includes, excludes, Max %, minimum unique, Max per team, the lineup rules, Max total own, the cap). A shape
 // with no such lineup is skipped and its draws go to the next shape; the skips are named in the notes, never dropped.
 // Pure: no files; the copies measurer comes in as a function (../showdown/gpp-copies.js, built in the build's worker).
-import { shapeWords, shapeParts } from "./sd-gpp-shapes.js?v=91aa9dc7b4";
+import { shapeWords, shapeParts } from "./sd-gpp-shapes.js?v=7567aa80a0";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -171,6 +171,7 @@ export function gppLineupFacts(men, { bestScore, measure }) {
     shape: shapeParts(sides).key,
     words: shapeWords(sides),
     offBest: round2(bestScore - score),
+    offBestPct: bestScore > 0 ? round2(((bestScore - score) / bestScore) * 100) : null, // Adam 9:34 PM 12-24: percent off best, not raw points
     copies: isNum(copies) ? copies : null,
   };
 }
