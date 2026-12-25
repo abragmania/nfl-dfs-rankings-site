@@ -2,9 +2,9 @@
 // td.ctl, td.pl with .who / .l1 / .l2, td.num.sal, td.num.proj, td.num.bar.own, td.num.bar.val, td.bmp, td.lim), so the one look sheet (public/look/) draws both pools. Same columns as before
 // (no Lev, standard A2): Player, Sal, CPT Sal, Proj, CPT Proj, Own, CPT Own, Val (one column: Captain value is identical to FLEX value since Captain price and points are both 1.5x);
 // words per optimizer standard D1, 2026-11-03. The pool's cells carry the star and the typed Proj and Own editors through `hooks` (B2, B3; showdown/pool-edit.js).
-import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=36189b8bec";
-import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=36189b8bec";
-import { adamTouched } from "../out.js?v=36189b8bec"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
+import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=4745fc76ef";
+import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=4745fc76ef";
+import { adamTouched } from "../out.js?v=4745fc76ef"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
 import {
   playerLineHtml,
   showPos,
@@ -13,10 +13,10 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "../player-row.js?v=36189b8bec";
-import { cardNameHtml } from "../lineup-card.js?v=36189b8bec";
-import { sdShowAll } from "./show-all.js?v=36189b8bec";
-import { rowWithGame } from "./lineup-slots.js?v=36189b8bec";
+} from "../player-row.js?v=4745fc76ef";
+import { cardNameHtml } from "../lineup-card.js?v=4745fc76ef";
+import { sdShowAll } from "./show-all.js?v=4745fc76ef";
+import { rowWithGame } from "./lineup-slots.js?v=4745fc76ef";
 
 /** The rows a Showdown list shows: every man with the Showdown's own `Show all players` on (C24: not classic's switch), else without the men listed out (D45). */
 export function shownRows(rows, showAll = sdShowAll(), { keepTouched = false } = {}) {

@@ -4,13 +4,13 @@
 // Max % does), the summary's words, and the "Variance %" row. The positions and the one-line note are the engine's own
 // (server/lineup/sd-variance.js, imported here, never copied: the live app serves that file and sd-rng.js, server.js SHARED_SERVER_FILES;
 // the site build copies them to out/server/, tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS). Pure apart from parsePct (no DOM, no storage).
-import { escapeHtml } from "./format.js?v=36189b8bec";
-import { parsePct } from "./lineup-optimizer.js?v=36189b8bec"; // the one percent-box reader (blank null, a number 0 to 100, else NaN)
+import { escapeHtml } from "./format.js?v=4745fc76ef";
+import { parsePct } from "./lineup-optimizer.js?v=4745fc76ef"; // the one percent-box reader (blank null, a number 0 to 100, else NaN)
 import {
   CLASSIC_VARIANCE_POSITIONS,
   SHOWDOWN_VARIANCE_POSITIONS,
   varianceNote,
-} from "../server/lineup/sd-variance.js?v=36189b8bec";
+} from "../server/lineup/sd-variance.js?v=4745fc76ef";
 
 export { CLASSIC_VARIANCE_POSITIONS, SHOWDOWN_VARIANCE_POSITIONS }; // the panels read them from here
 
