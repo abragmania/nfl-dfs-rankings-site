@@ -31,7 +31,7 @@ const RELOAD_KEY = "site-reloaded-to";
 
 /** A cached index.html can name the last publish's code while the data is fresh (the rules repo, 12:49 AM 12-25): when the published
  *  siteVersion differs from this page's own, the page reloads once at an address carrying the new version, so no cache can answer.
- *  The session flag stops a loop if the new address still serves old code. */
+ *  The session flag stops a loop if the new address still serves old code; a plain reload does not help, since it can reuse the cached page. */
 function reloadOntoNewPublish(published) {
   const own = ownSiteVersion();
   if (typeof published !== "string" || !published || !own || published === own) return;
