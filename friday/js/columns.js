@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js";
-import { remPx } from "./rem-scale.js"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=89add65409";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=89add65409";
+import { remPx } from "./rem-scale.js?v=89add65409"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in the standard's order (A1): star, name, Sal, Proj, Own, Val, then the row controls, thumbs, lock, exclude, Min %, Max %, then the rest: the columns the retired ranked list had
  *  (C9, C10, C17): Pos (the name cell already carries the position chip, so it starts off), TwoGun's Med, Nuke, 3x% and 4x% (drawn only on a TwoGun board, on by default), Tags (on by default: the tags he researched stay on screen). */
@@ -147,7 +147,29 @@ export function columnsButtonHtml() {
   return `<span class="colsw"><button type="button" class="chip columns-btn" data-columns-btn aria-expanded="false" aria-haspopup="true">Columns</button><div class="colpop" data-columns-pop hidden></div></span>`;
 }
 
-const storeKey = (scope) => `nfldfs.columns.${scope}`;
+/** The columns a narrow screen (a portrait iPad, 900px wide or less) starts without, so the table fits its width with no sideways scroll
+ *  (Adam 12-24, iPad round 3); each comes back from Columns, and a narrow screen keeps its own choices apart from the desktop's. */
+export const NARROW_OFF = Object.freeze(["thumbs", "min_pct", "max_pct", "tgMed", "tgNuke", "tgP3x", "tgP4x", "tags"]);
+const NARROW_QUERY = "(max-width: 900px)";
+
+/** Whether the page is on a narrow screen now; false with no window (a test) or no matchMedia. */
+export function narrowScreen() {
+  try {
+    return typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(NARROW_QUERY).matches
+      : false;
+  } catch {
+    return false; // a browser that cannot answer the query keeps the desktop's columns
+  }
+}
+
+/** A state with the narrow screen's columns left out (only those the list has). */
+export const withNarrowOff = (defs, st) => ({
+  ...st,
+  hidden: [...new Set([...st.hidden, ...NARROW_OFF.filter((k) => defs.some((c) => c.key === k))])],
+});
+
+const storeKey = (scope, narrow = false) => `nfldfs.columns.${scope}${narrow ? ".narrow" : ""}`;
 
 /** The browser's storage, or null: reading `window.localStorage` itself throws when storage is blocked, so it is read inside the try. */
 function browserStorage() {
@@ -158,14 +180,24 @@ function browserStorage() {
   }
 }
 
-/** Reads the remembered state for `scope` (the browser's storage; none or unreadable gives the standard's). `storage` is for tests; left out, the browser's is read inside the try. */
-export function loadColumns(defs, scope, storage) {
+/** Reads the remembered state for `scope` (the browser's storage; none or unreadable gives the standard's). `storage` is for tests; left out, the browser's is read inside the try.
+ *  On a narrow screen (`narrow`) its own remembered state is read; with none yet, the desktop's (or the standard's) minus NARROW_OFF. */
+export function loadColumns(defs, scope, storage, narrow = narrowScreen()) {
   try {
-    const text = (storage === undefined ? browserStorage() : storage)?.getItem(storeKey(scope));
-    if (typeof text === "string" && !columnsReadable(text)) noteUnreadable("Column choices", storeKey(scope)); // a value is there but unusable: named at the page's foot
-    return parseColumns(defs, text);
+    const store = storage === undefined ? browserStorage() : storage;
+    const read = (key) => {
+      const text = store?.getItem(key);
+      if (typeof text === "string" && !columnsReadable(text)) noteUnreadable("Column choices", key); // a value is there but unusable: named at the page's foot
+      return text;
+    };
+    if (narrow) {
+      const own = read(storeKey(scope, true));
+      if (typeof own === "string" && columnsReadable(own)) return parseColumns(defs, own);
+      return withNarrowOff(defs, parseColumns(defs, read(storeKey(scope))));
+    }
+    return parseColumns(defs, read(storeKey(scope)));
   } catch {
-    return defaultColumns(defs); // storage can throw (private browsing)
+    return narrow ? withNarrowOff(defs, defaultColumns(defs)) : defaultColumns(defs); // storage can throw (private browsing)
   }
 }
 
@@ -179,11 +211,12 @@ function columnsReadable(text) {
   }
 }
 
-function saveColumns(scope, st, storage) {
+function saveColumns(scope, st, storage, narrow = narrowScreen()) {
   try {
-    if (st === null) storage?.removeItem(storeKey(scope));
-    else storage?.setItem(storeKey(scope), JSON.stringify(st));
-    clearUnreadable(storeKey(scope)); // saved again: the damaged copy is replaced
+    const key = storeKey(scope, narrow);
+    if (st === null) storage?.removeItem(key);
+    else storage?.setItem(key, JSON.stringify(st));
+    clearUnreadable(key); // saved again: the damaged copy is replaced
   } catch {
     // Storage unavailable: the choice holds for this page view only.
   }
@@ -253,7 +286,8 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
     if (k) set(toggleColumn(defs, st, k));
   });
   pop.addEventListener("click", (e) => {
-    if (e.target.closest?.("[data-col-reset]")) set(defaultColumns(defs), null);
+    if (e.target.closest?.("[data-col-reset]"))
+      set(narrowScreen() ? withNarrowOff(defs, defaultColumns(defs)) : defaultColumns(defs), null);
   });
   const clearOver = () => pop.querySelectorAll(".colrow.over").forEach((r) => r.classList.remove("over", "down"));
   pop.addEventListener("dragstart", (e) => {

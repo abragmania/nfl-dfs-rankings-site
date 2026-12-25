@@ -50,7 +50,9 @@
 .nl .opt .setopb .lr-msg{padding:0.125rem 0}
 /* The Showdown team limits grid (Adam 2:07 PM 12-24, showdown/optimizer-view.js teamLimitsHtml): the classic grid's boxes and words, one line per team, at the Optimizer panel's full width under its settings row. */
 .nl .opt .sd-tl{padding:0.375rem 0.625rem;border-bottom:1px solid var(--ln)}
-.nl .opt .sd-tl-grid{display:grid;grid-template-columns:minmax(4.5rem,auto) repeat(2,2.25rem) minmax(0,1fr);gap:0.1875rem 0.3125rem;align-items:center}
+/* One row per team: its name, then its small Min and Max boxes under their titles; each team name and the title start their own row, so a row can never slip one cell (the iPad showed the names beside the titles and the first box stretched, Adam 12-24). The last track takes the spare width, so the help line under them spans the panel without widening the team column. */
+.nl .opt .sd-tl-grid{display:grid;grid-template-columns:max-content repeat(2,2.5rem) minmax(0,1fr);gap:0.1875rem 0.5rem;align-items:center}
+.nl .opt .sd-tl-grid>:is(.sd-tl-title,.tgl-team){grid-column:1}
 .nl .opt .sd-tl-title{color:var(--mu);font-size:0.6875rem}
 .nl .opt .sd-tl-head{font-size:0.6563rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.0375rem}
 .nl .opt .sd-tl .tgl-hint{color:var(--dim);font-size:0.6875rem;padding-left:0.375rem}
