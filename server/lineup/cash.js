@@ -4,14 +4,14 @@
 // points of any kind, and turns off every stack, the four D55 roster rules, the exposure settings and minimum unique
 // players (Adam 2026-10-17; Cash 3b fix round names it as CASH_NOTES does); a per-team cap covers
 // every team, the quarterback's included (D76 off). multi.js enters this file only in cash. Pure and browser-safe (D69).
-import { rowIsOut } from "../rank/sidelined.js?v=fc37a4d2e8";
+import { rowIsOut } from "../rank/sidelined.js?v=cadc0f657c";
 import {
   resolveVariance,
   varianceIgnoredNotes,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=fc37a4d2e8"; // pure; GPP-only variance
-import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=fc37a4d2e8"; // pure; R88 Max total own is GPP only
+} from "./sd-variance.js?v=cadc0f657c"; // pure; GPP-only variance
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=cadc0f657c"; // pure; R88 Max total own is GPP only
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 

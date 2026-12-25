@@ -81,8 +81,7 @@
 .nl .opt :is(.setopb,.sd-rules) .lr-adds .lr-hint{grid-column:1/-1}
 .nl .opt :is(.setopb,.sd-rules) .lr-adds .ov{margin-left:0;min-height:2rem;padding:0.125rem 0.625rem;border:1px solid var(--ln);font-size:0.875rem;cursor:pointer}
 .nl .opt :is(.setopb,.sd-rules) .lr-msg{padding:0.125rem 0;font-size:0.875rem}
-/* An open editor is taller than the pinned panel's own scroll box: the panel then takes its whole height and scrolls with the page, the list beside it still tappable. A closed fold's editor does not count.
-   Relative, not static: a wide window's second column (.opt-side) is placed against the panel, and with no positioned panel it lands over the player list. */
+/* An open editor is taller than the pinned panel's own scroll box: the panel then takes its whole height and scrolls with the page, the list beside it still tappable. A closed fold's editor does not count. */
 .nl .work>.opt:has(.lr-open:not([hidden] *)),.nl .work.sd-work>.opt:has(.lr-open:not([hidden] *)){position:relative;top:auto;max-height:none;overflow:visible}
 /* A phone: a named man's seat picker takes the line under his chip and ×, so his name is never broken to fit all three. */
 @media (max-width:599px){

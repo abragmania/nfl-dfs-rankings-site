@@ -13,7 +13,7 @@
 // still loads.
 // PROJECT.md D11: "Sleeper" on its own is the fantasy platform, whose label everywhere in this app is
 // "Sleeper app"; it has nothing to do with the ignored tag.
-import { toNumber, hasRealProjection } from "./value-core.js?v=bed5862d22";
+import { toNumber, hasRealProjection } from "./value-core.js?v=d9a1e9e3c6";
 
 /** The findings tag the app ignores (D36). Kept as a name so the one place that drops it says what it drops. */
 export const SLEEPER_PLAY = "sleeper play";
