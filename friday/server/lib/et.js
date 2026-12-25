@@ -158,7 +158,8 @@ function readShowdownStamp(text, season) {
   return { ms: centralClockUtcMs(year, monthIndex0, day, hour, minute), tail: s.slice(matched.length) };
 }
 
-function showdownStampUtcMs(text, season) {
+/** A TwoGun Central-time stamp (any shape readShowdownStamp reads) as its UTC instant in ms, or null when unreadable. */
+export function showdownStampUtcMs(text, season) {
   return readShowdownStamp(text, season)?.ms ?? null;
 }
 
