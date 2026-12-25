@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=ed01d2bae2";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=ed01d2bae2";
-import { remPx } from "./rem-scale.js?v=ed01d2bae2"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=0b6b87dcf7";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=0b6b87dcf7";
+import { remPx } from "./rem-scale.js?v=0b6b87dcf7"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
@@ -44,7 +44,7 @@ export const CLASSIC_CASH_COLUMNS = Object.freeze(
 export const SHOWDOWN_COLUMNS = Object.freeze([
   { key: "star", label: "Star" },
   { key: "thumbs", label: "Thumbs" },
-  { key: "in", label: "In" }, // on by default (Adam 8:09 PM 12-03: he could not find the In button; the 11-13 mock-up had left it off until ticked); the Captain pair stays off until he ticks it
+  { key: "in", label: "Every lineup" }, // on by default (Adam 8:09 PM 12-03: he could not find the button; the 11-13 mock-up had left it off until ticked); the Captain pair stays off until he ticks it
   { key: "lock", label: "Lock" },
   { key: "no", label: "NO" }, // NBA parity batch 2 item 1: classic's NO, between Lock and Exclude (showdown/no-picks.js)
   { key: "exclude", label: "Exclude" },
@@ -150,7 +150,7 @@ export function dropEdge(st, key, over) {
   return from < 0 || to < 0 || from === to ? null : from < to ? "bottom" : "top";
 }
 
-/** The list's markup: a row per column (drag handle, tick box; the name column's box is disabled), then Reset columns. */
+/** The list's markup: a row per column (drag handle, tick box; the name column's box is disabled), then Reset columns and Done. */
 export function columnsListHtml(defs, st, available = null) {
   const rows = listedColumns(defs, st, available)
     .map(
@@ -159,7 +159,7 @@ export function columnsListHtml(defs, st, available = null) {
         `<label><input type="checkbox" data-col-tick="${escapeHtml(c.key)}"${c.on ? " checked" : ""}${c.required ? ` disabled title="The name column stays on"` : ""}> ${escapeHtml(c.label)}</label></li>`,
     )
     .join("");
-  return `<ul class="collist">${rows}</ul><button type="button" class="colreset" data-col-reset>Reset columns</button>`;
+  return `<ul class="collist">${rows}</ul><button type="button" class="colreset" data-col-reset>Reset columns</button><button type="button" class="colreset" data-col-done>Done</button>`;
 }
 
 /** The button and its (closed) list, for the table's heading. */
@@ -306,6 +306,7 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
     if (k) set(toggleColumn(defs, st, k));
   });
   pop.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-col-done]")) return close();
     if (e.target.closest?.("[data-col-reset]"))
       set(narrowScreen() ? withNarrowOff(defs, defaultColumns(defs)) : defaultColumns(defs), null);
   });
@@ -355,11 +356,14 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
       handle?.focus({ preventScroll: true });
     }
   });
-  btn.closest(".colsw")?.addEventListener("keydown", (e) => {
+  // On the document: a tapped button or a redrawn list leaves the focus outside the Columns box, where its own keys never arrive.
+  const escape = (e) => {
+    if (!btn.isConnected) return document.removeEventListener("keydown", escape);
     if (e.key === "Escape" && !pop.hidden) {
       e.stopPropagation();
       close();
       btn.focus();
     }
-  });
+  };
+  document.addEventListener("keydown", escape);
 }

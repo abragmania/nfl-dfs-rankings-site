@@ -7,22 +7,22 @@
 // in the ownership figures shows.
 // The filter bar above the builder (view.js) writes poolState.filters; poolVisibleRows is the ONE call the pool's body and the bar's
 // count both read, so the two always agree. lineup.js owns the lineup and draws this pool in its panel; this file draws, sorts and wires.
-import { escapeHtml, pct1 } from "../format.js?v=ed01d2bae2";
-import { rowMessageHtml, messageIsFor } from "../row-message.js?v=ed01d2bae2";
-import { statusSwitchHtml } from "../status-switch.js?v=ed01d2bae2"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
-import { shortName, cardNameHtml } from "../lineup-card.js?v=ed01d2bae2"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
-import { teamVars } from "../look-row.js?v=ed01d2bae2"; // the classic pool's team tint (--t1, --t2)
-import { sortableHeadHtml } from "../tabs.js?v=ed01d2bae2"; // the classic pool's one sortable head cell
-import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=ed01d2bae2"; // NBA parity batch 13: the band row over the column heads
-import { showdownPalette } from "./lineup-look.js?v=ed01d2bae2";
-import { sdShowAll } from "./show-all.js?v=ed01d2bae2";
-import { SHOWDOWN_COLUMNS, loadColumns, shownKeys, colsHtml } from "../columns.js?v=ed01d2bae2"; // A17
-import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=ed01d2bae2";
-import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=ed01d2bae2";
-import { playerFigures } from "./lineup-meter.js?v=ed01d2bae2";
-import { readingShortText, halfName, stampText } from "./figures-label.js?v=ed01d2bae2";
-import { noTagHtml } from "../no-picks.js?v=ed01d2bae2"; // NBA parity batch 2 item 1: classic's NO tag by the name
-import { sdNoChipHtml } from "./no-picks.js?v=ed01d2bae2"; // and the red NO chip over the list
+import { escapeHtml, pct1 } from "../format.js?v=0b6b87dcf7";
+import { rowMessageHtml, messageIsFor } from "../row-message.js?v=0b6b87dcf7";
+import { statusSwitchHtml } from "../status-switch.js?v=0b6b87dcf7"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
+import { shortName, cardNameHtml } from "../lineup-card.js?v=0b6b87dcf7"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
+import { teamVars } from "../look-row.js?v=0b6b87dcf7"; // the classic pool's team tint (--t1, --t2)
+import { sortableHeadHtml } from "../tabs.js?v=0b6b87dcf7"; // the classic pool's one sortable head cell
+import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=0b6b87dcf7"; // NBA parity batch 13: the band row over the column heads
+import { showdownPalette } from "./lineup-look.js?v=0b6b87dcf7";
+import { sdShowAll } from "./show-all.js?v=0b6b87dcf7";
+import { SHOWDOWN_COLUMNS, loadColumns, shownKeys, colsHtml } from "../columns.js?v=0b6b87dcf7"; // A17
+import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=0b6b87dcf7";
+import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=0b6b87dcf7";
+import { playerFigures } from "./lineup-meter.js?v=0b6b87dcf7";
+import { readingShortText, halfName, stampText } from "./figures-label.js?v=0b6b87dcf7";
+import { noTagHtml } from "../no-picks.js?v=0b6b87dcf7"; // NBA parity batch 2 item 1: classic's NO tag by the name
+import { sdNoChipHtml } from "./no-picks.js?v=0b6b87dcf7"; // and the red NO chip over the list
 import {
   DEFAULT_POOL_VIEW,
   cleanPoolView,
@@ -33,8 +33,8 @@ import {
   sizerRowsOf,
   holdRows,
   holdSig,
-} from "../pool-view.js?v=ed01d2bae2"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
-import { rowIsOut } from "../table.js?v=ed01d2bae2"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
+} from "../pool-view.js?v=0b6b87dcf7"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { rowIsOut } from "../table.js?v=0b6b87dcf7"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
 
 // ---------- the filter bar's state and the one call ----------
 
@@ -139,6 +139,19 @@ export function setPoolTab(tab) {
 }
 
 const startSortFor = (tab) => ({ ...START_SORT, col: tab === "cpt" ? "cptProj" : START_SORT.col });
+
+/** A Captain picked from the list moves the switch to FLEX, where the next five come from. The buttons sit in the filter bar, which the pick does not redraw, so they are marked here. */
+export function followCaptainPick(action, doc = typeof document === "undefined" ? null : document) {
+  if (action !== "add-cpt" || !setPoolTab("flex")) return;
+  doc?.querySelectorAll?.("#sd-pool-tabs [data-pool-tab]").forEach(markPoolTab);
+}
+
+function markPoolTab(btn) {
+  const on = btn.dataset.poolTab === poolTab();
+  btn.classList.toggle("active", on);
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-pressed", String(on));
+}
 
 // ---------- a click on a row (Adam 4:45 PM 2026-10-29: "if I click a player's row he goes into the lineup, if I click it again he's out") ----------
 
@@ -268,15 +281,17 @@ export function poolOutIds(board, tab = poolTab()) {
   });
 }
 
-/** The Locked chip's number and the switch's state for the list on show: {locked, view, counts: {in, out, all}, mode ("GPP", "Cash" or "")}. In counts the men the In view lists
+/** The Locked chip's number and the switch's state for the list on show: {locked, every (men in every lineup), view, counts: {in, out, all}, mode ("GPP", "Cash" or "")}. In counts the men the In view lists
  *  with no filter set (Show all players as it is), Out every Out man. */
 export function poolMarkCounts(board) {
   const rows = board?.rows ?? [];
   const locked = controls?.marked ? rows.filter((r) => controls.marked(r, "locked")).length : 0;
+  const every = controls?.marked ? rows.filter((r) => controls.marked(r, "included")).length : 0;
   const listed = controls?.rows ? controls.rows(rows, shownRows(rows, undefined, { keepTouched: true })) : rows;
   const mode = controls?.mode?.();
   return {
     locked,
+    every,
     view: poolViewFor(board),
     counts: poolCounts(rows, poolOutIds(board), listed),
     mode: mode === "cash" ? "Cash" : mode === "gpp" ? "GPP" : "",
@@ -382,8 +397,8 @@ const CONTROL_COLUMNS = Object.freeze({
   in: {
     key: "in",
     ctl: true,
-    label: "In",
-    title: "In: in every lineup at Captain or FLEX, the optimizer picks the role",
+    label: "Every lineup",
+    title: "Every lineup: he is in all of them, at Captain or FLEX (the optimizer picks the role)",
   },
   lock: { key: "lock", ctl: true, label: "Lock", title: "Lock him in the seat of this list in every lineup" },
   no: { key: "no", ctl: true, label: "NO", title: "NO: builds in this mode leave him out, as Captain and at FLEX" }, // NBA parity batch 2 item 1 (classic's NO, between Lock and Exclude)
@@ -392,7 +407,7 @@ const CONTROL_COLUMNS = Object.freeze({
     key: "exclude",
     ctl: true,
     label: "Excl",
-    title: "Exclude him from every lineup (on the Captain list, as Captain only)",
+    title: "Exclude: removes him, no lineup can use him (on the Captain list, as Captain only)",
   },
   min_pct: {
     key: "min_pct",
@@ -482,10 +497,16 @@ const CTL_HEAD_CLS = Object.freeze({
 /** The head, the classic pool's (lineup-pool.js poolHeadHtml): the sortable figure heads, plain heads for the controls. */
 export function poolHeadHtml(board, sort = poolSort(board), tab = poolTab()) {
   const cols = poolColumns(board, tab);
+  // NO is the open mode's list only, so its head names the mode: it is the other button that leaves a man out, and Exclude is the one that removes him.
+  const mode = controls?.mode?.() === "cash" ? "Cash" : "GPP";
+  const titleOf = (c) => {
+    if (c.key === "no") return `NO: only ${mode} builds skip him; you can still add him by hand`;
+    return tab === "cpt" && c.cptTitle ? c.cptTitle : c.title;
+  };
   const cells = cols
     .map((c) =>
       c.ctl
-        ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(tab === "cpt" && c.cptTitle ? c.cptTitle : c.title)}">${escapeHtml(c.label)}</th>`
+        ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(titleOf(c))}">${escapeHtml(c.label)}</th>`
         : sortableHeadHtml([{ key: c.key, label: c.label, cls: HEAD_CLS[c.key] }], sort)
             .replace(/^<tr>|<\/tr>$/g, "")
             .replace(/ (?=[▲▼])/, " "),
@@ -600,18 +621,22 @@ export function poolBodyHtml(
       const lock = controls?.lockIcon?.(row) ?? "";
       const short = !p.action && p.short ? String(p.short) : "";
       const why = (seat || lock) && !/no projection/i.test(short) ? "" : short;
-      const extra = `<span class="sd-seat-slot">${seatTagHtml(seat)}${lock}</span>`;
+      const every = controls?.marked?.(row, "included")
+        ? `<span class="sd-every" title="In every lineup">Every</span>`
+        : "";
+      const extra = `<span class="sd-seat-slot">${every}${seatTagHtml(seat)}${lock}</span>`;
       return `${playerWhoHtml(row, { nameHtml: cardNameHtml(row), tagWrap: (tag) => `${noTagHtml(Boolean(controls?.marked?.(row, "no")))}${statusSwitchHtml(row, tag, { canWrite: false })}`, extra, why, game: board?.game })}${messageIsFor(placement?.message, row.id) ? rowMessageHtml(placement.message.text, placement.message.tone) : ""}`;
     },
     valueCell: (row) => poolValueHtml(row, figures),
     // A man seated in the lineup, on either list, has his row tinted (the classic pool's `inl`), kept apart from a lock (the icon, C20), beside the Optimizer's own look (excluded: `excl`), each class once.
     // A row that cannot be clicked is greyed (`blk`) instead of a pick row (`pk`, A18); the lookup is made once per row and shared by the class and the attributes.
+    // A locked man is not greyed: he is available, held, and wears his padlock badge on a normal row (his click still does nothing, the reason on hover).
     rowClass: (row) =>
       [
         ...new Set(
           [
             placedSeat(placement, row.id) ? "inl" : "",
-            picks.get(String(row.id)).action ? "pk" : "blk",
+            picks.get(String(row.id)).action ? "pk" : controls?.marked?.(row, "locked") ? "" : "blk",
             ...String(controls?.rowClass?.(row, tab) ?? "")
               .trim()
               .split(/\s+/),
@@ -752,12 +777,7 @@ export function wirePoolTabs(barEl, repaint) {
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!setPoolTab(btn.dataset.poolTab)) return;
-      buttons.forEach((b) => {
-        const on = b.dataset.poolTab === poolTab();
-        b.classList.toggle("active", on);
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
+      buttons.forEach(markPoolTab);
       repaint();
     });
   });

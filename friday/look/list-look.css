@@ -95,6 +95,34 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-ctl { width: auto; gap: 0.125rem; }
 }
 
+/* ---- Showdown's row controls: the Every lineup button and badge, the padlock badge, the count in the filter bar; on a touch screen the four buttons are 32px or more, in a taller row. ---- */
+.nl .ctl .row-ico.sd-row-in { width: 2rem; font-size: 0.5625rem; letter-spacing: 0; }
+.nl .tbl table.sd-pool-table col.c-in { width: 2.25rem; } /* "lineup" in the column title and "Every" on the button fit whole */
+.nl .sd-every { flex: none; padding: 0 0.25rem; border: 1px solid var(--am); color: var(--am); font-size: 0.5625rem; font-weight: 800; line-height: 0.8125rem; text-transform: uppercase; }
+.nl .sd-pool-table .sd-lock-ico { flex: none; padding: 0 0.1875rem; border: 1px solid currentColor; line-height: 0.8125rem; }
+.nl .sd-every-count { color: var(--mu); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+@media (pointer: coarse) and (min-width: 600px) {
+  .nl .tbl table.sd-pool-table col:is(.c-in, .c-lock, .c-no, .c-exclude) { width: 2.375rem; }
+  .nl .tbl table.sd-pool-table col.c-captain { width: 4.75rem; }
+  .nl .tbl table.sd-pool-table #sd-tbody td.ctl button:is(.row-ico, .nob) { width: 2.3125rem; height: 2.3125rem; }
+  .nl .tbl table.sd-pool-table #sd-tbody td { height: 2.5rem; }
+}
+/* A portrait tablet (16px root, style.css): 32px buttons, and columns narrow enough that all four exposure columns fit without a sideways swipe, with a gap between their titles. */
+@media (min-width: 600px) and (max-width: 900px) {
+  .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 2.5rem; }
+  .nl .tbl table.sd-pool-table col.c-player { width: 12.25rem; }
+  .nl .tbl table.sd-pool-table col.c-pos { width: 2.25rem; }
+  .nl .tbl table.sd-pool-table col.c-salary, .nl .tbl table.sd-pool-table col.c-cptSalary { width: 4rem; }
+  .nl .tbl table.sd-pool-table #sd-thead th.lim { padding-left: 0.125rem; padding-right: 0.125rem; }
+  .nl .tbl table.sd-pool-table #sd-tbody td.lim input { width: 2.25rem; }
+}
+@media (pointer: coarse) and (min-width: 600px) and (max-width: 900px) {
+  .nl .tbl table.sd-pool-table col:is(.c-in, .c-lock, .c-no, .c-exclude) { width: 2.125rem; }
+  .nl .tbl table.sd-pool-table col.c-captain { width: 4.25rem; }
+  .nl .tbl table.sd-pool-table #sd-tbody td.ctl button:is(.row-ico, .nob) { width: 2rem; height: 2rem; }
+  .nl .tbl table.sd-pool-table #sd-tbody td { height: 2.25rem; }
+}
+
 /* ---- The full-screen list: the Optimizer panel is hidden and the table takes the whole width ---- */
 .nl .fsslot { margin-left: auto; } /* the second row of the filter bar, at its right edge */
 .nl .fs-btn { white-space: nowrap; }

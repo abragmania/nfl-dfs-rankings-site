@@ -3,7 +3,7 @@
 // screen: the Captain list's price and Captain projection), `Starred only` (B2), the Showdown's own `Show all players` (C24), the count and Clear filters. It writes the pool's filters
 // (pool.js poolState); view.js draws it above #sd-lineup-mount (sticky at the window's top, static on a phone) so a redraw of the Optimizer never replaces a box Adam is typing in.
 // Markup and wiring only: the caller (view.js) passes the typed boxes' pause (classic's 150 ms one), the bar's own redraw and the pool's.
-import { escapeHtml } from "../format.js?v=ed5aa41f86";
+import { escapeHtml } from "../format.js?v=af00123acf";
 import {
   showAllToggleHtml,
   wireShowAllButtons,
@@ -11,10 +11,10 @@ import {
   starredChipAttrs,
   RESET_ALL_QUESTION,
   showButtonError,
-} from "../filterbar.js?v=ed5aa41f86";
-import { askInline, anchorHtml } from "../confirm-inline.js?v=ed5aa41f86";
-import { columnsButtonHtml, wireColumns } from "../columns.js?v=ed5aa41f86";
-import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=ed5aa41f86"; // NBA parity batch 13
+} from "../filterbar.js?v=af00123acf";
+import { askInline, anchorHtml } from "../confirm-inline.js?v=af00123acf";
+import { columnsButtonHtml, wireColumns } from "../columns.js?v=af00123acf";
+import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=af00123acf"; // NBA parity batch 13
 import {
   poolState,
   resetPoolFilters,
@@ -24,15 +24,17 @@ import {
   setPoolOnly,
   poolOnlyView,
   setPoolView,
-} from "./pool.js?v=ed5aa41f86";
-import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=ed5aa41f86"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
-import { sdShowAllFlag } from "./show-all.js?v=ed5aa41f86";
-import { gameTileHtml } from "./game-tile.js?v=ed5aa41f86"; // the game's one line, in the bar's empty right half
+} from "./pool.js?v=af00123acf";
+import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=af00123acf"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { sdShowAllFlag } from "./show-all.js?v=af00123acf";
+import { gameTileHtml } from "./game-tile.js?v=af00123acf"; // the game's one line, in the bar's empty right half
 
 // Position chips, same six positions the showdown board actually carries (server/showdown/board.js rows:
 // QB/RB/WR/TE/K/DST — no FLEX chip here, unlike the classic filter bar, since a showdown pool has no FLEX
 // position of its own to combine RB/WR/TE into). Colours match the sd-pos-<pos> pill classes (style.css).
 export const SD_POSITION_CHIPS = ["All", "QB", "RB", "WR", "TE", "K", "DST"];
+
+const everyText = (n = 0) => `${n} in every lineup`;
 
 /** The bar's markup for the filters `f` (poolState.filters), the game's two teams and the Show all players state. `reset` (A6, round 3): {enabled} draws the
  *  one Reset all overrides button, off when no man has a typed number or a bump; null draws none (the public site cannot write overrides, D71, and sample mode
@@ -75,6 +77,7 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
       <label>Min Proj<input id="sd-min-proj" class="search salb" type="number" step="1" placeholder="any" aria-label="Min Proj" value="${num(f.minProj)}" /></label>
       <span id="sd-salary-note" class="sd-filter-note" role="status" hidden>Min is above Max</span>
       <button type="button" id="sd-clear-filters-btn" class="chip">Clear filters</button>
+      ${marks ? `<span id="sd-every-count" class="sd-every-count">${everyText(marks.every)}</span>` : ""}
       ${showAllToggleHtml(showAll, `data-action="show-all"`)}
       ${reset ? anchorHtml(`<button type="button" id="sd-reset-overrides-btn" class="chip ovr reset-btn"${reset.enabled ? "" : " disabled"}>Reset all overrides</button>`) : ""}
       ${gameTileHtml(game)}
@@ -86,9 +89,11 @@ export function filterBarHtml(f, game, showAll, reset = null, starred = null, ma
  *  `only` "locked" when the Locked chip is on, else null. A bar with no such chips (off the live app) is left alone. */
 export function paintMarkChips(
   bar,
-  { locked = 0, view = "in", counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
+  { locked = 0, every = 0, view = "in", counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
   only = null,
 ) {
+  const everyEl = bar?.querySelector?.("#sd-every-count");
+  if (everyEl) everyEl.textContent = everyText(every);
   const chipEl = bar?.querySelector?.("#sd-locked-only-toggle");
   if (chipEl) {
     chipEl.classList?.toggle("on", only === "locked");

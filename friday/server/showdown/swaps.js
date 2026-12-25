@@ -11,12 +11,12 @@
 // is `more` (the panel's "show all"). The single best projection-gaining swap is listed beside them. A man with no ownership in the seat's slot is not offered (no copies figure,
 // never 0, D29); a man the app would not roster (a projection of 0 or less, D45) is not offered; both are listed by name.
 // Game script is only a tag on a swap (storyOf below), never a filter, a hide or a weight: every position stays in every seat.
-import { refuseNonJsonPost } from "../lib/origin.js?v=ed01d2bae2";
-import { showdownCandidates, rosterable, CPT_MULTIPLIER } from "../lineup/showdown.js?v=ed01d2bae2";
-import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=ed01d2bae2";
-import { boardTwoGun } from "./lineup-rows.js?v=ed01d2bae2"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=ed01d2bae2";
-import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=ed01d2bae2"; // the field model's figures for a lineup, as the meter reads them
+import { refuseNonJsonPost } from "../lib/origin.js?v=0b6b87dcf7";
+import { showdownCandidates, rosterable, CPT_MULTIPLIER } from "../lineup/showdown.js?v=0b6b87dcf7";
+import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=0b6b87dcf7";
+import { boardTwoGun } from "./lineup-rows.js?v=0b6b87dcf7"; // what this game's ticks say about TwoGun (the board path's wording); pure, so the site runs this file (D71)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=0b6b87dcf7";
+import { swapMeasurer, NO_BEST_SENTENCE } from "./field-figures.js?v=0b6b87dcf7"; // the field model's figures for a lineup, as the meter reads them
 
 export const SWAPS_PER_SEAT = 3;
 // No copies floor any more: the old ranking divided uniqueness gained by points lost, so a man posted at 0% (zero copies, an

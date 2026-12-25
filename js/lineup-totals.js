@@ -2,8 +2,8 @@
 // read `Salary used`, `Salary left`, `Proj` and `Own` through these two functions, from the first man in. An empty lineup reads `$0`, the
 // full cap and dashes; a lineup that is not loaded reads dashes with the reason. A missing figure is a dash with its reason, never zero.
 // Pure: tests/optimizer-round2.test.mjs.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=ed5aa41f86";
-import { shownTotal } from "./totals.js?v=ed5aa41f86";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=af00123acf";
+import { shownTotal } from "./totals.js?v=af00123acf";
 
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
 
