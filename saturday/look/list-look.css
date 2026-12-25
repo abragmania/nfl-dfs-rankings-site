@@ -28,6 +28,7 @@
 .nl .lus { box-sizing: border-box; min-height: 3.0625rem; }
 .nl .toast .toast-undo { pointer-events: auto; padding: 0 0.625rem; background: none; border: 1px solid var(--am); color: var(--am); font: inherit; cursor: pointer; }
 @media (min-width: 600px) {
+  /* Fixed widths, the same whatever the filters show; a name too long for the Player column steps its own type down (look-row.js fitNames), never cut (rules repo 4:17 AM 12-25). */
   .nl .tbl table.lineup-pool-table { table-layout: fixed; width: 1px; min-width: 0; max-width: none; }
   .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 2.1875rem; }
   .nl .tbl col.c-star { width: 2.1875rem; }
@@ -36,7 +37,7 @@
   .nl .tbl col:is(.c-lock, .c-exclude) { width: 1.875rem; }
   .nl .tbl col.c-no { width: 2.125rem; }
   .nl .tbl col.c-captain { width: 3.5rem; }
-  /* As wide as the longest name with its chips, as NBA does it (Adam 10:01 PM 12-24): the longest Classic row measured 14.5rem and the longest Showdown row 13rem, plus the cell's padding; a longer name ends in an ellipsis. */
+  /* As wide as a long name with its chips, as NBA does it (Adam 10:01 PM 12-24); a longer one steps its type down to fit. */
   .nl .tbl col.c-player { width: 15.25rem; }
   .nl .tbl table.sd-pool-table col.c-player { width: 13.75rem; }
   .nl .tbl col.c-pos { width: 3.4375rem; }
@@ -46,6 +47,8 @@
   .nl .tbl col:is(.c-own, .c-ownFlex, .c-ownCpt) { width: 3.4375rem; }
   .nl .tbl col.c-tags { width: 11.875rem; }
 
+  /* The col elements alone set widths: in auto layout a cell's own width (look.css, board.css) would widen its column. */
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th, .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { width: auto; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th { box-sizing: border-box; min-width: 0; padding-left: 0.3125rem; padding-right: 0.3125rem; white-space: normal; line-height: 1.1; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp, .lim) { padding-left: 0; padding-right: 0; text-align: center; font-size: 0.5625rem; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th.num { text-align: right; }
@@ -72,11 +75,11 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .who > .whot { display: block; flex: 1 1 0; min-width: 0; max-width: 100%; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .who .logo { width: 1.375rem; height: 1.375rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 { min-width: 0; max-width: 100%; height: 1rem; line-height: 1rem; gap: 0.3125rem; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.8375rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 .name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 0.8375rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l2 { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 0.6875rem/0.8125rem "Space Grotesk", sans-serif; color: var(--dim); }
   .nl .tbl table.lineup-pool-table:has(col.c-pos) td.pl .pos { display: none; }
   /* A click's message lies over the second line of its own row and adds no height. */
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .row-msg { position: relative; z-index: 6; width: max-content; min-width: 0; max-width: none; height: 0.875rem; margin: -0.875rem 0 0 1.75rem; background: var(--p); font-size: 0.6875rem; line-height: 0.875rem; white-space: nowrap; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .row-msg { position: absolute; z-index: 6; width: max-content; min-width: 0; max-width: none; height: 0.875rem; margin: -0.875rem 0 0 1.75rem; background: var(--p); font-size: 0.6875rem; line-height: 0.875rem; white-space: nowrap; }
 
   /* A greyed row's pinned name keeps a solid ground (its contents fade, not the cell), so nothing shows through it when the table swipes sideways. */
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr:is(.blk, .excl, .row-dimmed) td.pl { opacity: 1; }
@@ -157,10 +160,12 @@
   .nl .tbl:not(#sd-pool-tbl) #tbody td.cs { order: 2; flex: 0 0 100%; padding: 0 0 0.25rem; }
   .nl .tbl:not(#sd-pool-tbl) .nm-full { display: inline; }
   .nl .tbl:not(#sd-pool-tbl) .nm-short { display: none; }
+  /* A long name keeps its whole width; its chip takes the next line when there is no room. */
+  .nl .tbl table.lineup-pool-table td.pl .l1 { flex-wrap: wrap; height: auto; }
+  .nl .tbl table.lineup-pool-table td.pl .l1 .name { flex: none; max-width: none; overflow: visible; white-space: nowrap; }
 }
 @media (min-width: 600px) and (max-width: 900px) {
   .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 2.5rem; }
-  .nl .tbl table.sd-pool-table col.c-player { width: 12.25rem; }
   .nl .tbl table.sd-pool-table col.c-pos { width: 2.25rem; }
   .nl .tbl table.sd-pool-table col.c-salary, .nl .tbl table.sd-pool-table col.c-cptSalary { width: 4rem; }
   .nl .tbl table.sd-pool-table #sd-thead th.lim { padding-left: 0.125rem; padding-right: 0.125rem; }
@@ -180,13 +185,25 @@
   .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 1.875rem; }
   .nl .tbl table.lineup-pool-table col.c-thumbs { width: 3.5rem; }
   .nl .tbl table.lineup-pool-table col.c-captain { width: 4.25rem; }
-  .nl .tbl table.lineup-pool-table col.c-player { width: 15.5rem; } /* Classic's column beside the panel is the narrower of the two: Own still shows whole */
-  .nl .tbl table.sd-pool-table col.c-player { width: 14.75rem; } /* with Max % beside Min %, no column hides behind a sideways swipe */
-  .nl .tbl table.lineup-pool-table col.c-pos { width: 2.75rem; }
-  .nl .tbl table.lineup-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.75rem; }
+  .nl .tbl table.lineup-pool-table col.c-player { width: 15.5rem; } /* Med stays in view beside the panel upright; a longer name steps its type down */
+  .nl .tbl table.sd-pool-table col.c-player { width: 14.75rem; }
+  .nl .tbl table.lineup-pool-table col.c-pos { width: 2.25rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.5rem; }
   .nl .tbl table.lineup-pool-table col:is(.c-proj, .c-cptProj, .c-tgMed, .c-tgNuke, .c-tgP3x, .c-tgP4x, .c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 3.75rem; }
   .nl .tbl table.lineup-pool-table col.c-value { width: 3.5rem; }
   .nl .tbl table.lineup-pool-table col:is(.c-own, .c-ownFlex, .c-ownCpt) { width: 4.25rem; }
+  /* Showdown's names run long ("Joshua Pitsenberger" and his chip): its other columns give up enough that Max % still shows with no sideways swipe. */
+  .nl .tbl table.sd-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 1.75rem; }
+  .nl .tbl table.sd-pool-table col.c-thumbs { width: 3.375rem; }
+  .nl .tbl table.sd-pool-table col.c-pos { width: 2rem; }
+  .nl .tbl table.sd-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.25rem; }
+  .nl .tbl table.sd-pool-table col:is(.c-proj, .c-cptProj) { width: 3.5rem; }
+  .nl .tbl table.sd-pool-table col.c-value { width: 3.25rem; }
+  .nl .tbl table.sd-pool-table col:is(.c-own, .c-ownFlex, .c-ownCpt) { width: 4rem; }
+  .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 2.75rem; }
+  .nl .tbl table.sd-pool-table #sd-tbody td.lim input { width: 2.25rem; }
+  .nl .tbl table.sd-pool-table #sd-thead th.lim { padding: 0; font-size: 0.75rem; text-align: center; }
+  .nl .tbl table.sd-pool-table #sd-tbody td.ctl button:is(button, .sd-row-in) { width: 1.75rem; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp) { font-size: 0; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:not(.ctl, .bmp, .band) { font-size: 0.875rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl { padding-left: 0; padding-right: 0; }

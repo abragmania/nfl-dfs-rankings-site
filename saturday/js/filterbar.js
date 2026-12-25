@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=1f57924d1c";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=1f57924d1c";
-import { POSITION_CHIPS, store } from "./state.js?v=1f57924d1c";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=1f57924d1c";
-import { rowMessageHtml } from "./row-message.js?v=1f57924d1c";
-import { bumpStepsOf } from "./bump-control.js?v=1f57924d1c";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=1f57924d1c"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=1f57924d1c"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=8dd36aaa34";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=8dd36aaa34";
+import { POSITION_CHIPS, store } from "./state.js?v=8dd36aaa34";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=8dd36aaa34";
+import { rowMessageHtml } from "./row-message.js?v=8dd36aaa34";
+import { bumpStepsOf } from "./bump-control.js?v=8dd36aaa34";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=8dd36aaa34"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=8dd36aaa34"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
@@ -195,7 +195,7 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
         <span id="pool-view-slot" class="pview-slot">${poolSwitchHtml(callbacks.poolView?.() ?? DEFAULT_POOL_VIEW, { in: 0, out: 0, all: 0 })}</span>
         <button type="button" id="starred-toggle" class="chip starred toggle-chip${filters.starredOnly ? " active" : ""}" title="${starredChipAttrs(null, filters.starredOnly).title}">${favoritesChipLabel()}</button>
       </div>
-      <input id="search-input" class="search" type="search" placeholder="Search players" value="${escapeHtml(filters.search ?? "")}" />
+      <input id="search-input" class="search" type="search" placeholder="Search" value="${escapeHtml(filters.search ?? "")}" />
       <span id="columns-slot" class="colslot"></span>
     </div>
     <div class="fil">

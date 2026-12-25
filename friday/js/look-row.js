@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=4dbf0c4109";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=4dbf0c4109";
-import { teamColours } from "./lineup-card.js?v=4dbf0c4109";
-import { liftForDark } from "./team-palette.js?v=4dbf0c4109";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=4dbf0c4109";
-import { TAG_TITLE } from "./card-gone.js?v=4dbf0c4109";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=4dbf0c4109";
+import { escapeHtml, money } from "./format.js?v=1bda08fd9c";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=1bda08fd9c";
+import { teamColours } from "./lineup-card.js?v=1bda08fd9c";
+import { liftForDark } from "./team-palette.js?v=1bda08fd9c";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=1bda08fd9c";
+import { TAG_TITLE } from "./card-gone.js?v=1bda08fd9c";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=1bda08fd9c";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -138,7 +138,23 @@ export function fitNames(root = typeof document !== "undefined" ? document : nul
   root?.querySelectorAll?.(".crow .pn[data-short]").forEach((b) => {
     if (b.scrollWidth > b.clientWidth + 1) b.textContent = b.dataset.short;
   });
+  fitListNames(root);
   watchCards(root);
+}
+
+/** A name too long for the player list's fixed Player column steps its own type down in small steps from its own size, stopping at the first that fits, so it shows whole with no ellipsis and stays close to its neighbours' size; the column never widens (rules repo 4:17 and 4:22 AM 12-25). */
+const NAME_STEPS = [0.96, 0.92, 0.88, 0.84, 0.8, 0.76];
+export function fitListNames(root = typeof document !== "undefined" ? document : null) {
+  root?.querySelectorAll?.(".lineup-pool-table td.pl .l1 .name").forEach((n) => {
+    n.style.fontSize = "";
+    if (n.scrollWidth <= n.clientWidth + 1) return;
+    const base = parseFloat(getComputedStyle(n).fontSize);
+    if (!(base > 0)) return;
+    for (const step of NAME_STEPS) {
+      n.style.fontSize = `${(base * step).toFixed(2)}px`;
+      if (n.scrollWidth <= n.clientWidth + 1) return;
+    }
+  });
 }
 
 // Fix 7 item 3: a card can change width after the names were measured (the page's scrollbar arrives once the draw is done: the light theme's switch with the Saved cards open), which cut a name that fitted a moment before.

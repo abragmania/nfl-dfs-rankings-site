@@ -220,8 +220,18 @@
   html .nl #lineups .lt-cards > .lc,
   html #sd-lineups-panel .sdl-cards > :is(.opt-card, .saved-lineup-card, .sdl-gone) { zoom: 1.7; }
   /* an open exposure table takes its own row over the cards, so they stay two across */
-  html .nl #lineups .lt-body.exopen,
   html #sd-lineups-panel .sdl-grid:not(.sdl-exp-closed) { grid-template-columns: minmax(0, 1fr); }
+}
+/* A tablet either way up: the exposure table takes its own row, so the zoomed cards have the whole width; in a classic card the name has its own
+   line (the matchup under it, wrapping only if it must) and the slot and figure columns are trimmed, so no name is lost. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  html .nl #lineups .lt-body { grid-template-columns: minmax(0, 1fr); }
+  html .nl #lineups .lt-ex { justify-self: start; width: 40rem; max-width: 100%; max-height: none; }
+  html .nl #lineups .lt-cards .lc .crow { grid-template-columns: 1.75rem 1.25rem minmax(0, 1fr) 1.25rem 3.125rem 2.125rem 2.875rem; gap: 0.1875rem; }
+  html .nl #lineups .lt-cards .lc .crow .sn { min-width: 0; }
+  html .nl #lineups .lt-cards .lc .crow .sn1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.25rem; }
+  html .nl #lineups .lt-cards .lc .crow .pn { white-space: normal; text-align: left; line-height: 1.15; }
+  html .nl #lineups .lt-cards .lc .crow .slt { flex-basis: 100%; margin-left: 0; text-align: left; line-height: 1.1; }
 }
 /* A tablet's closed Exposure button sits at the right of the Download row instead of taking a row of its own. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {

@@ -1203,6 +1203,15 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .sd-left #sd-filterbar .chips{display:contents} /* its chips wrap one by one, so the bar stays two rows */
   .nl .sd-left .sd-pool-tabs button{min-width:3.75rem}
 }
+/* A tablet either way up: all sixteen team chips show in their row, none behind a swipe. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  .nl #filterbar .tchip{min-width:1.5rem;padding:0}
+}
+/* A desktop: "min pts" shows whole in its box. */
+@media (min-width:1181px){
+  .nl #sd-filterbar .fil #sd-min-proj{width:4.5rem;appearance:textfield} /* the number box's spinner room cut the placeholder */
+  .nl #sd-filterbar .fil #sd-min-proj::-webkit-inner-spin-button{appearance:none;margin:0}
+}
 /* A tablet's header is two rows either way up. The season, week and cap stamps give way (the desktop page keeps them), so the Projections
    switch rides the first row and the slates share the second with the buttons. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
