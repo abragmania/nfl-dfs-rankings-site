@@ -23,8 +23,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=08a2aef82e";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=08a2aef82e";
+import { pctToLineups, minLineups } from "./multi.js?v=dae12bce80";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=dae12bce80";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -34,11 +34,11 @@ import {
   teamLimitsSet,
   teamLimitWords,
   heldWord,
-} from "./showdown.js?v=08a2aef82e";
-import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=08a2aef82e";
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=08a2aef82e";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=08a2aef82e";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=08a2aef82e"; // the search pool and its notes
+} from "./showdown.js?v=dae12bce80";
+import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=dae12bce80";
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=dae12bce80";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=dae12bce80";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=dae12bce80"; // the search pool and its notes
 import {
   readIncludes,
   withIncludes,
@@ -46,9 +46,9 @@ import {
   roleMax,
   captainSteer,
   solveSteered,
-} from "./showdown-includes.js?v=08a2aef82e"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=08a2aef82e";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=08a2aef82e"; // pure leaf: the ten minute limit's sentence
+} from "./showdown-includes.js?v=dae12bce80"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=dae12bce80";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=dae12bce80"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -59,8 +59,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=08a2aef82e";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=08a2aef82e"; // R88 Max total own
+} from "./sd-variance.js?v=dae12bce80";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=dae12bce80"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -71,8 +71,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=08a2aef82e"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=08a2aef82e";
+} from "./showdown-gpp.js?v=dae12bce80"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=dae12bce80";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -90,7 +90,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=08a2aef82e";
+} from "./showdown-multi-board.js?v=dae12bce80";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,

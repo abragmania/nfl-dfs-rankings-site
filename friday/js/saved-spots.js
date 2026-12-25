@@ -5,8 +5,8 @@
 //     nameOf(lineup), post({ set, expect }) -> the server's answer, setLineups(list), redraw(), readEntries() -> { inPlay, file } | { none: true } (throws: unreadable) }.
 // The decisions are spots-core.js's; this file draws them and sends each change once, waiting for the server's answer (never shown before it).
 // G64: the main view holds the chips, the Spot filter and Assign in order; the entries file's spot counts and anything unreadable sit at the foot.
-import { escapeHtml } from "./format.js?v=89e87270ec";
-import { remPx } from "./rem-scale.js?v=89e87270ec";
+import { escapeHtml } from "./format.js?v=7e4a6873b4";
+import { remPx } from "./rem-scale.js?v=7e4a6873b4";
 import {
   spotHolders,
   spotOf,
@@ -24,8 +24,8 @@ import {
   spotRangeText,
   spotClassOf,
   inPlayOf as countsOf,
-} from "./spots-core.js?v=89e87270ec";
-import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=89e87270ec";
+} from "./spots-core.js?v=7e4a6873b4";
+import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=7e4a6873b4";
 
 const fresh = () => ({
   key: null,
@@ -175,7 +175,7 @@ export function spotFootHtml(A) {
     e.status === "ok"
       ? `Spots: your entries file${e.file ? ` ${escapeHtml(e.file)}` : ""} has ${ip.gpp} GPP and ${ip.cash} Cash spot${ip.gpp + ip.cash === 1 ? "" : "s"} (its largest contest of each kind); GPP #3 is the third entry of every GPP contest.${e.note ? ` ${escapeHtml(e.note)}` : ""}`
       : e.status === "none"
-        ? "Spots: no entries file is uploaded for this slate yet, so how many spots your contests hold is not known."
+        ? "" // no file, no sentence (tester's D29, 12-24)
         : e.status === "error"
           ? `Spots: the entries file could not be read (${escapeHtml(e.why)}), so how many spots your contests hold is not known. <button type="button" class="link-btn" data-spot-op="entries">Read it again</button>`
           : "Spots: reading the entries file…";
@@ -185,7 +185,7 @@ export function spotFootHtml(A) {
   const clash = h.clashes.length
     ? ` ${spotRangeText(h.clashes)} ${h.clashes.length === 1 ? "is" : "are"} on more than one lineup: the Entries tab leaves ${h.clashes.length === 1 ? "its" : "their"} entries as they are until one is taken off.`
     : "";
-  return `<div class="spfootnote">${file}${escapeHtml(bad)}${escapeHtml(clash)}</div>`;
+  return file || bad || clash ? `<div class="spfootnote">${file}${escapeHtml(bad)}${escapeHtml(clash)}</div>` : "";
 }
 
 /**

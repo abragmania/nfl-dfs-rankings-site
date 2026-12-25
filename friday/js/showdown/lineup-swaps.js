@@ -8,8 +8,8 @@
 // tag, a man not on TwoGun's board); a row wears one "estimate" label after its fold when a figure on it is under 10 copies (field-explain.js, RULES.md D82);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=89e87270ec";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=89e87270ec";
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=7e4a6873b4";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=7e4a6873b4";
 import {
   aboutCopies,
   aboutCopiesWords,
@@ -18,11 +18,11 @@ import {
   isEstimate,
   swapEstimateTitle,
   estimateLabelHtml,
-} from "./field-explain.js?v=89e87270ec"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=89e87270ec";
-import { teamChipHtml } from "../player-row.js?v=89e87270ec"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=89e87270ec"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=89e87270ec"; // the request; on the public site its stand-in answers it in the browser (D71)
+} from "./field-explain.js?v=7e4a6873b4"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=7e4a6873b4";
+import { teamChipHtml } from "../player-row.js?v=7e4a6873b4"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=7e4a6873b4"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=7e4a6873b4"; // the request; on the public site its stand-in answers it in the browser (D71)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once

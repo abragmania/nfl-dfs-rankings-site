@@ -3,8 +3,8 @@
 // NO men (each with its own ✕, and clear all). NO is "build without him" for the open mode only (GPP and Cash keep their own lists); it never
 // touches his exclude, projection or exposures. A build sends the list (noForRequest) and the engine applies NBA's rule (server/lineup/no-list.js).
 // Kept in this browser per mode, week and slate, as the classic picks are. The markup helpers are pure and tested in node.
-import { escapeHtml } from "./format.js?v=08a2aef82e";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=08a2aef82e";
+import { escapeHtml } from "./format.js?v=dae12bce80";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=dae12bce80";
 
 export const NO_STORAGE_KEY = "nfldfs.noPicks.v1";
 const MODES = ["gpp", "cash"];
@@ -102,10 +102,8 @@ export function noNamesOf(ids, rows) {
 }
 
 /** The muted line under a card's heading naming the build's NO men ("NO: Boozer, Coward"); "" with none. NBA's lineups-tab.js noLineHtml (b430e7c). Pure. */
-export const noLineHtml = (names) =>
-  Array.isArray(names) && names.length
-    ? `<div class="lt-no" title="Built while these men were on the NO list">NO: ${names.map(escapeHtml).join(", ")}</div>`
-    : "";
+// The tester's D25 (12-24): the line on every card is noise; the NO list shows on the list's own chip. Kept as a function so callers stay unchanged.
+export const noLineHtml = () => "";
 
 /** The row's NO button (between Lock and Exclude). Pure. */
 export function noCellHtml(row, on) {
