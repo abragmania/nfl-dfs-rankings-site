@@ -5,9 +5,9 @@
 // players, the four Max % and Min % settings and the lineup rules. What stays is the X best distinct lineups by that
 // basis (a lineup's identity is slot-plus-man, so the same six men under another Captain is a distinct lineup), with
 // locks, includes (Adam 2026-10-19), excludes, Max per team and the hard Showdown rules. Pure and browser-safe (D69): no node: import.
-import { cashBasis, carried, CASH_NOTES } from "./cash.js?v=738c37bf4e";
-import { listNames } from "./soft.js?v=738c37bf4e";
-import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=738c37bf4e"; // pure; R88
+import { cashBasis, carried, CASH_NOTES } from "./cash.js?v=e97c464c87";
+import { listNames } from "./soft.js?v=e97c464c87";
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=e97c464c87"; // pure; R88
 
 export const SHOWDOWN_CASH_DEFAULTS = Object.freeze({ count: 5, minUnique: 1 }); // optimizer standard D9: five lineups, as GPP
 

@@ -11,16 +11,16 @@
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch with the shape gate and the copies check on each
 // finished lineup, as ../lineup/showdown-multi.js runs it in GPP build mode), on the GPP tab's served board.
 // Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=0b6b87dcf7";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=0b6b87dcf7";
-import { buildPool } from "../lineup/showdown-pool.js?v=0b6b87dcf7";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=0b6b87dcf7";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=0b6b87dcf7";
-import { validateMeterBody } from "./meter-answer.js?v=0b6b87dcf7";
-import { lineupRows } from "./lineup-rows.js?v=0b6b87dcf7";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=0b6b87dcf7";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=0b6b87dcf7"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { readIncludes } from "../lineup/showdown-includes.js?v=0b6b87dcf7";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=814c654ee4";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=814c654ee4";
+import { buildPool } from "../lineup/showdown-pool.js?v=814c654ee4";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=814c654ee4";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=814c654ee4";
+import { validateMeterBody } from "./meter-answer.js?v=814c654ee4";
+import { lineupRows } from "./lineup-rows.js?v=814c654ee4";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=814c654ee4";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=814c654ee4"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { readIncludes } from "../lineup/showdown-includes.js?v=814c654ee4";
 
 const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "no", "includes", "maxCopies", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

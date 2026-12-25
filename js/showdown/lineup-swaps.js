@@ -8,13 +8,13 @@
 // tag, a man not on TwoGun's board);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=af00123acf";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=af00123acf";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=af00123acf"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=af00123acf";
-import { teamChipHtml } from "../player-row.js?v=af00123acf"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=af00123acf"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=af00123acf"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=70e3cdffeb";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=70e3cdffeb";
+import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=70e3cdffeb"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=70e3cdffeb";
+import { teamChipHtml } from "../player-row.js?v=70e3cdffeb"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=70e3cdffeb"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=70e3cdffeb"; // the request; on the public site its stand-in answers it in the browser (D71)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once

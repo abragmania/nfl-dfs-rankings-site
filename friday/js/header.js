@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=0b6b87dcf7";
-import { uploadCsv, isSampleMode } from "./api.js?v=0b6b87dcf7";
-import { routeDkUpload } from "./dk-csv-kind.js?v=0b6b87dcf7";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=0b6b87dcf7";
-import { slateTileText } from "./state.js?v=0b6b87dcf7";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=0b6b87dcf7";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=814c654ee4";
+import { uploadCsv, isSampleMode } from "./api.js?v=814c654ee4";
+import { routeDkUpload } from "./dk-csv-kind.js?v=814c654ee4";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=814c654ee4";
+import { slateTileText } from "./state.js?v=814c654ee4";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=814c654ee4";
 
 // Builds one amber pill per stale-or-failed source id. `sources` may be null/empty (right after an
 // upload, before the board has loaded) in which case the id itself is shown as the label, per the
@@ -469,6 +469,20 @@ export function sideSlateTileText(side) {
   return `${side?.label ?? "Side slate"} · ${n} game${n === 1 ? "" : "s"}`;
 }
 
+/** A tile's few words from its full text, so the slate row fits an iPad (tester F17): "Friday · 3 games" is "Fri 3", "Main slate · 8 games" is "Main 8"; other text is kept. */
+export function shortSlateText(text) {
+  return String(text ?? "")
+    .replace(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*day\b/, "$1")
+    .replace(/(?: slate)? · (\d+) games?$/, " $1");
+}
+
+/** One slate tile: its short words, with the full text as the hover. `attrs` is trusted markup. */
+function tileHtml(cls, attrs, full) {
+  const short = shortSlateText(full);
+  const hover = short === full ? "" : ` title="${escapeHtml(full)}"`;
+  return `<button type="button" class="mode-tile${cls}" ${attrs}${hover}>${escapeHtml(short)}</button>`;
+}
+
 // Second slates (D57): `slates` is the board's list (a missing list is empty), one tile each, "Afternoon · 4 games",
 // every tile in start order (`mainFirstKickoffMs`, each side's firstKickoffMs, each showdown's kickoffEt); `activeSlateKey` is the one on screen (null = the main slate) and
 // `onSelectSlate(key)` is its click. They stay in the classic app; only the showdown tiles leave it.
@@ -493,9 +507,8 @@ export function renderModeRow(
   const slateList = Array.isArray(slates) ? slates : [];
   const slateOnScreen = activeKey == null ? (slateList.find((s) => s && s.key === activeSlateKey) ?? null) : null;
   const mainActive = activeKey == null && !slateOnScreen;
-  const slateTilesHtml = slateList.map(
-    (s) =>
-      `<button type="button" class="mode-tile${s === slateOnScreen ? " active" : ""}" data-slate-key="${escapeHtml(s.key)}">${escapeHtml(slateTileText(s))}</button>`,
+  const slateTilesHtml = slateList.map((s) =>
+    tileHtml(s === slateOnScreen ? " active" : "", `data-slate-key="${escapeHtml(s.key)}"`, slateTileText(s)),
   );
   // In a side app its own slate is the "main" tile under the side slate's name, and the Main slate and Showdown tiles lead back to the main app.
   const sides = sideHrefs && Array.isArray(sideSlates) ? sideSlates : [];
@@ -504,20 +517,20 @@ export function renderModeRow(
     const active = sd.key === activeKey;
     const gameLabel = sd.gameId ?? sd.key;
     const when = kickoffDateAndClock(sd.kickoffEt);
-    const text = `Showdown &middot; ${escapeHtml(gameLabel)}${when ? ` &middot; ${escapeHtml(when)}` : ""}`;
+    // The game is the tile's words; that it is a Showdown, and its kickoff, are the hover (tester F17).
+    const full = `Showdown · ${gameLabel}${when ? ` · ${when}` : ""}`;
     const to = onSide
       ? `data-nav-href="${escapeHtml(`${sideHrefs.main}#sd=${encodeURIComponent(sd.key)}`)}"`
       : `data-sd-key="${escapeHtml(sd.key)}"`;
-    return `<button type="button" class="mode-tile${active ? " active" : ""}" ${to}>${text}</button>`;
+    return `<button type="button" class="mode-tile${active ? " active" : ""}" ${to} title="${escapeHtml(full)}">${escapeHtml(gameLabel)}</button>`;
   });
-  const navTile = (href, text) =>
-    `<button type="button" class="mode-tile" data-nav-href="${escapeHtml(href)}">${escapeHtml(text)}</button>`;
+  const navTile = (href, text) => tileHtml("", `data-nav-href="${escapeHtml(href)}"`, text);
   const mainTileHtml = onSide
     ? navTile(sideHrefs.main, mainLabel ?? "Main slate")
-    : `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(mainLabel ?? "Main slate")}</button>`;
+    : tileHtml(mainActive ? " active" : "", `data-mode="main"`, mainLabel ?? "Main slate");
   const sideTilesHtml = sides.map((s) =>
     s.current
-      ? `<button type="button" class="mode-tile${mainActive ? " active" : ""}" data-mode="main">${escapeHtml(sideSlateTileText(s))}</button>`
+      ? tileHtml(mainActive ? " active" : "", `data-mode="main"`, sideSlateTileText(s))
       : navTile(sideHrefs.side(s), sideSlateTileText(s)),
   );
   // Every slate in the order it starts (Adam 12-23): a tile with no known start keeps the place of the one before it.
@@ -539,7 +552,7 @@ export function renderModeRow(
     <div class="mode-row-inner">
       ${tilesHtml}
       <label class="mode-tile mode-upload-tile">
-        Upload Showdown CSV
+        Upload Showdown
         <input type="file" id="sd-csv-input" accept=".csv,text/csv" hidden />
       </label>
     </div>`;

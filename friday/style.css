@@ -2432,6 +2432,25 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .source-value-table.sd-fit th:not(:first-child), .source-value-table.sd-fit td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .source-value-table.sd-fit th.sd-kind, .source-value-table.sd-fit td.sd-kind { text-align: left; }
 .source-value-table.sd-fit th:first-child, .source-value-table.sd-fit td:first-child { min-width: 18.75rem; }
+/* A desktop window (tester, the Sources spreads): every Sources table is as wide as its columns, as NBA's, never spread across a 1920 or 2560 screen. */
+@media (min-width: 1181px) {
+  .sources-panel .sp-top { max-width: 120rem; }
+  .sources-panel:not([hidden]) :is(.sp-slim, .sp-status, .sp-players-head) { justify-self: start; width: fit-content; max-width: 100%; }
+  .sources-panel:not([hidden]) .sp-players-head { width: 72.5rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { justify-self: start; width: 72.5rem; max-width: 100%; } /* the table's card: the header, its Show all note and the table end on one edge */
+  .sources-panel .st-table { width: auto; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-group,
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded):has(> .source-value-table:is(.sd-fit, .sv-classic)) { width: fit-content; }
+}
+/* Sources and Injuries wear the rest of the app's look (tester F38): its near-black surfaces, amber for what is picked, square corners and its two fonts. */
+:is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { --accent: #ffb000; --accent-rgb: 255, 176, 0; --accent-text: #ffb000; --on-accent: #000000; font-family: "Space Grotesk", sans-serif; }
+:root:is([data-theme="dark"], [data-theme="navy"]) :is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { --bg-elevated: #0c0c0e; --bg-elevated-2: #121215; --border: #222227; }
+:root[data-theme="navy"] :is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { --bg-elevated: #0c1224; --bg-elevated-2: #111a30; --border: #1e2942; }
+:root[data-theme="light"] :is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { --accent: #9a5b00; --accent-rgb: 154, 91, 0; --accent-text: #9a5b00; --on-accent: #ffffff; }
+:is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) :is(.sp-panel, .sp-slim, .sp-seg, .sp-asof, .sp-notes, .sp-shown, .sp-players-head, .sp-pill, .sp-weight-input, .inj-search, button) { border-radius: 0; }
+:is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) :is(.sp-seg-btn, .sp-h, th, button) { font-family: "JetBrains Mono", monospace; }
+:is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .sp-seg-btn.active { color: var(--on-accent); }
 
 /* ---------- The Showdown pool's seat tags (the pool's table is the classic's, public/look/look.css) ---------- */
 /* C20 and C21: the seat tag (CPT in gold, FLEX) beside the name of a man in the lineup, and the padlock of a locked man. */

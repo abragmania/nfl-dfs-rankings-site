@@ -45,7 +45,7 @@ export function siteHeaderItems(meta) {
 // column (meta.matchups, set by tools/publish.mjs); null otherwise (Adam, 2026-10-10).
 export function matchupsTabLink(meta) {
   if (meta?.matchups !== true) return null;
-  return { className: "site-matchups-tab", text: "Matchups →", href: "matchups.html" };
+  return { className: "site-matchups-tab", text: "Matchups page ↗", href: "matchups.html" };
 }
 
 // G68: a part the publish left out (meta.leftOut: [{part, reason, kept}]) is named at the foot of the page, with whether the

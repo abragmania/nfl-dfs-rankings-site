@@ -3,7 +3,7 @@
 // (default view)", "in should be the default"). In: the men a build in the open mode can use (no excluded man, no man out tonight). Out: only the excluded and Out men.
 // All: everyone. In is the view every time the page opens (never remembered). Locked and Starred stay filters inside any view. One copy for the classic Optimizer
 // (lineup-pool.js) and the Showdown's (showdown/pool.js); each screen says who is Out (outIdsOf with its own tests). Pure but for paintPoolSwitch, which takes the element.
-import { escapeHtml } from "./format.js?v=738c37bf4e";
+import { escapeHtml } from "./format.js?v=e97c464c87";
 
 export const POOL_VIEWS = Object.freeze(["in", "out", "all"]);
 export const DEFAULT_POOL_VIEW = "in";

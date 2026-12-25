@@ -2,12 +2,12 @@
 // owned, each with the cheapest legal way in. Pure and browser-safe (D71): no DOM, no network, no storage. Missing is missing, never zero (D29): a man with no ownership is not listed, and a seat with no figure gives
 // no way in, never a stand-in number. Seats are the page's own shape, nine entries {id} | null (a slot's name is its index in LINEUP_SLOTS). The engine's roster rules cannot reach the browser, so positions, the cap,
 // Max per team, DraftKings' two-games rule and the avoided games are checked here; tests/classic-left-out.test.mjs runs every way in through the engine's own validator.
-import { dec1, money, pct1 } from "./format.js?v=738c37bf4e";
-import { rowIsOut } from "./out.js?v=738c37bf4e";
-import { scoreOfRow } from "./lineup-cash.js?v=738c37bf4e";
-import { fillPool, classicFillCost, FLEX_POSITIONS } from "./lineup-fit.js?v=738c37bf4e";
-import { shownTotal } from "./totals.js?v=738c37bf4e";
-import { HEAVILY_OWNED_PCT } from "./left-out-rule.js?v=738c37bf4e"; // the lead's setting for "heavily owned", one copy for both Optimizers
+import { dec1, money, pct1 } from "./format.js?v=e97c464c87";
+import { rowIsOut } from "./out.js?v=e97c464c87";
+import { scoreOfRow } from "./lineup-cash.js?v=e97c464c87";
+import { fillPool, classicFillCost, FLEX_POSITIONS } from "./lineup-fit.js?v=e97c464c87";
+import { shownTotal } from "./totals.js?v=e97c464c87";
+import { HEAVILY_OWNED_PCT } from "./left-out-rule.js?v=e97c464c87"; // the lead's setting for "heavily owned", one copy for both Optimizers
 
 export { HEAVILY_OWNED_PCT };
 
