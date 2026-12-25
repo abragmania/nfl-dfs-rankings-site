@@ -7,25 +7,26 @@
 // inspiration"). Adam 5:35 PM 12-24: "I want to see the optimal v unique tradeoffs of the lineup. Visually and clearly. No
 // bullshit explanatory text keep it looking sleek... make it clear what I'm looking at... And # of copies per 100k". So: one
 // small chart (projected points across, copies per 100,000 entries up on a log scale, fewer copies higher), each finish a
-// numbered dot on the frontier line; under it one tight row per finish with the same number: the men it adds, its projection,
-// points off the top, copies per 100k, Load. His locked men are named once in the heading. The top finish is amber (it is only
-// the top projection; no other judgement is made). Hovering or focusing a row or its dot lights both and previews its men,
-// ghosted, in the working lineup's empty seats; Load commits it.
+// numbered dot on the frontier line; under it, side by side, one whole vertical lineup card per finish with the same number
+// (Adam 7:19 PM 12-24: "The rest button should SHOW ME LINEUPS. VERTICAL"): the Lineups tab's own card rows, Captain then the
+// five FLEX, the men it adds marked "+", and a foot with its projection, points off the top, copies per 100k and Load. The top
+// finish is amber (it is only the top projection; no other judgement is made). Hovering or focusing a card or its dot lights
+// both and previews its men, ghosted, in the working lineup's empty seats; Load commits it.
 // Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=89add65409";
-import { isSampleMode } from "../api.js?v=89add65409";
-import { postShowdownGppFill } from "./api.js?v=89add65409";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=89add65409";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=89add65409";
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=89add65409";
-import { requestFailureText } from "./read-json.js?v=89add65409";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=89add65409";
-import { findRow, SALARY_CAP } from "./lineup-saved.js?v=89add65409";
-import { showdownPalette } from "./lineup-look.js?v=89add65409";
-import { slotPlayerHtml } from "./lineup-slots.js?v=89add65409";
-import { shortName } from "../lineup-card.js?v=89add65409";
+import { escapeHtml, money } from "../format.js?v=91b4e44109";
+import { isSampleMode } from "../api.js?v=91b4e44109";
+import { postShowdownGppFill } from "./api.js?v=91b4e44109";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=91b4e44109";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=91b4e44109";
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=91b4e44109";
+import { requestFailureText } from "./read-json.js?v=91b4e44109";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=91b4e44109";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=91b4e44109";
+import { showdownPalette } from "./lineup-look.js?v=91b4e44109";
+import { slotPlayerHtml } from "./lineup-slots.js?v=91b4e44109";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=91b4e44109";
 
 export const FILL_TITLE = "GPP · optimal → unique";
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -144,15 +145,22 @@ export function per100kText(c) {
   return t === null ? "—" : `${t} / 100k`;
 }
 
-/** Only the men a finish adds (his locks are named once in the heading), short names, "CPT" before an added Captain. */
-function addsHtml(step) {
-  return step.slots
-    .filter((s) => !s.locked)
-    .map(
-      (s) =>
-        `<span class="sd-gpp-fill-man">${s.slot === "CPT" ? `<span class="sd-gpp-fill-seat">CPT</span> ` : ""}<b>${escapeHtml(shortName(s.name, s.pos))}</b> <span class="sd-gpp-fill-pos">${escapeHtml(s.pos ?? "")}</span></span>`,
-    )
-    .join(`<span class="sd-gpp-fill-dot"> · </span>`);
+/** A finish's six men as the Showdown Lineups tab's saved card draws them (lineup-saved.js savedLineupSlotHtml: one man per
+ *  row, his position, salary, projection and ownership, the Captain's own figures), Captain first. The men the finish adds
+ *  carry `sd-gpp-fill-added` (a "+" before the name); the men Adam already put in are drawn plain. */
+function sixRowsHtml(step, board) {
+  const palette = showdownPalette(board);
+  const slots = [...step.slots].sort((a, b) => (a.slot === "CPT" ? 0 : 1) - (b.slot === "CPT" ? 0 : 1));
+  return slots
+    .map((s) => {
+      const slot = s.slot === "CPT" ? "CPT" : "FLEX";
+      const row = findRow(board, s.id) ?? findRow(board, s.personId) ?? null;
+      const snap = { playerId: s.id, name: s.name, pos: s.pos, team: s.team, salary: null };
+      const html = savedLineupSlotHtml({ slot, row, snap }, palette, undefined, board);
+      // The row's own element is the first class attribute in its markup.
+      return s.locked ? html : html.replace(`class="`, `class="sd-gpp-fill-added `);
+    })
+    .join("");
 }
 
 /** A row's hover title: the salary the finish leaves and the full names of the men it adds. */
@@ -178,16 +186,28 @@ export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(1)}` : "top";
 }
 
-/** One step's row: its number (the chart dot's), the men it adds, its projection, points off the top, copies per 100k, Load.
- *  The top row is amber. */
-function stepHtml(e, step, i, confirm) {
+/** One labelled figure in a card's foot. */
+const figHtml = (label, valueHtml) =>
+  `<span class="sd-gpp-fill-fig"><span class="sd-gpp-fill-fig-l">${escapeHtml(label)}</span>${valueHtml}</span>`;
+
+/** One finish as a whole vertical lineup card (Adam 7:19 PM 12-24: "SHOW ME LINEUPS. VERTICAL"): its number (the chart dot's)
+ *  and the salary it leaves, the six men one per row, then the foot: projection, points off the top (red), copies per 100k,
+ *  Load. The top card is amber; `n` is the number shown ("?" for the set-apart top with no copies figure). */
+function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = rowTitle(step)) {
   const lostWords = stepLostWords(step);
   const off =
     lostWords === "top"
       ? `<span class="sd-gpp-fill-top">Top</span>`
       : `<span class="sd-gpp-fill-lost">${escapeHtml(lostWords)}</span>`;
-  const id = `${e.id}:${i}`;
-  return `<div class="sd-gpp-fill-card${i === 0 ? " sd-gpp-fill-best" : ""}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(rowTitle(step))}"><span class="sd-gpp-fill-n">${i + 1}</span><span class="sd-gpp-fill-adds">${addsHtml(step)}</span><span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>${off}<span class="sd-gpp-fill-copies">${escapeHtml(per100kText(step.copies))}</span>${loadHtml(e, i, confirm)}</div>`;
+  const id = `${e.id}:${which}`;
+  const left = typeof step.salary === "number" ? `${money(SALARY_CAP - step.salary)} left` : "";
+  const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${escapeHtml(String(n))}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}</div>`;
+  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml("Proj", `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${figHtml("Off top", off)}${figHtml("Copies", `<span class="sd-gpp-fill-copies">${escapeHtml(per100kText(step.copies))}</span>`)}${loadHtml(e, which, confirm)}</div>`;
+  return `<div class="sd-gpp-fill-card${extraCls}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(title)}">${head}<div class="sd-gpp-fill-rows ${SD_LOOK_ROWS}">${sixRowsHtml(step, board)}</div>${foot}</div>`;
+}
+
+function stepHtml(e, step, i, confirm, board) {
+  return finishCardHtml(e, step, i, i + 1, confirm, board, i === 0 ? " sd-gpp-fill-best" : "");
 }
 
 /** Tick values for the copies axis (log10 bounds lo..hi): whole decades when the range spans two or more, else 1, 2 and 5 of
@@ -274,48 +294,41 @@ function chartHtml(e, d, steps) {
   return `<svg class="sd-gpp-fill-chart" viewBox="0 0 ${CH.w} ${CH.h}" role="img" aria-label="GPP finishes: projected points against copies per 100,000 entries"><title>${escapeHtml(how)}</title>${grid}${xAxis}${labels}${line}${dots}</svg>`;
 }
 
-/** The column heads over the rows, short. */
-const COLS_HTML = `<div class="sd-gpp-fill-cols" aria-hidden="true"><span>#</span><span>Adds</span><span>Proj</span><span>Off top</span><span>Copies / 100k</span><span></span></div>`;
-
-/** The foot: only what applies, each one short muted line (search stopped early, a team limit lifted, seats with no ownership);
- *  "" when nothing applies. */
+/** The foot: only what applies, each one short muted line (search stopped early, a team limit lifted); "" when nothing
+ *  applies. The seats with no ownership are no longer a line here (Adam 7:19 PM 12-24 had it cut): the heading's hover names
+ *  them (blanksTitle). */
 function footHtml(d) {
   const lines = [];
   if (d.stoppedBy === "time") lines.push(escapeHtml("Search hit its time limit: more unique finishes may exist."));
   if (d.stoppedBy === "steps") lines.push(escapeHtml("Search hit its step limit: more unique finishes may exist."));
   for (const n of Array.isArray(d.notes) ? d.notes : []) if (typeof n === "string" && n) lines.push(escapeHtml(n)); // a team limit his locked men passed, lifted for these finishes
-  const blanks = Array.isArray(d.blanks) ? d.blanks : [];
-  if (blanks.length) {
-    const names = blanks.map((b) => `${b.name} (${b.seat === "CPT" ? "Captain" : "FLEX"})`).join(", ");
-    lines.push(
-      // Three muted words on the face; who and why are the hover.
-      `<span title="${escapeHtml(`Left out, no ownership or projection: ${names}`)}">${blanks.length} seat${blanks.length === 1 ? "" : "s"} left out</span>`,
-    );
-  }
   return lines.length ? `<div class="sd-gpp-fill-foot">${lines.join("<br>")}</div>` : "";
 }
 
+/** The seats no finish could use (no ownership or no projection), named for the heading's hover; "" when none. */
+function blanksTitle(d) {
+  const blanks = Array.isArray(d?.blanks) ? d.blanks : [];
+  if (!blanks.length) return "";
+  const names = blanks.map((b) => `${b.name} (${b.seat === "CPT" ? "Captain" : "FLEX"})`).join(", ");
+  return `${blanks.length} seat${blanks.length === 1 ? "" : "s"} left out, no ownership or projection: ${names}`;
+}
+
 function panelInner(e, board, confirm) {
-  const lockedNames = e.body.locks
-    .map((id) => {
-      const r = (board?.rows ?? []).find((x) => String(x.cptId) === id) ?? null;
-      if (r) return `${r.name} (CPT)`;
-      return (board?.rows ?? []).find((x) => String(x.id) === id)?.name ?? id;
-    })
-    .join(", ");
-  const head = `<div class="sd-gpp-fill-heading"><b>${escapeHtml(FILL_TITLE)}</b><span class="sd-gpp-fill-around">around ${escapeHtml(lockedNames)}</span></div>`;
+  // His men are in every card (unmarked), so the heading names nobody (rule R97: a lineup's men are never a sentence).
+  const d = e.data ?? {};
+  const hover = e.status === "ok" ? blanksTitle(d) : "";
+  const head = `<div class="sd-gpp-fill-heading"${hover ? ` title="${escapeHtml(hover)}"` : ""}><b>${escapeHtml(FILL_TITLE)}</b><span class="sd-gpp-fill-around">${e.body.locks.length} in</span></div>`;
   if (e.status === "loading") return `${head}<div class="sd-gpp-fill-note">Searching the GPP finishes…</div>`;
   if (e.status === "error")
     return `${head}<div class="sd-gpp-hint-error">GPP fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
-  const d = e.data ?? {};
   const steps = Array.isArray(d.steps) ? d.steps : [];
-  const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm) : "";
+  const unknown = d.unknownTop ? unknownHtml(e, d.unknownTop, confirm, board) : "";
   if (!steps.length) {
-    const rows = unknown ? `<div class="sd-gpp-fill-cards">${COLS_HTML}${unknown}</div>` : "";
+    const rows = unknown ? `<div class="sd-gpp-fill-cards">${unknown}</div>` : "";
     return `${head}<div class="sd-gpp-fill-note">GPP: ${escapeHtml(d.reason ?? "No finish was found.")}</div>${rows}${footHtml(d)}`;
   }
-  const cards = steps.map((s, i) => stepHtml(e, s, i, confirm)).join("");
-  return `${head}${chartHtml(e, d, steps)}<div class="sd-gpp-fill-cards">${COLS_HTML}${cards}${unknown}</div>${footHtml(d)}`;
+  const cards = steps.map((s, i) => stepHtml(e, s, i, confirm, board)).join("");
+  return `${head}${chartHtml(e, d, steps)}<div class="sd-gpp-fill-cards">${cards}${unknown}</div>${footHtml(d)}`;
 }
 
 /** The words after the set-apart top finish's men: why it has no copies estimate (the server's `why`, naming the seats). */
@@ -324,11 +337,11 @@ export function unknownWhyWords(step) {
   return `has no copies estimate${why}, so it is not on the ladder.`;
 }
 
-/** The set-apart top finish (no copies figure) as one muted row under the others: "?" for its number, no dot on the chart; why
+/** The set-apart top finish (no copies figure) as one muted card after the others: "?" for its number, no dot on the chart; why
  *  it has no figure is its hover. */
-function unknownHtml(e, step, confirm) {
-  const id = `${e.id}:top`;
-  return `<div class="sd-gpp-fill-card sd-gpp-fill-unknown" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(`${rowTitle(step)} · The highest-projected GPP finish ${unknownWhyWords(step)}`)}"><span class="sd-gpp-fill-n">?</span><span class="sd-gpp-fill-adds">${addsHtml(step)}</span><span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span><span class="sd-gpp-fill-top">Top</span><span class="sd-gpp-fill-copies">${escapeHtml(per100kText(null))}</span>${loadHtml(e, "top", confirm)}</div>`;
+function unknownHtml(e, step, confirm, board) {
+  const title = `${rowTitle(step)} · The highest-projected GPP finish ${unknownWhyWords(step)}`;
+  return finishCardHtml(e, { ...step, copies: null }, "top", "?", confirm, board, " sd-gpp-fill-unknown", title);
 }
 
 /** The GPP fill panel's holder under the working lineup: empty until Fill the rest is pressed for these settings. */

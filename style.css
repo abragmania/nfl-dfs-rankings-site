@@ -1143,41 +1143,36 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .sd-gpp-fill-pt:hover circle, .sd-gpp-fill-pt.sd-gpp-fill-previewing circle { fill: var(--success); stroke: var(--success); }
 .sd-gpp-fill-pt.sd-gpp-fill-best:hover circle, .sd-gpp-fill-pt.sd-gpp-fill-best.sd-gpp-fill-previewing circle { fill: var(--amber); stroke: var(--amber); }
 .sd-gpp-fill-pt:hover text, .sd-gpp-fill-pt.sd-gpp-fill-previewing text { fill: #000; }
-/* the rows: one grid, the column heads and every row on its columns (subgrid), so the figures line up */
-.sd-gpp-fill-cards { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto auto auto auto; column-gap: 0.75rem; row-gap: 0.1875rem; }
-.sd-gpp-fill-cols, .sd-gpp-fill-card { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
-.sd-gpp-fill-cols { padding: 0 0.375rem; font-size: 0.625rem; font-weight: 700; letter-spacing: 0.02em; color: var(--text-dim); }
-.sd-gpp-fill-cols > :nth-child(n + 3) { text-align: right; line-height: 1.15; }
-.sd-gpp-fill-card { padding: 0.1875rem 0.375rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.25rem; cursor: default; font-variant-numeric: tabular-nums; }
+/* the finishes: whole vertical lineup cards side by side, in the chart's dot order, as many across as fit (Adam 7:19 PM 12-24:
+   "SHOW ME LINEUPS. VERTICAL"); each card's six rows are the Lineups tab's card rows (.sd-look, scoped in look.css / lineups.css) */
+.sd-gpp-fill-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.5rem; align-items: start; }
+.sd-gpp-fill-card { display: flex; flex-direction: column; min-width: 0; padding: 0.25rem 0.375rem 0.375rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 0.25rem; cursor: default; font-variant-numeric: tabular-nums; }
 .sd-gpp-fill-card:hover, .sd-gpp-fill-card:focus-visible, .sd-gpp-fill-card.sd-gpp-fill-previewing { background: var(--row-hover); border-color: rgba(var(--amber-rgb), 0.55); outline: none; }
 .sd-gpp-fill-card.sd-gpp-fill-best { border-color: var(--amber); box-shadow: inset 0 0 0 1px rgba(var(--amber-rgb), 0.35); }
-.sd-gpp-fill-n { font-size: 0.6875rem; font-weight: 800; color: var(--success); text-align: center; }
+.sd-gpp-fill-card-head { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
+.sd-gpp-fill-n { font-size: 0.875rem; font-weight: 800; color: var(--success); }
 .sd-gpp-fill-best .sd-gpp-fill-n { color: var(--amber); }
-.sd-gpp-fill-proj { text-align: right; font-weight: 700; color: var(--text); }
-.sd-gpp-fill-top { text-align: right; font-weight: 700; color: var(--amber); }
-.sd-gpp-fill-lost { text-align: right; font-weight: 700; color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
-.sd-gpp-fill-copies { text-align: right; font-weight: 700; white-space: nowrap; color: color-mix(in srgb, var(--success) 80%, var(--text)); }
-.sd-gpp-fill-dot { color: var(--text-dim); font-weight: 400; }
+.sd-gpp-fill-left { margin-left: auto; font-size: 0.6875rem; color: var(--text-dim); white-space: nowrap; }
+.sd-gpp-fill-rows { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+/* a man the finish adds: a "+" before his name; the men Adam put in are drawn plain */
+.sd-gpp-fill-added .sn1::before { content: "+"; flex-shrink: 0; font-weight: 900; color: var(--amber); }
+.sd-gpp-fill-card-foot { display: flex; align-items: flex-end; gap: 0.75rem; margin-top: 0.375rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.sd-gpp-fill-fig { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.sd-gpp-fill-fig-l { font-size: 0.625rem; font-weight: 700; letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; }
+.sd-gpp-fill-proj { font-weight: 700; color: var(--text); }
+.sd-gpp-fill-top { font-weight: 700; color: var(--amber); }
+.sd-gpp-fill-lost { font-weight: 700; color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+.sd-gpp-fill-copies { font-weight: 700; white-space: nowrap; color: color-mix(in srgb, var(--success) 80%, var(--text)); }
+.sd-gpp-fill-card-foot > :last-child { margin-left: auto; }
 .sd-gpp-fill-load { flex: 0 0 auto; padding: 0 0.5rem; font-size: 0.75rem; }
 .sd-gpp-fill-card.sd-gpp-fill-best .sd-gpp-fill-load { border-color: var(--amber); }
-.sd-gpp-fill-adds { min-width: 0; font-size: 0.75rem; line-height: 1.3; color: var(--text-muted); overflow: hidden; }
-.sd-gpp-fill-man { white-space: nowrap; }
-.sd-gpp-fill-proj, .sd-gpp-fill-top, .sd-gpp-fill-lost, .sd-gpp-fill-copies { min-width: 0; }
-.sd-gpp-fill-man b { font-weight: 600; color: var(--text); }
-.sd-gpp-fill-seat { font-size: 0.625rem; font-weight: 800; letter-spacing: 0.02em; color: var(--amber); }
-.sd-gpp-fill-pos { font-size: 0.625rem; color: var(--text-dim); }
 .sd-gpp-fill-foot { margin-top: 0.375rem; font-size: 0.625rem; line-height: 1.35; color: var(--text-dim); }
-/* the set-apart top finish with no copies figure: one muted row */
+/* the set-apart top finish with no copies figure: one muted card */
 .sd-gpp-fill-card.sd-gpp-fill-unknown { opacity: 0.6; border-style: dashed; }
 .sd-gpp-fill-unknown .sd-gpp-fill-n, .sd-gpp-fill-unknown .sd-gpp-fill-copies { color: var(--text-dim); }
-/* Up to 1180 (a tablet): each figure has a fixed column of its own and the men a finish adds go one to a line, so a name never prints
-   over a figure; the chart is drawn large across the panel (about 16rem tall). */
+/* Up to 1180 (a tablet): the chart is drawn large across the panel (about 16rem tall). */
 @media (max-width: 1180px) {
-  .sd-gpp-fill-cards { grid-template-columns: 1.125rem minmax(0, 1fr) 3rem 3.25rem 6rem 3.5rem; column-gap: 0.625rem; }
-  .sd-gpp-fill-man { display: block; overflow: hidden; text-overflow: ellipsis; }
-  .sd-gpp-fill-adds .sd-gpp-fill-dot { display: none; }
   .sd-gpp-fill-chart { max-width: 49.5rem; }
-  .sd-gpp-fill-card { padding-top: 0.3125rem; padding-bottom: 0.3125rem; }
 }
 /* the hover preview's men in the working lineup's empty seats: ghosted, so they never read as placed */
 .sd-gpp-ghost { opacity: 0.5; outline: 1px dashed var(--amber); outline-offset: -1px; pointer-events: none; }
