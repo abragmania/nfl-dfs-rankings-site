@@ -2589,7 +2589,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 #sd-lineups-panel .sd-look .crow .pn:hover { color: var(--am); text-decoration: underline; }
 #sd-lineups-panel .sdl-main { min-width: 0; }
 #sd-lineups-panel .sdl-build + .sdl-build { margin-top: var(--sp-4); }
-#sd-lineups-panel .sdl-build-head { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); }
+#sd-lineups-panel .sdl-build-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-family: var(--sdl-mono); }
 #sd-lineups-panel .sdl-build-title { font-size: 0.75rem; font-weight: 700; color: var(--text); }
 #sd-lineups-panel .sdl-mini.sdl-exp-btn { margin-left: var(--sp-2); }
 #sd-lineups-panel .sdl-mini.sdl-exp-btn.active { background: var(--amber); border-color: var(--amber); color: var(--bg); }

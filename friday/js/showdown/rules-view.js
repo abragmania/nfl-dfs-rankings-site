@@ -3,7 +3,7 @@
 // defaultModeState rules, sent by buildSettings and by the Fill the rest, swaps and hint requests through requestRules; held by the engine: server/lineup/showdown-rules.js).
 // A man joins a rule from his row in the player list (#sd-table) while "Pick from list" is armed, as on classic.
 // It imports no other Showdown module, so the Fill the rest, swaps and hint files can read it without a loop back through optimizer-state.js.
-import { lineupRulesHtml, wireLineupRules, playerView, usableLineupRules } from "../lineup-if-rules.js?v=bd9a729129";
+import { lineupRulesHtml, wireLineupRules, playerView, usableLineupRules } from "../lineup-if-rules.js?v=8d6bcc3fb3";
 
 /** The editor's page-only state (the rules open, the armed pick, the last refusal), Showdown's own so it never mixes with classic's. */
 export const sdRulesUi = { open: new Set(), pick: null, msg: "" };

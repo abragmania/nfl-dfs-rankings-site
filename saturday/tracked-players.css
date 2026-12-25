@@ -84,3 +84,13 @@ a.tp-back { display: inline-block; text-decoration: none; }
 .tp-name { font-weight: 600; }
 .tp-saving { margin-left: var(--sp-1); color: var(--text-dim); font-size: 0.75rem; line-height: 1.25rem; vertical-align: middle; }
 .tp-empty td { color: var(--text-muted); cursor: default; }
+/* Phone: the fixed columns at their desktop widths left the name column none, so they narrow, the labels wrap and a long name wraps. */
+@media (max-width: 700px) {
+  .tp-table th, .tp-table td { padding-left: 0.25rem; padding-right: 0.25rem; }
+  .tp-table th { white-space: normal; }
+  .tp-table .tp-col-mark { width: 2.25rem; }
+  .tp-table .tp-col-top100 { width: 3.5rem; }
+  .tp-table .tp-col-yes { width: 3.5rem; }
+  .tp-table td.tp-name { white-space: normal; overflow-wrap: anywhere; }
+  .tp-sep { display: none; }
+}

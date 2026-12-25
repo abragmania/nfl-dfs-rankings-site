@@ -49,6 +49,8 @@ html[data-theme="light"] .ent .go{color:#fff}html[data-theme="light"] .ent .go:d
 .ent .bst:first-child{flex:0 0 auto}
 /* Tighter tiles, so the last one ("the first game has kicked off") ends inside its own box, before the buttons. */
 @media (min-width:600px){.ent .bst{padding:0.375rem 0.5rem}.ent .barx{gap:0.5rem;padding:0.625rem 0.5rem}.ent .barx button{padding:0 0.75rem}}
+/* A Showdown's long slate name and its Lock tile take two lines rather than run into the buttons; they wrap only when the row is short of room. */
+@media (min-width:600px){.ent .barr .bst:first-child,.ent .barr .bst:last-child{flex:0 1 auto;min-width:0;white-space:normal}}
 .ent .bst small{font-size:0.5938rem;letter-spacing:.12em;color:var(--dim)}.ent .bst b{font:700 1.25rem "Space Grotesk";color:var(--tx)}
 .ent .bst b.am{color:var(--am)}.ent .bst b.pk{color:var(--hl)}.ent .bst b.red{color:var(--rd2)}
 .ent .bst .fname{display:block;overflow:hidden;text-overflow:ellipsis;font-size:0.6875rem}
@@ -167,6 +169,7 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
   .ent .er{grid-template-columns:1.5rem minmax(0,1fr) 7rem;row-gap:0.25rem;padding:0.375rem 0.875rem}
   .ent .er .fe,.ent .er.hd{display:none}.ent .er .entries-now,.ent .er .spsel,.ent .er .entries-tag{grid-column:2 / -1}
   .ent .bulk .entries-bulk-lineup{width:100%;max-width:none}
+  .ent .bulk .muted{white-space:normal} /* the suggestions' sentence is wider than a phone */
   /* the two buttons shared the width or took a line each, not 85px past the screen; a row's lineup box takes the whole line, so its salary is read */
   .ent .barx{flex-wrap:wrap}.ent .barx button{flex:1 1 auto;padding:0 0.75rem}
   .ent .er .spsel{grid-column:1 / -1}

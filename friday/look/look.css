@@ -731,7 +731,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl #lineups .lt-bp{flex:none;margin-left:0.875rem;font-size:0.6875rem;font-weight:700;color:var(--am);white-space:nowrap}
 /* Tablet and laptop layout (Adam 12-24, iPad: blocks across the whole screen look silly, the list is far from its filters, he taps men and cannot see them land). */
 /* The Captain | FLEX switch is its own larger control at every width. */
-.nl .sd-pool-tabs{margin-right:0.625rem;padding-right:0.875rem;border-right:2px solid var(--ln)}
+.nl .sd-pool-tabs{margin-right:0.625rem;padding-right:0.875rem;border:0;border-right:2px solid var(--ln)} /* only the divider: the tab box round its padding read as an empty third button */
 .nl .sd-pool-tabs button{font-size:0.8125rem;font-weight:800;min-width:4.5rem;min-height:1.875rem;border:1px solid var(--am);color:var(--am);background:none}
 .nl .sd-pool-tabs button.on{background:var(--am);color:#000}
 .lus{display:none}
@@ -1094,6 +1094,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body .nl .top :is(.header-actions button,.header-actions .chip,#top-slates button,.vtabs button,.vtabs a,.themes button){min-height:2rem;padding-top:0.125rem;padding-bottom:0.125rem;font-size:0.6875rem}
   html body .nl .top>.header-actions>:is(.chip,button){flex:1 1 auto;justify-content:center;text-align:center;padding-left:0.375rem;padding-right:0.375rem}
   html body .nl .top>.header-actions>:has(>.sp-pub-short){flex:1 1 100%;font-size:0.6875rem} /* its own line, so the buttons share one */
+  html body .nl .top>.vtabs>#sd-tabs>button:last-of-type{grid-column:span 2} /* a Showdown has no Log tab: Entries fills its cell */
+  html body .nl .sd-left #sd-pool-tabs{width:max-content;padding-right:0;border-right:0} /* the Captain | FLEX box ends at its buttons */
 }
 /* An upright phone: the filters are one Filters row that opens on tap, so the first player is near the top. The Captain | FLEX switch and the game
    line are not filters and stay; the season, week and cap stamps give way as on a tablet. */
