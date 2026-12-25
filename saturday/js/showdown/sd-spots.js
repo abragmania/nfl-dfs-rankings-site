@@ -1,10 +1,10 @@
 // The Showdown Saved view's spots adapter (NBA parity batch 12, rules repo 1:17 PM 11-29): what ../saved-spots.js needs of the game on screen, its saved
 // lineups (lineup.js's state through lineupsHands), their POST and the game's Showdown entries file. On the public site the same calls are answered in the
 // browser (site-src/showdown-api.js postShowdownLineupSpots, getShowdownEntries): the visitor's own lineups take spots there, the published ones keep theirs.
-import { numberLineups, lineupLabel } from "../lineup-tags.js?v=19ff89c876";
-import { postShowdownLineupSpots, getShowdownEntries } from "./api.js?v=19ff89c876";
-import { entriesSpotCounts } from "../saved-spots.js?v=19ff89c876";
-import { SHOWDOWN_ENTRIES_NS } from "./entries.js?v=19ff89c876";
+import { numberLineups, lineupLabel } from "../lineup-tags.js?v=a66bd965fe";
+import { postShowdownLineupSpots, getShowdownEntries } from "./api.js?v=a66bd965fe";
+import { entriesSpotCounts } from "../saved-spots.js?v=a66bd965fe";
+import { SHOWDOWN_ENTRIES_NS } from "./entries.js?v=a66bd965fe";
 
 /** `hands`: lineup.js lineupsHands (saved, setSaved); `key`: the game; `redraw()`: the tab's body draw; `onScreen()`: the game on screen now and
  *  `rereadOnScreen()` reads its saved list again (🔵 review of batch 12, finding 3: an answer for another game is dropped, never shown on this one). */

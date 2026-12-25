@@ -18,14 +18,15 @@
 // excludes, the cap and the DraftKings rules never bend. Output is deterministic: a tie in points is settled by the search order, which never varies.
 // Variance (settings.variancePos, a percent per position, or the older settings.variance at every position; GPP only, sd-variance.js) varies each lineup's search, repeatably; every number shown stays real.
 // Lineup rules (settings.lineupRules, D81) are hard too: enforced inside the search, never bent (showdown-rules.js).
+// So are the stacks (settings.stacks, Adam 8:25 PM 12-24; showdown.js readStacks), in GPP and Cash, his locks winning over them.
 // The team limits are hard as well: settings.teamLimits, a Min (0 to 6) and a Max (1 to 5) per team (Adam 2:07 PM 12-24,
 // showdown.js readTeamLimits), and the older settings.maxPerTeam (3, 4 or 5; absent = 5, DraftKings' rule; Adam 2026-10-18),
 // the Max of a team with none of its own. His locked and included men win over them (liftTeamLimits, noted). The
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=d157869a65";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=d157869a65";
+import { pctToLineups, minLineups } from "./multi.js?v=2d7ac3223c";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=2d7ac3223c";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -35,11 +36,19 @@ import {
   teamLimitsSet,
   teamLimitWords,
   heldWord,
-} from "./showdown.js?v=d157869a65";
-import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=d157869a65";
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=d157869a65";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=d157869a65";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=d157869a65"; // the search pool and its notes
+  readStacks,
+  compileStacks,
+  stacksGate,
+  joinGates,
+  stacksLockedOut,
+  stacksKept,
+  stacksShortNote,
+  stacksLockedNote,
+} from "./showdown.js?v=2d7ac3223c";
+import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=2d7ac3223c";
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=2d7ac3223c";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=2d7ac3223c";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=2d7ac3223c"; // the search pool and its notes
 import {
   readIncludes,
   withIncludes,
@@ -47,9 +56,9 @@ import {
   roleMax,
   captainSteer,
   solveSteered,
-} from "./showdown-includes.js?v=d157869a65"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=d157869a65";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=d157869a65"; // pure leaf: the ten minute limit's sentence
+} from "./showdown-includes.js?v=2d7ac3223c"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=2d7ac3223c";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=2d7ac3223c"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -60,8 +69,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=d157869a65";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=d157869a65"; // R88 Max total own
+} from "./sd-variance.js?v=2d7ac3223c";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=2d7ac3223c"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -72,8 +81,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=d157869a65"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=d157869a65";
+} from "./showdown-gpp.js?v=2d7ac3223c"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=2d7ac3223c";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -91,7 +100,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=d157869a65";
+} from "./showdown-multi-board.js?v=2d7ac3223c";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -369,6 +378,29 @@ function build(
   const pool = ownGate.pool;
   const ownLimit = ownRead.limit === null ? null : { cap: ownUnits(ownRead.limit), unitsOf: (c) => ownUnits(c.own) }; // the real figure: a varied copy keeps it
   const poolIds = new Set(pool.map((c) => c.id));
+  // Stacks (Adam 8:25 PM 12-24; showdown.js): one ready-made rule of the if-then rules' engine, hard in every solve below, GPP and Cash alike, never bent; his
+  // locks win over it (it is off for the build, said once). The route refuses a bad one first (generate-request.js).
+  const stackRead = readStacks(s.stacks);
+  if (stackRead.error) {
+    notes.push(`${stackRead.error} No lineups were made.`);
+    return none();
+  }
+  let stacks = stackRead.stacks;
+  let stackGate = null;
+  if (stacks) {
+    const compiled = compileStacks(stacks, board.teams);
+    if (
+      stacksLockedOut(
+        compiled,
+        locks.map((id) => board.byCand.get(id)),
+        pool,
+      )
+    ) {
+      notes.push(stacksLockedNote(stacks));
+      stacks = null;
+    } else stackGate = stacksGate(compiled);
+  }
+  const allGate = joinGates(ruleGate, stackGate); // the lineup rules and the stacks, which every lineup keeps
 
   // Variance: `factors` is the lineup in hand's; the search sees varied scores and hands back the real candidates, so nothing
   // past solve() ever reads a varied figure. Off, the pool goes to the search as it is.
@@ -487,6 +519,7 @@ function build(
     forced = [],
     uniq = minUnique,
     noRules = false,
+    noStacks = false, // the stacks' diagnosis only
     noIncludes = false,
     steer = new Set(),
     gate = null, // GPP build mode: the shape's gate, which holds the lineup rules' gate inside it
@@ -504,7 +537,7 @@ function build(
       overlap: priors.length && !priorsOff ? { priors, max: MAX_UNIQUE - uniq, keyOf } : null,
       deadline,
       stats,
-      ruleGate: gate ?? (noRules ? null : ruleGate),
+      ruleGate: gate ?? joinGates(noRules ? null : ruleGate, noStacks ? null : stackGate),
       includePeople: noIncludes || free ? null : includeSet,
       ownLimit, // R88: never lifted, not even by a diagnosis
       teamLimits: free ? readLimits.limits : teamLimits, // hard, never bent; the within-% best holds nobody, so nothing lifts its limits
@@ -519,6 +552,13 @@ function build(
     const kept = solve({ capsOff: all, uniq: 1 });
     if (kept.best) return false;
     return Boolean(solve({ capsOff: all, uniq: 1, noRules: true }).best);
+  };
+  // The stacks ran out, as the rules do above.
+  const stacksExhausted = () => {
+    if (!stackGate) return false;
+    const all = new Set(pool.map((c) => c.id));
+    if (solve({ capsOff: all, uniq: 1 }).best) return false;
+    return Boolean(solve({ capsOff: all, uniq: 1, noStacks: true }).best);
   };
   // The includes ran out, as the rules do above: nothing holds them with every Max, Min and uniqueness eased, though
   // something would without them.
@@ -622,7 +662,7 @@ function build(
     for (;;) {
       const key = gppPlan.next(lineups.length);
       if (key === null) return gppHeldFallback(forced, leafCheck);
-      const gate = shapeGate(partsOf.get(key), { inner: ruleGate, leafCheck });
+      const gate = shapeGate(partsOf.get(key), { inner: allGate, leafCheck });
       let r = solve({ forced, gate, floor: gppFloor });
       let bent = null;
       let dropped = [];
@@ -658,7 +698,7 @@ function build(
       return { result: r, bent: null, dropped: [] };
     };
     for (const due of forced.length ? [forced, []] : [[]]) {
-      const any = solve({ forced: due, gate: leafGate(leafCheck, ruleGate), floor: gppFloor });
+      const any = solve({ forced: due, gate: leafGate(leafCheck, allGate), floor: gppFloor });
       if (any.timedOut) return { result: any, bent: null, dropped: [] };
       if (any.best) return found(any, "shape");
       if (gpp.maxCopies !== null) {
@@ -670,7 +710,7 @@ function build(
             low = { copies: c, ids: six.map((x) => x.id) };
           return false;
         };
-        const scan = solve({ forced: due, gate: leafGate(record, ruleGate), floor: gppFloor });
+        const scan = solve({ forced: due, gate: leafGate(record, allGate), floor: gppFloor });
         if (scan.timedOut) return { result: scan, bent: null, dropped: [] };
         if (low) {
           const made = solve({ forced: [...new Set([...due, ...low.ids])], floor: gppFloor });
@@ -798,6 +838,8 @@ function build(
             nameOf: ruleSet.nameOf,
           }),
         );
+      } else if (stacksExhausted()) {
+        notes.push(stacksShortNote({ made: lineups.length, count, saved: savedCount > 0, cap, stacks }));
       } else if (s.mode === "cash") {
         notes.push(cashRanOutNote(lineups.length, cap, includeNames)); // cash turns off Min %, Max % and minimum unique, so they are not named
         if (teamLimitsSet(teamLimits)) notes.push(`The team limits in use: ${teamLimitWords(teamLimits)}.`);
@@ -808,7 +850,7 @@ function build(
         );
       } else {
         notes.push(
-          `No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}${teamLimitsSet(teamLimits) ? `, the team limits (${teamLimitWords(teamLimits)})` : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`,
+          `No single setting could be bent for lineup ${n + 1} of ${count}: no lineup keeps every setting, and relaxing any one of the Min %, the Max % or the minimum unique alone would not allow one (the locks${includeSet.size ? ", the includes" : ""}${teamLimitsSet(teamLimits) ? `, the team limits (${teamLimitWords(teamLimits)})` : ""}, the $${cap.toLocaleString("en-US")} cap, the DraftKings rules${ruleGate ? ", the lineup rules" : ""}${stackGate ? ", the stack rule" : ""} and the earlier lineups leave nothing legal). ${madeBefore()}`,
         );
       }
       if (ownRead.limit !== null && !result.timedOut) notes.push(limitShortNote(ownRead.limit)); // R88: the short count names the limit, which joins no bend
@@ -859,6 +901,15 @@ function build(
       typeof s._recheckMaxTotalOwn === "number" ? ownUnits(s._recheckMaxTotalOwn) : (ownLimit?.cap ?? null);
     if (recheckCap !== null && men.reduce((a, c) => a + ownUnits(c.own), 0) > recheckCap)
       broken.push("the lineup is over the Max total own");
+    // The stacks, re-proved apart from the engine (showdown.js stacksKept).
+    const seated = men.map((c) => ({
+      team: c.team,
+      pos: String(c.realPos ?? "")
+        .trim()
+        .toUpperCase(),
+      cpt: c.pos === "CPT",
+    }));
+    if (!stacksKept(seated, stacks, board.teams)) broken.push("the lineup breaks the stack rule");
     if (broken.length) problems.push({ lineup: n + 1, problems: broken });
     assertKeepsRules(lineup, n + 1, ruleSet.rules, ruleSet.nameOf);
     priors.push(new Set(men.map(keyOf)));

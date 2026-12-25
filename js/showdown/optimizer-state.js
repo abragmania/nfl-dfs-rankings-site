@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=a0d69d43d1";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=a0d69d43d1";
-import { noteStoredChange } from "../opt-sync-signal.js?v=a0d69d43d1"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=a0d69d43d1"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=a0d69d43d1";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=a24f29a26c";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=a24f29a26c";
+import { noteStoredChange } from "../opt-sync-signal.js?v=a24f29a26c"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=a24f29a26c"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=a24f29a26c";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,7 +23,7 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=a0d69d43d1"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=a24f29a26c"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -40,6 +40,60 @@ export const OBJECTIVES = Object.freeze([
 export const MODES = Object.freeze(["gpp", "cash"]);
 const CAP_FIELDS = Object.freeze(["cptMax", "cptMin", "flexMax", "flexMin"]);
 
+// The stacks (Adam 8:25 PM 12-24; server/lineup/showdown.js readStacks), GPP and Cash each their own: three switches, each with its N box as typed, and whether his RBs
+// count as pass catchers. All off by default, so a build is as it always was until one is switched on.
+export const STACK_KINDS = Object.freeze(["cptQb", "flexQb", "bringBack"]);
+export const STACK_N = Object.freeze({ cptQb: [1, 4], flexQb: [1, 4], bringBack: [1, 5] }); // showdown.js STACK_N
+export function defaultStacks() {
+  return { cptQb: { on: false, n: "1" }, flexQb: { on: false, n: "1" }, bringBack: { on: false, n: "1" }, rbs: false };
+}
+
+/** The stacks as storage gives them back: anything unreadable falls back to the default, never thrown. */
+export function cleanStacks(raw) {
+  const d = defaultStacks();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return d;
+  for (const k of STACK_KINDS) {
+    const v = raw[k];
+    if (!v || typeof v !== "object") continue;
+    d[k] = { on: v.on === true, n: textOr(v.n, d[k].n) };
+  }
+  d.rbs = raw.rbs === true;
+  return d;
+}
+
+/** A stack's N box: the whole number in its range, or NaN when it is not one (the box is marked; the server refuses it by name). */
+export function parseStackN(text, kind) {
+  const t = String(text ?? "").trim();
+  const n = Number(t);
+  const [lo, hi] = STACK_N[kind];
+  return t !== "" && Number.isInteger(n) && n >= lo && n <= hi ? n : NaN;
+}
+
+/** The request's stacks ({kind: {on: true, n}} for each switched on, and rbs), or null when none is on. A box that is not a number goes as null, so the server's sentence names it. */
+export function stacksSettings(st) {
+  const out = {};
+  for (const k of STACK_KINDS) {
+    if (!st?.[k]?.on) continue;
+    const n = parseStackN(st[k].n, k);
+    out[k] = { on: true, n: Number.isNaN(n) ? null : n };
+  }
+  if (!Object.keys(out).length) return null;
+  if (st.rbs) out.rbs = true;
+  return out;
+}
+
+/** The summary's words for the stacks sent: "stack: Captain QB +2 or FLEX QB +1, bring-back 1"; null when none. */
+export function stacksSummary(s) {
+  if (!s) return null;
+  const forms = [];
+  if (s.cptQb) forms.push(`Captain QB +${s.cptQb.n}`);
+  if (s.flexQb) forms.push(`FLEX QB +${s.flexQb.n}`);
+  const parts = [];
+  if (forms.length) parts.push(`${forms.join(" or ")}${s.rbs ? " (RBs count)" : ""}`);
+  if (s.bringBack) parts.push(`bring-back ${s.bringBack.n}`);
+  return `stack: ${parts.join(", ")}`;
+}
+
 /** A fresh mode state. */
 export function defaultModeState(mode) {
   const base = {
@@ -51,6 +105,7 @@ export function defaultModeState(mode) {
     includes: [],
     excludes: [],
     no: [],
+    stacks: defaultStacks(),
   }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids)
   return mode === "cash"
     ? base
@@ -134,6 +189,7 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
     includes: strList(raw.includes),
     excludes: strList(raw.excludes),
     no: strList(raw.no),
+    stacks: cleanStacks(raw.stacks),
   };
   if (mode === "gpp") {
     out.minUnique = textOr(raw.minUnique, d.minUnique);
@@ -603,6 +659,8 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
       settings.gppMaxCopies = copies;
     }
   }
+  const stacks = stacksSettings(ms.stacks); // GPP and Cash alike, only while one is on
+  if (stacks) settings.stacks = stacks;
   if (ms.includes.length) settings.includes = [...ms.includes];
   if ((ms.no ?? []).length) settings.no = [...ms.no]; // NBA parity batch 2 item 1: sent only when someone is on NO, as includes
   return settings;
@@ -627,13 +685,15 @@ export function cashBasisText(cashMode) {
  *  per team · caps on 3 players"; cash "1 lineup by TwoGun's median · max 5 per team". `board`: the served board. */
 export function summaryText(ms, mode, board, variancePos = null) {
   const s = buildSettings(ms, mode, board, [], variancePos);
+  const stackWords = stacksSummary(s.stacks); // only when it will be sent
   if (mode === "cash")
-    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).toLowerCase()} · ${teamLimitsSummary(s, board)}`;
+    return `${plural(s.count, "lineup")} by ${cashBasisText(board?.mode?.cashMode).toLowerCase()} · ${teamLimitsSummary(s, board)}${stackWords ? ` · ${stackWords}` : ""}`;
   const parts = [
     `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
   ];
   if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
   parts.push(teamLimitsSummary(s, board));
+  if (stackWords) parts.push(stackWords);
   const capped = new Set(CAP_KEYS.flatMap((c) => Object.keys(s[c.key] ?? {})));
   if (capped.size) parts.push(`caps on ${plural(capped.size, "player")}`);
   if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0

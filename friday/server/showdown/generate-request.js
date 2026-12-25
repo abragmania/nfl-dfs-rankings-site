@@ -13,11 +13,17 @@
 // Pure and browser-safe: no node modules, no network, no storage. It is not free of logging: its imports (the engine
 // server/lineup/showdown-multi.js, and multi.js and optimize.js) reach server/lib/log.js, and the site build swaps that
 // file for site-src/browser-log.js (tools/publish.mjs), so the published copy runs in a browser.
-import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=d157869a65";
-import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=d157869a65";
-import { minLineups, pctToLineups } from "../lineup/multi.js?v=d157869a65";
-import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS, readTeamLimits } from "../lineup/showdown.js?v=d157869a65";
-import { maxTotalOwnError } from "../lineup/max-own.js?v=d157869a65"; // R88 Max total own
+import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=2d7ac3223c";
+import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=2d7ac3223c";
+import { minLineups, pctToLineups } from "../lineup/multi.js?v=2d7ac3223c";
+import {
+  CPT_MULTIPLIER,
+  SHOWDOWN_MAX_FROM_TEAM,
+  SHOWDOWN_SLOTS,
+  readTeamLimits,
+  readStacks,
+} from "../lineup/showdown.js?v=2d7ac3223c";
+import { maxTotalOwnError } from "../lineup/max-own.js?v=2d7ac3223c"; // R88 Max total own
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import {
   MAX_LINEUPS,
@@ -26,21 +32,21 @@ import {
   maxPerTeamOk,
   MAX_PER_TEAM_SENTENCE,
   lockedTeamBreak,
-} from "../lineup/showdown-multi.js?v=d157869a65";
-import { rosterTest } from "../lineup/showdown-pool.js?v=d157869a65";
-import { figureOf, CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=d157869a65"; // the engine's figure accessor: whether a median build has a figure to build on
-import { readIncludes, withIncludes } from "../lineup/showdown-includes.js?v=d157869a65";
-import { readShowdownRules } from "../lineup/showdown-rules.js?v=d157869a65";
-import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=d157869a65";
+} from "../lineup/showdown-multi.js?v=2d7ac3223c";
+import { rosterTest } from "../lineup/showdown-pool.js?v=2d7ac3223c";
+import { figureOf, CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=2d7ac3223c"; // the engine's figure accessor: whether a median build has a figure to build on
+import { readIncludes, withIncludes } from "../lineup/showdown-includes.js?v=2d7ac3223c";
+import { readShowdownRules } from "../lineup/showdown-rules.js?v=2d7ac3223c";
+import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=2d7ac3223c";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   SHOWDOWN_VARIANCE_POSITIONS,
-} from "../lineup/sd-variance.js?v=d157869a65";
-import { rowIsSidelined } from "../rank/sidelined.js?v=d157869a65"; // pure: the one copy of who the board lists sidelined (D45)
-import { bumpFigures } from "../overrides/merge.js?v=d157869a65"; // pure: the ± bump's one copy (Adam 2026-10-22)
-import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=d157869a65"; // NBA parity batch 2 item 1: NO
+} from "../lineup/sd-variance.js?v=2d7ac3223c";
+import { rowIsSidelined } from "../rank/sidelined.js?v=2d7ac3223c"; // pure: the one copy of who the board lists sidelined (D45)
+import { bumpFigures } from "../overrides/merge.js?v=2d7ac3223c"; // pure: the ± bump's one copy (Adam 2026-10-22)
+import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=2d7ac3223c"; // NBA parity batch 2 item 1: NO
 
 // lineupRules: the GPP lineup rules (server/lineup/lineup-rules.js shape, D81); classic's settings.rules is unrelated.
 // maxPerTeam (3, 4 or 5; absent = 5) and mode ("gpp" or "cash", showdown-cash.js) are the classic Optimizer's twins (Adam 2026-10-18);
@@ -67,6 +73,7 @@ export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
   "variancePos",
   "no", // the open mode's NO men (NBA parity batch 2 item 1; ../lineup/showdown-no.js), GPP and Cash
   "maxTotalOwn", // R88 Max total own (../lineup/max-own.js), GPP only
+  "stacks", // the QB stacks and the bring-back (Adam 8:25 PM 12-24; ../lineup/showdown.js readStacks), GPP and Cash
   // The GPP build mode (Adam 12-24; ../lineup/showdown-gpp.js), GPP only: gppMode true switches it on, gppWithinPct (0 to
   // 100) is "within X% of the best", gppMaxCopies (above 0, or null for no limit) is "at most N estimated copies".
   "gppMode",
@@ -202,6 +209,10 @@ export function validateShowdownGenerateSettings(raw, rows) {
   const ownBad = maxTotalOwnError(raw.maxTotalOwn, SHOWDOWN_SLOTS.length);
   if (ownBad) return { error: ownBad };
   if (raw.maxTotalOwn !== undefined && raw.maxTotalOwn !== null) out.maxTotalOwn = raw.maxTotalOwn;
+  // The stacks: refused with the engine's own sentence; passed on only while one is switched on, so a request without them is unchanged.
+  const stackRead = readStacks(raw.stacks);
+  if (stackRead.error) return { error: stackRead.error };
+  if (stackRead.stacks) out.stacks = raw.stacks;
   const gppBad = gppSettingsError(raw, mode);
   if (gppBad) return { error: gppBad };
   if (raw.gppMode === true) {

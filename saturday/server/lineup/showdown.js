@@ -13,11 +13,19 @@
 // The lineups maximise projection: the "lev" and "projMinusOwn" objectives are retired (Adam 2026-10-15, Lev
 // measure to be redesigned; projection minus ownership removed), and a request naming one is built on projection
 // with the classic optimiser's note (optimize.js retiredObjectiveNote).
-import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=19ff89c876";
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=19ff89c876"; // pure leaf: the ten minute limit and its sentence
-import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=19ff89c876"; // pure; the classic Optimizer's median scoring
-import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=19ff89c876"; // pure
-import { listNames } from "./soft.js?v=19ff89c876"; // pure; "A, B and C"
+import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=a66bd965fe";
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=a66bd965fe"; // pure leaf: the ten minute limit and its sentence
+import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=a66bd965fe"; // pure; the classic Optimizer's median scoring
+import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=a66bd965fe"; // pure
+import { listNames } from "./soft.js?v=a66bd965fe"; // pure; "A, B and C"
+import {
+  validateLineupRules,
+  compileLineupRules,
+  lrMembership,
+  rulesCanHold,
+  brokenRule,
+  triReach,
+} from "./if-rules.js?v=a66bd965fe"; // pure; the if-then rules' one engine, which the stacks are written in
 
 export const SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 export const SHOWDOWN_FLEX = Object.freeze(["QB", "RB", "WR", "TE", "K", "DST"]);
@@ -650,4 +658,274 @@ export function optimizeShowdown(
     }
   }
   return { ...result, lineup, captain: lineup.find((e) => e.slot === "CPT") ?? null, salaryUsed: result.salaryUsed };
+}
+
+// ---------- Stacks (Adam 8:25 PM 12-24): ready-made Showdown rules, written in the if-then rules' one engine (if-rules.js) ----------
+// Three switches, each with its N, on the Optimizer's GPP and Cash tabs alike (settings.stacks):
+//   cptQb      a QB at Captain with at least N of his own pass catchers at FLEX;
+//   flexQb     a QB at FLEX with one of his pass catchers at Captain and at least N of his pass catchers in all (the Captain counted);
+//   bringBack  at least N men from the other team than the stacked QB's (alone: than a QB in the lineup).
+// His pass catchers are his WR and TE, and his RBs too while `rbs` is on. Switched on, every built lineup holds one of the switched-on stacks (two QB stacks on: either
+// one), with the bring-back on its team, so a stack is one rule: "if no team's QB is stacked so, then no Captain", which no lineup keeps, with each man in it held to a
+// seat (role "cpt" or "flex"). The search holds it exactly (stacksGate); his locks win over it (stacksLockedOut); a lineup he makes by hand is never checked against it.
+
+export const STACK_KINDS = Object.freeze(["cptQb", "flexQb", "bringBack"]);
+export const STACK_N = Object.freeze({
+  cptQb: Object.freeze([1, 4]),
+  flexQb: Object.freeze([1, 4]),
+  bringBack: Object.freeze([1, 5]),
+}); // a team holds at most five of the six, the QB one of them
+const STACK_LABEL = Object.freeze({ cptQb: "Captain QB stack", flexQb: "FLEX QB stack", bringBack: "Bring-back" });
+const STACK_N_WORD = Object.freeze({
+  cptQb: "number of pass catchers",
+  flexQb: "number of pass catchers",
+  bringBack: "number from the other team",
+});
+const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const catcherPos = (stacks) => (stacks.rbs ? ["RB", "WR", "TE"] : ["WR", "TE"]);
+
+/**
+ * settings.stacks checked at the boundary: {cptQb, flexQb, bringBack} each {on, n} (absent or off is off; n is checked only while on) and rbs (true: his RBs count as
+ * pass catchers). Returns { stacks: { cptQb, flexQb, bringBack (each N or null for off), rbs } }, { stacks: null } when none is on, or { error } with a plain sentence.
+ */
+export function readStacks(raw) {
+  if (raw === undefined || raw === null) return { stacks: null };
+  if (!isPlain(raw)) return { error: "stacks must be an object {cptQb, flexQb, bringBack, rbs}." };
+  const extra = Object.keys(raw).find((k) => !STACK_KINDS.includes(k) && k !== "rbs");
+  if (extra !== undefined) return { error: `stacks has an unknown field: ${extra}.` };
+  if (raw.rbs !== undefined && raw.rbs !== null && typeof raw.rbs !== "boolean")
+    return { error: "Stacks: whether his RBs count as pass catchers must be true or false." };
+  const out = { cptQb: null, flexQb: null, bringBack: null, rbs: raw.rbs === true };
+  for (const kind of STACK_KINDS) {
+    const v = raw[kind];
+    if (v === undefined || v === null) continue;
+    if (!isPlain(v) || Object.keys(v).some((k) => k !== "on" && k !== "n"))
+      return { error: `stacks.${kind} must be {on, n}.` };
+    if (v.on !== undefined && v.on !== null && typeof v.on !== "boolean")
+      return { error: `${STACK_LABEL[kind]}: on must be true or false.` };
+    if (v.on !== true) continue;
+    const [lo, hi] = STACK_N[kind];
+    if (!Number.isInteger(v.n) || v.n < lo || v.n > hi)
+      return { error: `${STACK_LABEL[kind]}: the ${STACK_N_WORD[kind]} must be a whole number from ${lo} to ${hi}.` };
+    out[kind] = v.n;
+  }
+  return { stacks: STACK_KINDS.some((k) => out[k] !== null) ? out : null };
+}
+
+/** The stack rule's short name (at most 60 characters, the rules' own limit): "Captain QB +2 or FLEX QB +1, bring-back 1". */
+export function stackName(stacks) {
+  const forms = [];
+  if (stacks.cptQb !== null) forms.push(`Captain QB +${stacks.cptQb}`);
+  if (stacks.flexQb !== null) forms.push(`FLEX QB +${stacks.flexQb}`);
+  const stack = forms.length ? `${forms.join(" or ")}${stacks.rbs ? " (RBs count)" : ""}` : "";
+  const back = stacks.bringBack === null ? "" : `bring-back ${stacks.bringBack}`;
+  if (!stack) return `Bring-back ${stacks.bringBack}`;
+  return back ? `${stack}, ${back}` : stack;
+}
+
+/** The stack rule in plain words for a note: "a QB at Captain with at least 2 of his WR and TE at FLEX, with at least 1 from the other team". */
+export function stackSentence(stacks) {
+  const c = stacks.rbs ? "RB, WR and TE" : "WR and TE";
+  const forms = [];
+  if (stacks.cptQb !== null) forms.push(`a QB at Captain with at least ${stacks.cptQb} of his ${c} at FLEX`);
+  if (stacks.flexQb !== null)
+    forms.push(`a QB at FLEX with one of his ${c} at Captain and at least ${stacks.flexQb} of them in all`);
+  const back = stacks.bringBack === null ? "" : `at least ${stacks.bringBack} from the other team`;
+  if (!forms.length) return `a QB with ${back}`;
+  return back ? `${forms.join(", or ")}, with ${back}` : forms.join(", or ");
+}
+
+/** The one rule the switched-on stacks make, in the if-then rules' shape with each set held to a seat (if-rules.js, validateLineupRules' showdown option). `teams`: the game's two. */
+export function stackRule(stacks, teams) {
+  const catchers = catcherPos(stacks);
+  const ways = [];
+  for (const t of teams) {
+    const other = teams.find((x) => x !== t);
+    const back = stacks.bringBack === null ? [] : [{ count: { team: other }, op: "atLeast", n: stacks.bringBack }];
+    const forms = [];
+    if (stacks.cptQb !== null)
+      forms.push([
+        { count: { team: t, pos: ["QB"], role: "cpt" }, op: "atLeast", n: 1 },
+        { count: { team: t, pos: catchers, role: "flex" }, op: "atLeast", n: stacks.cptQb },
+      ]);
+    if (stacks.flexQb !== null)
+      forms.push([
+        { count: { team: t, pos: ["QB"], role: "flex" }, op: "atLeast", n: 1 },
+        { count: { team: t, pos: catchers, role: "cpt" }, op: "atLeast", n: 1 },
+        { count: { team: t, pos: catchers }, op: "atLeast", n: stacks.flexQb },
+      ]);
+    if (!forms.length) forms.push([{ count: { team: t, pos: ["QB"] }, op: "atLeast", n: 1 }]); // a bring-back alone: his QB at either seat
+    for (const parts of forms) ways.push({ and: [...parts, ...back] });
+  }
+  return {
+    id: "stacks",
+    name: stackName(stacks),
+    on: true,
+    if: { not: ways.length === 1 ? ways[0] : { or: ways } },
+    then: [{ set: { role: "cpt" }, op: "none" }],
+  };
+}
+
+/** The stack rule checked by the rules' own validator and compiled for the search: { rules, sets } (if-rules.js compileLineupRules). Throws only on a fault in stackRule. */
+export function compileStacks(stacks, teams) {
+  const checked = validateLineupRules([stackRule(stacks, teams)], { showdown: true });
+  if (checked.error) throw new Error(`the stack rule fails the rules' own check: ${checked.error}`);
+  const { rules, sets } = compileLineupRules(checked.rules, {
+    keyOf: (id) => id,
+    poolKeys: new Set(),
+    offWhy: () => "",
+    teams: new Set(teams),
+  });
+  return { rules, sets };
+}
+
+/** A search candidate as the compiled sets read a man: his person, team, football position and seat. */
+const stackMan = (c) => ({
+  key: c.personId,
+  team: c.team,
+  game: null,
+  pos: String(c.realPos ?? c.pos ?? "")
+    .trim()
+    .toUpperCase(),
+  role: c.pos === "CPT" ? "cpt" : "flex",
+});
+
+/**
+ * exactSearch's ruleGate for compiled rules held to seats (compileStacks): per Captain, the counts of the men placed and, for each set, how many of the FLEX still in the search
+ * order could join; a branch is cut when no finish can keep the rules (if-rules.js rulesCanHold), and a full lineup must break none (brokenRule). Exact: nothing is cut that
+ * some finish would keep.
+ */
+export function stacksGate({ rules, sets }) {
+  const S = sets.length;
+  const memo = new Map();
+  const inOf = (c) => {
+    let m = memo.get(c.id);
+    if (!m) {
+      m = lrMembership(sets, stackMan(c));
+      memo.set(c.id, m);
+    }
+    return m;
+  };
+  return (capt, held, flex) => {
+    const N = new Int16Array(Math.max(1, S));
+    const put = (c, d) => {
+      const m = inOf(c);
+      for (let k = 0; k < S; k++) N[k] += d * m[k];
+    };
+    put(capt, 1);
+    for (const c of held) put(c, 1);
+    // ahead[k][i]: the men of set k among flex[i..], the most that can still join from there.
+    const ahead = Array.from({ length: S }, () => new Int16Array(flex.length + 1));
+    for (let i = flex.length - 1; i >= 0; i--) {
+      const m = inOf(flex[i]);
+      for (let k = 0; k < S; k++) ahead[k][i] = ahead[k][i + 1] + m[k];
+    }
+    let at = 0;
+    let room = 0;
+    const reachOf = (k) => Math.min(room, ahead[k][at]);
+    return {
+      open(start, left) {
+        at = start;
+        room = left;
+        return rulesCanHold(rules, N, reachOf);
+      },
+      leaf: () => brokenRule(rules, N, true) === -1,
+      add: (c) => put(c, 1),
+      remove: (c) => put(c, -1),
+    };
+  };
+}
+
+/** Two ruleGates as one (either may be null): a branch stays open and a lineup stands only where both say so. */
+export function joinGates(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return (capt, held, flex) => {
+    const x = a(capt, held, flex);
+    const y = b(capt, held, flex);
+    return {
+      open: (start, left) => x.open(start, left) && y.open(start, left),
+      leaf: () => x.leaf() && y.leaf(),
+      add(c) {
+        x.add(c);
+        y.add(c);
+      },
+      remove(c) {
+        x.remove(c);
+        y.remove(c);
+      },
+    };
+  };
+}
+
+/**
+ * Whether his locked men (`locked`, candidates) already rule out the stack rule (compileStacks), whatever the rest of the lineup: then his locks win and the rule is off
+ * for the build, with a note. `pool`: the candidates the build may use. Counts the most of each set that could still join (the open Captain seat and the FLEX seats left).
+ */
+export function stacksLockedOut(compiled, locked, pool) {
+  // Only when the locks are the cause: a stack the pool itself cannot make stays on, and the build says no lineup keeps it.
+  return locked.length > 0 && stacksRuledOut(compiled, locked, pool) && !stacksRuledOut(compiled, [], pool);
+}
+
+/** Whether no lineup holding the `locked` men can keep the stack rule, judged on the most of each set that could still join. */
+function stacksRuledOut({ rules, sets }, locked, pool) {
+  const S = sets.length;
+  const N = new Int16Array(Math.max(1, S));
+  for (const c of locked) {
+    const m = lrMembership(sets, stackMan(c));
+    for (let k = 0; k < S; k++) N[k] += m[k];
+  }
+  const people = new Set(locked.map((c) => c.personId));
+  const cptOpen = locked.some((c) => c.pos === "CPT") ? 0 : 1;
+  const flexOpen = SHOWDOWN_SLOTS.length - 1 - locked.filter((c) => c.pos !== "CPT").length;
+  const free = pool.filter((c) => !people.has(c.personId)).map((c) => ({ c, m: lrMembership(sets, stackMan(c)) }));
+  const reachOf = (k) => {
+    let cpt = 0;
+    let flex = 0;
+    for (const { c, m } of free) {
+      if (!m[k]) continue;
+      if (c.pos === "CPT") cpt++;
+      else flex++;
+    }
+    return Math.min(cptOpen, cpt) + Math.min(flexOpen, flex);
+  };
+  // The rule's IF sure to hold means no lineup keeps it: it forbids the Captain every lineup has.
+  return rules.some((r) => r.cond && triReach(r.cond, N, reachOf) === 1);
+}
+
+/**
+ * The independent re-check of a finished lineup, written apart from the engine: whether six men ({team, pos (football position), cpt (true for the Captain)}) keep the
+ * stacks (readStacks' form; null keeps). `teams`: the game's two.
+ */
+export function stacksKept(men, stacks, teams) {
+  if (!stacks) return true;
+  const catchers = new Set(catcherPos(stacks));
+  return teams.some((t) => {
+    const mine = men.filter((m) => m.team === t);
+    const caught = mine.filter((m) => catchers.has(m.pos));
+    const forms = [];
+    if (stacks.cptQb !== null)
+      forms.push(mine.some((m) => m.cpt && m.pos === "QB") && caught.filter((m) => !m.cpt).length >= stacks.cptQb);
+    if (stacks.flexQb !== null)
+      forms.push(
+        mine.some((m) => !m.cpt && m.pos === "QB") && caught.some((m) => m.cpt) && caught.length >= stacks.flexQb,
+      );
+    const stacked = forms.length ? forms.some(Boolean) : mine.some((m) => m.pos === "QB");
+    const back = stacks.bringBack === null || men.filter((m) => m.team !== t).length >= stacks.bringBack;
+    return stacked && back;
+  });
+}
+
+/** The note when the stack rule leaves fewer lineups than asked (showdown-rules.js rulesShortNote's twin), naming the rule. */
+export function stacksShortNote({ made, count, saved, cap, stacks }) {
+  const rule = `the stack rule "${stackName(stacks)}" (${stackSentence(stacks)})`;
+  const limits = `with the locks, the includes, the excludes, the team limits and the $${cap.toLocaleString("en-US")} cap`;
+  if (made === 0 && !saved) return `No lineup keeps ${rule} ${limits}, so no lineups were made.`;
+  const word = (n) => `${n} lineup${n === 1 ? "" : "s"}`;
+  return `${rule[0].toUpperCase()}${rule.slice(1)} allows only ${word(made)}${saved ? " besides the saved ones" : ""} ${limits}; ${made} of the ${count} asked for ${made === 1 ? "was" : "were"} made.`;
+}
+
+/** The note when his locks rule the stack out: it is off for this build, said once. */
+export function stacksLockedNote(stacks) {
+  return `Your locks rule out the stack rule "${stackName(stacks)}", so it is off for these lineups; your locks win.`;
 }

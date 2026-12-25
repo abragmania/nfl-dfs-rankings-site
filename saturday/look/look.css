@@ -829,6 +829,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt #sd-opt-panel>.set4.set2{grid-template-columns:max-content}
   .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 24rem;border-bottom:0;border-right:1px solid var(--ln)}
   .nl .opt #sd-opt-panel>.opt-var-line{flex:1 1 auto}
+  .nl .opt #sd-opt-panel>.sd-stk{flex:1 1 auto} /* the Stacks block takes the rest of its line, as the Variance % row does */
   .nl .opt #sd-opt-panel>.opt-lockinfo{flex:1 1 100%}
   .nl .opt.phone-open .lu.wk{display:contents}
   .nl .opt.phone-open .lu.wk>:is(.luh,.wkh,.wkr){box-sizing:border-box;width:var(--lu-w);margin-left:0.75rem}

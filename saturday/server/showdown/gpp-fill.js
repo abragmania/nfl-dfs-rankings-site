@@ -10,16 +10,16 @@
 // finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=19ff89c876";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=19ff89c876";
-import { buildPool } from "../lineup/showdown-pool.js?v=19ff89c876";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=19ff89c876";
-import { readIncludes } from "../lineup/showdown-includes.js?v=19ff89c876";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=19ff89c876"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=19ff89c876";
-import { checkMeterField } from "./meter-answer.js?v=19ff89c876";
-import { lineupRows } from "./lineup-rows.js?v=19ff89c876";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=19ff89c876";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=a66bd965fe";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=a66bd965fe";
+import { buildPool } from "../lineup/showdown-pool.js?v=a66bd965fe";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=a66bd965fe";
+import { readIncludes } from "../lineup/showdown-includes.js?v=a66bd965fe";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=a66bd965fe"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=a66bd965fe";
+import { checkMeterField } from "./meter-answer.js?v=a66bd965fe";
+import { lineupRows } from "./lineup-rows.js?v=a66bd965fe";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=a66bd965fe";
 
 const FILL_FIELDS = ["locks", "includes", "excludes", "no", "withinPct", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

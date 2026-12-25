@@ -5,7 +5,7 @@
 //   bannerHtml: kept for its callers and always empty since 12-24 (an Out man has only his row's tag; a man missing from the board is our fault, logged).
 // Kickoff times are the DraftKings salary file's own (RULES.md D13, D30), read through classic-seat.js kickoffLookup, never re-derived. Whether a man is Out is the build's own
 // test (out.js outForBuild, R82), so the In / Out switch, the optimizer and the cards agree. The card's own figures stay as they were; only these read the live board.
-import { outForBuild } from "./out.js?v=a0d69d43d1";
+import { outForBuild } from "./out.js?v=a24f29a26c";
 
 export const TAG_NOW_OUT = "now Out";
 export const TAG_OUT = "Out";
