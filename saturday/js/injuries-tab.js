@@ -5,14 +5,14 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=509c0599eb";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=509c0599eb";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=509c0599eb";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=509c0599eb";
-import { teamLogoHtml } from "./player-row.js?v=509c0599eb";
-import { spreadLabel } from "./gamestrip.js?v=509c0599eb";
-import { kickoffClockPart } from "./format.js?v=509c0599eb";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=509c0599eb";
+import { escapeHtml, money, dec1 } from "./format.js?v=0e65ed3f0c";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=0e65ed3f0c";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=0e65ed3f0c";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=0e65ed3f0c";
+import { teamLogoHtml } from "./player-row.js?v=0e65ed3f0c";
+import { spreadLabel } from "./gamestrip.js?v=0e65ed3f0c";
+import { kickoffClockPart } from "./format.js?v=0e65ed3f0c";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=0e65ed3f0c";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -210,7 +210,9 @@ export function tierOf(row) {
   // Backs are numbered RB1, RB2, ... down one list (rank/depth.js), so the third is the last of the rotation.
   const rotates = d.band === "RB" ? d.ordinal <= 3 : d.string <= 2;
   const level = starter && d.ordinal <= (KEY_SLOTS[d.band] ?? 0) ? "key" : rotates ? "rotation" : "deep";
-  const label = starter ? slot : d.string === 2 ? `${slot} backup` : `${slot} #${d.string}`;
+  // One plain form, his position and place on the chart: a starter is his slot (WR3); a backup at a one-slot position counts down
+  // that list (QB2, TE3). A backup at a WR slot has no plain place, so he shows the position only.
+  const label = starter ? slot : d.band === "WR" ? "WR" : `${d.band}${d.string}`;
   return {
     level,
     label,
@@ -280,21 +282,22 @@ function rowHtml(r, canWrite) {
   const b = badgeOf(r);
   const tier = tierOf(r);
   const part = bodyPart(r);
+  // The depth tag stands where the position was, so every man stays on two lines.
   const facts = [
-    escapeHtml(r.pos ?? ""),
+    tier
+      ? `<span class="inj-tier inj-tier-${tier.level} tap-tip" title="${attr(tier.title)}">${escapeHtml(tier.label)}</span>`
+      : escapeHtml(r.pos ?? ""),
     r.salary == null ? DASH : `<b>${escapeHtml(money(r.salary))}</b>`,
     part ? escapeHtml(part) : "",
     `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from ? ` ${escapeHtml(p.from)}` : ""}</span>`,
   ].filter(Boolean);
+  const nameCls = String(r.name ?? "").length > 20 ? "inj-name inj-name-long" : "inj-name";
   return (
     `<div class="inj-row inj-row-${b.cls}" data-id="${attr(r.id)}">` +
     (b.word
-      ? `<div class="inj-who"><span class="inj-name">${escapeHtml(r.name ?? "")}</span>` +
+      ? `<div class="inj-who"><span class="${nameCls}">${escapeHtml(r.name ?? "")}</span>` +
         `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(b.word)}</span>`
-      : `<div class="inj-who"><span class="inj-name tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
-    (tier
-      ? `<span class="inj-tier inj-tier-${tier.level} tap-tip" title="${attr(tier.title)}">${escapeHtml(tier.label)}</span>`
-      : "") +
+      : `<div class="inj-who"><span class="${nameCls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
     `</div><div class="inj-facts">${facts.join(`<i>·</i>`)}</div>` +
     `<div class="inj-set">${statusSegHtml(r, canWrite)}</div></div>`
   );

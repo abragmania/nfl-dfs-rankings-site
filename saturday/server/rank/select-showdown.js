@@ -5,9 +5,9 @@
 //   avgPointsPerGame, avgPoints, flags (source flags only), projBySource ({ <id>: points }; a kicker's holds TwoGun's
 //   alone), kickerRecords (kickers: { <id>: kickers.js record }), ownFlexBySource, ownCptBySource }]; inputs.twogun
 //   and opts as select.js says. Kicker records are scored (kickers-core.js scoreKickers) over the ticked sources only.
-import { blendProjections } from "./blend.js?v=509c0599eb";
-import { mergeOverridesIntoRows, EMPTY_OVERRIDES } from "../overrides/merge.js?v=509c0599eb";
-import { overrideHow } from "../overrides/how.js?v=509c0599eb";
+import { blendProjections } from "./blend.js?v=0e65ed3f0c";
+import { mergeOverridesIntoRows, EMPTY_OVERRIDES } from "../overrides/merge.js?v=0e65ed3f0c";
+import { overrideHow } from "../overrides/how.js?v=0e65ed3f0c";
 import {
   zeroOutRows,
   rowIsOut,
@@ -17,19 +17,19 @@ import {
   rowList,
   listWordsOf,
   listHoldHow,
-} from "./sidelined.js?v=509c0599eb";
-import { valueOf, toNumber } from "./value-core.js?v=509c0599eb";
-import { combineKickerPoints, scoreKickers } from "../sources/projections/kickers-core.js?v=509c0599eb";
+} from "./sidelined.js?v=0e65ed3f0c";
+import { valueOf, toNumber } from "./value-core.js?v=0e65ed3f0c";
+import { combineKickerPoints, scoreKickers } from "../sources/projections/kickers-core.js?v=0e65ed3f0c";
 import {
   flexOwnership,
   captainOwnership,
   ownershipEntry,
   ownLabel,
   judgeCoverage,
-} from "../showdown/ownership-core.js?v=509c0599eb";
-import { upper, fmt, offenceHow, showdownRecipe } from "../showdown/offence-how.js?v=509c0599eb";
-import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords, listHeldWords } from "../twogun/overlay.js?v=509c0599eb";
-import { TWOGUN_ID, APPLIES_TO_SHOWDOWN, ANY, decide, ticksOnlyTwoGunProjection } from "../sources/selection-core.js?v=509c0599eb";
+} from "../showdown/ownership-core.js?v=0e65ed3f0c";
+import { upper, fmt, offenceHow, showdownRecipe } from "../showdown/offence-how.js?v=0e65ed3f0c";
+import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords, listHeldWords } from "../twogun/overlay.js?v=0e65ed3f0c";
+import { TWOGUN_ID, APPLIES_TO_SHOWDOWN, ANY, decide, ticksOnlyTwoGunProjection } from "../sources/selection-core.js?v=0e65ed3f0c";
 import {
   kindsOf,
   tickedWeights,
@@ -45,7 +45,7 @@ import {
   ticksTwoGun,
   staleWith,
   dropsHisFigure,
-} from "./select.js?v=509c0599eb";
+} from "./select.js?v=0e65ed3f0c";
 
 const sumOf = (ids, w) => ids.reduce((s, id) => s + (w[id] ?? 0), 0);
 const isK = (r) => upper(r.pos) === "K";

@@ -812,13 +812,16 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .inj-row-in { border-left-color: var(--success); }
 .inj-who { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
 .inj-name { font-size: 1.25rem; font-weight: 700; }
+/* A very long name is set smaller, never cut, so his badge stays on the name line. */
+.inj-name.inj-name-long { font-size: 1rem; }
 .inj-badge, .inj-tier { padding: 0.0625rem 0.5rem; font-size: 0.8125rem; font-weight: 800; white-space: nowrap; cursor: help; border: 1px solid var(--border); }
 .inj-b-out { background: var(--status-out); border-color: var(--status-out); color: #ffffff; }
 .inj-b-q { border-color: var(--accent); color: var(--accent-text); }
 .inj-b-d { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .inj-b-p { border-color: #4da3ff; color: #4da3ff; }
 .inj-b-in { border-color: var(--success); color: var(--success); }
-.inj-tier-key { border-color: var(--accent); color: var(--accent-text); }
+.inj-facts .inj-tier { padding: 0 0.3125rem; font-size: inherit; line-height: 1.3; }
+.inj-tier-key {border-color: var(--accent); color: var(--accent-text); }
 .inj-facts { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; column-gap: 0.375rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .inj-facts i { font-style: normal; color: var(--text-muted); }
 .inj-missing { color: var(--status-out); }
@@ -829,6 +832,14 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 @media (pointer: coarse) and (orientation: portrait) and (min-width: 600px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } } /* a tablet upright lays out 1180 wide and draws this tab larger */
 @media (max-width: 599px) {
   .inj-grid { grid-template-columns: minmax(0, 1fr); }
+  /* A phone keeps every man to two lines: a smaller name and tighter buttons beside it. */
+  .inj-name { font-size: 1rem; }
+  .inj-name.inj-name-long { font-size: 0.875rem; }
+  .inj-who { flex-wrap: nowrap; gap: 0.375rem; }
+  .inj-badge { padding: 0 0.3125rem; font-size: 0.75rem; }
+  .inj-set .sp-seg-btn { padding: 0.125rem 0.375rem; font-size: 0.8125rem; }
+  .inj-facts { font-size: 0.8125rem; column-gap: 0.25rem; }
+  .inj-row { padding: 0.4375rem 0.5rem; margin: 0 0.375rem 0.375rem; }
   .inj-search { margin-left: 0; width: 100%; }
 }
 .sp-status .st-none { padding: 0.5rem 1.125rem; }

@@ -1,15 +1,15 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=dba7207fd0"; // pure: the public site runs this engine in the browser (D69)
-import { assignSlots } from "./dk-entries.js?v=dba7207fd0";
-import { warn } from "../lib/log.js?v=dba7207fd0";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=dba7207fd0"; // pure leaf: the one ten minute limit
-import { countsTowardStack } from "./stack-rules.js?v=dba7207fd0"; // pure leaf; one copy of the stack predicate
-import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=dba7207fd0"; // pure; per-QB stack settings
-import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=dba7207fd0"; // pure; Min % and soft rules
-import { lineupFactors, varianceNote } from "./sd-variance.js?v=dba7207fd0"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=dba7207fd0"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=dba7207fd0"; // pure; R88 Max total own
+import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=c915521a76"; // pure: the public site runs this engine in the browser (D69)
+import { assignSlots } from "./dk-entries.js?v=c915521a76";
+import { warn } from "../lib/log.js?v=c915521a76";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=c915521a76"; // pure leaf: the one ten minute limit
+import { countsTowardStack } from "./stack-rules.js?v=c915521a76"; // pure leaf; one copy of the stack predicate
+import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=c915521a76"; // pure; per-QB stack settings
+import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=c915521a76"; // pure; Min % and soft rules
+import { lineupFactors, varianceNote } from "./sd-variance.js?v=c915521a76"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=c915521a76"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=c915521a76"; // pure; R88 Max total own
 import {
   brokenRule,
   lrCounts,
@@ -23,7 +23,7 @@ import {
   pacedNotes,
   giveWayDue,
   impossibleIds,
-} from "./if-rules.js?v=dba7207fd0"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
+} from "./if-rules.js?v=c915521a76"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -39,8 +39,8 @@ import {
   stackRuleOf,
   normaliseSettings,
   dkKeyOf,
-} from "./multi-settings.js?v=dba7207fd0";
-import { prepareLineup } from "./multi-prepare.js?v=dba7207fd0";
+} from "./multi-settings.js?v=c915521a76";
+import { prepareLineup } from "./multi-prepare.js?v=c915521a76";
 import {
   configTables,
   cmpCand,
@@ -49,9 +49,9 @@ import {
   availableLists,
   searchOne,
   defenseBans,
-} from "./multi-search.js?v=dba7207fd0";
-import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=dba7207fd0";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=dba7207fd0"; // pure; crawl D7's sentences
+} from "./multi-search.js?v=c915521a76";
+import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=c915521a76";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=c915521a76"; // pure; crawl D7's sentences
 
 function emptyExposure() {
   const out = {};

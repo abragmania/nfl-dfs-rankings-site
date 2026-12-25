@@ -6,8 +6,8 @@
 // the locks, the excludes, the cap and the DraftKings rules. An include of a man who is locked is just the lock.
 // One copy of the checks and sentences for the request checks (server/showdown/generate-request.js, Build's route) and
 // the engine (showdown-multi.js). Pure: the public site runs the engine in the browser (D69).
-import { SHOWDOWN_SLOTS } from "./showdown.js?v=dba7207fd0";
-import { listNames } from "./soft.js?v=dba7207fd0";
+import { SHOWDOWN_SLOTS } from "./showdown.js?v=c915521a76";
+import { listNames } from "./soft.js?v=c915521a76";
 
 /** At most six men can be included: a lineup has six spots. */
 export const MAX_INCLUDES = SHOWDOWN_SLOTS.length;
@@ -220,4 +220,4 @@ export function solveSteered(solve, forced, steer, bend = () => null, plainForce
 
 // The sentence when no lineup can hold every included man lives beside Build's search (showdown.js), which cannot import
 // this file without a cycle; the engine takes it from here.
-export { noIncludeFitSentence } from "./showdown.js?v=dba7207fd0";
+export { noIncludeFitSentence } from "./showdown.js?v=c915521a76";
