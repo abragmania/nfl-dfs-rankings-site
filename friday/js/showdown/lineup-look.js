@@ -2,9 +2,9 @@
 // (lineup-slots.js, D81) and the saved rows (lineup-card.js teamColours / teamColourStyle, team-palette.js slatePalette) wear, and the controls laid out in
 // two rows. Markup helpers only; lineup.js owns the lineup. No colour scale of its own: the palette is classic's, built for the two teams of the game on
 // screen so they always read apart.
-import { escapeHtml } from "../format.js?v=814c654ee4";
-import { slatePalette } from "../team-palette.js?v=814c654ee4";
-import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=814c654ee4"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
+import { escapeHtml } from "../format.js?v=d157869a65";
+import { slatePalette } from "../team-palette.js?v=d157869a65";
+import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=d157869a65"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
 
 const palettes = new Map(); // "DAL,GB" to its palette (one entry per game viewed in this page's life, each a small palette of two teams, so it grows slowly and is not pruned)
 
@@ -32,6 +32,6 @@ export function lineupHeadHtml({ mode = null, filled, seats = 6, locked = 0, con
 }
 
 /** Save as and `Save working lineup`, the classic's `.two` row (look.css `.act .two`); the Build button is in the Build row above it (optimizer standard A13), and no Objective choice is drawn while Projection is the only objective (A21). */
-export function saveRowHtml({ saving, saveName, hasAnySlot }) {
-  return `<div class="two"><label class="savebox">Save as<input type="text" id="sd-lineup-save-name" class="lineup-save-name-input" placeholder="Name (optional)" value="${escapeHtml(saveName)}" /></label><button type="button" id="sd-lineup-save-btn" class="ol lineup-build-btn"${!hasAnySlot || saving ? " disabled" : ""}>${saving ? "Saving…" : "Save working lineup"}</button></div>`;
+export function saveRowHtml({ saving, saveName, full }) {
+  return `<div class="two"><label class="savebox">Save as<input type="text" id="sd-lineup-save-name" class="lineup-save-name-input" placeholder="Name (optional)" value="${escapeHtml(saveName)}" /></label><button type="button" id="sd-lineup-save-btn" class="ol lineup-build-btn"${!full || saving ? " disabled" : ""}>${saving ? "Saving…" : "Save working lineup"}</button></div>`;
 }

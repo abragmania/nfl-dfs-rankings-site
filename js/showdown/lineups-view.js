@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=70e3cdffeb";
-import { cardHtml, exposureHtml, provenanceShort, provenanceText, provenanceTitle } from "./optimizer-view.js?v=70e3cdffeb";
-import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=70e3cdffeb";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=70e3cdffeb";
+import { escapeHtml } from "../format.js?v=a0d69d43d1";
+import { cardHtml, exposureHtml, provenanceShort, provenanceText, provenanceTitle } from "./optimizer-view.js?v=a0d69d43d1";
+import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=a0d69d43d1";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=a0d69d43d1";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=70e3cdffeb"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=70e3cdffeb";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=70e3cdffeb";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=70e3cdffeb";
-import { numberLineups } from "../lineup-tags.js?v=70e3cdffeb";
-import { lineupModeOf } from "../lineup-cash.js?v=70e3cdffeb";
-import { lineupTotals } from "../lineup-totals.js?v=70e3cdffeb";
-import { statusLineHtml } from "../row-message.js?v=70e3cdffeb";
-import { playerFigures } from "./lineup-meter.js?v=70e3cdffeb";
-import { findRow } from "./lineup-saved.js?v=70e3cdffeb";
-import { noLineHtml } from "../no-picks.js?v=70e3cdffeb"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=a0d69d43d1"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=a0d69d43d1";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=a0d69d43d1";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=a0d69d43d1";
+import { numberLineups } from "../lineup-tags.js?v=a0d69d43d1";
+import { lineupModeOf } from "../lineup-cash.js?v=a0d69d43d1";
+import { lineupTotals } from "../lineup-totals.js?v=a0d69d43d1";
+import { statusLineHtml } from "../row-message.js?v=a0d69d43d1";
+import { playerFigures } from "./lineup-meter.js?v=a0d69d43d1";
+import { findRow } from "./lineup-saved.js?v=a0d69d43d1";
+import { noLineHtml } from "../no-picks.js?v=a0d69d43d1"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=70e3cdffeb"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=a0d69d43d1"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,7 +44,7 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=70e3cdffeb";
+} from "./lineups-store.js?v=a0d69d43d1";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -71,6 +71,7 @@ export const freshUi = () => ({
   names: {},
   confirmRemove: null,
   exposureBuild: null,
+  expOpen: false, // the exposure table starts closed (tester F27)
   msg: null,
   knownSaved: new Set(),
 });
@@ -98,11 +99,11 @@ export const viewOf = (ui, builds) =>
 
 /** The bar: the two views with their counts, the Cards | Compare switch (`cmp`: {switchHtml, on}, NBA parity batch 10; none draws no switch), the player filter box, Sort (not drawn
  *  on Compare, which sorts by its own headings) and Mode. */
-export function controlBarHtml(ui, builds, savedCount, cmp = null) {
+export function controlBarHtml(ui, builds, savedCount, cmp = null, discarded = 0) {
   const view = viewOf(ui, builds);
   return `
     <div class="sdl-bar" id="sdl-bar">
-      <span class="sdl-views"><button type="button" class="sdl-btn${view === "recent" ? " active" : ""}" data-sdl-view="recent">Recently generated <b>${countLineups(builds)}</b></button><button type="button" class="sdl-btn${view === "saved" ? " active" : ""}" data-sdl-view="saved">Saved <b>${savedCount}</b></button></span>${cmp?.switchHtml ?? ""}
+      <span class="sdl-views"><button type="button" class="sdl-btn${view === "recent" ? " active" : ""}" data-sdl-view="recent">Recently generated <b>${countLineups(builds) - discarded}</b></button><button type="button" class="sdl-btn${view === "saved" ? " active" : ""}" data-sdl-view="saved">Saved <b>${savedCount}</b></button></span>${cmp?.switchHtml ?? ""}
       <input type="text" class="sdl-filter" id="sdl-text" placeholder="Filter by player..." value="${escapeHtml(ui.text)}" aria-label="Filter by player" autocomplete="off" />
       ${cmp?.on ? "" : `<span class="sdl-group"><span class="sdl-label">Sort</span>${sortButtonsHtml(ui.sort)}</span>`}
       <span class="sdl-group"><span class="sdl-label">Mode</span>${seg(MODES, ui.mode, "data-sdl-mode")}</span>
@@ -209,8 +210,8 @@ export function drawnNotes(notes) {
   ];
 }
 
-function buildHeadHtml(b, ui, exposureOn) {
-  const n = b.lineups.length;
+function buildHeadHtml(b, ui, exposureOn, discarded = 0) {
+  const n = b.lineups.length - discarded;
   const expBtn = `<button type="button" class="sdl-mini sdl-exp-btn${exposureOn ? " active" : ""}" data-sdl-exposure="${escapeHtml(b.id)}" aria-pressed="${exposureOn}" title="Show this build's exposure in the column on the left">Exposure</button>`;
   const remove =
     ui.confirmRemove === b.id
@@ -294,6 +295,8 @@ function recentBodyHtml(v) {
   };
   if (!builds.length) return `<div class="saved-lineups-empty sdl-empty">${EMPTY_RECENT}</div>`;
   const { shown, beforePick } = shownRecent(builds, ui);
+  const gone = v.gone ?? new Map(); // discarded, not yet written: its place is held so nothing moves under the finger
+  const kept = (items) => items.filter((l) => !gone.has(l.uid));
   const all = shown.flatMap((s) => s.items);
   if (!all.length) return `${barOf(ui, 0, beforePick)}<div class="saved-lineups-empty sdl-empty">${noneOf(ui)}</div>`;
   // The exposure column is one build's, as Showdown has it (that build's Min / Max marks, its Captain and FLEX counted apart): the one picked with a header's Exposure button, else the newest on screen after the Mode filter.
@@ -302,50 +305,57 @@ function recentBodyHtml(v) {
     of.items.length === of.build.lineups.length &&
     of.build.lineups.length === of.build.made &&
     of.build.made >= (of.build.marks?.asked ?? Infinity);
-  const exposure = exposureHtml(
-    of.items,
-    board,
-    v.exp,
-    whole ? of.build.marks : null,
-    pickOf(ui),
-    sidesOn(ui) ? beforePick : null,
-    "built",
-  ); // no title of its own: the build's head already says which and when (tester's D26)
+  const exposure = ui.expOpen
+    ? exposureHtml(
+        kept(of.items),
+        board,
+        v.exp,
+        whole && kept(of.items).length === of.items.length ? of.build.marks : null,
+        pickOf(ui),
+        sidesOn(ui) ? beforePick : null,
+        "built",
+      )
+    : ""; // no title of its own: the build's head already says which and when (tester's D26)
   const savedHere = (b, l) => isSaved(l, v.savedKeys[b.mode], v.personOf) || Boolean(ui.knownSaved?.has(l.uid)); // knownSaved: answered "already saved" while this page's list could not show the twin
   const blocks = shown
     .map(({ build: b, items }) => {
       const cash = b.mode === "cash";
       const cards = items
         .map((l) =>
-          withSameTag(
-            withNoLine(
-              cardHtml(l, l.index, {
-                cash,
-                basis: b.basis,
-                objective: b.objective,
-                busy: v.busy,
-                saved: savedHere(b, l),
-                board,
-                confirm: v.confirm ?? null,
-              }),
-              b.no,
-            ),
-            sameTag(l),
-          ),
+          gone.has(l.uid)
+            ? `<div class="sdl-gone" style="min-height:${gone.get(l.uid)}px">Discarded</div>`
+            : withSameTag(
+                withNoLine(
+                  cardHtml(l, l.index, {
+                    cash,
+                    basis: b.basis,
+                    objective: b.objective,
+                    busy: v.busy,
+                    saved: savedHere(b, l),
+                    board,
+                    confirm: v.confirm ?? null,
+                  }),
+                  b.no,
+                ),
+                sameTag(l),
+              ),
         )
         .join("");
       const bends =
         items.length === b.lineups.length && b.lineups.length === b.made ? bendsLineHtml(b.bends, b.made) : "";
-      return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, b.id === of.build.id)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
+      return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, ui.expOpen && b.id === of.build.id, b.lineups.length - kept(b.lineups).length)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
     })
     .join("");
-  const unsaved = shown.reduce((n, { build: b, items }) => n + items.filter((l) => !savedHere(b, l)).length, 0);
+  const unsaved = shown.reduce((n, { build: b, items }) => n + kept(items).filter((l) => !savedHere(b, l)).length, 0);
   const stars = starStripOf(
     board,
     index,
-    builds.filter((b) => modeMatches(b.mode, ui.mode)).flatMap((b) => b.lineups.map((l) => l.slots)),
+    builds.filter((b) => modeMatches(b.mode, ui.mode)).flatMap((b) => kept(b.lineups).map((l) => l.slots)),
   ); // before the player box and the chosen men, as NBA's inMode
-  return `${saveAllHtml(unsaved, v.busy, all.length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>`;
+  const toast = gone.size
+    ? `<div class="sdl-toast" role="status">${gone.size} discarded<button type="button" class="sdl-btn" data-sdl-undo>Undo</button></div>`
+    : "";
+  return `${saveAllHtml(unsaved, v.busy, kept(all).length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>${toast}`;
 }
 
 /** The row pinned under the bar (tester C1). Save all unsaved (N, the shown cards not yet saved): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09), none when every shown card is saved; and Download, every shown lineup in one file. */
@@ -358,7 +368,9 @@ function saveAllHtml(unsaved, busy, shownCount) {
 
 /** The uids Save all acts on: every shown card (the Mode switch, the player box and the chosen men decide which), builds newest first; the save skips the ones already saved and says how many (Adam 6:30 PM 11-09). */
 export function shownRecentUids(v) {
-  return shownRecent(v.builds, v.ui).shown.flatMap(({ items }) => items.map((l) => l.uid));
+  return shownRecent(v.builds, v.ui).shown.flatMap(({ items }) =>
+    items.map((l) => l.uid).filter((uid) => !v.gone?.has(uid)),
+  );
 }
 
 /** Saved: `v` adds {saved: {loaded, error, lineups}, cardOf(lineup, numbers), dk: {selected, status}}. Most recently saved first; the saved cards draw the live board as they do everywhere. */
@@ -404,21 +416,25 @@ function savedBodyHtml(v) {
     index,
     saved.lineups.filter((l) => modeMatches(lineupModeOf(l), ui.mode)).map((l) => l.slots),
   );
-  const exposure = exposureHtml(
-    shown.map((l) => savedView(l, index)),
-    board,
-    v.exp,
-    null,
-    pickOf(ui),
-    sidesOn(ui) ? typed.length : null,
-    "saved",
-  );
+  const exposure = `<button type="button" class="sdl-mini sdl-exp-btn${ui.expOpen ? " active" : ""}" data-sdl-exp-toggle aria-pressed="${Boolean(ui.expOpen)}">Exposure</button>${
+    ui.expOpen
+      ? exposureHtml(
+          shown.map((l) => savedView(l, index)),
+          board,
+          v.exp,
+          null,
+          pickOf(ui),
+          sidesOn(ui) ? typed.length : null,
+          "saved",
+        )
+      : ""
+  }`;
   const dk = dkDownloadHtml({
     count: shown.filter((l) => v.dk.selected.has(l.id)).length,
     total: shown.length,
     status: v.dk.status,
   });
-  return `${spTop}${dk}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups"><div class="saved-lineups-list sdl-cards">${shown.map(cardOf).join("")}</div></div></div>${sp ? spotFootHtml(sp) : ""}`;
+  return `${spTop}${dk}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups"><div class="saved-lineups-list sdl-cards">${shown.map(cardOf).join("")}</div></div></div>${sp ? spotFootHtml(sp) : ""}`;
 }
 
 /** NBA parity batch 12: the Spot filter over a list (every lineup with no spots adapter). */
@@ -448,7 +464,9 @@ function compareInput(v, view) {
   const bar = (shown, total) => filterBarHtml(chipsOf(v.ui), shown, total, null, withoutChipsOf(v.ui));
   if (view === "recent") {
     if (!v.builds.length) return null;
-    const { shown, beforePick } = shownRecent(v.builds, v.ui);
+    const recent = shownRecent(v.builds, v.ui);
+    const { beforePick } = recent;
+    const shown = recent.shown.map((s) => ({ ...s, items: s.items.filter((l) => !v.gone?.has(l.uid)) }));
     return {
       shown,
       bar: bar(

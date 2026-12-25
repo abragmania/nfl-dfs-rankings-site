@@ -1,17 +1,19 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=814c654ee4";
-import { nextExpSort } from "../lineup-exposure.js?v=814c654ee4";
-import { heightVar } from "../pin-list.js?v=814c654ee4";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=814c654ee4";
-import { uniqueSavedName } from "../lineup.js?v=814c654ee4";
-import { postShowdownLineup } from "./api.js?v=814c654ee4";
-import { requestFailureText } from "./read-json.js?v=814c654ee4";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=814c654ee4";
-import { optimizerState } from "./optimizer.js?v=814c654ee4";
-import { saveExp } from "./view-memory.js?v=814c654ee4";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=814c654ee4";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=d157869a65";
+import { nextExpSort } from "../lineup-exposure.js?v=d157869a65";
+import { heightVar } from "../pin-list.js?v=d157869a65";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=d157869a65";
+import { uniqueSavedName } from "../lineup.js?v=d157869a65";
+import { postShowdownLineup } from "./api.js?v=d157869a65";
+import { requestFailureText } from "./read-json.js?v=d157869a65";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=d157869a65";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=d157869a65";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=d157869a65";
+import { cardMeterHtml } from "./optimizer-view.js?v=d157869a65";
+import { saveExp } from "./view-memory.js?v=d157869a65";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=d157869a65";
 import {
   keptBuilds,
   keptNote,
@@ -24,8 +26,8 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=814c654ee4";
-import { takeWantedView } from "./lineups-nav.js?v=814c654ee4";
+} from "./lineups-store.js?v=d157869a65";
+import { takeWantedView } from "./lineups-nav.js?v=d157869a65";
 import {
   freshUi,
   controlBarHtml,
@@ -33,27 +35,29 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=814c654ee4";
-import { statusLineHtml } from "../row-message.js?v=814c654ee4";
-import { fitNames } from "../look-row.js?v=814c654ee4"; // NBA parity batch 7
-import { nextSort } from "../lineup-sort.js?v=814c654ee4"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=814c654ee4";
+} from "./lineups-view.js?v=d157869a65";
+import { statusLineHtml } from "../row-message.js?v=d157869a65";
+import { fitNames } from "../look-row.js?v=d157869a65"; // NBA parity batch 7
+import { nextSort } from "../lineup-sort.js?v=d157869a65"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=d157869a65";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=814c654ee4"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=814c654ee4";
-import { wireSpots } from "../saved-spots.js?v=814c654ee4";
-import { showdownSpots } from "./sd-spots.js?v=814c654ee4"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=d157869a65"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=d157869a65";
+import { wireSpots } from "../saved-spots.js?v=d157869a65";
+import { showdownSpots } from "./sd-spots.js?v=d157869a65"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
 let uiKey = null; // the game the bar's choices belong to
 let last = null; // {container, board, key}: what the last draw was given
-let saving = false;
+let queue = null; // the cards a running save still has to do: a tap while it runs joins it, never lost (tester F11)
+const gone = new Map(); // discarded cards not yet written: uid -> the card's height, held on screen until he moves on, so Undo works and nothing jumps (tester F12)
+const meters = new Map(); // a saved GPP card's meter line by what it was measured for (tester F35)
 let seenBuilds = { key: null, ids: new Set() }; // the builds the last draw showed, so a new one clears the old message
 let textTimer = null; // the player box's pause before the lists redraw
 export const TEXT_PAUSE_MS = 150;
@@ -62,6 +66,26 @@ const redraw = () => {
   if (last && !last.container.hidden) draw();
 };
 setLineupsRedraw(redraw); // a saved card's rename, delete or load in lineup.js redraws this tab too
+setSavedSource(() => lineupsHands().saved.lineups);
+
+/** Writes the discards he did not undo. */
+function flushGone() {
+  if (!gone.size || !last) return;
+  const uids = [...gone.keys()];
+  gone.clear();
+  for (const uid of uids) discardKeptLineup(uiKey, uid);
+}
+// A tap anywhere off this tab (another tab, the header) or leaving the page ends the chance to undo.
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (gone.size && last?.container.contains?.(e.target) === false) flushGone();
+    },
+    true,
+  );
+  globalThis.window?.addEventListener?.("pagehide", flushGone);
+}
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
 onPullFacts((kind) => {
   if (kind === "showdown") redraw();
@@ -92,7 +116,10 @@ function viewData(hands) {
   const { board, key } = last;
   // A new build makes the last message (a download's line, a save's answer) old news: it goes on the build's first draw.
   const buildIds = keptBuilds(key).map((b) => b.id);
-  if (seenBuilds.key === key && buildIds.some((id) => !seenBuilds.ids.has(id))) setMsg("");
+  if (seenBuilds.key === key && buildIds.some((id) => !seenBuilds.ids.has(id))) {
+    setMsg("");
+    gone.clear(); // a new Build replaced the list the discards were from
+  }
   seenBuilds = { key, ids: new Set(buildIds) };
   const index = boardIndex(board);
   const saved = hands.saved;
@@ -109,7 +136,8 @@ function viewData(hands) {
     },
     exp: optimizerState().exp,
     confirm: hands.confirm,
-    busy: saving || hands.busy,
+    busy: hands.busy, // a running save disables nothing: the next tap joins it
+    gone,
     cardOf: hands.cardOf,
     dk: hands.dk,
     spots: spotsOf(hands, key), // NBA parity batch 12: Spots on Saved (sd-spots.js)
@@ -154,7 +182,8 @@ function draw() {
       : null; // the player box keeps the keyboard and its caret across the redraw
   const hands = lineupsHands(board, key);
   syncSdCompare(key, keptBuilds(key)); // NBA parity batch 10: a new Build resets Compare (Adam 12:36 PM)
-  container.innerHTML = `${controlBarHtml(ui, keptBuilds(key), hands.saved.lineups.length, { switchHtml: sdCompareSwitchHtml(key), on: sdCompareOn(key) })}<div id="sdl-body">${bodyHtml(viewData(hands))}</div>`;
+  const data = viewData(hands); // first: a new Build drops the pending discards before the bar counts them
+  container.innerHTML = `${controlBarHtml(ui, data.builds, hands.saved.lineups.length, { switchHtml: sdCompareSwitchHtml(key), on: sdCompareOn(key) }, gone.size)}<div id="sdl-body">${bodyHtml(data)}</div>`;
   wireSdCompare(container, () => last.key, redraw); // NBA parity batch 10: the switch, the Compare controls and Escape (wired once per box)
   wireBar(container, hands);
   wireBody(container, hands);
@@ -186,6 +215,7 @@ function paintBody() {
 function wireBar(container, hands) {
   container.querySelectorAll("[data-sdl-view]").forEach((btn) =>
     btn.addEventListener("click", () => {
+      flushGone();
       ui.view = btn.dataset.sdlView;
       ui.chosen = [];
       ui.without = []; // NBA parity batch 1 (rules repo 1:17 PM 11-29): a view change clears both sides
@@ -197,12 +227,14 @@ function wireBar(container, hands) {
   );
   container.querySelectorAll("[data-sdl-sort]").forEach((btn) =>
     btn.addEventListener("click", () => {
+      flushGone();
       ui.sort = nextSort(ui.sort, btn.dataset.sdlSort, SORT_KEYS);
       draw();
     }),
   ); // a second click on the lit sort reverses it (classic's nextSort)
   container.querySelectorAll("[data-sdl-mode]").forEach((btn) =>
     btn.addEventListener("click", () => {
+      flushGone();
       ui.mode = btn.dataset.sdlMode;
       draw();
     }),
@@ -227,15 +259,29 @@ function wireBody(body, hands) {
   body
     .querySelectorAll("[data-sd-opt-load]")
     .forEach((btn) => btn.addEventListener("click", () => hands.requestLoad(btn.dataset.sdOptLoad)));
-  body
-    .querySelectorAll("[data-sd-opt-discard]")
-    .forEach((btn) => btn.addEventListener("click", () => discardKeptLineup(key, btn.dataset.sdOptDiscard)));
+  body.querySelectorAll("[data-sd-opt-discard]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      gone.set(btn.dataset.sdOptDiscard, btn.closest?.(".opt-card")?.offsetHeight ?? 0);
+      draw();
+    }),
+  );
+  body.querySelector("[data-sdl-undo]")?.addEventListener("click", () => {
+    gone.delete([...gone.keys()].pop()); // the last one discarded comes back first
+    draw();
+  });
+  // A build's Exposure button opens its table; the open one's closes it.
   body.querySelectorAll("[data-sdl-exposure]").forEach((btn) =>
     btn.addEventListener("click", () => {
+      const open = btn.getAttribute?.("aria-pressed") === "true";
+      ui.expOpen = !open;
       ui.exposureBuild = btn.dataset.sdlExposure;
       paintBody();
     }),
   );
+  body.querySelector("[data-sdl-exp-toggle]")?.addEventListener("click", () => {
+    ui.expOpen = !ui.expOpen;
+    paintBody();
+  });
   body
     .querySelectorAll("[data-sdl-download]")
     .forEach((btn) => btn.addEventListener("click", () => downloadBuild(btn.dataset.sdlDownload)));
@@ -325,6 +371,60 @@ function wireBody(body, hands) {
   ); // Compare: the held men's rows grey (page state, off on reload)
   hands.wireSaved(body, () => savedShown(hands.saved.lineups, ui, board, spotsOf(hands, key)));
   if (viewOf(ui, keptBuilds(key)) === "saved") wireSpots(spotsOf(hands, key), body); // NBA parity batch 12
+  paintSavedMeters(body, hands);
+}
+
+/** A saved GPP card's copies and percent off best, as a built card shows them (tester F35), measured by the meter the rating box uses; each answer is kept. */
+function paintSavedMeters(root, hands) {
+  const holders = root.querySelectorAll("[data-sd-saved-meter]");
+  if (!holders.length || !optimizerLive()) return;
+  const { board, key } = last;
+  const { personOf } = boardIndex(board);
+  const excludes = optimizerExcludes("gpp");
+  const person = (s) => ({ id: personOf.get(String(s.playerId)) ?? String(s.playerId) });
+  const show = (id, html) => {
+    const el = [...(last?.container.querySelectorAll("[data-sd-saved-meter]") ?? [])].find(
+      (x) => x.dataset.sdSavedMeter === id,
+    );
+    if (el) el.innerHTML = html;
+  };
+  for (const el of holders) {
+    const id = el.dataset.sdSavedMeter;
+    const slots = hands.saved.lineups.find((l) => l.id === id)?.slots ?? [];
+    const cpt = slots.find((s) => String(s.slot).toUpperCase() === "CPT");
+    const body = meterRequestBody(
+      board,
+      cpt ? person(cpt) : null,
+      slots.filter((s) => s !== cpt).map(person),
+      excludes,
+    );
+    if (!body) {
+      el.textContent = "Not measured";
+      continue;
+    }
+    const sig = JSON.stringify([key, board?.generatedAt, board?.figures?.key, body]);
+    let entry = meters.get(sig);
+    if (entry?.html) {
+      el.innerHTML = entry.html;
+      continue;
+    }
+    if (!entry) {
+      entry = {};
+      entry.done = postLineupMeter(key, body, undefined, "gpp").then((data) => {
+        if (!data || data.ok === false) throw new Error(data?.error?.message ?? "no answer");
+        entry.html = cardMeterHtml(data);
+      });
+      meters.set(sig, entry);
+    }
+    entry.done.then(
+      () => show(id, entry.html),
+      (e) => {
+        meters.delete(sig);
+        console.warn("Saved card: the lineup could not be measured", e);
+        show(id, "Not measured");
+      },
+    );
+  }
 }
 
 /**
@@ -333,21 +433,27 @@ function wireBody(body, hands) {
  * The run says what it saved, what it skipped and what it could not save (save-outcome.js); a single card says nothing unless it failed. Saved marks what this run saved.
  */
 async function saveBuilt(uids) {
-  if (saving || !last || !uids.length) return;
+  if (!last || !uids.length) return;
+  if (queue) {
+    queue.push(...uids.filter((uid) => !queue.includes(uid)));
+    return;
+  }
   const { board, key } = last;
   const index = boardIndex(board);
-  saving = true;
+  queue = [...uids];
+  const done = new Set();
   try {
     setMsg("");
-    paintBody();
     const skipped = [];
     const failed = [];
     const justSaved = [];
     const answeredSaved = [];
     let saved = 0;
     let stopped = null; // the reason the run stopped: every card after it is listed as not saved with it (G62)
-    for (const uid of uids) {
+    for (const uid of queue) {
+      // the queue grows while this runs (an array's iterator reads what is added)
       if (last?.key !== key) break; // another game on screen now: nothing of this run is shown there
+      done.add(uid);
       const found = findKept(key, uid);
       if (!found) {
         failed.push({ name: "a lineup", reason: "it is no longer on the list" });
@@ -406,12 +512,17 @@ async function saveBuilt(uids) {
             ui.knownSaved.add(a.uid);
       }
       hands.markJustSaved(justSaved);
-      const said = saveOutcome({ asked: uids.length, saved, skipped, failed });
-      setMsg(said.text, said.tone);
+      // Single taps say nothing unless one failed: a line appearing over the cards would move them under the next tap.
+      if (uids.length > 1 || queue.length === 1 || failed.length) {
+        const said = saveOutcome({ asked: queue.length, saved, skipped, failed });
+        setMsg(said.text, said.tone);
+      }
     }
   } finally {
-    saving = false; // a throw anywhere in the run never leaves Save stuck off
+    const left = last?.key === key ? queue.filter((uid) => !done.has(uid)) : [];
+    queue = null; // a throw anywhere in the run never leaves Save stuck
     redraw();
+    if (left.length) saveBuilt(left); // tapped while the run was finishing
   }
 }
 
@@ -420,7 +531,13 @@ function downloadBuild(id) {
   const { board, key } = last;
   const build = keptBuilds(key).find((b) => b.id === id);
   if (!build) return;
-  writeCsv(named(build.mode, build.lineups), `${key}-${build.mode}`);
+  writeCsv(
+    named(
+      build.mode,
+      build.lineups.filter((l) => !gone.has(l.uid)),
+    ),
+    `${key}-${build.mode}`,
+  );
 }
 
 /** The pinned row's Download: every lineup on screen (the Mode switch, the player box and the chosen men decide which) in one file. */

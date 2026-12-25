@@ -5,28 +5,28 @@
 // pure settings and request rules, optimizer-view.js the markup. lineup.js calls syncOptimizer before each draw, puts the pieces
 // in its panel and calls wireOptimizer after; the player pool (pool.js) asks poolControls for each row's boxes and buttons.
 // Live app only (as the meter): the published site and sample mode have no generate route, so nothing here is drawn there.
-import { isSampleMode } from "../api.js?v=70e3cdffeb";
-import { bumpControlHtml, bumpFigureOnlyHtml, wireBumpButtons, bumpPatch } from "../bump-control.js?v=70e3cdffeb"; // Adam 2026-10-22: ± bump on the pool rows' projection (its own column since A1)
-import { rowResetPatch } from "../row-reset.js?v=70e3cdffeb"; // B12 (round 3): the row's reset
-import { resetXHtml } from "../typed-proj.js?v=70e3cdffeb";
-import { limitsCrossed } from "../limit-cross.js?v=70e3cdffeb"; // item 18
-import { wireLimitBox, flushOpenLimit, limitRefusals } from "../limit-box.js?v=70e3cdffeb"; // A3 (round 4): the pool's Min % and Max % boxes save when they close, as classic's do
-import { projEditHtml, ownEditHtml, isTyped, starHtml } from "./pool-edit.js?v=70e3cdffeb"; // B2, B3: the star, the typed Proj and Own
-import { statusSwitchHtml } from "../status-switch.js?v=70e3cdffeb"; // Adam 2026-11-12: In / Out / Auto
-import { onSitePage } from "../tabs.js?v=70e3cdffeb"; // the one is-site check
-import { parsePct } from "../lineup.js?v=70e3cdffeb";
-import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js?v=70e3cdffeb";
-import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=70e3cdffeb";
-import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js?v=70e3cdffeb"; // A10: the one exposure table's sort and Seat filter
-import { rememberedExp, saveExp } from "./view-memory.js?v=70e3cdffeb"; // A9: kept per game in the browser's one memory
+import { isSampleMode } from "../api.js?v=a0d69d43d1";
+import { bumpControlHtml, bumpFigureOnlyHtml, wireBumpButtons, bumpPatch } from "../bump-control.js?v=a0d69d43d1"; // Adam 2026-10-22: ± bump on the pool rows' projection (its own column since A1)
+import { rowResetPatch } from "../row-reset.js?v=a0d69d43d1"; // B12 (round 3): the row's reset
+import { resetXHtml } from "../typed-proj.js?v=a0d69d43d1";
+import { limitsCrossed } from "../limit-cross.js?v=a0d69d43d1"; // item 18
+import { wireLimitBox, flushOpenLimit, limitRefusals } from "../limit-box.js?v=a0d69d43d1"; // A3 (round 4): the pool's Min % and Max % boxes save when they close, as classic's do
+import { projEditHtml, ownEditHtml, isTyped, starHtml } from "./pool-edit.js?v=a0d69d43d1"; // B2, B3: the star, the typed Proj and Own
+import { statusSwitchHtml } from "../status-switch.js?v=a0d69d43d1"; // Adam 2026-11-12: In / Out / Auto
+import { onSitePage } from "../tabs.js?v=a0d69d43d1"; // the one is-site check
+import { parsePct } from "../lineup.js?v=a0d69d43d1";
+import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js?v=a0d69d43d1";
+import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=a0d69d43d1";
+import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js?v=a0d69d43d1"; // A10: the one exposure table's sort and Seat filter
+import { rememberedExp, saveExp } from "./view-memory.js?v=a0d69d43d1"; // A9: kept per game in the browser's one memory
 const persistExp = () => saveExp(opt.key, opt.exp);
-import { getShowdowns, supports, stopShowdownLineupGenerate, canStopShowdownLineupGenerate } from "./api.js?v=70e3cdffeb"; // supports: D71, what the public site implements
-import { afterBuildingDelay, goSitsBelow, stopFailure } from "../lineup-stop.js?v=70e3cdffeb";
-import { createNoticeController } from "../build-notice.js?v=70e3cdffeb"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Make row is off screen
-import { answerTone } from "../row-message.js?v=70e3cdffeb";
-import { resyncMeterExcludes } from "./lineup-meter.js?v=70e3cdffeb";
-import { resyncSwapsExcludes } from "./lineup-swaps.js?v=70e3cdffeb";
-import { requestFailureText } from "./read-json.js?v=70e3cdffeb"; // the one JSON reader (🔵 866b0ce B3, B4)
+import { getShowdowns, supports, stopShowdownLineupGenerate, canStopShowdownLineupGenerate } from "./api.js?v=a0d69d43d1"; // supports: D71, what the public site implements
+import { afterBuildingDelay, goSitsBelow, stopFailure } from "../lineup-stop.js?v=a0d69d43d1";
+import { createNoticeController } from "../build-notice.js?v=a0d69d43d1"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Make row is off screen
+import { answerTone } from "../row-message.js?v=a0d69d43d1";
+import { resyncMeterExcludes } from "./lineup-meter.js?v=a0d69d43d1";
+import { resyncSwapsExcludes } from "./lineup-swaps.js?v=a0d69d43d1";
+import { requestFailureText } from "./read-json.js?v=a0d69d43d1"; // the one JSON reader (🔵 866b0ce B3, B4)
 import {
   postShowdownGenerate,
   putShowdownOverrides,
@@ -34,12 +34,12 @@ import {
   resultsFromAnswer,
   savedKeysOf,
   saveBody,
-} from "./optimizer-requests.js?v=70e3cdffeb"; // the requests and plain shapes, moved out in round 4
-import * as S from "./optimizer-state.js?v=70e3cdffeb";
-import * as V from "./optimizer-view.js?v=70e3cdffeb";
-import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js?v=70e3cdffeb"; // each tab's own batch and messages
-import { keepBuild, newestKept } from "./lineups-store.js?v=70e3cdffeb"; // the Lineups tab's kept builds: a finished build goes there, not onto this screen
-import { openLineupsRecent } from "./lineups-nav.js?v=70e3cdffeb";
+} from "./optimizer-requests.js?v=a0d69d43d1"; // the requests and plain shapes, moved out in round 4
+import * as S from "./optimizer-state.js?v=a0d69d43d1";
+import * as V from "./optimizer-view.js?v=a0d69d43d1";
+import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js?v=a0d69d43d1"; // each tab's own batch and messages
+import { keepBuild, newestKept, savedKeySet, isSaved } from "./lineups-store.js?v=a0d69d43d1"; // the Lineups tab's kept builds: a finished build goes there, not onto this screen
+import { openLineupsRecent } from "./lineups-nav.js?v=a0d69d43d1";
 
 const browserStorage = () => window.localStorage;
 const BUSY_TEXT = "Lineups are already being made; try again when that finishes.";
@@ -91,10 +91,32 @@ export function setTabSwitchGate(fn) {
   tabSwitchGate = typeof fn === "function" ? fn : null;
 }
 
-/** The excludes of the mode on screen (candidate ids, as the generate body sends them), for the builder's meter (🔵 866b0ce B1:
- *  its gap to best is then measured as a batch card's is); none off the live app, where no exclude can be set. */
-export function optimizerExcludes() {
-  return optimizerLive() ? [...modeState().excludes] : [];
+/** The men `mode` (the one on screen by default) keeps out of a Build (candidate ids), for every meter (🔵 866b0ce B1): its excludes, and its NO
+ *  men that Build would exclude (not locked, included or seated), so "best possible" is the one figure the batch cards are measured against
+ *  (tester F23: the cards read 78.3 and the rating box 79.0). None off the live app. */
+export function optimizerExcludes(mode = opt.ks.mode) {
+  if (!optimizerLive()) return [];
+  const ms = opt.ks[mode];
+  const { personOf } = S.boardIndex(servedBoard);
+  const person = (id) => personOf.get(String(id)) ?? String(id);
+  const held = new Set([...ms.locks, ...ms.includes, ...seatedNow(servedBoard)].map(person));
+  const no = (ms.no ?? []).map(String).filter((id) => personOf.has(id) && !held.has(person(id)));
+  return [...new Set([...ms.excludes, ...no])];
+}
+let servedBoard = null; // the board last drawn (syncOptimizer), for the ids above
+
+// The game's saved lineups (lineups-screen.js registers the reader), so the Build row can say how many unsaved lineups a Build replaces.
+let savedSource = () => null;
+export function setSavedSource(fn) {
+  savedSource = typeof fn === "function" ? fn : () => null;
+}
+/** How many lineups of the kept build of this tab's mode are not saved (a Build replaces that build; tester F10). */
+function unsavedKept(board) {
+  const newest = newestKept(opt.key, opt.ks.mode);
+  if (!newest) return 0;
+  const { personOf } = S.boardIndex(board ?? servedBoard);
+  const saved = savedKeySet(savedSource() ?? [], opt.ks.mode, personOf);
+  return newest.lineups.filter((l) => !isSaved(l, saved, personOf)).length;
 }
 
 /** The ids the swaps never offer as a swap-in: the mode's excludes and its NO men (FLEX ids, each the man), since a swap-in is
@@ -178,6 +200,7 @@ function shownUids() {
 
 /** Before each draw: another showdown loads its own settings and drops the last one's batch; ids gone from the board are dropped. */
 export function syncOptimizer(key, board) {
+  servedBoard = board;
   if (key !== opt.key) {
     opt.key = key;
     opt.ks = key ? S.readKeyState(storage, key) : S.defaultKeyState();
@@ -330,6 +353,8 @@ async function doGenerate(ctx) {
       tone: tabNow().errorTone === "warn" ? "warn" : "error",
     });
   if (!stale) buildFinished(); // Adam 11-27 (NBA parity batch 4): the view filters come off; another game on screen gets nothing
+  // Tester F9: the built lineups come up without another tap, unless he has gone to another game, mode or tab while it ran.
+  if (made && opt.ks.mode === mode && !ctx.container?.closest?.("[hidden]")) openLineupsRecent();
 }
 
 // The filter bar covers the page's top only while it is stuck there; on an iPad the Optimizer is drawn above it, so a bar still lower down the
@@ -453,6 +478,7 @@ export function optimizerGoRowHtml(board) {
     stopError: opt.stopError,
     done: opt.doneNote && Boolean(opt.results),
     built: newestKept(opt.key, opt.ks.mode)?.lineups.length ?? 0,
+    replaces: showing() ? 0 : unsavedKept(board),
   });
 }
 
@@ -675,7 +701,7 @@ export function wirePoolControls(listEl, ctx) {
       setModeState(next);
       ctx.repaintPool();
       refreshLines(ctx.container, ctx.board);
-      if (next.excludes !== ms.excludes) resyncMeterExcludes(optimizerExcludes()); // the builder's meter re-measures against the same best as the batch (B1)
+      if (next.excludes !== ms.excludes || next.no !== ms.no) resyncMeterExcludes(optimizerExcludes()); // the builder's meter re-measures against the same best as the batch (B1)
       if (next.excludes !== ms.excludes || next.no !== ms.no) resyncSwapsExcludes(swapExcludes(ctx.board)); // after the meter: an excluded or NO man is no longer offered as a swap
     });
   });

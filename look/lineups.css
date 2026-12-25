@@ -181,6 +181,18 @@
 #sd-lineups-panel.nl .opt-exp-table td.opt-exp-name{text-align:left}
 #sd-lineups-panel.nl .opt-exp-table{font-size:0.6875rem} /* the look's monospace is wider: the table stays inside its column */
 #sd-lineups-panel.nl select{font-family:"Space Grotesk",sans-serif} /* "no letter" whole in its box */
+/* The exposure table starts closed and takes only the width of its columns (tester F27). */
+#sd-lineups-panel.nl .sdl-grid.sdl-exp-closed{grid-template-columns:minmax(0,1fr);row-gap:0.375rem}
+#sd-lineups-panel.nl .sdl-exposure{min-width:0}
+#sd-lineups-panel.nl .sdl-exposure :is(.opt-exp-box,.opt-exp-table){width:fit-content;max-width:100%}
+/* A discarded card's place is held, and Undo sits off the cards at the foot of the screen (tester F12). */
+#sd-lineups-panel.nl .sdl-gone{display:flex;align-items:center;justify-content:center;border:1px dashed var(--ln);color:var(--dim);font-size:0.75rem}
+#sd-lineups-panel.nl .sdl-toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:1rem;padding:0.5rem 0.75rem;background:var(--p);border:1px solid var(--am);color:var(--tx);font-size:0.8125rem;font-weight:700;white-space:nowrap}
+/* A saved card's head is one line, as a built card's, so neighbours' rows line up; its meter line keeps its room before the figures land (tester F35). */
+#sd-lineups-panel.nl .sdl-cards .saved-lineup-card-head{flex-wrap:nowrap}
+#sd-lineups-panel.nl .sdl-cards .saved-lineup-card-head:has(.saved-lineup-badge-danger){flex-wrap:wrap}
+#sd-lineups-panel.nl .sdl-cards .saved-lineup-name-btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sd-lineups-panel.nl .sd-saved-meter{min-height:2.25rem;font-size:0.6875rem;color:var(--dim)}
 
 /* The spot filter: each button on one line; the row wraps between buttons. */
 .nl #lineups .lt-sort button{white-space:nowrap}

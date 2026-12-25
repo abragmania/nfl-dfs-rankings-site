@@ -976,7 +976,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl :is(#filterbar,#sd-filterbar) .fil .salb{width:4rem}
   .nl :is(#filterbar,#sd-filterbar) .fil .reset-btn:disabled{display:none} /* nothing to reset: it took a row of its own */
   .nl .games{margin:0.25rem 0 0}
-  .nl .gs-toggle{position:relative;bottom:0;display:block;margin:0.125rem 0 -1rem auto;z-index:1} /* one line with the stale-feed words under the games */
+  .nl .gs-toggle{position:relative;bottom:0;display:block;margin:0.125rem 0 0 auto;z-index:1} /* its own short line under the games: pulled up, it sat on the Open the Optimizer bar at 820 */
 }
 /* A desktop window: the short slate tiles ride on the first row, before the theme switch. */
 @media (min-width:1181px){
