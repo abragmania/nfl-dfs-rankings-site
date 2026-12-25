@@ -1,0 +1,434 @@
+// The Cash ranks tab (Adam, NBA port 2, "Cash ranks"; NBA's public screen copied as an idea and layout, not its code). For the slate on screen it asks
+// the Optimizer's own cash build for the best lineups (the request a Cash Build sends, with the count raised: cash-ranks.js cashRanksRequest), keeps
+// those within 1.5% of the best and shows, for each man, the share of them he is in: the must-plays big across the top, then a column per position,
+// and the best lineup right now on the right. Lock, Exclude and In / Out are the Cash Optimizer's own state and writers (the same calls its pool
+// makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
+// is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
+// No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
+import { store } from "./state.js?v=67762eebbf";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=67762eebbf";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=67762eebbf";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=67762eebbf";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=67762eebbf";
+import { readMemory } from "./memory.js?v=67762eebbf";
+import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=67762eebbf";
+import { postLineupGenerate } from "./api.js?v=67762eebbf";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=67762eebbf";
+import { posPillHtml } from "./showdown/table.js?v=67762eebbf";
+import { statusSegHtml, statusSwitchHtml } from "./status-switch.js?v=67762eebbf";
+import { cardPlayerRowHtml, cardDecor, shortName } from "./lineup-card.js?v=67762eebbf";
+import {
+  cashRanksRequest,
+  nearBest,
+  nearBestCountText,
+  shareText,
+  shareOfText,
+  playerShares,
+  rankColumns,
+  salaryLeft,
+  lineupTotal,
+  stopNoteOf,
+  CASH_RANK_POSITIONS,
+  NEAR_BEST_PCT,
+} from "./cash-ranks.js?v=67762eebbf";
+
+/** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
+ *  mode switch keeps (swapModeStash), else empty. */
+function loadCashBuild(board) {
+  const entry = readMemory().classic?.slates?.[currentMemoryKey()];
+  if (entry?.lineups?.cash) {
+    restoreModeLineup(board, entry, "cash");
+    return;
+  }
+  const s = opt.stash?.cash;
+  state.slots =
+    Array.isArray(s?.slots) && s.slots.length === LINEUP_SLOTS.length
+      ? s.slots.map((x, i) => (x && x.id != null ? { id: String(x.id), slot: LINEUP_SLOTS[i] } : null))
+      : new Array(LINEUP_SLOTS.length).fill(null);
+  state.locks = new Set((s?.locks ?? []).map(String));
+  state.excludes = new Set((s?.excludes ?? []).map(String));
+  state.includes = new Set();
+}
+
+/**
+ * Runs `fn` on the Cash Optimizer's build without switching the Optimizer. On Cash it runs on the state as it is (a write is committed as a pool click is). On GPP the
+ * Cash build is loaded into `state` for the call only, under the Cash mode; a write is saved where the Cash tab keeps it (the memory and the stash); then the GPP
+ * build, its messages and the mode are put back exactly, all before anything is drawn. A refusal the call left (a Lock that does not fit) is kept for this tab
+ * (view.message). Returns what `fn` returns.
+ */
+function withCash(board, fn, { write = false } = {}) {
+  const before = { id: state.addErrorId, text: state.addError };
+  if (opt.mode === "cash") {
+    const out = fn();
+    if (write) {
+      if (state.addError && (state.addErrorId !== before.id || state.addError !== before.text))
+        view.message = { id: state.addErrorId, text: state.addError };
+      commit();
+    }
+    return out;
+  }
+  const keep = {
+    slots: state.slots,
+    locks: state.locks,
+    excludes: state.excludes,
+    includes: state.includes,
+    addError: state.addError,
+    addErrorId: state.addErrorId,
+    addTone: state.addTone,
+  };
+  const keepUndo = opt.cashUndo;
+  const keepMode = opt.mode;
+  opt.mode = "cash";
+  try {
+    loadCashBuild(board);
+    state.addError = null;
+    state.addErrorId = null;
+    const out = fn();
+    if (write) {
+      if (state.addError) view.message = { id: state.addErrorId, text: state.addError };
+      saveClassicMemory(); // under "cash", where the Cash tab's switch restores it from
+      const stashed = opt.stash?.cash ?? {};
+      opt.stash = {
+        ...(opt.stash ?? {}),
+        cash: {
+          slots: state.slots.map((s) => (s ? { ...s } : null)),
+          locks: [...state.locks],
+          excludes: [...state.excludes],
+          loadedId: stashed.loadedId ?? null,
+          saveName: stashed.saveName ?? "",
+        },
+      };
+    }
+    return out;
+  } finally {
+    opt.mode = keepMode;
+    opt.cashUndo = keepUndo;
+    Object.assign(state, keep);
+  }
+}
+
+/** How many men a position column shows before its "N more" button: the top one large, then this many compact. */
+const COMPACT_SHOWN = 4;
+
+// Page-only: the last run, what it was asked for, and which columns are opened past their first few.
+const view = {
+  running: false,
+  queued: false,
+  result: null,
+  error: "",
+  errorTone: "error",
+  askedBoard: null,
+  askedJson: null,
+  open: {},
+  stale: false, // the last run failed, so the answer on screen is the one before it, from the earlier settings
+  message: null, // {id, text}: the refusal his last Lock here left, beside that man's card
+};
+let panel = null;
+
+const redraw = () => store.set({}); // renderDynamic draws the tab again (and starts a run when what it would ask has changed)
+
+/** The answer of one run, in the tab's own terms. */
+function resultOf(data, board, ms, askedCount) {
+  const rowById = new Map((board?.rows ?? []).map((r) => [String(r.id), r]));
+  const basis = data.basis ?? null;
+  const lineups = Array.isArray(data.lineups) ? data.lineups : [];
+  // Short of the count asked means "at least" only when the build was cut off; a build that finished short ran out of legal lineups,
+  // so its count is the whole count.
+  const near = nearBest(lineups, basis, stopNoteOf(data.notes) ? askedCount : null);
+  const shares = playerShares(near.within, rowById, (row, id) => (row ? dkIdentity(row) : id));
+  return {
+    basis,
+    near,
+    columns: rankColumns(shares),
+    best: near.within[0] ?? null,
+    notes: Array.isArray(data.notes) ? data.notes : [],
+    stopNote: stopNoteOf(data.notes), // a build ended early says so on the warning line
+    rowById,
+    ms,
+  };
+}
+
+/** Runs the cash build when what it would ask (the board on screen and the Cash Optimizer's request) changed since the last run, or when `force`. One at a time: a change made while one runs is asked once it ends. */
+async function run(board, force = false) {
+  if (!board) return;
+  const asked = cashRanksRequest(withCash(board, () => classicBuildRequest(board).sent));
+  const json = JSON.stringify(asked);
+  if (!force && board === view.askedBoard && json === view.askedJson) return;
+  if (view.running) {
+    view.queued = true;
+    return;
+  }
+  view.askedBoard = board;
+  view.askedJson = json;
+  view.running = true;
+  view.queued = false;
+  const started = Date.now();
+  try {
+    const data = await postLineupGenerate(asked);
+    if (!data || data.ok === false) {
+      view.error = data?.error?.message ?? "Could not make the cash lineups.";
+      view.errorTone =
+        data?.error?.code === "GENERATE_BUSY" || data?.error?.code === "VALIDATION_ERROR" ? "warn" : "error";
+      view.stale = Boolean(view.result);
+    } else {
+      const result = resultOf(data, board, Date.now() - started, asked.settings.count);
+      view.result = result;
+      view.stale = false;
+      view.error = result.near.within.length
+        ? (result.stopNote ?? "")
+        : result.notes.join(" ") || "No lineups could be made from these locks and settings.";
+      view.errorTone = "warn";
+    }
+  } catch (e) {
+    view.error = `Could not reach the server: ${e.message}`;
+    view.errorTone = "error";
+    view.stale = Boolean(view.result);
+  }
+  view.running = false;
+  if (view.queued) view.askedJson = null; // what changed meanwhile is asked at the next draw
+  redraw();
+}
+
+const attr = (v) => escapeHtml(String(v ?? ""));
+
+/** The Lock and Exclude buttons of one man, pressed as the Cash Optimizer's pool presses them. */
+function lockExcludeHtml(id, name, held, small) {
+  const locked = held.has(id);
+  const lock = `<button type="button" class="cr-btn cr-lock${locked ? " on" : ""}" data-cr="lock" data-id="${attr(id)}" aria-pressed="${locked}" title="${attr(locked ? `Unlock ${name}` : `Lock ${name} into every cash lineup`)}">${small ? "&#128274;" : locked ? "Locked" : "Lock"}</button>`;
+  const excl = `<button type="button" class="cr-btn cr-excl" data-cr="exclude" data-id="${attr(id)}" title="${attr(`Exclude ${name} from every cash lineup`)}">${small ? "&#10005;" : "Exclude"}</button>`;
+  return `${lock}${excl}`;
+}
+
+/** A refusal his last Lock left (the pool's own sentence: he does not fit), beside his card. */
+function messageHtml(id) {
+  return view.message?.id === id && view.message.text
+    ? `<div class="cr-msg" role="status">${escapeHtml(view.message.text)}</div>`
+    : "";
+}
+
+/** The card's figures, always in the same cells (two to a line), so every card has one shape; a missing figure is a dash, never 0 (Own only where published). */
+function figuresHtml(row, basis) {
+  const fig = (label, value) => `<span class="cr-fig">${label} <b>${value ?? "—"}</b></span>`;
+  return [
+    fig("Proj", dec1(row?.proj)),
+    basis === "median" ? fig("Median", dec1(row?.tg?.median)) : "",
+    fig("Value", dec2(row?.value)),
+    fig("Own", pct1(row?.own)),
+  ].join("");
+}
+
+/** A long name is set smaller, never cut, so his position badge stays on the name line (as the Injuries tab's .inj-name-long); the class for his name's length. */
+function nameSizeClass(name) {
+  const n = String(name ?? "").length;
+  if (n > 18) return "cr-name cr-name-longer";
+  return n > 13 ? "cr-name cr-name-long" : "cr-name";
+}
+
+function subLineHtml(row) {
+  const matchup = matchupPillText(row);
+  return `<div class="cr-sub">${[escapeHtml(matchup), `<b>${escapeHtml(money(row?.salary))}</b>`].filter(Boolean).join(" · ")}</div>`;
+}
+
+/** The large card: the must-plays and the top man of each column. */
+function bigCardHtml(s, r, held, { must = false } = {}) {
+  const row = s.row ?? { id: s.id, name: s.id };
+  const id = String(s.id);
+  return `<div class="cr-card${must ? " cr-must-card" : ""}" data-id="${attr(id)}">
+    <div class="cr-who" data-card-id="${attr(id)}">${playerIdentityHtml(row, { tag: "main", pos: true, posHtml: posPillHtml, nameCls: nameSizeClass(row.name) })}</div>
+    ${subLineHtml(row)}
+    <div class="cr-share"><b>${Math.round(s.share)}%</b> <span>${escapeHtml(shareOfText(r.near.within.length, r.near.capped, r.near.incomplete))}</span></div>
+    <div class="cr-figs">${figuresHtml(row, r.basis)}</div>
+    <div class="cr-ctl">${lockExcludeHtml(id, row.name ?? id, held, false)}${statusSegHtml(row, true)}</div>
+    ${messageHtml(id)}
+  </div>`;
+}
+
+/** The compact row: the men under a column's top card. */
+function rowHtml(s, r, held) {
+  const row = s.row ?? { id: s.id, name: s.id };
+  const id = String(s.id);
+  const own = pct1(row.own);
+  return `<div class="cr-row" data-id="${attr(id)}">
+    <div class="cr-row1"><span class="cr-rwho" data-card-id="${attr(id)}">${teamLogoHtml(row.team, "cr-logo", 20)}<span class="cr-rname">${escapeHtml(row.name ?? id)}</span></span><b class="cr-rshare" title="${attr(shareText(s.share, r.near.within.length, r.near.capped, r.near.incomplete))}">${Math.round(s.share)}%</b></div>
+    <div class="cr-row2"><b>${escapeHtml(money(row.salary))}</b><span>${escapeHtml(dec1(row.proj) ?? "—")}</span>${own ? `<span>${escapeHtml(own)}</span>` : ""}<span class="cr-rctl">${lockExcludeHtml(id, row.name ?? id, held, true)}${statusSwitchHtml(row, "", { canWrite: true })}</span></div>
+    ${messageHtml(id)}
+  </div>`;
+}
+
+/** The compact rows a column shows: all of them once opened, else the first few. */
+function shownRest(pos, list) {
+  const rest = list.slice(1);
+  return view.open[pos] === true ? rest : rest.slice(0, COMPACT_SHOWN);
+}
+
+/** A must-play or locked man at the top of his position's column, as a small chip (NBA's "L1 Q. Grimes 99%"): LOCK when locked, MUST otherwise. */
+function chipHtml(s, held) {
+  const row = s.row ?? { id: s.id, name: s.id };
+  const id = String(s.id);
+  const locked = held.has(id);
+  return `<span class="cr-chip${locked ? " cr-chip-lock" : ""}" data-card-id="${attr(id)}"><i>${locked ? "LOCK" : "MUST"}</i>${teamLogoHtml(row.team, "cr-logo", 16)}<span>${escapeHtml(shortName(row.name ?? id, row.pos))}</span><b>${Math.round(s.share)}%</b></span>`;
+}
+
+/**
+ * One position's column. Every column has the same number of cells (heading, chips, top card, `depth` compact rows, the more button; an empty one is a blank cell),
+ * so the columns share their rows (style.css: a subgrid) and a card is never taller than the cards beside it.
+ */
+function columnHtml(pos, list, chips, r, held, depth) {
+  const rest = list.slice(1);
+  const shown = shownRest(pos, list);
+  const open = view.open[pos] === true;
+  const toggle =
+    rest.length > COMPACT_SHOWN
+      ? `<button type="button" class="cr-more" data-cr="more" data-pos="${attr(pos)}">${open ? "Fewer" : `${rest.length - shown.length} more`}</button>`
+      : "";
+  const cells = Array.from({ length: depth }, (_, i) =>
+    shown[i] ? rowHtml(shown[i], r, held) : `<div class="cr-blank"></div>`,
+  );
+  return `<section class="cr-col" aria-label="${attr(pos)}" style="grid-row: span ${depth + 4}">
+    <div class="cr-col-h">${posPillHtml(pos)} <b>${chips.length + list.length}</b></div>
+    <div class="cr-chips">${chips.map((s) => chipHtml(s, held)).join("")}</div>
+    ${list[0] ? bigCardHtml(list[0], r, held) : `<div class="cr-blank"></div>`}
+    ${cells.join("")}
+    <div class="cr-more-cell">${toggle}</div>
+  </section>`;
+}
+
+/** The right side: the best lineup right now, as the one vertical lineup card, its totals and the near-best count. */
+function bestHtml(r, board, running) {
+  const best = r?.best;
+  const rerun = `<button type="button" class="cr-rerun" data-cr="rerun"${running ? " disabled" : ""}>${running ? "Running..." : "Re-run"}</button>`;
+  if (!best)
+    return `<aside class="cr-side"><div class="cr-side-h"><h3>Best lineup right now</h3>${rerun}</div></aside>`;
+  const rowById = r.rowById;
+  const players = best.ids.map((id) => {
+    const row = rowById.get(String(id)) ?? {};
+    return {
+      id: String(id),
+      name: row.name ?? String(id),
+      pos: row.pos,
+      team: row.team,
+      salary: row.salary,
+      proj: row.proj,
+      own: row.own,
+    };
+  });
+  const decor = cardDecor({ players }, rowById);
+  const rows = players.map((p, i) => cardPlayerRowHtml(p, LINEUP_SLOTS[i] ?? "", decor)).join("");
+  const total = lineupTotal(best, r.basis);
+  const left = salaryLeft(best, board?.slate?.cap ?? board?.slate?.salaryCap ?? 50000);
+  const tot = (label, value) => `<div class="cr-tot"><span>${label}</span><b>${value}</b></div>`;
+  // opt-card: the Optimizer card's own row layout, which at this width puts Sal, Proj and Own under the name, so a name is never cut.
+  return `<aside class="cr-side opt-card">
+    <div class="cr-side-h"><h3>Best lineup right now</h3>${rerun}</div>
+    <div class="cr-best-rows">${rows}</div>
+    <div class="cr-tots">
+      ${tot(r.basis === "median" ? "Median" : "Proj", escapeHtml(dec1(total) ?? "—"))}
+      ${r.basis === "median" ? tot("Proj", escapeHtml(dec1(best.proj) ?? "—")) : ""}
+      ${tot("Salary left", escapeHtml(money(left)))}
+      ${tot(`Within ${NEAR_BEST_PCT}%`, escapeHtml(r.near.capped || r.near.incomplete ? `${r.near.within.length}+` : String(r.near.within.length)))}
+    </div>
+  </aside>`;
+}
+
+/** The men excluded on the Cash tab, each a button that takes the exclude off (an excluded man is in no lineup, so no column shows him). */
+function excludedHtml(board, excludes) {
+  const rowById = new Map((board?.rows ?? []).map((r) => [String(r.id), r]));
+  const ids = [...excludes].filter((id) => rowById.has(id));
+  if (!ids.length) return "";
+  return `<div class="cr-excluded"><b>Excluded</b>${ids
+    .map(
+      (id) =>
+        `<button type="button" class="cr-btn cr-unexcl" data-cr="exclude" data-id="${attr(id)}" title="${attr(`Take the exclude off ${rowById.get(id).name}`)}">${escapeHtml(rowById.get(id).name ?? id)} &#10005;</button>`,
+    )
+    .join("")}</div>`;
+}
+
+/** The count line's hover: the basis and the build's own notes (what it left out and why), never a line of grey text on the page. */
+function countTitle(r) {
+  const basis = r.basis === "median" ? "Ranked by TwoGun's median." : "Ranked by projection.";
+  const skipped = r.near.skipped
+    ? ` ${r.near.skipped} lineup${r.near.skipped === 1 ? " has" : "s have"} no total and ${r.near.skipped === 1 ? "is" : "are"} not counted.`
+    : "";
+  const bent = r.near.bent?.count
+    ? ` ${r.near.bent.count} lineup${r.near.bent.count === 1 ? "" : "s"} broke a setting to be made (${r.near.bent.labels.join("; ")}) and ${r.near.bent.count === 1 ? "is" : "are"} not counted.`
+    : "";
+  return [basis + skipped + bent, ...r.notes].join(" ");
+}
+
+function panelHtml(board) {
+  const r = view.result;
+  // The Cash build's locks and excludes, read without switching the Optimizer (withCash).
+  const { held, excludes } = withCash(board, () => ({
+    held: new Set(lockedIds(state.slots, state.locks)),
+    excludes: [...state.excludes],
+  }));
+  const count = r
+    ? `<span class="cr-count tap-tip" title="${attr(countTitle(r))}"><b>${escapeHtml(nearBestCountText(r.near.within.length, r.near.capped, r.near.incomplete))}</b></span>`
+    : "";
+  const basis = r ? `<span class="cr-basis">by ${r.basis === "median" ? "TwoGun's median" : "projection"}</span>` : "";
+  const errText = view.error
+    ? `${view.error}${view.stale ? " The ranks below are from the earlier settings." : ""}`
+    : "";
+  const err = errText ? `<div class="cr-err cr-err-${view.errorTone}" role="status">${escapeHtml(errText)}</div>` : "";
+  const waiting = !r && view.running ? `<div class="cr-wait">Finding the best cash lineups...</div>` : "";
+  const must = r?.columns.must ?? [];
+  const mustHtml = must.length
+    ? `<section class="cr-must"><div class="cr-sec-h"><b>Must play</b> <span>${must.length}</span></div><div class="cr-must-grid">${must.map((s) => bigCardHtml(s, r, held, { must: true })).join("")}</div></section>`
+    : "";
+  const depth = r ? Math.max(0, ...CASH_RANK_POSITIONS.map((p) => shownRest(p, r.columns.byPos[p] ?? []).length)) : 0;
+  const chipsOf = (p) => must.filter((s) => String(s.row?.pos ?? "").toUpperCase() === p);
+  const cols = r
+    ? `<div class="cr-cols">${CASH_RANK_POSITIONS.map((p) => columnHtml(p, r.columns.byPos[p] ?? [], chipsOf(p), r, held, depth)).join("")}</div>`
+    : "";
+  return `<div class="cr-panel">
+    <div class="cr-head"><h2 class="cr-title">Cash ranks</h2>${basis}${count}</div>
+    ${err}${waiting}
+    <div class="cr-body">
+      <div class="cr-main">${mustHtml}${cols}</div>
+      <div class="cr-right">${bestHtml(r, board, view.running)}${excludedHtml(board, excludes)}</div>
+    </div>
+  </div>`;
+}
+
+function onClick(e) {
+  const btn = e.target?.closest?.("[data-cr]");
+  if (!btn || btn.disabled) return;
+  const board = store.get().board;
+  const what = btn.dataset.cr;
+  if (what === "more") {
+    view.open[btn.dataset.pos] = !view.open[btn.dataset.pos];
+    redraw();
+    return;
+  }
+  if (what === "rerun") {
+    run(board, true);
+    redraw();
+    return;
+  }
+  const id = String(btn.dataset.id ?? "");
+  if (!id) return;
+  if (what !== "lock" && what !== "exclude") return;
+  syncLineupState(board); // a board pulled since the draw must not load over what he just pressed
+  view.message = null;
+  withCash(
+    board,
+    () => {
+      if (what === "exclude") toggleExclude(id);
+      else if (lockedIds(state.slots, state.locks).includes(id)) unlockPool(id);
+      else lockPool(id);
+    },
+    { write: true }, // saved where the Cash tab keeps it; the next draw asks the build again
+  );
+  redraw();
+}
+
+/** Draws the tab into `container` for the board on screen (the Cash tab's board, app.js shownBoardTab), starting a run when what it would ask changed. */
+export function renderCashRanks(container, board) {
+  if (panel !== container) {
+    panel = container;
+    container.addEventListener("click", onClick);
+  }
+  syncLineupState(board);
+  run(board); // sets `running` before its first wait, so this draw already shows it
+  container.innerHTML = panelHtml(board);
+}

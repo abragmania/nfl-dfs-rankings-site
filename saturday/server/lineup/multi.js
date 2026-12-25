@@ -23,19 +23,19 @@
 // keeps the entry points and re-exports every name it exported before. The multi-*.js files are internal to this one: import the engine through
 // multi.js only. A repo-wide grep (2026-12-04) found two exceptions, both reading multi-settings.js directly: no-list.js and showdown-no.js (minLineups)
 // and tests/no-list.test.mjs (pctToLineups, RULE_KEYS); multi.js re-exports those names too.
-import { warn } from "../lib/log.js?v=0e65ed3f0c";
-import { BUILD_CEILING_MS } from "./build-control.js?v=0e65ed3f0c"; // pure leaf: the one ten minute limit
-import { mustAboveCapNotes } from "./qb-stacks.js?v=0e65ed3f0c"; // pure; per-QB stack settings
-import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=0e65ed3f0c"; // pure; Min % and soft rules
-import { cashEngineSettings } from "./cash.js?v=0e65ed3f0c"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { byRealTotal } from "./sd-variance.js?v=0e65ed3f0c"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=0e65ed3f0c";
-import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=0e65ed3f0c"; // pure; team, game and ownership rules
-import { prepare } from "./multi-prepare.js?v=0e65ed3f0c";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=0e65ed3f0c";
-import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=0e65ed3f0c";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=0e65ed3f0c"; // pure; a blocked build names its blocker (crawl D7)
-import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=0e65ed3f0c";
+import { warn } from "../lib/log.js?v=67762eebbf";
+import { BUILD_CEILING_MS } from "./build-control.js?v=67762eebbf"; // pure leaf: the one ten minute limit
+import { mustAboveCapNotes } from "./qb-stacks.js?v=67762eebbf"; // pure; per-QB stack settings
+import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=67762eebbf"; // pure; Min % and soft rules
+import { cashEngineSettings } from "./cash.js?v=67762eebbf"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { byRealTotal } from "./sd-variance.js?v=67762eebbf"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=67762eebbf";
+import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=67762eebbf"; // pure; team, game and ownership rules
+import { prepare } from "./multi-prepare.js?v=67762eebbf";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=67762eebbf";
+import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=67762eebbf";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=67762eebbf"; // pure; a blocked build names its blocker (crawl D7)
+import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=67762eebbf";
 export {
   RULE_KEYS,
   LEGACY_RULE_KEYS,
@@ -47,9 +47,9 @@ export {
   dkKeyOf,
   pctToLineups,
   minLineups,
-} from "./multi-settings.js?v=0e65ed3f0c";
-export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=0e65ed3f0c";
-export { usableDsts } from "./multi-search.js?v=0e65ed3f0c";
+} from "./multi-settings.js?v=67762eebbf";
+export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=67762eebbf";
+export { usableDsts } from "./multi-search.js?v=67762eebbf";
 
 // --------------------------------------------------------------------------------------------------------
 // Entry point
