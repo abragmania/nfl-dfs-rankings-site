@@ -498,8 +498,9 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
   .nl #tbody td.cs{grid-column:1/-1;grid-row:2;padding:0 0 0.25rem 2.125rem}
   .nl #tbody td.cs .tabs button{min-height:2rem;padding:0 0.625rem;font-size:0.75rem}
   .nl #tbody tr[data-id]{border-bottom:1px solid var(--ln);padding:0.125rem 0}
-  .nl #tbody td.pl .logo{display:none}
-  .nl #tbody td.pl .who{gap:0}
+  /* Every man carries his team logo wherever men are listed, the phone too (rules repo 3:23 AM 12-25). */
+  .nl #tbody td.pl .logo{flex:none;width:1.5rem;height:1.5rem}
+  .nl #tbody td.pl .who{gap:0.375rem}
   /* The injury letter moves to the matchup line, so the name keeps the room beside the position (walkthrough friction: names clipped beside a Q badge). */
   .nl #tbody td.pl .whot{position:relative}
   .nl #tbody td.pl .l1>:is(.status-badge,.out-tag,.st-pill){position:absolute;left:0;top:1.125rem;font-size:0.5938rem;line-height:0.75rem;padding:0 0.1875rem;margin:0}
@@ -1083,6 +1084,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .lus-chip:not(.on),.nl .lus-chip:not(.on) i{font-size:0.625rem}
   /* An empty strip above the list was a blank band pushing the first player down. */
   .nl .poolstrip:empty{display:none}
+  /* With no seat filled the strip and its Left/Proj line say nothing the Optimizer bar does not: folded away until a man is seated (rules repo 3:12 AM 12-25). */
+  .nl .lus:not(:has(.lus-chip.on)){display:none}
   .nl .sd-gl .sd-gl-mu:last-child{display:none}
 }
 @media (max-width:599px) and (orientation:portrait){
@@ -1182,4 +1185,13 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body :is(#injuries-panel,#sd-injuries-panel){zoom:1.2}
   html body :is(.sources-panel,#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel){zoom:1.15}
   html body :is(.sp-table,.sources-page .sp-stack .sp-table){--w-pulled:9rem}
+}
+/* Desktop Showdown: the game line, Full screen and Players/Swaps were three thin bands above the list (rules repo 3:12 AM 12-25). The filter row fits on one line with the game line and Full screen at its end (the boxes keep their placeholders as names; Reset shows only when something is overridden), and Players/Swaps sits in the empty left end of the table's top title row. */
+@media (min-width:1600px){.nl #sd-filterbar .fil{flex-wrap:nowrap}} /* narrower desktops wrap the game line under the filters */
+@media (min-width:1181px){
+  .nl #sd-filterbar .fil>label{font-size:0;gap:0}
+  .nl #sd-filterbar .fil>label>input{font-size:0.7188rem}
+  .nl #sd-filterbar .confirm-anchor:has(.reset-btn:disabled){display:none}
+  .nl #sd-left{position:relative}
+  .nl #sd-left>#sd-left-tabs{position:absolute;top:0;left:0;z-index:3;margin:0}
 }

@@ -8,8 +8,8 @@
 // hold millions of lineups but only thousands of builds, so each lineup is only filed under its build (its "class") and
 // the terms are read once per class. A term therefore sees exactly what the class holds, plus the game when one is given.
 // Pure: no files, and nothing imported from ./sd-field-model.js, which imports this file.
-import { fieldRefusal } from "./sd-field-dp.js?v=1897f4e0c6";
-import { forEachLegalLineup, MAX_ENUM_LINEUPS } from "./sd-field-enum.js?v=1897f4e0c6";
+import { fieldRefusal } from "./sd-field-dp.js?v=339f6af327";
+import { forEachLegalLineup, MAX_ENUM_LINEUPS } from "./sd-field-enum.js?v=339f6af327";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
