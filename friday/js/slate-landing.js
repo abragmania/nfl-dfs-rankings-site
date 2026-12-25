@@ -1,6 +1,6 @@
 // Where the page goes after a DraftKings salary file was uploaded: onto that slate's own tab. The main slate and a second slate are tabs of this page; a slate
 // with its own games is another copy of the app (server/slate/side-setup.js), so the page says how its set-up stands and opens it once it is ready.
-import { sideSlateTileText } from "./header.js?v=5d2c9e68b8";
+import { sideSlateTileText } from "./header.js?v=91aa9dc7b4";
 
 const POLL_MS = 1500;
 const GIVE_UP_MS = 10 * 60_000;

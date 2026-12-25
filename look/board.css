@@ -637,7 +637,7 @@
 .nl .tchip{display:inline-flex;align-items:center;gap:0.1875rem;padding:0.0625rem 0.25rem 0.0625rem 0.125rem;font-size:0.6875rem;min-height:1.375rem}
 .nl .tchip.on{background:var(--am);border-color:var(--am);color:#000}
 /* The filter bar and, under it, the table header stay on screen (standard A15, B7; board.js measures the bar). Collapsed borders scroll away with the rows, so the header's line is a shadow. An open typed box (z-index 3 and up) stays over both, and the Columns list inside the bar over the header. */
-.nl .fbar{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:0.25rem}
+.nl .fbar{position:sticky;top:0;z-index:7;background:var(--bg);padding-top:0.25rem} /* above the Optimizer panel, which rides up under it near the list's end (it drew over Full screen, the lead's check 12-24); under the top bar (30) */
 /* The bar's measured height rounds, so the header tucks 1px under the bar and no row shows through between them. */
 .nl #thead th{position:sticky;top:calc(var(--fbarh,0px) - 1px);z-index:1;box-shadow:inset 0 -1px var(--ln)}
 /* A row's Min % and Max % boxes (row-limits.js, standard B10): a figure's box that opens the one typed box over itself. */

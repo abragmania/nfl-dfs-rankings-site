@@ -1,8 +1,8 @@
 // The Showdown tab on the classic page (ChatGPT wish t, Adam 2026-10-17): a second door to the Showdown boards beside
 // the mode row. One chip per game (this week's main-slate games plus every loaded showdown), a loaded game opens its
 // board, a game with none gets the upload empty state. Reachable before any main-slate upload (app.js renderDynamic).
-import { escapeHtml } from "./format.js?v=5d2c9e68b8";
-import { kickoffDateAndClock } from "./header.js?v=5d2c9e68b8";
+import { escapeHtml } from "./format.js?v=91aa9dc7b4";
+import { kickoffDateAndClock } from "./header.js?v=91aa9dc7b4";
 
 // 👁 2026-10-17: with no game chips the "Pick a game below" sentence is left out.
 const HINT_SHORT = "One game, six spots, one Captain at 1.5x.";
