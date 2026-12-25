@@ -2,12 +2,12 @@
 // and saved cards draw (slot box, the 20px team logo before the name, salary, projection, ownership; no matchup on a Showdown card, Adam 4:11 PM 11-29), the one the Showdown builder's seats already use
 // (lineup-slots.js). The slot box reads CPT or FLEX, so the row names his position (showPos), as the seats do. The rows sit in a `.nl sd-look` box: the look's row rules
 // (board.css .nl .crow) and classic's card-row rules (look.css, lineups.css, scoped there too) apply. Markup only, pure.
-import { lookRowHtml, lookEmptyRowHtml } from "../look-row.js?v=d55d278fd3";
-import { lookMan } from "../look-adapter.js?v=d55d278fd3";
-import { goneTag, bannerHtml } from "../card-gone.js?v=d55d278fd3"; // NBA parity batch 7
-import { rowIsOut } from "../out.js?v=d55d278fd3";
-import { escapeHtml } from "../format.js?v=d55d278fd3";
-import { NOT_ON_BOARD_WORDS, reasonHtml } from "./lineup-meter.js?v=d55d278fd3";
+import { lookRowHtml, lookEmptyRowHtml } from "../look-row.js?v=1afbf5c890";
+import { lookMan } from "../look-adapter.js?v=1afbf5c890";
+import { goneTag, bannerHtml } from "../card-gone.js?v=1afbf5c890"; // NBA parity batch 7
+import { rowIsOut } from "../out.js?v=1afbf5c890";
+import { escapeHtml } from "../format.js?v=1afbf5c890";
+import { NOT_ON_BOARD_WORDS, reasonHtml } from "./lineup-meter.js?v=1afbf5c890";
 
 /** NBA parity batch 7: what has become of a Showdown card's man on the board now ("now Out", "off the slate", or null), by the Showdown's own out test (rowIsOut, as its Make drops a man). `live`: his row on the board now or null. */
 export const sdGoneTag = (board, live) =>

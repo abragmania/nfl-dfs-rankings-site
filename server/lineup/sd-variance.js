@@ -5,7 +5,7 @@
 // uniform in 1 ± his DraftKings position's percent, shared by his Captain and FLEX candidates, so the 1.5x stays exact. Seeded from
 // a fixed constant plus the saved lineups' count plus the lineup index (sd-rng.js), never the clock, so a request on the same
 // saved lineups is repeatable and a build after a save draws afresh. Pure and browser-safe (D71): the public site runs this copy.
-import { makeRng } from "./sd-rng.js?v=2198cc595e";
+import { makeRng } from "./sd-rng.js?v=27f34321f3";
 
 const VARIANCE_SEED = 0x56415249; // fixed, so one request always varies alike
 

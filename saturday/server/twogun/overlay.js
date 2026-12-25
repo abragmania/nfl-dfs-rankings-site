@@ -12,9 +12,9 @@
 // D27 (his unmatched names listed under board.unmatched.bySource.twogun); D29 (his ownership is a published number;
 // a player he lists none for keeps the current number or a blank); D30 (stale only when TwoGun has something up that the
 // app does not hold, never by an age); R82 (row.src.status is "twogun", "espn", "sleeper" or null); D40 (the recipes say where every figure came from); D52 (a player he projects loses the blend's "no projection" flags so he is not hidden or left out).
-import { remergeOverrides } from "../rank/remerge.js?v=d55d278fd3";
-import { spreadForTeam } from "../rank/games.js?v=d55d278fd3";
-import { toNumber } from "../rank/value-core.js?v=d55d278fd3";
+import { remergeOverrides } from "../rank/remerge.js?v=1afbf5c890";
+import { spreadForTeam } from "../rank/games.js?v=1afbf5c890";
+import { toNumber } from "../rank/value-core.js?v=1afbf5c890";
 import {
   rowIsInactive,
   rowHideKind,
@@ -22,11 +22,11 @@ import {
   uploadStampText,
   listWordsOf,
   listFeedOf,
-} from "../rank/sidelined.js?v=d55d278fd3";
-import { noLocalPaths } from "../lib/notes.js?v=d55d278fd3";
-import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=d55d278fd3";
-import { easternClockText } from "../lib/et.js?v=d55d278fd3";
-import { TWOGUN_ID } from "../sources/selection-core.js?v=d55d278fd3";
+} from "../rank/sidelined.js?v=1afbf5c890";
+import { noLocalPaths } from "../lib/notes.js?v=1afbf5c890";
+import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=1afbf5c890";
+import { easternClockText } from "../lib/et.js?v=1afbf5c890";
+import { TWOGUN_ID } from "../sources/selection-core.js?v=1afbf5c890";
 
 export { TWOGUN_ID }; // the one copy lives in selection-core.js
 export const TWOGUN_LABEL = "TwoGun";
@@ -36,8 +36,8 @@ export const LINE_DIFF_MIN = 1.0;
 // The blend's flags that would keep a player he projects out of the pool or hidden (multi.js noProjection, D52,
 // blend.js "sidelined"); removed only where his projection is used.
 const BLEND_FLAGS_CLEARED = new Set(["no projection", "thin", "sidelined"]);
-// Adjustment 1: R82, the injury report's status after normStatus that means out today (sidelined.js SIDELINED, Doubtful included).
-const OUT_NOW = new Set(["OUT", "INACTIVE", "IR", "DOUBTFUL", "SUSPENDED", "PUP", "NFI"]);
+// Adjustment 1: R82, the injury report's status after normStatus that means out today (sidelined.js SIDELINED). A Doubtful man plays until ruled out (R82, R103).
+const OUT_NOW = new Set(["OUT", "INACTIVE", "IR", "SUSPENDED", "PUP", "NFI"]);
 const INJURY_SOURCE_LABEL = { "ESPN injuries": "espn", Sleeper: "sleeper" }; // board.js row.injury.source -> row.src.status (R82)
 
 const STATUS_WORDS = {

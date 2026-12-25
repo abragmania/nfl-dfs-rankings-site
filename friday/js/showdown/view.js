@@ -13,10 +13,10 @@ import {
   postShowdownProjectionsPaste,
   supports,
   isShowdownSampleMode,
-} from "./api.js?v=766ab48cd8";
-import { resetAllEnabled } from "../row-reset.js?v=766ab48cd8";
-import { stickyHeights } from "../build-notice.js?v=766ab48cd8"; // A15: the sticky stack's heights, the notice a layer of it
-import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=766ab48cd8";
+} from "./api.js?v=009ee991fb";
+import { resetAllEnabled } from "../row-reset.js?v=009ee991fb";
+import { stickyHeights } from "../build-notice.js?v=009ee991fb"; // A15: the sticky stack's heights, the notice a layer of it
+import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=009ee991fb";
 import {
   deleteShowdownOverrides,
   putShowdownOverrides,
@@ -24,21 +24,21 @@ import {
   optimizerTabFor,
   setTabSwitchGate,
   setBuildFinishedHook,
-} from "./optimizer.js?v=766ab48cd8";
-import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=766ab48cd8"; // Adam 2026-11-12: the Sources page's Player status card
-import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=766ab48cd8"; // Part F: the GPP and Cash tabs' own boards
-import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=766ab48cd8";
-import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=766ab48cd8";
-import { renderInjuriesPanel } from "../injuries-tab.js?v=766ab48cd8"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
-import { renderSourcesPage, sectionSources } from "../sources-page.js?v=766ab48cd8";
-import { escapeHtml } from "../format.js?v=766ab48cd8";
-import { store } from "../state.js?v=766ab48cd8";
-import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js?v=766ab48cd8"; // C24: the Showdown's own Show all players
-import { staleLineText, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=766ab48cd8"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
-import { makeFilterDebounce } from "../filter-debounce.js?v=766ab48cd8"; // the typed boxes wait out classic's 150 ms pause
-import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=766ab48cd8"; // Adam 11-27 (NBA parity batch 4)
-import { syncExpandUi } from "../expand.js?v=766ab48cd8";
-import { adjustScrollPanels } from "../scroll-panels.js?v=766ab48cd8";
+} from "./optimizer.js?v=009ee991fb";
+import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=009ee991fb"; // Adam 2026-11-12: the Sources page's Player status card
+import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=009ee991fb"; // Part F: the GPP and Cash tabs' own boards
+import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=009ee991fb";
+import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=009ee991fb";
+import { renderInjuriesPanel } from "../injuries-tab.js?v=009ee991fb"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
+import { renderSourcesPage, sectionSources } from "../sources-page.js?v=009ee991fb";
+import { escapeHtml } from "../format.js?v=009ee991fb";
+import { store } from "../state.js?v=009ee991fb";
+import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js?v=009ee991fb"; // C24: the Showdown's own Show all players
+import { staleLineText, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=009ee991fb"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
+import { makeFilterDebounce } from "../filter-debounce.js?v=009ee991fb"; // the typed boxes wait out classic's 150 ms pause
+import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=009ee991fb"; // Adam 11-27 (NBA parity batch 4)
+import { syncExpandUi } from "../expand.js?v=009ee991fb";
+import { adjustScrollPanels } from "../scroll-panels.js?v=009ee991fb";
 import {
   renderShowdownTabs,
   renderShowdownProjectionsPanel,
@@ -47,11 +47,11 @@ import {
   renderShowdownEntriesPanel,
   renderShowdownLineupsPanel,
   shownShowdownTab,
-} from "./tabs.js?v=766ab48cd8";
-import { keptCount, onKeptChange } from "./lineups-store.js?v=766ab48cd8"; // the Lineups tab's count and its redraw when a build is kept
-import { setTabOpener } from "./lineups-nav.js?v=766ab48cd8";
-import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=766ab48cd8";
-import { wireBarShowsPlayers } from "./left-view.js?v=766ab48cd8";
+} from "./tabs.js?v=009ee991fb";
+import { keptCount, onKeptChange } from "./lineups-store.js?v=009ee991fb"; // the Lineups tab's count and its redraw when a build is kept
+import { setTabOpener } from "./lineups-nav.js?v=009ee991fb";
+import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=009ee991fb";
+import { wireBarShowsPlayers } from "./left-view.js?v=009ee991fb";
 import {
   poolState,
   poolCountText,
@@ -60,8 +60,8 @@ import {
   poolMarkCounts,
   poolMarksLive,
   poolOnlyView,
-} from "./pool.js?v=766ab48cd8";
-import { restoreView } from "./view-memory.js?v=766ab48cd8"; // A9: the pool's filters and sort per game
+} from "./pool.js?v=009ee991fb";
+import { restoreView } from "./view-memory.js?v=009ee991fb"; // A9: the pool's filters and sort per game
 import {
   filterBarHtml,
   wireFilterBar,
@@ -70,10 +70,10 @@ import {
   restoreBarFocus,
   tabResetQuestion,
   paintMarkChips,
-} from "./filter-bar.js?v=766ab48cd8"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
-import { figuresPillHtml } from "./figures-label.js?v=766ab48cd8"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
-import { normalizeBoard } from "./board-shape.js?v=766ab48cd8"; // the board's pure shaping (moved for the 600-line cap)
-import { wireShowdownPullNow } from "./pull-now.js?v=766ab48cd8"; // NBA parity batch 2 item 4
+} from "./filter-bar.js?v=009ee991fb"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
+import { figuresPillHtml } from "./figures-label.js?v=009ee991fb"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
+import { normalizeBoard } from "./board-shape.js?v=009ee991fb"; // the board's pure shaping (moved for the 600-line cap)
+import { wireShowdownPullNow } from "./pull-now.js?v=009ee991fb"; // NBA parity batch 2 item 4
 
 const state = {
   activeTab: "lineup", // the Optimizer (the Rankings tab is retired, tabs.js RETIRED_SHOWDOWN_TABS)

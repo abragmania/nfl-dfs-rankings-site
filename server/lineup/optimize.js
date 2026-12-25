@@ -16,14 +16,14 @@
 // { feasible: false, message, notes: [] } with a sentence a human can act on (PROJECT.md Part 4, Optimizer
 // screen: "infeasibility explained in a sentence"). A successful build carries its remarks in `notes` and leaves
 // `message` empty, so the UI can show the infeasibility sentence and the remarks in different places.
-import { warn } from "../lib/log.js?v=2198cc595e";
-import { rowIsOut } from "../rank/sidelined.js?v=2198cc595e"; // pure: the public site runs this in a browser (D71)
-import { countsTowardStack } from "./stack-rules.js?v=2198cc595e";
-import { retiredObjectiveNote } from "./objective.js?v=2198cc595e"; // pure; the note's one copy, re-exported so every importer keeps working
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=2198cc595e"; // pure leaf: the ten minute limit and its sentence
-import { bestClassicExact } from "./multi.js?v=2198cc595e"; // the exact search (Adam 2026-11-02); multi.js imports nothing from this file
-import { OBJECTIVES } from "./objectives.js?v=2198cc595e";
-import { oneGameSentence } from "./dk-entries.js?v=2198cc595e"; // pure; the one copy of DraftKings' two-games sentence
+import { warn } from "../lib/log.js?v=27f34321f3";
+import { rowIsOut } from "../rank/sidelined.js?v=27f34321f3"; // pure: the public site runs this in a browser (D71)
+import { countsTowardStack } from "./stack-rules.js?v=27f34321f3";
+import { retiredObjectiveNote } from "./objective.js?v=27f34321f3"; // pure; the note's one copy, re-exported so every importer keeps working
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=27f34321f3"; // pure leaf: the ten minute limit and its sentence
+import { bestClassicExact } from "./multi.js?v=27f34321f3"; // the exact search (Adam 2026-11-02); multi.js imports nothing from this file
+import { OBJECTIVES } from "./objectives.js?v=27f34321f3";
+import { oneGameSentence } from "./dk-entries.js?v=27f34321f3"; // pure; the one copy of DraftKings' two-games sentence
 
 export { retiredObjectiveNote };
 
@@ -246,7 +246,7 @@ function run(rows, options, cap) {
     if (!locked) {
       if (proj === null) continue; // no projection: never auto-rostered (D27 keeps him visible on the board)
       if (noProjection) continue; // no source projected him (a listed-out man's 0 is not a projection)
-      if (rowIsOut(row)) continue; // out / IR / doubtful / suspended: never auto-rostered
+      if (rowIsOut(row)) continue; // out / IR / suspended: never auto-rostered (a Doubtful man plays, R82)
       if (salary === null) continue; // no price means he cannot be costed against the cap
     }
     const positions = rowPositions(row);

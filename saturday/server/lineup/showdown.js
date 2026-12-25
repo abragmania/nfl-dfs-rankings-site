@@ -13,11 +13,11 @@
 // The lineups maximise projection: the "lev" and "projMinusOwn" objectives are retired (Adam 2026-10-15, Lev
 // measure to be redesigned; projection minus ownership removed), and a request naming one is built on projection
 // with the classic optimiser's note (optimize.js retiredObjectiveNote).
-import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=d55d278fd3";
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=d55d278fd3"; // pure leaf: the ten minute limit and its sentence
-import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=d55d278fd3"; // pure; the classic Optimizer's median scoring
-import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=d55d278fd3"; // pure
-import { listNames } from "./soft.js?v=d55d278fd3"; // pure; "A, B and C"
+import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=1afbf5c890";
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=1afbf5c890"; // pure leaf: the ten minute limit and its sentence
+import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=1afbf5c890"; // pure; the classic Optimizer's median scoring
+import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=1afbf5c890"; // pure
+import { listNames } from "./soft.js?v=1afbf5c890"; // pure; "A, B and C"
 import {
   validateLineupRules,
   compileLineupRules,
@@ -25,7 +25,7 @@ import {
   rulesCanHold,
   brokenRule,
   triReach,
-} from "./if-rules.js?v=d55d278fd3"; // pure; the if-then rules' one engine, which the stacks are written in
+} from "./if-rules.js?v=1afbf5c890"; // pure; the if-then rules' one engine, which the stacks are written in
 
 export const SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 export const SHOWDOWN_FLEX = Object.freeze(["QB", "RB", "WR", "TE", "K", "DST"]);
@@ -236,7 +236,7 @@ function scoreOf(c) {
 /** May the showdown search auto-roster this candidate? A projection above 0, not flagged "no projection" unless a
  *  typed projection overrides it, and a price. One copy: showdown-multi.js imports it.
  *  Adam 2026-10-18 and D45: status never filters; a projection of 0 or less, or none, is never auto-rostered (the
- *  board sets an Out, Doubtful or IR man's projection to 0 until Adam types one above 0). A lock still puts him in. */
+ *  board sets an Out or IR man's projection to 0 (a Doubtful man plays, R82) until Adam types one above 0). A lock still puts him in. */
 export function rosterable(c) {
   const overridden = num(c.override?.proj) !== null;
   if (!(num(c.proj) > 0)) return false;
