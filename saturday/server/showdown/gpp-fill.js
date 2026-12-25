@@ -27,21 +27,21 @@ import {
   stackName,
   stackSentence,
   joinGates,
-} from "../lineup/showdown.js?v=b89c0493ca";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=b89c0493ca";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=b89c0493ca";
-import { buildPool } from "../lineup/showdown-pool.js?v=b89c0493ca";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=b89c0493ca";
-import { readIncludes } from "../lineup/showdown-includes.js?v=b89c0493ca";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=b89c0493ca"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=b89c0493ca";
-import { checkMeterField, halvesOf } from "./meter-answer.js?v=b89c0493ca";
-import { bestLegalProjection } from "../lineup/sd-field-model.js?v=b89c0493ca"; // the meter's best (its bestFor caches this one copy)
-import { lineupRows } from "./lineup-rows.js?v=b89c0493ca";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=b89c0493ca";
-import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=b89c0493ca"; // percent off best, the GPP build cards' one copy (crawl F23)
-import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=b89c0493ca"; // a blocked fill names its blocker (crawl D7)
-import { cashBasis } from "../lineup/cash.js?v=b89c0493ca"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
+} from "../lineup/showdown.js?v=4e4c92888a";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=4e4c92888a";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=4e4c92888a";
+import { buildPool } from "../lineup/showdown-pool.js?v=4e4c92888a";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=4e4c92888a";
+import { readIncludes } from "../lineup/showdown-includes.js?v=4e4c92888a";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=4e4c92888a"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=4e4c92888a";
+import { checkMeterField, halvesOf } from "./meter-answer.js?v=4e4c92888a";
+import { bestLegalProjection } from "../lineup/sd-field-model.js?v=4e4c92888a"; // the meter's best (its bestFor caches this one copy)
+import { lineupRows } from "./lineup-rows.js?v=4e4c92888a";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=4e4c92888a";
+import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=4e4c92888a"; // percent off best, the GPP build cards' one copy (crawl F23)
+import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=4e4c92888a"; // a blocked fill names its blocker (crawl D7)
+import { cashBasis } from "../lineup/cash.js?v=4e4c92888a"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
 
 const FILL_FIELDS = [
   "locks",

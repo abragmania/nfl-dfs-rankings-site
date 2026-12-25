@@ -8,17 +8,17 @@
 // its first kickoff, a man off the board, no id in that slate's file, a wrong shape, over the cap on the file's own prices, one game or one team, a sidelined man. The same
 // slot order (assignSlots: the latest-kickoff spare goes to FLEX). The same warnings are written as notes. Every man is read from the live board, never from the saved record.
 // Pure apart from downloadText.
-import { showdownFileKeyOf } from "./entries-plan.js?v=b1bb8b704d";
-import { classicFilePool, kickoffLookup } from "./classic-seat.js?v=b1bb8b704d";
-import { assignSlots, validateLineup, earliestKickoffMs } from "../server/lineup/dk-entries.js?v=b1bb8b704d";
-import { validateShowdownEntry } from "../server/lineup/dk-showdown-entries.js?v=b1bb8b704d";
+import { showdownFileKeyOf } from "./entries-plan.js?v=bc77fcb1a2";
+import { classicFilePool, kickoffLookup } from "./classic-seat.js?v=bc77fcb1a2";
+import { assignSlots, validateLineup, earliestKickoffMs } from "../server/lineup/dk-entries.js?v=bc77fcb1a2";
+import { validateShowdownEntry } from "../server/lineup/dk-showdown-entries.js?v=bc77fcb1a2";
 import {
   entriesInjuryProblem,
   rowIsSidelined,
   isRevived,
   statusWordOf,
   flaggedWordOf,
-} from "../server/rank/sidelined.js?v=b1bb8b704d";
+} from "../server/rank/sidelined.js?v=bc77fcb1a2";
 
 export const CLASSIC_SEATS = Object.freeze(["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"]);
 export const SHOWDOWN_SEATS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);

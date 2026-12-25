@@ -1111,6 +1111,14 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body .nl .top>.vtabs>#sd-tabs>button:last-of-type{grid-column:span 2} /* a Showdown has no Log tab: Entries fills its cell */
   html body .nl .sd-left #sd-pool-tabs{width:max-content;padding-right:0;border-right:0} /* the Captain | FLEX box ends at its buttons */
 }
+/* An upright phone's header, shorter (rules repo 5:05 PM 12-25): the Projections switch shares the slate row when it fits; the site's Published time
+   sits on the Pull now line; Upload, Tracked and Refresh show only on the tabs that use them. */
+@media (max-width:599px) and (orientation:portrait){
+  html body .nl .top>#top-slates{flex:1 1 auto}
+  html body .nl .top>.header-actions>.site-published{order:-1;flex:0 0 auto;align-self:center}
+  html body .nl .top>.header-actions>.pull-group{flex:1 1 16rem}
+  body:is([data-tab="injuries"],[data-tab="cashranks"],[data-tab="log"],[data-tab="sources"]) .nl .top>.header-actions>:is(.upload-btn,#tracked-btn,#refresh-btn,#sd-tracked-btn,#sd-refresh-btn,#sd-salary-btn){display:none}
+}
 /* An upright phone: the filters are one Filters row that opens on tap, so the first player is near the top. The Captain | FLEX switch and the game
    line are not filters and stay; the season, week and cap stamps give way as on a tablet. */
 .nl .ffold{display:none}

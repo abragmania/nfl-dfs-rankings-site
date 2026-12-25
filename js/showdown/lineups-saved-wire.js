@@ -1,8 +1,8 @@
 // The saved cards' wiring on the Lineups tab (moved out of lineup.js, which keeps the state and hands this what it acts through): Download DK CSV for the ticked lineups, rename, the letter, Delete and Load.
 // Wired exactly as they were under the Optimizer tab, where the saved cards used to be drawn.
-import { wireDkDownload } from "../dk-lineup-ui.js?v=b1bb8b704d"; // A12: Download DK CSV for the saved lineups ticked
-import { wireSavedCards } from "./lineup-saved.js?v=b1bb8b704d";
-import { putShowdownLineupName, putShowdownLineupTag } from "./api.js?v=b1bb8b704d";
+import { wireDkDownload } from "../dk-lineup-ui.js?v=bc77fcb1a2"; // A12: Download DK CSV for the saved lineups ticked
+import { wireSavedCards } from "./lineup-saved.js?v=bc77fcb1a2";
+import { putShowdownLineupName, putShowdownLineupTag } from "./api.js?v=bc77fcb1a2";
 
 /** `shown()` the saved lineups the tab shows (what Download DK CSV acts on); `d` = {state (seats.js), commit(), putCard(key, id, send), doDeleteLineup(key, id), requestLoad(kind, id)}. */
 export function wireSavedActions(root, board, key, shown, d) {

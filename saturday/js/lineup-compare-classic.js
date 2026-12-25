@@ -2,9 +2,9 @@
 // highlight) is page-only, as the tab's other choices; a new Build resets it (Adam 12:36 PM, ARCHIVE.md "Monday 11-09 orders" item 9). The lineups compared are the
 // ones the tab shows, after the player box and the Filter / Without men (NBA's), of the mode on show: Recently generated as built, Saved off the live board.
 // look-lineups.js calls these with what it already holds, so this file never imports it. Logic: lineup-compare.js; markup: lineup-compare-view.js.
-import { freshCompare, newBuildSeen } from "./lineup-compare.js?v=b89c0493ca";
-import { compareHtml, compareSwitchHtml } from "./lineup-compare-view.js?v=b89c0493ca";
-import { wireCompare, escapeClosesCompare, onScreen, sizeCompareBoxes } from "./lineup-compare-wire.js?v=b89c0493ca";
+import { freshCompare, newBuildSeen } from "./lineup-compare.js?v=4e4c92888a";
+import { compareHtml, compareSwitchHtml } from "./lineup-compare-view.js?v=4e4c92888a";
+import { wireCompare, escapeClosesCompare, onScreen, sizeCompareBoxes } from "./lineup-compare-wire.js?v=4e4c92888a";
 
 export let cmpState = freshCompare();
 let seen = null; // the build ids the screen last drew (lineup-compare.js newBuildSeen)
