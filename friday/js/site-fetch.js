@@ -17,6 +17,35 @@ export function versionedUrl(url, stamp) {
   return `${url}${url.includes("?") ? "&" : "?"}v=${encodeURIComponent(stamp)}`;
 }
 
+/** The code version this page was built with: the ?v= stamp the publish put on this module's own address, or null (unstamped). */
+export function ownSiteVersion(moduleUrl = import.meta.url) {
+  try {
+    return new URL(moduleUrl).searchParams.get("v");
+  } catch (e) {
+    console.warn("site: this module's address could not be read, so the page cannot check its code version", e);
+    return null;
+  }
+}
+
+const RELOAD_KEY = "site-reloaded-to";
+
+/** A cached index.html can name the last publish's code while the data is fresh (the rules repo, 12:49 AM 12-25): when the published
+ *  siteVersion differs from this page's own, the page reloads once at an address carrying the new version, so no cache can answer.
+ *  The session flag stops a loop if the new address still serves old code. */
+function reloadOntoNewPublish(published) {
+  const own = ownSiteVersion();
+  if (typeof published !== "string" || !published || !own || published === own) return;
+  if (typeof location === "undefined" || typeof sessionStorage === "undefined") return;
+  if (sessionStorage.getItem(RELOAD_KEY) === published) {
+    console.warn(`site: still on code ${own} after reloading for publish ${published}; staying on this page`);
+    return;
+  }
+  sessionStorage.setItem(RELOAD_KEY, published);
+  const next = new URL(location.href);
+  next.searchParams.set("sv", published);
+  location.replace(next.href);
+}
+
 /** The page load's one read of baked/meta.json at a unique address, as {meta, stamp}: meta is null when the read failed or timed out;
  *  stamp is its publishedAt, else `load-<ms>` with one warning naming why. */
 function readPublish() {
@@ -45,6 +74,7 @@ function readPublish() {
         return { meta: null, stamp: fallback };
       }
       const usable = meta && typeof meta === "object" && !Array.isArray(meta) ? meta : null;
+      reloadOntoNewPublish(usable?.siteVersion);
       if (typeof usable?.publishedAt === "string" && usable.publishedAt)
         return { meta: usable, stamp: usable.publishedAt };
       console.warn("site: baked/meta.json has no publishedAt, so baked files are read with a per-load address");

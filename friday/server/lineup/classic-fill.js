@@ -11,7 +11,7 @@
 // Pure and browser-safe: no node modules, no network, no storage, no logging. The route runs the two engine calls in its worker
 // (server/app-lineup-routes.js handleLineupFill); a test runs them in line.
 //   POST /api/lineup/fill   body {slate, settings}: the Classic Build request as the page sends it (settings.locks his start); writes nothing
-import { prepareGenerate } from "./generate-request.js?v=2e2d89f289";
+import { prepareGenerate } from "./generate-request.js?v=e8e3d78413";
 
 export const FILL_COUNT = 8;
 // A start is one to eight men: none leaves nothing to fill around, nine leaves no seat.
