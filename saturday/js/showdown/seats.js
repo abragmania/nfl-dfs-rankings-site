@@ -2,11 +2,11 @@
 // Captain, the five FLEX seats and the messages a click leaves), the rules for a click on a pool row (add, remove, the Captain swap of C19), the Lock that
 // seats a man and the Unlock that takes him out (D3), Clear all, and the question "is the working lineup saved" (C11). DOM-free apart from the Optimizer's
 // lock reads. lineup.js owns the panel and hands this the board it is drawing (setSeatBoard).
-import { poolPickAction } from "./pool.js?v=f6d62ae3dd";
-import { poolControls, optimizerLocks, releaseSeatLock, releaseAllLocks, setSeatedSource } from "./optimizer.js?v=f6d62ae3dd";
-import { seatPicker, placeCaptain, oldCaptainCanFlex, removedCaptainText } from "./seat-picker.js?v=f6d62ae3dd"; // A18, C19: what a click on a pool row may do, and the Captain rule
-import { addMessageOf } from "./lineup-status.js?v=f6d62ae3dd";
-import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=f6d62ae3dd";
+import { poolPickAction } from "./pool.js?v=e8ed415464";
+import { poolControls, optimizerLocks, releaseSeatLock, releaseAllLocks, setSeatedSource } from "./optimizer.js?v=e8ed415464";
+import { seatPicker, placeCaptain, oldCaptainCanFlex, removedCaptainText } from "./seat-picker.js?v=e8ed415464"; // A18, C19: what a click on a pool row may do, and the Captain rule
+import { addMessageOf } from "./lineup-status.js?v=e8ed415464";
+import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=e8ed415464";
 
 export const state = {
   cpt: null, // {id} or null

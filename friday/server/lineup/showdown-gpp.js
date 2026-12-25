@@ -5,7 +5,7 @@
 // rule (locks, includes, excludes, Max %, minimum unique, Max per team, the lineup rules, Max total own, the cap). A shape
 // with no such lineup is skipped and its draws go to the next shape; the skips are named in the notes, never dropped.
 // Pure: no files; the copies measurer comes in as a function (../showdown/gpp-copies.js, built in the build's worker).
-import { shapeWords, shapeParts } from "./sd-gpp-shapes.js?v=ad2c626766";
+import { shapeWords, shapeParts } from "./sd-gpp-shapes.js?v=0d786c5299";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

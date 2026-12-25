@@ -2,7 +2,7 @@
 // run of shown columns that belong together; every other run is an empty spacer. Which columns belong to which band is each list's own table (CLASSIC_BAND_OF, SHOWDOWN_BAND_OF); the
 // decisions (the runs, whether a band draws at all) are pure and tested (tests/column-bands.test.mjs). NBA's two bands are "Projections / Tonight" and "Season"; NFL has no season figures
 // on the player list, so its second band is TwoGun's own columns (Med, Nuke, 3x%, 4x%).
-import { escapeHtml } from "./format.js?v=bf1da8c0d1";
+import { escapeHtml } from "./format.js?v=bbe8de46e0";
 
 /** Band ids: "p" the projection, ownership and value figures (tinted as one band, as NBA's "p"), "t" TwoGun's own figures (quieter, as NBA's "s"). */
 export const BANDS = Object.freeze({ p: "Projections", t: "TwoGun" });
