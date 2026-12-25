@@ -4,22 +4,24 @@
 // legal finish holding his locks; each step after it is the highest-projected finish with fewer copies than the step before.
 // Everything is tonight's board projections and the meter's own copies measure (./gpp-copies.js, the fit untouched); no
 // weighting, no +EV figure, no backtest. A finish with no copies figure is never called unique: it is set apart, named.
-//   POST /api/showdown/<key>/lineup/gpp-fill   body {locks[1..5], includes?, excludes?, withinPct, field?, teamLimits?}; writes nothing
+//   POST /api/showdown/<key>/lineup/gpp-fill   body {locks[1..5], includes?, excludes?, no?, withinPct, field?, teamLimits?}; writes nothing
+// no: the GPP tab's NO men, obeyed as Build obeys them (../lineup/showdown-no.js applySuggestionNo).
 // teamLimits: the GPP tab's per-team Min and Max (Adam 2:07 PM 12-24, ../lineup/showdown.js readTeamLimits), hard on every
 // finish; his locked and included men win over them (liftTeamLimits), each lift said in the answer's notes.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=027ae1dbcf";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=027ae1dbcf";
-import { buildPool } from "../lineup/showdown-pool.js?v=027ae1dbcf";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=027ae1dbcf";
-import { readIncludes } from "../lineup/showdown-includes.js?v=027ae1dbcf";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=027ae1dbcf";
-import { checkMeterField } from "./meter-answer.js?v=027ae1dbcf";
-import { lineupRows } from "./lineup-rows.js?v=027ae1dbcf";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=027ae1dbcf";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits, heldWord } from "../lineup/showdown.js?v=970bc616a5";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=970bc616a5";
+import { buildPool } from "../lineup/showdown-pool.js?v=970bc616a5";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=970bc616a5";
+import { readIncludes } from "../lineup/showdown-includes.js?v=970bc616a5";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=970bc616a5"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=970bc616a5";
+import { checkMeterField } from "./meter-answer.js?v=970bc616a5";
+import { lineupRows } from "./lineup-rows.js?v=970bc616a5";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=970bc616a5";
 
-const FILL_FIELDS = ["locks", "includes", "excludes", "withinPct", "field", "teamLimits"];
+const FILL_FIELDS = ["locks", "includes", "excludes", "no", "withinPct", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -90,13 +92,18 @@ export function validateFillBody(body, rows) {
   if (f.error) return { error: f.error };
   const limits = readTeamLimits(body.teamLimits, board.teams, null);
   if (limits.error) return { error: limits.error };
+  // NO as Build obeys it (tester on the live site, 12-24: a NO man was in suggested finishes): a NO man the fill would pick
+  // on its own joins the excludes; one he locked, seated or included is kept.
+  const no = applySuggestionNo({ no: body.no, board, lockIds, includePeople: inc.people, excludes });
+  if (no.error) return { error: no.error };
   return {
     lockIds,
     includePeople: inc.people,
-    excludes,
+    excludes: no.excludes,
     withinPct: body.withinPct,
     field: f.field,
     teamLimits: limits.limits,
+    noNotes: no.notes,
   };
 }
 
@@ -337,7 +344,9 @@ export function gppFillAnswer(board, body, { loadCurves, now = Date.now }) {
         result: { steps: [], unknownTop: null, frontierSize: 0, floor: null, stoppedBy: "floor", reason: m.error },
       };
     const blanks = copiesBlanksOf(rows);
-    return { ok: true, result: { ...fillFrontier({ rows, ...checked, measure: m.measure, now }), blanks } };
+    const { noNotes, ...frontierArgs } = checked;
+    const found = fillFrontier({ rows, ...frontierArgs, measure: m.measure, now });
+    return { ok: true, result: { ...found, notes: [...noNotes, ...(found.notes ?? [])], blanks } };
   } catch (e) {
     return {
       ok: false,

@@ -7,15 +7,15 @@
 // app: never on the public site (desktop only), in sample mode or for a Cash lineup.
 // One request per lineup and board: answers are kept by the lineup, the board build and the dials, so a redraw asks nothing;
 // the working lineup asks when it fills, a card when it comes into view; one request is out at a time.
-import { escapeHtml } from "../format.js?v=2f4cfa986d";
-import { isSampleMode } from "../api.js?v=2f4cfa986d";
-import { postShowdownGppHint } from "./api.js?v=2f4cfa986d";
-import { optimizerState, optimizerLive } from "./optimizer.js?v=2f4cfa986d";
-import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=2f4cfa986d";
-import { copiesText } from "./field-explain.js?v=2f4cfa986d";
-import { requestFailureText } from "./read-json.js?v=2f4cfa986d";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=2f4cfa986d";
-import { lineupModeOf } from "../lineup-cash.js?v=2f4cfa986d";
+import { escapeHtml } from "../format.js?v=6babafd46f";
+import { isSampleMode } from "../api.js?v=6babafd46f";
+import { postShowdownGppHint } from "./api.js?v=6babafd46f";
+import { optimizerState, optimizerLive } from "./optimizer.js?v=6babafd46f";
+import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=6babafd46f";
+import { copiesText } from "./field-explain.js?v=6babafd46f";
+import { requestFailureText } from "./read-json.js?v=6babafd46f";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=6babafd46f";
+import { lineupModeOf } from "../lineup-cash.js?v=6babafd46f";
 
 const KEEP = 300; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> entry { id, sig, key, body, status: "idle"|"loading"|"ok"|"error", data, message, place }
@@ -35,7 +35,7 @@ function hintAllowed() {
   return optimizerLive();
 }
 
-/** The GPP tab's dials when the hint may show: { maxCopies (null: no limit), excludes, locks, state (the GPP tab's settings, whose
+/** The GPP tab's dials when the hint may show: { maxCopies (null: no limit), excludes, no, includes, locks, state (the GPP tab's settings, whose
  *  team limits the hint keeps: hintBody) }, or null (build mode off, a bad dial). */
 export function hintDials(ks) {
   const g = ks?.gpp;
@@ -45,6 +45,8 @@ export function hintDials(ks) {
   return {
     maxCopies,
     excludes: [...(g.excludes ?? [])].map(String),
+    no: [...(g.no ?? [])].map(String), // the GPP tab's NO men: the server leaves them out of a suggestion as Build does
+    includes: [...(g.includes ?? [])].map(String), // so an included NO man is kept, as Build keeps him
     locks: [...(g.locks ?? [])].map(String),
     state: g,
   };
@@ -75,6 +77,8 @@ export function hintBody(board, cptId, flexIds, dials, locked = false) {
     flex,
     locks: locked ? dials.locks.filter((id) => mine.has(id)) : [],
     excludes: dials.excludes,
+    ...(dials.no?.length ? { no: dials.no } : {}),
+    ...(dials.no?.length && dials.includes?.length ? { includes: dials.includes } : {}),
     maxCopies: dials.maxCopies,
     ...(teamLimits ? { teamLimits } : {}),
   };

@@ -8,9 +8,10 @@
 // Captain price) plus five FLEX, $50,000 at the CSV's prices, at least one man from each team (so at most five from one),
 // no man in two slots, nobody without a projection unless locked or included, every lock, every include (at Captain or
 // FLEX, the search's pick; Adam 2026-10-19, showdown-includes.js), no exclude. K and DST may be Captain or FLEX. checkShowdownLineup below re-proves all of these on every lineup the engine makes.
-// Settings carried from the classic Optimizer: count, Projection, minimum unique, locks, excludes, and Max % / Min %,
-// kept SEPARATE for the Captain and for FLEX (Adam 2026-10-18: "keep cpt and flex ownership separate, do not combine
-// them"): each is counted over that man's Captain lineups or that man's FLEX lineups of this batch alone, never summed.
+// Settings carried from the classic Optimizer: count, Projection, minimum unique, locks, excludes, and Max % / Min %.
+// A man's Max % and Min % (flexMaxExposure, flexMinExposure) are one share of the batch, his Captain and FLEX lineups
+// counted together (tester on the live site, 12-24); the Captain Max % and Min % are counted over his Captain lineups
+// alone and held as well. Exposure is still reported per seat (exposureOf), never combined (Adam 2026-10-18).
 // A lineup's identity is its man-and-slot pairs (Adam 2026-10-18: CPT is a different position than FLEX): the same six
 // men under a different Captain is a different lineup, for minimum unique and against saved lineups.
 // Bends (least change, the lineup marked bent): Min forcing first, then Max %, then minimum unique. Locks, includes,
@@ -23,8 +24,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=7f3680ff46";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=7f3680ff46";
+import { pctToLineups, minLineups } from "./multi.js?v=7b0255b3de";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=7b0255b3de";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -34,11 +35,11 @@ import {
   teamLimitsSet,
   teamLimitWords,
   heldWord,
-} from "./showdown.js?v=7f3680ff46";
-import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=7f3680ff46";
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=7f3680ff46";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=7f3680ff46";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=7f3680ff46"; // the search pool and its notes
+} from "./showdown.js?v=7b0255b3de";
+import { readShowdownRules, searchGate, assertKeepsRules, rulesShortNote } from "./showdown-rules.js?v=7b0255b3de";
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=7b0255b3de";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=7b0255b3de";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=7b0255b3de"; // the search pool and its notes
 import {
   readIncludes,
   withIncludes,
@@ -46,9 +47,9 @@ import {
   roleMax,
   captainSteer,
   solveSteered,
-} from "./showdown-includes.js?v=7f3680ff46"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=7f3680ff46";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=7f3680ff46"; // pure leaf: the ten minute limit's sentence
+} from "./showdown-includes.js?v=7b0255b3de"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=7b0255b3de";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=7b0255b3de"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -59,8 +60,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=7f3680ff46";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=7f3680ff46"; // R88 Max total own
+} from "./sd-variance.js?v=7b0255b3de";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=7b0255b3de"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -71,8 +72,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=7f3680ff46"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=7f3680ff46";
+} from "./showdown-gpp.js?v=7b0255b3de"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=7b0255b3de";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -90,7 +91,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=7f3680ff46";
+} from "./showdown-multi-board.js?v=7b0255b3de";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -115,8 +116,8 @@ const round1 = (n) => Math.round(n * 10) / 10;
  * Makes `settings.count` showdown lineups.
  * @param {object[]} args.rows      the showdown board rows
  * @param {object}   args.settings  { count, minUnique, locks, includes (FLEX or Captain ids; each man in every lineup at
- *   either role, showdown-includes.js), excludes, cap, captainMaxExposure, captainMinExposure,
- *   flexMaxExposure, flexMinExposure (each {"<person id>": {pct}}), lineupRules (lineup-rules.js shape), notes (carried
+ *   either role, showdown-includes.js), excludes, cap, captainMaxExposure, captainMinExposure (his Captain seat),
+ *   flexMaxExposure, flexMinExposure (his overall share, either seat) (each {"<person id>": {pct}}), lineupRules (lineup-rules.js shape), notes (carried
  *   notes), maxPerTeam (3, 4 or 5; absent = 5), teamLimits ({"<team>": {min, max}}, showdown.js readTeamLimits), objective ("proj" or "median"; anything else builds on projection),
  *   mode ("gpp" or absent, or "cash": showdown-cash.js, which ignores minUnique, the exposures, lineupRules and objective),
  *   variancePos ({QB, RB, WR, TE, DST, K}, each a percent from 0 to 100; absent or 0 is none) or the older variance (one percent at
@@ -276,7 +277,10 @@ function build(
     return none();
   }
 
-  // Max % rounds up and Min % rounds down (D74, Adam 2026-10-17), Captain and FLEX each counted alone (Adam 2026-10-18).
+  // Max % rounds up and Min % rounds down (D74, Adam 2026-10-17). A man's Max % and Min % (the flex keys, the FLEX list's
+  // boxes) are ONE share of the batch, his Captain and FLEX lineups counted together, since he sits in one seat a lineup
+  // (tester on the live site, 12-24: Max 60% put him at Captain in 50% and FLEX in 50%); the Captain keys stay a cap and a
+  // floor on his Captain seat alone, held as well. Both maps are keyed by candidate id: a FLEX id holds his overall figure.
   const maxes = new Map([
     ...pctMap(s.captainMaxExposure, "CPT", count, pctToLineups, board, "maximum", notes),
     ...pctMap(s.flexMaxExposure, "FLEX", count, pctToLineups, board, "maximum", notes),
@@ -285,12 +289,26 @@ function build(
     ...pctMap(s.captainMinExposure, "CPT", count, minLineups, board, "minimum", notes),
     ...pctMap(s.flexMinExposure, "FLEX", count, minLineups, board, "minimum", notes),
   ]);
-  const lockedCapped = locks.filter((id) => maxes.has(id) && maxes.get(id).n < count);
+  // A man's FLEX candidate id, which keys his overall Max % and Min %; null when he has no FLEX row.
+  const overallKey = (person) => {
+    const row = board.rowOfPerson.get(person);
+    const id = row ? String(row.id) : null;
+    return id !== null && board.byCand.get(id)?.pos !== "CPT" ? id : null;
+  };
+  const isCptKey = (id) => board.byCand.get(id)?.pos === "CPT";
+  // A man named for a cap or a floor: "(Captain)" for his Captain seat's, nothing for his overall one.
+  const capName = (id) => `${board.byCand.get(id).name}${isCptKey(id) ? " (Captain)" : ""}`;
+  const capWords = (id) => (isCptKey(id) ? "Captain Max %" : "Max %");
+  const lockedCapped = locks.flatMap((id) =>
+    [...new Set([id, overallKey(board.byCand.get(id).personId)])].filter(
+      (k) => k !== null && maxes.has(k) && maxes.get(k).n < count,
+    ),
+  );
   if (lockedCapped.length) {
-    for (const id of lockedCapped) {
-      const c = board.byCand.get(id);
+    for (const k of lockedCapped) {
+      const c = board.byCand.get(k);
       notes.push(
-        `Locked ${c.name} is capped at ${maxes.get(id).n} of ${count} lineups as ${roleWord(c)} (${maxes.get(id).pct}%); unlock him or raise his Max %.`,
+        `Locked ${c.name} is capped at ${maxes.get(k).n} of ${count} lineups ${isCptKey(k) ? "as Captain" : "in all (Captain and FLEX together)"} (${maxes.get(k).pct}%); unlock him or raise his ${capWords(k)}.`,
       );
     }
     return none();
@@ -301,7 +319,9 @@ function build(
     locks,
     maxPerTeam: SHOWDOWN_MAX_FROM_TEAM,
     count,
-    maxOf: roleMax(board, maxes),
+    // Only the Captain seat has a cap of its own; his overall Max % is checked as one share.
+    maxOf: (role, person) => (role === "CPT" ? roleMax(board, maxes)(role, person) : null),
+    overallOf: (person) => roleMax(board, maxes)("FLEX", person),
   });
   if (inc.error) {
     notes.push(`${inc.error} No lineups were made.`);
@@ -391,21 +411,28 @@ function build(
   const savedCount = priors.length;
   const keyOf = (c) => slotKey(c.pos, c.personId);
 
-  // The Min % plan: each Captain or FLEX Min that reaches a lineup (a Min under one lineup forces nothing).
+  // The Min % plan: each Captain or overall Min that reaches a lineup (a Min under one lineup forces nothing). An overall
+  // Min is forced at FLEX; his Captain lineups count toward it as well.
   const plan = [];
   for (const [id, { n, pct }] of mins) {
     const c = board.byCand.get(id);
     if (pct <= 0) continue;
     if (n === 0) {
-      notes.push(`${c.name}'s ${roleWord(c)} Min % of ${pct} is under one lineup of ${count}, so it forces nothing.`);
+      notes.push(
+        `${c.name}'s ${isCptKey(id) ? "Captain " : ""}Min % of ${pct} is under one lineup of ${count}, so it forces nothing.`,
+      );
       continue;
     }
-    if (lockSet.has(id)) continue; // a locked man is in every lineup already
-    const room = maxes.has(id) ? maxes.get(id).n : count;
+    if (lockSet.has(id) || (!isCptKey(id) && lockedPeople.includes(c.personId))) continue; // a locked man is in every lineup already
+    // His room: the cap on this seat, and for a Captain Min his overall cap too.
+    const all = overallKey(c.personId);
+    const caps = [id, ...(isCptKey(id) && all !== null ? [all] : [])].filter((k) => maxes.has(k));
+    const room = Math.min(count, ...caps.map((k) => maxes.get(k).n));
+    const tight = caps.find((k) => maxes.get(k).n === room);
     const entry = {
       key: id,
       id,
-      name: `${c.name} (${roleWord(c)})`,
+      name: capName(id),
       pct,
       asked: n,
       n: Math.min(n, room),
@@ -413,7 +440,7 @@ function build(
       out: null,
       pos: c.pos,
     };
-    if (n > room) entry.why = `his ${roleWord(c)} Max % allows only ${room}`;
+    if (n > room) entry.why = `his ${capWords(tight)} allows only ${room}`;
     if (!poolIds.has(id))
       entry.out = ownGate.noOwn.has(id)
         ? `he has no ${roleWord(c)} ownership figure and Max total own is set` // R88
@@ -423,6 +450,10 @@ function build(
   plan.sort((a, b) => cmpId(a.id, b.id));
 
   const counts = new Map(); // candidate id -> lineups of this batch (Captain and FLEX rows are separate candidates)
+  const personCounts = new Map(); // person id -> lineups of this batch in either seat
+  // Lineups so far against a cap or floor key: a Captain key counts his Captain lineups, a FLEX key all of his.
+  const used = (id) => (isCptKey(id) ? (counts.get(id) ?? 0) : (personCounts.get(board.byCand.get(id)?.personId) ?? 0));
+  const usedView = { get: used }; // `used` in the shape of a counts map, for the helpers that read one
   const bentKeys = new Set();
   const bentOut = new Set();
   const easedUntil = new Map();
@@ -437,13 +468,17 @@ function build(
       ? byRealTotal(lineups, bends, problems, objective)
       : { lineups: [...lineups], bends: [...bends], problems: [...problems] };
 
-  const named = (map) =>
-    [...map].map(([id, { pct }]) => ({
-      name: `${board.byCand.get(id).name} (${roleWord(board.byCand.get(id))})`,
-      pct,
-    }));
+  const named = (map) => [...map].map(([id, { pct }]) => ({ name: capName(id), pct }));
   const shortNote = (made) => percentNote({}, named(maxes), named(mins), count, made);
-  const capped = (c) => maxes.has(c.id) && !lockSet.has(c.id) && (counts.get(c.id) ?? 0) >= maxes.get(c.id).n;
+  // The cap keeping candidate `c` out of the next lineup, as its key: his Captain Max % for his Captain row, or his overall
+  // Max % for either row; null when none is reached. A locked man is never capped (a cap below the count refused him above).
+  const capKeyOf = (c) => {
+    if (lockedPeople.includes(c.personId)) return null;
+    if (c.pos === "CPT" && maxes.has(c.id) && used(c.id) >= maxes.get(c.id).n) return c.id;
+    const all = overallKey(c.personId);
+    return all !== null && maxes.has(all) && used(all) >= maxes.get(all).n ? all : null;
+  };
+  const capped = (c) => capKeyOf(c) !== null;
   // Every solve, bends included, carries the lineup rules and the includes: they never bend (D81; Adam 2026-10-19).
   // `noRules` and `noIncludes` are the diagnoses only.
   let ranOut = false; // a solve reached the deadline
@@ -503,7 +538,7 @@ function build(
     const byKey = [...plan].sort((a, b) => cmpId(a.key, b.key));
     const open = [];
     for (const p of plan) {
-      const had = counts.get(p.id) ?? 0;
+      const had = used(p.id);
       if (p.out || had >= p.n || !poolIds.has(p.id) || capped(board.byCand.get(p.id)) || steer.has(p.id)) continue;
       open.push({ p, had, slack: left - (p.n - had) });
     }
@@ -660,7 +695,7 @@ function build(
           pool,
           poolIds,
           maxes,
-          counts,
+          counts: usedView, // a FLEX key's room is his overall room
           left: count - n,
           captainLocked: lockedCpt.length > 0,
         });
@@ -689,10 +724,13 @@ function build(
                   run: () => solve({ forced: due, capsOff: new Set(blocking.map((c) => c.id)), steer: st }),
                 },
               ]
-            : blocking.map((c) => ({
-                label: `the ${roleWord(c)} Max % of ${maxes.get(c.id).pct}% on ${c.name}`,
-                run: () => solve({ forced: due, capsOff: new Set([c.id]), steer: st }),
-              })),
+            : blocking.map((c) => {
+                const k = capKeyOf(c);
+                return {
+                  label: `the ${capWords(k)} of ${maxes.get(k).pct}% on ${c.name}`,
+                  run: () => solve({ forced: due, capsOff: new Set([c.id]), steer: st }),
+                };
+              }),
         minUnique: () =>
           priors.length && minUnique > 1
             ? Array.from({ length: minUnique - 1 }, (_, i) => minUnique - 1 - i).map((k) => ({
@@ -824,7 +862,10 @@ function build(
     if (broken.length) problems.push({ lineup: n + 1, problems: broken });
     assertKeepsRules(lineup, n + 1, ruleSet.rules, ruleSet.nameOf);
     priors.push(new Set(men.map(keyOf)));
-    for (const c of men) counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
+    for (const c of men) {
+      counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
+      personCounts.set(c.personId, (personCounts.get(c.personId) ?? 0) + 1);
+    }
     lineups.push(lineup);
     if (variance && lineups.length === 1) notes.push(varianceNote(variance)); // on a batch with a lineup in it, so a snapshot says it too
     if (onLineup) {
@@ -846,7 +887,7 @@ function build(
       });
     }
   }
-  notes.push(...unmetMinNotes(plan, counts, { complete: lineups.length === count, bentKeys, waits: new Map() }));
+  notes.push(...unmetMinNotes(plan, usedView, { complete: lineups.length === count, bentKeys, waits: new Map() }));
   const short = shortNote(lineups.length);
   if (short) notes.push(short);
   if (gpp.on) notes.push(...gppSummaryNotes(gpp, gppSkips, { best: gppBest, outside: gppOutside }));

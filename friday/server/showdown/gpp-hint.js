@@ -3,22 +3,26 @@
 // lineup Adam made himself, the best lineup of the SAME shape (../lineup/sd-gpp-shapes.js shapeParts) that projects higher
 // than his and has at most the Max copies dial's estimated copies (./gpp-copies.js, the meter's own copies measure), with
 // his locked men kept. It only tells: nothing is blocked, edited or replaced; the page shows one quiet line with a Load.
-//   POST /api/showdown/<key>/lineup/gpp-hint   body {cpt, flex[5], locks?, excludes?, maxCopies, field?, teamLimits?}; writes nothing
+//   POST /api/showdown/<key>/lineup/gpp-hint   body {cpt, flex[5], locks?, excludes?, no?, includes?, maxCopies, field?, teamLimits?}; writes nothing
+// no: the GPP tab's NO men, obeyed as Build obeys them (../lineup/showdown-no.js applySuggestionNo); includes: the GPP tab's
+// included men, read only so an included NO man is kept, as Build keeps him.
 // teamLimits: the GPP tab's per-team Min and Max (Adam 2:07 PM 12-24, ../lineup/showdown.js readTeamLimits): a suggestion keeps
 // them, his locked men winning over them (liftTeamLimits).
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch with the shape gate and the copies check on each
 // finished lineup, as ../lineup/showdown-multi.js runs it in GPP build mode), on the GPP tab's served board.
 // Pure apart from the curves, which come in through loadCurves.
-import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=2f4cfa986d";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=2f4cfa986d";
-import { buildPool } from "../lineup/showdown-pool.js?v=2f4cfa986d";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=2f4cfa986d";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=2f4cfa986d";
-import { validateMeterBody } from "./meter-answer.js?v=2f4cfa986d";
-import { lineupRows } from "./lineup-rows.js?v=2f4cfa986d";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=2f4cfa986d";
+import { exactSearch, SHOWDOWN_MAX_FROM_TEAM, readTeamLimits, liftTeamLimits } from "../lineup/showdown.js?v=6babafd46f";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=6babafd46f";
+import { buildPool } from "../lineup/showdown-pool.js?v=6babafd46f";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=6babafd46f";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=6babafd46f";
+import { validateMeterBody } from "./meter-answer.js?v=6babafd46f";
+import { lineupRows } from "./lineup-rows.js?v=6babafd46f";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=6babafd46f";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=6babafd46f"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { readIncludes } from "../lineup/showdown-includes.js?v=6babafd46f";
 
-const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "maxCopies", "field", "teamLimits"];
+const HINT_FIELDS = ["cpt", "flex", "locks", "excludes", "no", "includes", "maxCopies", "field", "teamLimits"];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -38,7 +42,7 @@ export function validateHintBody(body, rows) {
     return { error: "The request must be an object of {cpt, flex, locks, excludes, maxCopies, field}." };
   const unknown = Object.keys(body).find((k) => !HINT_FIELDS.includes(k));
   if (unknown) return { error: `Unknown field "${unknown}"; send {cpt, flex, locks, excludes, maxCopies, field}.` };
-  const { locks, maxCopies, teamLimits, ...meterBody } = body;
+  const { locks, maxCopies, teamLimits, no, includes, ...meterBody } = body;
   const m = validateMeterBody(meterBody, rows);
   if (m.error) return { error: m.error };
   if (!Object.hasOwn(body, "maxCopies"))
@@ -56,13 +60,20 @@ export function validateHintBody(body, rows) {
     if (stray) return { error: `locks names ${stray}, who is not in this lineup in that seat.` };
     if (new Set(lockIds).size !== lockIds.length) return { error: "locks names a player twice." };
   }
-  const limits = readTeamLimits(teamLimits, showdownBoard(rows).teams, null);
+  const board = showdownBoard(rows);
+  const limits = readTeamLimits(teamLimits, board.teams, null);
   if (limits.error) return { error: limits.error };
+  // The GPP tab's includes, read as Build reads them (readIncludes, one lineup): only so an included NO man is kept.
+  const inc = readIncludes(includes ?? [], showdownBoard(rows, m.excludes), { locks: lockIds });
+  if (inc.error) return { error: inc.error };
+  // NO as Build obeys it: a NO man the hint would pick on its own is left out; one he locked in this lineup or included is kept.
+  const noRead = applySuggestionNo({ no, board, lockIds, includePeople: inc.people, excludes: m.excludes });
+  if (noRead.error) return { error: noRead.error };
   return {
     cptId,
     flexIds,
     locks: lockIds,
-    excludes: m.excludes,
+    excludes: noRead.excludes,
     field: m.field,
     maxCopies,
     teamLimits: limits.limits,

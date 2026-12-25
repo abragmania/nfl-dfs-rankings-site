@@ -15,18 +15,18 @@
 // Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=7f3680ff46";
-import { isSampleMode } from "../api.js?v=7f3680ff46";
-import { postShowdownGppFill } from "./api.js?v=7f3680ff46";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=7f3680ff46";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=7f3680ff46";
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=7f3680ff46";
-import { requestFailureText } from "./read-json.js?v=7f3680ff46";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=7f3680ff46";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=7f3680ff46";
-import { showdownPalette } from "./lineup-look.js?v=7f3680ff46";
-import { slotPlayerHtml } from "./lineup-slots.js?v=7f3680ff46";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=7f3680ff46";
+import { escapeHtml, money } from "../format.js?v=7b0255b3de";
+import { isSampleMode } from "../api.js?v=7b0255b3de";
+import { postShowdownGppFill } from "./api.js?v=7b0255b3de";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=7b0255b3de";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=7b0255b3de";
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=7b0255b3de";
+import { requestFailureText } from "./read-json.js?v=7b0255b3de";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=7b0255b3de";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=7b0255b3de";
+import { showdownPalette } from "./lineup-look.js?v=7b0255b3de";
+import { slotPlayerHtml } from "./lineup-slots.js?v=7b0255b3de";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=7b0255b3de";
 
 export const FILL_TITLE = "GPP · optimal → unique";
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -46,7 +46,7 @@ const onBoard = (board, id) =>
   (board?.rows ?? []).some((r) => String(r.id) === id || (r.cptId != null && String(r.cptId) === id));
 
 /**
- * The fill body from the GPP tab's settings: { body } ({ locks, includes, excludes, withinPct }), { problem } (a sentence: the
+ * The fill body from the GPP tab's settings: { body } ({ locks, includes, excludes, no?, withinPct }), { problem } (a sentence: the
  * Within % dial is not a number), or null when no fill applies (not the GPP tab, no lock, or all six seats locked). Locks are
  * the GPP tab's locks on this board.
  */
@@ -65,11 +65,15 @@ export function fillBody(ks, board, seated = []) {
   const limitProblem = teamLimitProblem(g, board);
   if (limitProblem) return { problem: `GPP fill the rest: ${limitProblem}` };
   const teamLimits = teamLimitsOf(g, board);
+  // The GPP tab's NO men, obeyed by the server as Build obeys them (sent only when someone is on NO, as Build sends it); an
+  // id this board lacks is named in the answer's foot by the server.
+  const no = [...(g.no ?? [])].map(String);
   return {
     body: {
       locks,
       includes: [...(g.includes ?? [])].map(String),
       excludes: [...(g.excludes ?? [])].map(String),
+      ...(no.length ? { no } : {}),
       withinPct,
       ...(teamLimits ? { teamLimits } : {}),
     },

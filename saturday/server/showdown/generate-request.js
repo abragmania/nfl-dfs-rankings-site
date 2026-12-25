@@ -13,11 +13,11 @@
 // Pure and browser-safe: no node modules, no network, no storage. It is not free of logging: its imports (the engine
 // server/lineup/showdown-multi.js, and multi.js and optimize.js) reach server/lib/log.js, and the site build swaps that
 // file for site-src/browser-log.js (tools/publish.mjs), so the published copy runs in a browser.
-import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=027ae1dbcf";
-import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=027ae1dbcf";
-import { minLineups, pctToLineups } from "../lineup/multi.js?v=027ae1dbcf";
-import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS, readTeamLimits } from "../lineup/showdown.js?v=027ae1dbcf";
-import { maxTotalOwnError } from "../lineup/max-own.js?v=027ae1dbcf"; // R88 Max total own
+import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=970bc616a5";
+import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=970bc616a5";
+import { minLineups, pctToLineups } from "../lineup/multi.js?v=970bc616a5";
+import { CPT_MULTIPLIER, SHOWDOWN_MAX_FROM_TEAM, SHOWDOWN_SLOTS, readTeamLimits } from "../lineup/showdown.js?v=970bc616a5";
+import { maxTotalOwnError } from "../lineup/max-own.js?v=970bc616a5"; // R88 Max total own
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import {
   MAX_LINEUPS,
@@ -26,21 +26,21 @@ import {
   maxPerTeamOk,
   MAX_PER_TEAM_SENTENCE,
   lockedTeamBreak,
-} from "../lineup/showdown-multi.js?v=027ae1dbcf";
-import { rosterTest } from "../lineup/showdown-pool.js?v=027ae1dbcf";
-import { figureOf, CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=027ae1dbcf"; // the engine's figure accessor: whether a median build has a figure to build on
-import { readIncludes, withIncludes } from "../lineup/showdown-includes.js?v=027ae1dbcf";
-import { readShowdownRules } from "../lineup/showdown-rules.js?v=027ae1dbcf";
-import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=027ae1dbcf";
+} from "../lineup/showdown-multi.js?v=970bc616a5";
+import { rosterTest } from "../lineup/showdown-pool.js?v=970bc616a5";
+import { figureOf, CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=970bc616a5"; // the engine's figure accessor: whether a median build has a figure to build on
+import { readIncludes, withIncludes } from "../lineup/showdown-includes.js?v=970bc616a5";
+import { readShowdownRules } from "../lineup/showdown-rules.js?v=970bc616a5";
+import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=970bc616a5";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   SHOWDOWN_VARIANCE_POSITIONS,
-} from "../lineup/sd-variance.js?v=027ae1dbcf";
-import { rowIsSidelined } from "../rank/sidelined.js?v=027ae1dbcf"; // pure: the one copy of who the board lists sidelined (D45)
-import { bumpFigures } from "../overrides/merge.js?v=027ae1dbcf"; // pure: the ± bump's one copy (Adam 2026-10-22)
-import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=027ae1dbcf"; // NBA parity batch 2 item 1: NO
+} from "../lineup/sd-variance.js?v=970bc616a5";
+import { rowIsSidelined } from "../rank/sidelined.js?v=970bc616a5"; // pure: the one copy of who the board lists sidelined (D45)
+import { bumpFigures } from "../overrides/merge.js?v=970bc616a5"; // pure: the ± bump's one copy (Adam 2026-10-22)
+import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=970bc616a5"; // NBA parity batch 2 item 1: NO
 
 // lineupRules: the GPP lineup rules (server/lineup/lineup-rules.js shape, D81); classic's settings.rules is unrelated.
 // maxPerTeam (3, 4 or 5; absent = 5) and mode ("gpp" or "cash", showdown-cash.js) are the classic Optimizer's twins (Adam 2026-10-18);
@@ -83,7 +83,6 @@ const PCT_SETTINGS = [
   { key: "flexMinExposure", role: "FLEX", word: "Min %" },
 ];
 const FLEX_SLOTS = 5;
-const roleName = (role) => (role === "CPT" ? "Captain" : "FLEX");
 const hasId = (v) => v !== null && v !== undefined && String(v) !== "";
 
 // Every build runs on the served board (this game's ticked sources, Adam 2026-10-20); its wording and Cash basis follow the
@@ -289,15 +288,22 @@ export function validateShowdownGenerateSettings(raw, rows) {
     for (const [person, { pct }] of Object.entries(out[minKey] ?? {})) {
       if (!(pct > 0)) continue;
       const max = out[maxKey]?.[person]?.pct;
+      // The flex keys are his overall Min % and Max % (both seats together), named plainly; the Captain keys say Captain.
+      const word = role === "CPT" ? "Captain " : "";
       if (max !== undefined && pct > max)
         return {
-          error: `${personName(person)}'s ${roleName(role)} Min % (${pct}) is above his ${roleName(role)} Max % (${max})`,
+          error: `${personName(person)}'s ${word}Min % (${pct}) is above his ${word}Max % (${max})`,
         };
-      if (excludedAs(person, role))
-        return { error: `${personName(person)} is excluded and has a ${roleName(role)} Min %` };
-      const other = role === "CPT" ? "FLEX" : "CPT";
-      if (lockedAs.get(person)?.[0] === other)
-        return { error: `${personName(person)} is locked as ${roleName(other)} and has a ${roleName(role)} Min %` };
+      if (excludedAs(person, role)) return { error: `${personName(person)} is excluded and has a ${word}Min %` };
+      // His FLEX-key Min % is his overall share (either seat counts), so a Captain lock meets it; a FLEX lock never meets a Captain Min.
+      if (role === "CPT" && lockedAs.get(person)?.[0] === "FLEX")
+        return { error: `${personName(person)} is locked as FLEX and has a Captain Min %` };
+      // A Captain Min is part of his overall share, so it cannot pass his overall Max %.
+      const overallMax = out.flexMaxExposure?.[person]?.pct;
+      if (role === "CPT" && overallMax !== undefined && pct > overallMax)
+        return {
+          error: `${personName(person)}'s Captain Min % (${pct}) is above his overall Max % (${overallMax})`,
+        };
     }
   }
   // A locked Captain fills the one Captain spot of every lineup, so another man's Captain Min that reaches a lineup (rounded
@@ -328,15 +334,17 @@ export function validateShowdownGenerateSettings(raw, rows) {
   if (includeIds.error) return { error: includeIds.error };
   let includeSet = new Set();
   if (includeIds.ids.length) {
-    const maxOf = (role, person) => {
-      const pct = out[role === "CPT" ? "captainMaxExposure" : "flexMaxExposure"]?.[person]?.pct;
+    const capOf = (key, person) => {
+      const pct = out[key]?.[person]?.pct;
       return pct === undefined ? null : { n: pctToLineups(pct, count), pct };
     };
     const read = readIncludes(includeIds.ids, showdownBoard(rows, out.excludes), {
       locks: out.locks,
       maxPerTeam: SHOWDOWN_MAX_FROM_TEAM, // DraftKings' five only: his includes win over his team limits, as his locks do
       count,
-      maxOf,
+      // Only the Captain seat has a cap of its own; his Max % (flexMaxExposure) is one share of both seats, as the engine counts it.
+      maxOf: (role, person) => (role === "CPT" ? capOf("captainMaxExposure", person) : null),
+      overallOf: (person) => capOf("flexMaxExposure", person),
     });
     if (read.error) return { error: read.error };
     if (read.people.length) out.includes = read.people;

@@ -6,8 +6,8 @@
 // the locks, the excludes, the cap and the DraftKings rules. An include of a man who is locked is just the lock.
 // One copy of the checks and sentences for the request checks (server/showdown/generate-request.js, Build's route) and
 // the engine (showdown-multi.js). Pure: the public site runs the engine in the browser (D69).
-import { SHOWDOWN_SLOTS } from "./showdown.js?v=027ae1dbcf";
-import { listNames } from "./soft.js?v=027ae1dbcf";
+import { SHOWDOWN_SLOTS } from "./showdown.js?v=970bc616a5";
+import { listNames } from "./soft.js?v=970bc616a5";
 
 /** At most six men can be included: a lineup has six spots. */
 export const MAX_INCLUDES = SHOWDOWN_SLOTS.length;
@@ -18,14 +18,18 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
  * The included men of `ids` (FLEX ids or Captain ids) on a showdownBoard (showdown-multi.js, built with the request's
  * excludes), or {error} with a plain sentence. `opts`: { locks (candidate ids), maxPerTeam (default 5), count (lineups,
  * default 1), maxOf(role "CPT" or "FLEX", person id) -> {n, pct} or null (that role's Max %, n in lineups as the engine
- * counts it) }. Returns { people } (person ids in the order given, a locked man dropped: the lock already puts him in).
+ * counts it), overallOf(person id) -> {n, pct} or null (his overall Max %, both seats together) }. Returns { people } (person ids in the order given, a locked man dropped: the lock already puts him in).
  * Refused: a man not on the board; more than six; a man with no unexcluded row (included and excluded) or no price; more
  * locked and included men than six spots; more of them from one team than Max per team; a man whose Captain and FLEX
  * room together (a Max %, another man's Captain lock, an excluded or unpriced row) cannot reach every lineup; and
  * several men who between them need more Captain spots, or more FLEX spots, than the lineups have (each is judged alone
  * first, then together). A blank id is refused as an id that is not on the board.
  */
-export function readIncludes(ids, board, { locks = [], maxPerTeam = 5, count = 1, maxOf = () => null } = {}) {
+export function readIncludes(
+  ids,
+  board,
+  { locks = [], maxPerTeam = 5, count = 1, maxOf = () => null, overallOf = () => null } = {},
+) {
   const list = [
     ...new Set(
       (Array.isArray(ids) ? ids : []).filter((id) => id !== null && id !== undefined).map((id) => String(id).trim()),
@@ -92,7 +96,10 @@ export function readIncludes(ids, board, { locks = [], maxPerTeam = 5, count = 1
       if (max && max.n < count) reasons.push(`his ${word} Max % (${max.pct}) allows ${max.n}`);
       rooms[role] = max ? Math.min(max.n, count) : count;
     }
-    const room = rooms.CPT + rooms.FLEX;
+    // His overall Max % caps both seats together.
+    const overall = overallOf(p);
+    if (overall && overall.n < count) reasons.push(`his Max % (${overall.pct}) allows ${overall.n}`);
+    const room = Math.min(rooms.CPT + rooms.FLEX, overall ? overall.n : Infinity);
     if (room < count) {
       return {
         error: `Included ${nameOf(p)} must be in ${count === 1 ? "the lineup" : `all ${count} lineups`}, but he fits in ${room === 0 ? "none" : `only ${room}`}: ${listNames(reasons)}.`,
@@ -213,4 +220,4 @@ export function solveSteered(solve, forced, steer, bend = () => null, plainForce
 
 // The sentence when no lineup can hold every included man lives beside Build's search (showdown.js), which cannot import
 // this file without a cycle; the engine takes it from here.
-export { noIncludeFitSentence } from "./showdown.js?v=027ae1dbcf";
+export { noIncludeFitSentence } from "./showdown.js?v=970bc616a5";

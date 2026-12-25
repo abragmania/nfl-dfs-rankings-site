@@ -8,16 +8,16 @@
 // Classic's Projections table (public/js/tabs.js renderProjectionsPanel) hard-codes `s.kind === "projection"` and a QB/RB/WR/TE/DST
 // paste box a showdown never needs (it rosters kickers, so only a kicker paste makes sense), and keeps its paste result in a
 // module-level variable shared with the classic page, so this file keeps its own single kicker paste box.
-import { escapeHtml, dec1, localStamp } from "../format.js?v=2f4cfa986d";
-import { shownRows, ownTitleText, sdLine } from "./table.js?v=2f4cfa986d";
-import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=2f4cfa986d";
-import { sortRows, defaultDirFor } from "../state.js?v=2f4cfa986d";
-import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=2f4cfa986d"; // C24: the Showdown's own Show all players, not classic's
-import { sortableHeadHtml, unusedColumn, isSourcesTab, INJURIES_TAB } from "../tabs.js?v=2f4cfa986d"; // the classic sortable header and its dimmed unused-source column
-import { sourceIsTicked } from "../sources-page-html.js?v=2f4cfa986d"; // the one tick predicate the Sources page and this table share
-import { injuryUnmatchedHtml } from "../unmatched.js?v=2f4cfa986d";
-import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=2f4cfa986d"; // the classic tables' sizing step
-import { remPx } from "../rem-scale.js?v=2f4cfa986d"; // G71: the fixed 16px bottom reserve grows with the page
+import { escapeHtml, dec1, localStamp } from "../format.js?v=6babafd46f";
+import { shownRows, ownTitleText, sdLine } from "./table.js?v=6babafd46f";
+import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=6babafd46f";
+import { sortRows, defaultDirFor } from "../state.js?v=6babafd46f";
+import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=6babafd46f"; // C24: the Showdown's own Show all players, not classic's
+import { sortableHeadHtml, unusedColumn, isSourcesTab, INJURIES_TAB } from "../tabs.js?v=6babafd46f"; // the classic sortable header and its dimmed unused-source column
+import { sourceIsTicked } from "../sources-page-html.js?v=6babafd46f"; // the one tick predicate the Sources page and this table share
+import { injuryUnmatchedHtml } from "../unmatched.js?v=6babafd46f";
+import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=6babafd46f"; // the classic tables' sizing step
+import { remPx } from "../rem-scale.js?v=6babafd46f"; // G71: the fixed 16px bottom reserve grows with the page
 
 // Fits the table's scroll box to the room below its top edge, as app.js adjustScrollPanels does for classic's tables (the last whole row that
 // fits), so the page does not scroll beside the box. Needed here because the Sources page reads its selection after the first draw and then
@@ -497,6 +497,6 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   wireSortHeads(container, ownState, dirFor, (sort) => ownershipTableParts(rows, sort, withKinds, ctx, srcCols));
 }
 
-export { renderShowdownLineupPanel } from "./lineup.js?v=2f4cfa986d";
-export { renderShowdownEntriesPanel } from "./entries.js?v=2f4cfa986d";
-export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=2f4cfa986d";
+export { renderShowdownLineupPanel } from "./lineup.js?v=6babafd46f";
+export { renderShowdownEntriesPanel } from "./entries.js?v=6babafd46f";
+export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=6babafd46f";

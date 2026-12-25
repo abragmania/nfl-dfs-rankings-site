@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=7f3680ff46";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=7f3680ff46";
-import { noteStoredChange } from "../opt-sync-signal.js?v=7f3680ff46"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=7f3680ff46"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=7f3680ff46";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=7b0255b3de";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=7b0255b3de";
+import { noteStoredChange } from "../opt-sync-signal.js?v=7b0255b3de"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=7b0255b3de"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=7b0255b3de";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,7 +23,7 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=7f3680ff46"; // GPP variance per position (Adam 2026-11-11)
+} from "../variance-pos.js?v=7b0255b3de"; // GPP variance per position (Adam 2026-11-11)
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -431,13 +431,15 @@ export function capProblem(ms, mode, board) {
   const { rowOf } = boardIndex(board);
   for (const c of CAP_KEYS) {
     for (const [id, text] of Object.entries(ms[c.field] ?? {})) {
+      // The FLEX list's boxes are his overall share, named plainly; the Captain boxes say Captain.
       if (Number.isNaN(parsePct(text)))
-        return `${rowOf.get(id)?.name ?? id}'s ${c.role} ${c.word} must be a percent from 0 to 100, or blank for ${c.none}.`;
+        return `${rowOf.get(id)?.name ?? id}'s ${c.role === "Captain" ? "Captain " : ""}${c.word} must be a percent from 0 to 100, or blank for ${c.none}.`;
     }
   }
-  // Item 18: a man whose Min % is above his Max % for one seat is refused by name, as the row already says.
+  // Item 18: a man whose Min % is above his Max % is refused by name, as the row already says. The FLEX list's pair is his
+  // overall share (Captain and FLEX together), so it is named plainly "Min %" / "Max %"; the Captain pair says Captain.
   for (const [role, min, max] of [
-    ["FLEX", "flexMin", "flexMax"],
+    ["", "flexMin", "flexMax"],
     ["Captain", "cptMin", "cptMax"],
   ]) {
     for (const [id, minText] of Object.entries(ms[min] ?? {})) {

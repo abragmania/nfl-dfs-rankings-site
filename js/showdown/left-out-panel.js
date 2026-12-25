@@ -6,14 +6,14 @@
 // It runs on the Cash tab only, again when the Cash tab's figures, padlocks, excludes or Max per team change, after a pause, the latest asked winning and an older answer dropped;
 // a Build of his always goes first (optimizer.js setQuietBuildHook). It is never a build on screen: it never touches the tab's results, notices, Lineups or saved lineups. The list
 // itself (left-out.js leftOutReport) is worked out at each draw from the seats on screen, so a click in the lineup moves it at once without asking again.
-import { escapeHtml, money, dec1, pct1 } from "../format.js?v=7f3680ff46";
-import { leftOutReport } from "./left-out.js?v=7f3680ff46";
-import { state } from "./seats.js?v=7f3680ff46";
-import { optimizerLive, optimizerState, postShowdownGenerate, setQuietBuildHook } from "./optimizer.js?v=7f3680ff46";
-import { requestFailureText } from "./read-json.js?v=7f3680ff46";
-import { posPillHtml } from "./table.js?v=7f3680ff46";
-import { SALARY_CAP } from "./lineup-saved.js?v=7f3680ff46";
-import { teamLimitsOf } from "./optimizer-state.js?v=7f3680ff46"; // the Build's own team limits, so the quiet build and the reasons keep them
+import { escapeHtml, money, dec1, pct1 } from "../format.js?v=7b0255b3de";
+import { leftOutReport } from "./left-out.js?v=7b0255b3de";
+import { state } from "./seats.js?v=7b0255b3de";
+import { optimizerLive, optimizerState, postShowdownGenerate, setQuietBuildHook } from "./optimizer.js?v=7b0255b3de";
+import { requestFailureText } from "./read-json.js?v=7b0255b3de";
+import { posPillHtml } from "./table.js?v=7b0255b3de";
+import { SALARY_CAP } from "./lineup-saved.js?v=7b0255b3de";
+import { teamLimitsOf } from "./optimizer-state.js?v=7b0255b3de"; // the Build's own team limits, so the quiet build and the reasons keep them
 
 export const LEFT_OUT_COUNT = 10; // the quiet build's lineups: the optimal set the panel reads
 const DELAY_MS = 600; // a run of padlock, exclude or typed-number clicks asks once
@@ -67,7 +67,7 @@ export async function settleQuietBuild() {
 }
 setQuietBuildHook(settleQuietBuild);
 
-/** The quiet build's body: the Cash tab's padlocks (never the seated men), excludes and team limits (the Build's own, teamLimitsOf on the
+/** The quiet build's body: the Cash tab's padlocks (never the seated men), excludes, NO men and team limits (the Build's own, teamLimitsOf on the
  *  `board`'s teams; an older Max per team a state still carries goes as Max per team), ten lineups. Pure. */
 export function leftOutBody(ms, board = null) {
   const team = Number(ms?.maxPerTeam);
@@ -78,6 +78,8 @@ export function leftOutBody(ms, board = null) {
       count: LEFT_OUT_COUNT,
       locks: [...(ms?.locks ?? [])],
       excludes: [...(ms?.excludes ?? [])],
+      // The Cash tab's NO men, as his Build sends them: a man he said NO to is not called left out of the optimal lineups.
+      ...((ms?.no ?? []).length ? { no: [...ms.no] } : {}),
       maxPerTeam: [3, 4, 5].includes(team) ? team : 5,
       ...(teamLimits ? { teamLimits } : {}),
     },
