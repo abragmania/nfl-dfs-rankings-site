@@ -5,8 +5,8 @@
 // app and on the site alike; this file imports the chip text, the limits and validateCountRules from it (served to the page through server.js SHARED_SERVER_FILES and copied to the site through
 // tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS, as variance-pos.js does for sd-variance.js) and only reads the typed boxes into a rule, refuses what it can see at once, and draws.
 // Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js), GPP only. Pure apart from the console warning in cleanStoredRules; the wiring takes its page state as arguments.
-import { escapeHtml } from "./format.js?v=fb7277eae7";
-import { teamLogoHtml } from "./player-row.js?v=fb7277eae7";
+import { escapeHtml } from "./format.js?v=152bc483f1";
+import { teamLogoHtml } from "./player-row.js?v=152bc483f1";
 import {
   ruleChip,
   ruleWords,
@@ -14,7 +14,7 @@ import {
   MAX_TEAM_GAME_RULES,
   LINEUP_SIZE,
   validateCountRules,
-} from "../server/lineup/count-rules.js?v=fb7277eae7";
+} from "../server/lineup/count-rules.js?v=152bc483f1";
 
 /** The open form and what was typed in it, page-only: a redraw (which any click makes) puts the typed boxes back. */
 export const crUi = {

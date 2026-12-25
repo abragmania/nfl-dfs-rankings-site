@@ -3,10 +3,13 @@
 // defaultModeState rules, sent by buildSettings and by the Fill the rest, swaps and hint requests through requestRules; held by the engine: server/lineup/showdown-rules.js).
 // A man joins a rule from his row in the player list (#sd-table) while "Pick from list" is armed, as on classic.
 // It imports no other Showdown module, so the Fill the rest, swaps and hint files can read it without a loop back through optimizer-state.js.
-import { lineupRulesHtml, wireLineupRules, playerView, usableLineupRules } from "../lineup-if-rules.js?v=9e3e8cc4d3";
+import { lineupRulesHtml, wireLineupRules, playerView, usableLineupRules, markRulesOff } from "../lineup-if-rules.js?v=249ead10c5";
 
-/** The editor's page-only state (the rules open, the armed pick, the last refusal), Showdown's own so it never mixes with classic's. */
-export const sdRulesUi = { open: new Set(), pick: null, msg: "" };
+/** The editor's page-only state (the rules open, the armed pick, the last refusal, the rules the last Build switched off), Showdown's own so it never mixes with classic's. */
+export const sdRulesUi = { open: new Set(), pick: null, msg: "", off: new Map() };
+
+/** A Build's answer `data` to request `sent`: the rules it switched off as impossible are marked on their headers until the next Build or a change to the rule. */
+export const markBuildRulesOff = (sent, data) => markRulesOff(sdRulesUi, sent?.settings?.lineupRules, data?.rulesOff);
 
 /** The editor's view of the board on screen: its men for the name boxes, its two teams, Showdown's format and page state. */
 export function sdRulesView(board) {

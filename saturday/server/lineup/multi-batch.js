@@ -1,16 +1,29 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=fb7277eae7"; // pure: the public site runs this engine in the browser (D69)
-import { assignSlots } from "./dk-entries.js?v=fb7277eae7";
-import { warn } from "../lib/log.js?v=fb7277eae7";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=fb7277eae7"; // pure leaf: the one ten minute limit
-import { countsTowardStack } from "./stack-rules.js?v=fb7277eae7"; // pure leaf; one copy of the stack predicate
-import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=fb7277eae7"; // pure; per-QB stack settings
-import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=fb7277eae7"; // pure; Min % and soft rules
-import { lineupFactors, varianceNote } from "./sd-variance.js?v=fb7277eae7"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=fb7277eae7"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=fb7277eae7"; // pure; R88 Max total own
-import { brokenRule, lrCounts, boostBound, boostedTotal, boostRulesFired } from "./if-rules.js?v=fb7277eae7"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=152bc483f1"; // pure: the public site runs this engine in the browser (D69)
+import { assignSlots } from "./dk-entries.js?v=152bc483f1";
+import { warn } from "../lib/log.js?v=152bc483f1";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=152bc483f1"; // pure leaf: the one ten minute limit
+import { countsTowardStack } from "./stack-rules.js?v=152bc483f1"; // pure leaf; one copy of the stack predicate
+import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=152bc483f1"; // pure; per-QB stack settings
+import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=152bc483f1"; // pure; Min % and soft rules
+import { lineupFactors, varianceNote } from "./sd-variance.js?v=152bc483f1"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=152bc483f1"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=152bc483f1"; // pure; R88 Max total own
+import {
+  brokenRule,
+  lrCounts,
+  boostBound,
+  boostedTotal,
+  boostRulesFired,
+  leastSets,
+  paceTracker,
+  pacedRulesFor,
+  recordPaced,
+  pacedNotes,
+  giveWayDue,
+  impossibleIds,
+} from "./if-rules.js?v=152bc483f1"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -26,8 +39,8 @@ import {
   stackRuleOf,
   normaliseSettings,
   dkKeyOf,
-} from "./multi-settings.js?v=fb7277eae7";
-import { prepareLineup } from "./multi-prepare.js?v=fb7277eae7";
+} from "./multi-settings.js?v=152bc483f1";
+import { prepareLineup } from "./multi-prepare.js?v=152bc483f1";
 import {
   configTables,
   cmpCand,
@@ -36,9 +49,9 @@ import {
   availableLists,
   searchOne,
   defenseBans,
-} from "./multi-search.js?v=fb7277eae7";
-import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=fb7277eae7";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=fb7277eae7"; // pure; crawl D7's sentences
+} from "./multi-search.js?v=152bc483f1";
+import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=152bc483f1";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=152bc483f1"; // pure; crawl D7's sentences
 
 function emptyExposure() {
   const out = {};
@@ -130,6 +143,9 @@ function buildBatch(c) {
     forcedStates: new Map(),
   };
   const room = forcedRoom(st, opts, prevKeys);
+  // Rules held to a share of the lineups or a maximum exposure (if-rules.js stage three): each lineup searches with the ones due (pacedRulesFor); a lineup that cannot keep them
+  // is made without them, counted, and the shortfall is said after the build (pacedNotes), never a stop.
+  const paced = st.lrPaced?.length ? paceTracker(st.lrPaced, opts.count) : null;
   for (let n = 0; n < opts.count; n++) {
     const eased = new Set([...b.easedUntil].filter(([, last]) => last >= n).map(([key]) => key));
     const { ids: forced, waits: waited } = forcedSet(c.plan, counts, n, opts.count, room, eased, b.bentOut);
@@ -138,7 +154,20 @@ function buildBatch(c) {
     // any bend ever dropped) is never cleared: it is forcedSet's never-forced-again-past-saving guard, and clearing it
     // here let a bent, then re-forced, player cost the search time once more (round-ten review, 2026-10-17).
     for (const id of forced) b.bentKeys.delete(st.keyOfId.get(id));
-    const { lst, vary, avail, result } = searchLineup(c, b.forcedStates, n, forced);
+    let found = searchLineup(c, b.forcedStates, n, forced, paced);
+    // The due rules give way one at a time, the rest kept (giveWayDue). A fill (noBend) holds them: the only paced rule it keeps is a 0% maximum, a forbid (classic-fill.js).
+    if (!found.result.best && !found.result.timedOut && found.on.length && !opts.noBend) {
+      const tried = giveWayDue(
+        found.on,
+        (ids) => searchLineup(c, b.forcedStates, n, forced, ids.size ? paced : null, ids),
+        (f) => f.result,
+      );
+      for (const id of tried.left) paced.get(id).missed++;
+      // Switched off only when no lineup of this build has kept it: one kept before and now blocked by a cap or the lineups made is still tried, and its shortfall said.
+      for (const id of tried.impossible) if (!paced.get(id).kept) paced.get(id).impossible = true;
+      found = tried.result;
+    }
+    const { lst, vary, avail, result, on } = found;
     if (result.timedOut) {
       deadlineNote(c, b);
       break;
@@ -146,30 +175,55 @@ function buildBatch(c) {
     const made = result.best ? { players: result.best, bent: null } : bendOrStop(c, b, n, forced, lst, vary);
     if (!made) break;
     cappedMustNote(c, n, lst, avail, made.players);
-    if (invariantBroken(c, n, made.players)) break;
+    if (invariantBroken(c, n, made.players, result.best ? on : [])) break;
     recordLineup(c, b, n, made);
+    if (paced) {
+      const men = made.players.map((p) => st.candByKey.get(p.key) ?? p);
+      recordPaced(st.lrPaced, paced, lrCounts(st.lrSets.length, men));
+    }
   }
-  return { lineups: b.lineups, bends: b.bends, bentKeys: b.bentKeys, waits: b.waits };
+  if (paced) c.notes.push(...pacedNotes(paced));
+  return { lineups: b.lineups, bends: b.bends, bentKeys: b.bentKeys, waits: b.waits, rulesOff: impossibleIds(paced) };
 }
 
-/** Lineup n's search: its forced Min % state, uniqueness index, varied draws, lists and the search result. */
-function searchLineup(c, forcedStates, n, forced) {
+/**
+ * Lineup n's search: its forced Min % state, uniqueness index, varied draws, lists and the search result. `paced`: the batch's share and maximum exposure count (paceTracker), or
+ * null; the rules it makes due join this search only (`on`, the rules added), never a bend's. `only`: a set of rule ids, the due rules kept to those (giveWayDue), or null for all.
+ */
+function searchLineup(c, forcedStates, n, forced, paced, only = null) {
   const { opts, st, counts, prev, prevKeys } = c;
   const lst = forced.length ? forcedState(c.rows, opts, st, forced, forcedStates) : st;
   const lprev = lst === st ? prev : lst.fatal ? null : makePrevIndex(lst, prevKeys, 1);
+  const on = paced && !lst.fatal ? pacedRulesFor(lst.lrPaced ?? [], paced).filter((r) => !only || only.has(r.id)) : [];
+  const rst = on.length ? withPacedRules(lst, on) : lst;
   // GPP variance: this lineup's own draws (saved lineups move them, so a build after a save is no near-clone); every search for it, a bend's trials too, runs on them.
   const factors = c.variance
     ? lineupFactors(c.variance.keys, c.existingCount + n, c.variance.percents, c.variance.posOf)
     : null;
   const vary = factors && ((s) => variedState(s, factors));
-  const sst = vary && !lst.fatal ? vary(lst) : lst; // made after lprev, so its copies share the uniqueness index
+  const sst = vary && !lst.fatal ? vary(rst) : rst; // made after lprev, so its copies share the uniqueness index
   const avail = lst.fatal ? { trimmed: 0 } : availableLists(sst, opts, counts, lprev);
-  const result = lst.fatal ? { best: null, nodes: 0 } : searchOne(sst, avail, lprev, opts, Infinity);
+  // With due rules on, the search runs on the checks' node allowance: a lineup that keeps them turns up fast, while proving that none can may take hours (an "at most 0 DST" is
+  // refused only at the last pick). Run out with no lineup, they count as not kept and give way (giveWayDue); run out holding one, it is searched again in full, so every lineup
+  // served is still proven best.
+  const limit = on.length ? opts.diagNodeLimit : Infinity;
+  let result = lst.fatal ? { best: null, nodes: 0 } : searchOne(sst, avail, lprev, opts, limit);
+  let nodes = result.nodes;
+  if (result.aborted && !result.timedOut && result.best) {
+    result = searchOne(sst, avail, lprev, opts, Infinity);
+    nodes += result.nodes;
+  }
   if (opts.stats) {
-    opts.stats.nodes = (opts.stats.nodes ?? 0) + result.nodes;
+    opts.stats.nodes = (opts.stats.nodes ?? 0) + nodes;
     opts.stats.trimmed = (opts.stats.trimmed ?? 0) + avail.trimmed;
   }
-  return { lst, vary, avail, result };
+  return { lst, vary, avail, result, on };
+}
+
+/** The state with the due paced rules added to its rules for one search (a shallow copy, as variedState makes): the counts, sets and pool are the same. */
+function withPacedRules(lst, on) {
+  const lineupRules = [...lst.lineupRules, ...on];
+  return { ...lst, lineupRules, lrLeastSets: leastSets(lineupRules) };
 }
 
 /** The note that the deadline (the page-thread fallback only) ended the batch: the lineup in hand is not proven best, so it is dropped; the finished ones are returned. */
@@ -245,7 +299,7 @@ function cappedMustNote(c, n, lst, avail, players) {
 }
 
 /** True (after a log line and a note) when a made lineup breaks a count rule or Max total own: a bug, so the lineup is not served. */
-function invariantBroken(c, n, players) {
+function invariantBroken(c, n, players, on = []) {
   const { opts, st, notes } = c;
   // Invariant: a made lineup keeps every team, game and ownership rule (count-rules.js, re-checked on `_recheckRules` in a test). A break is a bug: it is logged and said, the lineup is not served
   // and the ones made before it are returned, as every other failure path here ends.
@@ -258,17 +312,19 @@ function invariantBroken(c, n, players) {
     );
     return true;
   }
-  // The same invariant for the group limits and if-then rules: each made lineup re-checked on the batch's own rules, its men read from the batch's pool by DraftKings key.
-  if (st.lineupRules?.length) {
+  // The same invariant for the group limits and if-then rules: each made lineup re-checked on the batch's own rules (and the share rules due in it, `on`), its men read from the
+  // batch's pool by DraftKings key.
+  const lrules = on.length ? [...(st.lineupRules ?? []), ...on] : (st.lineupRules ?? []);
+  if (lrules.length) {
     const men = players.map((p) => st.candByKey.get(p.key) ?? p);
-    const i = brokenRule(st.lineupRules, lrCounts(st.lrSets.length, men), true);
+    const i = brokenRule(lrules, lrCounts(st.lrSets.length, men), true);
     if (i >= 0) {
       warn("lineup: a made lineup broke a group limit or if-then rule", {
         lineup: n + 1,
-        rule: st.lineupRules[i].name,
+        rule: lrules[i].name,
       });
       notes.push(
-        `Lineup ${n + 1} broke the rule "${st.lineupRules[i].name}"; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`,
+        `Lineup ${n + 1} broke the rule "${lrules[i].name}"; this is a bug, the ${n} made before it ${n === 1 ? "is" : "are"} returned.`,
       );
       return true;
     }

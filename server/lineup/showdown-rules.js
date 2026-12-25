@@ -19,9 +19,11 @@ import {
   ruleSentence,
   touchedNote,
   droppedNote,
+  isPaced,
+  isForbid,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=74551f09b1";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=74551f09b1";
+} from "./if-rules.js?v=575d8ee750";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=575d8ee750";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });
@@ -123,11 +125,14 @@ function oneGame(rules, codes) {
  * candidates the search may use (locks included); `locked`: his locked candidates, who win over a rule; `nameOf(person)`. Returns {
  *   notes: the rules off for the build (a man it cannot use, a team the game lacks) and every lift his locks made, one sentence each;
  *   rules, sets: the compiled rules his locks have lifted, and their counted sets;
- *   gate: exactSearch's ruleGate (showdown.js stacksGate), null when every rule is off;
+ *   gate: exactSearch's ruleGate (showdown.js stacksGate) for the rules every lineup keeps, null when there are none;
+ *   paced: the compiled rules held to a share of the lineups or a maximum exposure (if-rules.js pacedRulesFor picks the ones due); gateFor(due) the gate with those due added;
+ *   forbids: the paced parts a 0% maximum exposure makes, a forbid in every lineup (the one-lineup tools pass them as `due` to gateFor and keeps);
  *   boosting: whether a raise or cut is live; boostPool(pool) the pool with each man a raise or cut can reach searched on his largest figure; leafScore(six) a finished lineup's
  *     total with the raises and cuts its men fire, on the scores boostPool kept (both for exactSearch);
  *   total(six) the same total on candidates' own scores; fired(six) the names of the rules whose raise or cut changed a man of it;
- *   keeps(six) the re-check of a finished lineup, counted afresh; broken(six) the name of the first rule it breaks, or null;
+ *   keeps(six, due) the re-check of a finished lineup, counted afresh, on the rules every lineup keeps and the paced ones `due` in it; broken(six, due) the name of the first
+ *     rule it breaks, or null;
  *   counts(six) its counts for touchedNote, live (the names of the rules on), sentences (each rule on in words) }.
  */
 export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf = (p) => p }) {
@@ -202,6 +207,14 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
   });
   notes.push(...lifted.notes);
   const live = lifted.rules;
+  // A rule held to a share of the lineups or a maximum exposure (stage three) is kept apart from the rules every lineup keeps: the batch switches it on lineup by lineup.
+  const base = live.filter((r) => !isPaced(r));
+  const paced = live.filter(isPaced);
+  // A 0% maximum exposure is a forbid in every lineup: the one-lineup tools (Swaps, Fill the rest, the hint) keep it, as they keep the base rules, and leave the other paced rules to Build.
+  const forbids = paced.filter(isForbid);
+  const baseGate = base.length ? stacksGate({ rules: base, sets }, codes.code) : null;
+  const withDue = (due) => (due.length ? [...base, ...due] : base);
+  const oneEach = live.filter((r, i) => live.findIndex((x) => x.id === r.id) === i);
   const countsOf = (six) => lrCounts(S, six.map(man));
   const boosting = hasBoosts(live);
   // A finished lineup's total with the raises and cuts its men fire, each man's figure read by `valueOf(candidate)`.
@@ -213,7 +226,10 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
     notes,
     rules: live,
     sets,
-    gate: live.length ? stacksGate({ rules: live, sets }, codes.code) : null,
+    gate: baseGate,
+    paced,
+    forbids,
+    gateFor: (due) => (due.length ? stacksGate({ rules: withDue(due), sets }, codes.code) : baseGate),
     boosting,
     boostPool: (list) =>
       boosting
@@ -227,14 +243,16 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
     leafScore: boosting ? (six) => totalOn(six, (c) => c.rulesScore ?? c.score) : null,
     total: (six) => (boosting ? totalOn(six, (c) => c.score) : sumOf(six)),
     fired: (six) => (boosting ? boostRulesFired(live, countsOf(six), six.map(man)) : []),
-    keeps: (six) => brokenRule(live, freshCounts(sets, six, codes.code), true) === -1,
-    broken: (six) => {
-      const i = brokenRule(live, freshCounts(sets, six, codes.code), true);
-      return i === -1 ? null : live[i].name;
+    keeps: (six, due = []) => brokenRule(withDue(due), freshCounts(sets, six, codes.code), true) === -1,
+    broken: (six, due = []) => {
+      const rules = withDue(due);
+      const i = brokenRule(rules, freshCounts(sets, six, codes.code), true);
+      return i === -1 ? null : rules[i].name;
     },
     counts: countsOf,
-    live: live.map((r) => r.name),
-    sentences: live.map((r) => ruleSentence(r.src, (id) => nameOf(board.personOf.get(String(id)) ?? String(id)))),
+    // Each rule once: a ready-made sentence or a maximum exposure compiles to several parts of the same rule.
+    live: oneEach.map((r) => r.name),
+    sentences: oneEach.map((r) => ruleSentence(r.src, (id) => nameOf(board.personOf.get(String(id)) ?? String(id)))),
     touched: (lineupsSix) => touchedNote(live, lineupsSix.map(countsOf)),
   };
 }

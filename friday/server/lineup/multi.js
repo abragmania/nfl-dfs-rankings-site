@@ -23,19 +23,19 @@
 // keeps the entry points and re-exports every name it exported before. The multi-*.js files are internal to this one: import the engine through
 // multi.js only. A repo-wide grep (2026-12-04) found two exceptions, both reading multi-settings.js directly: no-list.js and showdown-no.js (minLineups)
 // and tests/no-list.test.mjs (pctToLineups, RULE_KEYS); multi.js re-exports those names too.
-import { warn } from "../lib/log.js?v=9e3e8cc4d3";
-import { BUILD_CEILING_MS } from "./build-control.js?v=9e3e8cc4d3"; // pure leaf: the one ten minute limit
-import { mustAboveCapNotes } from "./qb-stacks.js?v=9e3e8cc4d3"; // pure; per-QB stack settings
-import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=9e3e8cc4d3"; // pure; Min % and soft rules
-import { cashEngineSettings } from "./cash.js?v=9e3e8cc4d3"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { byRealTotal } from "./sd-variance.js?v=9e3e8cc4d3"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=9e3e8cc4d3";
-import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=9e3e8cc4d3"; // pure; team, game and ownership rules
-import { prepare } from "./multi-prepare.js?v=9e3e8cc4d3";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=9e3e8cc4d3";
-import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=9e3e8cc4d3";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=9e3e8cc4d3"; // pure; a blocked build names its blocker (crawl D7)
-import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=9e3e8cc4d3";
+import { warn } from "../lib/log.js?v=249ead10c5";
+import { BUILD_CEILING_MS } from "./build-control.js?v=249ead10c5"; // pure leaf: the one ten minute limit
+import { mustAboveCapNotes } from "./qb-stacks.js?v=249ead10c5"; // pure; per-QB stack settings
+import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=249ead10c5"; // pure; Min % and soft rules
+import { cashEngineSettings } from "./cash.js?v=249ead10c5"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { byRealTotal } from "./sd-variance.js?v=249ead10c5"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=249ead10c5";
+import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=249ead10c5"; // pure; team, game and ownership rules
+import { prepare } from "./multi-prepare.js?v=249ead10c5";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=249ead10c5";
+import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=249ead10c5";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=249ead10c5"; // pure; a blocked build names its blocker (crawl D7)
+import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=249ead10c5";
 export {
   RULE_KEYS,
   LEGACY_RULE_KEYS,
@@ -47,9 +47,9 @@ export {
   dkKeyOf,
   pctToLineups,
   minLineups,
-} from "./multi-settings.js?v=9e3e8cc4d3";
-export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=9e3e8cc4d3";
-export { usableDsts } from "./multi-search.js?v=9e3e8cc4d3";
+} from "./multi-settings.js?v=249ead10c5";
+export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=249ead10c5";
+export { usableDsts } from "./multi-search.js?v=249ead10c5";
 
 // --------------------------------------------------------------------------------------------------------
 // Entry point
@@ -288,7 +288,9 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
   const short = shortNote(b.lineups.length);
   if (short) notes.push(short);
   const answer = shown(b.lineups, b.bends);
-  return { lineups: answer.lineups, exposure: exposureOf(st, prevKeys, opts), notes, bends: answer.bends };
+  // The rules switched off as impossible, by id, for the rule editor to mark; left out when none, so every other answer is as it was.
+  const off = b.rulesOff.length ? { rulesOff: b.rulesOff } : {};
+  return { lineups: answer.lineups, exposure: exposureOf(st, prevKeys, opts), notes, bends: answer.bends, ...off };
 }
 
 /**

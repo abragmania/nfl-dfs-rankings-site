@@ -11,6 +11,15 @@
 //           { set: BoostSet, op: "raise"|"cut", pct }   stage two: the set's projections raised or cut by pct percent, for the scoring of a lineup the IF holds in only
 //   BoostSet: any Set, or { rel: "mates"|"opps"|"game", pos? } the IF's one named man's teammates, his opponents or the men of his game (he himself never in it), only when the
 //           IF names exactly one man (ruleTrigger)
+// Stage three (the same spec): a rule may instead be one of the two ready-made position sentences, { ..., if: null, then: [], sentence }, which the engine expands into if-then
+// rules of this same shape for each team or game of the slate (sentencePieces), so there is one engine:
+//   { kind: "stack", every: true|false, pos: [..], op: "atLeast"|"atMost"|"exactly", n, with: [..], side: "team"|"opp"|"game" }
+//           "Stack every (or one) QB with at least 2 WR/TE from the same team / the opposing team / the same game"
+//   { kind: "limit", pos: [..], side: "team"|"game", n, unless: [{ pos: [..], side: "team"|"opp" }], join: "and"|"or" }
+//           "Limit RB/WR/TE from the same team to 1, unless paired with QB or opposing WR"
+// and any rule but a raise or cut may carry `share` (1-99: of the lineups its IF holds in, at least that percent keep it; a group limit's IF holds in every lineup), and a group
+// limit `maxExposure` (0-99: the lineups meeting it are at most that percent of the build). Both are switched on lineup by lineup as the build goes (pacedRulesFor), never bent
+// past: a lineup that cannot keep a share rule is made without it and the shortfall is said after the build (pacedNotes).
 // Every rule is hard: the engine holds it inside its exact search (multi-search.js), so the lineups it returns are still the best ones that keep every rule.
 // A raise or cut never edits the player list: the search bounds each man by his largest possible raised figure (boostCeiling, boostBound) and scores each complete lineup exactly with
 // the raises and cuts its own men fire (boostedTotal), so the lineups it returns are the best on those scores. Several on one man multiply in the order the rules are listed; a man's
@@ -38,7 +47,12 @@ export const REL_KINDS = Object.freeze(["mates", "opps", "game"]);
 const OP_WORD = Object.freeze({ atLeast: "at least", atMost: "at most", exactly: "exactly" });
 const SET_FIELDS = Object.freeze(["who", "team", "game", "pos"]);
 const isBoostOp = (op) => BOOST_OPS.includes(op);
-const RULE_FIELDS = Object.freeze(["id", "name", "on", "if", "then"]);
+const RULE_FIELDS = Object.freeze(["id", "name", "on", "if", "then", "sentence", "share", "maxExposure"]);
+export const STACK_SIDES = Object.freeze(["team", "opp", "game"]);
+export const LIMIT_SIDES = Object.freeze(["team", "game"]);
+export const PAIR_SIDES = Object.freeze(["team", "opp"]);
+export const MAX_UNLESS = 4; // pairings in one limit sentence's "unless paired with"
+const SIDE_WORD = Object.freeze({ team: "the same team", opp: "the opposing team", game: "the same game" });
 const NO_LIMIT = 99; // an effect's upper bound when it sets none
 // Showdown carries the same rules with a seat on each set (the stacks, Adam 8:25 PM 12-24; the general rule builder with roles follows): role "cpt" holds the set to the
 // Captain, "flex" to the five FLEX, absent either. Its lineup is six seats and K is a position. Classic has no seats, so a set naming one is refused there.
@@ -370,6 +384,15 @@ function readRule(raw, N, draft, fmt = CLASSIC_FORMAT) {
   const on = raw.on === undefined || raw.on === null ? true : raw.on;
   if (typeof on !== "boolean") return fail(`Rule "${name}"'s on/off must be true or false.`);
   const label = `Rule "${name}"`;
+  if (raw.sentence !== undefined && raw.sentence !== null) {
+    if ((raw.if !== undefined && raw.if !== null) || (Array.isArray(raw.then) && raw.then.length))
+      return fail(`${label} is a ready-made sentence, so it takes no IF or THEN of its own.`);
+    const read = readSentence(raw.sentence, label, fmt);
+    if (read.error) return read;
+    const pace = readPace(raw, label, { sentence: true, cond: null, then: [] });
+    if (pace.error) return pace;
+    return { rule: { id, name, on, if: null, then: [], sentence: read.sentence, ...pace.pace } };
+  }
   let cond = null;
   if (raw.if !== undefined && raw.if !== null) {
     const read = readCond(raw.if, label, 1, { n: 0 }, draft, fmt);
@@ -390,7 +413,103 @@ function readRule(raw, N, draft, fmt = CLASSIC_FORMAT) {
     return fail(
       `${label} ${relative.op}s ${setWords(relative.set)}, but its IF does not name one player for them to be read from.`,
     );
-  return { rule: { id, name, on, if: cond, then } };
+  const pace = readPace(raw, label, { sentence: false, cond, then });
+  if (pace.error) return pace;
+  return { rule: { id, name, on, if: cond, then, ...pace.pace } };
+}
+
+/**
+ * A rule's share of lineups and maximum exposure checked: { pace } (only the ones set) or { error }. A share is a whole percent from 1 to 99 on any rule but one that raises or
+ * cuts (a raise counts in every lineup its IF holds in); a maximum exposure a whole percent from 0 to 99 on a group limit only (no IF, no sentence, no raise or cut), never under
+ * its share. Blank (null or "") is none.
+ */
+function readPace(raw, label, { sentence, cond, then }) {
+  const given = (v) => (v === undefined || v === null || v === "" ? null : v);
+  const share = given(raw.share);
+  const most = given(raw.maxExposure);
+  const boosts = then.some((e) => isBoostOp(e.op));
+  const pace = {};
+  if (share !== null) {
+    if (!Number.isInteger(share) || share < 1 || share > 99)
+      return fail(`${label}'s share of lineups is a whole percent from 1 to 99.`);
+    if (boosts)
+      return fail(
+        `${label} raises or cuts, which counts in every lineup its IF holds in; a share of lineups is for require, allow and forbid.`,
+      );
+    pace.share = share;
+  }
+  if (most !== null) {
+    if (!Number.isInteger(most) || most < 0 || most > 99)
+      return fail(`${label}'s maximum exposure is a whole percent from 0 to 99.`);
+    if (sentence || cond !== null || boosts)
+      return fail(`${label}: a maximum exposure is for a group limit (Every lineup, with require, allow or forbid).`);
+    if (share !== null && share > most)
+      return fail(`${label}'s share of lineups (${share}%) is above its maximum exposure (${most}%).`);
+    pace.maxExposure = most;
+  }
+  return { pace };
+}
+
+/** One ready-made position sentence checked: { sentence } (canonical) or { error }. */
+function readSentence(raw, label, fmt) {
+  const L = `${label}'s sentence`;
+  if (!isObj(raw)) return fail(`${L} is not a sentence.`);
+  const most = fmt.size - 1;
+  const unknown = (allowed) => Object.keys(raw).find((k) => !allowed.includes(k));
+  if (raw.kind === "stack") {
+    const extra = unknown(["kind", "every", "pos", "op", "n", "with", "side"]);
+    if (extra !== undefined) return fail(`${L} has an unknown field: ${extra}.`);
+    if (typeof raw.every !== "boolean") return fail(`${L} must say every or one.`);
+    const pos = readPos(raw.pos, L, fmt);
+    if (pos.error) return pos;
+    const withPos = readPos(raw.with, L, fmt);
+    if (withPos.error) return withPos;
+    if (!["atLeast", "atMost", "exactly"].includes(raw.op)) return fail(`${L} must say at least, at most or exactly.`);
+    if (!STACK_SIDES.includes(raw.side))
+      return fail(`${L} must say from the same team, the opposing team or the same game.`);
+    const lo = raw.op === "atLeast" ? 1 : 0;
+    if (!Number.isInteger(raw.n) || raw.n < lo || raw.n > most)
+      return fail(`${L}'s "${OP_WORD[raw.op]}" is a whole number from ${lo} to ${most}.`);
+    return {
+      sentence: {
+        kind: "stack",
+        every: raw.every,
+        pos: pos.pos,
+        op: raw.op,
+        n: raw.n,
+        with: withPos.pos,
+        side: raw.side,
+      },
+    };
+  }
+  if (raw.kind === "limit") {
+    const extra = unknown(["kind", "pos", "side", "n", "unless", "join"]);
+    if (extra !== undefined) return fail(`${L} has an unknown field: ${extra}.`);
+    const pos = readPos(raw.pos, L, fmt);
+    if (pos.error) return pos;
+    if (!LIMIT_SIDES.includes(raw.side)) return fail(`${L} must say from the same team or the same game.`);
+    if (!Number.isInteger(raw.n) || raw.n < 0 || raw.n > most)
+      return fail(`${L}'s limit is a whole number from 0 to ${most}.`);
+    const rawUnless = raw.unless === undefined || raw.unless === null ? [] : raw.unless;
+    if (!Array.isArray(rawUnless)) return fail(`${L}'s "unless paired with" must be a list.`);
+    if (rawUnless.length > MAX_UNLESS) return fail(`${L} has more than ${MAX_UNLESS} pairings.`);
+    const unless = [];
+    for (const u of rawUnless) {
+      if (!isObj(u)) return fail(`${L} has a pairing that is not one.`);
+      const bad = Object.keys(u).find((k) => k !== "pos" && k !== "side");
+      if (bad !== undefined) return fail(`${L}'s pairing has an unknown field: ${bad}.`);
+      const read = readPos(u.pos, `${L}'s pairing`, fmt);
+      if (read.error) return read;
+      if (!PAIR_SIDES.includes(u.side)) return fail(`${L}'s pairing must be from the same team or the opposing team.`);
+      if (u.side === "opp" && raw.side === "game")
+        return fail(`${L} limits a game, so a pairing comes from that game, not an opposing team.`);
+      unless.push({ pos: read.pos, side: u.side });
+    }
+    const join = raw.join === undefined || raw.join === null ? "or" : raw.join;
+    if (join !== "and" && join !== "or") return fail(`${L}'s pairings are joined by and or or.`);
+    return { sentence: { kind: "limit", pos: pos.pos, side: raw.side, n: raw.n, unless, join } };
+  }
+  return fail(`${L} must be a stack or a limit.`);
 }
 
 /**
@@ -497,9 +616,33 @@ export function effectWords(effect, nameOf = plainName, trigger = null) {
 
 /** The whole rule as a sentence: "Every lineup: at most 1 of RB in KC@BUF", "If Allen is in the lineup, then at least 2 of BUF WR/TE". */
 export function ruleSentence(rule, nameOf = plainName) {
+  const pace = paceWords(rule);
+  const tail = pace ? `, ${pace}` : "";
+  if (rule.sentence) return `${sentenceWords(rule.sentence)}${tail}`;
   const trigger = rule.if ? ruleTrigger(rule.if) : null;
   const then = (rule.then ?? []).map((e) => effectWords(e, nameOf, trigger)).join("; ") || "(no THEN yet)";
-  return rule.if ? `If ${condWords(rule.if, nameOf)}, then ${then}` : `Every lineup: ${then}`;
+  if (rule.if) return `If ${condWords(rule.if, nameOf)}, then ${then}${tail}`;
+  // Held to a share or a maximum, a group limit is in only some lineups, so it is never called "Every lineup" (the editor's picker says the same).
+  return `${pace ? "Group limit" : "Every lineup"}: ${then}${tail}`;
+}
+
+/** A ready-made sentence in words: "Stack every QB with at least 2 WR/TE from the same team", "Limit RB/WR/TE from the same team to 1, unless paired with QB or opposing WR". */
+export function sentenceWords(s) {
+  if (s.kind === "stack")
+    return `Stack ${s.every ? "every" : "one"} ${s.pos.join("/")} with ${OP_WORD[s.op]} ${s.n} ${s.with.join("/")} from ${SIDE_WORD[s.side]}`;
+  const pairs = (s.unless ?? []).map((u) => `${u.side === "opp" ? "opposing " : ""}${u.pos.join("/")}`);
+  const unless = pairs.length ? `, unless paired with ${pairs.join(s.join === "and" ? " and " : " or ")}` : "";
+  return `Limit ${s.pos.join("/")} from the same ${s.side} to ${s.n}${unless}`;
+}
+
+/** A rule's share of lineups and maximum exposure in words ("in 40% of lineups", "in at most 30% of lineups", "in 20% to 30% of lineups"), "" when it has neither. */
+export function paceWords(rule) {
+  const share = rule.share ?? null;
+  const most = rule.maxExposure ?? null;
+  if (share !== null && most !== null) return `in ${share}% to ${most}% of lineups`;
+  if (share !== null) return `in ${share}% of lineups`;
+  if (most !== null) return `in at most ${most}% of lineups`;
+  return "";
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -542,6 +685,15 @@ export function compileLineupRules(rules, ctx) {
   const sets = [];
   const byKey = new Map();
   const nameOf = ctx.nameOf ?? plainName;
+  const fmt = ctx.fmt ?? CLASSIC_FORMAT;
+  const slate = slateScope(ctx.teams, ctx.games); // the teams and games a ready-made sentence is laid over
+  const compileEffect = (e) => ({
+    k: intern(e.set),
+    lo: e.op === "atLeast" || e.op === "exactly" ? e.n : 0,
+    hi: e.op === "atMost" || e.op === "exactly" ? e.n : e.op === "none" ? 0 : NO_LIMIT,
+    src: e,
+    ...(e.never ? { never: true } : {}),
+  });
   const intern = (set, src = set) => {
     const key = setKeyOf(set, ctx.keyOf);
     if (!byKey.has(key)) {
@@ -637,35 +789,145 @@ export function compileLineupRules(rules, ctx) {
         else boostSets.push({ set: made.set, e });
       }
     }
+    // A ready-made sentence becomes if-then rules of the one shape, one or two for each team or game of the slate (sentencePieces).
+    const pieces = rule.sentence ? sentencePieces(rule.sentence, slate, fmt) : null;
+    if (pieces && !pieces.length) why.push("no team or game on this slate fits it");
     // A rule off for another reason names the men it could not pick too, as before.
     if (why.length) for (const d of left) why.push(`${nameOf(d.id)} ${ctx.offWhy(d.id)}`);
-    else if (left.length) why.push(...unmetWhy(rule, left, nameOf, ctx.fmt ?? CLASSIC_FORMAT));
+    else if (left.length) why.push(...unmetWhy(rule, left, nameOf, fmt));
     if (why.length) {
       off.push({ rule, why: joinAnd([...new Set(why)]) });
       continue;
     }
     for (const d of left) dropped.push({ rule, id: d.id, name: nameOf(d.id), why: d.why });
+    // A share of lineups or a maximum exposure: every compiled part of the rule carries it, and the build switches them on lineup by lineup (pacedRulesFor).
+    const paced =
+      rule.share !== undefined || rule.maxExposure !== undefined
+        ? { pace: { share: rule.share ?? null, max: rule.maxExposure ?? null } }
+        : {};
+    const base = { id: rule.id, name: rule.name, src: rule, ...paced };
+    if (pieces) {
+      for (const p of pieces)
+        live.push({ ...base, cond: p.if ? compileCond(p.if) : null, effects: p.then.map(compileEffect), boosts: [] });
+      continue;
+    }
+    const effects = rule.then.filter((e) => !isBoostOp(e.op)).map(compileEffect);
     live.push({
-      id: rule.id,
-      name: rule.name,
-      src: rule,
+      ...base,
       cond: rule.if ? compileCond(rule.if) : null,
-      effects: rule.then
-        .filter((e) => !isBoostOp(e.op))
-        .map((e) => ({
-          k: intern(e.set),
-          lo: e.op === "atLeast" || e.op === "exactly" ? e.n : 0,
-          hi: e.op === "atMost" || e.op === "exactly" ? e.n : e.op === "none" ? 0 : NO_LIMIT,
-          src: e,
-        })),
+      effects,
       boosts: boostSets.map(({ set, e }) => ({
         k: intern(set, e.set),
         f: e.op === "raise" ? 1 + e.pct / 100 : 1 - e.pct / 100,
         src: e,
       })),
     });
+    // A maximum exposure (group limits only): once its lineups reach it, the rest must not meet the group, which is this rule, switched on in their place.
+    if (rule.maxExposure !== undefined)
+      live.push({
+        ...base,
+        cond: metNode(effects),
+        effects: [compileEffect(neverEffect(fmt))],
+        boosts: [],
+        negation: true,
+      });
   }
   return { rules: live, sets, off, dropped };
+}
+
+/** The effect no lineup can keep (none of every position), the THEN of a rule whose IF must never hold. */
+const neverEffect = (fmt) => ({ set: { pos: [...fmt.positions] }, op: "none", never: true });
+
+/** A compiled IF that holds when every compiled effect is met (its count within its least and most), for a group limit's maximum exposure. */
+function metNode(effects) {
+  const tests = [];
+  for (const e of effects) {
+    if (e.lo > 0) tests.push({ t: "a", k: e.k, op: "atLeast", n: e.lo });
+    if (e.hi < NO_LIMIT) tests.push({ t: "a", k: e.k, op: "atMost", n: e.hi });
+  }
+  return tests.length === 1 ? tests[0] : { t: "&", xs: tests };
+}
+
+/** The slate's teams (sorted), each team's opponent and each game once, read from the codes the engine passes (`teams`, `games`; Showdown passes its game both ways). */
+function slateScope(teams, games) {
+  const list = [];
+  const pairs = new Set();
+  const oppOf = new Map();
+  for (const g of games ?? []) {
+    const [a, b] = String(g).split("@");
+    if (!a || !b) continue;
+    const pair = [a, b].sort().join("|");
+    if (pairs.has(pair)) continue;
+    pairs.add(pair);
+    list.push(String(g));
+    oppOf.set(a, b);
+    oppOf.set(b, a);
+  }
+  return { teams: [...(teams ?? [])].sort(), oppOf, games: list };
+}
+
+/**
+ * A ready-made sentence as rules of the one shape ([{ if, then }], canonical sets of teams, games and positions), for the slate in `scope` (slateScope). A man counts for his own
+ * stack only once: where the stacked positions hold his own ("every WR with at least 1 WR from the same team"), his team's count must be one more, so the positions he may hold are
+ * split into those inside the stacked set and those outside it. "Every" is one rule per team (or game) and split; "one" is a single rule whose IF, "no team (or game) has such a
+ * stack", must never hold. A limit is a group limit per team (or game) whose IF is "not paired"; a pairing a team can never have (an opposing one with no opponent) is never met.
+ */
+export function sentencePieces(s, scope, fmt = CLASSIC_FORMAT) {
+  const count = (set, op, n) => ({ count: set, op, n });
+  const meets = (set, op, n) =>
+    op === "exactly" ? { and: [count(set, "atLeast", n), count(set, "atMost", n)] } : count(set, op, n);
+  const pieces = [];
+  if (s.kind === "stack") {
+    const units =
+      s.side === "game"
+        ? scope.games.map((game) => ({ subj: (pos) => ({ pos, game }), target: { pos: s.with, game } }))
+        : scope.teams
+            .filter((team) => s.side === "team" || scope.oppOf.has(team))
+            .map((team) => ({
+              subj: (pos) => ({ pos, team }),
+              target: { pos: s.with, team: s.side === "team" ? team : scope.oppOf.get(team) },
+            }));
+    const inside = s.pos.filter((p) => s.with.includes(p));
+    const outside = s.pos.filter((p) => !s.with.includes(p));
+    const parts =
+      s.side === "opp"
+        ? [[s.pos, 0]]
+        : [
+            [inside, 1],
+            [outside, 0],
+          ];
+    const any = [];
+    for (const u of units)
+      for (const [pos, self] of parts) {
+        if (!pos.length) continue;
+        const has = count(u.subj(pos), "atLeast", 1);
+        if (s.every) pieces.push({ if: has, then: [{ set: u.target, op: s.op, n: s.n + self }] });
+        else any.push({ and: [has, meets(u.target, s.op, s.n + self)] });
+      }
+    if (!s.every && any.length) pieces.push({ if: { not: { or: any } }, then: [neverEffect(fmt)] });
+    return pieces;
+  }
+  const units =
+    s.side === "game"
+      ? scope.games.map((game) => ({ limited: { pos: s.pos, game }, pairedSet: (u) => ({ pos: u.pos, game }) }))
+      : scope.teams.map((team) => ({
+          limited: { pos: s.pos, team },
+          pairedSet: (u) =>
+            u.side === "opp"
+              ? scope.oppOf.has(team)
+                ? { pos: u.pos, team: scope.oppOf.get(team) }
+                : null
+              : { pos: u.pos, team },
+        }));
+  for (const u of units) {
+    const sets = s.unless.map(u.pairedSet);
+    const tests = sets.filter(Boolean).map((set) => count(set, "atLeast", 1));
+    // Paired: any of the pairings (or all of them); a pairing this team can never have counts as not met.
+    const never = s.join === "and" ? tests.length < sets.length : false;
+    const cond = !tests.length || never ? null : { not: tests.length === 1 ? tests[0] : { [s.join]: tests } };
+    pieces.push({ if: cond, then: [{ set: u.limited, op: "atMost", n: s.n }] });
+  }
+  return pieces;
 }
 
 /**
@@ -892,6 +1154,15 @@ export function liftLineupRules(rules, sets, locked, pool, nameOf = plainName, o
   const notes = [];
   const out = rules.map((r) => {
     if (r.cond && triReach(r.cond, N, reachOf) !== 1) return r;
+    // A rule whose IF must never hold (a "stack one" sentence, a maximum exposure reached) that his locks and excludes make sure: they win, and it is off for these lineups.
+    if (r.effects.some((e) => e.never)) {
+      notes.push(
+        r.negation
+          ? `The rule "${r.name}": your locks put its group in every lineup, so its maximum exposure cannot hold; your locks win.`
+          : `The rule "${r.name}" cannot be met with your locks and excludes; they win, so it is off for these lineups.`,
+      );
+      return { ...r, effects: r.effects.filter((e) => !e.never) };
+    }
     let changed = false;
     const effects = r.effects.map((e) => {
       const have = N[e.k];
@@ -951,6 +1222,158 @@ export function touchedNote(rules, counts) {
     return held ? `"${r.name}" fired in ${held} of ${L}` : `"${r.name}" touched none (its IF never held)`;
   });
   return `Group limits and if-then rules over these ${L} lineup${L === 1 ? "" : "s"}: ${parts.join("; ")}.`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Share of lineups and maximum exposure (stage three): switched on lineup by lineup as the build goes
+// ---------------------------------------------------------------------------------------------------------------
+
+/** True for a compiled rule held to a share of the lineups or a maximum exposure: it is not in every lineup's search, the build switches it on when due (pacedRulesFor). */
+export const isPaced = (r) => r.pace !== undefined;
+
+/**
+ * True for the compiled part of a 0% maximum exposure that keeps a lineup from meeting its group: a 0% maximum is a forbid in every lineup, so a single-lineup tool (Swaps,
+ * Fill the rest, the hint) keeps it while it leaves every other share and maximum to Build.
+ */
+export const isForbid = (r) => Boolean(r.negation) && r.pace?.max === 0;
+
+/**
+ * The running count for each paced rule of a build of `count` lineups, by rule id: { id, name, share, max, maxK (the most lineups that may meet it, rounded up as every Max % is),
+ * made, fired (lineups its IF held in), kept (of those, the ones that kept it), missed (lineups that could not keep it when it was due), impossible (switched off for the rest of
+ * the build: no lineup kept it even on its own, giveWayDue) }.
+ */
+export function paceTracker(rules, count) {
+  const track = new Map();
+  for (const r of rules) {
+    if (!r.pace || track.has(r.id)) continue;
+    const { share, max } = r.pace;
+    track.set(r.id, {
+      id: r.id,
+      name: r.name,
+      share,
+      max,
+      count,
+      maxK: max === null ? null : Math.ceil((max * count) / 100 - 1e-9),
+      made: 0,
+      fired: 0,
+      kept: 0,
+      missed: 0,
+      impossible: false,
+    });
+  }
+  return track;
+}
+
+/**
+ * The paced rules the next lineup must keep: a share rule when, were its IF to hold in this lineup and the rule not be kept, the lineups keeping it would fall under its share of
+ * those its IF held in (so it is kept in at least that share, rounded down as every Min % is, and the lineups it is not needed in are left free); a maximum exposure's "must not
+ * meet the group" once the lineups meeting it have reached the most allowed.
+ */
+export function pacedRulesFor(rules, track) {
+  return rules.filter((r) => {
+    const t = track.get(r.id);
+    // A rule no lineup could keep even on its own is switched off for the rest of the build (giveWayDue's `impossible`): trying it again would cost every lineup a failed search.
+    if (!t || t.impossible) return false;
+    if (r.negation) return t.maxK !== null && t.kept >= t.maxK;
+    return t.share !== null && t.kept < Math.floor((t.share * (t.fired + 1)) / 100 + 1e-9);
+  });
+}
+
+/**
+ * A lineup's due paced rules given way to when no lineup keeps them all, one rule at a time rather than all at once, so one rule that cannot be kept never takes the others with it.
+ * `run(ids)` searches the lineup with only the due rules whose id is in `ids` (none: the lineup's own settings, with whatever the engine does when those fail) and returns what
+ * `resultOf` reads a { best, timedOut } from. The lineup is searched first with none of them; when that finds one, each rule is added back in turn, maximum exposures first (a
+ * cap given up costs more than a share paced over the rest of the build), and stays while a lineup still keeps it. A rule no lineup keeps even on its own (tried alone when it
+ * failed beside others) is named in `impossible`, so the caller switches it off for the rest of the build. Returns { result: the last run that found a lineup (or the failed or
+ * timed-out run), kept: the ids kept, left: the ids left out, impossible: the ids left out that failed alone }.
+ */
+export function giveWayDue(due, run, resultOf = (x) => x) {
+  const order = [];
+  for (const r of due) if (r.negation && !order.includes(r.id)) order.push(r.id);
+  for (const r of due) if (!order.includes(r.id)) order.push(r.id);
+  const kept = [];
+  const impossible = [];
+  const leftOut = () => order.filter((id) => !kept.includes(id));
+  let result = run(new Set());
+  if (!resultOf(result).best) return { result, kept, left: leftOut(), impossible };
+  for (const id of order) {
+    const tried = run(new Set([...kept, id]));
+    if (resultOf(tried).timedOut) return { result: tried, kept, left: leftOut(), impossible };
+    if (resultOf(tried).best) {
+      kept.push(id);
+      result = tried;
+      continue;
+    }
+    if (!kept.length) {
+      impossible.push(id);
+      continue;
+    }
+    const alone = run(new Set([id]));
+    if (resultOf(alone).timedOut) return { result: alone, kept, left: leftOut(), impossible };
+    if (!resultOf(alone).best) impossible.push(id);
+  }
+  return { result, kept, left: leftOut(), impossible };
+}
+
+/** Counts a made lineup (`N`: its counts) for each paced rule: its IF held (a group limit's always does) and, if so, whether every part of the rule was kept. */
+export function recordPaced(rules, track, N) {
+  const seen = new Map();
+  for (const r of rules) {
+    if (!r.pace || r.negation || !track.has(r.id)) continue;
+    const s = seen.get(r.id) ?? { fired: false, broken: false };
+    const holds = !r.cond || tri(r.cond, N, true) === 1;
+    // A part whose IF must never hold (a "stack one" sentence) applies in every lineup and is broken when its IF holds.
+    if (holds || r.effects.some((e) => e.never)) s.fired = true;
+    if (holds && r.effects.some((e) => N[e.k] < e.lo || N[e.k] > e.hi)) s.broken = true;
+    seen.set(r.id, s);
+  }
+  for (const [id, s] of seen) {
+    const t = track.get(id);
+    t.made++;
+    if (!s.fired) continue;
+    t.fired++;
+    if (!s.broken) t.kept++;
+  }
+}
+
+/** The after-build sentence for a rule switched off as impossible (pacedNotes), and the editor's hover on that rule's header says the same. */
+export const impossibleWords = (name) =>
+  `The rule "${name}" was switched off as impossible: no lineup could keep it even on its own with your other settings, so the rest of this build was made without it.`;
+
+/** The ids of the paced rules a build switched off as impossible, in the order listed, for the editor to mark (none: an empty list). */
+export const impossibleIds = (track) => (track ? [...track.values()].filter((t) => t.impossible).map((t) => t.id) : []);
+
+/** The notes after a build for each paced rule that fell short of its share or went past its maximum exposure, with why; none when every one held. */
+export function pacedNotes(track) {
+  const out = [];
+  const missedWords = (t) =>
+    t.missed
+      ? `${t.missed} lineup${t.missed === 1 ? "" : "s"} could not keep it with your other settings, so ${t.missed === 1 ? "it was" : "they were"} made without it`
+      : "your locks and other settings left no room for more";
+  for (const t of track.values()) {
+    // Switched off as impossible: said once, in place of the shortfall it caused.
+    if (t.impossible) {
+      out.push(impossibleWords(t.name));
+      continue;
+    }
+    // A share that rounds down to no lineup of the build is never due (pacedRulesFor), as a Min % under one lineup forces nothing; said the same way.
+    if (t.share !== null && Math.floor((t.share * t.count) / 100 + 1e-9) < 1)
+      out.push(
+        `The rule "${t.name}"'s share of lineups of ${t.share}% is under one lineup of ${t.count}, so it forces nothing.`,
+      );
+    else if (t.share !== null) {
+      const need = Math.floor((t.share * t.fired) / 100 + 1e-9);
+      if (t.kept < need)
+        out.push(
+          `The rule "${t.name}" held in ${t.kept} of the ${t.fired} lineups it applies to, short of its ${t.share}% (${need}): ${missedWords(t)}.`,
+        );
+    }
+    if (t.max !== null && t.kept > t.maxK)
+      out.push(
+        `The rule "${t.name}" was met in ${t.kept} of ${t.made} lineups, past its maximum exposure of ${t.max}% (${t.maxK}): ${missedWords(t)}.`,
+      );
+  }
+  return out;
 }
 
 /**

@@ -24,17 +24,17 @@ import {
   compileStacks,
   stacksGate,
   joinGates,
-} from "../lineup/showdown.js?v=74551f09b1";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=74551f09b1";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=74551f09b1";
-import { buildPool } from "../lineup/showdown-pool.js?v=74551f09b1";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=74551f09b1";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=74551f09b1";
-import { validateMeterBody } from "./meter-answer.js?v=74551f09b1";
-import { lineupRows } from "./lineup-rows.js?v=74551f09b1";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=74551f09b1";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=74551f09b1"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { readIncludes } from "../lineup/showdown-includes.js?v=74551f09b1";
+} from "../lineup/showdown.js?v=575d8ee750";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=575d8ee750";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=575d8ee750";
+import { buildPool } from "../lineup/showdown-pool.js?v=575d8ee750";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=575d8ee750";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=575d8ee750";
+import { validateMeterBody } from "./meter-answer.js?v=575d8ee750";
+import { lineupRows } from "./lineup-rows.js?v=575d8ee750";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=575d8ee750";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=575d8ee750"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { readIncludes } from "../lineup/showdown-includes.js?v=575d8ee750";
 
 const HINT_FIELDS = [
   "cpt",
@@ -165,7 +165,11 @@ export function pickGppHint({
         nameOf: (p) => board.rowOfPerson.get(p)?.name ?? p,
       })
     : null;
-  const inner = joinGates(stacks ? stacksGate(compileStacks(stacks, board.teams)) : null, ready?.gate ?? null);
+  // A 0% maximum exposure is a forbid in every lineup and holds in the suggestion; a share or other maximum shapes Build only.
+  const inner = joinGates(
+    stacks ? stacksGate(compileStacks(stacks, board.teams)) : null,
+    ready ? ready.gateFor(ready.forbids) : null,
+  );
   // A rule's raise or cut, as Build scores it: his lineup and the suggestion are each measured on their own raised total, and the search runs on
   // the largest figures with each finished lineup's own total deciding (exactSearch leafScore).
   const boosting = Boolean(ready?.boosting);

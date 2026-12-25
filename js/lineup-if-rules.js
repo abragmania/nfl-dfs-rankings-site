@@ -2,14 +2,16 @@
 // rules" section under the Team and game limits grid. Each rule is a line: its on/off box, its name and its sentence; Edit opens it as a sentence of choices (dropdowns, a number box,
 // player pickers): IF a group of tests (all of / any of, each test or group with its own "not", nested), THEN one or more effects (require at least, allow at most, require exactly, forbid,
 // and stage two's raise or cut the projection of a set by N% for that lineup's scoring, the set also the IF man's teammates, opponents or game when the IF names one man).
+// Stage three: "+ stack" and "+ position limit" add the two ready-made position sentences (a line of choices each), and every open rule but a raise or cut has a LINEUPS line:
+// its share of lineups and, on a group limit, its maximum exposure (blank is none; the explanation is the hover, and a tap on a touch screen through tap-tip.js's .tap-tip).
 // A man is added to a rule from his row: "Pick from list" on a player test or a picked-players set arms the pool, and a click on any row adds him (a click on his Lock, Exclude or a box
 // keeps its own job). The rule logic (the shape, the check, the words) is server/lineup/if-rules.js, served to the page through server.js SHARED_SERVER_FILES and copied to the site
 // through tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS. Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js); an unfinished rule is kept, said
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=74551f09b1";
-import { teamLogoHtml } from "./player-row.js?v=74551f09b1";
+import { escapeHtml } from "./format.js?v=575d8ee750";
+import { teamLogoHtml } from "./player-row.js?v=575d8ee750";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -23,10 +25,12 @@ import {
   BOOST_MAX,
   ruleTrigger,
   SHOWDOWN_FORMAT,
-} from "../server/lineup/if-rules.js?v=74551f09b1";
+  MAX_UNLESS,
+  impossibleWords,
+} from "../server/lineup/if-rules.js?v=575d8ee750";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
-export const lrUi = { open: new Set(), pick: null, msg: "" };
+export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };
 const LR_UI = lrUi; // the same object, for the wiring, whose own `lrUi` is the caller's
 /** The page state a view draws with: Showdown passes its own (`view.ui`), so its open rules and armed pick never mix with classic's. */
 const uiOf = (view) => view?.ui ?? lrUi;
@@ -101,6 +105,38 @@ const TEST_CHOICES = Object.freeze([
   ["atLeast", "at least"],
   ["atMost", "at most"],
 ]);
+// The two ready-made position sentences (stage three): their own choices.
+const EVERY_CHOICES = Object.freeze([
+  ["every", "every"],
+  ["one", "one"],
+]);
+const STACK_OP_CHOICES = Object.freeze([
+  ["atLeast", "at least"],
+  ["atMost", "at most"],
+  ["exactly", "exactly"],
+]);
+const STACK_SIDE_CHOICES = Object.freeze([
+  ["team", "the same team"],
+  ["opp", "the opposing team"],
+  ["game", "the same game"],
+]);
+const LIMIT_SIDE_CHOICES = Object.freeze([
+  ["team", "team"],
+  ["game", "game"],
+]);
+const PAIR_SIDE_CHOICES = Object.freeze([
+  ["team", "same team"],
+  ["opp", "opposing"],
+]);
+const JOIN_CHOICES = Object.freeze([
+  ["or", "any of these"],
+  ["and", "all of these"],
+]);
+// Said on the hover only: a share or a maximum shapes a batch, so the one-lineup tools leave it out and keep every other rule.
+const ONE_LINEUP_WORDS =
+  "A share of lineups and a maximum shape Build only: Swaps, Fill the rest and the hint keep every other rule, and treat a 0% maximum as a forbid.";
+const SHARE_TIP = `Blank: every lineup. A percent: the rule holds in at least that share of the lineups it applies to (for an if-then rule, the lineups its IF holds in); the rest are free. ${ONE_LINEUP_WORDS}`;
+const MAX_TIP = `Blank: no limit. A percent: at most that share of this build's lineups meet this group. ${ONE_LINEUP_WORDS}`;
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const isGroup = (c) => c !== null && typeof c === "object" && ("and" in c || "or" in c);
 const whole = (t) => {
@@ -134,6 +170,22 @@ export function cleanStoredLineupRules(raw, opts = {}) {
   if (dropped) console.warn(`nfldfs: ${dropped} remembered group limit or if-then rule(s) could not be read; left out`);
   return { rules, dropped };
 }
+
+/**
+ * Keeps on the editor's page state `ui` the rules the last Build switched off as impossible (its answer's `rulesOff` ids), each tied to the rule as that Build sent it, so a rule
+ * changed or replaced since is no longer marked. Every Build answer replaces the marks; none clears them.
+ */
+export function markRulesOff(ui, sentRules, offIds) {
+  const ids = new Set(Array.isArray(offIds) ? offIds.map(String) : []);
+  ui.off = new Map(
+    (Array.isArray(sentRules) ? sentRules : [])
+      .filter((r) => ids.has(String(r?.id)))
+      .map((r) => [r.id, JSON.stringify(r)]),
+  );
+}
+
+/** True when the last Build switched `rule` off as impossible and the rule is still as it sent it (markRulesOff). */
+export const switchedOff = (rule, ui) => ui?.off?.get(rule.id) === JSON.stringify(rule);
 
 /** The first "rN" id no rule holds. */
 export function newRuleId(rules) {
@@ -183,12 +235,25 @@ export const lineupRulesRequestText = (live) =>
 
 const defaultSet = (parts) => (parts.teams?.length ? { team: parts.teams[0] } : { pos: ["WR"] });
 
-/** A new rule: a group limit ("Every lineup: at most 3 of <first team> players") or an if-then rule whose test still needs its man. */
+/**
+ * A new rule: a group limit ("Every lineup: at most 3 of <first team> players"), an if-then rule whose test still needs its man, or one of the two ready-made position sentences
+ * (`kind` "stack": "Stack every QB with at least 1 WR/TE from the same team"; "poslimit": "Limit RB/WR/TE from the same team to 2").
+ */
 export function addLineupRule(rules, kind, parts) {
   if ((rules ?? []).length >= MAX_LINEUP_RULES)
     return { msg: `At most ${MAX_LINEUP_RULES} group limits and if-then rules work together.` };
   const id = newRuleId(rules);
   const n = (rules ?? []).length + 1;
+  const sentence =
+    kind === "stack"
+      ? { kind: "stack", every: true, pos: ["QB"], op: "atLeast", n: 1, with: ["WR", "TE"], side: "team" }
+      : kind === "poslimit"
+        ? { kind: "limit", pos: ["RB", "WR", "TE"], side: "team", n: 2, unless: [], join: "or" }
+        : null;
+  if (sentence) {
+    const name = `${kind === "stack" ? "Stack" : "Position limit"} ${n}`;
+    return { rules: [...(rules ?? []), { id, name, on: true, if: null, then: [], sentence }], id };
+  }
   const rule =
     kind === "if"
       ? {
@@ -275,6 +340,31 @@ const depthOf = (path) => path.split(".").length;
 const testCount = (c) =>
   !c ? 0 : "not" in c ? testCount(c.not) : isGroup(c) ? (c.and ?? c.or).reduce((s, x) => s + testCount(x), 0) : 1;
 
+/** One edit to a ready-made sentence `s` (changed in place): null when made, or { msg } with the reason. */
+function editSentence(s, field, value, view) {
+  const size = view.showdown ? SHOWDOWN_FORMAT.size : LINEUP_SIZE;
+  if (field === "s-every") s.every = value === "every";
+  else if (field === "s-pos") s.pos = String(value).split("/");
+  else if (field === "s-with") s.with = String(value).split("/");
+  else if (field === "s-op") {
+    s.op = String(value);
+    if (s.op === "atLeast" && s.n < 1) s.n = 1; // "at least 0" stacks nothing
+  } else if (field === "s-n") {
+    const n = whole(value);
+    if (!Number.isInteger(n) || n > size - 1) return { msg: `The count is a whole number from 0 to ${size - 1}.` };
+    s.n = n;
+  } else if (field === "s-side") {
+    s.side = String(value);
+    // A game has no opposing team: a limit laid over games pairs with men of that game.
+    if (s.kind === "limit" && s.side === "game") s.unless = s.unless.map((u) => ({ ...u, side: "team" }));
+  } else if (field === "s-join") s.join = value === "and" ? "and" : "or";
+  else if (field === "add-unless") {
+    if (s.unless.length >= MAX_UNLESS) return { msg: `A limit has at most ${MAX_UNLESS} pairings.` };
+    s.unless.push({ pos: ["QB"], side: "team" });
+  } else return { msg: "That choice is not one this rule knows." };
+  return null;
+}
+
 /**
  * One edit to the rule `id`: `path` ("" the rule itself, "c..." its IF, "e.N" an effect), `field` and the typed or picked `value`. `view`: { parts: {teams, games}, idOf(text) the player
  * id for a picker's text or null, nameOf(id) }. Returns { rules } or { msg } with the reason (nothing is changed then).
@@ -298,11 +388,38 @@ export function editLineupRule(rules, id, path, field, value, view) {
       if (!name) return { msg: "A rule needs a name." };
       if (name.length > 60) return { msg: "A rule's name is at most 60 characters." };
       rule.name = name;
-    } else if (field === "kind") rule.if = value === "if" ? { and: [{ has: null }] } : null;
-    else if (field === "add-effect") {
+    } else if (field === "kind") {
+      rule.if = value === "if" ? { and: [{ has: null }] } : null;
+      if (rule.if) delete rule.maxExposure; // a maximum exposure is a group limit's only
+    } else if (field === "add-effect") {
       if (rule.then.length >= MAX_EFFECTS) return { msg: `A rule has at most ${MAX_EFFECTS} THEN parts.` };
       rule.then.push({ set: defaultSet(parts), op: "atMost", n: 1 });
+    } else if (field === "share" || field === "maxExposure") {
+      // Blank is none: the rule holds in every lineup (share) or has no cap (maximum exposure).
+      const text = String(value ?? "").trim();
+      const lo = field === "share" ? 1 : 0;
+      const pct = whole(text);
+      if (text === "") delete rule[field];
+      else if (!Number.isInteger(pct) || pct < lo || pct > 99)
+        return {
+          msg: `${field === "share" ? "A share of lineups" : "A maximum exposure"} is a whole percent from ${lo} to 99, or blank for none.`,
+        };
+      else rule[field] = pct;
+    } else if (rule.sentence) {
+      const made = editSentence(rule.sentence, field, value, view);
+      if (made) return made;
     }
+    return done();
+  }
+  if (path.startsWith("u.") && rule.sentence?.kind === "limit") {
+    // One pairing of a limit sentence's "unless paired with": its positions, its side, or ×.
+    const i = Number(path.slice(2));
+    const pair = rule.sentence.unless[i];
+    if (!pair) return { msg: "That pairing is no longer there." };
+    if (field === "del-node") rule.sentence.unless.splice(i, 1);
+    else if (field === "u-pos") pair.pos = String(value).split("/");
+    else if (field === "u-side") pair.side = String(value);
+    else return { msg: "That choice is not one this rule knows." };
     return done();
   }
   const at = locate(rule, path);
@@ -351,6 +468,9 @@ export function editLineupRule(rules, id, path, field, value, view) {
     if (isBoost(value)) {
       const pct = typeof node.pct === "number" ? Math.min(node.pct, BOOST_MAX[value]) : BOOST_DEFAULT_PCT;
       replaceAt(rule, at, { set: node.set, op: value, pct });
+      // A raise or cut counts in every lineup its IF holds in: no share of lineups or maximum exposure goes with it.
+      delete rule.share;
+      delete rule.maxExposure;
     } else if (value === "none") replaceAt(rule, at, { set: countSet, op: "none" });
     else {
       const kept = Number.isInteger(node.n) ? node.n : 1;
@@ -455,6 +575,15 @@ const btn = (rid, path, op, text, title = "") =>
   `<button type="button" class="lr-btn" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="${op}"${title ? ` title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"` : ""}>${text}</button>`;
 const numBox = (rid, path, n) =>
   `<input class="lr-n" ${field(rid, path, "n")} inputmode="numeric" maxlength="1" autocomplete="off" value="${escapeHtml(n ?? "")}" aria-label="How many" />`;
+/** A word and its control held together, so a line breaks only between such groups. */
+const grp = (...parts) => `<span class="lr-count">${parts.join("")}</span>`;
+/** The last refusal, drawn right under the box it is about: "" for every other box. */
+const under = (rid, path, f, view) => {
+  const { msg, at } = uiOf(view);
+  return msg && at?.id === rid && at.path === path && at.f === f
+    ? `<span class="ovmsg lr-msg">${escapeHtml(msg)}</span>`
+    : "";
+};
 const isPicking = (rid, path, f, view) => {
   const ui = uiOf(view);
   return ui.pick?.id === rid && ui.pick.path === path && ui.pick.f === f;
@@ -495,10 +624,16 @@ function setHtml(rid, path, set, view, rel = null) {
         ])
       : [];
   const out = [sel(rid, path, "skind", [...(sd ? SD_SET_KINDS : SET_KINDS), ...relKinds], kind, "Which players")];
+  // "a position" and its dropdown stay on one line.
   if (kind === "posteam" || kind === "posgame" || kind === "pos")
-    out.push(sel(rid, path, "pos", posChoices, (set.pos ?? ["WR"]).join("/"), "Position"));
+    out.push(grp(out.pop(), sel(rid, path, "pos", posChoices, (set.pos ?? ["WR"]).join("/"), "Position")));
   if (isRel)
-    out.push(sel(rid, path, "pos", [[ANY_POS, "any position"], ...posChoices], (set.pos ?? []).join("/"), "Position"));
+    out.push(
+      grp(
+        out.pop(),
+        sel(rid, path, "pos", [[ANY_POS, "any position"], ...posChoices], (set.pos ?? []).join("/"), "Position"),
+      ),
+    );
   if (kind === "team" || kind === "posteam") {
     const teams = view.parts.teams.includes(set.team) ? view.parts.teams : [set.team, ...view.parts.teams];
     out.push(
@@ -541,7 +676,7 @@ function setHtml(rid, path, set, view, rel = null) {
       sd && set.who.length > 1
         ? `<span class="lr-all">Set every man to ${roleSel(rid, path, "srole", set.roles ? null : (set.role ?? ""), "Set every man to")}</span>`
         : "";
-    const add = `<span class="lr-add">${nameBox(rid, path, "who-add", "add a player", view)}${pickBtn(rid, path, "who", view)}</span>`;
+    const add = `<span class="lr-add">${nameBox(rid, path, "who-add", "add a player", view)}${pickBtn(rid, path, "who", view)}${under(rid, path, "who-add", view)}</span>`;
     out.push(`<span class="lr-men">${all}${chips}${add}</span>`);
   } else if (sd && !isRel)
     out.push(
@@ -585,14 +720,14 @@ function condHtml(rid, path, node, view, top) {
     : "";
   const test = `${notBox}${sel(rid, path, "test", view.showdown ? SD_TEST_CHOICES : TEST_CHOICES, kind, "Test")}`;
   if (kind !== "has")
-    return `<div class="lr-line">${test}<span class="lr-count">${numBox(rid, path, inner.n)}<span>of</span></span>${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>${del}</div>`;
+    return `<div class="lr-line">${test}${grp(numBox(rid, path, inner.n), "<span>of</span>")}${under(rid, path, "n", view)}${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>${del}</div>`;
   // The chosen man, his seat and × stay on one line of their own; the box that names or changes him and Pick from list on the next.
   const named = inner.has !== null;
   const man = named
     ? `<span class="lr-man"><span class="ovc lr-chip">${manLogo(view, inner.has)}${escapeHtml(view.nameOf(inner.has))}</span>${hasSeat}${del}</span>`
     : "";
   // Unnamed, × ends the name box's line: after the test and seat pickers it fell to a line of its own in a narrow panel.
-  const pick = `<span class="lr-add">${nameBox(rid, path, "has", named ? "change player" : "type a name", view)}${pickBtn(rid, path, "has", view)}${named ? "" : del}</span>`;
+  const pick = `<span class="lr-add">${nameBox(rid, path, "has", named ? "change player" : "a player", view)}${pickBtn(rid, path, "has", view)}${named ? "" : del}${under(rid, path, "has", view)}</span>`;
   return `<div class="lr-line">${test}${named ? "" : hasSeat}${man}${pick}</div>`;
 }
 
@@ -636,10 +771,13 @@ function effectHtml(rid, i, e, view, only, rule) {
   if (isBoost(e.op)) {
     const trigger = rule.if ? ruleTrigger(rule.if) : null;
     const rel = { offer: offersTrigger(rule.if), who: trigger === null ? null : view.nameOf(trigger) };
-    return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${setHtml(rid, path, e.set, view, rel)}<span>by</span>${pctBox(rid, path, e.pct)}<span>%</span>${del}</div>`;
+    return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${setHtml(rid, path, e.set, view, rel)}${grp("<span>by</span>", pctBox(rid, path, e.pct), "<span>%</span>")}${under(rid, path, "pct", view)}${del}</div>`;
   }
-  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `<span class="lr-count">${numBox(rid, path, e.n)}<span>of</span></span>`}${setHtml(rid, path, e.set, view)}${del}</div>`;
+  return `<div class="lr-line">${sel(rid, path, "eop", EFFECT_CHOICES, e.op, "Effect")}${e.op === "none" ? "" : `${grp(numBox(rid, path, e.n), "<span>of</span>")}${under(rid, path, "n", view)}`}${setHtml(rid, path, e.set, view)}${del}</div>`;
 }
+
+/** True when a rule has a share of lineups or a maximum exposure set (blank is none), so it is not held in every lineup. */
+const pacedLimit = (rule) => (rule.share ?? null) !== null || (rule.maxExposure ?? null) !== null;
 
 /** One rule: closed, its line (on/off, name, sentence, Edit, ×); open, the sentence of choices. */
 function ruleHtml(rule, view) {
@@ -648,29 +786,92 @@ function ruleHtml(rule, view) {
   const why = incompleteWhy(rule, checkOpts(view));
   const onBox = `<input type="checkbox" class="lr-on" ${field(rid, "", "on")}${rule.on ? " checked" : ""} aria-label="${escapeHtml(`${rule.name} on or off`)}" title="On or off" />`;
   const sentence = ruleSentence(rule, view.nameOf);
-  const flag = why ? `<span class="lr-unfinished" title="${escapeHtml(why)}">not finished, not used</span>` : "";
+  // The last Build switched it off as impossible: said on its header as an unfinished rule is, the reason on the hover and on a tap (tap-tip.js), no note line under it.
+  const offTag =
+    !why && switchedOff(rule, uiOf(view))
+      ? `<span class="lr-unfinished tap-tip" title="${escapeHtml(impossibleWords(rule.name))}">Impossible</span>`
+      : "";
+  const flag = why ? `<span class="lr-unfinished" title="${escapeHtml(why)}">not finished, not used</span>` : offTag;
+  // A ready-made sentence keeps its kind: no Every lineup / If ... then choice. A group limit held to a share or a maximum is in only some lineups, so it is never called "Every lineup".
+  const kindSel = rule.sentence
+    ? ""
+    : sel(
+        rid,
+        "",
+        "kind",
+        [
+          ["always", pacedLimit(rule) ? "Group limit" : "Every lineup"],
+          ["if", "If ... then"],
+        ],
+        rule.if === null ? "always" : "if",
+        "Group limit or if-then rule",
+      );
   const head = `<div class="lr-head">${onBox}${
     open
-      ? `<input class="lr-name" ${field(rid, "", "name")} maxlength="60" value="${escapeHtml(rule.name)}" aria-label="Rule name" />${sel(
-          rid,
-          "",
-          "kind",
-          [
-            ["always", "Every lineup"],
-            ["if", "If ... then"],
-          ],
-          rule.if === null ? "always" : "if",
-          "Group limit or if-then rule",
-        )}`
+      ? `<input class="lr-name" ${field(rid, "", "name")} maxlength="60" value="${escapeHtml(rule.name)}" aria-label="Rule name" />${kindSel}`
       : `<span class="lr-title">${escapeHtml(rule.name)}</span><span class="lr-text" title="${escapeHtml(sentence)}">${escapeHtml(sentence)}</span>`
-  }${flag}${btn(rid, "", "edit", open ? "Close" : "Edit")}${btn(rid, "", "del", "×", `Remove ${rule.name}`)}</div>`;
+  }${flag}${btn(rid, "", "edit", open ? "Close" : "Edit")}${btn(rid, "", "del", "×", `Remove ${rule.name}`)}</div>${under(rid, "", "name", view)}`;
   if (!open) return `<div class="lr-rule${rule.on ? "" : " lr-offrule"}">${head}</div>`;
+  if (rule.sentence)
+    return `<div class="lr-rule lr-open${rule.on ? "" : " lr-offrule"}">${head}${sentenceHtml(rule, view)}${paceHtml(rule, view)}</div>`;
   const root = rootGroup(rule);
   const ifPart = root
     ? `<div class="lr-part"><span class="lr-key">IF</span>${condHtml(rid, "c", root, view, true)}</div>`
     : "";
-  const thenPart = `<div class="lr-part"><span class="lr-key">${root ? "THEN" : "EVERY LINEUP"}</span><div>${rule.then.map((e, i) => effectHtml(rid, i, e, view, rule.then.length === 1, rule)).join("")}${rule.then.length < MAX_EFFECTS ? `<div class="lr-line">${btn(rid, "", "add-effect", "+ THEN part")}</div>` : ""}</div></div>`;
-  return `<div class="lr-rule lr-open${rule.on ? "" : " lr-offrule"}">${head}${ifPart}${thenPart}</div>`;
+  const thenPart = `<div class="lr-part"><span class="lr-key">${root ? "THEN" : pacedLimit(rule) ? "GROUP LIMIT" : "EVERY LINEUP"}</span><div>${rule.then.map((e, i) => effectHtml(rid, i, e, view, rule.then.length === 1, rule)).join("")}${rule.then.length < MAX_EFFECTS ? `<div class="lr-line">${btn(rid, "", "add-effect", "+ THEN part")}</div>` : ""}</div></div>`;
+  return `<div class="lr-rule lr-open${rule.on ? "" : " lr-offrule"}">${head}${ifPart}${thenPart}${paceHtml(rule, view)}</div>`;
+}
+
+/** A position choice for a sentence: the shared list, plus the rule's own combination when the list lacks it (a rule written by hand). */
+function posSel(rid, path, f, pos, view, label) {
+  const list = view.showdown ? SD_POS_CHOICES : POS_CHOICES;
+  const current = pos.join("/");
+  const choices = list.some(([v]) => v === current) ? list : [[current, current], ...list];
+  return sel(rid, path, f, choices, current, label);
+}
+
+/** A ready-made sentence as a line of choices: "Stack [every] [QB] with [at least] [1] [WR or TE] from [the same team]", or "Limit [RB, WR or TE] from the same [team] to [2],
+ *  unless paired with [QB] [same team] ×, ... + pairing". A showdown is one game, so its sides leave the game out. */
+function sentenceHtml(rule, view) {
+  const rid = rule.id;
+  const s = rule.sentence;
+  const box = (f, n) =>
+    `<input class="lr-n" ${field(rid, "", f)} inputmode="numeric" maxlength="1" autocomplete="off" value="${escapeHtml(n ?? "")}" aria-label="How many" />`;
+  const sides = (list) => (view.showdown ? list.filter(([v]) => v !== "game") : list);
+  if (s.kind === "stack") {
+    const line = `<div class="lr-line">${grp("<span>Stack</span>", sel(rid, "", "s-every", EVERY_CHOICES, s.every ? "every" : "one", "Every or one"))}${posSel(rid, "", "s-pos", s.pos, view, "Position stacked")}${grp("<span>with</span>", sel(rid, "", "s-op", STACK_OP_CHOICES, s.op, "At least, at most or exactly"), box("s-n", s.n))}${under(rid, "", "s-n", view)}${posSel(rid, "", "s-with", s.with, view, "Positions with him")}${grp("<span>from</span>", sel(rid, "", "s-side", sides(STACK_SIDE_CHOICES), s.side, "Which side"))}</div>`;
+    return `<div class="lr-part"><span class="lr-key">STACK</span><div>${line}</div></div>`;
+  }
+  const head = `<div class="lr-line">${grp("<span>Limit</span>", posSel(rid, "", "s-pos", s.pos, view, "Positions limited"))}${grp("<span>from the same</span>", sel(rid, "", "s-side", sides(LIMIT_SIDE_CHOICES), s.side, "Team or game"))}${grp("<span>to</span>", box("s-n", s.n))}${under(rid, "", "s-n", view)}</div>`;
+  const pairSides = s.side === "game" ? PAIR_SIDE_CHOICES.filter(([v]) => v !== "opp") : PAIR_SIDE_CHOICES;
+  const pairs = s.unless
+    .map(
+      (u, i) =>
+        `<div class="lr-line">${posSel(rid, `u.${i}`, "u-pos", u.pos, view, "Paired position")}${sel(rid, `u.${i}`, "u-side", pairSides, u.side, "Same team or opposing")}${btn(rid, `u.${i}`, "del-node", "×", "Remove this pairing")}</div>`,
+    )
+    .join("");
+  const join =
+    s.unless.length > 1
+      ? `<div class="lr-line">${sel(rid, "", "s-join", JOIN_CHOICES, s.join, "Any or all of the pairings")}</div>`
+      : "";
+  const add =
+    s.unless.length < MAX_UNLESS ? `<div class="lr-line">${btn(rid, "", "add-unless", "+ pairing")}</div>` : "";
+  return `<div class="lr-part"><span class="lr-key">LIMIT</span><div>${head}</div></div><div class="lr-part"><span class="lr-key">UNLESS PAIRED WITH</span><div>${join}${pairs}${add}</div></div>`;
+}
+
+/** The rule's share of lineups and, on a group limit, its maximum exposure: "in [ ]% of lineups", "at most [ ]% of lineups". A raise or cut takes neither. */
+function paceHtml(rule, view) {
+  if (rule.then.some((e) => isBoost(e.op))) return "";
+  const rid = rule.id;
+  const box = (f, v, label) =>
+    `<input class="lr-n lr-pct" ${field(rid, "", f)} inputmode="numeric" maxlength="2" autocomplete="off" value="${escapeHtml(v ?? "")}" placeholder="all" aria-label="${escapeHtml(label)}" />`;
+  // Two lines, the share and then the maximum, each phrase held whole beside its box (a shared line wrapped and parted "at most" from its box).
+  const share = `<div class="lr-line"><span class="lr-count"><span>in</span>${box("share", rule.share, "Share of lineups")}<span class="tap-tip" title="${escapeHtml(SHARE_TIP)}">% of lineups</span></span>${under(rid, "", "share", view)}</div>`;
+  const groupLimit = rule.if === null && !rule.sentence;
+  const most = groupLimit
+    ? `<div class="lr-line"><span class="lr-count"><span>at most</span>${box("maxExposure", rule.maxExposure, "Maximum exposure")}<span class="tap-tip" title="${escapeHtml(MAX_TIP)}">% of lineups</span></span>${under(rid, "", "maxExposure", view)}</div>`
+    : "";
+  return `<div class="lr-part"><span class="lr-key">LINEUPS</span><div>${share}${most}</div></div>`;
 }
 
 /**
@@ -680,12 +881,14 @@ function ruleHtml(rule, view) {
 export function lineupRulesHtml(rules, view, dropped = 0) {
   const list = rules ?? [];
   const full = list.length >= MAX_LINEUP_RULES;
-  const add = `<div class="lr-line lr-adds"><button type="button" class="ov" data-lr-op="add-limit"${full ? " disabled" : ""}>+ group limit</button><button type="button" class="ov" data-lr-op="add-if"${full ? " disabled" : ""}>+ if-then rule</button>${dropped ? `<span class="lr-hint">${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read</span>` : ""}</div>`;
+  const add = `<div class="lr-line lr-adds"><button type="button" class="ov" data-lr-op="add-limit"${full ? " disabled" : ""}>+ group limit</button><button type="button" class="ov" data-lr-op="add-if"${full ? " disabled" : ""}>+ if-then rule</button><button type="button" class="ov" data-lr-op="add-stack"${full ? " disabled" : ""}>+ stack</button><button type="button" class="ov" data-lr-op="add-poslimit"${full ? " disabled" : ""}>+ position limit</button>${dropped ? `<span class="lr-hint">${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read</span>` : ""}</div>`;
   const ui = uiOf(view);
-  const msg = ui.msg ? `<div class="ovmsg lr-msg">${escapeHtml(ui.msg)}</div>` : "";
+  const body = list.map((r) => ruleHtml(r, view)).join("");
+  // A refusal already drawn under its box is not said again; one with no box (an add button's) stays here.
+  const msg = ui.msg && !body.includes("ovmsg lr-msg") ? `<div class="ovmsg lr-msg">${escapeHtml(ui.msg)}</div>` : "";
   const players = `<datalist id="${listIdOf(view)}">${view.players.map((p) => `<option value="${escapeHtml(p.label)}"></option>`).join("")}</datalist>`;
   const title = view.title ?? "Group limits and if-then rules"; // Showdown's panel names it in two words
-  return `<div class="opt-subtitle">${escapeHtml(title)}</div>${list.map((r) => ruleHtml(r, view)).join("")}${add}${msg}${players}`;
+  return `<div class="opt-subtitle">${escapeHtml(title)}</div>${body}${add}${msg}${players}`;
 }
 
 /** The name boxes' list and lookups for the slate on screen: { players: [{id, label}], nameOf(id), idOf(text), labelOf(id) }; a man no longer on the board keeps his id as his name. */
@@ -733,6 +936,14 @@ function showRule(id) {
   });
 }
 
+/** The add buttons' kinds of new rule (addLineupRule). */
+const ADD_KIND = Object.freeze({
+  "add-limit": "limit",
+  "add-if": "if",
+  "add-stack": "stack",
+  "add-poslimit": "poslimit",
+});
+
 /**
  * The clicks and choices of the rule list, once per draw: `ctx` = { get() the rules, set(rules) keeps them, view() as lineupRulesHtml's plus idOf and labelOf, active() false on
  * Cash, commit() redraws }; Showdown adds ui (its own page state, as its view's) and pool (its player table, whose rows carry data-id).
@@ -741,8 +952,9 @@ function showRule(id) {
  */
 export function wireLineupRules(root, ctx) {
   const lrUi = ctx.ui ?? LR_UI; // the classic page's state unless the caller has its own
-  const apply = (made, after) => {
+  const apply = (made, after, at = null) => {
     lrUi.msg = made.msg ?? "";
+    lrUi.at = at; // the box the refusal is drawn under
     if (!made.msg) {
       ctx.set(made.rules);
       after?.(made);
@@ -752,7 +964,8 @@ export function wireLineupRules(root, ctx) {
   root.querySelectorAll("[data-lr-f]").forEach((el) => {
     el.addEventListener("change", () => {
       const value = el.type === "checkbox" ? el.checked : el.value;
-      apply(editLineupRule(ctx.get(), el.dataset.lrRule, el.dataset.lrPath, el.dataset.lrF, value, ctx.view()));
+      const { lrRule: id, lrPath: path, lrF: f } = el.dataset;
+      apply(editLineupRule(ctx.get(), id, path, f, value, ctx.view()), undefined, { id, path, f });
     });
   });
   root.querySelectorAll("[data-lr-op]").forEach((b) => {
@@ -760,9 +973,9 @@ export function wireLineupRules(root, ctx) {
       const op = b.dataset.lrOp;
       const rid = b.dataset.lrRule;
       const path = b.dataset.lrPath ?? "";
-      if (op === "add-limit" || op === "add-if") {
+      if (ADD_KIND[op]) {
         let added = null;
-        apply(addLineupRule(ctx.get(), op === "add-if" ? "if" : "limit", ctx.view().parts), (made) => {
+        apply(addLineupRule(ctx.get(), ADD_KIND[op], ctx.view().parts), (made) => {
           added = made.id;
           lrUi.open.add(made.id);
         });

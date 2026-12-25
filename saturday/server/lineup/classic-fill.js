@@ -6,12 +6,12 @@
 // each differing from every earlier one by at least one man (minimum unique 1, no saved lineups counted), and no bend (`_noBend`): each
 // lineup of the batch is the best one no earlier lineup equals that keeps every setting, so the batch is the true top FILL_COUNT by the
 // Build's score, and it ends where no other legal finish is left. Settings that shape a batch of lineups (the exposure caps, Min % and Max %,
-// Spread defenses, Variance, minimum unique) do not apply to one lineup's finishes: they are left out and named in the answer's notes (G62).
+// Spread defenses, Variance, minimum unique, a rule's share of lineups or maximum exposure above 0) do not apply to one lineup's finishes: they are left out and named in the answer's notes (G62).
 //
 // Pure and browser-safe: no node modules, no network, no storage, no logging. The route runs the two engine calls in its worker
 // (server/app-lineup-routes.js handleLineupFill); a test runs them in line.
 //   POST /api/lineup/fill   body {slate, settings}: the Classic Build request as the page sends it (settings.locks his start); writes nothing
-import { prepareGenerate } from "./generate-request.js?v=fb7277eae7";
+import { prepareGenerate } from "./generate-request.js?v=152bc483f1";
 
 export const FILL_COUNT = 8;
 // A start is one to eight men: none leaves nothing to fill around, nine leaves no seat.
@@ -80,8 +80,34 @@ function meaningForOne(raw, rows) {
   if (excludes.size) out.excludes = [...excludes];
   if (includes.size) out.includes = [...includes]; // one also excluded is refused by the request check, as Build refuses a Min % on an excluded man
   if (Object.keys(keptMax).length) out.playerMaxExposure = keptMax;
-  return { out, max, min, caps };
+  const rules = rulesForOne(raw.lineupRules);
+  if (rules.shares.length || rules.maxes.length) out.lineupRules = rules.kept;
+  return { out, max, min, caps, rules };
 }
+
+const givenPct = (v) => !(v === undefined || v === null || v === "");
+
+/**
+ * The lineup rules for one lineup's finishes: a rule held to a share of the lineups, or to a maximum exposure above 0, shapes a batch, so it is taken out (its name kept for the
+ * note); a 0% maximum is a forbid in every lineup and stays, held in each finish (the engine never gives it way in a fill: multi-batch.js noBend). A rule he switched off, or a
+ * value the request check refuses, is passed on as it is. Returns { kept, shares, maxes } (the names taken out).
+ */
+function rulesForOne(rules) {
+  const kept = [];
+  const shares = [];
+  const maxes = [];
+  if (!Array.isArray(rules)) return { kept: rules, shares, maxes };
+  for (const r of rules) {
+    const live = r && typeof r === "object" && r.on !== false;
+    if (!live || r.maxExposure === 0) kept.push(r);
+    else if (givenPct(r.share)) shares.push(String(r.name ?? ""));
+    else if (givenPct(r.maxExposure)) maxes.push(String(r.name ?? ""));
+    else kept.push(r);
+  }
+  return { kept, shares, maxes };
+}
+
+const ruleNamesWords = (names) => names.map((n) => `"${n}"`).join(", ");
 
 /**
  * The Build request's settings for a fill: a man's Max % of 0, a Min % of 100 and a position cap of 0 kept as what they mean for one lineup
@@ -102,6 +128,8 @@ export function fillRequestSettings(raw, rows = []) {
     if (key === "playerMaxExposure" && out.playerMaxExposure !== raw.playerMaxExposure) continue; // a held man's 0, kept for the engine's refusal
     delete out[key];
   }
+  if (one.rules.shares.length) left.push(`the share of lineups on ${ruleNamesWords(one.rules.shares)}`);
+  if (one.rules.maxes.length) left.push(`the maximum exposure on ${ruleNamesWords(one.rules.maxes)}`);
   out.count = FILL_COUNT;
   const notes = left.length ? [`Not used for finishes, as they shape a batch of lineups: ${left.join(", ")}.`] : [];
   return { settings: out, notes };

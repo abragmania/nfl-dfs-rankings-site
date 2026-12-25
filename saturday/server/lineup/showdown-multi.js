@@ -26,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=fb7277eae7";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=fb7277eae7";
+import { pctToLineups, minLineups } from "./multi.js?v=152bc483f1";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=152bc483f1";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -45,14 +45,15 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=fb7277eae7";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=fb7277eae7";
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=fb7277eae7";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=fb7277eae7";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=fb7277eae7"; // the search pool and its notes
-import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=fb7277eae7"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=fb7277eae7";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=fb7277eae7"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=152bc483f1";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=152bc483f1";
+import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=152bc483f1"; // pure; share of lineups and maximum exposure (stage three)
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=152bc483f1";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=152bc483f1";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=152bc483f1"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=152bc483f1"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=152bc483f1";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=152bc483f1"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -63,8 +64,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=fb7277eae7";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=fb7277eae7"; // R88 Max total own
+} from "./sd-variance.js?v=152bc483f1";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=152bc483f1"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -75,8 +76,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=fb7277eae7"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=fb7277eae7";
+} from "./showdown-gpp.js?v=152bc483f1"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=152bc483f1";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -94,7 +95,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=fb7277eae7";
+} from "./showdown-multi-board.js?v=152bc483f1";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -382,7 +383,9 @@ function build(
     nameOf: (p) => board.rowOfPerson.get(p)?.name ?? p,
   });
   if (ready) notes.push(...ready.notes);
-  const ruleGate = ready?.gate ?? null;
+  // The rules every lineup keeps; a lineup's share and maximum exposure rules that are due join them for that lineup only (setRuleGates in the loop below).
+  let ruleGate = ready?.gate ?? null;
+  const pacedTrack = ready?.paced.length ? paceTracker(ready.paced, count) : null;
   const boosting = Boolean(ready?.boosting);
   // Stacks (Adam 8:25 PM 12-24; showdown.js): one ready-made rule of the if-then rules' engine, hard in every solve below, GPP and Cash alike, never bent; his
   // locks win over it (it is off for the build, said once). The route refuses a bad one first (generate-request.js).
@@ -406,7 +409,11 @@ function build(
       stacks = null;
     } else stackGate = stacksGate(compiled);
   }
-  const allGate = joinGates(ruleGate, stackGate); // the lineup rules and the stacks, which every lineup keeps
+  let allGate = joinGates(ruleGate, stackGate); // the lineup rules and the stacks, which every lineup keeps
+  const setRuleGates = (due) => {
+    ruleGate = ready.gateFor(due);
+    allGate = joinGates(ruleGate, stackGate);
+  };
 
   // Variance: `factors` is the lineup in hand's; the search sees varied scores and hands back the real candidates, so nothing
   // past solve() ever reads a varied figure. Off, the pool goes to the search as it is.
@@ -666,16 +673,23 @@ function build(
   const partsOf = new Map(gpp.on ? gpp.shapes.map((r) => [r.key, r.parts]) : []);
   // One GPP lineup: the drawn shape's best lineup passing both dials, its Min % men forced first and then not (a bend,
   // named); a shape with none is skipped and its draws pass on (drawPlan fail), until one is made or no shape is left.
-  const gppSolve = (forced) => {
+  // `dueOn`: share or maximum exposure rules are due in this lineup (in allGate). Then the drawn shape is tried once, with no bend, and a
+  // failure returns nothing, never marking the shape skipped or building outside the shapes: the rules give way first (giveWayDue).
+  const gppSolve = (forced, dueOn = false) => {
+    const nothing = { result: { best: null, timedOut: false }, bent: null, dropped: [] };
     if (gppBest === null) return { result: { best: null, timedOut: gppTimed.out }, bent: null, dropped: [] };
     const leafCheck = (six) =>
       six.some((c, i) => gppExempt.has(seatKey(c.personId, i === 0 ? "CPT" : "FLEX"))) ||
       copiesDial(gpp.maxCopies === null ? null : gpp.measure(six), gpp.maxCopies);
     for (;;) {
       const key = gppPlan.next(lineups.length);
-      if (key === null) return gppHeldFallback(forced, leafCheck);
+      if (key === null) return dueOn ? nothing : gppHeldFallback(forced, leafCheck);
       const gate = shapeGate(partsOf.get(key), { inner: allGate, leafCheck });
       let r = solve({ forced, gate, floor: gppFloor });
+      if (dueOn) {
+        if (r.timedOut || r.best) gppShape = key;
+        return r.timedOut || r.best ? { result: r, bent: null, dropped: [] } : nothing;
+      }
       let bent = null;
       let dropped = [];
       if (!r.best && !r.timedOut && forced.length) {
@@ -814,18 +828,43 @@ function build(
       return null;
     };
     let plainRan = false; // the plain pass is the one whose solve runs with no steer (solveSteered)
-    const { result, bent, dropped } = gpp.on
-      ? gppSolve(forced)
-      : solveSteered(
-          (a) => {
-            if (!a.steer?.size) plainRan = true;
-            return solve(a);
-          },
-          forced,
-          steer,
-          bend,
-          plainForced,
-        );
+    // With due share or maximum exposure rules on, a solve never bends a setting for them (as classic's batch): the rules give way instead.
+    const runLineup = (dueOn) =>
+      gpp.on
+        ? gppSolve(forced, dueOn)
+        : solveSteered(
+            (a) => {
+              if (!a.steer?.size) plainRan = true;
+              return solve(a);
+            },
+            forced,
+            steer,
+            dueOn ? () => null : bend,
+            plainForced,
+          );
+    const runWith = (rules) => {
+      setRuleGates(rules);
+      return runLineup(rules.length > 0);
+    };
+    // The share and maximum exposure rules due in this lineup (if-rules.js pacedRulesFor) join its solves; when no lineup keeps them all, they give way one at a time
+    // (giveWayDue), each one left out counted, and the shortfall is said after the build (pacedNotes), never a stop.
+    let due = pacedTrack ? pacedRulesFor(ready.paced, pacedTrack) : [];
+    let made = due.length ? runWith(due) : runLineup(false);
+    if (!made.result.best && !made.result.timedOut && due.length) {
+      const tried = giveWayDue(
+        due,
+        (ids) => runWith(due.filter((r) => ids.has(r.id))),
+        (x) => x.result,
+      );
+      for (const id of tried.left) pacedTrack.get(id).missed++;
+      // A rule no lineup keeps even on its own is switched off for the rest of the build (pacedRulesFor skips it), so no later lineup pays for it again; one an earlier
+      // lineup kept is still tried, and its shortfall said.
+      for (const id of tried.impossible) if (!pacedTrack.get(id).kept) pacedTrack.get(id).impossible = true;
+      made = tried.result;
+      due = due.filter((r) => tried.kept.includes(r.id));
+    }
+    let { result, bent, dropped } = made;
+    if (pacedTrack) setRuleGates([]); // the next lineup starts from the rules every lineup keeps
     if (gpp.on) plainRan = true; // its solves ran forced and then plain
     // Forced again, a man's older bend gives way (unmetMinNotes): only the men a pass that ran forced. The steered pass
     // runs first whenever there is a steer; the plain pass only after it found nothing.
@@ -919,7 +958,7 @@ function build(
     }));
     if (!stacksKept(seated, stacks, board.teams)) broken.push("the lineup breaks the stack rule");
     // The group limits and if-then rules, re-counted afresh from each man's seat (showdown-rules.js keeps).
-    const ruleBroken = ready ? ready.broken(men) : null;
+    const ruleBroken = ready ? ready.broken(men, due) : null;
     if (ruleBroken !== null) broken.push(`the lineup breaks the rule "${ruleBroken}"`);
     if (broken.length) problems.push({ lineup: n + 1, problems: broken });
     if (boosting) {
@@ -927,6 +966,7 @@ function build(
       // As classic's: the raised total and the rules whose raise or cut changed a man of it, for the card; proj stays the plain sum.
       if (fired.length) lineup.boost = { proj: round2(ready.total(men)), rules: fired };
     }
+    if (pacedTrack) recordPaced(ready.paced, pacedTrack, ready.counts(men));
     priors.push(new Set(men.map(keyOf)));
     for (const c of men) {
       counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
@@ -954,11 +994,13 @@ function build(
     }
   }
   notes.push(...unmetMinNotes(plan, usedView, { complete: lineups.length === count, bentKeys, waits: new Map() }));
+  if (pacedTrack) notes.push(...pacedNotes(pacedTrack));
   const short = shortNote(lineups.length);
   if (short) notes.push(short);
   // No note on how often each rule fired (Adam 2:08 AM 12-25: grey text he never reads); a rule switched off still says so.
   if (gpp.on) notes.push(...gppSummaryNotes(gpp, gppSkips, { best: gppBest, outside: gppOutside }));
   const answer = shown();
+  const off = impossibleIds(pacedTrack); // the rules switched off as impossible, by id, for the rule editor to mark; left out when none
   return {
     lineups: answer.lineups,
     exposure: exposureOf(lineups),
@@ -966,6 +1008,7 @@ function build(
     bends: answer.bends,
     problems: answer.problems,
     ruleWarnings,
+    ...(off.length ? { rulesOff: off } : {}),
     ...(gpp.on
       ? {
           gpp: {
