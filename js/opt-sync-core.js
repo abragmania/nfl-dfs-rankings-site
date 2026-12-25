@@ -126,6 +126,13 @@ export function applyScope(stores, key, data) {
   return stores;
 }
 
+/** How many values a scope's data sets: non-empty strings, numbers and true count 1 each, wherever they sit; null, "", false and empty containers count 0. Pure. */
+export function setCount(v) {
+  if (Array.isArray(v)) return v.reduce((n, x) => n + setCount(x), 0);
+  if (isObject(v)) return Object.values(v).reduce((n, x) => n + setCount(x), 0);
+  return v === null || v === undefined || v === "" || v === false ? 0 : 1;
+}
+
 /**
  * The merge rule, per scope. `local` is {key: data}; `records` the sync key's {key: {stamp, hash}}: the app's stamp this browser last saw and what it held
  * then; `server` is {key: {stamp, data}}. This browser's copy is sent only when the app's has not moved on since it was seen; otherwise the app's is newer
@@ -153,6 +160,9 @@ export function planMerge(local, records, server) {
     const changed = isObject(rec) && rec.hash !== hash;
     if (hash === dataHash(theirs.data)) same.push(key);
     else if (changed && rec.stamp === theirs.stamp) push[key] = { base: theirs.stamp, data: mine };
+    // A scope this browser has never synced, holding more set values than the app's copy: a blank page that loaded first (a fresh browser, a phone)
+    // must not wipe the real setup of the browser he works in, so the fuller copy is sent (the lead's live check, 12-24: a fresh page stored defaults).
+    else if (!isObject(rec) && setCount(mine) > setCount(theirs.data)) push[key] = { base: theirs.stamp, data: mine };
     else {
       apply[key] = theirs;
       if (changed) lost.push(key);

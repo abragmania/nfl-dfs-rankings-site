@@ -15,8 +15,8 @@
 // best-projected candidates within that budget, a FLEX list and a Captain list. Six suffices: at most five other lineup
 // men are blocked, and reaching the replaced man ends the scan (nobody after him projects more).
 // Pure: no files. Browser safety as ./sd-field-dp.js (CPT_MULTIPLIER from ./showdown.js).
-import { CPT_MULTIPLIER } from "./showdown.js?v=d9712d193c";
-import { preparePool, fieldRefusal, DEFAULT_PROJ_STEP } from "./sd-field-dp.js?v=d9712d193c";
+import { CPT_MULTIPLIER } from "./showdown.js?v=03b170b6b7";
+import { preparePool, fieldRefusal, DEFAULT_PROJ_STEP } from "./sd-field-dp.js?v=03b170b6b7";
 
 /** The definition's name; a curves file fitted under another definition is refused by it (plan section 3). */
 export const TABLE_RULE = "one-swap-v1";

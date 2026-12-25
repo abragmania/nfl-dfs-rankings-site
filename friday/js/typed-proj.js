@@ -1,9 +1,9 @@
 // The ONE typed-number cell look, used by the classic pool and the Showdown pool alike (Adam 2026-11-13: the projection edit box and chip look and behave the same in both):
 // the figure with the typed look and its hover ("Your number. Original: 14.0" / "Without it: 0 (you marked him Out)") and the small x that puts the original back with its words.
 // Markup only; the box itself is typed-edit.js, the chip status-switch.js, the unused-number strike bump-control.js.
-import { escapeHtml, dec1 } from "./format.js?v=8fa8b67363";
-import { rowIsOut, STATUS_INFO } from "./table.js?v=8fa8b67363";
-import { rowResetHtml } from "./row-reset.js?v=8fa8b67363";
+import { escapeHtml, dec1 } from "./format.js?v=2939cc9ed2";
+import { rowIsOut, STATUS_INFO } from "./table.js?v=2939cc9ed2";
+import { rowResetHtml } from "./row-reset.js?v=2939cc9ed2";
 
 /** Why an out man counts 0, in a few words: his own Out (2026-11-12), else the word he is listed with. */
 export function outWhy(row) {
