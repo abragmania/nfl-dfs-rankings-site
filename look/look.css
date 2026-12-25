@@ -952,7 +952,6 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* An iPad on its side: the Showdown list keeps its columns beside the panel with no sideways swipe. */
 @media (min-width:1180px) and (max-width:1279px){
   .nl .work.sd-work{grid-template-columns:minmax(0,1fr) 25rem}
-  .nl .work.sd-work .tbl col.c-player{width:16.5rem}
 }
 @media (min-width:600px) and (max-width:1830px){
   .nl .tbl table thead{top:var(--filterbar-h,0px)}

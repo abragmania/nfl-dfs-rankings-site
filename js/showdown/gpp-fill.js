@@ -15,18 +15,18 @@
 // Every word says GPP (Adam 1:34 PM 12-24: "CLEARLY labeled under GPP so there's no confusion").
 // Shown only on the GPP tab, on the live app: never on the public site (desktop only), in sample mode or on Cash.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=f4774b45a7";
-import { isSampleMode } from "../api.js?v=f4774b45a7";
-import { postShowdownGppFill } from "./api.js?v=f4774b45a7";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=f4774b45a7";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=f4774b45a7";
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=f4774b45a7";
-import { requestFailureText } from "./read-json.js?v=f4774b45a7";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=f4774b45a7";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=f4774b45a7";
-import { showdownPalette } from "./lineup-look.js?v=f4774b45a7";
-import { slotPlayerHtml } from "./lineup-slots.js?v=f4774b45a7";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=f4774b45a7";
+import { escapeHtml, money } from "../format.js?v=ed5aa41f86";
+import { isSampleMode } from "../api.js?v=ed5aa41f86";
+import { postShowdownGppFill } from "./api.js?v=ed5aa41f86";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=ed5aa41f86";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=ed5aa41f86";
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=ed5aa41f86";
+import { requestFailureText } from "./read-json.js?v=ed5aa41f86";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=ed5aa41f86";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=ed5aa41f86";
+import { showdownPalette } from "./lineup-look.js?v=ed5aa41f86";
+import { slotPlayerHtml } from "./lineup-slots.js?v=ed5aa41f86";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=ed5aa41f86";
 
 export const FILL_TITLE = "Finish options";
 const HOLDER_ID = "sd-gpp-fill-holder";

@@ -36,7 +36,9 @@
   .nl .tbl col:is(.c-lock, .c-exclude) { width: 1.875rem; }
   .nl .tbl col.c-no { width: 2.125rem; }
   .nl .tbl col.c-captain { width: 3.5rem; }
-  .nl .tbl col.c-player { width: 19rem; }
+  /* As wide as the longest name with its chips, as NBA does it (Adam 10:01 PM 12-24): the longest Classic row measured 14.5rem and the longest Showdown row 13rem, plus the cell's padding; a longer name ends in an ellipsis. */
+  .nl .tbl col.c-player { width: 15.25rem; }
+  .nl .tbl table.sd-pool-table col.c-player { width: 13.75rem; }
   .nl .tbl col.c-pos { width: 3.4375rem; }
   .nl .tbl col:is(.c-salary, .c-cptSalary) { width: 4.5625rem; }
   .nl .tbl col:is(.c-proj, .c-cptProj, .c-tgMed, .c-tgNuke, .c-tgP3x, .c-tgP4x, .c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 3.25rem; }
@@ -80,9 +82,6 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr:is(.blk, .excl, .row-dimmed) td.pl { opacity: 1; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr:is(.blk, .excl, .row-dimmed) td.pl > :not(.row-msg) { opacity: 0.45; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr.excl td:not(.ctl, .pl) { opacity: 0.42; }
-}
-@media (min-width: 1831px) {
-  .nl .tbl col.c-player { width: 22.75rem; }
 }
 /* A list that swipes sideways keeps the star beside the pinned name, on solid ground, so nothing slides through the gap (both pools). */
 @media (min-width: 600px) and (max-width: 1300px) {
