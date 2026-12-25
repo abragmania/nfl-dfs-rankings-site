@@ -2,11 +2,12 @@
 // visitor's browser (RULES.md D71): the file names, the match of an entries file to a Showdown game, and the checks on Adam's
 // assignments for one game (planShowdownExport). No file, no network and no clock: every input is passed in. Nothing here imports
 // a node: module; tools/publish.mjs copies this file to out/server/ through site-src/site-entries.js.
-import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=095bcf4d6d";
-import { rowIsSidelined } from "../rank/value.js?v=095bcf4d6d";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=095bcf4d6d";
-import { tabOfMode } from "../showdown/override-tabs.js?v=095bcf4d6d"; // a saved lineup's tab is its mode's (optimizer standard Part F)
-import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=095bcf4d6d";
+import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=bd9a729129";
+import { rowIsSidelined } from "../rank/value.js?v=bd9a729129";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=bd9a729129";
+import { tabOfMode } from "../showdown/override-tabs.js?v=bd9a729129"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+import { easternDateStamp } from "../lib/et.js?v=bd9a729129";
+import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=bd9a729129";
 
 const KEY_WEEK_RE = /^(\d{4}-w\d{2})-([A-Z]{4,6})$/;
 
@@ -63,6 +64,34 @@ export function matchShowdownGame(pool, games) {
       error: `Only ${best.matched} of the ${total} players in this Showdown entries file are in ${best.label}; it does not match any loaded Showdown game closely enough.`,
     };
   return { key: best.key, label: best.label, slate: best.slate, matched: best.matched, total };
+}
+
+/**
+ * "HOU @ PHI (12/13/2026)" when the file's Game Info names one game that no held slate is for, else null; the app's and the
+ * site's upload word their refusal with it. The file carries no week, so none is named. A held game that could not be read
+ * (`unread`: its key) may be that game, so then nothing is claimed.
+ */
+export function gameNotHeld(pool, games, unread = []) {
+  const named = new Set(
+    [...pool.values()].map((p) =>
+      /^(\w+)@(\w+)\s+(\d\d\/\d\d\/\d{4})\b/
+        .exec(String(p.gameInfo ?? "").trim())
+        ?.slice(1)
+        .join(" "),
+    ),
+  );
+  if (named.size !== 1 || named.has(undefined)) return null;
+  const [away, home, day] = [...named][0].split(" ");
+  const [month, date, year] = day.split("/");
+  const held = (games ?? []).some(({ slate }) => {
+    const g = slate?.games?.[0];
+    if (g?.away !== away || g?.home !== home) return false;
+    // A kickoff that cannot be read (parse.js allows null) may be the file's date: the game counts as held.
+    if (Number.isNaN(Date.parse(g.kickoffUtc))) return true;
+    return easternDateStamp(g.kickoffUtc) === `${year}${month}${date}`;
+  });
+  if (held || unread.some((k) => k.endsWith(`-${away}${home}`))) return null;
+  return `${away} @ ${home} (${day})`;
 }
 
 export const gameSummary = (m) =>

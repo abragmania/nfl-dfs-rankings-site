@@ -8,8 +8,8 @@
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=174c700ff9";
-import { teamLogoHtml } from "./player-row.js?v=174c700ff9";
+import { escapeHtml } from "./format.js?v=a639412f35";
+import { teamLogoHtml } from "./player-row.js?v=a639412f35";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -23,7 +23,7 @@ import {
   BOOST_MAX,
   ruleTrigger,
   SHOWDOWN_FORMAT,
-} from "../server/lineup/if-rules.js?v=174c700ff9";
+} from "../server/lineup/if-rules.js?v=a639412f35";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "" };
@@ -591,8 +591,9 @@ function condHtml(rid, path, node, view, top) {
   const man = named
     ? `<span class="lr-man"><span class="ovc lr-chip">${manLogo(view, inner.has)}${escapeHtml(view.nameOf(inner.has))}</span>${hasSeat}${del}</span>`
     : "";
-  const pick = `<span class="lr-add">${nameBox(rid, path, "has", named ? "change player" : "type a name", view)}${pickBtn(rid, path, "has", view)}</span>`;
-  return `<div class="lr-line">${test}${named ? "" : `${hasSeat}${del}`}${man}${pick}</div>`;
+  // Unnamed, × ends the name box's line: after the test and seat pickers it fell to a line of its own in a narrow panel.
+  const pick = `<span class="lr-add">${nameBox(rid, path, "has", named ? "change player" : "type a name", view)}${pickBtn(rid, path, "has", view)}${named ? "" : del}</span>`;
+  return `<div class="lr-line">${test}${named ? "" : hasSeat}${man}${pick}</div>`;
 }
 
 /** True when the IF can name one man for a raise or cut of his teammates, opponents or game: its "is in the lineup" tests all name him, or one still waits for its man. */

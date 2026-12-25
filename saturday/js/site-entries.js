@@ -13,8 +13,8 @@
 // byte-for-byte self-check runs). The lock is the earliest kickoff stored with the published slate (D13, D30); `nowMs` is the clock,
 // read once by the caller for the after-lock refusal (D55). The lineups offered are the ones passed in: the app's baked lineups and
 // this device's (the Lineups tab's own list).
-import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=ef8e600bdd";
-import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=ef8e600bdd";
+import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=3783b092c5";
+import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=3783b092c5";
 import {
   detectSlate,
   planExport,
@@ -25,20 +25,21 @@ import {
   uploadFileName,
   downloadFileName,
   isPlainObject,
-} from "../server/entries/plan.js?v=ef8e600bdd";
+} from "../server/entries/plan.js?v=3783b092c5";
 import {
   matchShowdownGame,
+  gameNotHeld,
   gameSummary,
   planShowdownExport,
   filePrefix,
   uploadFileName as showdownUploadFileName,
   downloadFileName as showdownDownloadFileName,
-} from "../server/entries/showdown-plan.js?v=ef8e600bdd";
-import { lineupRows } from "../server/showdown/lineup-rows.js?v=ef8e600bdd";
-import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=ef8e600bdd";
-import { tabOfMode } from "../server/showdown/override-tabs.js?v=ef8e600bdd";
-import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=ef8e600bdd";
-import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=ef8e600bdd";
+} from "../server/entries/showdown-plan.js?v=3783b092c5";
+import { lineupRows } from "../server/showdown/lineup-rows.js?v=3783b092c5";
+import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=3783b092c5";
+import { tabOfMode } from "../server/showdown/override-tabs.js?v=3783b092c5";
+import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=3783b092c5";
+import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=3783b092c5";
 
 export const ENTRIES_STORAGE_PREFIX = "nfldfs-site-entries:";
 export const ENTRIES_STORAGE_MESSAGE =
@@ -389,6 +390,12 @@ export function uploadShowdownEntries({ storage, csv, games, unread = [], nowMs 
     return refuse("BAD_ENTRIES_FILE", "The entries file has no player list, so its game cannot be told.");
   const game = matchShowdownGame(parsed.pool, games);
   if (game.error) {
+    const missing = gameNotHeld(parsed.pool, games, unread);
+    if (missing)
+      return refuse(
+        "WRONG_SLATE",
+        `This file is for ${missing}; the site holds no board for that game, only this week's published games.`,
+      );
     const note = unread.length
       ? ` ${unread.length === 1 ? "One published game" : `${unread.length} published games`} could not be read (${unread.join(", ")}), so ${unread.length === 1 ? "it was" : "they were"} not checked.`
       : "";

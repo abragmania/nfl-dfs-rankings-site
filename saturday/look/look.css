@@ -602,7 +602,9 @@ body.nl-page #showdown-main{max-width:none;padding:0;width:auto}
 .nl .sd-left[data-view="players"] .sd-left-swaps,.nl .sd-left[data-view="swaps"] .sd-pool{display:none}
 .nl .sd-left .sd-swaps{margin-top:0}
 .nl .sd-left .sd-swaps-grid{grid-template-columns:minmax(0,1fr);gap:0.375rem}
-.nl .sd-left .sd-swaps-seat{grid-template-columns:minmax(0,1fr) 3.5rem 3.875rem 12.5rem 13rem max-content;padding:0.25rem}
+.nl .sd-left .sd-swaps-seat{grid-template-columns:minmax(0,1fr) 3.5rem 4.25rem 12.5rem 13rem max-content;padding:0.25rem}
+/* Captain | FLEX is the player list's control: pinned over Swaps it covers the cards. */
+.nl .sd-left[data-view="swaps"] #sd-pool-tabs{position:static}
 .nl .sd-swaps-wait{padding:0.5rem 0;color:var(--mu);font-size:0.8125rem}
 @media (max-width:1830px){.nl .work.sd-work>.sd-left{grid-row:2}}
 body.fs-list .nl .work.sd-work>.sd-left{grid-row:1}
@@ -643,6 +645,9 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .sd-work .opt .lu.wk .cap .capt b{font:800 1.125rem "Space Grotesk",sans-serif}
   .nl .sd-work .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%;margin-top:0.75rem}
   .nl .sd-work .opt .act .go{height:2.5rem;font-size:0.9375rem}
+  /* A long name (Croskey-Merritt) wraps at its space rather than be cut; the seat grows for it. */
+  .nl .sd-work .opt .lu.wk .wkr .pn{white-space:normal;line-height:1.15;text-align:left}
+  html .nl .sd-work .opt .lu.wk .crow.wkr:not(.empty){height:auto!important;min-height:2.25rem}
 }
 /* The pool's ids (#sd-thead, #sd-tbody) get the classic pool's id-keyed rules (board.css, above): widths, the sticky head and the cell type. */
 .nl #sd-thead th:last-child,.nl #sd-tbody td:last-child{width:auto}
@@ -759,6 +764,14 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt .lu.wk .wkr .slt{display:none}
   .nl .opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
   .nl .opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
+  /* The 27rem column (both slates): a seated man's name is never cut, it wraps at its space and his seat grows; the title stays on one line and the count and Clear go under it. */
+  .nl .opt .lu.wk .luh{flex-wrap:wrap}
+  .nl .opt .lu.wk .luh>span:first-child{white-space:nowrap}
+  .nl .opt .lu.wk .wkh,.nl .opt .lu.wk .wkr{grid-template-columns:2.25rem 1.5rem minmax(0,1fr) 3.875rem 2.25rem 2.75rem 1.5rem} /* salary holds $11,000 clear of Proj */
+  .nl .opt .lu.wk .wkr .pn{white-space:normal;line-height:1.15;font-size:0.875rem;text-align:left}
+  .nl .opt .lu.wk .wkr :is(.logo.sm,.chipx.sm){width:1.25rem;height:1.25rem} /* inside its own track, clear of the name */
+  .nl .opt .lu.wk .wkr .sn1{flex-wrap:wrap;column-gap:0.25rem}
+  html .nl .work>.opt .lu.wk .crow.wkr:not(.empty){height:auto!important;min-height:2.625rem}
 }
 /* Under 1180 (a portrait iPad, phones): the Optimizer folds away above, the list and its filters are one block, and the lineup strip rides with the filters. */
 @media (max-width:1179px){

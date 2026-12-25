@@ -85,8 +85,9 @@ html[data-theme="light"] .nl{--no:#c2185b}
 .nl #lineups .swh button.sm,.nl #lineups .swr button.sm{padding:0 0.375rem;min-height:1.25rem;font-size:0.625rem}
 .nl #lineups .swr{display:grid;grid-template-columns:minmax(0,1fr) 4.875rem 3.375rem auto;align-items:center;gap:0.25rem;padding:0.125rem 0.3125rem}
 .nl #lineups .swr+.swr{border-top:1px solid var(--ln)}
-.nl #lineups .swn{display:flex;align-items:center;gap:0.25rem;min-width:0;overflow:hidden;white-space:nowrap}
-.nl #lineups .swn .pn{overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.nl #lineups .swn{display:flex;align-items:center;gap:0.25rem;min-width:0}
+.nl #lineups .swn>:not(.pn){flex:none}
+.nl #lineups .swn .pn{min-width:0;white-space:normal;overflow-wrap:break-word;text-align:left;line-height:1.15;font-weight:700} /* a long name wraps at its space, never cut */
 .nl #lineups .swr :is(.sws,.swp2){text-align:right;white-space:nowrap;font-family:"Space Grotesk",sans-serif;font-weight:700}
 .nl #lineups .swr em{font-style:normal;font-weight:600;color:var(--mu)}
 .nl #lineups .swr em.up{color:var(--gr)}
