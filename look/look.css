@@ -772,7 +772,6 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 }
 /* A portrait iPad's open panel: the settings pack side by side. */
 @media (min-width:700px) and (max-width:900px){
-  .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 19rem}
   .nl .opt #sd-opt-gpp .seg{flex-wrap:nowrap}
 }
 /* A portrait iPad (Adam 6:39 PM 12-24): the header's rows are packed and its pills smaller, and nothing in the filters runs off the screen. */
@@ -827,9 +826,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt.phone-open #sd-opt-panel{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--ln)}
   .nl .opt #sd-opt-panel>.set4{flex:1 1 100%;grid-template-columns:repeat(3,max-content);justify-content:start}
   .nl .opt #sd-opt-panel>.set4.set2{grid-template-columns:max-content}
-  .nl .opt #sd-opt-panel>.sd-tl{flex:0 1 24rem;border-bottom:0;border-right:1px solid var(--ln)}
   .nl .opt #sd-opt-panel>.opt-var-line{flex:1 1 auto}
-  .nl .opt #sd-opt-panel>.sd-stk{flex:1 1 auto} /* the Stacks block takes the rest of its line, as the Variance % row does */
   .nl .opt #sd-opt-panel>.opt-lockinfo{flex:1 1 100%}
   .nl .opt.phone-open .lu.wk{display:contents}
   .nl .opt.phone-open .lu.wk>:is(.luh,.wkh,.wkr){box-sizing:border-box;width:var(--lu-w);margin-left:0.75rem}
@@ -992,7 +989,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* ===== Optimizer panel settings: every control sits beside its label, in compact blocks, at every width (tester F26). ===== */
 .nl .opt .set4:is(.set4){display:flex;flex-wrap:wrap;align-items:center}
 .nl .opt .set4:is(.set4)>:is(label,.setc){display:flex;flex:0 0 auto;align-items:center;gap:0.5rem}
-.nl .opt .set4:is(.set4)>label>:is(input,select){width:7rem;margin:0}
+.nl .opt .set4:is(.set4)>label>:is(input,select){width:4rem;margin:0}
 .nl .opt .set4:is(.set4)>label .opt-numbox,.nl .opt .set4:is(.set4)>.setc .seg{margin:0}
 .nl .opt .setopb .opt-set-main{justify-content:flex-start}
 .nl .opt .setopb .opt-set-label{flex:0 0 11rem}
@@ -1000,6 +997,20 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .opt .setopb:has(>.opt-set)>:not(.opt-set),.nl .opt .setopb .opt-stack-rows{grid-column:1/-1}
 .nl .opt .setopb .opt-set + .opt-set{border-top:0}
 .nl .work>.opt .act .two{flex-wrap:wrap} /* Save as, Save and Open Lineups: the last one ran past the desktop panel's edge */
-@media (min-width:700px) and (max-width:1179px){
-  .nl .opt #sd-opt-panel>.sd-tl{flex:0 0 auto;border-right:1px solid var(--ln)} /* only as wide as its two boxes, so Variance % sits beside it, not under an empty half */
-}
+/* ===== The folded blocks (Adam 12:04 AM 12-25): each is one line that says what is set; open, its controls are only as wide as what they hold. ===== */
+.nl .opt .setop em:is(em){min-width:3.5rem} /* "none" stays readable beside a long label */
+.nl .opt .setop em::before{content:"· ";color:var(--dim)}
+.nl .opt #sd-opt-panel>.sd-fold{flex:1 1 100%}
+.nl .opt .sd-foldb[hidden]{display:none}
+.nl .opt :is(.sd-foldb,.setopb) .opt-var-label,.nl .opt .sd-foldb .sd-rules>.opt-subtitle{display:none} /* the fold's own line already names it */
+.nl .opt .setopb .opt-var-line{padding:0;border-bottom:0}
+.nl .opt .opt-var-line :is(.opt-var-row,.opt-var-boxes){flex-wrap:wrap} /* never cut at the panel's right edge */
+.nl .opt .cntrow input{width:3.5rem}
+.nl .opt .set4 .opt-numbox input{flex:0 0 3.5rem;width:3.5rem}
+.nl .opt .setopb .opt-cap-row{display:flex;flex-wrap:wrap} /* a narrow panel wraps the last box, never cuts it */
+.nl .opt .setopb .opt-cap input{width:4.25rem} /* "no cap" whole */
+.nl .opt .set4:is(.set4)>label>input[readonly]{width:6.5rem} /* "Projection" whole */
+/* Build is the panel's one full-width button: Save, Show lineups and their kin are as wide as their words (board.css makes every .act button full width). */
+.nl .opt .act .two{display:flex;flex-wrap:wrap}
+.nl .opt .act .two button.ol,.nl .opt .act>button.seelu,.nl .sd-opt .sd-opt-go .sd-done-row .seelu{flex:0 0 auto;width:auto}
+.nl .opt .opt-tlogo{width:1rem;height:1rem;object-fit:contain;vertical-align:middle;margin-right:0.25rem}

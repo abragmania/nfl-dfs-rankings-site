@@ -1,8 +1,8 @@
 // RULES.md D73 (amended 2026-10-17): per-QB stack settings, entry { min, max, oppMin, oppMax, players }; null = blank = follow the global (server/lineup/qb-stacks.js).
-import { escapeHtml, money, dec1 } from "./format.js?v=34e1e8d7da";
-import { rowIsOut } from "./table.js?v=34e1e8d7da";
-import { playerLineHtml, teamChipHtml } from "./player-row.js?v=34e1e8d7da";
-import { hasRealProjection } from "./state.js?v=34e1e8d7da";
+import { escapeHtml, money, dec1 } from "./format.js?v=e413545448";
+import { rowIsOut } from "./table.js?v=e413545448";
+import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=e413545448";
+import { hasRealProjection } from "./state.js?v=e413545448";
 
 export const SKILL_POS = Object.freeze(["RB", "WR", "TE"]);
 export const SPREAD_HINT = "Max 20% per DST";
@@ -259,7 +259,7 @@ function playerColumnHtml(title, team, list, e, qbId) {
     })
     .join("");
   const empty = list.all.length ? "None with a projection." : "None on the board.";
-  return `<div class="qbs-col"><div class="qbs-col-title">${teamChipHtml(team)}<span>${escapeHtml(title)}</span></div>${html || `<div class="opt-set-hint">${empty}</div>`}</div>`;
+  return `<div class="qbs-col"><div class="qbs-col-title">${teamLogoHtml(team, "opt-tlogo", 16)}${teamChipHtml(team)}<span>${escapeHtml(title)}</span></div>${html || `<div class="opt-set-hint">${empty}</div>`}</div>`;
 }
 
 const BOXES = Object.freeze({

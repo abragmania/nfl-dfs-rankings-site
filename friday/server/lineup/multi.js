@@ -23,20 +23,20 @@
 // keeps the entry points and re-exports every name it exported before. The multi-*.js files are internal to this one: import the engine through
 // multi.js only. A repo-wide grep (2026-12-04) found two exceptions, both reading multi-settings.js directly: no-list.js and showdown-no.js (minLineups)
 // and tests/no-list.test.mjs (pctToLineups, RULE_KEYS); multi.js re-exports those names too.
-import { warn } from "../lib/log.js?v=374a48734b";
-import { BUILD_CEILING_MS } from "./build-control.js?v=374a48734b"; // pure leaf: the one ten minute limit
-import { mustAboveCapNotes } from "./qb-stacks.js?v=374a48734b"; // pure; per-QB stack settings
-import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=374a48734b"; // pure; Min % and soft rules
-import { cashEngineSettings } from "./cash.js?v=374a48734b"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { byRealTotal } from "./sd-variance.js?v=374a48734b"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=374a48734b";
-import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=374a48734b"; // pure; team, game and ownership rules
-import { lrCounts, touchedNote } from "./if-rules.js?v=374a48734b"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
-import { prepare } from "./multi-prepare.js?v=374a48734b";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=374a48734b";
-import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=374a48734b";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=374a48734b"; // pure; a blocked build names its blocker (crawl D7)
-import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=374a48734b";
+import { warn } from "../lib/log.js?v=6d90dd89de";
+import { BUILD_CEILING_MS } from "./build-control.js?v=6d90dd89de"; // pure leaf: the one ten minute limit
+import { mustAboveCapNotes } from "./qb-stacks.js?v=6d90dd89de"; // pure; per-QB stack settings
+import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=6d90dd89de"; // pure; Min % and soft rules
+import { cashEngineSettings } from "./cash.js?v=6d90dd89de"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { byRealTotal } from "./sd-variance.js?v=6d90dd89de"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=6d90dd89de";
+import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=6d90dd89de"; // pure; team, game and ownership rules
+import { lrCounts, touchedNote } from "./if-rules.js?v=6d90dd89de"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24)
+import { prepare } from "./multi-prepare.js?v=6d90dd89de";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=6d90dd89de";
+import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=6d90dd89de";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=6d90dd89de"; // pure; a blocked build names its blocker (crawl D7)
+import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=6d90dd89de";
 export {
   RULE_KEYS,
   LEGACY_RULE_KEYS,
@@ -48,9 +48,9 @@ export {
   dkKeyOf,
   pctToLineups,
   minLineups,
-} from "./multi-settings.js?v=374a48734b";
-export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=374a48734b";
-export { usableDsts } from "./multi-search.js?v=374a48734b";
+} from "./multi-settings.js?v=6d90dd89de";
+export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=6d90dd89de";
+export { usableDsts } from "./multi-search.js?v=6d90dd89de";
 
 // --------------------------------------------------------------------------------------------------------
 // Entry point

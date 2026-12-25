@@ -1,9 +1,9 @@
 // The page's message toast (NBA parity batch 5, Adam 1:11 PM 11-29; adapted from NBA's toast.js): an amber notice beside the control just clicked (a pool row, a lineup
 // slot or a button), at the page's bottom when that control is off screen; it ends by itself after 4 seconds. One element for the page (#toast in index.html, inside a .nl
 // host so board.css's .nl .toast styles it). watchPoolMoves says `Out: <name> · Undo` / `In: <name>` off the rows when a click takes a man out of the pool view on show.
-import { remPx } from "./rem-scale.js?v=374a48734b"; // G71: the offsets are design px on the 1920 page
-import { movedWord } from "./pool-view.js?v=374a48734b";
-import { lastName } from "./format.js?v=374a48734b";
+import { remPx } from "./rem-scale.js?v=6d90dd89de"; // G71: the offsets are design px on the 1920 page
+import { movedWord } from "./pool-view.js?v=6d90dd89de";
+import { lastName } from "./format.js?v=6d90dd89de";
 
 const CONTROL =
   "tr[data-id], [data-action='slot-remove'], [data-action='clear-cpt'], [data-action='clear-flex'], button";

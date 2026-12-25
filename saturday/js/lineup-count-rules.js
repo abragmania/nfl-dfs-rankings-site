@@ -5,7 +5,8 @@
 // app and on the site alike; this file imports the chip text, the limits and validateCountRules from it (served to the page through server.js SHARED_SERVER_FILES and copied to the site through
 // tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS, as variance-pos.js does for sd-variance.js) and only reads the typed boxes into a rule, refuses what it can see at once, and draws.
 // Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js), GPP only. Pure apart from the console warning in cleanStoredRules; the wiring takes its page state as arguments.
-import { escapeHtml } from "./format.js?v=34e1e8d7da";
+import { escapeHtml } from "./format.js?v=e413545448";
+import { teamLogoHtml } from "./player-row.js?v=e413545448";
 import {
   ruleChip,
   ruleWords,
@@ -13,7 +14,7 @@ import {
   MAX_TEAM_GAME_RULES,
   LINEUP_SIZE,
   validateCountRules,
-} from "../server/lineup/count-rules.js?v=34e1e8d7da";
+} from "../server/lineup/count-rules.js?v=e413545448";
 
 /** The open form and what was typed in it, page-only: a redraw (which any click makes) puts the typed boxes back. */
 export const crUi = {
@@ -237,7 +238,7 @@ const sidesOf = (game) => game.split("@");
  * which sets Max per team for every team (D76: the quarterback's team and his opponent exempt). A team box with no Max of its own shows Max per team greyed; a number typed in it is
  * that team's own Max, which always holds. A team or game rule off this slate stays a chip with × under the grid (kept, said, not sent).
  */
-export function limitsBodyHtml(rules, parts, maxPerTeam, ruleListHtml = "") {
+export function limitsBodyHtml(rules, parts, maxPerTeam) {
   const valueOf = (kind, subject, op) => {
     const r = rules.find((x) => x.kind === kind && x[kind] === subject && x.op === op);
     return r ? String(r.n) : "";
@@ -250,16 +251,20 @@ export function limitsBodyHtml(rules, parts, maxPerTeam, ruleListHtml = "") {
   };
   const teamCells = (t) =>
     t
-      ? `<span class="tgl-team">${escapeHtml(t)}</span>${boxHtml("team", t, "atLeast")}${boxHtml("team", t, "atMost")}`
+      ? `<span class="tgl-team">${teamLogoHtml(t, "opt-tlogo", 16)}${escapeHtml(t)}</span>${boxHtml("team", t, "atLeast")}${boxHtml("team", t, "atMost")}`
       : "<span></span><span></span><span></span>";
   const inGame = new Set(parts.games.flatMap(sidesOf));
   const lines = parts.games.map(
     (g) =>
-      `<div class="tgl-row"><span class="tgl-game">${escapeHtml(g.replace("@", " @ "))}</span>${boxHtml("game", g, "atLeast")}${boxHtml("game", g, "atMost")}${teamCells(sidesOf(g)[0])}${teamCells(sidesOf(g)[1])}</div>`,
+      `<div class="tgl-row"><span class="tgl-game" title="${escapeHtml(g.replace("@", " @ "))}">${sidesOf(g)
+        .map((t) => teamLogoHtml(t, "opt-tlogo", 16) || escapeHtml(t))
+        .join(
+          " @ ",
+        )}</span>${boxHtml("game", g, "atLeast")}${boxHtml("game", g, "atMost")}${teamCells(sidesOf(g)[0])}${teamCells(sidesOf(g)[1])}</div>`,
   );
   for (const t of parts.teams.filter((x) => !inGame.has(x)))
     lines.push(
-      `<div class="tgl-row"><span class="tgl-game">${escapeHtml(t)}</span><span></span><span></span>${teamCells(t)}${teamCells(null)}</div>`,
+      `<div class="tgl-row"><span class="tgl-game">${teamLogoHtml(t, "opt-tlogo", 16)}${escapeHtml(t)}</span><span></span><span></span>${teamCells(t)}${teamCells(null)}</div>`,
     );
   const head = `<div class="tgl-row tgl-head"><span>Game</span><span>Min</span><span>Max</span><span>Away</span><span>Min</span><span>Max</span><span>Home</span><span>Min</span><span>Max</span></div>`;
   const draft = crUi.allMax ?? all;
@@ -276,9 +281,8 @@ export function limitsBodyHtml(rules, parts, maxPerTeam, ruleListHtml = "") {
     ? `<div class="teams cr-line"><span class="tl">Off this slate:</span><span class="ovs">${offChips}</span></div>`
     : "";
   const msg = crUi.msg && crUi.open === null ? `<div class="ovmsg tgl-msg">${escapeHtml(crUi.msg)}</div>` : "";
-  // Adam 2:13 PM 12-24: this section holds the rules ("Team, game and lineup rules", apart from the Build rules' switches); the team and game limits are its first part, and the
-  // group limits and if-then rules come under them (`ruleListHtml`, lineup-if-rules.js lineupRulesHtml).
-  return `<div class="opt-subtitle">Team and game limits</div>${top}${msg}<div class="tgl-grid">${head}${lines.join("")}</div>${offLine}<div class="opt-rule-list" data-rule-list>${ruleListHtml}</div>`;
+  // The team and game limits and the group limits and if-then rules fold apart (Adam 12:04 AM 12-25): lineup-view.js draws each under its own line.
+  return `${top}${msg}<div class="tgl-grid">${head}${lines.join("")}</div>${offLine}`;
 }
 
 const FORM_OF = { "own-add": "own" };
@@ -324,9 +328,7 @@ export function wireCountRules(root, ctx) {
       // No redraw, so Tab goes on to the next box: only the closed line follows.
       const closed = root.querySelector('[data-setop="team-game"] em');
       if (closed) {
-        const more = ctx.moreSummary?.() ?? ""; // the group limits and if-then rules' count, which shares this closed line
-        const text = limitsSummary(made.rules, ctx.parts(), ctx.getMax(), ctx.dropped?.());
-        closed.textContent = more ? `${text} · ${more}` : text;
+        closed.textContent = limitsSummary(made.rules, ctx.parts(), ctx.getMax(), ctx.dropped?.());
       }
     });
   });

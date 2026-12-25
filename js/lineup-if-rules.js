@@ -8,7 +8,8 @@
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=76ec664861";
+import { escapeHtml } from "./format.js?v=893629dd55";
+import { teamLogoHtml } from "./player-row.js?v=893629dd55";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -22,7 +23,7 @@ import {
   BOOST_MAX,
   ruleTrigger,
   SHOWDOWN_FORMAT,
-} from "../server/lineup/if-rules.js?v=76ec664861";
+} from "../server/lineup/if-rules.js?v=893629dd55";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "" };
@@ -529,7 +530,7 @@ function setHtml(rid, path, set, view, rel = null) {
     const chips = set.who
       .map(
         (pid) =>
-          `<span class="ovc lr-chip">${escapeHtml(view.nameOf(pid))}${manSeat(pid)}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
+          `<span class="ovc lr-chip">${manLogo(view, pid)}${escapeHtml(view.nameOf(pid))}${manSeat(pid)}<button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="${escapeHtml(path)}" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
       )
       .join("");
     out.push(`${chips}${nameBox(rid, path, "who-add", "add a player", view)}${pickBtn(rid, path, "who", view)}`);
@@ -541,6 +542,9 @@ function setHtml(rid, path, set, view, rel = null) {
     out.push(`<span>at</span>${roleSel(rid, path, "srole", set.role ?? "", "The group's seat")}`);
   return out.join("");
 }
+
+/** A named man's team logo before his chip's name; "" when the view knows no team for him. */
+const manLogo = (view, id) => teamLogoHtml(view.teamOf?.(id), "opt-tlogo", 16);
 
 /** One IF part: a test (its "not", its kind, its man or count and set, ×) or a group (its "not", all of / any of, its parts indented, + test, + group, ×). */
 function condHtml(rid, path, node, view, top) {
@@ -572,7 +576,7 @@ function condHtml(rid, path, node, view, top) {
   const hasSeat = view.showdown ? `<span>at</span>${roleSel(rid, path, "role", inner.role ?? "", "His seat")}` : "";
   const body =
     kind === "has"
-      ? `${inner.has === null ? "" : `<span class="ovc lr-chip">${escapeHtml(view.nameOf(inner.has))}</span>`}${nameBox(rid, path, "has", inner.has === null ? "type a name" : "change player", view)}${pickBtn(rid, path, "has", view)}${hasSeat}`
+      ? `${inner.has === null ? "" : `<span class="ovc lr-chip">${manLogo(view, inner.has)}${escapeHtml(view.nameOf(inner.has))}</span>`}${nameBox(rid, path, "has", inner.has === null ? "type a name" : "change player", view)}${pickBtn(rid, path, "has", view)}${hasSeat}`
       : `${numBox(rid, path, inner.n)}<span>of</span>${setHtml(rid, path, inner.count, view)}<span>are in the lineup</span>`;
   return `<div class="lr-line">${notBox}${sel(rid, path, "test", view.showdown ? SD_TEST_CHOICES : TEST_CHOICES, kind, "Test")}${body}${del}</div>`;
 }
@@ -679,7 +683,7 @@ export function playerView(rows) {
     const id = String(r.id);
     if (byId.has(id)) continue;
     const label = `${r.name ?? id} (${String(r.pos ?? "").toUpperCase()} ${String(r.team ?? "").toUpperCase()})`;
-    byId.set(id, { name: r.name ?? id, label });
+    byId.set(id, { name: r.name ?? id, label, team: String(r.team ?? "").toUpperCase() });
     if (!byLabel.has(label.toLowerCase())) byLabel.set(label.toLowerCase(), id);
     players.push({ id, label });
   }
@@ -691,6 +695,7 @@ export function playerView(rows) {
   return {
     players,
     nameOf: (id) => byId.get(String(id))?.name ?? `player ${id}`,
+    teamOf: (id) => byId.get(String(id))?.team ?? "",
     labelOf: (id) => byId.get(String(id))?.label ?? String(id),
     idOf: (text) => {
       const t = String(text ?? "")

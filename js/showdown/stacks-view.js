@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=76ec664861";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=76ec664861";
+import { escapeHtml } from "../format.js?v=893629dd55";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=893629dd55";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -36,6 +36,102 @@ export function requestStacks(st) {
   return stacksProblem(st) ? null : stacksSettings(st);
 }
 
+// ---------- the panel's folds ----------
+// Team limits, Variance %, Stacks and Rules each fold to one line that says what is set, closed until he opens it (Adam 12:04 AM 12-25). Open or closed is a view choice kept
+// in this browser under its own key, never with the settings (an untouched page must still send none: opt-sync-core.js isUntouched).
+
+const FOLD_PREFIX = "nfldfs.sdFold.";
+const folds = new Map(); // this page's choice, so a fold still works with storage blocked
+
+export function foldOpen(key) {
+  if (folds.has(key)) return folds.get(key);
+  try {
+    return globalThis.localStorage?.getItem(FOLD_PREFIX + key) === "1";
+  } catch {
+    return false; // unreadable storage: folded
+  }
+}
+
+function keepFold(key, open) {
+  folds.set(key, open);
+  try {
+    globalThis.localStorage?.setItem(FOLD_PREFIX + key, open ? "1" : "0");
+  } catch (e) {
+    console.warn("nfldfs: the fold choice could not be remembered", e);
+  }
+}
+
+/** One fold: classic's setting row (`.setop`) over `bodyHtml`, which is always drawn and only hidden, so its boxes and wiring stay in the page. */
+export function foldHtml(key, label, summary, bodyHtml) {
+  const open = foldOpen(key);
+  return `<div class="sd-fold"><button type="button" class="setop" data-sd-fold="${key}" aria-expanded="${open}">${label}<em>${escapeHtml(summary)}</em><span>${open ? "▾" : "▸"}</span></button><div class="sd-foldb"${open ? "" : " hidden"}>${bodyHtml}</div></div>`;
+}
+
+/** "HOU max 4 · PHI min 1", or "none". `limits` = [{team, min, max}], each the box's text. */
+export function teamLimitsSummary(limits) {
+  const words = (limits ?? []).flatMap(({ team, min, max }) =>
+    [
+      ["min", min],
+      ["max", max],
+    ]
+      .filter(([, v]) => String(v ?? "").trim() !== "")
+      .map(([op, v]) => `${team} ${op} ${String(v).trim()}`),
+  );
+  return words.join(" · ") || "none";
+}
+
+/** "QB 5 · WR 15", or "none". `boxes` = [[position, the box's text]]; blank and 0 are none. */
+export function varianceFoldSummary(boxes) {
+  const words = (boxes ?? [])
+    .map(([pos, v]) => [pos, String(v ?? "").trim()])
+    .filter(([, v]) => v !== "" && Number(v) !== 0)
+    .map(([pos, v]) => `${pos} ${v}`);
+  return words.join(" · ") || "none";
+}
+
+/** "Captain QB +2 · Bring-back +1", or "none": the stacks switched on. */
+export function stacksSummary(st) {
+  const words = STACK_KINDS.filter((k) => st?.[k]?.on === true).map(
+    (k) => `${LABEL[k]} +${String(st[k].n ?? "").trim() || STACK_N[k][0]}`,
+  );
+  return words.join(" · ") || "none";
+}
+
+/** Each fold's button opens and closes it in place, and its line follows what is typed (the boxes redraw nothing). `get`: the mode state. */
+function wireFolds(root, get) {
+  const buttons = [...root.querySelectorAll("[data-sd-fold]")];
+  if (!buttons.length) return;
+  for (const btn of buttons) {
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      keepFold(btn.dataset.sdFold, open);
+      btn.setAttribute("aria-expanded", String(open));
+      btn.querySelector("span").textContent = open ? "▾" : "▸";
+      btn.nextElementSibling.hidden = !open;
+    });
+  }
+  const say = (key, text) => {
+    const line = root.querySelector(`[data-sd-fold="${key}"] em`);
+    if (line) line.textContent = text;
+  };
+  const follow = () => {
+    const limits = new Map();
+    for (const box of root.querySelectorAll("[data-sd-team]")) {
+      const team = box.dataset.sdTeam;
+      limits.set(team, { ...(limits.get(team) ?? { team }), [box.dataset.sdTeamOp]: box.value });
+    }
+    say("team", teamLimitsSummary([...limits.values()]));
+    say(
+      "variance",
+      varianceFoldSummary([...root.querySelectorAll("[data-sd-var]")].map((b) => [b.dataset.sdVar, b.value])),
+    );
+    say("stacks", stacksSummary(get().stacks));
+  };
+  // Bubbled from the boxes, so their own handlers have already kept the new value.
+  root.addEventListener("input", follow);
+  root.addEventListener("change", follow);
+}
+
 /** The block for one mode's state `ms` (its `stacks`, optimizer-state.js). A box that is not a number it can use is marked. */
 export function stacksHtml(ms) {
   const st = ms?.stacks ?? defaultStacks();
@@ -47,7 +143,7 @@ export function stacksHtml(ms) {
     return `<span class="sd-stk-item" title="${escapeHtml(TITLE[k])}"><label class="sd-stk-on"><input type="checkbox" data-sd-stack="${k}"${on ? " checked" : ""} />${LABEL[k]}</label><input class="tgl-box sd-stk-n${bad ? " invalid" : ""}" data-sd-stack-n="${k}" inputmode="numeric" maxlength="1" autocomplete="off" placeholder="${lo}" value="${escapeHtml(text)}" aria-label="${escapeHtml(`${LABEL[k]}: how many ${N_WORD[k]}, ${lo} to ${hi}`)}" /></span>`;
   };
   const rbs = `<label class="sd-stk-on sd-stk-rbs" title="His RBs count as pass catchers in both QB stacks"><input type="checkbox" data-sd-stack-rbs${st.rbs ? " checked" : ""} />RBs count</label>`;
-  return `<div class="sd-stk" id="sd-opt-stacks"><span class="sd-stk-title">Stacks</span>${STACK_KINDS.map(item).join("")}${rbs}</div>`;
+  return `<div class="sd-stk" id="sd-opt-stacks">${STACK_KINDS.map(item).join("")}${rbs}</div>`;
 }
 
 /**
@@ -56,6 +152,7 @@ export function stacksHtml(ms) {
  * box is marked while it is switched on and not a number it can use.
  */
 export function wireStacks(root, { get, set, refresh = () => {} }) {
+  wireFolds(root, get); // the panel's four folds: this is the one wiring call that is handed the whole panel
   const stacksOf = () => get().stacks ?? defaultStacks();
   const mark = (k) => {
     const box = root.querySelector(`[data-sd-stack-n="${k}"]`);
