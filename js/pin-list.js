@@ -43,6 +43,19 @@ export function headShift(pinTop, boxTop, boxHeight, headHeight) {
   return Math.round(Math.max(0, Math.min(pinTop - boxTop, boxHeight - headHeight)));
 }
 
+/** The width a swiping list's box takes so that, scrolled to the start, it ends on a column's edge: no number is cut in half at rest. */
+function columnEdgeWidth(box, table) {
+  const frame = box.offsetWidth - box.clientWidth; // borders (and a scrollbar) around the visible columns
+  const room = box.clientWidth;
+  const row = table.tHead.rows[table.tHead.rows.length - 1];
+  let edge = 0;
+  for (const cell of row?.cells ?? []) {
+    const right = cell.offsetLeft + cell.offsetWidth;
+    if (right <= room + 0.5) edge = Math.max(edge, right);
+  }
+  return edge ? edge + frame : box.offsetWidth;
+}
+
 /** Marks each player list too wide for its column (`swipes`) and keeps its titles under the pinned rows. */
 export function pinHeads() {
   if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
@@ -53,8 +66,10 @@ export function pinHeads() {
     // Rows, columns and fonts can widen the table after this pass; without the recheck it stays unmarked and runs under the Optimizer panel.
     watch(box, pinHeads);
     watch(table, pinHeads);
+    box.style.maxWidth = ""; // measured at its natural width, so the trim below never feeds on itself
     if (!box.clientWidth) continue;
     box.classList.toggle("swipes", table.offsetWidth > box.clientWidth + 1);
+    if (box.classList.contains("swipes")) box.style.maxWidth = `${columnEdgeWidth(box, table)}px`;
     let shift = 0;
     if (box.classList.contains("swipes") && getComputedStyle(box).position === "static") {
       const pinTop = parseFloat(box.closest("[style*='--filterbar-h']")?.style.getPropertyValue("--filterbar-h")) || 0;

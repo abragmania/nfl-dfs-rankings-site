@@ -2,9 +2,9 @@
 // td.ctl, td.pl with .who / .l1 / .l2, td.num.sal, td.num.proj, td.num.bar.own, td.num.bar.val, td.bmp, td.lim), so the one look sheet (public/look/) draws both pools. Same columns as before
 // (no Lev, standard A2): Player, Sal, CPT Sal, Proj, CPT Proj, Own, CPT Own, Val (one column: Captain value is identical to FLEX value since Captain price and points are both 1.5x);
 // words per optimizer standard D1, 2026-11-03. The pool's cells carry the star and the typed Proj and Own editors through `hooks` (B2, B3; showdown/pool-edit.js).
-import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=d3291b440a";
-import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=d3291b440a";
-import { adamTouched } from "../out.js?v=d3291b440a"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
+import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=dc92c29b36";
+import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=dc92c29b36";
+import { adamTouched } from "../out.js?v=dc92c29b36"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
 import {
   playerLineHtml,
   showPos,
@@ -13,11 +13,11 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "../player-row.js?v=d3291b440a";
-import { cardNameHtml } from "../lineup-card.js?v=d3291b440a";
-import { chipTime } from "../card-gone.js?v=d3291b440a"; // the one kickoff text
-import { sdShowAll } from "./show-all.js?v=d3291b440a";
-import { rowWithGame } from "./lineup-slots.js?v=d3291b440a";
+} from "../player-row.js?v=dc92c29b36";
+import { cardNameHtml } from "../lineup-card.js?v=dc92c29b36";
+import { chipTime } from "../card-gone.js?v=dc92c29b36"; // the one kickoff text
+import { sdShowAll } from "./show-all.js?v=dc92c29b36";
+import { rowWithGame } from "./lineup-slots.js?v=dc92c29b36";
 
 /** The rows a Showdown list shows: every man with the Showdown's own `Show all players` on (C24: not classic's switch), else without the men listed out (D45). */
 export function shownRows(rows, showAll = sdShowAll(), { keepTouched = false } = {}) {

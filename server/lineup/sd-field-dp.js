@@ -16,7 +16,7 @@
 // Browser safety: this file imports only CPT_MULTIPLIER from ./showdown.js (one copy of the constant). That module pulls
 // ./optimize.js, which imports server/lib/log.js (node:fs); in the browser that works only because tools/publish.mjs
 // puts site-src/browser-log.js in log.js's place, as for every engine module the public site already runs.
-import { CPT_MULTIPLIER } from "./showdown.js?v=496b8f29aa";
+import { CPT_MULTIPLIER } from "./showdown.js?v=d7c8a78b6a";
 
 export const DEFAULT_PROJ_STEP = 0.25; // points (section 6); the curves file names the step, and the two must match
 export const MAX_CELLS_PER_COUNT = 2000000; // salary steps x projection steps per count of men (section 6's guard)

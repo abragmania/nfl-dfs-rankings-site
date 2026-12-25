@@ -127,15 +127,18 @@
   .nl .tbl table.sd-pool-table #sd-tbody td { height: 2.25rem; }
 }
 
-/* A portrait tablet shows the 1180px page (14px root) shrunk to about 0.7: the row buttons are 2.875rem, 28px on the glass, in columns and rows just big enough to hold them. */
+/* A portrait tablet shows the 1180px page (14px root) shrunk to about 0.7: the row buttons are 2.625rem, about 26px on the glass, touching each
+   other with no gap, so Sal, Proj, Val and Own all show whole before the swipe (rules repo 12:43 AM 12-25). */
 @media (pointer: coarse) and (min-width: 901px) and (orientation: portrait) {
-  .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 2.9375rem; }
-  .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 2.9375rem; }
-  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 6rem; }
+  .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 2.625rem; }
+  .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 2.625rem; }
+  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 5.25rem; }
   .nl .tbl table.lineup-pool-table col.c-captain { width: 5rem; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button:is(button, .sd-row-in) { width: 2.875rem; height: 2.875rem; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 2.875rem; height: 2.875rem; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.9375rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl { padding-left: 0; padding-right: 0; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp { padding-left: 0; padding-right: 0; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button:is(button, .sd-row-in) { width: 2.625rem; height: 2.625rem; margin: 0; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 2.625rem; width: 2.625rem; height: 2.625rem; margin: 0; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.6875rem; }
 }
 
 /* ---- The full-screen list: the Optimizer panel is hidden and the table takes the whole width ---- */
