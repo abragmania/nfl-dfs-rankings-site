@@ -3,9 +3,9 @@
 // its imports are the label leaf lineup-tags.js (one copy of the oldest-first order) and lineupModeOf from lineup-cash.js
 // (the one browser copy; lineup-cash.js imports only format.js, totals.js and out.js, so there is no cycle), and the spot rules of the leaf
 // spots-core.js (NBA parity batch 12: the spots Adam gives saved lineups on Saved lead the suggestions, planFill).
-import { byAge } from "./lineup-tags.js?v=c3bea4ebbf";
-import { lineupModeOf } from "./lineup-cash.js?v=c3bea4ebbf";
-import { spotHolders, spotName, parseSpot, spotRangeText } from "./spots-core.js?v=c3bea4ebbf";
+import { byAge } from "./lineup-tags.js?v=27b814e173";
+import { lineupModeOf } from "./lineup-cash.js?v=27b814e173";
+import { spotHolders, spotName, parseSpot, spotRangeText } from "./spots-core.js?v=27b814e173";
 
 export { lineupModeOf };
 

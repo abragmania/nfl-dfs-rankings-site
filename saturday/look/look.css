@@ -925,6 +925,13 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .work>.opt .lu.wk .wkr .slt{display:none}
   .nl .work>.opt .lu.wk .cap .capt{flex-wrap:wrap;justify-content:flex-start;gap:1.125rem 1rem;padding-bottom:1.25rem}
   .nl .work>.opt .lu.wk .cap .capt .perop{order:6;flex:1 1 100%}
+  /* The list and the panel need no more room than their own widths, so the whole page under the header is centred: the window's spare width is never one
+     blank band down the right. The work area alone sets that width; everything above it takes it. Full screen and the Lineups tab keep the whole window. */
+  html body:not(.fs-list) :is(#lineup-panel:not(.lineups-only),#sd-lineup-panel):has(.work){width:max-content;max-width:100%;margin-inline:auto}
+  html body:not(.fs-list) :is(#lineup-panel:not(.lineups-only),#sd-lineup-panel):has(.work)>:not(#lineup-mount,#sd-lineup-mount){width:0;min-width:100%}
+  /* Centred, the panel starts where Hide game details used to hang over blank page: it gets a short line of its own under the strip. */
+  html body:not(.fs-list) #lineup-panel:not(.lineups-only):has(.work) #gamestrip{padding-bottom:1rem}
+  html body:not(.fs-list) #lineup-panel:not(.lineups-only):has(.work) #gamestrip .gs-toggle{bottom:0}
 }
 /* An iPad either way up (Adam's walk of 12-24): the Current | TwoGun switch rides at the start of the slate pills' row instead of a row of its own. */
 @media (min-width:600px) and (max-width:1180px){
@@ -1159,7 +1166,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl :is(.bl-h,.bl-r)>.bo{color:var(--bl)}
 .nl .opt-gl{display:none}
 @media (max-width:599px){.nl .built{display:none}} /* a phone goes to the Lineups tab after a Build */
-/* A desktop window: the Optimizer stays one column at NBA's width beside the list (Adam 2:43 PM 12-25); the window's spare width stays free. */
+/* A desktop window: the Optimizer stays one column at NBA's width beside the list (Adam 2:43 PM 12-25); the page is centred (the block above). */
 @media (min-width:1831px){
   html .nl .poolstrip{position:relative;z-index:4;height:0;overflow:visible;align-items:flex-start} /* the NO chip lies over the band row's blank left: no empty strip over the list */
 }

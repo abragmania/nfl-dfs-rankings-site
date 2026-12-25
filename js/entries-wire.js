@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=0522c656f8";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=e324f093de";
 import {
   rangeTick,
   clearContest,
@@ -14,8 +14,8 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=0522c656f8";
-import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=0522c656f8";
+} from "./entries.js?v=e324f093de";
+import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=e324f093de";
 import {
   FILL_DEFAULT,
   handPick,
@@ -26,12 +26,12 @@ import {
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
-} from "./entries-fill.js?v=0522c656f8";
-import { createEntriesStorage } from "./entries-storage.js?v=0522c656f8";
-import { createScreenBindings } from "./entries-wire-screen.js?v=0522c656f8";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=0522c656f8";
-import { slateLockedText } from "./dk-lineup-csv.js?v=0522c656f8"; // the one reading of a slate's lock, the DraftKings download's
-import { store } from "./state.js?v=0522c656f8";
+} from "./entries-fill.js?v=e324f093de";
+import { createEntriesStorage } from "./entries-storage.js?v=e324f093de";
+import { createScreenBindings } from "./entries-wire-screen.js?v=e324f093de";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=e324f093de";
+import { slateLockedText } from "./dk-lineup-csv.js?v=e324f093de"; // the one reading of a slate's lock, the DraftKings download's
+import { store } from "./state.js?v=e324f093de";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 
