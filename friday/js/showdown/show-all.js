@@ -1,6 +1,6 @@
 // The Showdown screen's own `Show all players` switch (optimizer standard C24, round 4): it used to be classic's switch (store.filters.showAllPlayers), so turning it on
 // for a Showdown turned it on for the main slate too. Now the Showdown pool, its filter bar and its two Sources tables read this one flag, and classic's is untouched.
-// Off = the men ESPN (or the backup) lists out, inactive, on IR, doubtful, suspended or on PUP/NFI are hidden (D45). Page-lifetime state, like the pool's other filters.
+// Off = the men ESPN (or the backup) lists out, inactive, on IR or another reserve list (PUP, NFI) or suspended are hidden (D45); Doubtful, Questionable and Probable stay in with their tag (R82, R103). Page-lifetime state, like the pool's other filters.
 let on = false;
 const listeners = [];
 

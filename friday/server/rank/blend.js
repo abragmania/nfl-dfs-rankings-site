@@ -9,8 +9,8 @@
 //                                 appears on the board). DraftKings' AvgPointsPerGame is never a projection, in any
 //                                 mode (Adam 2026-11-02).
 //   A player at least one source projects keeps his blend whatever any status says.
-import { isSidelined } from "./value-core.js?v=5fad5951cf"; // pure: the public site runs the board maths in a browser (D71)
-import { TWOGUN_ID } from "../sources/selection-core.js?v=5fad5951cf"; // pure and import-free, so the site can take it too
+import { isSidelined } from "./value-core.js?v=095bcf4d6d"; // pure: the public site runs the board maths in a browser (D71)
+import { TWOGUN_ID } from "../sources/selection-core.js?v=095bcf4d6d"; // pure and import-free, so the site can take it too
 
 const isNum = (v) => Number.isFinite(v);
 
@@ -149,7 +149,7 @@ export function recipeText(enabled, labels = {}, injuryReport = "ok") {
   const noCoverage =
     injuryReport === "missing"
       ? 'No coverage leaves the projection blank, flagged "no projection": the injury report is missing, so nobody can be confirmed healthy.'
-      : 'No coverage leaves the projection blank, flagged "no projection", unless the injury report lists the player as out, on IR, doubtful or suspended, in which case the projection is 0.';
+      : 'No coverage leaves the projection blank, flagged "no projection", unless the injury report lists the player as out, inactive, on IR or another reserve list, or suspended, in which case the projection is 0.';
   const parts = enabled.map(([id, w]) => `${labels[id] ?? id} x${w}`);
   return [
     parts.length

@@ -13,14 +13,14 @@
 //   only the source flags (sourceFlagsOf), plus each row's projStatsBySource (project.js statsBySource), which applySources
 //   re-blends into projStats with the same weights as the row's Proj (a row with none keeps the projStats it came with).
 // inputs, Showdown: select-showdown.js.
-import { blendProjections, blendStats, failedPositions, BLEND_FLAGS, projRecipe, filledText } from "./blend.js?v=852b6e4258";
-import { ownershipOf, ownershipRecipe } from "./ownership-summary.js?v=852b6e4258";
-import { remergeOverrides } from "./remerge.js?v=852b6e4258";
-import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=852b6e4258";
-import { spreadForTeam } from "./games.js?v=852b6e4258";
-import { isSidelined, toNumber } from "./value-core.js?v=852b6e4258";
-import { withSelfCheck } from "./self-check.js?v=852b6e4258";
-import { rowIsInactive, rowHideKind, listWordsOf } from "./sidelined.js?v=852b6e4258";
+import { blendProjections, blendStats, failedPositions, BLEND_FLAGS, projRecipe, filledText } from "./blend.js?v=ef8e600bdd";
+import { ownershipOf, ownershipRecipe } from "./ownership-summary.js?v=ef8e600bdd";
+import { remergeOverrides } from "./remerge.js?v=ef8e600bdd";
+import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=ef8e600bdd";
+import { spreadForTeam } from "./games.js?v=ef8e600bdd";
+import { isSidelined, toNumber } from "./value-core.js?v=ef8e600bdd";
+import { withSelfCheck } from "./self-check.js?v=ef8e600bdd";
+import { rowIsInactive, rowHideKind, listWordsOf } from "./sidelined.js?v=ef8e600bdd";
 import {
   TWOGUN_LABEL,
   gameLines,
@@ -40,7 +40,7 @@ import {
   twogunStatus,
   twogunNote,
   newerReason,
-} from "../twogun/overlay.js?v=852b6e4258";
+} from "../twogun/overlay.js?v=ef8e600bdd";
 import {
   ANY,
   TWOGUN_ID,
@@ -48,8 +48,8 @@ import {
   decide,
   ticksOnlyTwoGunProjection,
   backupIds,
-} from "../sources/selection-core.js?v=852b6e4258";
-import { applyShowdownSources } from "./select-showdown.js?v=852b6e4258";
+} from "../sources/selection-core.js?v=ef8e600bdd";
+import { applyShowdownSources } from "./select-showdown.js?v=ef8e600bdd";
 
 const DERIVED_FLAGS = new Set([
   "injured",
@@ -537,7 +537,7 @@ function blankProjection(c, s) {
   const rule =
     c.state === "missing"
       ? 'each is left blank, flagged "no projection" (the injury report is missing).'
-      : 'each is left blank, flagged "no projection" (0 when the injury report lists him out, on IR, doubtful or suspended).';
+      : 'each is left blank, flagged "no projection" (0 when the injury report lists him out, inactive, on IR or another reserve list, or suspended).';
   if (!c.tg.usable)
     return `TwoGun only is chosen, but TwoGun's board could not be used, and ${why}, so no player is filled from other sources: ${rule}`;
   const stale =

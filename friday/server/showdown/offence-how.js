@@ -1,8 +1,8 @@
 // The Showdown projection sentence for one non-kicker row (D37, D39; TwoGun's number taken as published, D25 as
 // amended). Pure (D71): server/showdown/board.js and server/rank/select-showdown.js share it.
-import { listInWords } from "../rank/ownership-summary.js?v=5fad5951cf";
-import { toNumber } from "../rank/value-core.js?v=5fad5951cf";
-import { TWOGUN_ID } from "../sources/selection-core.js?v=5fad5951cf";
+import { listInWords } from "../rank/ownership-summary.js?v=095bcf4d6d";
+import { toNumber } from "../rank/value-core.js?v=095bcf4d6d";
+import { TWOGUN_ID } from "../sources/selection-core.js?v=095bcf4d6d";
 
 export const upper = (v) => (v === null || v === undefined || v === "" ? null : String(v).trim().toUpperCase());
 export const fmt = (n) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "?");
@@ -15,7 +15,7 @@ export const fmt = (n) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100
 export function showdownRecipe(text) {
   return String(text ?? "").replace(
     / No coverage .*$/s,
-    ' A player no ticked source covers has no projection: it is left blank, flagged "no projection" (0 when the injury report lists him out, on IR, doubtful or suspended); his DraftKings average per game never stands in.',
+    ' A player no ticked source covers has no projection: it is left blank, flagged "no projection" (0 when the injury report lists him out, inactive, on IR or another reserve list, or suspended); his DraftKings average per game never stands in.',
   );
 }
 

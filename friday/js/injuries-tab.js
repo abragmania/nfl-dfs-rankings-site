@@ -4,10 +4,10 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=5fad5951cf";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=5fad5951cf";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=5fad5951cf";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=5fad5951cf";
+import { escapeHtml, money, dec1 } from "./format.js?v=095bcf4d6d";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=095bcf4d6d";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=095bcf4d6d";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=095bcf4d6d";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
