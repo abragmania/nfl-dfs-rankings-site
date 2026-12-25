@@ -138,7 +138,14 @@ const CLASSIC_DEFAULTS = {
   stackOppOrMore: true,
   cashCount: "5",
 };
-const SHOWDOWN_CASH_DEFAULTS = { count: "5", maxPerTeam: "5" };
+// The stacks' fresh value (public/js/showdown/optimizer-state.js defaultStacks): without it every new page's N box "1" read as a choice and was sent.
+const SHOWDOWN_STACK_DEFAULTS = {
+  cptQb: { on: false, n: "1" },
+  flexQb: { on: false, n: "1" },
+  bringBack: { on: false, n: "1" },
+  rbs: false,
+};
+const SHOWDOWN_CASH_DEFAULTS = { count: "5", maxPerTeam: "5", stacks: SHOWDOWN_STACK_DEFAULTS };
 const SHOWDOWN_GPP_DEFAULTS = {
   ...SHOWDOWN_CASH_DEFAULTS,
   minUnique: "1",
