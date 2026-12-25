@@ -7,14 +7,14 @@ export function setTabOpener(fn) {
 }
 
 /** Opens a Showdown tab by its key ("lineup", "lineups"); nothing when the page controller has not registered. */
-export function openShowdownTabKey(tab) {
-  opener?.(tab);
+export function openShowdownTabKey(tab, options = undefined) {
+  opener?.(tab, options);
 }
 
-/** Opens Lineups on Recently generated. */
+/** Opens Lineups on Recently generated, at the top: after a build the strip and its controls must be in view, not the tab's old scroll place. */
 export function openLineupsRecent() {
   wantedView = "recent";
-  openShowdownTabKey("lineups");
+  openShowdownTabKey("lineups", { top: true });
 }
 
 /** The view a button asked for, once. */

@@ -13,8 +13,8 @@ import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js"; // t
 import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js"; // the requests; on the public site its stand-in answers them in the browser (D71)
 import { likelyCopies, POISSON_BASIS } from "./likely-copies.js";
 import { twogunTicked } from "./figures-label.js";
-import { sigFig2, copiesText, uniqueVerdict } from "./field-explain.js"; // the field model's words (D82) and the Unique verdict
-import { projectionLineText, verdictHtml, uniqueSubHtml, goodHtml, scaleHtml, meterHover } from "./meter-face.js"; // the panel's face (split out at the 600-line ceiling)
+import { sigFig2, copiesText } from "./field-explain.js"; // the field model's words (D82)
+import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
@@ -179,14 +179,21 @@ export function meterHtml(m, v = {}) {
   const offBoard = notOnBoardText(d);
   const none = noUniquenessText(d);
   const u = d?.uniqueness;
-  const uniq = none
+  // Adam 6:39 PM 12-24: the figures, big, with tiny labels; no sentences around them. A half with nothing to show says why in one quiet line.
+  const figs = keyFiguresHtml(d, none ? null : u);
+  const noneLine = none
     ? `<div class="${d?.ownership?.error ? "sd-meter-error" : "sd-meter-none"}">${escapeHtml(none)}</div>`
-    : `${verdictHtml(uniqueVerdict(u.copies), "unique")}${uniqueSubHtml(u)}`;
+    : "";
+  const projLine =
+    offBestText(d?.gapPts) === null || d?.projection?.posted === false
+      ? `<div class="sd-meter-proj${d?.projection?.posted === false && d.projection.error ? " sd-meter-error" : ""}">${escapeHtml(projectionLineText(d))}</div>`
+      : "";
   const hover = meterHover(d);
   return `
     <div class="sd-meter" aria-live="polite"${hover ? ` title="${escapeHtml(hover)}"` : ""}>
-      ${uniq}
-      ${goodHtml(d)}
+      ${figs}
+      ${noneLine}
+      ${projLine}
       ${none ? "" : scaleHtml(u)}
       ${offBoard ? `<div class="sd-meter-none">${escapeHtml(offBoard)}</div>` : ""}
       ${note}

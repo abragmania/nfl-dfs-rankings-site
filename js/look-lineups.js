@@ -530,6 +530,12 @@ export function cardIsSaved(lineup, savedKeys, rowById) {
   );
 }
 
+/** The Mode button's count: every lineup of the mode once, a built card that is also saved counted only as the saved one. Pure. */
+export function modeLineupCount(built, saved, rowById) {
+  const savedKeys = savedSetKeys(saved ?? [], rowById);
+  return (saved?.length ?? 0) + (built ?? []).filter((l) => !cardIsSaved(l, savedKeys, rowById)).length;
+}
+
 // ---- what shows ----
 
 const chipOf = (key) => ({ key, name: opt.mustHaveNames[key] ?? key }); // a Filter or Without chip: the key and the name kept when he was picked
@@ -621,7 +627,7 @@ export function savedLineupPlayers(lineup, rowById) {
 
 /** The saved lineups on screen (for the DraftKings download): the list above, in its shown order. */
 export function shownSavedLineups(rowById) {
-  return shownSaved(rowById);
+  return savedInShownOrder(rowById);
 }
 
 function activeResultsTab(savedHere) {
@@ -813,7 +819,11 @@ export function lineupsScreenHtml(rowById) {
       )
       .join("");
     const count = (m) =>
-      (opt.tabs[m]?.results?.lineups?.length ?? 0) + savedHere.filter((l) => lineupModeOf(l) === m).length;
+      modeLineupCount(
+        opt.tabs[m]?.results?.lineups ?? [],
+        savedHere.filter((l) => lineupModeOf(l) === m),
+        rowById,
+      );
     const modeBtns = [
       ["gpp", "GPP"],
       ["cash", "Cash"],
@@ -1067,6 +1077,23 @@ function newViewHtml(batches, rowById, pick, nBuilt) {
 const batchAsFile = (r, lineups) =>
   lineups.map((l) => ({ name: `Lineup ${r.lineups.indexOf(l) + 1}`, slots: slotsForSave(l.players) }));
 
+/** A batch's shown cards in the order newViewHtml draws them (the Sort on screen). */
+function builtInShownOrder(b, rowById) {
+  const isCash = b.r.mode === "cash";
+  const sort = effectiveSort(
+    opt.sort.new,
+    lookSortKeysFor(isCash ? b.r.basis === "median" : boardMediansForSort(), !isCash),
+  );
+  return sortLineups(b.shown, sort.key, sort.dir, (e) => newFigures(e.item, rowById), LOOK_SORT_KEYS);
+}
+
+/** The Saved list's shown lineups in the order savedViewHtml draws them (lineup number first unless another Sort is on). */
+function savedInShownOrder(rowById) {
+  const numbers = numberLineups(slateLineups(state.savedLineups, slateKeyOf(store.get().board)));
+  const sort = effectiveSort(opt.sort.saved, lookSortKeysFor(boardMediansForSort(), opt.mode !== "cash", true));
+  return orderedSaved(shownSaved(rowById), sort, numbers, rowById);
+}
+
 function downloadLineups(lineups) {
   const board = store.get().board;
   const slateKey = slateKeyOf(board);
@@ -1135,8 +1162,9 @@ export function wireLineupsScreen(container) {
   container.querySelectorAll("[data-lt-dl]").forEach((btn) =>
     btn.addEventListener("click", () => {
       const what = btn.dataset.ltDl;
+      // The file's rows follow the cards as drawn (the Sort on screen), so row 1 is the first card, never the store's newest-first order.
       if (what === "saved") {
-        const shown = shownSaved(rowById);
+        const shown = savedInShownOrder(rowById);
         const ticked = shown.filter((l) => state.dkSelected.has(l.id));
         return downloadLineups(ticked.length ? ticked : shown);
       }
@@ -1146,7 +1174,9 @@ export function wireLineupsScreen(container) {
         batches.flatMap((b) =>
           batchAsFile(
             b.r,
-            b.shown.map((e) => e.item).filter((l) => !ticked?.size || ticked.has(l.uid)),
+            builtInShownOrder(b, rowById)
+              .map((e) => e.item)
+              .filter((l) => !ticked?.size || ticked.has(l.uid)),
           ),
         ),
       );

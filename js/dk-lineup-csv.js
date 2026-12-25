@@ -297,6 +297,25 @@ export function dkCsvStatus({ written, skipped, notes = [] }) {
   return parts.join("\n");
 }
 
+/** The Showdown download's one short line: how many went in, each lineup left out with why (never dropped silently), and the salary warnings as a count. */
+export function dkCsvShortStatus({ written, skipped, notes = [] }) {
+  const parts = [];
+  if (written) parts.push(`${written} lineup${written === 1 ? "" : "s"} in the CSV`);
+  if (skipped.length) {
+    const reasons = new Set(skipped.map((s) => s.why));
+    parts.push(
+      reasons.size === 1 && skipped.length > 1
+        ? `left out all ${skipped.length} (${[...reasons][0]})`
+        : `left out ${skipped.map((s) => `${s.name} (${s.why})`).join("; ")}`,
+    );
+  }
+  const unspent = notes.filter((n) => /unspent/.test(n)).length;
+  const other = notes.filter((n) => !/unspent/.test(n));
+  if (unspent) parts.push(`${unspent} leave${unspent === 1 ? "s" : ""} salary unspent`);
+  if (other.length) parts.push(`check: ${other.join(" ")}`);
+  return parts.join(" · ");
+}
+
 /** Hands `text` to the browser as a file download. The one DOM piece here. The object URL is released a moment later: revoking it in the same turn as the click can cancel the download in some browsers. */
 export function downloadText(filename, text, doc = document, urlApi = URL, later = setTimeout) {
   const blob = new Blob([text], { type: "text/csv;charset=utf-8" });

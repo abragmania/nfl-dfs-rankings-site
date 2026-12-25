@@ -67,10 +67,15 @@ export function goodVerdict({ proj = null, gapPts = null, gapPct = null } = {}) 
  *  round to 100% without being certain reads "over 99%", one that would round to 0% reads "under 1%" (the server's chance for a
  *  chalky lineup is a tiny number, never a true zero). */
 export function aloneText(aloneChance) {
+  const words = soloText(aloneChance);
+  return words === null ? null : `If it wins, ${words} chance it is yours alone`;
+}
+
+/** The same chance as a bare figure for the meter's small "solo if it wins" figure: "71%", "over 99%", "under 1%"; null when not a number. */
+export function soloText(aloneChance) {
   if (!isNum(aloneChance)) return null;
   const pct = aloneChance * 100;
-  const words = pct >= 100 ? "100%" : pct >= 99.5 ? "over 99%" : pct < 0.5 ? "under 1%" : `${Math.round(pct)}%`;
-  return `If it wins, ${words} chance it is yours alone`;
+  return pct >= 100 ? "100%" : pct >= 99.5 ? "over 99%" : pct < 0.5 ? "under 1%" : `${Math.round(pct)}%`;
 }
 
 /** The scale's ends when an answer carries no anchors (a mismatched pair of files still draws): 1 copy at the unique end,

@@ -202,8 +202,7 @@ export function showdownSwapsResponse(board, payload, curvesRead) {
 
 /** The site's one note on every Generate answer that counted saved lineups: the app counts its own saved lineups, the site only
  *  this browser's (D69: lineups saved on the site are never merged with the app's), so the answer says which were counted. */
-export const SITE_SAVED_NOTE =
-  "Minimum-unique counted only the lineups saved in this browser; the app's saved lineups are not counted here.";
+export const SITE_SAVED_NOTE = "Unique vs this browser's saves";
 
 /** The route's own failure answer for a generate that could not run. */
 export const SHOWDOWN_GENERATE_FAILED = () => errorBody("LINEUP_GENERATE_FAILED", "Could not make showdown lineups.");

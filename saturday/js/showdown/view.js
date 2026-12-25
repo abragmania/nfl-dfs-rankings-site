@@ -504,8 +504,10 @@ function onTabClick(tab) {
   render();
   if (typeof window.scrollTo === "function") window.scrollTo(0, tabScroll[tab] ?? 0);
 }
-setTabOpener((tab) => {
-  if (state.board) onTabClick(tab);
+setTabOpener((tab, options) => {
+  if (!state.board) return;
+  if (options?.top) tabScroll[tab] = 0; // after a build: the Lineups strip and its controls, never the tab's old scroll place
+  onTabClick(tab);
 }); // the Optimizer's "open Lineups" button and a Load come back through here (lineups-nav.js)
 onKeptChange(() => {
   // a build kept, discarded or removed: the tab's count follows (the tab's own redraw is lineups-screen.js's)

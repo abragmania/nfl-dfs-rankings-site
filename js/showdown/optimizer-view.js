@@ -17,7 +17,8 @@ import { showdownPalette } from "./lineup-look.js";
 import { posPillHtml } from "./table.js"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
 import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js";
 import { poolValue } from "./pool.js"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
-import { likelyRangeText, likelyFactText } from "./likely-copies.js";
+import { likelyFactText } from "./likely-copies.js";
+import { keyFigHtml, copiesLabel, offBestText } from "./meter-face.js"; // the key figures the meter shows, on the card strip too
 import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js"; // the field model's words (D82)
 import {
   OBJECTIVES,
@@ -212,13 +213,19 @@ export function goRowHtml({
 
 const finite = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** A GPP card's meter strip, from the lineup's own meter as the server measured it (nothing computed here): expected copies in
- *  the field (in the meter's colour), how many other entries most likely hold it ("likely 0 to 2"), and the gap to the best possible projection. */
+/** A GPP card's meter strip, from the lineup's own meter as the server measured it (nothing computed here): two key figures, the
+ *  expected copies per field (in the meter's colour; how many other entries most likely hold it on hover) and the points off the best
+ *  possible projection (the percent on hover). Adam 6:39 PM 12-24: the numbers big, tiny labels, no words around them. */
 export function cardMeterHtml(meter) {
   if (!meter || typeof meter !== "object") return "";
   const none = noUniquenessText(meter);
-  const gap = gapText(meter.gapPts, meter.gapPct);
-  const gapPart = gap ? `<span>${escapeHtml(gap)} vs best</span>` : "";
+  const offBest = offBestText(meter.gapPts);
+  const gapPart =
+    offBest === null
+      ? ""
+      : keyFigHtml("sd-kf-off", escapeHtml(offBest), "pts off best", {
+          title: gapText(meter.gapPts, meter.gapPct) ?? "",
+        });
   // 🔵 866b0ce B5: a man TwoGun's board has no row for counts 0% (Q8) and his card row reads "(0% own)", so the strip names him.
   const off = offBoardText(meter);
   const offPart = off ? `<span class="sd-card-offboard">${escapeHtml(off)}</span>` : "";
@@ -227,14 +234,15 @@ export function cardMeterHtml(meter) {
   // The hover is the field line and, from the field model (D82), the calculation sentence; an estimate label rides the figure when it is one.
   const head = finite(u.field) === null ? "" : `Expected copies in a ${u.field.toLocaleString("en-US")}-lineup field`;
   const rest = [calcSentence(u, meter.bestProj), modelNote(u.model)].filter(Boolean).join(" ");
-  const hover = head && rest ? `${head}. ${rest}` : head || rest;
-  const field = hover ? ` title="${escapeHtml(hover)}"` : "";
+  const likely = likelyFactText(u.copies, u.spread);
+  const hover = [head, likely, rest].filter(Boolean).join(". ");
   const est = isEstimate(u.copies) ? estimateLabelHtml(estimateTitle(u.copies, u.model, u.field)) : "";
-  const likely = likelyRangeText(u.copies, u.spread);
-  const likelyPart = likely
-    ? `<span title="${escapeHtml(likelyFactText(u.copies, u.spread))}">${escapeHtml(likely)}</span>`
-    : "";
-  return `<div class="sd-card-meter"><span${field}><b style="color:${scaleColour(u.copies, u.scale)}">${escapeHtml(copiesText(u.copies))}</b> copies${est}</span>${likelyPart}${gapPart}${offPart}</div>`;
+  const copiesPart = keyFigHtml("sd-kf-copies", escapeHtml(copiesText(u.copies)), escapeHtml(copiesLabel(u.field)), {
+    title: hover,
+    style: `color:${scaleColour(u.copies, u.scale)}`,
+    tail: est,
+  });
+  return `<div class="sd-card-meter">${copiesPart}${gapPart}${offPart}</div>`;
 }
 
 /** "not on TwoGun's board: A Smith, B Jones" from the lineup's own meter (the server names them only while TwoGun is ticked), else null. */

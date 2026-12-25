@@ -1,7 +1,7 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "../dk-lineup-csv.js";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js";
 import { nextExpSort } from "../lineup-exposure.js";
 import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js";
 import { uniqueSavedName } from "../lineup.js";
@@ -53,6 +53,7 @@ const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' 
 let uiKey = null; // the game the bar's choices belong to
 let last = null; // {container, board, key}: what the last draw was given
 let saving = false;
+let seenBuilds = { key: null, ids: new Set() }; // the builds the last draw showed, so a new one clears the old message
 let textTimer = null; // the player box's pause before the lists redraw
 export const TEXT_PAUSE_MS = 150;
 
@@ -88,6 +89,10 @@ const bodyHtml = (v) =>
 
 function viewData(hands) {
   const { board, key } = last;
+  // A new build makes the last message (a download's line, a save's answer) old news: it goes on the build's first draw.
+  const buildIds = keptBuilds(key).map((b) => b.id);
+  if (seenBuilds.key === key && buildIds.some((id) => !seenBuilds.ids.has(id))) setMsg("");
+  seenBuilds = { key, ids: new Set(buildIds) };
   const index = boardIndex(board);
   const saved = hands.saved;
   return {
@@ -421,7 +426,7 @@ function downloadBuild(id) {
   });
   if (made.text) downloadText(dkCsvFileName(`${key}-${build.mode}`), made.text);
   setMsg(
-    made.text ? dkCsvStatus(made) : `Nothing was downloaded. ${dkCsvStatus(made)}`,
+    made.text ? dkCsvShortStatus(made) : `Nothing downloaded: ${dkCsvShortStatus(made)}`,
     made.text && !made.skipped.length ? "notice" : "warn",
   );
   paintBody();

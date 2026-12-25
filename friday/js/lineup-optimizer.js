@@ -448,6 +448,8 @@ async function doStop() {
 
 /** Opens the Lineups tab, where the results are (the notice's link, and the link beside the Build button). */
 export function jumpToResults() {
+  // As a tab click (app.js onTabClick): land at the top, so the Lineups strip and its controls are in view and answer, never under the header.
+  if (typeof window !== "undefined" && typeof window.scrollTo === "function") window.scrollTo(0, 0);
   store.set({ activeTab: "lineups" });
 }
 
@@ -692,7 +694,7 @@ export function wireOptimizer(container) {
   container.querySelectorAll("[data-action='opt-open-lineups']").forEach((btn) =>
     btn.addEventListener("click", () => {
       opt.doneNote = false;
-      store.set({ activeTab: "lineups" });
+      jumpToResults();
     }),
   );
   // The pool's Min % and Max % boxes (A3, round 3 fixes; limit-box.js): kept per slate and saved to localStorage when the box closes (Enter or a click
