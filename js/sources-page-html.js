@@ -1,9 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp } from "./format.js?v=3183e68451";
-import { SOURCE_TABS } from "./tabs.js?v=3183e68451";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=3183e68451"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=d14a4eac6c";
+import { SOURCE_TABS } from "./tabs.js?v=d14a4eac6c";
+import { sourceName } from "./source-labels.js?v=d14a4eac6c";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=d14a4eac6c"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -76,21 +77,34 @@ export function pillHtml(status, note) {
 }
 
 const muted = (text) => `<span class="sp-muted">${esc(text)}</span>`;
+/** "Dec 25, 5:45 PM" from an ISO stamp, in Eastern; null when unreadable. */
+const clockText = (ts) => {
+  const s = localStamp(ts);
+  if (!s) return null;
+  const [h, m] = s.clock.split(":").map(Number);
+  return `${s.monthDay}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
 const pulledHtml = (ts) =>
-  stampText(ts) ? `<span title="Eastern time (ET)">${esc(stampText(ts))}</span>` : muted("never");
+  clockText(ts) ? `<span title="Eastern time (ET)">${esc(clockText(ts))}</span>` : muted("never");
 // The source's own stamp as it reads, up to its first " (": a stamp that explains itself in brackets ("Mon, Oct 19, 6:07 PM CT (the
 // Ceiling Board's UPDATED stamp ...)", 👁 round 2, V2) shows the stamp and keeps the brackets for the hover, which carries all of it and
 // where it was read from. A plain string cut, no time read (D30); the stamp stays on one line (style.css td.sp-c-posted).
 export function postedShown(text) {
   const s = String(text);
-  const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(s) ? localStamp(s) : null;
-  if (iso) {
-    // a raw ISO stamp (Sleeper's) reads in Eastern, 12-hour, like the other sources' stamps (lead 3:10 PM 11-11)
-    const [h, m] = iso.clock.split(":").map(Number);
-    return `${iso.monthDay}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"} ET`;
+  // a raw ISO stamp (Sleeper's) reads in Eastern, 12-hour, like the other sources' stamps (lead 3:10 PM 11-11)
+  const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(s) ? clockText(s) : null;
+  if (iso) return `${iso} ET`;
+  // Footballguys' "Thu, Dec 24 at 10:20 AM GMT" reads in Eastern like the rest. It states no year; this one's daylight rule is the right one.
+  const gmt = /^\w{3}, (\w{3}) (\d{1,2}) at (\d{1,2}):(\d{2}) (AM|PM) GMT$/.exec(s);
+  const month = gmt ? MONTHS.indexOf(gmt[1]) : -1;
+  if (month >= 0) {
+    const hour = (Number(gmt[3]) % 12) + (gmt[5] === "PM" ? 12 : 0);
+    const utc = Date.UTC(new Date().getFullYear(), month, Number(gmt[2]), hour, Number(gmt[4]));
+    return `${clockText(new Date(utc).toISOString())} ET`;
   }
   const cut = s.indexOf(" (");
-  return cut > 0 ? s.slice(0, cut) : s;
+  const shown = cut > 0 ? s.slice(0, cut) : s;
+  return shown.endsWith(" ET") ? shown.replace(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), /, "") : shown;
 }
 const postedHtml = (p) =>
   p?.text
@@ -119,7 +133,7 @@ function rowHtml(kind, s, share, view) {
   const nameTitle = whyNotTitle(s) || ` title="${esc(s.labelFull ?? s.label)}"`;
   const row = `<tr class="${cls}" data-kind="${esc(kind)}" data-id="${esc(s.id)}">
     <td class="sp-c-tick"${whyNotTitle(s)}>${tickHtml(kind, s, view.ro)}</td>
-    <td class="sp-c-name"${nameTitle}>${esc(s.label)}</td>
+    <td class="sp-c-name"${nameTitle}>${esc(sourceName(s.id, s.label))}</td>
     <td class="sp-c-weight">${weightCellHtml(kind, s, view)}</td>
     <td class="sp-c-share"><span class="sp-share" data-share="${esc(kind)}/${esc(s.id)}">${share == null ? "" : `${share}%`}</span></td>
     <td class="sp-c-pulled">${pulledHtml(s.lastPulled)}</td>

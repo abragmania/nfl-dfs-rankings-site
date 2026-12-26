@@ -1,11 +1,13 @@
 // The GM tab: one game of the slate, the two offenses one above the other, each in six columns (gm-columns.js). Read
 // only: a club's depth order is NFLDepthCharts' (GET /api/depth/<team>; the site reads the same file itself), and every
 // salary, projection and Out is the board's. Any explanation is a hover that opens on a tap (tap-tip.js), never a line.
-import { getDepth } from "./api.js?v=cd8b5454b5";
-import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=cd8b5454b5";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=cd8b5454b5";
-import { activeSlateGames, activeSlateRows } from "./state.js?v=cd8b5454b5";
-import { gmColumns } from "./gm-columns.js?v=cd8b5454b5";
+import { getDepth } from "./api.js?v=2313560a63";
+import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=2313560a63";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=2313560a63";
+import { activeSlateGames, activeSlateRows } from "./state.js?v=2313560a63";
+import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=2313560a63";
+import { outTagHtml, statusTagsHtml } from "./table.js?v=2313560a63";
+import { gmColumns } from "./gm-columns.js?v=2313560a63";
 
 let panel = null;
 let lastBoard = null;
@@ -30,27 +32,24 @@ function depthFor(board, abbr) {
   return depth.get(key);
 }
 
-/** A starter's second line: salary, then projection and last game's snap share; a man who is out reads Out and nothing else. */
+/** A starter's lines under his name: salary and projection, then last game's snap share; a man who is out reads Out and nothing else. */
 function figuresHtml(man) {
   const bits = [`<b>${money(man.salary)}</b>`];
   const why = [];
+  let snaps = "";
   if (man.out) bits.push("Out");
   else {
-    bits.push(man.proj == null ? "—" : dec1(man.proj));
-    why.push("Salary, projection.");
+    bits.push(`Proj ${man.proj == null ? "—" : dec1(man.proj)}`);
     const s = man.snaps;
     if (s) {
-      bits.push(`${Math.round(s.pct)}% snaps`);
+      snaps = `<span class="gm-snaps">${Math.round(s.pct)}% snaps last game</span>`;
       why.push(
         `Snaps: week ${s.week}${s.opponent ? ` against ${s.opponent}` : ""}, share of the offense's (NFLDepthCharts).`,
       );
     }
   }
-  return `<span class="gm-figs tap-tip"${hover(why.join(" "))}>${bits.join(" · ")}</span>`;
+  return `<span class="gm-figs tap-tip"${hover(why.join(" "))}>${bits.join(" · ")}${snaps}</span>`;
 }
-
-// A phone's columns are narrow: a long name is set smaller there, never wrapped or cut (the Cash ranks' rule, cash-ranks-tab.js).
-const sizeClass = (name) => (name.length > 20 ? " gm-longer" : name.length > 15 ? " gm-long" : "");
 
 // Unseen copies of the slate's longest names, in the card's and the backup row's type, so every column is as wide as they
 // need (as the player list's name column is). Several, since letters differ in width.
@@ -70,18 +69,19 @@ const chipHtml = (man) =>
   man.fillInFor ? `<span class="gm-chip tap-tip"${hover(`${man.fillInFor} is out.`)}>Fill-in starter</span>` : "";
 // data-card-id opens his player card on a click (player-card.js); a man the salary file does not list has none.
 const cardAttr = (man) => (man.row ? ` data-card-id="${escapeHtml(String(man.row.id))}"` : "");
-const nameHtml = (man) =>
-  `<span class="gm-name${sizeClass(man.name)}${man.out ? " tap-tip" : ""}"${cardAttr(man)}${outHover(man)}>${escapeHtml(man.name)}</span>`;
+// His logo, name and injury tag, as the player list draws them; an out man is already struck through, so he takes no tag.
+const nameHtml = (man, team) =>
+  `<span class="gm-who">${teamLogoHtml(team, "gm-logo", 18)}<span class="gm-name${man.out ? " tap-tip" : ""}"${cardAttr(man)}${outHover(man)}>${escapeHtml(man.name)}</span>${!man.out && man.row ? outTagHtml(man.row) || statusTagsHtml(man.row) : ""}</span>`;
 
-function columnHtml(col, sizer) {
+function columnHtml(col, sizer, team) {
   const s = col.starter;
   const card = s
-    ? `<div class="gm-card${s.out ? " gm-out" : ""}">${nameHtml(s)}${figuresHtml(s)}</div>`
+    ? `<div class="gm-card${s.out ? " gm-out" : ""}">${nameHtml(s, team)}${figuresHtml(s)}</div>`
     : `<div class="gm-card"><span class="gm-name">—</span><span class="gm-figs">—</span></div>`;
   const rows = col.backups
     .map(
       (m) =>
-        `<li class="${m.out ? "gm-out" : ""}">${nameHtml(m)}<span class="gm-sal">${money(m.salary)}</span>${chipHtml(m)}</li>`,
+        `<li class="${m.out ? "gm-out" : ""}">${nameHtml(m, team)}<span class="gm-sal">${money(m.salary)}</span>${chipHtml(m)}</li>`,
     )
     .join("");
   return `<section class="gm-col"><h4>${col.key}</h4>${card}<ul>${rows}</ul>${sizer}</section>`;
@@ -103,7 +103,10 @@ function headlineHtml(game, abbr) {
 function footHtml(unplaced, file) {
   const bits = [];
   // Salary-file men the depth chart puts in no column: named, never dropped.
-  if (unplaced.length) bits.push(`<b>Others</b>${unplaced.map((r) => `<span>${escapeHtml(r.name)}</span>`).join("")}`);
+  if (unplaced.length)
+    bits.push(
+      `<b>Others</b>${unplaced.map((r) => `<span class="gm-who">${playerIdentityHtml(r, { tag: "main" })}</span>`).join("")}`,
+    );
   if (file.stale) bits.push(`<span>Saved depth chart from ${escapeHtml(file.fetchedAt.slice(0, 10))}</span>`);
   return bits.length ? `<div class="gm-foot">${bits.join("")}</div>` : "";
 }
@@ -123,7 +126,7 @@ function teamHtml(board, game, abbr, rows) {
       ...rows.filter((r) => r.pos !== "DST").map((r) => r.name),
       ...columns.flatMap((c) => [c.starter, ...c.backups].filter(Boolean).map((m) => m.name)),
     ]);
-    body = `<div class="gm-cols">${columns.map((c) => columnHtml(c, sizer)).join("")}</div>${footHtml(unplaced, answer.team)}`;
+    body = `<div class="gm-cols">${columns.map((c) => columnHtml(c, sizer, abbr)).join("")}</div>${footHtml(unplaced, answer.team)}`;
   }
   return `<section class="gm-team">${headlineHtml(game, abbr)}${body}</section>`;
 }

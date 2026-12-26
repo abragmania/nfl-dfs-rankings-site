@@ -1,8 +1,8 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=cd8b5454b5";
-import { teamLogoHtml } from "./player-row.js?v=cd8b5454b5";
+import { escapeHtml } from "./format.js?v=2313560a63";
+import { teamLogoHtml } from "./player-row.js?v=2313560a63";
 
 /** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
 export const BY_FILTERS = Object.freeze([
@@ -36,6 +36,33 @@ export function valueText(v) {
   if (isNum(v)) return v.toFixed(1);
   return v == null || v === "" ? "—" : String(v);
 }
+const SHORT_STATUS = Object.freeze({ questionable: "Q", doubtful: "D", probable: "P" });
+
+/** One From or To cell: a status line with no word is "No tag" and every "OUT" reads "Out"; a long word carries its letter for a phone's narrow column (log.css). Display only, the logged line is unchanged. Pure. */
+export function cellHtml(r, v) {
+  const status = r?.kind === "status";
+  const text = status && (v == null || v === "") ? "No tag" : valueText(v).replace(/^out$/i, "Out");
+  const short = SHORT_STATUS[text.toLowerCase()];
+  return short
+    ? `<span class="lg-full">${escapeHtml(text)}</span><span class="lg-short">${short}</span>`
+    : escapeHtml(text);
+}
+
+const WHY_WORDS = Object.freeze([
+  [/^Refresh: /, ""],
+  [/ moved(?=;|$)/g, " updated"],
+  [/ joined the blend/g, " added"],
+  [/ left the blend/g, " dropped"],
+  [/^the sources' weights or the blend's inputs changed$/, "Source weights or inputs changed"],
+  [/^TwoGun board: no tag$/, "TwoGun shows no injury tag"],
+  [/^TwoGun board: out$/i, "TwoGun has him out"],
+  [/^TwoGun board: /, "TwoGun lists him as "],
+  [/^TwoGun board's OUT call$/, "TwoGun's injury call"], // the writer says OUT for a call either way
+]);
+
+/** A logged reason in plain words. Pure. */
+export const whyText = (why) => WHY_WORDS.reduce((t, [re, to]) => t.replace(re, to), String(why ?? ""));
+
 /** The writer as shown. Pure. */
 export const byWord = (by) => BY_LABEL[by] ?? String(by ?? "");
 
@@ -99,6 +126,7 @@ const haystack = (r) =>
     byWord(r.by),
     r.by,
     r.why,
+    whyText(r.why),
   ]
     .join(" ")
     .toLowerCase();
@@ -158,11 +186,12 @@ export function rowHtml(r) {
     `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
     `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
     `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>` +
-    `<td class="lg-fr"><span class="lg-f">${escapeHtml(valueText(r.from))}</span></td>` +
-    `<td class="lg-tt"><span class="lg-to ${d}">${escapeHtml(valueText(r.to))}</span></td>` +
-    `<td class="lg-n lg-mv ${mv === "—" ? "" : d}">${escapeHtml(mv)}</td>` +
+    `<td class="lg-fr"><span class="lg-f">${cellHtml(r, r.from)}</span></td>` +
+    `<td class="lg-tt"><span class="lg-to ${d}">${cellHtml(r, r.to)}</span></td>` +
+    // Only a projection moves by a figure, so any other line's Move is blank.
+    `<td class="lg-n lg-mv ${mv === "—" ? "" : d}">${r.kind === "projection" ? escapeHtml(mv) : ""}</td>` +
     // A sync row's reason is always the same sentence, so its Why is left blank.
-    `<td class="lg-bw"><span class="lg-tag b-${escapeHtml(r.by)}">${escapeHtml(byWord(r.by))}</span></td>${r.by === "sync" ? `<td class="lg-why"></td>` : `<td class="lg-why" title="${escapeHtml(r.why)}">${escapeHtml(r.why)}</td>`}</tr>`
+    `<td class="lg-bw"><span class="lg-tag b-${escapeHtml(r.by)}">${escapeHtml(byWord(r.by))}</span></td>${r.by === "sync" ? `<td class="lg-why"></td>` : `<td class="lg-why" title="${escapeHtml(whyText(r.why))}">${escapeHtml(whyText(r.why))}</td>`}</tr>`
   );
 }
 

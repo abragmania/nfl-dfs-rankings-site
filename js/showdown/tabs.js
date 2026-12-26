@@ -8,16 +8,17 @@
 // Classic's Projections table (public/js/tabs.js renderProjectionsPanel) hard-codes `s.kind === "projection"` and a QB/RB/WR/TE/DST
 // paste box a showdown never needs (it rosters kickers, so only a kicker paste makes sense), and keeps its paste result in a
 // module-level variable shared with the classic page, so this file keeps its own single kicker paste box.
-import { escapeHtml, dec1, localStamp } from "../format.js?v=3183e68451";
-import { shownRows, ownTitleText, sdLine } from "./table.js?v=3183e68451";
-import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=3183e68451";
-import { sortRows, defaultDirFor } from "../state.js?v=3183e68451";
-import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=3183e68451"; // C24: the Showdown's own Show all players, not classic's
-import { sortableHeadHtml, unusedColumn, isSourcesTab, INJURIES_TAB } from "../tabs.js?v=3183e68451"; // the classic sortable header and its dimmed unused-source column
-import { sourceIsTicked } from "../sources-page-html.js?v=3183e68451"; // the one tick predicate the Sources page and this table share
-import { injuryUnmatchedHtml } from "../unmatched.js?v=3183e68451";
-import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=3183e68451"; // the classic tables' sizing step
-import { remPx } from "../rem-scale.js?v=3183e68451"; // G71: the fixed 16px bottom reserve grows with the page
+import { escapeHtml, dec1, localStamp } from "../format.js?v=d14a4eac6c";
+import { shownRows, ownTitleText, sdLine } from "./table.js?v=d14a4eac6c";
+import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=d14a4eac6c";
+import { sortRows, defaultDirFor } from "../state.js?v=d14a4eac6c";
+import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=d14a4eac6c"; // C24: the Showdown's own Show all players, not classic's
+import { sortableHeadHtml, unusedColumn, isSourcesTab, INJURIES_TAB } from "../tabs.js?v=d14a4eac6c"; // the classic sortable header and its dimmed unused-source column
+import { sourceIsTicked } from "../sources-page-html.js?v=d14a4eac6c"; // the one tick predicate the Sources page and this table share
+import { sourceName } from "../source-labels.js?v=d14a4eac6c";
+import { injuryUnmatchedHtml } from "../unmatched.js?v=d14a4eac6c";
+import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=d14a4eac6c"; // the classic tables' sizing step
+import { remPx } from "../rem-scale.js?v=d14a4eac6c"; // G71: the fixed 16px bottom reserve grows with the page
 
 // Fits the table's scroll box to the room below its top edge, as app.js adjustScrollPanels does for classic's tables (the last whole row that
 // fits), so the page does not scroll beside the box. Needed here because the Sources page reads its selection after the first draw and then
@@ -117,17 +118,17 @@ export function allDashNote(allBlank, selections) {
 // ---- Projections table (as classic's): Player, the blended Proj, each ticked projection source's figure, then each unticked one, dimmed ----
 // `selection`: the Sources page's sources for this slate, ticked or not (sources-page.js sectionSources), which win; null until the page has
 // read them (or an empty list), then the board's own source list stands in.
-function projectionColumns(sources, selection = null) {
+function projectionColumns(sources, selection = null, rows = []) {
   const list = selection?.length
     ? selection
-    : sources
-        .filter((s) => s.kind === "projection")
-        .map((s) => ({ id: s.id, label: s.label ?? s.id, use: sourceIsTicked(s) }));
+    : sources.filter((s) => s.kind === "projection").map((s) => ({ id: s.id, label: s.label, use: sourceIsTicked(s) }));
+  // An unticked source with no figure for anyone here would be a column of dashes.
+  const holds = (s) => !rows.length || rows.some((r) => r.sources?.[s.id] != null);
   return [
     { key: "player", label: "Player" },
     { key: "proj", label: "Proj" },
-    ...list.filter((s) => s.use).map((s) => ({ key: `src:${s.id}`, label: s.label ?? s.id })),
-    ...list.filter((s) => !s.use).map((s) => unusedColumn(`src:${s.id}`, s.label ?? s.id)),
+    ...list.filter((s) => s.use).map((s) => ({ key: `src:${s.id}`, label: sourceName(s.id, s.label) })),
+    ...list.filter((s) => !s.use && holds(s)).map((s) => unusedColumn(`src:${s.id}`, sourceName(s.id, s.label))),
   ];
 }
 
@@ -152,7 +153,7 @@ function projectionRowHtml(r, cols) {
 
 /** The Projections table's thead and tbody HTML for a sort (pure). */
 export function projectionTableParts(rows, sources, sort, selection = null) {
-  const cols = projectionColumns(sources, selection);
+  const cols = projectionColumns(sources, selection, rows);
   const sorted = sortRows(rows, sort.col, sort.dir, projectionValueOf);
   return {
     cols,
@@ -168,7 +169,7 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
   const rows = shownRows(board.rows ?? []);
   const sources = board.sources ?? [];
   const selection = callbacks.selection ?? null;
-  if (!projectionColumns(sources, selection).some((c) => c.key === projState.sort.col))
+  if (!projectionColumns(sources, selection, rows).some((c) => c.key === projState.sort.col))
     projState.sort = { col: "proj", dir: "desc" }; // a source no longer listed
   const parts = projectionTableParts(rows, sources, projState.sort, selection);
   const dash = allDashNote(rows.length > 0 && rows.every((r) => r.proj == null), [selection ?? []]);
@@ -497,6 +498,6 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   wireSortHeads(container, ownState, dirFor, (sort) => ownershipTableParts(rows, sort, withKinds, ctx, srcCols));
 }
 
-export { renderShowdownLineupPanel } from "./lineup.js?v=3183e68451";
-export { renderShowdownEntriesPanel } from "./entries.js?v=3183e68451";
-export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=3183e68451";
+export { renderShowdownLineupPanel } from "./lineup.js?v=d14a4eac6c";
+export { renderShowdownEntriesPanel } from "./entries.js?v=d14a4eac6c";
+export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=d14a4eac6c";

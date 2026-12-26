@@ -5,14 +5,14 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=3183e68451";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=3183e68451";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=3183e68451";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=3183e68451";
-import { teamLogoHtml } from "./player-row.js?v=3183e68451";
-import { spreadLabel } from "./gamestrip.js?v=3183e68451";
-import { kickoffClockPart } from "./format.js?v=3183e68451";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=3183e68451";
+import { escapeHtml, money, dec1 } from "./format.js?v=d14a4eac6c";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=d14a4eac6c";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=d14a4eac6c";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=d14a4eac6c";
+import { teamLogoHtml } from "./player-row.js?v=d14a4eac6c";
+import { spreadLabel } from "./gamestrip.js?v=d14a4eac6c";
+import { kickoffClockPart } from "./format.js?v=d14a4eac6c";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=d14a4eac6c";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -289,7 +289,7 @@ function rowHtml(r, canWrite) {
       : escapeHtml(r.pos ?? ""),
     r.salary == null ? DASH : `<b>${escapeHtml(money(r.salary))}</b>`,
     part ? escapeHtml(part) : "",
-    `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from ? ` ${escapeHtml(p.from)}` : ""}</span>`,
+    `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from && p.from !== "TwoGun" ? ` ${escapeHtml(p.from)}` : ""}</span>`,
   ].filter(Boolean);
   const nameCls = String(r.name ?? "").length > 20 ? "inj-name inj-name-long" : "inj-name";
   return (

@@ -2,7 +2,7 @@
 // from the data folder and the public site reads the copy baked beside its boards (RULES.md D71), and both turn the text
 // into { curves } or { error } here, so the app and the site refuse the same file with the same sentence. No node: module,
 // no file; tools/publish.mjs copies this file, unchanged, to out/server/showdown/ by walking the site's imports.
-import { validateCurves } from "../lineup/sd-field-model.js?v=3183e68451";
+import { validateCurves } from "../lineup/sd-field-model.js?v=d14a4eac6c";
 
 /** The file's name as a sentence shows it (the data folder is data/ on Adam's machine). */
 export const CURVES_FILE_SHOWN = "data/showdown-field/curves.json";

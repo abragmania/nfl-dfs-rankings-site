@@ -1,8 +1,9 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=cd8b5454b5";
-import { boardStamps } from "./stamps.js?v=cd8b5454b5";
+import { escapeHtml } from "./format.js?v=2313560a63";
+import { boardStamps } from "./stamps.js?v=2313560a63";
+import { sourceName } from "./source-labels.js?v=2313560a63";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -17,7 +18,13 @@ export function ownCoverageLine(rows) {
 export function selfCheckLines(board) {
   const failures = Array.isArray(board?.selfCheck?.failures) ? board.selfCheck.failures.map((f) => f?.line) : [];
   const notes = Array.isArray(board?.selfCheck?.notes) ? board.selfCheck.notes : [];
-  return [...failures, ...notes].map((l) => String(l ?? "")).filter(Boolean);
+  return [...failures, ...notes]
+    .map((l) =>
+      String(l ?? "")
+        .replace(/^Self-check: /, "")
+        .replace(/^./, (c) => c.toUpperCase()),
+    )
+    .filter(Boolean);
 }
 
 /** The stale-source alarm (server/sources/freshness.js): one line per source past its window or with no copy this week, for the Notes card; [] when none. A check that could not run says so. */
@@ -52,7 +59,8 @@ export function noteLines(text) {
     .split(/(?<!\b[A-Za-z]{1,2}\.)(?<=\.)\s+(?=[A-Z])/)
     .map((s) => s.trim())
     .filter(Boolean)
-    .map((s) => SHORTER.reduce((t, [re, short]) => (re.test(t) ? short : t), s));
+    .map((s) => SHORTER.reduce((t, [re, short]) => (re.test(t) ? short : t), s))
+    .map((s) => s.replaceAll("with a designation (no match)", "with an injury tag but no matching player"));
 }
 
 /** "Nov 11 14:46 ET" as the app writes times elsewhere: "Nov 11, 2:46 PM ET". Any other text is kept. */
@@ -67,7 +75,7 @@ export function clock12(text) {
 export function savedCopiesLine(board) {
   const ids = Array.isArray(board?.stale) ? board.stale : [];
   if (!ids.length) return "";
-  const label = (id) => (board.sources ?? []).find((s) => s?.id === id)?.label ?? id;
+  const label = (id) => sourceName(id, (board.sources ?? []).find((s) => s?.id === id)?.label);
   return `Saved copies: ${ids.length} (${[...new Set(ids.map(label))].join(", ")}).`;
 }
 

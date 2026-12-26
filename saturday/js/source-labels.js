@@ -4,3 +4,9 @@
 // tests/site-source-labels.test.mjs compares them. Plain constants only: no import, no DOM, no Node module.
 
 export const SHORT_LABEL = Object.freeze({ footballguys: "Footballguys", rotowire: "RotoWire", twogun: "TwoGun" });
+
+// A Showdown's choices can name a source its board has no card for, which left the bare id on screen.
+const NAMES = Object.freeze({ fantasypros: "FantasyPros", twogun: "TwoGun" });
+
+/** The source's label, or its name when the only label is its id. */
+export const sourceName = (id, label) => (label && label !== id ? label : (NAMES[id] ?? id));

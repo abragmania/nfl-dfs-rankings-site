@@ -24,6 +24,9 @@
   #log-panel .lg-t td,#log-panel .lg-t th{padding-left:0.375rem;padding-right:0.375rem}
   #log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-wh,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip}
 }
+/* The table keeps to what it holds instead of stretching Why across a wide screen. */
+#log-panel .lg-panel{max-width:96rem}
+#log-panel .lg-short{display:none}
 #log-panel .lg-mv{font-weight:600}
 /* A change's size (log-view.js changeSize): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
 #log-panel .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}
@@ -55,7 +58,9 @@
   #log-panel .lg-teams{flex:1 1 100%}
   #log-panel .c-ps,#log-panel .c-wh,#log-panel .c-bw,#log-panel .c-why,#log-panel .lg-ps,#log-panel .lg-wh,#log-panel .lg-bw,#log-panel .lg-why,#log-panel th.h-ps,#log-panel th.h-wh,#log-panel th.h-bw,#log-panel th.h-why{display:none}
   #log-panel .lg-tm b{display:none}#log-panel .lg-tm .logo{margin:0}
-  #log-panel .lg-t .c-at{width:5rem}#log-panel .lg-t .c-tm{width:2rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:4.25rem}#log-panel .lg-t .c-mv{width:3rem}
+  /* A status is its letter here, as the player list writes it: the word ran over the next column. */
+  #log-panel .lg-full{display:none}#log-panel .lg-short{display:inline}
+  #log-panel .lg-t .c-at{width:5rem}#log-panel .lg-t .c-tm{width:2rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:3.75rem}#log-panel .lg-t .c-mv{width:3rem}
   #log-panel .lg-t td,#log-panel .lg-t th{padding:0.3rem 0.25rem}
   #log-panel .lg-t td{font-size:0.75rem}
   #log-panel .lg-t td.lg-at,#log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip} /* a time, a name, a From or a To wraps, never cut */
