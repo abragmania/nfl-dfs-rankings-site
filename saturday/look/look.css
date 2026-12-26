@@ -1433,6 +1433,26 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html .nl #lineups:has(.cp) .lt-bar{position:static}
   html #sd-lineups-panel:has(.cp) :is(.sdl-bar,.sdl-actions,.dk-download){position:static}
 }
+@media (max-width:599px){
+  /* A phone's classic lineup card: a long name with its status tag drops the matchup to a second line, never over the swap button or the salary. */
+  html .nl #lineups .crow.lead .sn{min-width:0}
+  html .nl #lineups .crow.lead .sn1{flex-wrap:wrap;row-gap:0}
+  html .nl #lineups .crow.lead .sn1 .pn{white-space:normal;text-align:left}
+  html .nl #lineups .crow.lead .sn1 .tagw{flex:0 0 auto;overflow:visible}
+  /* A finger's height for the controls of the classic Lineups tab, the Optimizer's box, the player card, Cash ranks and Sources. */
+  html body #lineups :is(button.sm,button.ol,button.rn,.lt-tabs button,.lt-sort button,input.lt-label,input.lt-q){min-height:2rem}
+  html body #lineups button.rn{min-width:2rem}
+  html body #lineups .dk-pick{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;min-height:2rem}
+  html body #lineups .dk-pick input{width:1.25rem;height:1.25rem}
+  html body .nl .opt :is(.oh button,.opt-chip,input.opt-input){min-height:2rem}
+  html body .pc-dialog :is(.pc-close,.pc-ctl,input.pc-limit){min-height:2rem;min-width:2rem}
+  html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun){min-height:2rem;min-width:2rem}
+  html body .sp-seg-btn,html body .sp-linkbtn,html body input.sp-weight-input{min-height:2rem}
+  html body input.sp-tick-box{width:1.25rem;height:1.25rem}
+  html body .source-unmatched summary{line-height:2rem}
+  /* The Lineups filter strip is a third of a phone's screen: it scrolls away with the page, never stays over the cards. */
+  html .nl #lineups .lt-bar{position:static}
+}
 /* A tablet's header buttons carry short words, so each row holds one line of text and the header stays two rows; the full words are the desktop's. */
 .nl .top .pn-short{display:none}
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px){

@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=afc25942c1";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=694b14d7d3";
 import {
   rangeTick,
   clearContest,
@@ -14,8 +14,8 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=afc25942c1";
-import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=afc25942c1";
+} from "./entries.js?v=694b14d7d3";
+import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=694b14d7d3";
 import {
   FILL_DEFAULT,
   handPick,
@@ -26,11 +26,11 @@ import {
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
-} from "./entries-fill.js?v=afc25942c1";
-import { createEntriesStorage } from "./entries-storage.js?v=afc25942c1";
-import { createScreenBindings } from "./entries-wire-screen.js?v=afc25942c1";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=afc25942c1";
-import { store } from "./state.js?v=afc25942c1";
+} from "./entries-fill.js?v=694b14d7d3";
+import { createEntriesStorage } from "./entries-storage.js?v=694b14d7d3";
+import { createScreenBindings } from "./entries-wire-screen.js?v=694b14d7d3";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=694b14d7d3";
+import { store } from "./state.js?v=694b14d7d3";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 

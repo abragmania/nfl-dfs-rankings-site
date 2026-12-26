@@ -67,7 +67,9 @@ html:is([data-theme="light"],[data-theme="navy"]) #log-panel .lg-t tbody tr.lg-s
   #log-panel .lg-tm b{display:none}#log-panel .lg-tm .logo{margin:0}
   /* A status is its letter here, as the player list writes it: the word ran over the next column. */
   #log-panel .lg-full{display:none}#log-panel .lg-short{display:inline}
-  #log-panel .lg-t .c-at{width:5rem}#log-panel .lg-t .c-tm{width:2rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:3.75rem}#log-panel .lg-t .c-mv{width:3rem}
+  /* The time takes two lines, the day and the clock, not three. */
+  #log-panel .lg-t td.lg-at{font-size:0.6875rem}
+  #log-panel .lg-t .c-at{width:5.25rem}#log-panel .lg-t .c-tm{width:2rem}#log-panel .lg-t .c-nm{width:auto}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:3.75rem}#log-panel .lg-t .c-mv{width:3rem}
   #log-panel .lg-t td,#log-panel .lg-t th{padding:0.3rem 0.25rem}
   #log-panel .lg-t td{font-size:0.75rem}
   #log-panel .lg-t td.lg-at,#log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip} /* a time, a name, a From or a To wraps, never cut */
