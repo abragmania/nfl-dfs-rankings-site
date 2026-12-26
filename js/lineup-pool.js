@@ -3,7 +3,7 @@
 // them the rest, offered through the Columns list: Pos, TwoGun's Med, Nuke, 3x% and 4x% (a TwoGun board only) and Tags. One text size on every row. No inner scroll box: the page scrolls, the
 // head sticks under the filter bar (style.css), and the results sit directly below. The first part (the pick rules, the greying, the click's message) moved here from lineup-view.js unchanged.
 // Typed numbers are wired by lineup-pool-edit.js; the writes are app.js's tableCallbacks (setPoolCallbacks).
-import { escapeHtml, money, pct1, dec1 } from "./format.js?v=fb2fc1061f";
+import { escapeHtml, money, pct1, dec1 } from "./format.js?v=c8918e9c3c";
 import {
   CLASSIC_GPP_COLUMNS,
   CLASSIC_CASH_COLUMNS,
@@ -11,9 +11,9 @@ import {
   loadColumns,
   shownKeys,
   colsHtml,
-} from "./columns.js?v=fb2fc1061f"; // A17
-import { chipTime } from "./card-gone.js?v=fb2fc1061f";
-import { kickoffLookup } from "./classic-seat.js?v=fb2fc1061f"; // the second line's kickoff: the salary file's own (D13)
+} from "./columns.js?v=c8918e9c3c"; // A17
+import { chipTime } from "./card-gone.js?v=c8918e9c3c";
+import { kickoffLookup } from "./classic-seat.js?v=c8918e9c3c"; // the second line's kickoff: the salary file's own (D13)
 import {
   store,
   matchesPosition,
@@ -23,9 +23,9 @@ import {
   activeSlateRows,
   isTwoGunMode,
   DEFAULT_SORT,
-} from "./state.js?v=fb2fc1061f";
-import { sortableHeadHtml } from "./tabs.js?v=fb2fc1061f";
-import { bandRowHtml, CLASSIC_BAND_OF } from "./column-bands.js?v=fb2fc1061f"; // NBA parity batch 13: the band row over the column heads
+} from "./state.js?v=c8918e9c3c";
+import { sortableHeadHtml } from "./tabs.js?v=c8918e9c3c";
+import { bandRowHtml, CLASSIC_BAND_OF } from "./column-bands.js?v=c8918e9c3c"; // NBA parity batch 13: the band row over the column heads
 import {
   gradedCellHtml,
   rowIsOut,
@@ -38,7 +38,7 @@ import {
   twoGunMarkerTexts,
   projFlagMarkerHtml,
   opponentLabel,
-} from "./table.js?v=fb2fc1061f";
+} from "./table.js?v=c8918e9c3c";
 import {
   playerTagHtml,
   teamLogoHtml,
@@ -52,9 +52,9 @@ import {
   checkChipHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "./player-row.js?v=fb2fc1061f";
-import { rowsGradedForView } from "./grade.js?v=fb2fc1061f";
-import { adamTouched, outForBuild } from "./out.js?v=fb2fc1061f"; // a man Adam marked In / Out or typed a projection on stays listed under the floor (his edit is never out of reach); outForBuild: the Out view's test
+} from "./player-row.js?v=c8918e9c3c";
+import { rowsGradedForView } from "./grade.js?v=c8918e9c3c";
+import { adamTouched, outForBuild } from "./out.js?v=c8918e9c3c"; // a man Adam marked In / Out or typed a projection on stays listed under the floor (his edit is never out of reach); outForBuild: the Out view's test
 import {
   DEFAULT_POOL_VIEW,
   cleanPoolView,
@@ -65,23 +65,23 @@ import {
   sizerRowsOf,
   holdRows,
   holdSig,
-} from "./pool-view.js?v=fb2fc1061f"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
-import { watchPoolMoves } from "./toast.js?v=fb2fc1061f"; // and its `Moved to Out` / `Moved to In` toast
-import { remPx } from "./rem-scale.js?v=fb2fc1061f"; // G71: a fixed gap added to measured pixels grows with the page's root size
-import { cardNameHtml } from "./lineup-card.js?v=fb2fc1061f"; // cardNameHtml: the short name a phone shows (style.css, max-width 700px)
-import { paletteForRows } from "./team-palette.js?v=fb2fc1061f";
-import { teamVars, LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=fb2fc1061f";
-import { rowIconButtonHtml } from "./row-controls.js?v=fb2fc1061f"; // the Every lineup button, Showdown's own (crawl F19)
-import { bumpControlHtml, bumpFigureOnlyHtml } from "./bump-control.js?v=fb2fc1061f"; // since A1 the thumbs are their own column, disabled like the star when no write is wired
-import { messageIsFor, rowMessageHtml, TONE_WARN } from "./row-message.js?v=fb2fc1061f";
-import { poolPicker } from "./lineup-pool-fit.js?v=fb2fc1061f"; // A18, D3: what a click on each pool row may do, and why a row is greyed
-import { typedFigureHtml, resetXHtml } from "./typed-proj.js?v=fb2fc1061f"; // B12: the figure span and the x beside it that clears his typed numbers and bump (shared with the Showdown pool)
-import { statusSwitchHtml } from "./status-switch.js?v=fb2fc1061f"; // the status mark as a plain label: Adam 1:35 PM 11-16, a click near a name never flips In / Out (the switch lives on the Injuries tab and the Sources page's Player status card)
-import { crossedNoteHtml } from "./limit-cross.js?v=fb2fc1061f"; // item 18: Min % above Max % is said under the Max box
-import { refusalNoteHtml } from "./limit-box.js?v=fb2fc1061f"; // item 7: a refused Min % / Max % text is drawn beside its row until the next press
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity } from "./lineup.js?v=fb2fc1061f";
-import { slateKeyOf, playerMaxFor, playerMinFor, parsePct, lockedIds } from "./lineup-optimizer.js?v=fb2fc1061f";
-import { noListKey, noIds, splitByBoard, noCellHtml, noTagHtml, noChipHtml } from "./no-picks.js?v=fb2fc1061f"; // Monday 11-23 item 4: NBA's NO
+} from "./pool-view.js?v=c8918e9c3c"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { watchPoolMoves } from "./toast.js?v=c8918e9c3c"; // and its `Moved to Out` / `Moved to In` toast
+import { remPx } from "./rem-scale.js?v=c8918e9c3c"; // G71: a fixed gap added to measured pixels grows with the page's root size
+import { cardNameHtml } from "./lineup-card.js?v=c8918e9c3c"; // cardNameHtml: the short name a phone shows (style.css, max-width 700px)
+import { paletteForRows } from "./team-palette.js?v=c8918e9c3c";
+import { teamVars, LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=c8918e9c3c";
+import { rowIconButtonHtml } from "./row-controls.js?v=c8918e9c3c"; // the Every lineup button, Showdown's own (crawl F19)
+import { bumpControlHtml, bumpFigureOnlyHtml } from "./bump-control.js?v=c8918e9c3c"; // since A1 the thumbs are their own column, disabled like the star when no write is wired
+import { messageIsFor, rowMessageHtml, TONE_WARN } from "./row-message.js?v=c8918e9c3c";
+import { poolPicker } from "./lineup-pool-fit.js?v=c8918e9c3c"; // A18, D3: what a click on each pool row may do, and why a row is greyed
+import { typedFigureHtml, resetXHtml } from "./typed-proj.js?v=c8918e9c3c"; // B12: the figure span and the x beside it that clears his typed numbers and bump (shared with the Showdown pool)
+import { statusSwitchHtml } from "./status-switch.js?v=c8918e9c3c"; // the status mark as a plain label: Adam 1:35 PM 11-16, a click near a name never flips In / Out (the switch lives on the Injuries tab and the Sources page's Player status card)
+import { crossedNoteHtml } from "./limit-cross.js?v=c8918e9c3c"; // item 18: Min % above Max % is said under the Max box
+import { refusalNoteHtml } from "./limit-box.js?v=c8918e9c3c"; // item 7: a refused Min % / Max % text is drawn beside its row until the next press
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity } from "./lineup.js?v=c8918e9c3c";
+import { slateKeyOf, playerMaxFor, playerMinFor, parsePct, lockedIds } from "./lineup-optimizer.js?v=c8918e9c3c";
+import { noListKey, noIds, splitByBoard, noCellHtml, noTagHtml, noChipHtml } from "./no-picks.js?v=c8918e9c3c"; // Monday 11-23 item 4: NBA's NO
 
 /** The identity of every currently-placed player (🔵 finding 6), used both to make a click on an already-placed
  *  row take him out and to block adding the same DraftKings player twice under a different board id. */

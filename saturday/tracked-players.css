@@ -85,6 +85,16 @@ a.tp-back { display: inline-block; text-decoration: none; }
 .tp-saving { margin-left: var(--sp-1); color: var(--text-dim); font-size: 0.75rem; line-height: 1.25rem; vertical-align: middle; }
 .tp-empty td { color: var(--text-muted); cursor: default; }
 .tp-narrow { display: none; }
+/* Narrower than the box's cap (an upright iPad): the contest columns give up width and their heads wrap, so a long name shows whole. */
+@media (min-width: 701px) and (max-width: 920px) {
+  .tp-table th { white-space: normal; }
+  .tp-table .tp-col-yes { width: 7.5rem; }
+}
+/* A touch screen: the chips and the search box are tap height, and the arrow-key hint (no keyboard there) goes. */
+@media (pointer: coarse) {
+  .tp-list, #tp-hide-marked, .tp-search input { min-height: 2.125rem; }
+  .tp-keys { display: none; }
+}
 /* Phone: the fixed columns at their desktop widths left the name column none, so they narrow, the labels wrap and a long name wraps. */
 @media (max-width: 700px) {
   .tp-table th, .tp-table td { padding-left: 0.25rem; padding-right: 0.25rem; }

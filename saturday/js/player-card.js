@@ -5,16 +5,16 @@
 //
 // The controller (createPlayerCardController) is DOM-free: it takes a `view` and the data calls as arguments, so
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
-import { getPlayerCard } from "./api.js?v=77e7bbd5eb";
-import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=77e7bbd5eb";
-import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=77e7bbd5eb";
-import { crossedNoteHtml } from "./limit-cross.js?v=77e7bbd5eb";
+import { getPlayerCard } from "./api.js?v=dab26dd7b0";
+import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=dab26dd7b0";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=dab26dd7b0";
+import { crossedNoteHtml } from "./limit-cross.js?v=dab26dd7b0";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
 // Showdown's Projections and Ownership name cells (.pc-name; classic's use the shared .player-name).
 // The slots', cards' and saved rows' names are all .opt-p-name (the one lineup row, A5); the old per-list slot-name classes are gone.
-export const NAME_SELECTOR = ".player-name, .pc-name, .opt-p-name, .qbs-pname, .qbs-head-name, .qbs-name";
+export const NAME_SELECTOR = ".player-name, .pc-name, .opt-p-name, .qbs-pname, .qbs-head-name, .qbs-name, .gm-name";
 const INTERACTIVE = "button, a, input, select, textarea";
 
 /** {id, name} of the player whose name `el` is (or sits inside), or null when it is not a name or has no id. */

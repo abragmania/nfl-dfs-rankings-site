@@ -243,8 +243,8 @@
   /* Showdown's names run long ("Joshua Pitsenberger" and his chip): its other columns give up enough that Max % still shows with no sideways swipe. */
   .nl .tbl table.sd-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 1.75rem; }
   .nl .tbl table.sd-pool-table col.c-thumbs { width: 3.375rem; }
-  .nl .tbl table.sd-pool-table col.c-pos { width: 2rem; }
-  .nl .tbl table.sd-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.25rem; }
+  .nl .tbl table.sd-pool-table col.c-pos { width: 2.375rem; } /* "DST" and "$11,000" whole */
+  .nl .tbl table.sd-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.875rem; }
   .nl .tbl table.sd-pool-table col:is(.c-proj, .c-cptProj) { width: 3.5rem; }
   .nl .tbl table.sd-pool-table col.c-value { width: 3.25rem; }
   .nl .tbl table.sd-pool-table col:is(.c-own, .c-ownFlex, .c-ownCpt) { width: 4rem; }
@@ -337,6 +337,17 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   .nl .tchip { min-width: 2.5625rem; }
   .nl #tbody td.ctl:not(:first-child), .nl #sd-tbody td.ctl:not(:first-child), .nl #thead th.ctl:not(:first-child), .nl #sd-thead th.ctl:not(:first-child) { padding-left: 0.0625rem; padding-right: 0.0625rem; }
   .nl #tbody td.bmp, .nl #sd-tbody td.bmp, .nl #thead th.bmp, .nl #sd-thead th.bmp { padding-left: 0.125rem; padding-right: 0.125rem; }
+}
+/* A tablet: the small boxes and buttons outside the player rows' icons are tap height too (the :not(#x) outranks each list's own dense size). */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  input.search:not(#x), input.lineup-min-input:not(#x), input.lineup-max-input:not(#x), .nl .opt [role="tab"]:not(#x), .nl .opt .opt-input:not(#x), .nl .opt #opt-count:not(#x), .nl .opt #sd-opt-count:not(#x), .nl .opt .setop:not(#x), .nl .opt button.clr:not(#x), .nl .opt #sd-opt-min-unique:not(#x), .nl .opt .opt-chips button:not(#x),
+  .lt-bar :is(button, input):not(#x), .sdl-bar :is(button, input):not(#x), #log-panel :is(.lg-search, .lg-by):not(#x), .inj-panel :is(.inj-search, .inj-pill):not(#x),
+  :is(.sp-seg-btn, .sp-weight-input, .expand-btn, #paste-position, #paste-submit, #sd-kicker-paste-submit, .chip):not(#x), .sources-panel .chip:not(#x),
+  :is(.cr-btn, .cr-more, .cr-rerun, .pc-ctl, .pc-limit):not(#x) { min-height: 2.4375rem; }
+  .pc-close:not(#x) { width: 2.4375rem; height: 2.4375rem; }
+  /* Words and glyphs that would leave a gap if made taller take the tap on a wider area instead. */
+  .gs-toggle, .sd-figures-link, .sp-linkbtn, .st-sw { position: relative; }
+  .gs-toggle::after, .sd-figures-link::after, .sp-linkbtn::after, .st-sw::after { content: ""; position: absolute; inset: -0.75rem -0.375rem; }
 }
 /* A portrait tablet: the figures sit closer, so the bigger buttons do not push the last columns off the screen. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1100px) {

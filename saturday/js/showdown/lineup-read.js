@@ -6,9 +6,9 @@
 // The served board's shape (server/showdown/board.js): rows carry id, name, team, pos, salary (FLEX), cptSalary, ownFlex, ownCpt
 // (percent or null) and src; board.game carries away, home, favorite, spread, total and implied { <team>: points };
 // board.figures.twogun.notOnBoardIds names the men TwoGun's board has no row for (server/showdown/board-view.js).
-import { escapeHtml, money, pct1 } from "../format.js?v=77e7bbd5eb";
-import { findRow, SALARY_CAP } from "./lineup-saved.js?v=77e7bbd5eb";
-import { joinWords } from "./board-shape.js?v=77e7bbd5eb";
+import { escapeHtml, money, pct1 } from "../format.js?v=dab26dd7b0";
+import { findRow, SALARY_CAP } from "./lineup-saved.js?v=dab26dd7b0";
+import { joinWords } from "./board-shape.js?v=dab26dd7b0";
 
 const SKILL = new Set(["QB", "RB", "WR", "TE"]);
 const CATCHERS = new Set(["WR", "TE"]);
