@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=46f650d063";
+import { escapeHtml } from "./format.js?v=6c923080a8";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -24,8 +24,8 @@ import {
   classifyContest,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=46f650d063";
-import { lineupLabel } from "./lineup-tags.js?v=46f650d063";
+} from "./entries-plan.js?v=6c923080a8";
+import { lineupLabel } from "./lineup-tags.js?v=6c923080a8";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -45,9 +45,9 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=46f650d063";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=46f650d063";
-import { sourceName } from "./source-labels.js?v=46f650d063";
+} from "./entries-fill.js?v=6c923080a8";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=6c923080a8";
+import { sourceName } from "./source-labels.js?v=6c923080a8";
 import {
   barHtml,
   stepsNavHtml,
@@ -56,7 +56,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=46f650d063";
+} from "./entries-screen.js?v=6c923080a8";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.

@@ -1,9 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=fdfe90bcf1";
-import { teamLogoHtml } from "./player-row.js?v=fdfe90bcf1";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=fdfe90bcf1";
+import { escapeHtml } from "./format.js?v=eae7630d3d";
+import { teamLogoHtml } from "./player-row.js?v=eae7630d3d";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=eae7630d3d";
+import { STATUS_INFO } from "./table.js?v=eae7630d3d";
 
 /** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
 export const BY_FILTERS = Object.freeze([
@@ -45,12 +46,16 @@ export function valueText(v) {
 }
 const SHORT_STATUS = Object.freeze({ questionable: "Q", doubtful: "D", probable: "P" });
 
-/** One From or To cell: a status line with no word is "None" before and "Cleared" after, and every "OUT" reads "Out"; a long word carries its letter for a phone's narrow column (log.css). Display only, the logged line is unchanged. Pure. */
+/** A status word in the board's own label (STATUS_INFO, so "Injured Reserve" reads "IR" like everywhere else); any other word as written. Pure. */
+const statusWord = (w) => STATUS_INFO[w.toLowerCase()]?.label ?? w;
+
+/** One From or To cell: a status line with no word is "None" before and "Cleared" after, a status reads in the board's label, and every "OUT" reads "Out"; a long word carries its letter for a phone's narrow column (log.css). Display only, the logged line is unchanged. Pure. */
 export function cellHtml(r, v, side = "from") {
   const status = r?.kind === "status";
   // An empty status before is "None"; an empty status after means he came off the report: "Cleared".
   const empty = side === "to" ? "Cleared" : "None";
-  const text = status && (v == null || v === "") ? empty : valueText(v).replace(/^out$/i, "Out");
+  const word = valueText(v).replace(/^out$/i, "Out");
+  const text = status && (v == null || v === "") ? empty : status ? statusWord(word) : word;
   const short = SHORT_STATUS[text.toLowerCase()];
   return short
     ? `<span class="lg-full">${escapeHtml(text)}</span><span class="lg-short">${short}</span>`
@@ -130,6 +135,8 @@ const haystack = (r) =>
     whatWord(r),
     valueText(r.from),
     valueText(r.to),
+    statusWord(valueText(r.from)),
+    statusWord(valueText(r.to)),
     moveText(r),
     moveText(r).replace("−", "-"),
     byWord(r.by),
