@@ -1,8 +1,8 @@
 // The Showdown projection sentence for one non-kicker row (D37, D39; TwoGun's number taken as published, D25 as
 // amended). Pure (D71): server/showdown/board.js and server/rank/select-showdown.js share it.
-import { listInWords } from "../rank/ownership-summary.js?v=d3ce0e946e";
-import { toNumber } from "../rank/value-core.js?v=d3ce0e946e";
-import { TWOGUN_ID } from "../sources/selection-core.js?v=d3ce0e946e";
+import { listInWords } from "../rank/ownership-summary.js?v=faa985f212";
+import { toNumber } from "../rank/value-core.js?v=faa985f212";
+import { TWOGUN_ID } from "../sources/selection-core.js?v=faa985f212";
 
 export const upper = (v) => (v === null || v === undefined || v === "" ? null : String(v).trim().toUpperCase());
 export const fmt = (n) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "?");

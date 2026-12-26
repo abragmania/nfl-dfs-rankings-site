@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=6100686320";
-import { uploadCsv, isSampleMode } from "./api.js?v=6100686320";
-import { routeDkUpload } from "./dk-csv-kind.js?v=6100686320";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=6100686320";
-import { slateTileText } from "./state.js?v=6100686320";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=6100686320";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=26672fc030";
+import { uploadCsv, isSampleMode } from "./api.js?v=26672fc030";
+import { routeDkUpload } from "./dk-csv-kind.js?v=26672fc030";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=26672fc030";
+import { slateTileText } from "./state.js?v=26672fc030";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=26672fc030";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -166,7 +166,8 @@ export function renderSlateLine(container, slate, { slateKey = null, cap = 50000
   const line = [part("Season", slate.season ?? "?"), part("Week", slate.week ?? "?")];
   const fileName = file ? salaryFileName(slate, slateKey) : null;
   if (fileName) line.push(part("Salaries", fileName));
-  line.push(part("Cap", `$${Number(cap).toLocaleString("en-US")}`, "lock"));
+  // No Cap stamp (Adam 3:42 PM 12-26): it is always DraftKings' $50,000 and only took room. `cap` stays in the signature for callers.
+  void cap;
   // A7: ?sample=1 shows the frozen dev fixture board; the page says so, and api.js refuses every write.
   container.innerHTML = `${isSampleMode() ? `<span class="sample-tag" title="Sample data from the dev fixture board. Stars, typed numbers and every other change are refused; nothing reaches the server.">SAMPLE DATA · nothing is saved</span>` : ""}${line.join("")}`;
 }
