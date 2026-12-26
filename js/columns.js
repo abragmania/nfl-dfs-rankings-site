@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=d14a4eac6c";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=d14a4eac6c";
-import { remPx } from "./rem-scale.js?v=d14a4eac6c"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=6902b8e335";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=6902b8e335";
+import { remPx } from "./rem-scale.js?v=6902b8e335"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
@@ -184,6 +184,16 @@ export function narrowScreen() {
   }
 }
 
+/** The columns an upright phone's two-line rows never draw (list-look.css), so its Columns list does not offer them. */
+const PHONE_NEVER = Object.freeze([...NARROW_OFF, "captain", "cpt_min_pct", "cpt_max_pct"]);
+
+/** `available` less what a phone cannot draw, on a phone; unchanged elsewhere. */
+function phoneListed(defs, available) {
+  const phone = typeof window !== "undefined" && window.matchMedia?.("(max-width: 599px)").matches;
+  if (!phone) return available;
+  return new Set(defs.map((c) => c.key).filter((k) => !PHONE_NEVER.includes(k) && (!available || available.has(k))));
+}
+
 /** A state with the narrow screen's columns left out (only those the list has). */
 export const withNarrowOff = (defs, st) => ({
   ...st,
@@ -264,7 +274,7 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
   let st = loadColumns(defs, scope, storage);
   let dragging = null;
   const draw = () => {
-    pop.innerHTML = columnsListHtml(defs, st, available?.() ?? null);
+    pop.innerHTML = columnsListHtml(defs, st, phoneListed(defs, available?.() ?? null));
   }; // `available()`: the columns the board can show now (classic: no TwoGun columns on a board with no TwoGun figures)
   const fit = () => {
     // the list never runs past the window's bottom: it is capped to the room below its top and scrolls inside

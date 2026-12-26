@@ -10,14 +10,14 @@ html[data-theme="light"] .ent{--bg:#f4f4f1;--p:#ffffff;--p2:#ecece8;--ln:#c9c9c2
 .ent *{box-sizing:border-box}
 @media (min-width:1181px){.ent{max-width:82rem}} /* a desktop window: the screen keeps to its content, as NBA's, never one panel spanning the window (Adam 7:54 PM 12-24) */
 /* UI sweep 12-06 item 6: with the Entries tab open the page takes the same surface and container padding as the Optimizer (look/look.css body.nl-page, theme-light.css, theme-navy.css), so no lighter navy page and no black bands round the panels. */
-body:has(#entries-panel:not([hidden]) .ent){margin:0;background-color:#050506;padding:0 clamp(1.25rem,2.2vw,3.75rem) 2.5rem;background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:3rem 3rem}
-html[data-theme="light"] body:has(#entries-panel:not([hidden]) .ent){background-color:#f4f4f1;background-image:none}
-html[data-theme="navy"] body:has(#entries-panel:not([hidden]) .ent){background-color:#070b18;background-image:radial-gradient(75rem 31.25rem at 15% -10%,#18235099 0,transparent 60%),linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:auto,3rem 3rem,3rem 3rem}
-html:has(#entries-panel:not([hidden]) .ent){background:#050506}
-html[data-theme="light"]:has(#entries-panel:not([hidden]) .ent){background:#f4f4f1}
-html[data-theme="navy"]:has(#entries-panel:not([hidden]) .ent){background:#070b18}
-body:has(#entries-panel:not([hidden]) .ent) #classic-main{max-width:none;padding:0;width:auto}
-body:has(#entries-panel:not([hidden]) .ent) #classic-header{padding:0}
+body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){margin:0;background-color:#050506;padding:0 clamp(1.25rem,2.2vw,3.75rem) 2.5rem;background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:3rem 3rem}
+html[data-theme="light"] body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){background-color:#f4f4f1;background-image:none}
+html[data-theme="navy"] body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){background-color:#070b18;background-image:radial-gradient(75rem 31.25rem at 15% -10%,#18235099 0,transparent 60%),linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:auto,3rem 3rem,3rem 3rem}
+html:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){background:#050506}
+html[data-theme="light"]:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){background:#f4f4f1}
+html[data-theme="navy"]:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){background:#070b18}
+body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent) :is(#classic-main,#showdown-main){max-width:none;padding:0;width:auto}
+body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent) #classic-header{padding:0}
 /* The old Entries rules in style.css (.entries-section flex, the boxed .entries-file, the pill tags, the picker's min width) are overruled here. */
 .ent.entries-section{display:block;width:100%}
 .ent .entries-file{max-width:none;background:none;border:0;border-radius:0;padding:0;display:block}
@@ -162,7 +162,7 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 /* Phone: the two-column blocks stack, the bar wraps and the row grid becomes two lines. */
 @media (max-width:599px){
   /* The page keeps every tab's side padding: Entries' wider one narrowed the header, which took a different shape on this tab. */
-  body:has(#entries-panel:not([hidden]) .ent){padding-left:0.5rem;padding-right:0.5rem}
+  body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){padding-left:0.5rem;padding-right:0.5rem}
   .ent .up-grid,.ent .tiles{grid-template-columns:minmax(0,1fr)}
   .ent .how,.ent .drop,.ent .cols{grid-column:auto;grid-row:auto}
   .ent .colgrid{grid-template-columns:repeat(4,1fr)}

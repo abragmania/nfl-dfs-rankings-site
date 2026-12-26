@@ -522,11 +522,11 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
   .nl .opt.phone-open{display:flex;flex-direction:column}
   .nl .opt.phone-open>.lu.wk{order:1}
   .nl .work{gap:0.5rem}
-  /* Lineups: the cards first, the exposure table behind its switch; buttons and the build line wrap. */
+  /* Lineups: the exposure table behind its switch, the switch above the cards so it is found; buttons and the build line wrap. */
   .nl #lineups .lt-body{display:flex;flex-direction:column;gap:0.5rem}
   .nl #lineups .lt-cards{order:1}
-  .nl #lineups .lt-extog{display:block;order:2;width:100%;min-height:2.25rem;background:var(--p2);border:1px solid var(--ln);color:var(--tx);font-weight:700;cursor:pointer}
-  .nl #lineups .lt-ex{order:3;display:none;max-width:100%}
+  .nl #lineups .lt-extog{display:block;order:-1;width:100%;min-height:2.25rem;background:var(--p2);border:1px solid var(--ln);color:var(--tx);font-weight:700;cursor:pointer}
+  .nl #lineups .lt-ex{order:0;display:none;max-width:100%}
   .nl #lineups .lt-body.exopen .lt-ex{display:block}
   .nl #lineups .ext{width:100%;table-layout:auto}
   .nl #lineups .ext th.ex-bar,.nl #lineups .ext td.ex-bar,.nl #lineups .ext th.ex-diff,.nl #lineups .ext td.ex-diff,.nl #lineups .ext .ex-opp,.nl #lineups .ext td.ex-f,.nl #lineups .ext thead th:last-child{display:none}
@@ -889,8 +889,12 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
   .nl .games{display:flex;flex-wrap:wrap;overflow:visible;gap:0.3125rem}
   .nl .game{flex:1 1 8.5rem;max-width:12.5rem;min-width:0;padding-left:0.25rem;padding-right:0.25rem}
-  .nl .games .side{grid-template-columns:1.375rem 1.875rem 2.25rem auto;gap:0.125rem;padding-left:0.3125rem;padding-right:0.125rem}
-  .nl .games .side .logo.lg{width:1.375rem;height:1.375rem}
+  /* Logo, team, spread, total: the spread takes what is left, so "(-6.5)" and the total both stay inside a box eight to a row. */
+  html .nl .games .game{padding-left:0.125rem;padding-right:0.125rem}
+  .nl .games .side{grid-template-columns:1.125rem 1.75rem minmax(0,1fr) auto;gap:0.0625rem;padding-left:0.1875rem;padding-right:0.0625rem}
+  .nl .games .side .logo.lg{width:1.125rem;height:1.125rem}
+  .nl .games .side .spr{font-size:0.5625rem;white-space:nowrap}
+  .nl .games .side .ip{padding-left:1px;padding-right:1px}
   .nl .games .gh{gap:0.5rem}
   .nl .games .gh2{flex-wrap:wrap;column-gap:0.5rem}
   .nl .games .gh2 .wx{white-space:normal}
@@ -1229,9 +1233,10 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   /* The filter rows never widen the list past its columns (they sit inside #pool-top, which has no box of its own). */
   .nl .work:not(.sd-work) .pool #filterbar>:is(.tools,.fil){width:0;min-width:100%}
 }
-/* An iPad either way up: the panel flows with the page, so none of it is cut at the screen's foot and no scroll sits inside the page's scroll. */
+/* An iPad either way up: the panel has no scroll of its own, and it stays beside the list: stuck under the tabs when it fits the window, and, when it is
+   taller, scrolling until its foot reaches the window's and staying there (--opt-h, pin-list.js). Nothing is cut and no blank band opens beside the list. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
-  .nl .work>.opt,.nl .work.sd-work>.opt{position:static;max-height:none;overflow:visible}
+  .nl .work>.opt,.nl .work.sd-work>.opt{position:sticky;top:min(var(--tabs-h,0px),calc(100dvh - var(--opt-h,0px) - 0.5rem));align-self:start;max-height:none;overflow:visible}
   .nl .built{grid-template-columns:minmax(0,1fr)}
   .nl .work.sd-work>.opt>.opt-gl{display:block;padding:0.25rem 0.75rem;border-bottom:1px solid var(--ln)}
   .nl .opt-gl .sd-gl{margin:0;white-space:normal;flex-wrap:wrap;font-size:0.75rem}
@@ -1352,4 +1357,26 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body #classic-header #top-slates .mode-row-inner>*{min-height:1.75rem;height:1.75rem;padding-top:0;padding-bottom:0}
   html body #classic-header #top-slates .mode-row-inner>.mode-upload-tile{display:flex;align-items:center}
   html body #classic-header .header-actions>.pull-group>.upload-info *{font-size:0.625rem}
+}
+/* The folded Build settings line says what is switched on, on a line of its own that wraps, never cut. */
+.nl .opt .setop.setop-fold{flex-wrap:wrap;row-gap:0.25rem}
+.nl .opt .setop.setop-fold em{flex:1 1 100%;margin:0;font-weight:500;font-size:0.75rem;letter-spacing:0;color:var(--tx)}
+.nl .opt .setop.setop-fold em::before{content:none}
+/* The settings boxes wrap freely, so a divider on each one's right stood where nothing was divided. */
+.nl .opt .set4:is(.set4)>:is(label,.setc){border-right:0}
+/* A panel that scrolls on its own (a desktop or laptop) keeps its title, GPP | Cash, Lineups to make and Build at its top. */
+@media (min-width:1180px) and (pointer:fine){
+  .nl .work>.opt>.oh{position:sticky;top:0;z-index:6;box-sizing:border-box;height:2.5rem;background:var(--p)}
+  .nl .work>.opt>.topgo{position:sticky;top:2.5rem;z-index:6;background:var(--p)}
+}
+/* A phone's opened panel puts the working lineup after the settings; its Save row follows the lineup, as on the other screens. */
+@media (max-width:599px){
+  .nl .opt.phone-open>.act,.nl .opt.phone-open>.act-status{order:2}
+}
+/* A desktop: the slate tiles start the second header row on both slates, so the one just pressed stays under the pointer. */
+@media (min-width:1181px){
+  #classic-header .top{flex-wrap:wrap}
+  #classic-header .top::before{content:"";order:1;flex:1 0 100%;height:0}
+  #classic-header .top>#top-slates{order:1}
+  #classic-header .top>.grow{display:none}
 }

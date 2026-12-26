@@ -8,8 +8,8 @@
 // on the main slate, the read uses actualOwn on all nine men and the field figures from actualOwn (standard D20); the Own column itself never changes. A man with no
 // figure on the basis in use, in any of the nine, is `Own not in yet`: no figure, never a floor or a mix of the two bases; fewer than nine men or a man
 // off the slate is a dash with the reason. Pure apart from readBasisFor's board lookup; the app and the public site share it.
-import { escapeHtml, dec1 } from "./format.js?v=ff77183a07";
-import { activeSlate, activeSlateRows } from "./state.js?v=ff77183a07";
+import { escapeHtml, dec1 } from "./format.js?v=13554ad51f";
+import { activeSlate, activeSlateRows } from "./state.js?v=13554ad51f";
 
 const LINEUP_MEN = 9;
 const OWN_FLOOR = 0.1;
@@ -18,10 +18,10 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const floored = (v) => Math.max(v, OWN_FLOOR);
 const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
 
-/** The card's line for the nine's total Own against the field's, in percent: `Own +12%`, `Own −20%`, `Own +0%` when the difference rounds to nothing. */
+/** The card's line for the nine's total Own against the field's, in percent: `Own vs field +12%`, `Own vs field −20%`, `Own vs field +0%` when the difference rounds to nothing. */
 export function popularityText(multiple) {
   const diff = Math.round((multiple - 1) * 100);
-  return `Own ${diff < 0 ? "−" : "+"}${Math.abs(diff)}%`;
+  return `Own vs field ${diff < 0 ? "−" : "+"}${Math.abs(diff)}%`;
 }
 
 /** The slate's averages from its rows, each man's figure read from `field` ("own" or "actualOwn"): { qbAvg, fieldTotal (sum of own^2/100 over all men with a figure), perMan (fieldTotal / 9) };

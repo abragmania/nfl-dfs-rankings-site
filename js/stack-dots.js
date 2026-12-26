@@ -2,9 +2,9 @@
 // coloured for the game he is from, so a stack reads at a glance. A game holding two or more of the lineup's men wears its colour (the home team's colour in
 // the slate's team palette, the one the cards' rows already wear); a man alone from his game gets a hollow muted ring; a man with no known game gets none.
 // Markup only; pure but for the theme read the rows' own tint makes (look-row.js teamVars).
-import { escapeHtml } from "./format.js?v=d14a4eac6c";
-import { teamColours } from "./lineup-card.js?v=d14a4eac6c";
-import { liftForDark } from "./team-palette.js?v=d14a4eac6c";
+import { escapeHtml } from "./format.js?v=6902b8e335";
+import { teamColours } from "./lineup-card.js?v=6902b8e335";
+import { liftForDark } from "./team-palette.js?v=6902b8e335";
 
 const homeOf = (game) => {
   const m = /@\s*([A-Z0-9]+)\s*$/i.exec(String(game ?? ""));
@@ -29,8 +29,8 @@ export function gameDots(men) {
 export function gameDotHtml(dot, palette = null) {
   if (!dot) return "";
   if (dot.n < 2)
-    return `<i class="gdot gdot-one" title="${escapeHtml(`Game dot (an open ring: no stack): ${dot.game}, the only man of this lineup from this game`)}"></i>`;
+    return `<i class="gdot gdot-one" title="${escapeHtml(`${dot.game}: no other man in this lineup is in his game`)}"></i>`;
   const { colour } = teamColours(palette, dot.home);
   const dark = typeof document === "undefined" || document.documentElement?.dataset?.theme !== "light";
-  return `<i class="gdot" style="--gd:${escapeHtml(dark ? liftForDark(colour) : colour)}" title="${escapeHtml(`Game stack dot (one colour per game): ${dot.game}, ${dot.n} men of this lineup`)}"></i>`;
+  return `<i class="gdot" style="--gd:${escapeHtml(dark ? liftForDark(colour) : colour)}" title="${escapeHtml(`${dot.game}: ${dot.n} men in this lineup are in this game. Dots of one colour share a game`)}"></i>`;
 }

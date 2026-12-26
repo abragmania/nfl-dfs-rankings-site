@@ -1,9 +1,9 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=ff77183a07";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=ff77183a07";
-import { logo } from "./look-row.js?v=ff77183a07";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=13554ad51f";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=13554ad51f";
+import { logo } from "./look-row.js?v=13554ad51f";
 import {
   shownCols,
   sortedRows,
@@ -14,7 +14,7 @@ import {
   headToHead,
   tagsOf,
   freshCompare,
-} from "./lineup-compare.js?v=ff77183a07";
+} from "./lineup-compare.js?v=13554ad51f";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
@@ -165,7 +165,11 @@ function h2hHtml(lineups, state, tags) {
         return `<td class="n">${fmt(v)}${i > 0 && d != null ? `<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : word[dkey](d)}</em>` : ""}</td>`;
       })
       .join("")}</tr>`;
-  const caption = `<div class="cp-cap"><b>${shared}</b> shared · <b>${differ}</b> differ</div>`;
+  // The table counts per lineup ("Different from top"), so two lineups are counted the same way here; more than two count men.
+  const each = sel.map((l) => l.men.filter(Boolean).length - shared);
+  const apart =
+    sel.length === 2 && each[0] === each[1] ? `<b>${each[0]}</b> different in each` : `<b>${differ}</b> not in all`;
+  const caption = `<div class="cp-cap"><b>${shared}</b> shared · ${apart}</div>`;
   return `${caption}<div class="cp-scroll cp-hbox"><table class="cp-t cp-h"><thead><tr>${MAN_HEADS}${head}</tr></thead><tbody>${body}${foot("Projection", "proj", dec1, "proj")}${foot("Salary", "salary", money, "salary")}${foot("Total own", "own", pct1, "own")}</tbody></table></div>`;
 }
 

@@ -1,9 +1,9 @@
 // Builds the player-card answer from one DraftKings player and his club's two NFLDepthCharts files. Pure: the app's
 // server (routes.js) and the public site's browser (site-src/api.js) run this same code, so the card cannot differ
 // between them. Every figure comes from a named file; a missing one stays null (never 0) and the card says so.
-import { positionGroup, resolvePlayer, notFound } from "./resolve.js?v=d14a4eac6c";
-import { ndcAbbr, teamFileUrl, gamelogUrl, playerPageUrl } from "./ndc-files.js?v=d14a4eac6c";
-import { dkGamePoints } from "./dk-actual.js?v=d14a4eac6c";
+import { positionGroup, resolvePlayer, notFound } from "./resolve.js?v=6902b8e335";
+import { ndcAbbr, teamFileUrl, gamelogUrl, playerPageUrl } from "./ndc-files.js?v=6902b8e335";
+import { dkGamePoints } from "./dk-actual.js?v=6902b8e335";
 
 // The stat-column family of the game log: a tight end reads like a receiver.
 const FAMILY = Object.freeze({ QB: "QB", RB: "RB", WR: "WR_TE", TE: "WR_TE" });

@@ -136,11 +136,23 @@ html[data-theme="light"] :is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:#d
   :is(#lineups,.cp-sd) .cp .cp-h th.hd small{white-space:normal}
   :is(#lineups,.cp-sd) .cp .cp-h tr.tot em{display:block;margin-left:0} /* the gap to the first lineup sits under its total */
   :is(#lineups,.cp-sd) .cp .cp-scroll:is(.cp-gbox,.cp-hbox){scrollbar-gutter:auto}
+  /* The grid: a long name takes a second line beside its position, so the figures keep a gap between them and five lineups fit the screen. */
+  :is(#lineups,.cp-sd):is(.cp-sd) .cp .cp-g .cp-man{width:5.5rem;flex-wrap:wrap;column-gap:0.25rem;row-gap:0}
+  :is(#lineups,.cp-sd):is(.cp-sd) .cp .cp-g .pn{white-space:normal}
   /* Showdown's grid carries a CPT and a FLEX count where classic has one */
   .cp-sd .cp .cp-g,.cp-sd .cp .cp-g .pn{font-size:0.625rem}
   .cp-sd .cp .cp-g .cp-man .logo{display:none}
-  :is(#lineups,.cp-sd):is(.cp-sd) .cp .cp-scroll .cp-g :is(th,td){padding-left:1px;padding-right:1px}
+  :is(#lineups,.cp-sd):is(.cp-sd) .cp .cp-scroll .cp-g :is(th,td){padding-left:0.125rem;padding-right:0.125rem}
   :is(#lineups,.cp-sd):is(.cp-sd) .cp .cp-g :is(th.g,td.g){min-width:1.125rem;width:1.125rem;padding:0}
+}
+/* An iPad: the grid and head to head have half the screen free beside them, so their type and cells are larger. */
+@media (min-width:600px) and (max-width:1180px){
+  :is(#lineups,.cp-sd) .cp :is(.cp-g,.cp-h),:is(#lineups,.cp-sd) .cp :is(.cp-g,.cp-h) .pn{font-size:0.9375rem}
+  :is(#lineups,.cp-sd) .cp .cp-scroll :is(.cp-g,.cp-h) :is(th,td){padding-top:0.3125rem;padding-bottom:0.3125rem}
+  :is(#lineups,.cp-sd) .cp .cp-scroll :is(.cp-g,.cp-h) thead th{font-size:0.8125rem}
+  :is(#lineups,.cp-sd) .cp .cp-g th.g button{font-size:0.8125rem}
+  :is(#lineups,.cp-sd) .cp .cp-scroll .cp-g :is(th.g,td.g){min-width:2.25rem;width:2.25rem;padding:0}
+  :is(#lineups,.cp-sd) .cp .cp-h td.cp-st{font-size:0.8125rem}
 }
 /* Showdown's box carries the look's tokens (.nl), not its page colour */
 .cp-sd{background:none;color:var(--tx);margin-top:0.25rem}

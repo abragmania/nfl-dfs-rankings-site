@@ -59,6 +59,8 @@ function columnEdgeWidth(box, table) {
 /** Marks each player list too wide for its column (`swipes`) and keeps its titles under the pinned rows. */
 export function pinHeads() {
   if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+  // The Optimizer panel's height, for a tablet's sticky panel (look.css): it may be taller than the window.
+  for (const panel of document.querySelectorAll(".work > .opt")) heightVar(panel, panel, "--opt-h");
   for (const box of document.querySelectorAll(".work .tbl")) {
     const table = box.querySelector("table");
     const head = table?.tHead;

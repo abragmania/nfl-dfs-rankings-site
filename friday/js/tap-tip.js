@@ -4,6 +4,7 @@
 /** What opens on a tap: anything marked .tap-tip, plus the figures and headings whose explanation is only their title. */
 export const TAP_SELECTOR = [
   ".tap-tip[title]",
+  "sup.tg-marker[title]", // the orange dot: what TwoGun's figures say differently about him
   ".miss[title]",
   ".lt-adj[title]",
   "td.ex-pct[title]",
@@ -11,6 +12,7 @@ export const TAP_SELECTOR = [
   "#lineups .lt-bh b[title]",
   ".ent .mh .t[title]",
   ".sp-asof-stamps tr[title]",
+  "#lineups .gdot[title]",
   // Not the Showdown list's Proj and Own figures: a tap on a row adds the player, and that tap stays his.
 ].join(",");
 

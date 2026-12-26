@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=ff77183a07";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=ff77183a07";
-import { noteStoredChange } from "../opt-sync-signal.js?v=ff77183a07"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=ff77183a07"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=ff77183a07";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=13554ad51f";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=13554ad51f";
+import { noteStoredChange } from "../opt-sync-signal.js?v=13554ad51f"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=13554ad51f"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=13554ad51f";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,9 +23,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=ff77183a07"; // GPP variance per position (Adam 2026-11-11)
-import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=ff77183a07"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { requestRules } from "./rules-view.js?v=ff77183a07"; // imports no other Showdown module, so no loop
+} from "../variance-pos.js?v=13554ad51f"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=13554ad51f"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=13554ad51f"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -154,9 +154,9 @@ export function parseGppCopies(text) {
 export function gppModeProblem(ms, mode) {
   if (mode !== "gpp" || !ms?.gppOn) return null;
   if (Number.isNaN(parseGppWithin(ms.gppWithin)))
-    return "Tracked shapes: Within % of best must be a number from 0 to 100.";
+    return "Tracked players' shapes: Max % below best must be a number from 0 to 100.";
   if (Number.isNaN(parseGppCopies(ms.gppCopies)))
-    return "Tracked shapes: Max copies must be a number above 0, or blank for no limit.";
+    return "Tracked players' shapes: Max copies must be a number above 0, or blank for no limit.";
   return null;
 }
 
@@ -715,7 +715,7 @@ export function summaryText(ms, mode, board, variancePos = null) {
   if (s.variancePos) parts.push(varianceSummary(s.variancePos)); // only when it will be sent: a box above 0
   if (s.gppMode)
     parts.push(
-      `Tracked shapes: within ${s.gppWithinPct}% of best${s.gppMaxCopies === null ? "" : `, at most ${s.gppMaxCopies} copies`}`,
+      `Tracked players' shapes: within ${s.gppWithinPct}% of best${s.gppMaxCopies === null ? "" : `, at most ${s.gppMaxCopies} copies`}`,
     );
   return parts.join(" · ");
 }

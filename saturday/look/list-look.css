@@ -86,6 +86,13 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr:is(.blk, .excl, .row-dimmed) td.pl > :not(.row-msg) { opacity: 0.45; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr.excl td:not(.ctl, .pl) { opacity: 0.42; }
 }
+/* A desktop's row-control titles (Thumbs, Every lineup, Lock, NO, Excl, Min %, Max %) read at the size of the other heads' weight where there is room. */
+@media (min-width: 1181px) {
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp, .lim) { font-size: 0.6875rem; }
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th.ctl.k-in { font-size: 0.625rem; }
+  .nl .tbl table.lineup-pool-table col.c-in, .nl .tbl table.sd-pool-table col.c-in { width: 2.5rem; }
+  .nl .tbl table.lineup-pool-table col.c-lock, .nl .tbl table.sd-pool-table col.c-lock { width: 2.25rem; } /* "lineup" clear of "Lock" */
+}
 /* A list that swipes sideways keeps the star beside the pinned name, on solid ground, so nothing slides through the gap (both pools). */
 @media (min-width: 600px) and (max-width: 1300px) {
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--p); opacity: 1; }
@@ -192,6 +199,14 @@
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th { background: var(--p2); }
   .nl .tbl table.lineup-pool-table thead { z-index: 4; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) { min-height: 1.25rem; }
+  /* Value shows while its column is ticked: the name takes what the figures leave, so an unticked Val leaves no gap. */
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.pl:not(#x):not(#y),
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl:not(#x):not(#y) { flex: 1 1 0; min-width: 0; } /* outranks the lists' fixed name widths above */
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val,
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id] > td.val { display: block !important; flex: 0 0 2.5rem; min-width: 0; padding: 0; text-align: right; font-size: 0.8125rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.val :is(.v, .grade-cell) { min-width: 0; margin: 0; padding: 0; font-size: 0.8125rem; }
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val { flex: 0 0 2.5rem; min-width: 0; padding: 0; }
+  .nl .colpop { left: auto; right: 0; } /* the Columns list opens leftwards, inside the screen */
 }
 @media (min-width: 600px) and (max-width: 900px) {
   .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 2.5rem; }
@@ -253,7 +268,9 @@
   /* The NO chip and a move's toast lie over the blank left of the band row, so the list keeps no empty strip above it and a NO press still moves nothing. */
   .nl .poolstrip { position: relative; z-index: 4; height: 0; overflow: visible; align-items: flex-start; }
   /* Classic: the figure columns sit close and the panel gives a little, so the TwoGun columns through 4x% show with no swipe. */
-  .nl .work:not(.sd-work) { grid-template-columns: minmax(0, 1fr) 24rem; }
+  .nl .work:not(.sd-work) { grid-template-columns: minmax(0, 1fr) 23.5rem; }
+  .nl .work:not(.sd-work) > .opt .topgo .go { padding-left: 0.25rem; padding-right: 0.25rem; } /* "Build 5 GPP lineups" on one line */
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-player { width: 15.25rem; }
   /* Narrower figure tracks in that panel, so a seated man's name shows whole, wrapping at its space. */
   .nl .work:not(.sd-work) > .opt .lu.wk .wkh, .nl .work:not(.sd-work) > .opt .lu.wk .wkr { grid-template-columns: 2.25rem 1.375rem minmax(0, 1fr) 3.5rem 2.25rem 2.75rem 1.5rem; column-gap: 0.25rem; }
   .nl .work:not(.sd-work) > .opt .lu.wk .wkr .pn { white-space: normal; flex-shrink: 1; min-width: 0; line-height: 1.15; font-size: 0.875rem; text-align: left; }
@@ -264,8 +281,8 @@
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col:is(.c-salary) { width: 4rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col:is(.c-proj, .c-tgMed, .c-tgNuke, .c-tgP3x, .c-tgP4x) { width: 2.75rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-proj { width: 3rem; }
-  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-value { width: 2.75rem; }
-  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-own { width: 3.375rem; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-value { width: 3rem; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-own { width: 3.75rem; } /* a gap between Val and Own: "2.63" and "38.1%" read as one number */
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col:is(.c-min_pct, .c-max_pct) { width: 2.75rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) td.lim input { width: 2.375rem; }
   /* No row has a tag: the Tags column goes, header and cells (the desktop keeps a narrow one). */
