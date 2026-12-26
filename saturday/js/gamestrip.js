@@ -1,9 +1,9 @@
 // Game strip (D26) in the approved look (PROJECT.md Part 4 item 5): one tile per game on one row: kickoff and total, the two teams with logo, spread and implied total, then the popularity bar with
 // its rank (only when the game has real ownership numbers to sum) and the weather. Clicking a tile filters the table to that game; clicking the active tile again clears it. Every figure is the board's;
 // a line that is missing reads "line n/a" and its implied totals a dash, never 0. A toggle hides the bottom line of each tile; the choice is remembered in this browser.
-import { escapeHtml, kickoffClockPart, logoFor } from "./format.js?v=a6c506d1c2";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=a6c506d1c2";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=a6c506d1c2";
+import { escapeHtml, kickoffClockPart, logoFor } from "./format.js?v=4920f2171c";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=4920f2171c";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=4920f2171c";
 
 const COLLAPSE_KEY = "dfs.gamestrip.collapsed";
 
@@ -77,8 +77,9 @@ export function weatherText(game) {
   if (!w) return "";
   const parts = [];
   if (w.tempF != null) parts.push(`${w.tempF}°F`);
-  if (w.windMph != null) parts.push(`${w.windMph} mph`);
-  if (w.rainChance != null) parts.push(`${w.rainChance}% rain`);
+  // Non-breaking spaces: a narrow tile wraps between the figures, never between a figure and its unit.
+  if (w.windMph != null) parts.push(`${w.windMph}\u00a0mph`);
+  if (w.rainChance != null) parts.push(`${w.rainChance}%\u00a0rain`);
   return parts.join(" · ");
 }
 

@@ -2044,7 +2044,7 @@ button.qbs-set { border: 0; background: none; padding: 0.125rem 0.25rem; font: i
 /* 👁 2026-10-25 (team chip removed from rows with a logo, so the logo alone names the team): player-row.js logoToneClass flags a team whose dark-theme art is extreme (teams-data.js logoTone).
    A light mark (the Jets' white one) takes the team's own colour for its plate instead of the pale one; a dark mark (the Panthers') on a pool or list row gets a faint light edge. */
 .opt-p-logo.logo-tone-light { background: var(--tc, #333333); }
-.player-logo.logo-tone-dark { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.6)); }
+img.logo-tone-dark.logo-tone-dark { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.6)); }
 /* Optimizer-first step 5 (Adam 2026-10-18: "formatted the same way as the smaller ones ... just bigger"; D54, D70): the builder's nine slots draw the card row at 64px
    (the cards' 50px): logo 48px, name 16px, line 2 13px, figures 15px. A filled slot (.lineup-slot-card) is just that row (no Clear button since 2026-10-29: a click on it takes
    the man out); an Empty or "Not on this slate" slot keeps its label and the same 64px, so the column does not jump. Scoped to .lineup-slot-big: classic's nine slots and, since D81, Showdown's six.

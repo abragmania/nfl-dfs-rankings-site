@@ -1433,3 +1433,31 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html .nl #lineups:has(.cp) .lt-bar{position:static}
   html #sd-lineups-panel:has(.cp) :is(.sdl-bar,.sdl-actions,.dk-download){position:static}
 }
+/* A tablet's header buttons carry short words, so each row holds one line of text and the header stays two rows; the full words are the desktop's. */
+.nl .top .pn-short{display:none}
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html body .nl .top .pn-full{display:none}
+  html body .nl .top .pn-short{display:inline}
+  html body #classic-header .header-actions>.upload-btn{font-size:0}
+  html body #classic-header .header-actions>.upload-btn::after{content:"Upload CSV";font-size:0.75rem}
+  /* Showdown's salary reached the projection beside it, and DST its column's edge. */
+  html body .nl .tbl table.sd-pool-table col:is(.c-salary,.c-cptSalary){width:4.625rem}
+  html body .nl .tbl table.sd-pool-table col.c-pos{width:2.625rem}
+  /* A finger's height for the buttons on Lineups and Cash ranks, the Optimizer's GPP and Cash, and the filter boxes. */
+  html body .nl .opt :is(.oh button,.opt-chip,input.opt-input,#sd-opt-min-unique){min-height:2.25rem}
+  html body :is(#lineups,#sd-lineups-panel) :is(button.sm,button.sdl-btn,button.sdl-mini,button.saved-lineup-btn,button.ol,input.lt-q,input.sdl-filter){min-height:2.25rem}
+  html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun,.sp-seg-btn){min-height:2.25rem}
+  html body .nl :is(#filterbar,#sd-filterbar) input.search{min-height:2.25rem}
+}
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
+  html body #classic-header .top>#top-slates .mode-upload-tile{max-width:none;white-space:nowrap;font-size:0}
+  html body #classic-header .top>#top-slates .mode-upload-tile::after{content:"+ Showdown";font-size:1rem}
+  html body #classic-header .header-actions>.upload-btn{max-width:none;white-space:nowrap}
+  html body #classic-header .header-actions>.site-published{max-width:none;white-space:nowrap}
+  html body #classic-header .header-actions>.pull-group>.upload-info{flex:0 1 auto}
+}
+/* A tablet on its side: the header's tabs, slate tiles and buttons take a finger. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:landscape){
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.mode-upload-tile,.themes button,.header-actions .chip,.header-actions button,#tg-mode button){box-sizing:border-box;min-height:2.25rem}
+  html body #classic-header .top :is(.vtabs a,.mode-upload-tile,.header-actions>.upload-btn){display:inline-flex;align-items:center}
+}

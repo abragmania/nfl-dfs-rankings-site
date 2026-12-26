@@ -5,12 +5,12 @@
 // The tag is the header's one clock. In the app it says when the last FULL update finished (pulls, save and site publish), or since when updates have been
 // blocked; on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=3666d88264";
-import { localStamp, escapeHtml } from "./format.js?v=3666d88264";
-import { store } from "./state.js?v=3666d88264";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=3666d88264";
-import { rememberPull, forgetPull } from "./pull-known.js?v=3666d88264"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=3666d88264"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=d8123d1bd7";
+import { localStamp, escapeHtml } from "./format.js?v=d8123d1bd7";
+import { store } from "./state.js?v=d8123d1bd7";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=d8123d1bd7";
+import { rememberPull, forgetPull } from "./pull-known.js?v=d8123d1bd7"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=d8123d1bd7"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 5_000;
@@ -256,7 +256,12 @@ export function pressFailedView(answer, error) {
 
 /** The tag's markup beside the button: NBA's dot and words; "" with nothing to say. Pure. */
 export function pullTagHtml(v) {
-  return v.info ? `<i class="pndot"></i><span class="pntext">${escapeHtml(v.info)}</span>` : "";
+  if (!v.info) return "";
+  // A tablet's header shows the short words (look.css): the age and "Injuries and news as of" give way there.
+  const words = escapeHtml(v.info)
+    .replace(/^Injuries and news as of /, '<span class="pn-full">$&</span><span class="pn-short">News </span>')
+    .replace(/ \((?:just now|[^()]* ago)\)$/, '<span class="pn-full">$&</span>');
+  return `<i class="pndot"></i><span class="pntext">${words}</span>`;
 }
 
 let listedGames = [];

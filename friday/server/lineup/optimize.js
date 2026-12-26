@@ -16,14 +16,14 @@
 // { feasible: false, message, notes: [] } with a sentence a human can act on (PROJECT.md Part 4, Optimizer
 // screen: "infeasibility explained in a sentence"). A successful build carries its remarks in `notes` and leaves
 // `message` empty, so the UI can show the infeasibility sentence and the remarks in different places.
-import { warn } from "../lib/log.js?v=fad7f6992f";
-import { rowIsOut } from "../rank/sidelined.js?v=fad7f6992f"; // pure: the public site runs this in a browser (D71)
-import { countsTowardStack } from "./stack-rules.js?v=fad7f6992f";
-import { retiredObjectiveNote } from "./objective.js?v=fad7f6992f"; // pure; the note's one copy, re-exported so every importer keeps working
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=fad7f6992f"; // pure leaf: the ten minute limit and its sentence
-import { bestClassicExact } from "./multi.js?v=fad7f6992f"; // the exact search (Adam 2026-11-02); multi.js imports nothing from this file
-import { OBJECTIVES } from "./objectives.js?v=fad7f6992f";
-import { oneGameSentence } from "./dk-entries.js?v=fad7f6992f"; // pure; the one copy of DraftKings' two-games sentence
+import { warn } from "../lib/log.js?v=5eec48e26a";
+import { rowIsOut } from "../rank/sidelined.js?v=5eec48e26a"; // pure: the public site runs this in a browser (D71)
+import { countsTowardStack } from "./stack-rules.js?v=5eec48e26a";
+import { retiredObjectiveNote } from "./objective.js?v=5eec48e26a"; // pure; the note's one copy, re-exported so every importer keeps working
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=5eec48e26a"; // pure leaf: the ten minute limit and its sentence
+import { bestClassicExact } from "./multi.js?v=5eec48e26a"; // the exact search (Adam 2026-11-02); multi.js imports nothing from this file
+import { OBJECTIVES } from "./objectives.js?v=5eec48e26a";
+import { oneGameSentence } from "./dk-entries.js?v=5eec48e26a"; // pure; the one copy of DraftKings' two-games sentence
 
 export { retiredObjectiveNote };
 

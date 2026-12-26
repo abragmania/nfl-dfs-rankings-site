@@ -26,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=fad7f6992f";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=fad7f6992f";
+import { pctToLineups, minLineups } from "./multi.js?v=5eec48e26a";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=5eec48e26a";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -45,15 +45,15 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=fad7f6992f";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=fad7f6992f";
-import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=fad7f6992f"; // pure; share of lineups and maximum exposure (stage three)
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=fad7f6992f";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=fad7f6992f";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=fad7f6992f"; // the search pool and its notes
-import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=fad7f6992f"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=fad7f6992f";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=fad7f6992f"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=5eec48e26a";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=5eec48e26a";
+import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=5eec48e26a"; // pure; share of lineups and maximum exposure (stage three)
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=5eec48e26a";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=5eec48e26a";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=5eec48e26a"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=5eec48e26a"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=5eec48e26a";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=5eec48e26a"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -64,8 +64,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=fad7f6992f";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=fad7f6992f"; // R88 Max total own
+} from "./sd-variance.js?v=5eec48e26a";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=5eec48e26a"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -76,8 +76,8 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=fad7f6992f"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=fad7f6992f";
+} from "./showdown-gpp.js?v=5eec48e26a"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=5eec48e26a";
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -95,7 +95,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=fad7f6992f";
+} from "./showdown-multi-board.js?v=5eec48e26a";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
