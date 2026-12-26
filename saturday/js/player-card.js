@@ -5,10 +5,10 @@
 //
 // The controller (createPlayerCardController) is DOM-free: it takes a `view` and the data calls as arguments, so
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
-import { getPlayerCard } from "./api.js?v=beca1ced99";
-import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=beca1ced99";
-import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=beca1ced99";
-import { crossedNoteHtml } from "./limit-cross.js?v=beca1ced99";
+import { getPlayerCard } from "./api.js?v=cd8b5454b5";
+import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=cd8b5454b5";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=cd8b5454b5";
+import { crossedNoteHtml } from "./limit-cross.js?v=cd8b5454b5";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
@@ -60,14 +60,16 @@ export function createPlayerCardController({
   boardAsOf = () => null,
   boardOf = () => null,
   controls = null, // player-card-controls.js: the classic list's Lock, Exclude, Min % and Max %
+  sdControls = null, // showdown/card-controls.js: the same four for a Showdown's FLEX and Captain
   view,
 }) {
   let seq = 0;
   let card = null; // what is on the card, so a press on one of its controls draws it again
+  const readControls = (who, sd) => (sd ? sdControls?.read(who.id, sd) : controls?.read(who.id)) ?? null;
   function draw() {
     const { who, sd } = card;
     const row = findRow(who.id, sd) ?? null;
-    view.show(cardHtml({ ...card, row, controls: row && !sd ? (controls?.read(who.id) ?? null) : null }), who);
+    view.show(cardHtml({ ...card, row, controls: row ? readControls(who, sd) : null }), who);
   }
   async function open(target) {
     const mine = ++seq;
@@ -94,14 +96,20 @@ export function createPlayerCardController({
   }
   return {
     /** A press on the card's Lock or Exclude: the list's own toggle, then the card drawn from the new state. */
-    act(kind) {
-      if (!card || !controls) return;
-      controls[kind](card.who.id);
+    act(kind, seat) {
+      if (!card) return;
+      if (card.sd) sdControls?.[kind](card.who.id, card.sd, seat);
+      else controls?.[kind](card.who.id);
       draw();
     },
-    /** A Min % or Max % box closed with a good text. Only the Min-above-Max line changes: redrawing the card would swallow the press that closed the box. */
-    limit(field, text) {
-      if (!card || !controls) return null;
+    /** A Min % or Max % box closed with a good text. Only the Min-above-Max line changes: redrawing the card would swallow the press that closed the box. Answers the limits now held. */
+    limit(field, text, seat) {
+      if (!card) return null;
+      if (card.sd) {
+        sdControls?.limit(field, card.who.id, card.sd, seat, text);
+        return readControls(card.who, card.sd)?.seats.find((s) => s.kind === seat) ?? null;
+      }
+      if (!controls) return null;
       controls.limit(field === "min" ? "playerMin" : "playerMax", card.who.id, text);
       return controls.read(card.who.id);
     },
@@ -194,18 +202,22 @@ function withLimitBoxes(view, parse, save) {
       view.show(html, who);
       for (const el of view.dialog.querySelectorAll(".pc-limit")) {
         const field = el.dataset.cardLimit;
+        const seat = el.dataset.cardSeat; // a Showdown's "flex" or "cpt"; none on classic
         let now = null; // the state after the save
         wireLimitBox(el, {
-          selector: `[data-player-${field}="${who.id}"]`, // the row box's own, so a refused text is one refusal in both places
+          // the row box's own, so a refused text is one refusal in both places
+          selector: seat
+            ? `[data-sd-cap="${el.dataset.sdCap}"][data-id="${el.dataset.id}"]`
+            : `[data-player-${field}="${who.id}"]`,
           refusalText: (typed) =>
-            `${who.name}'s ${field === "max" ? "Max %" : "Min %"} was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
+            `${who.name}'s ${field === "max" ? "Max %" : "Min %"}${seat ? ` (${seat === "cpt" ? "Captain" : "FLEX"})` : ""} was not saved: "${String(typed).trim()}" is not a percent from 0 to 100, so his old limit stays. Fix the box or clear it.`,
           doc: document,
           parse,
           save: (text) => {
-            now = save(field, text);
+            now = save(field, text, seat);
           },
           afterSave: () => {
-            const note = view.dialog.querySelector(".pc-limit-note");
+            const note = el.closest(".pc-controls")?.querySelector(".pc-limit-note");
             if (note && now) note.innerHTML = crossedNoteHtml(now.min, now.max, parse);
           },
         });
@@ -221,7 +233,7 @@ function withLimitBoxes(view, parse, save) {
 let wired = false;
 
 /** Builds the dialog once and wires the page: the delegated name click, the backdrop and × to close, Esc, and Tab kept inside. */
-export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf, controls = null }) {
+export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf, controls = null, sdControls = null }) {
   if (wired) return;
   wired = true;
   const view = buildView();
@@ -231,14 +243,19 @@ export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf, controls = 
     boardAsOf,
     boardOf,
     controls,
-    view: controls ? withLimitBoxes(view, controls.parse, (field, text) => controller.limit(field, text)) : view,
+    sdControls,
+    view: controls
+      ? withLimitBoxes(view, controls.parse, (field, text, seat) => controller.limit(field, text, seat))
+      : view,
   });
   if (controls) {
     view.dialog.addEventListener("click", (e) => {
-      const act = e.target.closest?.("[data-card-act]")?.dataset.cardAct;
-      if (!act) return;
-      controller.act(act);
-      view.dialog.querySelector(`[data-card-act="${act}"]`)?.focus({ preventScroll: true });
+      const pressed = e.target.closest?.("[data-card-act]")?.dataset;
+      if (!pressed) return;
+      const { cardAct: act, cardSeat: seat } = pressed;
+      controller.act(act, seat);
+      const again = seat ? `[data-card-seat="${seat}"]` : "";
+      view.dialog.querySelector(`[data-card-act="${act}"]${again}`)?.focus({ preventScroll: true });
     });
   }
   // Names are keyboard stops: marked now, and again on whatever a list draws later (innerHTML redraws add new nodes).

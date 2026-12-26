@@ -9,8 +9,8 @@
 //   - A read answered while this page still has writes on their way is not taken; the slate is read again after the last one answers (finding 4).
 //   - Builds the server's file held but could not use are counted with why (finding 2, G62).
 //   - The site's stand-in, and the app in sample mode, answer keptInBrowser: `backend` is then "browser" and the caller keeps its builds as it did before.
-import { getKeptBuilds, postKeptBuilds } from "./api.js?v=8435947858";
-import { mergeRead, applyDiscard, applyRemove, droppedWords, NO_BUILD, GONE_BUILD } from "./kept-builds-core.js?v=8435947858";
+import { getKeptBuilds, postKeptBuilds } from "./api.js?v=3183e68451";
+import { mergeRead, applyDiscard, applyRemove, droppedWords, NO_BUILD, GONE_BUILD } from "./kept-builds-core.js?v=3183e68451";
 
 export const READING_WORDS = "Reading the recently generated lineups kept on the server.";
 export const readFailedWords = (why) =>

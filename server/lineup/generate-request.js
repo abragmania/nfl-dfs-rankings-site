@@ -17,25 +17,25 @@ import {
   pairBreak,
   lockedQbBlocksRow,
   qbEntryByKey,
-} from "./multi.js?v=8435947858";
-import { retiredObjectiveNote } from "./optimize.js?v=8435947858";
-import { OBJECTIVES } from "./objectives.js?v=8435947858";
-import { validateIdArray } from "./id-checks.js?v=8435947858";
-import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=8435947858";
-import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=8435947858";
-import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=8435947858";
-import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=8435947858";
-import { validateLineupRules } from "./if-rules.js?v=8435947858"; // group limits and if-then rules (Adam 2:13 PM 12-24)
-import { lineupModeOf } from "../lineups/validate.js?v=8435947858";
+} from "./multi.js?v=3183e68451";
+import { retiredObjectiveNote } from "./optimize.js?v=3183e68451";
+import { OBJECTIVES } from "./objectives.js?v=3183e68451";
+import { validateIdArray } from "./id-checks.js?v=3183e68451";
+import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=3183e68451";
+import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=3183e68451";
+import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=3183e68451";
+import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=3183e68451";
+import { validateLineupRules } from "./if-rules.js?v=3183e68451"; // group limits and if-then rules (Adam 2:13 PM 12-24)
+import { lineupModeOf } from "../lineups/validate.js?v=3183e68451";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=8435947858";
-import { validateCountRules, poolShortfalls } from "./count-rules.js?v=8435947858";
-import { applyNo } from "./no-list.js?v=8435947858";
-import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=8435947858"; // R88 Max total own
+} from "./sd-variance.js?v=3183e68451";
+import { validateCountRules, poolShortfalls } from "./count-rules.js?v=3183e68451";
+import { applyNo } from "./no-list.js?v=3183e68451";
+import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=3183e68451"; // R88 Max total own
 
 // An older saved request may still carry the D55 rule keys D73 replaced; they are accepted (and must be booleans).
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];

@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=f8204e9ce1";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=f8204e9ce1";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=f8204e9ce1";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=f8204e9ce1";
-import { refusalNoteHtml } from "./limit-box.js?v=f8204e9ce1";
-import { crossedNoteHtml } from "./limit-cross.js?v=f8204e9ce1";
-import { gameLogTableHtml } from "./player-card-log.js?v=f8204e9ce1";
-import { twogunCallsOut } from "./out.js?v=f8204e9ce1";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=f8204e9ce1";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=d23fb23e04";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=d23fb23e04";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=d23fb23e04";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=d23fb23e04";
+import { refusalNoteHtml } from "./limit-box.js?v=d23fb23e04";
+import { crossedNoteHtml } from "./limit-cross.js?v=d23fb23e04";
+import { gameLogTableHtml } from "./player-card-log.js?v=d23fb23e04";
+import { twogunCallsOut } from "./out.js?v=d23fb23e04";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=d23fb23e04";
 
 const dash = "—";
 
@@ -68,7 +68,7 @@ export function bioLineHtml(bio) {
     ["Age", bio.age != null ? `${bio.age} yo` : null],
     ["College", college],
     ["Experience", exp],
-    ["Draft", draftText(bio.draft)],
+    ["Draft", draftText(bio.draft) === null ? null : `Drafted ${draftText(bio.draft)}`],
   ];
   return `<div class="pc-bio">${parts.map(([label, v]) => `<span title="${label}">${v == null ? dash : escapeHtml(v)}</span>`).join("")}</div>`;
 }
@@ -86,10 +86,8 @@ export function ratingTier(v) {
 /** The Madden rating box (D64): the number, the rank among his position, and which weekly update it is. */
 export function ratingBoxHtml(rating) {
   if (!rating || rating.current == null) return "";
-  const rank =
-    rating.posRank && rating.posCount
-      ? `#${rating.posRank} of ${rating.posCount} ${rating.maddenPos ?? ""}`.trim()
-      : "";
+  const pos = rating.maddenPos === "HB" ? "RB" : (rating.maddenPos ?? ""); // Madden's HB is the RB everywhere else on the card
+  const rank = rating.posRank && rating.posCount ? `#${rating.posRank} of ${rating.posCount} ${pos}`.trim() : "";
   const week = /week-(\d+)/.exec(rating.iteration ?? "");
   return `<div class="pc-grade ${ratingTier(rating.current)}" title="Madden ratings, from NFLDepthCharts${week ? `, week ${week[1]} update` : ""}">
     <div class="pc-grade-num">${escapeHtml(rating.current)}</div>
@@ -98,9 +96,16 @@ export function ratingBoxHtml(rating) {
   </div>`;
 }
 
+/** A card line's "15:05 ET" as the header writes a time, "3:05 PM ET". The stored form stays 24-hour, because stamps are ordered by it. */
+const twelveHour = (text) =>
+  String(text).replace(
+    /\b(\d{2}):(\d{2}) ET\b/g,
+    (_, h, m) => `${Number(h) % 12 || 12}:${m} ${Number(h) >= 12 ? "PM" : "AM"} ET`,
+  );
+
 function stampText(iso) {
   const s = localStamp(iso);
-  return s ? `${s.monthDay} ${s.clock} ET` : "an unknown time";
+  return s ? twelveHour(`${s.monthDay} ${s.clock} ET`) : "an unknown time";
 }
 
 const labelOf = (board, id, kind) =>
@@ -252,18 +257,19 @@ export function figureSources(row, board) {
 const isShowdownRow = (row) => row?.cptSalary !== undefined && row?.ownFlex !== undefined;
 
 const cell = (label, value, title = "") =>
-  `<div class="pc-fig"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="pc-fig-label">${label}</span><span class="pc-fig-value">${value}</span></div>`;
+  `<div class="pc-fig"${title ? ` title="${escapeHtml(twelveHour(title))}"` : ""}><span class="pc-fig-label">${label}</span><span class="pc-fig-value">${value}</span></div>`;
 
-/** A classic row's Val and TwoGun figures as the pool prints them; a figure the board does not hold is a dash, never 0. */
+const numText = (v, text) => (typeof v === "number" && Number.isFinite(v) ? text(v) : dash);
+const valueCell = (row) => cell("Val", numText(row.value, dec2), "Val: projection per $1,000 of salary");
+
+/** A classic row's TwoGun figures as the pool prints them; a figure the board does not hold is a dash, never 0. */
 function extraFigures(row) {
-  const num = (v, text) => (typeof v === "number" && Number.isFinite(v) ? text(v) : dash);
-  return [
-    cell("Val", num(row.value, dec2), "Val: projection per $1,000 of salary"),
-    ...TG_COLUMNS.map((c) => cell(c.key === "tgMed" ? "Median" : c.label, num(row.tg?.[c.field], dec1), c.title)),
-  ].join("");
+  return TG_COLUMNS.map((c) =>
+    cell(c.key === "tgMed" ? "Median" : c.label, numText(row.tg?.[c.field], dec1), c.title),
+  ).join("");
 }
 
-/** The figures of the clicked row: Sal, Proj and Own, then on classic Val, Median, Nuke, 3x% and 4x% (a Showdown row instead has CPT Sal, CPT Proj and CPT Own), with the injury tag. */
+/** The figures of the clicked row in the list's order: Sal, Proj, Val, Own, then on classic Median, Nuke, 3x% and 4x% (a Showdown row instead has CPT Sal, CPT Proj and CPT Own), with the injury tag. */
 function figuresHtml(row, src) {
   const showdown = isShowdownRow(row);
   const own = showdown ? row.ownFlex : row.own;
@@ -278,6 +284,7 @@ function figuresHtml(row, src) {
           `Captain: 1.5x his projection. ${src.proj}`,
         )
       : "",
+    valueCell(row),
     cell("Own", pct1(own) ?? dash, own == null ? "No source has published ownership for him" : src.own),
     showdown && row.ownCpt != null ? cell("CPT Own", pct1(row.ownCpt), `Captain ownership. ${src.ownCpt}`) : "",
     showdown ? "" : extraFigures(row),
@@ -302,7 +309,10 @@ function stampsHtml(row, src) {
         src.ownCpt.replace(/^Ownership/, "Captain ownership"),
       ]
     : [src.sal, src.proj, src.own];
-  return `<div class="pc-strip-source">${lines.filter(Boolean).map(escapeHtml).join("<br>")}</div>`;
+  return `<div class="pc-strip-source">${lines
+    .filter(Boolean)
+    .map((line) => escapeHtml(twelveHour(line)))
+    .join("<br>")}</div>`;
 }
 
 /** The figures with their stamps under them (the card itself puts the stamps at its foot). */
@@ -318,30 +328,55 @@ export function newsHtml(row) {
   const note = String(row?.injury?.comment ?? "").trim();
   if (!note) return "";
   const from = row.injury.source === "ESPN injuries" ? "ESPN" : (row.injury.source ?? "unnamed source");
-  const when = whenShort(row.injury.date) ?? "date missing";
+  const when = twelveHour(whenShort(row.injury.date) ?? "date missing");
   return `<div class="pc-note pc-news"><span class="pc-news-src">${escapeHtml(from)} note, ${escapeHtml(when)}</span> ${escapeHtml(note)}</div>`;
 }
 
-/** Lock, Exclude, Min % and Max % (`c`: player-card-controls.js read), the pool row's own state; "" when the card has none. */
+/**
+ * Lock, Exclude, Min % and Max %, the pool row's own state; "" when the card has none. `c` is the classic list's read
+ * (player-card-controls.js) or a Showdown's (showdown/card-controls.js), whose `seats` draw one line each for FLEX and Captain.
+ */
 export function controlsHtml(c) {
   if (!c) return "";
   const id = escapeHtml(c.id);
-  const button = (act, on, label, icon, disabled = false) =>
-    `<button type="button" class="pc-ctl pc-ctl-${act}${on ? " on" : ""}" data-card-act="${act}" aria-pressed="${on}"${disabled ? " disabled" : ""}>${icon}<span>${label}</span></button>`;
-  const box = (field, label, text) => {
-    const selector = `[data-player-${field}="${c.id}"]`;
-    const bad = Number.isNaN(c.parse(text));
-    return `<label class="pc-limit-cell">${label} <input type="text" inputmode="decimal" maxlength="5" class="pc-limit${bad ? " invalid" : ""}" data-card-limit="${field}" data-player-${field}="${id}" value="${escapeHtml(text)}" />${refusalNoteHtml(selector)}</label>`;
+  const line = (s, seat) => {
+    const seatAttr = seat ? ` data-card-seat="${seat}"` : "";
+    const button = (act, on, label, icon, disabled) =>
+      `<button type="button" class="pc-ctl pc-ctl-${act}${on ? " on" : ""}" data-card-act="${act}"${seatAttr} aria-pressed="${on}"${disabled ? " disabled" : ""}>${icon}<span>${label}</span></button>`;
+    // A box wears its pool row box's own attributes, so a refused text is one refusal in both places.
+    const box = (field, label, text) => {
+      const poolField = `${seat}${field === "min" ? "Min" : "Max"}`;
+      const selector = seat ? `[data-sd-cap="${poolField}"][data-id="${c.id}"]` : `[data-player-${field}="${c.id}"]`;
+      const own = seat ? `data-sd-cap="${poolField}" data-id="${id}"` : `data-player-${field}="${id}"`;
+      const bad = Number.isNaN(c.parse(text));
+      return `<label class="pc-limit-cell">${label} <input type="text" inputmode="decimal" maxlength="5" class="pc-limit${bad ? " invalid" : ""}" data-card-limit="${field}"${seatAttr} ${own} value="${escapeHtml(text)}" />${refusalNoteHtml(selector)}</label>`;
+    };
+    const limits = s.showLimits
+      ? `${box("min", "Min %", s.min)}${box("max", "Max %", s.max)}<span class="pc-limit-note">${crossedNoteHtml(s.min, s.max, c.parse)}</span>`
+      : "";
+    const name = seat ? `<span class="pc-ctl-seat">${s.label}</span>` : "";
+    return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${limits}`;
   };
-  const limits = c.showLimits
-    ? `${box("min", "Min %", c.min)}${box("max", "Max %", c.max)}<span class="pc-limit-note">${crossedNoteHtml(c.min, c.max, c.parse)}</span>`
-    : "";
-  return `<div class="pc-controls">${button("lock", c.locked, c.locked ? "Locked" : "Lock", LOCK_ICON, c.excluded)}${button("exclude", c.excluded, c.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON)}${limits}${c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : ""}</div>`;
+  const message = c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : "";
+  if (!c.seats) return `<div class="pc-controls">${line(c, "")}${message}</div>`;
+  return `${c.seats.map((s) => `<div class="pc-controls">${line(s, s.kind)}</div>`).join("")}${message ? `<div class="pc-controls">${message}</div>` : ""}`;
 }
 
-/** This week's matchup for a classic row: the board's opponent and line, and what his opponent's defense has allowed his position (`m`: server/playercard/matchup.js). A missing figure is a dash. */
+/** A Showdown row with its game's line (board.game, as the game tile shows it), for the matchup block; a missing figure stays missing. */
+function withGameLine(row, game) {
+  const spread = typeof game?.spread === "number" ? game.spread : null;
+  const favorite = game?.favorite ?? null;
+  return {
+    ...row,
+    total: game?.total ?? null,
+    impliedTotal: game?.implied?.[row.team] ?? null,
+    spread: spread === null || !favorite ? spread : favorite === row.team ? -Math.abs(spread) : Math.abs(spread),
+  };
+}
+
+/** This week's matchup for a row: the board's opponent and line, and what his opponent's defense has allowed his position (`m`: server/playercard/matchup.js). A missing figure is a dash. */
 export function matchupHtml(row, m) {
-  if (!row || isShowdownRow(row)) return "";
+  if (!row) return "";
   const num = (v) => (typeof v === "number" && Number.isFinite(v) ? String(Math.round(v * 10) / 10) : dash);
   const spread =
     typeof row.spread === "number" && Number.isFinite(row.spread)
@@ -424,7 +459,7 @@ function headHtml(who, row, data) {
 
 /**
  * The whole card. `ctx` = { who: {id, name, team, pos}, row (the clicked list row or null), state: "loading" | "error" |
- * "ready", data (the route's answer), message (for "error"), asOf (the board's generatedAt), controls (classic only) }.
+ * "ready", data (the route's answer), message (for "error"), asOf (the board's generatedAt), controls (controlsHtml) }.
  */
 export function cardHtml(ctx) {
   const { who, row, state, data } = ctx;
@@ -435,7 +470,7 @@ export function cardHtml(ctx) {
     return `${top}<div class="pc-note" role="status">Loading his page from NFLDepthCharts…</div>${stamps}`;
   if (state === "error")
     return `${top}<div class="pc-note pc-note-error" role="alert">${escapeHtml(ctx.message ?? "The player card could not be loaded.")}</div>${stamps}`;
-  const matchup = matchupHtml(row, data.matchup);
+  const matchup = matchupHtml(row && isShowdownRow(row) ? withGameLine(row, ctx.board?.game) : row, data.matchup);
   if (!data.found)
     return `${top}<div class="pc-note">${escapeHtml(data.message ?? "No player card.")}</div>${matchup}${data.source ? sourceLineHtml(data) : ""}${stamps}`;
   const log = data.gameLog

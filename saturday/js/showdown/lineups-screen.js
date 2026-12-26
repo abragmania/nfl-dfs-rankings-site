@@ -1,19 +1,19 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=beca1ced99";
-import { nextExpSort } from "../lineup-exposure.js?v=beca1ced99";
-import { heightVar } from "../pin-list.js?v=beca1ced99";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=beca1ced99";
-import { uniqueSavedName } from "../lineup.js?v=beca1ced99";
-import { postShowdownLineup } from "./api.js?v=beca1ced99";
-import { requestFailureText } from "./read-json.js?v=beca1ced99";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=beca1ced99";
-import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=beca1ced99";
-import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=beca1ced99";
-import { cardMeterHtml } from "./optimizer-view.js?v=beca1ced99";
-import { saveExp } from "./view-memory.js?v=beca1ced99";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=beca1ced99";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=cd8b5454b5";
+import { nextExpSort } from "../lineup-exposure.js?v=cd8b5454b5";
+import { heightVar } from "../pin-list.js?v=cd8b5454b5";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=cd8b5454b5";
+import { uniqueSavedName } from "../lineup.js?v=cd8b5454b5";
+import { postShowdownLineup } from "./api.js?v=cd8b5454b5";
+import { requestFailureText } from "./read-json.js?v=cd8b5454b5";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=cd8b5454b5";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=cd8b5454b5";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=cd8b5454b5";
+import { cardMeterHtml } from "./optimizer-view.js?v=cd8b5454b5";
+import { saveExp } from "./view-memory.js?v=cd8b5454b5";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=cd8b5454b5";
 import {
   keptBuilds,
   keptNote,
@@ -26,8 +26,8 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=beca1ced99";
-import { takeWantedView } from "./lineups-nav.js?v=beca1ced99";
+} from "./lineups-store.js?v=cd8b5454b5";
+import { takeWantedView } from "./lineups-nav.js?v=cd8b5454b5";
 import {
   freshUi,
   controlBarHtml,
@@ -35,21 +35,21 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=beca1ced99";
-import { statusLineHtml } from "../row-message.js?v=beca1ced99";
-import { fitNames } from "../look-row.js?v=beca1ced99"; // NBA parity batch 7
-import { nextSort } from "../lineup-sort.js?v=beca1ced99"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=beca1ced99";
+} from "./lineups-view.js?v=cd8b5454b5";
+import { statusLineHtml } from "../row-message.js?v=cd8b5454b5";
+import { fitNames } from "../look-row.js?v=cd8b5454b5"; // NBA parity batch 7
+import { nextSort } from "../lineup-sort.js?v=cd8b5454b5"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=cd8b5454b5";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=beca1ced99"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=beca1ced99";
-import { wireSpots } from "../saved-spots.js?v=beca1ced99";
-import { showdownSpots } from "./sd-spots.js?v=beca1ced99"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=cd8b5454b5"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=cd8b5454b5";
+import { wireSpots } from "../saved-spots.js?v=cd8b5454b5";
+import { showdownSpots } from "./sd-spots.js?v=cd8b5454b5"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
