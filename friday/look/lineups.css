@@ -67,8 +67,14 @@ html .nl #lineups .crow.lead .sn1.snwrap{flex-wrap:wrap;row-gap:0}
 html .nl #lineups .crow.lead .sn1.snwrap .pn{white-space:normal;text-align:left}
 /* A Showdown Captain's salary has five digits ($16,500): its column is a quarter rem wider than classic's. */
 html :is(#sd-lineups-panel .sd-look,.sd-gpp-fill-card .sd-look) .crow.lead.lr{grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 3.125rem 2rem 2.5rem}
+/* An upright phone folds Sort and Mode behind one line saying what is set (lineup-sort.js sortFoldHtml); a wider screen never draws the line. */
+html :is(#lineups,#sd-lineups-panel) .sort-fold{display:none}
 /* An upright phone: the cards' names one step smaller, so the longest shows whole and clear of the opponent beside it. */
 @media (max-width:599px){
+  html .nl #lineups .sort-fold,html #sd-lineups-panel .sort-fold{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;box-sizing:border-box;width:100%;min-height:2.25rem;text-align:left}
+  html .nl #lineups .sort-fold::after,html #sd-lineups-panel .sort-fold::after{content:"▸";color:var(--dim)}
+  html .nl #lineups .sort-fold[aria-expanded="true"]::after,html #sd-lineups-panel .sort-fold[aria-expanded="true"]::after{content:"▾"}
+  html .nl #lineups .lt-bar .sort-fold[aria-expanded="false"]~.lt-sort,html #sd-lineups-panel .sdl-bar .sort-fold[aria-expanded="false"]~.sdl-group{display:none}
   html .nl #lineups .lt-cards .crow.lead .pn,html #sd-lineups-panel .sd-look .crow.lead .pn{font-size:0.75rem}
   html .nl #lineups .lt-cards .sn1 .gmx{padding-left:0.25rem}
   /* A Showdown's name also carries his position: the slot box and figure columns give up what they do not use. */

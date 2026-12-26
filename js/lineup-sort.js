@@ -1,7 +1,7 @@
 // Sort options for the New and Saved lineups lists, and the GPP `Popularity` sort (Adam 2026-10-17: sort by proj, own% and median; the readings
 // themselves are lineup-contrarian.js). Pure; lineup.js imports it and holds the state. Nothing here reads the server.
-import { shownTotal } from "./totals.js?v=731d8df351";
-import { escapeHtml, dec1 } from "./format.js?v=731d8df351";
+import { shownTotal } from "./totals.js?v=5f5a1038dc";
+import { escapeHtml, dec1 } from "./format.js?v=5f5a1038dc";
 
 const finite = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const POPULARITY_TITLE = "The nine men's total Own against the field's; least popular first";
@@ -119,6 +119,27 @@ export function sortRowHtml(tab, keys, current) {
     return `<button type="button" class="opt-sort-btn${on ? " active" : ""}" data-action="opt-sort" data-tab="${tab}" data-key="${k.key}" aria-pressed="${on}" title="${escapeHtml(k.title)}">${escapeHtml(k.label)}${arrow}</button>`;
   });
   return `<div class="opt-sort" role="group" aria-label="Sort lineups"><span class="opt-sort-label">Sort:</span>${buttons.join("")}</div>`;
+}
+
+/** The key the Lineups tab's phone fold is remembered under (lineup-view.js openSetops). */
+export const SORT_FOLD_KEY = "lineups-sort";
+
+/** The phone's one line over the Lineups tab's Sort and Mode, saying what is set; `sort` null (Compare sorts by its own headings) says the Mode
+ *  alone. A wider screen never draws it (lineups.css). */
+export function sortFoldHtml(open, sort, mode) {
+  const words = [sort ? `Sort: ${sort}` : null, `Mode: ${mode}`].filter(Boolean).join(" · ");
+  return `<button type="button" class="chip sort-fold" data-sort-fold aria-expanded="${open}">${escapeHtml(words)}</button>`;
+}
+
+/** A tap opens or closes the fold in place; `openSet` is openSetops, which remembers it. The bar is not redrawn. */
+export function wireSortFold(root, openSet) {
+  const button = root.querySelector("[data-sort-fold]");
+  button?.addEventListener("click", () => {
+    const open = !openSet.has(SORT_FOLD_KEY);
+    if (open) openSet.add(SORT_FOLD_KEY);
+    else openSet.delete(SORT_FOLD_KEY);
+    button.setAttribute("aria-expanded", String(open));
+  });
 }
 
 /** A card's median text off the sort's own figure (Adam 2026-10-18: sum the median like the projection, print it, sort by it): "Median 118.4";
