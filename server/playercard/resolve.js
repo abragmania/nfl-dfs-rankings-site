@@ -1,7 +1,7 @@
 // Matches one DraftKings player to one player on his club's NFLDepthCharts team file. Pure and fail closed: any doubt
 // is "no card", never a stand-in, and the search never leaves his own club's file. Used by the app's server and the
 // public site's browser (D6 amended 2026-10-18).
-import { nameKey, lastKey, firstKey } from "../lib/names.js?v=5f5a1038dc";
+import { nameKey, lastKey, firstKey } from "../lib/names.js?v=fdfe90bcf1";
 
 // Nicknames and the names they stand for, frozen. Tier B accepts a first-name difference only through this table or as a
 // prefix of three or more letters (Chig / Chigoziem); anything else is unknown, never a guess.

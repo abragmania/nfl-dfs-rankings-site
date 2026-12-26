@@ -5,10 +5,10 @@
 //
 // The controller (createPlayerCardController) is DOM-free: it takes a `view` and the data calls as arguments, so
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
-import { getPlayerCard } from "./api.js?v=e1f36f7294";
-import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=e1f36f7294";
-import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=e1f36f7294";
-import { crossedNoteHtml } from "./limit-cross.js?v=e1f36f7294";
+import { getPlayerCard } from "./api.js?v=610fefacb7";
+import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=610fefacb7";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=610fefacb7";
+import { crossedNoteHtml } from "./limit-cross.js?v=610fefacb7";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
