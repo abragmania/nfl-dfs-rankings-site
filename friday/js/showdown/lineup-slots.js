@@ -1,11 +1,11 @@
 // The Showdown builder's six slots (one Captain, five FLEX), in the classic working lineup's rows (look-row.js lookRowHtml / lookEmptyRowHtml, 2026-11-13: one row design on both screens):
 // slot box, team logo, name, the muted matchup, then salary, projection and ownership. Every function takes the placed slots as { cpt, flex } ({id} or null each); lineup.js owns them.
-import { escapeHtml } from "../format.js?v=0f0b847bda";
-import { lookMan } from "../look-adapter.js?v=0f0b847bda";
-import { lookRowHtml, lookEmptyRowHtml } from "../look-row.js?v=0f0b847bda";
-import { showdownPalette } from "./lineup-look.js?v=0f0b847bda";
-import { findRow } from "./lineup-saved.js?v=0f0b847bda";
-import { playerFigures, reasonHtml, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=0f0b847bda";
+import { escapeHtml } from "../format.js?v=a4c288231e";
+import { lookMan } from "../look-adapter.js?v=a4c288231e";
+import { lookRowHtml, lookEmptyRowHtml } from "../look-row.js?v=a4c288231e";
+import { showdownPalette } from "./lineup-look.js?v=a4c288231e";
+import { findRow } from "./lineup-saved.js?v=a4c288231e";
+import { playerFigures, reasonHtml, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=a4c288231e";
 // A slot's note (beside his name) carries what the old "$ · proj · own" line carried after the figures (D29: a missing figure reads missing, never zero): a man not on
 // TwoGun's board reads "(not on TwoGun's board, 0%)" (Q8), a blank ownership its reason, a listed-Out projection TwoGun's own figure on hover.
 export function notesHtml({ notOnBoard, missingReason, projNote }) {

@@ -59,6 +59,8 @@ html[data-theme="light"] .nl{--no:#c2185b}
 .nl #gamestrip .gh2{flex-direction:column;align-items:flex-start;gap:0}
 .nl #gamestrip .gh2 .wx:empty::before{content:"\00a0"}
 .nl .game .side>*{min-width:0}
+/* The ring a closed player card leaves round the name is drawn inside it, so it never covers the matchup line below. */
+.nl td.pl .l1 .name:focus-visible{outline-width:1px;outline-offset:-1px}
 /* 2. Filter bar: the first row never wraps, so Columns stays beside the chips; the search box gives way first. */
 @media (min-width:901px){
   .nl #filterbar .tools{flex-wrap:nowrap}

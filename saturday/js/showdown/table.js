@@ -2,9 +2,9 @@
 // td.ctl, td.pl with .who / .l1 / .l2, td.num.sal, td.num.proj, td.num.bar.own, td.num.bar.val, td.bmp, td.lim), so the one look sheet (public/look/) draws both pools. Same columns as before
 // (no Lev, standard A2): Player, Sal, CPT Sal, Proj, CPT Proj, Own, CPT Own, Val (one column: Captain value is identical to FLEX value since Captain price and points are both 1.5x);
 // words per optimizer standard D1, 2026-11-03. The pool's cells carry the star and the typed Proj and Own editors through `hooks` (B2, B3; showdown/pool-edit.js).
-import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=d395cefc6a";
-import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=d395cefc6a";
-import { adamTouched } from "../out.js?v=d395cefc6a"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
+import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=318c4c9236";
+import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=318c4c9236";
+import { adamTouched } from "../out.js?v=318c4c9236"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
 import {
   playerLineHtml,
   showPos,
@@ -13,11 +13,11 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "../player-row.js?v=d395cefc6a";
-import { cardNameHtml } from "../lineup-card.js?v=d395cefc6a";
-import { chipTime } from "../card-gone.js?v=d395cefc6a"; // the one kickoff text
-import { sdShowAll } from "./show-all.js?v=d395cefc6a";
-import { rowWithGame } from "./lineup-slots.js?v=d395cefc6a";
+} from "../player-row.js?v=318c4c9236";
+import { cardNameHtml } from "../lineup-card.js?v=318c4c9236";
+import { chipTime } from "../card-gone.js?v=318c4c9236"; // the one kickoff text
+import { sdShowAll } from "./show-all.js?v=318c4c9236";
+import { rowWithGame } from "./lineup-slots.js?v=318c4c9236";
 
 /** The rows a Showdown list shows: every man with the Showdown's own `Show all players` on (C24: not classic's switch), else without the men listed out (D45). */
 export function shownRows(rows, showAll = sdShowAll(), { keepTouched = false } = {}) {
@@ -59,9 +59,10 @@ export const SD_PILL = false; // D80: a Showdown row has no home/away or totals,
 export const sdLine = (row, opts = {}) =>
   playerLineHtml(row, { pos: showPos(SD_POS_FILTER), posHtml: posPillHtml, pill: SD_PILL, tag: "main", ...opts });
 
-/** The Val cell's inside: `row.value` with its grade (row.valueGrade) as the grade's colour, a dash when there is none. */
+/** The Val cell's inside: `row.value` with its grade (row.valueGrade) as the grade's colour, empty when there is none
+ *  (the row's Proj already says "no proj"; no bare dash stands where a number belongs). */
 export function gradedValueHtml(row) {
-  if (row.value == null || Number.isNaN(row.value)) return "—";
+  if (row.value == null || Number.isNaN(row.value)) return "";
   const cls = row.valueGrade ? ` grade-${row.valueGrade}` : "";
   return `<span class="grade-cell${cls}">${dec2(row.value)}</span>`;
 }

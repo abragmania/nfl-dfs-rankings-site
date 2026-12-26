@@ -1,9 +1,9 @@
 // The Log tab (Adam 12-14: the Log tab ported from NBA DFS): every projection-related change on the loaded main slate, newest first, with a search, team chips and a By filter. It reads
 // GET /api/change-log (server/changelog/route.js) when it is shown, when the slate changes and after each pull finishes (pull-now.js sends PULL_FINISHED_EVENT); on the public site the same address is
 // the baked copy (tools/publish.mjs rewrites the whole literal below to baked/change-log.json, as it does the Tracked players page's). Nothing here writes. The markup and filters are log-view.js.
-import { escapeHtml } from "./format.js?v=d395cefc6a";
-import { barHtml, foldWords, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js?v=d395cefc6a";
-import { browserStorage } from "./memory.js?v=d395cefc6a";
+import { escapeHtml } from "./format.js?v=318c4c9236";
+import { barHtml, foldWords, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js?v=318c4c9236";
+import { browserStorage } from "./memory.js?v=318c4c9236";
 
 export const PULL_FINISHED_EVENT = "nfl-pull-finished";
 const CHANGE_LOG_URL = "baked/change-log.json";

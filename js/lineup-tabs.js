@@ -1,7 +1,7 @@
 // The classic Optimizer's GPP and Cash tabs (optimizer standard Part F, Adam 5:12 PM 2026-11-04; the Showdown's showdown/optimizer-tabs.js, the pattern): what each tab keeps for itself besides its
 // lineup, locks and excludes (memory.js per slate and mode) and its settings: the batch it built, the messages and filter that belong to that batch and which of New or Saved it shows. lineup.js makes these fields of
 // `opt` properties that read and write the tab on screen (`opt.tabs[opt.mode]`); a build that ends after a tab switch writes to the tab it was made for (lineup-optimizer.js doGenerate). Page-only, like the batch.
-import { newTab, bindTabFields } from "./showdown/optimizer-tabs.js?v=48f44d226d";
+import { newTab, bindTabFields } from "./showdown/optimizer-tabs.js?v=731d8df351";
 
 /** One tab with nothing built: the Showdown's fields (the batch, its messages and filter) and which of New or Saved it shows (D74). */
 export function newClassicTab() {

@@ -134,9 +134,9 @@
   .nl #sd-pool-tbl #sd-tbody tr.pool-sizer { display: none; } /* a collapsed table row only; as a flex row it would take room */
   .nl #sd-pool-tbl :is(#sd-thead th, #sd-tbody td) { box-sizing: border-box; position: static; width: auto; height: auto; min-width: 0; padding: 0; border: 0; box-shadow: none; }
   .nl #sd-pool-tbl :is(#sd-thead th.pl, #sd-tbody td.pl) { flex: 0 0 calc(100% - 10.25rem); overflow: hidden; text-align: left; }
-  .nl #sd-pool-tbl :is(#sd-thead th.k-sal, #sd-tbody td.sal) { flex: 0 0 3.75rem; text-align: right; }
-  .nl #sd-pool-tbl :is(#sd-thead th.k-proj, #sd-tbody td.proj) { flex: 0 0 3.5rem; text-align: right; } /* "no proj" clear of the salary */
-  .nl #sd-pool-tbl :is(#sd-thead th.k-own, #sd-tbody td.own) { flex: 0 0 3rem; text-align: right; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-sal, #sd-tbody td.sal) { flex: 0 0 3.25rem; text-align: right; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-proj, #sd-tbody td.proj) { flex: 0 0 3rem; text-align: right; } /* "no proj" clear of the salary */
+  .nl #sd-pool-tbl :is(#sd-thead th.k-own, #sd-tbody td.own) { flex: 0 0 2.5rem; text-align: right; }
   .nl #sd-pool-tbl #sd-thead th { white-space: normal; line-height: 1.1; } /* "CPT Sal" takes two lines on the Captain list, never prints over its neighbor */
   .nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own),.nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
   .nl #sd-pool-tbl #sd-tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
@@ -154,9 +154,9 @@
   .nl .tbl:not(#sd-pool-tbl) #tbody tr.pool-sizer { display: none; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th, #tbody td) { height: auto; border: 0; box-shadow: none; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th.pl, #tbody td.pl) { flex: 0 0 calc(100% - 10.25rem); overflow: hidden; text-align: left; }
-  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-sal, #tbody td.sal) { flex: 0 0 3.75rem; text-align: right; }
-  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-proj, #tbody td.proj) { flex: 0 0 3.5rem; text-align: right; }
-  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-own, #tbody td.own) { flex: 0 0 3rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-sal, #tbody td.sal) { flex: 0 0 3.25rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-proj, #tbody td.proj) { flex: 0 0 2.875rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-own, #tbody td.own) { flex: 0 0 2.625rem; text-align: right; }
   .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own), .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
   .nl .tbl:not(#sd-pool-tbl) #tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
   .nl .tbl:not(#sd-pool-tbl) #thead th { padding: 0; } /* the desktop's side padding pushed the sort arrow onto Sal */
@@ -180,6 +180,13 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj { flex: 0 0 2.75rem; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-own,
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.own { flex: 0 0 2.875rem; }
+  /* The room the figures give up goes to the name, so a long one keeps one line beside its Q. */
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .who { gap: 0.25rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .who .logo { width: 1.25rem; height: 1.25rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 { column-gap: 0.1875rem; }
+  /* The laptop's side padding on the figures (1.125rem after Proj) is blank space here. */
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.sal, .proj, .own),
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th:is(.k-sal, .k-proj, .k-own) { padding-left: 0.125rem; padding-right: 0.125rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id] { position: relative; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id]::before { content: ""; order: 1; flex: 0 0 100%; height: 0; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id] > td.ctl { order: 2; flex: 0 0 2.25rem; }
@@ -204,9 +211,9 @@
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.pl:not(#x):not(#y),
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl:not(#x):not(#y) { flex: 1 1 0; min-width: 0; } /* outranks the lists' fixed name widths above */
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val,
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id] > td.val { display: block !important; flex: 0 0 2.5rem; min-width: 0; padding: 0; text-align: right; font-size: 0.8125rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id] > td.val { display: block !important; flex: 0 0 2.125rem; min-width: 0; padding: 0; text-align: right; font-size: 0.8125rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.val :is(.v, .grade-cell) { min-width: 0; margin: 0; padding: 0; font-size: 0.8125rem; }
-  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val { flex: 0 0 2.5rem; min-width: 0; padding: 0; }
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val { flex: 0 0 2.125rem; min-width: 0; padding: 0; }
   .nl .colpop { left: auto; right: 0; } /* the Columns list opens leftwards, inside the screen */
 }
 @media (min-width: 600px) and (max-width: 900px) {
@@ -263,7 +270,8 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) :is(td.ctl button, td.bmp .bump-btn):not(.on, .active) { border-color: transparent; background: none; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.875rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 { height: 1.375rem; line-height: 1.375rem; }
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 .name { font-size: 1.125rem; }
+  /* The line height is the box's: at board.css's 1rem the tails of y and g were sliced off. */
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l1 .name { font-size: 1.125rem; line-height: 1.375rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l2 { font-size: 0.8125rem; line-height: 1rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.k-pos, .sal, .own, .val),
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.sal, .own, .val) :is(.v, .bump-fig, .grade-cell, .editable-cell) { font-size: 1.0625rem; }
@@ -274,7 +282,7 @@
   /* Classic: the figure columns sit close and the panel gives a little, so the TwoGun columns through 4x% show with no swipe. */
   .nl .work:not(.sd-work) { grid-template-columns: minmax(0, 1fr) 23.5rem; }
   .nl .work:not(.sd-work) > .opt .topgo .go { padding-left: 0.25rem; padding-right: 0.25rem; } /* "Build 5 GPP lineups" on one line */
-  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-player { width: 15.25rem; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-player { width: 15.75rem; } /* "Rhamondre Stevenson" and his Q at the size of the names round him */
   /* Narrower figure tracks in that panel, so a seated man's name shows whole, wrapping at its space. */
   .nl .work:not(.sd-work) > .opt .lu.wk .wkh, .nl .work:not(.sd-work) > .opt .lu.wk .wkr { grid-template-columns: 2.25rem 1.375rem minmax(0, 1fr) 3.5rem 2.25rem 2.75rem 1.5rem; column-gap: 0.25rem; }
   .nl .work:not(.sd-work) > .opt .lu.wk .wkr .pn { white-space: normal; flex-shrink: 1; min-width: 0; line-height: 1.15; font-size: 0.875rem; text-align: left; }
@@ -294,6 +302,17 @@
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #thead tr:not(.bandrow) th:not(.ctl, .bmp) { font-size: 0.75rem; padding-left: 0.125rem; padding-right: 0.125rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #tbody td.num { padding-left: 0.125rem; padding-right: 0.125rem; }
   .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #thead th.pl { padding-left: 0.375rem; }
+  /* The row's own buttons as large as the row takes: 2.2rem (31px) wide, nearly the row's height, with glyphs and words that read. */
+  .nl .tbl table.lineup-pool-table col:is(.c-star, .c-in, .c-lock, .c-no, .c-exclude) { width: 2.2rem; }
+  .nl .tbl table.lineup-pool-table:has(col.c-star) { --plleft: 2.2rem; }
+  .nl .tbl table.lineup-pool-table col.c-thumbs { width: 4.25rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button:is(button, .sd-row-in) { width: 2.2rem; height: 2.75rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-btn { min-width: 2.125rem; width: 2.125rem; height: 2.75rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.star-btn { font-size: 1.375rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.row-ico { font-size: 1.125rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.row-ico.sd-row-in { font-size: 0.75rem; letter-spacing: -0.03em; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.nob { font-size: 0.875rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) :is(td.ctl button, td.bmp .bump-btn) svg { width: 1.25rem !important; height: 1.25rem !important; } /* over the icons' own inline 0.8125rem (look-row.js) */
 }
 
 /* ---- The full-screen list: the Optimizer panel is hidden and the table takes the whole width ---- */
