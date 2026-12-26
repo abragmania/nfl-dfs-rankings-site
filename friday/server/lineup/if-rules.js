@@ -17,6 +17,9 @@
 //           "Stack every (or one) QB with at least 2 WR/TE from the same team / the opposing team / the same game"
 //   { kind: "limit", pos: [..], side: "team"|"game", n, unless: [{ pos: [..], side: "team"|"opp" }], join: "and"|"or" }
 //           "Limit RB/WR/TE from the same team to 1, unless paired with QB or opposing WR"
+//   { kind: "pick", op: "atMost"|"atLeast"|"exactly", n, who: [ids], stack: true|false }
+//           the quick player limit (Adam 2:32 PM 12-26): "At most 1 of Chase and Higgins", a group limit on two or more picked men; with "at most" only, `stack` ("except in
+//           stacks") lets a man whose own team's QB is in the lineup (any seat on Showdown) not count toward it, the men whose QB is absent still held to n (rules repo 2:34 PM)
 // and any rule but a raise or cut may carry `share` (1-99: of the lineups its IF holds in, at least that percent keep it; a group limit's IF holds in every lineup), and a group
 // limit `maxExposure` (0-99: the lineups meeting it are at most that percent of the build). Both are switched on lineup by lineup as the build goes (pacedRulesFor), never bent
 // past: a lineup that cannot keep a share rule is made without it and the shortfall is said after the build (pacedNotes).
@@ -387,7 +390,7 @@ function readRule(raw, N, draft, fmt = CLASSIC_FORMAT) {
   if (raw.sentence !== undefined && raw.sentence !== null) {
     if ((raw.if !== undefined && raw.if !== null) || (Array.isArray(raw.then) && raw.then.length))
       return fail(`${label} is a ready-made sentence, so it takes no IF or THEN of its own.`);
-    const read = readSentence(raw.sentence, label, fmt);
+    const read = readSentence(raw.sentence, label, fmt, draft);
     if (read.error) return read;
     const pace = readPace(raw, label, { sentence: true, cond: null, then: [] });
     if (pace.error) return pace;
@@ -450,12 +453,26 @@ function readPace(raw, label, { sentence, cond, then }) {
   return { pace };
 }
 
-/** One ready-made position sentence checked: { sentence } (canonical) or { error }. */
-function readSentence(raw, label, fmt) {
+/** One ready-made sentence checked: { sentence } (canonical) or { error }. `draft`: the page's unfinished rule, where a player limit may still lack its men. */
+function readSentence(raw, label, fmt, draft = false) {
   const L = `${label}'s sentence`;
   if (!isObj(raw)) return fail(`${L} is not a sentence.`);
   const most = fmt.size - 1;
   const unknown = (allowed) => Object.keys(raw).find((k) => !allowed.includes(k));
+  if (raw.kind === "pick") {
+    const extra = unknown(["kind", "op", "n", "who", "stack"]);
+    if (extra !== undefined) return fail(`${L} has an unknown field: ${extra}.`);
+    if (!["atLeast", "atMost", "exactly"].includes(raw.op)) return fail(`${L} must say at most, at least or exactly.`);
+    const set = readSet({ who: raw.who }, L, draft, false, fmt);
+    if (set.error) return set;
+    if (set.set.who.length < 2 && !draft) return fail(`${L} needs two or more players picked.`);
+    const bad = countError(raw.op, raw.n, set.set, L, draft, fmt);
+    if (bad) return fail(bad);
+    const stack = raw.stack === undefined || raw.stack === null ? false : raw.stack;
+    if (typeof stack !== "boolean") return fail(`${L}'s "except in stacks" must be true or false.`);
+    if (stack && raw.op !== "atMost") return fail(`${L}: "except in stacks" goes with "at most" only.`);
+    return { sentence: { kind: "pick", op: raw.op, n: raw.n, who: set.set.who, stack } };
+  }
   if (raw.kind === "stack") {
     const extra = unknown(["kind", "every", "pos", "op", "n", "with", "side"]);
     if (extra !== undefined) return fail(`${L} has an unknown field: ${extra}.`);
@@ -509,7 +526,7 @@ function readSentence(raw, label, fmt) {
     if (join !== "and" && join !== "or") return fail(`${L}'s pairings are joined by and or or.`);
     return { sentence: { kind: "limit", pos: pos.pos, side: raw.side, n: raw.n, unless, join } };
   }
-  return fail(`${L} must be a stack or a limit.`);
+  return fail(`${L} must be a stack, a position limit or a player limit.`);
 }
 
 /**
@@ -559,6 +576,7 @@ export function namedIds(rule) {
   };
   walk(rule.if);
   for (const e of rule.then ?? []) fromSet(e.set);
+  if (rule.sentence?.kind === "pick") fromSet(rule.sentence);
   return [...out];
 }
 
@@ -614,10 +632,14 @@ export function effectWords(effect, nameOf = plainName, trigger = null) {
   return `${OP_WORD[effect.op]} ${effect.n} of ${setWords(effect.set, nameOf)}`;
 }
 
-/** The whole rule as a sentence: "Every lineup: at most 1 of RB in KC@BUF", "If Allen is in the lineup, then at least 2 of BUF WR/TE". */
-export function ruleSentence(rule, nameOf = plainName) {
+/**
+ * The whole rule as a sentence: "Every lineup: at most 1 of RB in KC@BUF", "If Allen is in the lineup, then at least 2 of BUF WR/TE", "At most 1 of Chase and Higgins, except in a
+ * stack with Burrow". `more`: { teamOf(id), qbOf(team) } optional, for a player limit's QB by name (pickWords).
+ */
+export function ruleSentence(rule, nameOf = plainName, more = {}) {
   const pace = paceWords(rule);
   const tail = pace ? `, ${pace}` : "";
+  if (rule.sentence?.kind === "pick") return `${pickWords(rule.sentence, nameOf, more)}${tail}`;
   if (rule.sentence) return `${sentenceWords(rule.sentence)}${tail}`;
   const trigger = rule.if ? ruleTrigger(rule.if) : null;
   const then = (rule.then ?? []).map((e) => effectWords(e, nameOf, trigger)).join("; ") || "(no THEN yet)";
@@ -628,11 +650,28 @@ export function ruleSentence(rule, nameOf = plainName) {
 
 /** A ready-made sentence in words: "Stack every QB with at least 2 WR/TE from the same team", "Limit RB/WR/TE from the same team to 1, unless paired with QB or opposing WR". */
 export function sentenceWords(s) {
+  if (s.kind === "pick") return pickWords(s);
   if (s.kind === "stack")
     return `Stack ${s.every ? "every" : "one"} ${s.pos.join("/")} with ${OP_WORD[s.op]} ${s.n} ${s.with.join("/")} from ${SIDE_WORD[s.side]}`;
   const pairs = (s.unless ?? []).map((u) => `${u.side === "opp" ? "opposing " : ""}${u.pos.join("/")}`);
   const unless = pairs.length ? `, unless paired with ${pairs.join(s.join === "and" ? " and " : " or ")}` : "";
   return `Limit ${s.pos.join("/")} from the same ${s.side} to ${s.n}${unless}`;
+}
+
+/**
+ * A player limit in words: "At most 1 of Chase and Higgins", and with "except in stacks" ", except in a stack with Burrow" when the men share one team whose QB `more.qbOf(team)`
+ * names (`more.teamOf(id)` each man's team), ", except in a stack with their QB" when their one team's QB is not known, ", except a man stacked with his own QB" for men of two or
+ * more teams.
+ */
+export function pickWords(s, nameOf = plainName, more = {}) {
+  const op = OP_WORD[s.op];
+  const head = `${op.charAt(0).toUpperCase()}${op.slice(1)} ${s.n} of ${setWords({ who: s.who }, nameOf)}`;
+  if (!s.stack || s.op !== "atMost") return head;
+  const teams = new Set(s.who.map((id) => upper(more.teamOf?.(id))));
+  if (teams.size > 1) return `${head}, except a man stacked with his own QB`;
+  const [team] = [...teams];
+  const qb = team ? (more.qbOf?.(team) ?? null) : null;
+  return `${head}, except in a stack with ${qb ?? "their QB"}`;
 }
 
 /** A rule's share of lineups and maximum exposure in words ("in 40% of lineups", "in at most 30% of lineups", "in 20% to 30% of lineups"), "" when it has neither. */
@@ -790,7 +829,7 @@ export function compileLineupRules(rules, ctx) {
       }
     }
     // A ready-made sentence becomes if-then rules of the one shape, one or two for each team or game of the slate (sentencePieces).
-    const pieces = rule.sentence ? sentencePieces(rule.sentence, slate, fmt) : null;
+    const pieces = rule.sentence ? sentencePieces(rule.sentence, slate, fmt, ctx.manOf) : null;
     if (pieces && !pieces.length) why.push("no team or game on this slate fits it");
     // A rule off for another reason names the men it could not pick too, as before.
     if (why.length) for (const d of left) why.push(`${nameOf(d.id)} ${ctx.offWhy(d.id)}`);
@@ -871,8 +910,10 @@ function slateScope(teams, games) {
  * stack only once: where the stacked positions hold his own ("every WR with at least 1 WR from the same team"), his team's count must be one more, so the positions he may hold are
  * split into those inside the stacked set and those outside it. "Every" is one rule per team (or game) and split; "one" is a single rule whose IF, "no team (or game) has such a
  * stack", must never hold. A limit is a group limit per team (or game) whose IF is "not paired"; a pairing a team can never have (an opposing one with no opponent) is never met.
+ * A player limit is its picked group's limit (pickPieces; `manOf(id)` gives each man's team for "except in stacks").
  */
-export function sentencePieces(s, scope, fmt = CLASSIC_FORMAT) {
+export function sentencePieces(s, scope, fmt = CLASSIC_FORMAT, manOf = null) {
+  if (s.kind === "pick") return pickPieces(s, fmt, manOf);
   const count = (set, op, n) => ({ count: set, op, n });
   const meets = (set, op, n) =>
     op === "exactly" ? { and: [count(set, "atLeast", n), count(set, "atMost", n)] } : count(set, op, n);
@@ -931,13 +972,55 @@ export function sentencePieces(s, scope, fmt = CLASSIC_FORMAT) {
 }
 
 /**
+ * A player limit as rules of the one shape. Plain, or "at least" and "exactly": the group limit on the picked men. "At most n, except in stacks": a man whose own team's QB is
+ * in the lineup does not count, so the men whose QB is absent are held to n. Written as group limits on the existing counts: for each way the lineup's QBs can leave a set S of
+ * the picked men's teams without their QB, "IF no QB of S is in, THEN at most n of the men of S" (a man whose team is not known always counts). The one S that is exactly the
+ * teams whose QB is absent asks the rule itself; a smaller S only asks part of it. Only the S a lineup can leave are written: the other teams, those whose QB is in, number at
+ * most the QBs a lineup holds (one in classic). A limit no lineup can break (no more men than n) is left out, and when every one is, the plain limit stands for the rule.
+ */
+function pickPieces(s, fmt, manOf) {
+  const plain = [{ if: null, then: [{ set: { who: s.who }, op: s.op, n: s.n }] }];
+  if (!s.stack || s.op !== "atMost") return plain;
+  const byTeam = new Map();
+  const always = [];
+  for (const id of s.who) {
+    const team = upper(manOf?.(id)?.team);
+    if (!team) always.push(id);
+    else byTeam.set(team, [...(byTeam.get(team) ?? []), id]);
+  }
+  const teams = [...byTeam.keys()].sort();
+  const qbRoom = Math.min(teams.length, fmt.roles ? fmt.size : POS_MAX.QB);
+  const qbIn = (team) => ({ count: { team, pos: ["QB"] }, op: "atLeast", n: 1 });
+  const pieces = [];
+  // Every set of teams whose QB is in, from none up to the QBs a lineup can hold; the rest are S.
+  const walk = (from, inTeams) => {
+    const absent = teams.filter((t) => !inTeams.includes(t));
+    const men = [...always, ...absent.flatMap((t) => byTeam.get(t))];
+    if (men.length > s.n) {
+      const tests = absent.map(qbIn);
+      const cond = !tests.length ? null : { not: tests.length === 1 ? tests[0] : { or: tests } };
+      pieces.push({ if: cond, then: [{ set: { who: men }, op: "atMost", n: s.n }] });
+    }
+    if (inTeams.length >= qbRoom) return;
+    for (let i = from; i < teams.length; i++) walk(i + 1, [...inTeams, teams[i]]);
+  };
+  walk(0, []);
+  return pieces.length ? pieces : plain;
+}
+
+/**
  * Why a rule can no longer be met once the men in `left` ([{ id, why }], the build cannot pick them) are left out of its groups: one sentence for each "require at least" or
  * "require exactly" whose picked group no longer holds enough of the men still in it (`fmt`: the lineup's format, for a Showdown group's seats), none when it still can.
  */
 function unmetWhy(rule, left, nameOf, fmt) {
   const leftIds = new Set(left.map((d) => d.id));
   const out = [];
-  for (const e of rule.then) {
+  // A player limit's "at least" or "exactly" is its picked group's, the same as a group limit's.
+  const pick =
+    rule.sentence?.kind === "pick"
+      ? [{ set: { who: rule.sentence.who }, op: rule.sentence.op, n: rule.sentence.n }]
+      : [];
+  for (const e of [...rule.then, ...pick]) {
     if (!Array.isArray(e.set.who) || !(e.op === "atLeast" || e.op === "exactly") || !(e.n > 0)) continue;
     if (!e.set.who.some((id) => leftIds.has(id))) continue;
     const rest = { ...e.set, who: e.set.who.filter((id) => !leftIds.has(id)) };

@@ -22,8 +22,8 @@ import {
   isPaced,
   isForbid,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=7a5b7ce653";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=7a5b7ce653";
+} from "./if-rules.js?v=a09acb2d4c";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=a09acb2d4c";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });
@@ -97,7 +97,14 @@ export function rulesByPerson(rules, personOf) {
     if ("not" in c) return { not: cond(c.not) };
     return "and" in c ? { and: c.and.map(cond) } : { or: c.or.map(cond) };
   };
-  return rules.map((r) => ({ ...r, if: cond(r.if), then: r.then.map((e) => ({ ...e, set: set(e.set) })) }));
+  // A player limit's picked men are read the same way.
+  const sentence = (s) => (s?.kind === "pick" ? { ...s, who: [...new Set(s.who.map(p))] } : s);
+  return rules.map((r) => ({
+    ...r,
+    if: cond(r.if),
+    then: r.then.map((e) => ({ ...e, set: set(e.set) })),
+    ...(r.sentence ? { sentence: sentence(r.sentence) } : {}),
+  }));
 }
 
 /** The showdown's one game as the rules read it, and both ways it may be written ("ATL@GB" and "GB@ATL"). */

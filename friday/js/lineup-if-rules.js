@@ -10,8 +10,8 @@
 // beside its line and left out of the Build with a note. Pure apart from the console warning in cleanStoredLineupRules and the wiring, which takes its page state as arguments.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=db1f7d1413";
-import { teamLogoHtml } from "./player-row.js?v=db1f7d1413";
+import { escapeHtml } from "./format.js?v=7ce4506bd4";
+import { teamLogoHtml } from "./player-row.js?v=7ce4506bd4";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -27,7 +27,7 @@ import {
   SHOWDOWN_FORMAT,
   MAX_UNLESS,
   impossibleWords,
-} from "../server/lineup/if-rules.js?v=db1f7d1413";
+} from "../server/lineup/if-rules.js?v=7ce4506bd4";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };
@@ -132,6 +132,14 @@ const JOIN_CHOICES = Object.freeze([
   ["or", "any of these"],
   ["and", "all of these"],
 ]);
+// The quick player limit (Adam 2:32 PM 12-26): "At most / at least / exactly [N] of [these men]", and with "at most" an "except in stacks" tick.
+const PICK_OP_CHOICES = Object.freeze([
+  ["atMost", "At most"],
+  ["atLeast", "At least"],
+  ["exactly", "Exactly"],
+]);
+const PICK_STACK_TIP =
+  "Ticked: a picked man whose own team's QB is in the lineup does not count toward this limit; the picked men whose QB is not in are still held to it. On Showdown the QB counts at Captain or FLEX.";
 // Said on the hover only: a share or a maximum shapes a batch, so the one-lineup tools leave it out and keep every other rule.
 const ONE_LINEUP_WORDS =
   "A share of lineups and a maximum shape Build only: Swaps, Fill the rest and the hint keep every other rule, and treat a 0% maximum as a forbid.";
@@ -249,9 +257,11 @@ export function addLineupRule(rules, kind, parts) {
       ? { kind: "stack", every: true, pos: ["QB"], op: "atLeast", n: 1, with: ["WR", "TE"], side: "team" }
       : kind === "poslimit"
         ? { kind: "limit", pos: ["RB", "WR", "TE"], side: "team", n: 2, unless: [], join: "or" }
-        : null;
+        : kind === "pick"
+          ? { kind: "pick", op: "atMost", n: 1, who: [], stack: false }
+          : null;
   if (sentence) {
-    const name = `${kind === "stack" ? "Stack" : "Position limit"} ${n}`;
+    const name = `${kind === "stack" ? "Stack" : kind === "pick" ? "Player limit" : "Position limit"} ${n}`;
     return { rules: [...(rules ?? []), { id, name, on: true, if: null, then: [], sentence }], id };
   }
   const rule =
@@ -349,7 +359,9 @@ function editSentence(s, field, value, view) {
   else if (field === "s-op") {
     s.op = String(value);
     if (s.op === "atLeast" && s.n < 1) s.n = 1; // "at least 0" stacks nothing
-  } else if (field === "s-n") {
+    if (s.kind === "pick" && s.op !== "atMost") s.stack = false; // "except in stacks" goes with "at most" only
+  } else if (field === "s-stack" && s.kind === "pick") s.stack = Boolean(value);
+  else if (field === "s-n") {
     const n = whole(value);
     if (!Number.isInteger(n) || n > size - 1) return { msg: `The count is a whole number from 0 to ${size - 1}.` };
     s.n = n;
@@ -409,6 +421,17 @@ export function editLineupRule(rules, id, path, field, value, view) {
       const made = editSentence(rule.sentence, field, value, view);
       if (made) return made;
     }
+    return done();
+  }
+  if (path === "p" && rule.sentence?.kind === "pick") {
+    // The player limit's picked men: one added by name or from the list, or ×.
+    const s = rule.sentence;
+    if (field === "who-add") {
+      const pid = view.idOf(value);
+      if (pid === null) return { msg: `No player called ${String(value).trim() || "that"} is on this slate.` };
+      if (!s.who.includes(pid)) s.who.push(pid);
+    } else if (field === "who-del") s.who = s.who.filter((x) => x !== String(value));
+    else return { msg: "That choice is not one this rule knows." };
     return done();
   }
   if (path.startsWith("u.") && rule.sentence?.kind === "limit") {
@@ -785,7 +808,7 @@ function ruleHtml(rule, view) {
   const open = uiOf(view).open.has(rid);
   const why = incompleteWhy(rule, checkOpts(view));
   const onBox = `<input type="checkbox" class="lr-on" ${field(rid, "", "on")}${rule.on ? " checked" : ""} aria-label="${escapeHtml(`${rule.name} on or off`)}" title="On or off" />`;
-  const sentence = ruleSentence(rule, view.nameOf);
+  const sentence = ruleSentence(rule, view.nameOf, { teamOf: view.teamOf, qbOf: view.qbOf });
   // The last Build switched it off as impossible: said on its header as an unfinished rule is, the reason on the hover and on a tap (tap-tip.js), no note line under it.
   const offTag =
     !why && switchedOff(rule, uiOf(view))
@@ -838,6 +861,23 @@ function sentenceHtml(rule, view) {
   const box = (f, n) =>
     `<input class="lr-n" ${field(rid, "", f)} inputmode="numeric" maxlength="1" autocomplete="off" value="${escapeHtml(n ?? "")}" aria-label="How many" />`;
   const sides = (list) => (view.showdown ? list.filter(([v]) => v !== "game") : list);
+  if (s.kind === "pick") {
+    // "[At most] [1] of", the picked men one per line with ×, the box that adds the next, and with "at most" the "except in stacks" tick, its meaning on the hover and a tap.
+    const head = `<div class="lr-line">${grp(sel(rid, "", "s-op", PICK_OP_CHOICES, s.op, "At most, at least or exactly"), box("s-n", s.n), "<span>of</span>")}${under(rid, "", "s-n", view)}</div>`;
+    const chips = s.who
+      .map(
+        (pid) =>
+          `<span class="ovc lr-chip lr-row">${manLogo(view, pid)}<span class="lr-nm">${escapeHtml(view.nameOf(pid))}</span><button type="button" data-lr-rule="${escapeHtml(rid)}" data-lr-path="p" data-lr-op="who-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out of this rule">×</button></span>`,
+      )
+      .join("");
+    const add = `<span class="lr-add">${nameBox(rid, "p", "who-add", "add a player", view)}${pickBtn(rid, "p", "who", view)}${under(rid, "p", "who-add", view)}</span>`;
+    const men = `<div class="lr-line"><span class="lr-men">${chips}${add}</span></div>`;
+    const tick =
+      s.op === "atMost"
+        ? `<div class="lr-line"><span class="lr-count"><input type="checkbox" ${field(rid, "", "s-stack")}${s.stack ? " checked" : ""} aria-label="Except in stacks" /><span class="tap-tip" title="${escapeHtml(PICK_STACK_TIP)}">except in stacks</span></span></div>`
+        : "";
+    return `<div class="lr-part"><span class="lr-key">PLAYERS</span><div>${head}${men}${tick}</div></div>`;
+  }
   if (s.kind === "stack") {
     const line = `<div class="lr-line">${grp("<span>Stack</span>", sel(rid, "", "s-every", EVERY_CHOICES, s.every ? "every" : "one", "Every or one"))}${posSel(rid, "", "s-pos", s.pos, view, "Position stacked")}${grp("<span>with</span>", sel(rid, "", "s-op", STACK_OP_CHOICES, s.op, "At least, at most or exactly"), box("s-n", s.n))}${under(rid, "", "s-n", view)}${posSel(rid, "", "s-with", s.with, view, "Positions with him")}${grp("<span>from</span>", sel(rid, "", "s-side", sides(STACK_SIDE_CHOICES), s.side, "Which side"))}</div>`;
     return `<div class="lr-part"><span class="lr-key">STACK</span><div>${line}</div></div>`;
@@ -881,7 +921,7 @@ function paceHtml(rule, view) {
 export function lineupRulesHtml(rules, view, dropped = 0) {
   const list = rules ?? [];
   const full = list.length >= MAX_LINEUP_RULES;
-  const add = `<div class="lr-line lr-adds"><button type="button" class="ov" data-lr-op="add-limit"${full ? " disabled" : ""}>+ group limit</button><button type="button" class="ov" data-lr-op="add-if"${full ? " disabled" : ""}>+ if-then rule</button><button type="button" class="ov" data-lr-op="add-stack"${full ? " disabled" : ""}>+ stack</button><button type="button" class="ov" data-lr-op="add-poslimit"${full ? " disabled" : ""}>+ position limit</button>${dropped ? `<span class="lr-hint">${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read</span>` : ""}</div>`;
+  const add = `<div class="lr-line lr-adds"><button type="button" class="ov" data-lr-op="add-limit"${full ? " disabled" : ""}>+ group limit</button><button type="button" class="ov" data-lr-op="add-if"${full ? " disabled" : ""}>+ if-then rule</button><button type="button" class="ov" data-lr-op="add-stack"${full ? " disabled" : ""}>+ stack</button><button type="button" class="ov" data-lr-op="add-poslimit"${full ? " disabled" : ""}>+ position limit</button><button type="button" class="ov" data-lr-op="add-pick"${full ? " disabled" : ""}>+ player limit</button>${dropped ? `<span class="lr-hint">${dropped} remembered ${dropped === 1 ? "rule" : "rules"} could not be read</span>` : ""}</div>`;
   const ui = uiOf(view);
   const body = list.map((r) => ruleHtml(r, view)).join("");
   // A refusal already drawn under its box is not said again; one with no box (an add button's) stays here.
@@ -905,6 +945,17 @@ export function playerView(rows) {
     if (!byLabel.has(label.toLowerCase())) byLabel.set(label.toLowerCase(), id);
     players.push({ id, label });
   }
+  // A team's QB for a player limit's words ("except in a stack with Burrow"): its QB with the highest projection, the one the board expects to play; with no QB projected
+  // (an Out starter's salary can still be the highest) none is named and the words say "their QB".
+  const qbByTeam = new Map();
+  for (const r of rows ?? []) {
+    if (!r || String(r.pos ?? "").toUpperCase() !== "QB") continue;
+    const team = String(r.team ?? "").toUpperCase();
+    const proj = Number(r.override?.proj ?? r.proj);
+    if (!(proj > 0)) continue;
+    const best = qbByTeam.get(team);
+    if (!best || proj > best.proj) qbByTeam.set(team, { name: r.name ?? String(r.id), proj });
+  }
   const byName = new Map();
   for (const [id, { name }] of byId) {
     const key = String(name).toLowerCase();
@@ -914,6 +965,7 @@ export function playerView(rows) {
     players,
     nameOf: (id) => byId.get(String(id))?.name ?? `player ${id}`,
     teamOf: (id) => byId.get(String(id))?.team ?? "",
+    qbOf: (team) => qbByTeam.get(String(team ?? "").toUpperCase())?.name ?? null,
     labelOf: (id) => byId.get(String(id))?.label ?? String(id),
     idOf: (text) => {
       const t = String(text ?? "")
@@ -951,6 +1003,7 @@ const ADD_KIND = Object.freeze({
   "add-if": "if",
   "add-stack": "stack",
   "add-poslimit": "poslimit",
+  "add-pick": "pick",
 });
 
 /**
@@ -1024,24 +1077,42 @@ export function wireLineupRules(root, ctx) {
       }
     });
   });
+  // "Pick from list": one listener per editor state, on the window in the capture phase, so it runs before every listener on the page (the name's card, the row's seat-on-click,
+  // a tap's tip) and a tap anywhere on a pool row, his name included, only adds him to the rule. It reads this draw's wiring when it runs, so a pool or rules block drawn
+  // again since is still the one it serves.
   const pool = ctx.pool ?? root.querySelector("#lineup-pool");
-  if (pool && !pool.dataset.lrPickWired) {
-    pool.dataset.lrPickWired = "1";
-    pool.addEventListener(
+  const poolSel = pool?.id ? `#${pool.id}` : "#lineup-pool";
+  const had = PICK_WIRING.has(lrUi);
+  PICK_WIRING.set(lrUi, { ctx, apply, poolSel });
+  if (!had)
+    globalThis.addEventListener?.(
       "click",
       (ev) => {
-        if (!lrUi.pick || ctx.active?.() === false) return; // Cash has no rules: its row clicks stay its own
-        const target = ev.target;
-        if (target?.closest?.("button, input, select, a, label")) return; // Lock, Exclude, the boxes keep their own jobs
-        const row = target?.closest?.("tr[data-id]");
-        if (!row) return;
+        const w = PICK_WIRING.get(lrUi);
+        if (!lrUi.pick || !w || w.ctx.active?.() === false) return; // Cash has no rules: its row clicks stay its own
+        const id = pickRowId(ev.target, w.poolSel);
+        if (id === null) return;
         ev.preventDefault();
-        ev.stopPropagation();
-        const made = pickIntoRule(ctx.get(), lrUi.pick, row.dataset.id, ctx.view());
+        ev.stopImmediatePropagation();
+        const made = pickIntoRule(w.ctx.get(), lrUi.pick, id, w.ctx.view());
         if (!made.msg && !made.keep) lrUi.pick = null;
-        apply(made);
+        w.apply(made);
       },
       true,
     );
-  }
+}
+
+/** Each editor state's latest wiring for its "Pick from list" listener (wireLineupRules). */
+const PICK_WIRING = new Map();
+
+/**
+ * The player id a tap picks while "Pick from list" is on: the id of the pool row (inside `poolSel`) the tap landed in, anywhere on it, his name included; null for a tap on one
+ * of the row's real controls (Lock, Exclude, the star, a box, a link), which keep their jobs, or outside the pool.
+ */
+export function pickRowId(target, poolSel = "#lineup-pool") {
+  if (!target?.closest) return null;
+  if (target.closest("button, input, select, textarea, a, label")) return null;
+  const row = target.closest("tr[data-id]");
+  if (!row || !row.closest?.(poolSel)) return null;
+  return row.dataset?.id ?? null;
 }
