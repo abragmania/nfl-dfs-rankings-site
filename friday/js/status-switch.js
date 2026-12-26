@@ -3,9 +3,9 @@
 // classic and Showdown pools (a click cycles it) and as a short "Player status" table on the Sources page (sources-page.js).
 // Auto is the sources' word; In clears every out reading (no badge, not hidden, not zeroed); Out hides him and counts him 0.
 // Markup, the cycle and the write's wiring only; the writes are the callers' (app.js, showdown/pool-edit-ctx.js, the Sources page).
-import { escapeHtml } from "./format.js?v=7a524b5e7e";
-import { rowIsOut, STATUS_INFO } from "./table.js?v=7a524b5e7e";
-import { untagged, twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION, rowList } from "./out.js?v=7a524b5e7e";
+import { escapeHtml } from "./format.js?v=f8204e9ce1";
+import { rowIsOut, STATUS_INFO } from "./table.js?v=f8204e9ce1";
+import { untagged, twogunCallsOut, inNeedsNumber, TYPE_A_PROJECTION, rowList } from "./out.js?v=f8204e9ce1";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 

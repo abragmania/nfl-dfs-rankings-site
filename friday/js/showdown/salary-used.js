@@ -2,7 +2,8 @@
 // of the salary cap. It opens on all GPP nights together, each night weighted the same, with one night at a time in the picker and CASH on
 // its own (never pooled with GPP, R102). The figures come from GET /api/showdown/salary-used (server/showdown/salary-field.js, from the
 // contest digests). On the public site tools/publish.mjs rewrites that one URL in this file to the baked copy, baked/showdown/salary-used.json (D71).
-import { escapeHtml, money } from "../format.js?v=7a524b5e7e";
+import "../look-only.js?v=f8204e9ce1"; // before every other import: under ?look=1 no request may leave without its header
+import { escapeHtml, money } from "../format.js?v=f8204e9ce1";
 
 const BAND_STEP = 500;
 const SALARY_CAP = 50000;
@@ -178,7 +179,7 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && document.getElementById("su-view")) {
-  const { wireThemeToggle } = await import("../header.js?v=7a524b5e7e");
+  const { wireThemeToggle } = await import("../header.js?v=f8204e9ce1");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
   init();
 }
