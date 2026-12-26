@@ -10,18 +10,18 @@
 //     (makeSiteShowdownApi), with "Apply to every game" over the published games. A slate or game whose inputs were not published, sample data,
 //     or the server saying writable:false, is read-only with every control disabled and no save (sample data and the unpublished: built from
 //     the board the page holds, sources-page-board.js).
-import { escapeHtml } from "./format.js?v=9f6dc5490f";
-import { onSitePage } from "./tabs.js?v=9f6dc5490f";
-import { isSampleMode, postSources } from "./api.js?v=9f6dc5490f";
-import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=9f6dc5490f";
-import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=9f6dc5490f";
-import { dataAsOfHtml } from "./data-as-of.js?v=9f6dc5490f"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
-import { playerStatusRows } from "./status-switch.js?v=9f6dc5490f"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
+import { escapeHtml } from "./format.js?v=fb2fc1061f";
+import { onSitePage } from "./tabs.js?v=fb2fc1061f";
+import { isSampleMode, postSources } from "./api.js?v=fb2fc1061f";
+import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=fb2fc1061f";
+import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=fb2fc1061f";
+import { dataAsOfHtml } from "./data-as-of.js?v=fb2fc1061f"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
+import { playerStatusRows } from "./status-switch.js?v=fb2fc1061f"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
 
 export const DEBOUNCE_MS = 300;
 export const SAVED_MS = 1600;
-export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=9f6dc5490f";
-export { selectionFromBoard } from "./sources-page-board.js?v=9f6dc5490f";
+export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=fb2fc1061f";
+export { selectionFromBoard } from "./sources-page-board.js?v=fb2fc1061f";
 
 const SKELETON = `<div class="sources-page"><div class="sp-asof-host"></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
 export const NOT_A_LIST = "The server answered, but not with a list of sources the page can read.";

@@ -1387,3 +1387,49 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   #classic-header .top>#top-slates{order:1}
   #classic-header .top>.grow{display:none}
 }
+/* A tablet upright draws the 1180px page at about 0.7: the tabs, slate tiles and theme buttons get a full tap and type to read. Two rows: the
+   brand, tabs and themes, then the slates, the Projections switch and the buttons. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
+  html body #classic-header .top{row-gap:0.25rem;column-gap:0.375rem}
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.mode-upload-tile,.themes button){box-sizing:border-box;min-height:3.375rem;font-size:1rem;padding-left:0.4375rem;padding-right:0.4375rem}
+  html body #classic-header .top>.vtabs{order:0}
+  html body #classic-header .top>.themes{order:0;margin-left:auto}
+  html body #classic-header .top>.grow{display:block;order:1;flex:1 0 100%;height:0;margin-top:-0.25rem}
+  html body #classic-header .top>#top-slates{order:2}
+  html body #classic-header .top>#tg-mode{order:2}
+  /* The second row holds: the long labels take two lines inside their buttons' height, and the data pill wraps in what is left. */
+  html body #classic-header .top>.header-actions{order:2;flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:flex-end;gap:0.25rem}
+  html body #classic-header .top>#top-slates .mode-upload-tile{display:flex;align-items:center;max-width:6.5rem;white-space:normal;line-height:1.15;text-align:center}
+  html body #classic-header .header-actions :is(.chip,button){min-height:3.375rem;white-space:normal;line-height:1.15;text-align:center;justify-content:center}
+  html body #classic-header .header-actions>.upload-btn{display:flex;align-items:center;max-width:7.5rem}
+  html body #classic-header .header-actions>.site-published{max-width:5.5rem;white-space:normal;line-height:1.2;text-align:right}
+  html body #classic-header .header-actions>.pull-group{display:flex;flex-wrap:nowrap;align-items:center;gap:0.25rem;min-width:0;flex:0 1 auto}
+  html body #classic-header .header-actions>.pull-group>.upload-info{position:static;margin:0;min-width:0;flex:0 1 15rem}
+  html body #classic-header .header-actions>.pull-group>.upload-info *{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
+}
+/* Build settings: a switch's whole row, label and switch, is its tap. */
+.nl .opt .opt-set-main:has(>.opt-set-ctl>.opt-toggle-btn){position:relative;cursor:pointer}
+.nl .opt .opt-set-main .opt-toggle-btn::after{content:"";position:absolute;inset:0}
+@media (pointer:coarse){
+  .nl .opt .opt-set-main:has(.opt-toggle),.nl .opt .opt-set-main .opt-toggle,.nl .opt .sd-stk-on{min-height:2.125rem}
+}
+@media (pointer:coarse) and (min-width:901px){
+  .nl .opt .opt-set-main:has(.opt-toggle),.nl .opt .opt-set-main .opt-toggle,.nl .opt .sd-stk-on{min-height:2.5625rem}
+}
+/* A tablet upright draws at about 0.7, so a switch row takes more for the same tap. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
+  .nl .opt .opt-set-main:has(.opt-toggle),.nl .opt .opt-set-main .opt-toggle,.nl .opt .sd-stk-on{min-height:3.375rem}
+}
+/* A phone's header buttons take a full tap; the rows close up, so the header is no taller. */
+@media (max-width:599px) and (orientation:portrait){
+  html body #classic-header .top{padding-top:0.125rem;padding-bottom:0.125rem;row-gap:1px}
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.themes button){min-height:2.125rem}
+  html body #classic-header #top-slates .mode-row-inner>*{min-height:2.125rem;height:2.125rem}
+  html body #classic-header .top>.themes{margin-top:-0.125rem;margin-bottom:-0.125rem}
+  html body #classic-header .header-actions>.pull-group>.upload-info *{line-height:1.2;padding-top:0;padding-bottom:0}
+}
+/* A phone's Compare: the filter strip scrolls away with the page, never over the grids' headings. */
+@media (max-width:599px){
+  html .nl #lineups:has(.cp) .lt-bar{position:static}
+  html #sd-lineups-panel:has(.cp) :is(.sdl-bar,.sdl-actions,.dk-download){position:static}
+}

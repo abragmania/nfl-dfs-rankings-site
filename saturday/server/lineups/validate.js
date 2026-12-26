@@ -5,7 +5,7 @@
 //
 // Pure and browser-safe: its one import is the engine's objective names (server/lineup/objectives.js, a leaf with no import).
 // tools/publish.mjs copies it, unchanged, to out/server/lineups/ and privacy-scans it.
-import { OBJECTIVES } from "../lineup/objectives.js?v=3ea885b55c";
+import { OBJECTIVES } from "../lineup/objectives.js?v=77e7bbd5eb";
 
 // The classic roster, a slot name repeated once per seat (public/js/lineup.js LINEUP_SLOTS): QB, RB x2, WR x3, TE, FLEX, DST.
 const LINEUP_SLOT_COUNTS = Object.freeze({ QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 1, DST: 1 });

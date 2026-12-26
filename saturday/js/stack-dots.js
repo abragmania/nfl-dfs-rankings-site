@@ -2,9 +2,9 @@
 // coloured for the game he is from, so a stack reads at a glance. A game holding two or more of the lineup's men wears its colour (the home team's colour in
 // the slate's team palette, the one the cards' rows already wear); a man alone from his game gets a hollow muted ring; a man with no known game gets none.
 // Markup only; pure but for the theme read the rows' own tint makes (look-row.js teamVars).
-import { escapeHtml } from "./format.js?v=3ea885b55c";
-import { teamColours } from "./lineup-card.js?v=3ea885b55c";
-import { liftForDark } from "./team-palette.js?v=3ea885b55c";
+import { escapeHtml } from "./format.js?v=77e7bbd5eb";
+import { teamColours } from "./lineup-card.js?v=77e7bbd5eb";
+import { liftForDark } from "./team-palette.js?v=77e7bbd5eb";
 
 const homeOf = (game) => {
   const m = /@\s*([A-Z0-9]+)\s*$/i.exec(String(game ?? ""));

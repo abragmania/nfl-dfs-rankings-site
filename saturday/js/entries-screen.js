@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=3ea885b55c";
-import { lineupLabel } from "./lineup-tags.js?v=3ea885b55c";
-import { shownTotal } from "./totals.js?v=3ea885b55c";
+import { escapeHtml, dec1 } from "./format.js?v=77e7bbd5eb";
+import { lineupLabel } from "./lineup-tags.js?v=77e7bbd5eb";
+import { shownTotal } from "./totals.js?v=77e7bbd5eb";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -31,9 +31,14 @@ export function stepStatus(s) {
       ? { text: "Locked: the first game has kicked off", bad: true }
       : s.downloaded
         ? { text: `Downloaded ${s.downloaded}`, bad: false }
-        : s.n
-          ? { text: `${plural(s.n, "entry", "entries")} ready to write`, bad: false }
-          : { text: "Nothing to write yet", bad: true },
+        : s.refused
+          ? {
+              text: s.cannot ? `${plural(s.cannot, "entry", "entries")} cannot be filled` : "The download was refused",
+              bad: true,
+            }
+          : s.n
+            ? { text: `${plural(s.n, "entry", "entries")} with a lineup`, bad: false }
+            : { text: "Nothing to write yet", bad: true },
   };
 }
 
@@ -105,7 +110,7 @@ export function exportScreenHtml(x) {
   return `<div class="tiles">
 <button type="button" class="tile am" data-action="entries-download" data-file="${esc(x.f.file)}" title="${esc(x.dlTitle)}"${off ? " disabled" : ""}><h2>${x.busy ? "Preparing…" : `Download for DraftKings (${n})`}</h2><p>${n ? `Your uploaded file with the lineups of ${plural(n, "entry", "entries")} written in; the other ${total - n} ${total - n === 1 ? "row stays" : "rows stay"} byte for byte as uploaded.` : "Give at least one entry a lineup in step 2 first."}</p></button>
 <div class="checks">
-<div class="ck ${n ? "ok" : "bad"}">${n ? "✓" : "✗"} ${n} of ${plural(total, "entry has", "entries have")} a lineup and will change</div>
+<div class="ck ${n && !x.refused ? "ok" : "bad"}">${n && !x.refused ? "✓" : "✗"} ${n} of ${plural(total, "entry has", "entries have")} a lineup${x.refused ? `; no file was downloaded${x.cannot ? `, ${x.cannot} cannot be filled` : ""}` : " and will change"}</div>
 ${x.waiting ? `<div class="ck amb">⚠ ${plural(x.waiting, "suggestion is", "suggestions are")} not confirmed, so not in the file. <button type="button" class="lnk" data-action="entries-go" data-screen="entries">Confirm in step 2</button></div>` : `<div class="ck ok">✓ No suggestion waiting</div>`}
 <div class="ck ${x.locked ? "bad" : "ok"}">${x.locked ? `✗ ${esc(x.locked)}` : "✓ The kickoff is checked again when you download"}</div>
 <div class="ck ok tap-tip" title="Every lineup is checked when you download: salary cap, positions, players on this slate, never the same lineup twice in a contest. A failed check refuses the file and names the entry.">✓ Every lineup is checked at download</div>

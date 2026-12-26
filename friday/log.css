@@ -32,6 +32,10 @@
 #log-panel .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}
 #log-panel .lg-t tbody tr.lg-big td:first-child{box-shadow:inset 0.25rem 0 0 var(--am)}
 #log-panel .lg-t tbody tr.lg-small td{opacity:0.58}
+/* On a light or navy page that fade reads as faint: less of it. */
+html:is([data-theme="light"],[data-theme="navy"]) #log-panel .lg-t tbody tr.lg-small td{opacity:0.82}
+/* The team chips set closer, so a full slate's sit on one desktop line, none alone on the next. */
+#log-panel .lg-teams .tchip{gap:0.125rem;padding-left:0.1875rem;padding-right:0.1875rem}
 #log-panel .lg-t tbody tr:hover td{background:var(--p2)}
 #log-panel .lg-t tbody tr.lg-big:hover td{background:color-mix(in srgb,var(--am) 18%,var(--p2))}
 #log-panel .lg-at,#log-panel .lg-ps,#log-panel .lg-why,#log-panel .lg-f,#log-panel .lg-foot,#log-panel .lg-empty{color:var(--mu)}

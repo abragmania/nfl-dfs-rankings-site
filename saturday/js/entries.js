@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=3ea885b55c";
+import { escapeHtml } from "./format.js?v=77e7bbd5eb";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -24,8 +24,8 @@ import {
   classifyContest,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=3ea885b55c";
-import { lineupLabel } from "./lineup-tags.js?v=3ea885b55c";
+} from "./entries-plan.js?v=77e7bbd5eb";
+import { lineupLabel } from "./lineup-tags.js?v=77e7bbd5eb";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -45,9 +45,9 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=3ea885b55c";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=3ea885b55c";
-import { sourceName } from "./source-labels.js?v=3ea885b55c";
+} from "./entries-fill.js?v=77e7bbd5eb";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=77e7bbd5eb";
+import { sourceName } from "./source-labels.js?v=77e7bbd5eb";
 import {
   barHtml,
   stepsNavHtml,
@@ -56,7 +56,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=3ea885b55c";
+} from "./entries-screen.js?v=77e7bbd5eb";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -362,17 +362,47 @@ export function entryRowHtml(
       </div>`;
 }
 
-/** The status lines under a file's Download button: the server's refusal (plainly), then its quiet notes. */
+// server/entries/plan.js's late swap sentences: one per entry it could not write, and the refusal when that is all of them.
+const SKIPPED = /^Entry (\S+) \(.*?\) was skipped and left as it is: (.*)$/s;
+const NONE_WRITTEN = "No entry can be changed, so no upload file is written.";
+
+/** The entries a late swap could not write, [{ entryId, why }], out of an export answer's sentences. */
+export function skippedEntries(result) {
+  return [...(result?.errors ?? []), ...(result?.warnings ?? [])]
+    .map((m) => SKIPPED.exec(m))
+    .filter(Boolean)
+    .map((x) => ({ entryId: x[1], why: x[2] }));
+}
+
+/** The one box for every entry a late swap could not write: the count, then each reason once with its entries. */
+function skippedHtml(skipped, downloaded) {
+  const byWhy = new Map();
+  for (const s of skipped) byWhy.set(s.why, [...(byWhy.get(s.why) ?? []), s.entryId]);
+  const entries = (n) => `${n} ${n === 1 ? "entry" : "entries"}`;
+  const head = downloaded
+    ? `${entries(skipped.length)} cannot be filled and ${skipped.length === 1 ? "stays" : "stay"} as uploaded. Started players in the written entries are kept as uploaded.`
+    : `${entries(skipped.length)} cannot be filled and ${skipped.length === 1 ? "stays" : "stay"} as uploaded, so no file was downloaded.`;
+  const rows = [...byWhy].map(
+    ([why, ids]) =>
+      `<div>${escapeHtml(why)} <span>${ids.length === 1 ? "Entry" : `${ids.length} entries:`} ${escapeHtml(ids.join(", "))}</span></div>`,
+  );
+  const cls = downloaded ? "msg warn entries-quiet" : "msg err lineup-status-error entries-error";
+  return `<div class="${cls} entries-skipped"><b>${head}</b>${rows.join("")}</div>`;
+}
+
+/** The status lines under a file's Download button: the server's refusal (plainly), then its quiet notes. The entries a
+ *  late swap could not write are said together in one box. */
 export function resultHtml(result) {
   if (!result) return "";
   const parts = [];
-  if (result.errors?.length) {
-    parts.push(
-      ...result.errors.map((m) => `<div class="msg err lineup-status-error entries-error">${escapeHtml(m)}</div>`),
-    );
-  }
+  const skipped = skippedEntries(result);
+  const loose = (list) => (list ?? []).filter((m) => !SKIPPED.test(m) && !(skipped.length && m === NONE_WRITTEN));
+  parts.push(
+    ...loose(result.errors).map((m) => `<div class="msg err lineup-status-error entries-error">${escapeHtml(m)}</div>`),
+  );
   if (result.done) parts.push(`<div class="msg ok entries-quiet">${escapeHtml(result.done)}</div>`);
-  for (const w of result.warnings ?? []) parts.push(`<div class="msg warn entries-quiet">${escapeHtml(w)}</div>`);
+  if (skipped.length) parts.push(skippedHtml(skipped, Boolean(result.name)));
+  for (const w of loose(result.warnings)) parts.push(`<div class="msg warn entries-quiet">${escapeHtml(w)}</div>`);
   if (result.stale?.length)
     parts.push(
       `<div class="msg warn entries-quiet">Served from a saved copy: ${escapeHtml(result.stale.map((id) => sourceName(id)).join(", "))}.</div>`,
@@ -542,9 +572,14 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
     files: view?.files,
   });
   const screen = view?.screen === "export" || view?.screen === "upload" ? view.screen : "entries";
+  // A refused download leaves nothing "ready": the figures say what the answer said.
+  const refused = Boolean(result && !result.name && result.errors?.length);
+  const cannot = refused ? skippedEntries(result).length : 0;
   const nav = stepsNavHtml(
     screen,
     stepStatus({
+      refused,
+      cannot,
       file: f.file,
       entries: entries.length,
       contests: nContests,
@@ -570,6 +605,8 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       locked,
       busy,
       dlTitle,
+      refused,
+      cannot,
       resultHtml: resultHtml(result),
       summaryOf: view?.summaryOf ?? currentSummary,
       nameOf: view?.lineupLabelOf ?? lineupLabel,

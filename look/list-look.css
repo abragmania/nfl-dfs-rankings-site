@@ -232,6 +232,9 @@
   .nl .tbl table.lineup-pool-table col.c-captain { width: 4.25rem; }
   .nl .tbl table.lineup-pool-table col.c-player { width: 15.5rem; } /* Med stays in view beside the panel upright; a longer name steps its type down */
   .nl .tbl table.sd-pool-table col.c-player { width: 14.75rem; }
+  /* The Showdown list fills its box, the spare width going to the name; never narrower than its columns. */
+  .nl .sd-left .tbl table.lineup-pool-table.sd-pool-table { width: 100%; min-width: 49.375rem; }
+  .nl .sd-left .tbl table.lineup-pool-table.sd-pool-table col.c-player { width: auto; }
   .nl .tbl table.lineup-pool-table col.c-pos { width: 2.25rem; }
   .nl .tbl table.lineup-pool-table col:is(.c-salary, .c-cptSalary) { width: 4.5rem; }
   .nl .tbl table.lineup-pool-table col:is(.c-proj, .c-cptProj, .c-tgMed, .c-tgNuke, .c-tgP3x, .c-tgP4x, .c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 3.75rem; }

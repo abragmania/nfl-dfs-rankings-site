@@ -1,10 +1,10 @@
 // What a classic pool row can have typed into it (optimizer standard A3, C9, C10, C17): a typed Proj and a typed Own. The box is typed-edit.js's, the same one the
 // Showdown pool uses: Enter saves, a click away saves, Esc cancels, the hint `Enter saves, Esc cancels` sits under the box, `Not saved` says a refused number, an emptied number box cancels. The pool is redrawn by innerHTML, so one delegated click listener on its mount serves every redraw, and a box that is open when a redraw comes is taken out first and put back with its
 // text and focus (takePoolEdit, restorePoolEdit): its removal is never read as a click away. The writes are app.js's (lineup-pool.js poolWriters: onEditValue).
-import { startEdit, takeOpenEditor, showNotSaved, carryNotSaved, dropHeldNotSaved } from "./typed-edit.js?v=3ea885b55c";
-import { bumpStepsOf, bumpUnscaled } from "./bump-control.js?v=3ea885b55c";
-import { rowIsOut, projWithoutOut } from "./out.js?v=3ea885b55c";
-import { poolWriters, projCellInner, ownCellInner } from "./lineup-pool.js?v=3ea885b55c";
+import { startEdit, takeOpenEditor, showNotSaved, carryNotSaved, dropHeldNotSaved } from "./typed-edit.js?v=77e7bbd5eb";
+import { bumpStepsOf, bumpUnscaled } from "./bump-control.js?v=77e7bbd5eb";
+import { rowIsOut, projWithoutOut } from "./out.js?v=77e7bbd5eb";
+import { poolWriters, projCellInner, ownCellInner } from "./lineup-pool.js?v=77e7bbd5eb";
 
 function cssId(id) {
   const s = String(id);
