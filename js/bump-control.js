@@ -5,8 +5,8 @@
 // to remove it) and redraws from the board the server answers; the board row carries override.bump (absent when none), proj already
 // bumped and projBase. This file is the one copy of the pair's and the projection cell's markup and of the click; each pool supplies
 // the request.
-import { escapeHtml, dec1 } from "./format.js?v=b32b8e2cec";
-import { unusedTypedProj } from "./out.js?v=b32b8e2cec";
+import { escapeHtml, dec1 } from "./format.js?v=f6c2a0e758";
+import { unusedTypedProj } from "./out.js?v=f6c2a0e758";
 
 /** The hover on a typed number that Adam's Out is not using (D45). */
 export const UNUSED_TITLE =

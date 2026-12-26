@@ -3,7 +3,7 @@
 // Showdown Optimizer (site-showdown.js; RULES.md D71). tools/publish.mjs copies this file to out/js/site-worker.js, beside
 // opt-worker.js. Nothing runs at import time.
 
-import { createBuildControl, endedResult, BUILD_CEILING_MS } from "../server/lineup/build-control.js?v=b1fd608384";
+import { createBuildControl, endedResult, BUILD_CEILING_MS } from "../server/lineup/build-control.js?v=672612c9d7";
 
 /** The longest a build runs in a visitor's browser before it is ended with the lineups finished so far: the app's ten minutes (build-control.js, one constant). */
 export { BUILD_CEILING_MS };
@@ -43,7 +43,7 @@ export function createWorkerRunner({
     if (workerBroken || typeof Worker === "undefined") return null;
     if (worker) return worker;
     try {
-      worker = new Worker(new URL("./opt-worker.js?v=b1fd608384", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./opt-worker.js?v=672612c9d7", import.meta.url), { type: "module" });
     } catch {
       workerBroken = true;
       return null;

@@ -1,7 +1,7 @@
 // A lineup's total as the page shows it (ChatGPT wish d, Adam 2026-10-17): every player's number is rounded to one
 // decimal exactly as dec1 prints it, those rounded numbers are summed, and the sum is the total, so the total never
 // disagrees with the rows beside it. Pure; lineup.js, lineup-card.js and entries-fill.js import it.
-import { money } from "./format.js?v=b5db0eda8a";
+import { money } from "./format.js?v=03cdf1a9b8";
 
 /** The sum of `values` after each is rounded to one decimal as format.js dec1 prints it (toFixed(1)); anything that is
  *  not a finite number is not shown on a row and adds nothing. null when no value is a number. Summed in whole tenths,
