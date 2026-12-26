@@ -1481,3 +1481,14 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.mode-upload-tile,.themes button,.header-actions .chip,.header-actions button,#tg-mode button){box-sizing:border-box;min-height:2.25rem}
   html body #classic-header .top :is(.vtabs a,.mode-upload-tile,.header-actions>.upload-btn){display:inline-flex;align-items:center}
 }
+/* A phone's Showdown screens: every control takes a finger (32px as drawn), the FLEX half of the Captain switch keeps its right edge, and an empty seat's label stays clear of its dashed outline. */
+@media (max-width:599px){
+  html body .nl .sd-pool-tabs button:last-child{border-right:1px solid var(--am)}
+  html body .nl .sd-opt .lu.wk .wkr.empty{outline-offset:-0.125rem}
+  html body .nl .sd-opt .lu.wk .wkr.empty>.sl{padding-left:0.5rem}
+  html body #sd-lineups-panel :is(button.sdl-btn,button.sdl-mini,button.saved-lineup-btn,button.saved-lineup-name-btn,button.link-btn,button.cp-back,input.sdl-filter){box-sizing:border-box;min-height:2rem}
+  html body #sd-lineups-panel .opt-exp-table :is(button.opt-filter-btn,button.opt-wo-btn),
+  html body #sd-lineups-panel button.opt-exp-chip{min-width:2.5rem;min-height:2rem}
+  html body #sd-lineups-panel .cp-l thead th button{min-height:2rem;min-width:2rem}
+  html body #sd-lineups-panel :is(.dk-pick input,.cp-l td.pk input){width:1.25rem;height:1.25rem}
+}
