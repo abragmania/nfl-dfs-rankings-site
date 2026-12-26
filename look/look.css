@@ -252,7 +252,7 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 /* The lineups: slot-first rows, one row design everywhere. */
 .nl #lineups .lt-cards{grid-template-columns:repeat(auto-fill,minmax(24rem,1fr))} /* Adam 11-23: more than two cards to a row at 1920 wide (NBA's grid; its minimum is 21.875rem) */
 /* Three cards across on a desktop window (Adam 7:48 PM 12-24); tablets keep their own count below 1181. */
-@media (min-width:1181px){.nl #lineups .lt-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1181px){.nl #lineups .lt-cards{grid-template-columns:repeat(3,minmax(0,25rem));justify-content:start}} /* Adam 10:17 AM 12-26: the same three-across, 25rem cards as Showdown's (style.css #sd-lineups-panel .sdl-cards) */
 /* A tablet (laid out 901 to 1180 wide): cards the width of their content, two beside the exposure table, more when it is closed (rules repo 1:17 AM 12-25). */
 @media (min-width:901px) and (max-width:1180px){.nl #lineups .lt-cards{grid-template-columns:repeat(auto-fill,21.875rem);justify-content:start}}
 /* A phone on its side (640 to 900 wide) takes two cards across too (Adam 1:23 AM 12-25); upright, two would cut the names, so one stays. */
