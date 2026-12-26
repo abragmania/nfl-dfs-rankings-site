@@ -3,8 +3,8 @@
 // selection, and the sentence a download leaves (how many lineups were written and which were left out and why). The file itself is
 // dk-lineup-csv.js, built in the browser, so the public site makes it too. The ticks are the page's (a Set of saved lineup ids); each
 // Optimizer owns its Set and redraws its panel after a change.
-import { escapeHtml } from "./format.js?v=4c38f11921";
-import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js?v=4c38f11921";
+import { escapeHtml } from "./format.js?v=2d9b895c7e";
+import { dkLineupCsv, dkCsvFileName, dkCsvStatus, downloadText } from "./dk-lineup-csv.js?v=2d9b895c7e";
 
 /** The tick box on a saved card's head. */
 export function dkSelectHtml(id, checked) {

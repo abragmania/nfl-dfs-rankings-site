@@ -95,6 +95,12 @@ a.tp-back { display: inline-block; text-decoration: none; }
   .tp-list, #tp-hide-marked, .tp-search input { min-height: 2.125rem; }
   .tp-keys { display: none; }
 }
+/* Desktop: the table is as wide as its columns, not the window; a stretched name column left a wide gap before the first YES. */
+@media (min-width: 1181px) {
+  .tp-box { width: fit-content; max-width: 100%; }
+  .tp-table { width: auto; }
+  .tp-table .tp-col-name { width: 16rem; }
+}
 /* Phone: the fixed columns at their desktop widths left the name column none, so they narrow, the labels wrap and a long name wraps. */
 @media (max-width: 700px) {
   .tp-table th, .tp-table td { padding-left: 0.25rem; padding-right: 0.25rem; }
