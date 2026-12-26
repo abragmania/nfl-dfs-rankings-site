@@ -6,7 +6,7 @@
 // The order of reasons: he is in the lineup (an unlocked man stays clickable and the click takes him out; a locked man is greyed, unlock him first),
 // he is excluded, he has no salary, no open seat can take his position, his salary is more than the salary left less the cheapest
 // legal fill of the other open seats (lineup-fit.js; positions and salaries only).
-import { classicFit, fillPool, fitReasonText, fitShortText, FLEX_POSITIONS } from "./lineup-fit.js?v=d8123d1bd7";
+import { classicFit, fillPool, fitReasonText, fitShortText, FLEX_POSITIONS } from "./lineup-fit.js?v=a35d08d281";
 
 /** True when a row has the two figures a click needs: a salary and a projection (ownership is never one). */
 const hasFigures = (r) => Number.isFinite(r.salary) && r.proj != null;
