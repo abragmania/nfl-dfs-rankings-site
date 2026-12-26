@@ -7,22 +7,22 @@
 // in the ownership figures shows.
 // The filter bar above the builder (view.js) writes poolState.filters; poolVisibleRows is the ONE call the pool's body and the bar's
 // count both read, so the two always agree. lineup.js owns the lineup and draws this pool in its panel; this file draws, sorts and wires.
-import { escapeHtml, pct1 } from "../format.js?v=eae7630d3d";
-import { rowMessageHtml, messageIsFor } from "../row-message.js?v=eae7630d3d";
-import { statusSwitchHtml } from "../status-switch.js?v=eae7630d3d"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
-import { shortName, cardNameHtml } from "../lineup-card.js?v=eae7630d3d"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
-import { teamVars, fitListNames } from "../look-row.js?v=eae7630d3d"; // the classic pool's team tint (--t1, --t2); a long name steps its type down
-import { sortableHeadHtml } from "../tabs.js?v=eae7630d3d"; // the classic pool's one sortable head cell
-import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=eae7630d3d"; // NBA parity batch 13: the band row over the column heads
-import { showdownPalette } from "./lineup-look.js?v=eae7630d3d";
-import { sdShowAll } from "./show-all.js?v=eae7630d3d";
-import { SHOWDOWN_COLUMNS, loadColumns, shownKeys, colsHtml } from "../columns.js?v=eae7630d3d"; // A17
-import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=eae7630d3d";
-import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=eae7630d3d";
-import { playerFigures } from "./lineup-meter.js?v=eae7630d3d";
-import { readingShortText, halfName, stampText } from "./figures-label.js?v=eae7630d3d";
-import { noTagHtml } from "../no-picks.js?v=eae7630d3d"; // NBA parity batch 2 item 1: classic's NO tag by the name
-import { sdNoChipHtml } from "./no-picks.js?v=eae7630d3d"; // and the red NO chip over the list
+import { escapeHtml, pct1 } from "../format.js?v=3845cfa362";
+import { rowMessageHtml, messageIsFor } from "../row-message.js?v=3845cfa362";
+import { statusSwitchHtml } from "../status-switch.js?v=3845cfa362"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
+import { shortName, cardNameHtml } from "../lineup-card.js?v=3845cfa362"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
+import { teamVars, fitListNames } from "../look-row.js?v=3845cfa362"; // the classic pool's team tint (--t1, --t2); a long name steps its type down
+import { sortableHeadHtml } from "../tabs.js?v=3845cfa362"; // the classic pool's one sortable head cell
+import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=3845cfa362"; // NBA parity batch 13: the band row over the column heads
+import { showdownPalette } from "./lineup-look.js?v=3845cfa362";
+import { sdShowAll } from "./show-all.js?v=3845cfa362";
+import { SHOWDOWN_COLUMNS, loadColumns, shownKeys, colsHtml } from "../columns.js?v=3845cfa362"; // A17
+import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=3845cfa362";
+import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=3845cfa362";
+import { playerFigures } from "./lineup-meter.js?v=3845cfa362";
+import { readingShortText, halfName, stampText } from "./figures-label.js?v=3845cfa362";
+import { noTagHtml } from "../no-picks.js?v=3845cfa362"; // NBA parity batch 2 item 1: classic's NO tag by the name
+import { sdNoChipHtml } from "./no-picks.js?v=3845cfa362"; // and the red NO chip over the list
 import {
   DEFAULT_POOL_VIEW,
   cleanPoolView,
@@ -33,8 +33,8 @@ import {
   sizerRowsOf,
   holdRows,
   holdSig,
-} from "../pool-view.js?v=eae7630d3d"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
-import { rowIsOut } from "../table.js?v=eae7630d3d"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
+} from "../pool-view.js?v=3845cfa362"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { rowIsOut } from "../table.js?v=3845cfa362"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
 
 // ---------- the filter bar's state and the one call ----------
 
@@ -340,11 +340,26 @@ export function ownTotals(rows) {
   return { players: list.length, flex: side("ownFlex", OWN_EXPECTED.flex), cpt: side("ownCpt", OWN_EXPECTED.cpt) };
 }
 
-/** The totals as one line for the Sources page's Data as of (item 7: the row is gone from the pool): "Ownership total, all 48 players · none missing: FLEX 500.0% (on the mark), CPT 100.0% (on the mark)". */
+/** The totals as one line for the Sources page's Notes (item 7: the row is gone from the pool), in plain words: "Ownership adds to: FLEX 502.3% (2.3 over 500%), Captain 100.2% (0.2 over 100%). All 60 players have a figure." */
 export function ownTotalsLine(rows) {
   const t = ownTotals(rows);
-  const side = (name, s) => (s.sum === null ? `${name} none` : `${name} ${pct1(s.sum)} (${s.diffText})`);
-  return `${ownTotalsLabel(t).replace(/ /g, " ").replace("Own total", "Ownership total").replace(/blank/g, "missing")}: ${side("FLEX", t.flex)}, ${side("CPT", t.cpt)}`;
+  const side = (name, s) => {
+    if (s.sum === null) return `${name} no figures`;
+    const off = Math.round(s.diff * 10) / 10;
+    const words =
+      off === 0
+        ? `on the ${s.expected}% mark`
+        : `${Math.abs(off).toFixed(1)} ${off > 0 ? "over" : "under"} ${s.expected}%`;
+    return `${name} ${pct1(s.sum)} (${words})`;
+  };
+  const without = (n) => `${n} player${n === 1 ? " has" : "s have"} no figure`;
+  const { flex, cpt } = t;
+  let cover = `All ${t.players} player${t.players === 1 ? " has" : "s have"} a figure.`;
+  if (flex.missing !== cpt.missing)
+    cover = `Of ${t.players} players: for FLEX ${without(flex.missing)}, for Captain ${without(cpt.missing)}.`;
+  else if (flex.missing) cover = `Of ${t.players} players, ${without(flex.missing)}.`;
+  const line = `Ownership adds to: ${side("FLEX", flex)}, ${side("Captain", cpt)}. ${cover}`;
+  return line.replace(/ /g, " ");
 }
 
 /** The totals row's label: "Own total, all 55 players · 3 blank" (each side's count when they differ; "none blank" when none is). */

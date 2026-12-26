@@ -1,10 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=4e9f14ef35";
-import { SOURCE_TABS } from "./tabs.js?v=4e9f14ef35";
-import { sourceName } from "./source-labels.js?v=4e9f14ef35";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=4e9f14ef35"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=c7495aa745";
+import { SOURCE_TABS } from "./tabs.js?v=c7495aa745";
+import { sourceName } from "./source-labels.js?v=c7495aa745";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=c7495aa745"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -342,7 +342,11 @@ export function selectionHtml(data, view) {
       ? `<div class="sp-head">${presetsHtml(data, view)}</div>`
       : "" // no card to carry the presets: they still show
     : `<div class="sp-top${rest.length ? "" : " sp-top-solo"}">${sectionHtml(first, view, presetsHtml(data, view))}${rest.length ? `<div class="sp-stack">${rest.map((s) => sectionHtml(s, view)).join("")}</div>` : ""}</div>`;
-  return `${headerHtml(data, view, { inline: false })}${scopeLineHtml(data, view)}${note}${boardNote}${localNoteHtml(data.siteLocal?.changed, view)}
+  // A Showdown game's default pill and its "apply to every game" button share one row on a desktop (.sp-scope).
+  const scope = scopeLineHtml(data, view);
+  const head = headerHtml(data, view, { inline: false });
+  const top = scope ? `<div class="sp-scope">${head}${scope}</div>` : head;
+  return `${top}${note}${boardNote}${localNoteHtml(data.siteLocal?.changed, view)}
     ${boxes}
     ${slim.length ? `<div class="sp-slim">${slim.map((s) => slimItemHtml(s, view)).join("")}</div>` : ""}
     ${shownOnlyHtml(data.shownOnly)}`;

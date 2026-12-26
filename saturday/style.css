@@ -831,6 +831,8 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 @media (pointer: coarse) { .inj-set .sp-seg-btn { min-height: 2.125rem; } }
 .inj-card-h { position: sticky; top: var(--tabs-h, 0px); z-index: 2; } /* under the page's own sticky bar */
 .inj-quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; margin-top: 0.75rem; }
+/* A desktop with one game card: it stands under its heading, not alone in the middle. */
+@media (min-width: 1181px) { .inj-grid[style*="--inj-cols:1"] { justify-content: start; } }
 @media (max-width: 999px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } }
 @media (pointer: coarse) and (orientation: portrait) and (min-width: 600px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } } /* a tablet upright lays out 1180 wide and draws this tab larger */
 @media (max-width: 599px) {
@@ -851,6 +853,12 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
   .inj-card-h .inj-logo { width: 1.25rem; height: 1.25rem; }
   .inj-card-h :is(.inj-match) { gap: 0.25rem; }
   .inj-sub { font-size: 0.875rem; }
+  /* Less air above the first man. */
+  .inj-head { gap: 0.25rem 0.5rem; margin-bottom: 0.375rem; }
+  .inj-count { gap: 0 0.75rem; }
+  .inj-sub { line-height: 1.125rem; }
+  .inj-card-h { padding-top: 0.3125rem; padding-bottom: 0.3125rem; }
+  .inj-team-h { padding-top: 0.25rem; padding-bottom: 0.125rem; }
 }
 /* The GM tab (gm-tab.js): two offenses, six columns each, every column as wide as the slate's longest name (gm-tab.js sizerHtml) and centred, never stretched; a name is one line, never cut. */
 .gm-wrap { width: 100%; }
@@ -886,6 +894,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .gm-chip { grid-column: 1 / -1; width: fit-content; font-weight: 700; color: var(--accent-text); }
 /* No width of its own, so a long Others row never widens the page past its columns. */
 .gm-foot { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; width: 0; min-width: 100%; margin-top: 0.5rem; font-size: 0.875rem; }
+.gm-foot .gm-saved { flex-basis: 100%; }
 .gm-wait { padding: 1rem 0; font-weight: 600; }
 @media (max-width: 599px) {
   .gm-wrap { width: 100%; }
@@ -3029,3 +3038,20 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sources-panel:not([hidden]) .sp-shown { grid-column: 2; }
   .sources-panel:not([hidden]) .sp-notes { grid-column: 3 / -1; }
 }
+
+/* A desktop: the Players card is as wide as its table's columns, and its header the same (sources-page.js hands it the width, --sp-card-w). */
+@media (min-width: 1181px) {
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { justify-self: start; width: fit-content; min-width: min(52rem, 100%); max-width: 100%; }
+  .sources-panel:not([hidden]) .sp-players-head { justify-self: start; width: var(--sp-card-w, 72.5rem); max-width: 100%; }
+  /* Notes, the paste box and the unmatched names wrap inside the card; only the table sets its width. */
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > :not(.tab-table-group, .tab-table-wrap, .tab-note:has([data-action="show-all"])) { contain: inline-size; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) :is(th, td):not(:first-child) { width: 6.5rem; padding-left: 0.875rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) th:first-child { width: 18.75rem; }
+  /* Expand rides in the card's header, and the unmatched line keeps the table's left margin. */
+  :is(#projections-panel, #ownership-panel) .expand-bar:not(.is-expanded) { position: absolute; top: -2.75rem; left: 20rem; width: max-content; height: 2.75rem; margin: 0; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched { margin: 0.375rem 1.125rem; }
+  /* A Showdown game's two lines about its sources stand side by side. */
+  .sources-panel:not([hidden]) .sp-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); order: 1; grid-column: 1 / -1; }
+}
+.sp-scope { display: contents; }

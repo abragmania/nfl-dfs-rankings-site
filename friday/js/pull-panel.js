@@ -2,7 +2,7 @@
 // beside Pull now is a button, and pressing it opens this panel under the header: the most recent pull, whether one runs now, what the last cycle did for
 // each source (the server's rows, server/pullnow/steps.js), the refresh's own sources, and the light check. A failed source is red, a skipped or unknown
 // one amber, each with its reason (G62); explanations live here, never in the header row. Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp } from "./format.js?v=6c923080a8";
+import { escapeHtml as esc, localStamp } from "./format.js?v=bf25ddb5eb";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {

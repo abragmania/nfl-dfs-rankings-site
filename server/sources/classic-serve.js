@@ -3,11 +3,11 @@
 // board's notes. Pure and browser-safe: server/sources/board-view.js runs it for every board the app serves, and the public site runs the
 // same code in the visitor's browser on the inputs baked beside the board (GET /api/engine-inputs, server/sources/main-engine-inputs.js;
 // site-src/site-main-sources.js), so a tick there makes the board the app would make for it.
-import { applySources, ticksTwoGun } from "../rank/select.js?v=eae7630d3d";
-import { applyPreset, backupFor } from "./selection-core.js?v=eae7630d3d";
-import { editsMapFor } from "./edits-core.js?v=eae7630d3d";
-import { cashBoardWithNotes } from "../showdown/override-tabs.js?v=eae7630d3d";
-import { warn } from "../lib/log.js?v=eae7630d3d";
+import { applySources, ticksTwoGun } from "../rank/select.js?v=3845cfa362";
+import { applyPreset, backupFor } from "./selection-core.js?v=3845cfa362";
+import { editsMapFor } from "./edits-core.js?v=3845cfa362";
+import { cashBoardWithNotes } from "../showdown/override-tabs.js?v=3845cfa362";
+import { warn } from "../lib/log.js?v=3845cfa362";
 
 /** The note a board carries when the choices could not be applied and "Our sources" is served instead (the reason goes to the log). */
 export const APPLY_FALLBACK_NOTE =

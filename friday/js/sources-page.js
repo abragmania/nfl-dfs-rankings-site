@@ -10,18 +10,18 @@
 //     (makeSiteShowdownApi), with "Apply to every game" over the published games. A slate or game whose inputs were not published, sample data,
 //     or the server saying writable:false, is read-only with every control disabled and no save (sample data and the unpublished: built from
 //     the board the page holds, sources-page-board.js).
-import { escapeHtml } from "./format.js?v=6c923080a8";
-import { onSitePage } from "./tabs.js?v=6c923080a8";
-import { isSampleMode, postSources } from "./api.js?v=6c923080a8";
-import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=6c923080a8";
-import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=6c923080a8";
-import { dataAsOfHtml } from "./data-as-of.js?v=6c923080a8"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
-import { playerStatusRows } from "./status-switch.js?v=6c923080a8"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
+import { escapeHtml } from "./format.js?v=bf25ddb5eb";
+import { onSitePage } from "./tabs.js?v=bf25ddb5eb";
+import { isSampleMode, postSources } from "./api.js?v=bf25ddb5eb";
+import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=bf25ddb5eb";
+import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=bf25ddb5eb";
+import { dataAsOfHtml } from "./data-as-of.js?v=bf25ddb5eb"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
+import { playerStatusRows } from "./status-switch.js?v=bf25ddb5eb"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
 
 export const DEBOUNCE_MS = 300;
 export const SAVED_MS = 1600;
-export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=6c923080a8";
-export { selectionFromBoard } from "./sources-page-board.js?v=6c923080a8";
+export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=bf25ddb5eb";
+export { selectionFromBoard } from "./sources-page-board.js?v=bf25ddb5eb";
 
 const SKELETON = `<div class="sources-page"><div class="sp-asof-host"></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
 export const NOT_A_LIST = "The server answered, but not with a list of sources the page can read.";
@@ -462,6 +462,21 @@ function mount(st, container) {
   st.asOfEl = container.querySelector(".sp-asof-host");
   st.statusEl = container.querySelector(".sp-status-host"); // Adam 2026-11-12: the Player status card (its clicks are the caller's, delegated on the panel)
   wire(st);
+  sizeHead(st, container);
+}
+
+/** The Players header sits outside the card it heads, so it is handed that card's width (--sp-card-w, used on a desktop). */
+function sizeHead(st, container) {
+  if (typeof ResizeObserver === "undefined") return;
+  st.sizer?.disconnect();
+  st.sizer = new ResizeObserver((entries) => {
+    for (const { target } of entries)
+      if (target.offsetWidth) st.headEl.style.setProperty("--sp-card-w", `${target.offsetWidth}px`);
+  });
+  for (const id of ["projections-panel", "ownership-panel"]) {
+    const panel = document.getElementById(st.ctx.showdown ? `sd-${id}` : id);
+    if (panel) st.sizer.observe(panel);
+  }
 }
 
 async function load(st, key) {

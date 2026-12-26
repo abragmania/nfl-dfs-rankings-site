@@ -2,10 +2,10 @@
 // may roster, each scored by the build's objective, and the notes that say who was kept or left out and why. Moved out of
 // showdown-multi.js unchanged when that file reached the ~600-line ceiling (2026-10-19). Pure: the public site runs the
 // engine in the browser (D69).
-import { rosterReason, scoreFor } from "./showdown.js?v=eae7630d3d";
-import { keptSidelinedNote, noSourceProjectionNote } from "./multi.js?v=eae7630d3d"; // the classic Optimizer's own sentences for a man kept because he is locked
-import { ceilingNotes, FIGURE_BUILDS } from "./objective.js?v=eae7630d3d";
-import { rowIsOut, statusSetting, statusWordOf, inNeedsNumber, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=eae7630d3d"; // pure: the public site runs this engine in the browser (D69)
+import { rosterReason, scoreFor } from "./showdown.js?v=3845cfa362";
+import { keptSidelinedNote, noSourceProjectionNote } from "./multi.js?v=3845cfa362"; // the classic Optimizer's own sentences for a man kept because he is locked
+import { ceilingNotes, FIGURE_BUILDS } from "./objective.js?v=3845cfa362";
+import { rowIsOut, statusSetting, statusWordOf, inNeedsNumber, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=3845cfa362"; // pure: the public site runs this engine in the browser (D69)
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 

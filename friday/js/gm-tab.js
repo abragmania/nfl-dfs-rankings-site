@@ -1,13 +1,13 @@
 // The GM tab: one game of the slate, the two offenses one above the other, each in six columns (gm-columns.js). Read
 // only: a club's depth order is NFLDepthCharts' (GET /api/depth/<team>; the site reads the same file itself), and every
 // salary, projection and Out is the board's. Any explanation is a hover that opens on a tap (tap-tip.js), never a line.
-import { getDepth } from "./api.js?v=6c923080a8";
-import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=6c923080a8";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=6c923080a8";
-import { activeSlateGames, activeSlateRows } from "./state.js?v=6c923080a8";
-import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=6c923080a8";
-import { outTagHtml, statusTagsHtml } from "./table.js?v=6c923080a8";
-import { gmColumns } from "./gm-columns.js?v=6c923080a8";
+import { getDepth } from "./api.js?v=bf25ddb5eb";
+import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=bf25ddb5eb";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=bf25ddb5eb";
+import { activeSlateGames, activeSlateRows } from "./state.js?v=bf25ddb5eb";
+import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=bf25ddb5eb";
+import { outTagHtml, statusTagsHtml } from "./table.js?v=bf25ddb5eb";
+import { gmColumns } from "./gm-columns.js?v=bf25ddb5eb";
 
 let panel = null;
 let lastBoard = null;
@@ -107,7 +107,11 @@ function footHtml(unplaced, file) {
     bits.push(
       `<b>Others</b>${unplaced.map((r) => `<span class="gm-who">${playerIdentityHtml(r, { tag: "main" })}</span>`).join("")}`,
     );
-  if (file.stale) bits.push(`<span>Saved depth chart from ${escapeHtml(file.fetchedAt.slice(0, 10))}</span>`);
+  // Its own line, so it never reads as one more man; the day is the stamp's own (UTC), worded as other screens word a date.
+  if (file.stale)
+    bits.push(
+      `<span class="gm-saved">Saved depth chart from ${escapeHtml(new Date(file.fetchedAt.slice(0, 10)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }))}</span>`,
+    );
   return bits.length ? `<div class="gm-foot">${bits.join("")}</div>` : "";
 }
 
