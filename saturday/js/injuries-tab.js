@@ -5,14 +5,14 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=4680a7ae71";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=4680a7ae71";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=4680a7ae71";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=4680a7ae71";
-import { teamLogoHtml } from "./player-row.js?v=4680a7ae71";
-import { spreadLabel } from "./gamestrip.js?v=4680a7ae71";
-import { kickoffClockPart } from "./format.js?v=4680a7ae71";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=4680a7ae71";
+import { escapeHtml, money, dec1 } from "./format.js?v=4848cc9388";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=4848cc9388";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=4848cc9388";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=4848cc9388";
+import { teamLogoHtml } from "./player-row.js?v=4848cc9388";
+import { spreadLabel } from "./gamestrip.js?v=4848cc9388";
+import { kickoffClockPart } from "./format.js?v=4848cc9388";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=4848cc9388";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -353,6 +353,7 @@ export function injuriesBoardHtml(
   const list = q ? found : found.filter((r) => held.has(String(r.id)) || inPill(r, set.key));
   const out = list.filter((r) => rowIsOut(r)).length;
   const unsure = list.filter((r) => ["q", "d"].includes(badgeOf(r).cls)).length;
+  const none = list.filter((r) => badgeOf(r).cls === "none").length;
   const mine = list.filter((r) => statusSettingOf(r)).length;
   const noDepth = found.filter((r) => !r.depth).length;
   const title = q
@@ -361,6 +362,8 @@ export function injuriesBoardHtml(
   const counts = [
     out ? `<b>${out}</b> out` : "",
     unsure ? `<b>${unsure}</b> questionable or doubtful` : "",
+    // So the counts add up to the total without saying anything new about a man: listed with no report tag.
+    none ? `<b>${none}</b> no status` : "",
     mine ? `<b>${mine}</b> set by you` : "",
   ]
     .filter(Boolean)

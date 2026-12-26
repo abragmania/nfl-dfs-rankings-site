@@ -5,12 +5,12 @@
 // The tag is the header's one clock. In the app it says when the last FULL update finished (pulls, save and site publish), or since when updates have been
 // blocked; on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=13554ad51f";
-import { localStamp, escapeHtml } from "./format.js?v=13554ad51f";
-import { store } from "./state.js?v=13554ad51f";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=13554ad51f";
-import { rememberPull, forgetPull } from "./pull-known.js?v=13554ad51f"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=13554ad51f"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=ea25a95f63";
+import { localStamp, escapeHtml } from "./format.js?v=ea25a95f63";
+import { store } from "./state.js?v=ea25a95f63";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=ea25a95f63";
+import { rememberPull, forgetPull } from "./pull-known.js?v=ea25a95f63"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=ea25a95f63"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 5_000;
@@ -121,7 +121,8 @@ function siteView(status, { nowMs, kickoffsMs }) {
     return say("red", `Pull had a problem: ${shortReason(reason)}`, `Pull had a problem: ${reason}`);
   }
   if (!Number.isFinite(atMs)) return say("unk", "Data time unknown", "The site does not say when its data was read");
-  const when = `Data as of ${dayClock(atMs, nowMs)} (${ageWords(nowMs - atMs)})`;
+  // The time is the oldest read of the live sources (injuries, news), not when the projections were posted.
+  const when = `Injuries and news as of ${dayClock(atMs, nowMs)} (${ageWords(nowMs - atMs)})`;
   const note = "A check that finds nothing new does not publish, so the data may have been checked since";
   if (updateIsOld({ atMs, nowMs, kickoffsMs }))
     return say("red", `Old: data is from ${spanWords(nowMs - atMs)} ago`, `${when}: over 4 hours, on a game day`, note);
