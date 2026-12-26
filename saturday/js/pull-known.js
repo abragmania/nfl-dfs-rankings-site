@@ -1,7 +1,7 @@
 // What the page last learned from GET /api/pull-status (NBA parity batch 8, rules repo 1:17 PM 11-29): the header's Pull now wiring (pull-now.js wirePullNow) records each answer here, and a Lineups
 // screen reads it to say a build is older than the last pull (lineup-card-marks.js buildStale). One entry per screen kind ("classic", "showdown"); the public site records "not known" (its status
 // says site: true), so the note never shows there. A screen subscribes to be redrawn when the facts change, never on every poll.
-import { pullFactsOf } from "./lineup-card-marks.js?v=5cfd7eb8e4";
+import { pullFactsOf } from "./lineup-card-marks.js?v=33e504a4c6";
 
 const facts = new Map();
 const listeners = new Set();

@@ -1305,3 +1305,51 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* The classic Lineups screen is itself .opt: with nothing built its one line was folded away with the Optimizer's parts. */
 .nl #lineups>.lt-empty{display:block}
 @media (max-width:599px){#sd-lineups-panel .sdl-group{flex-wrap:wrap}}
+/* An upright phone, the first player higher (12-25). app.js moves the stale line and the Projections switch into the header here. */
+@media (max-width:599px) and (orientation:portrait){
+  /* The classic tabs in two even rows, in the Showdown tabs' type; the site's Matchups link takes two cells of five. */
+  html body:not([data-view="showdown"]) .nl .top>.vtabs:has(>nav>a){grid-template-columns:repeat(5,minmax(0,1fr))}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is(button,a){font-size:0.5938rem;white-space:nowrap}
+  /* Shorter header rows and Filters bar. */
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button){min-height:1.75rem}
+  html body #classic-header .top .themes button{min-height:1.625rem}
+  .nl #filterbar>.ffold.chip{min-height:1.875rem}
+  html body #classic-header .header-actions>.site-published{font-size:0.625rem}
+  html body #classic-header .header-actions .tg-mode-btn{padding-left:0.4375rem;padding-right:0.4375rem}
+  html body #classic-header .header-actions>.pull-group>.chip{padding-left:0.4375rem;padding-right:0.4375rem}
+  /* The switch shares the Pull now row, under the site's Published time where there is one (its label gives way there). */
+  html body #classic-header .top>.header-actions:has(>#tg-mode){display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:center;column-gap:0.25rem;row-gap:0.125rem}
+  html body #classic-header .header-actions>.site-published{grid-column:1;grid-row:1}
+  html body #classic-header .header-actions>#tg-mode{grid-column:1;grid-row:1 / span 2;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center;gap:0.125rem}
+  html body #classic-header .header-actions:has(>.site-published)>#tg-mode{grid-row:2}
+  html body #classic-header .header-actions>#tg-mode[hidden]{display:none}
+  html body #classic-header .header-actions:has(>.site-published) .tg-mode-label{display:none}
+  html body[data-view="showdown"] #classic-header .header-actions>.site-published{grid-row:1 / span 2}
+  html body #classic-header .header-actions>.pull-group{grid-column:2 / -1;grid-row:1 / span 2}
+  html body #classic-header .header-actions>.upload-info:not(:empty){grid-column:1 / -1}
+  /* One notice place under the header. */
+  #classic-header .header-sub:has(>.own-banner:not([hidden])){display:flex}
+  #classic-header .header-sub>.own-banner{margin:0;padding:0;border:0;background:none;font-size:0.625rem;line-height:1.4;white-space:normal}
+  #classic-header .header-sub>.own-banner.stale-line{color:var(--am)}
+  body:not([data-tab="lineup"],[data-tab="lineups"]) #classic-header .header-sub>.own-banner{display:none}
+  body:is([data-tab="lineup"],[data-tab="lineups"]) #classic-header .header-sub:has(>.own-banner.has-notice:not([hidden]))>#tg-pill{display:none}
+  .nl .updline:empty{display:none}
+  /* The game strip, tighter; hidden through its own link, the games leave and the link stays. */
+  /* "html" here: optimizer-rows.css loads later and gives the weather its own line at every other size. */
+  html .nl #gamestrip .games{margin:0.25rem 0 0.125rem}
+  html .nl #gamestrip .games:not(:has(.gh2)){display:none}
+  html .nl #gamestrip .game{flex-basis:13.5rem;padding:0.125rem 0.4375rem}
+  html .nl #gamestrip .gh{margin:0}
+  html .nl #gamestrip .side{margin-top:1px;padding-top:0;padding-bottom:0}
+  html .nl #gamestrip .side .logo.lg{width:1.125rem;height:1.125rem}
+  html .nl #gamestrip .popbar{margin-top:0.125rem}
+  html .nl #gamestrip .gh2{flex-direction:row;align-items:center;column-gap:0.5rem;margin:0.125rem 0 0;font-size:0.5938rem}
+  html .nl #gamestrip .gs-toggle{margin:0}
+  /* The bars above the list sit close. */
+  html body #lineup-mount .work{row-gap:0.125rem}
+  html body .nl .opt .opt-phone-toggle{padding-left:0.3125rem;padding-right:0.3125rem}
+  html body #classic-header .top{padding-top:0.25rem}
+  html body #classic-header #top-slates .mode-row-inner>*{min-height:1.75rem;height:1.75rem;padding-top:0;padding-bottom:0}
+  html body #classic-header #top-slates .mode-row-inner>.mode-upload-tile{display:flex;align-items:center}
+  html body #classic-header .header-actions>.pull-group>.upload-info *{font-size:0.625rem}
+}
