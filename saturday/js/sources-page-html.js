@@ -1,10 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=596589690d";
-import { SOURCE_TABS } from "./tabs.js?v=596589690d";
-import { sourceName } from "./source-labels.js?v=596589690d";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=596589690d"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=7ec8bc09d0";
+import { SOURCE_TABS } from "./tabs.js?v=7ec8bc09d0";
+import { sourceName } from "./source-labels.js?v=7ec8bc09d0";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=7ec8bc09d0"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -109,7 +109,7 @@ export function postedShown(text) {
 const postedHtml = (p) =>
   p?.text
     ? `<span class="sp-posted-text" title="${esc(p.where ? `${p.text} (${p.where})` : p.text)}">${esc(postedShown(p.text))}</span>`
-    : muted("not stated");
+    : muted("not given");
 const coverageHtml = (c) => (c ? `${esc(c.matched)} of ${esc(c.total)}` : muted("none"));
 // Why a box cannot be ticked, the server's words as sent (👁 finding 9); on the cell too, since a disabled box gets no hover of its own in every browser.
 const whyNotTitle = (s) => (!s.canTick && s.whyNot ? ` title="${esc(s.whyNot)}"` : "");
@@ -226,9 +226,9 @@ export function headerHtml(data, view, { inline = true } = {}) {
   return `<div class="sp-head"><h1 class="sp-title">Sources</h1>${presetSegHtml(data, view)}${defaulted}${quiet}${err ? `<span class="sp-err" role="alert">${esc(err)}</span>` : ""}</div>`;
 }
 
-/** The pill's words for a game reading its default: "default (TwoGun only)" or "default (Our sources)". */
+/** The pill's words for a game reading its default: "TwoGun only by default" or "Our sources by default". */
 export const defaultedPillText = (preset) =>
-  `default (${PRESETS.find((p) => p.key === preset)?.label ?? "Our sources"})`;
+  `${PRESETS.find((p) => p.key === preset)?.label ?? "Our sources"} by default`;
 
 /** "" unless the game reads its default; the hover is the server's reason ("TwoGun only: his file for this game is posted"). */
 export function defaultedPillHtml(defaulted) {
@@ -323,7 +323,7 @@ export function shownOnlyHtml(list) {
         `<tr class="sp-shown-item" title="${esc(s.note ?? "")}"><td class="sp-slim-name">${esc(s.label)}</td><td class="sp-shown-pulled">${pulledHtml(s.lastPulled)}</td><td class="sp-shown-status">${pillHtml(s.status, s.note)}</td></tr>`,
     )
     .join("");
-  return `<section class="sp-shown"><div class="sp-ch"><h2 class="sp-h sp-slim-title">Shown, not chosen</h2></div><table class="sp-shown-table"><tbody>${items}</tbody></table></section>`;
+  return `<section class="sp-shown"><div class="sp-ch"><h2 class="sp-h sp-slim-title">Other sources</h2></div><table class="sp-shown-table"><tbody>${items}</tbody></table></section>`;
 }
 
 /** The whole controls area for one selection. `view`: { ro, errors: Map, drafts: Map, savedKey, openRecipes?: Set of section kinds whose recipe is open }. */

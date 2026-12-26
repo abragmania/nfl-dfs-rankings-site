@@ -846,6 +846,10 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
   .inj-search { margin-left: 0; width: 100%; }
   /* The headline is the key number, not a banner: smaller on a phone so the first game shows sooner. */
   .inj-head .inj-title, .cr-head .cr-title { font-size: 1.25rem; } /* scoped so the base rules written later in this file do not win */
+  /* A game heading stays on one line. */
+  .inj-card-h { column-gap: 0.375rem; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.875rem; }
+  .inj-card-h .inj-logo { width: 1.25rem; height: 1.25rem; }
+  .inj-card-h :is(.inj-match) { gap: 0.25rem; }
   .inj-sub { font-size: 0.875rem; }
 }
 /* The GM tab (gm-tab.js): two offenses, six columns each, every column as wide as the slate's longest name (gm-tab.js sizerHtml) and centred, never stretched; a name is one line, never cut. */
@@ -895,7 +899,11 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
   .gm-who img { width: 1rem; height: 1rem; }
   .gm-figs { font-size: 0.75rem; }
   .gm-col li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0.25rem 0.125rem; font-size: 0.8125rem; }
-  .gm-col li .gm-sal { padding-left: 1.25rem; }
+  .gm-col li :is(.gm-sal, .gm-chip) { padding-left: 1.25rem; }
+  /* The team heading stays on one line. */
+  .gm-head { gap: 0.25rem 0.5rem; font-size: 0.875rem; }
+  .gm-head b { font-size: 1.25rem; margin-right: -0.25rem; }
+  .gm-head img { height: 1.75rem; max-width: 2.25rem; }
 }
 
 /* The Cash ranks tab (cash-ranks-tab.js), as NBA's: the must-plays big across the top, a column per position, the best lineup on the right; as wide as its
@@ -2540,6 +2548,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-slim-meta { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text-muted); }
 /* Mock B: "Players" with its Projections | Ownership switch is the header of the card the per-player table fills (the grid rules below put the table's panel directly under it). */
 .sp-players-head { display: flex; align-items: center; gap: var(--sp-3); height: 2.75rem; padding: 0 1.125rem; background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 0.5rem 0.5rem 0 0; }
+/* A figure a source does not have, said in words and kept quiet (tabs.js NO_NUMBER). */
+.source-value-table .sv-none { color: var(--text-dim); font-weight: 400; font-size: 0.6875rem; white-space: nowrap; }
 /* An unused source's column in the per-player tables (classic and Showdown; tabs.js UNUSED_COL): dimmed, never a "(not used)" word (👁 finding 7). */
 .source-value-table th.sv-unused, .source-value-table td.sv-unused { color: var(--text-dim); font-weight: 400; }
 /* The classic per-player tables' headers stay on one line (👁 finding 7); the table scrolls sideways in its panel instead. */
@@ -2634,9 +2644,11 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sources-panel:not([hidden]) .sp-players-head { width: 72.5rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { justify-self: start; width: 72.5rem; max-width: 100%; } /* the table's card: the header, its Show all note and the table end on one edge */
   .sources-panel .st-table { width: auto; }
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; }
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-group,
-  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded):has(> .source-value-table:is(.sd-fit, .sv-classic)) { width: fit-content; }
+  /* The table fills its card, and stands tall enough to read a list in; the cards under it are reached by scrolling. */
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: 100%; }
+  #projections-panel .scroll-panel, #ownership-panel .scroll-panel, #sd-projections-panel .scroll-panel, #sd-ownership-panel .scroll-panel { min-height: 32rem; }
+  /* Tighter fixed columns in the ownership cards, so a long source name keeps to one line. */
+  .sp-stack .sp-table { --w-pulled: 9.25rem; --w-posted: 10.75rem; }
 }
 /* Sources and Injuries wear the rest of the app's look (tester F38): its near-black surfaces, amber for what is picked, square corners and its two fonts. */
 :is(.sources-panel, #injuries-panel, #sd-injuries-panel, #projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { --accent: #ffb000; --accent-rgb: 255, 176, 0; --accent-text: #ffb000; --on-accent: #000000; font-family: "Space Grotesk", sans-serif; }
@@ -2908,9 +2920,9 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sp-table, .sp-stack .sp-table, .sources-page :is(.sp-table, .sp-stack .sp-table) { min-width: 0; --w-tick: 3.5rem; --w-weight: 5rem; --w-share: 3.75rem; --w-pulled: 6.25rem; --w-posted: 8.5rem; --w-cov: 6.25rem; --w-status: 6.5rem; }
   .sp-table td.sp-c-cov { overflow: visible; text-overflow: clip; }
   /* The per-player tables' source heads in a word (tabs.js shortHead), the full name in the hover, so a head is one or two lines, not five. */
-  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short] { font-size: 0; }
-  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short]::before { content: attr(data-short); font-size: 0.7188rem; }
-  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short] .sort-arrow { font-size: 0.7188rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel) .source-value-table th[data-short] { font-size: 0; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel) .source-value-table th[data-short]::before { content: attr(data-short); font-size: 0.7188rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel) .source-value-table th[data-short] .sort-arrow { font-size: 0.7188rem; }
   .sp-table th { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0; vertical-align: bottom; }
   .sp-table td { height: auto; padding-top: 0.25rem; padding-bottom: 0.25rem; }
   .sp-table td.sp-c-name, .sp-table td.sp-c-posted { white-space: normal; overflow: visible; }
@@ -2947,6 +2959,10 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sp-table tr:is(.sp-err-row, .sp-um-row) td { flex: 1 1 100%; padding-left: 2rem; }
   .sp-shown-table td:first-child { flex: 1 1 0; padding: 0; }
   .sp-shown-table td.sp-shown-status { width: auto; padding: 0; }
+  /* Coverage and status take their own line on every source, so the rows break alike; a source never pulled says only its status. */
+  .sp-table tr:not(.sp-err-row, .sp-um-row)::before { content: ""; order: 3; flex: 0 0 100%; height: 0; }
+  .sp-table td:is(.sp-c-cov, .sp-c-status) { order: 4; }
+  .sp-table tr:has(.sp-c-pulled .sp-muted) td:is(.sp-c-pulled, .sp-c-posted, .sp-c-cov) { display: none; }
   .st-table :is(th, td) { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.75rem; }
   .st-table :is(th, td):first-child { padding-left: 0.5rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table { display: block; width: 100%; }
@@ -2958,7 +2974,10 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   /* The source heads in small mixed case, so "FantasyPros" fits a column without breaking inside the word. */
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):not(:first-child) { padding-left: 0.0625rem; padding-right: 0.0625rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table th { font-size: 0.5625rem; text-transform: none; letter-spacing: -0.02em; }
-  :is(#projections-panel, #ownership-panel) .source-value-table th[data-short]::before { font-size: 0.5625rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel) .source-value-table th[data-short]::before { font-size: 0.5625rem; }
+  /* The last column stays off the card's edge. */
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td):last-child:not(:first-child) { padding-right: 0.5rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table .sv-none { font-size: 0.5625rem; }
 }
 @media (max-width: 900px) {
   .sources-panel:not([hidden]) :is(.sp-asof, .sp-shown) { grid-column: 1 / -1; }
@@ -2994,8 +3013,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 /* A desktop: Player status stands beside the per-player table instead of each leaving the rest of its row blank, and the bottom cards are as wide as what they hold. */
 @media (min-width: 1831px) {
   :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: max-content max-content minmax(0, 1fr) 50rem; }
-  .sources-panel:not([hidden]) .sp-players-head { grid-column: 1 / 4; width: auto; justify-self: stretch; align-self: start; }
-  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1 / 4; width: auto; justify-self: stretch; align-self: start; }
+  .sources-panel:not([hidden]) .sp-players-head { grid-column: 1 / -1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1 / -1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
   .sources-panel:not([hidden]) .sp-status { grid-column: 4; grid-row: span 2; width: auto; justify-self: stretch; align-self: start; order: 4; }
   .sp-status .st-scroll { max-height: 20.375rem; } /* ten whole rows, about the table beside it */
   .sources-panel .st-table { width: 100%; }

@@ -1293,6 +1293,19 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* A tablet upright has height and width to spare on Injuries and Sources, so both are drawn larger; a source's pull time shows whole. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
   html body :is(#injuries-panel,#sd-injuries-panel){zoom:1.2}
+  /* The zoom stretches the sticky offset too: without this the game heading stops short of the top bar and rows show through the gap. */
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-card-h{top:calc(var(--tabs-h,0px) / 1.2)}
+  /* The Players table's Expand sits in the heading above it, not on a line of its own. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .expand-bar:not(.is-expanded){position:absolute;top:-2.75rem;left:20rem;right:auto;width:max-content;height:2.75rem;margin:0;display:flex;justify-content:flex-start;align-items:center}
+  /* GM: room to spare either way, so the type is larger and the columns run the page's width. */
+  html body #gm-panel .gm-cols{max-width:none !important}
+  html body #gm-panel .gm-game{font-size:1.0625rem}
+  html body #gm-panel .gm-head{font-size:1.3125rem}
+  html body #gm-panel .gm-head b{font-size:1.75rem}
+  html body #gm-panel .gm-col h4{font-size:1.1875rem}
+  html body #gm-panel :is(.gm-card .gm-name,.gm-size-card){font-size:1.3125rem;line-height:1.75rem}
+  html body #gm-panel .gm-figs{font-size:1.125rem;line-height:1.5rem}
+  html body #gm-panel :is(.gm-col li,.gm-size-row,.gm-foot){font-size:1.0625rem}
   html body :is(.sources-panel,#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel){zoom:1.15}
   html body :is(.sp-table,.sources-page .sp-stack .sp-table){--w-pulled:9rem}
 }

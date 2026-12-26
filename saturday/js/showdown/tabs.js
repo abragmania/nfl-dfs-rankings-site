@@ -8,17 +8,17 @@
 // Classic's Projections table (public/js/tabs.js renderProjectionsPanel) hard-codes `s.kind === "projection"` and a QB/RB/WR/TE/DST
 // paste box a showdown never needs (it rosters kickers, so only a kicker paste makes sense), and keeps its paste result in a
 // module-level variable shared with the classic page, so this file keeps its own single kicker paste box.
-import { escapeHtml, dec1, localStamp } from "../format.js?v=596589690d";
-import { shownRows, ownTitleText, sdLine } from "./table.js?v=596589690d";
-import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=596589690d";
-import { sortRows, defaultDirFor } from "../state.js?v=596589690d";
-import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=596589690d"; // C24: the Showdown's own Show all players, not classic's
-import { sortableHeadHtml, unusedColumn, isSourcesTab, INJURIES_TAB } from "../tabs.js?v=596589690d"; // the classic sortable header and its dimmed unused-source column
-import { sourceIsTicked } from "../sources-page-html.js?v=596589690d"; // the one tick predicate the Sources page and this table share
-import { sourceName } from "../source-labels.js?v=596589690d";
-import { injuryUnmatchedHtml } from "../unmatched.js?v=596589690d";
-import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=596589690d"; // the classic tables' sizing step
-import { remPx } from "../rem-scale.js?v=596589690d"; // G71: the fixed 16px bottom reserve grows with the page
+import { escapeHtml, dec1, localStamp } from "../format.js?v=7ec8bc09d0";
+import { shownRows, ownTitleText, sdLine } from "./table.js?v=7ec8bc09d0";
+import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=7ec8bc09d0";
+import { sortRows, defaultDirFor } from "../state.js?v=7ec8bc09d0";
+import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=7ec8bc09d0"; // C24: the Showdown's own Show all players, not classic's
+import { sortableHeadHtml, unusedColumn, withShortHead, NO_NUMBER, isSourcesTab, INJURIES_TAB } from "../tabs.js?v=7ec8bc09d0"; // the classic sortable header and its dimmed unused-source column
+import { sourceIsTicked } from "../sources-page-html.js?v=7ec8bc09d0"; // the one tick predicate the Sources page and this table share
+import { sourceName } from "../source-labels.js?v=7ec8bc09d0";
+import { injuryUnmatchedHtml } from "../unmatched.js?v=7ec8bc09d0";
+import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=7ec8bc09d0"; // the classic tables' sizing step
+import { remPx } from "../rem-scale.js?v=7ec8bc09d0"; // G71: the fixed 16px bottom reserve grows with the page
 
 // Fits the table's scroll box to the room below its top edge, as app.js adjustScrollPanels does for classic's tables (the last whole row that
 // fits), so the page does not scroll beside the box. Needed here because the Sources page reads its selection after the first draw and then
@@ -99,7 +99,7 @@ const playerCellHtml = (r) =>
   `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${sdLine(r)}</span></td>`;
 // A figure cell; an unused source's column carries its dimming class (classic's, tabs.js UNUSED_COL).
 const figureCellHtml = (c, v, title = "") =>
-  `<td${c.cls ? ` class="${escapeHtml(c.cls)}"` : ""}${title}>${v == null ? "—" : dec1(v)}</td>`;
+  `<td${c.cls ? ` class="${escapeHtml(c.cls)}"` : ""}${title}>${v == null ? NO_NUMBER : dec1(v)}</td>`;
 
 /**
  * The one sentence under an all-dash table (👁 finding 12): the server's own note for each ticked source that has no figures (for
@@ -129,7 +129,7 @@ function projectionColumns(sources, selection = null, rows = []) {
     { key: "proj", label: "Proj" },
     ...list.filter((s) => s.use).map((s) => ({ key: `src:${s.id}`, label: sourceName(s.id, s.label) })),
     ...list.filter((s) => !s.use && holds(s)).map((s) => unusedColumn(`src:${s.id}`, sourceName(s.id, s.label))),
-  ];
+  ].map(withShortHead); // the source's head in a word on an iPad and a phone, as classic's
 }
 
 function projectionValueOf(r, col) {
@@ -370,7 +370,7 @@ export function ownFigureTitle(value, how, side, kind, ctx = {}) {
 // No % sign, as classic's ownership figures (👁 finding 12); the column header says what the number is.
 function ownFigureCellHtml(value, how, side, kind, ctx) {
   const title = ownFigureTitle(value, how, side, kind, ctx);
-  return `<td class="sd-own-num"${title ? ` title="${escapeHtml(title)}"` : ""}>${value == null ? "—" : dec1(value)}</td>`;
+  return `<td class="sd-own-num"${title ? ` title="${escapeHtml(title)}"` : ""}>${value == null ? NO_NUMBER : dec1(value)}</td>`;
 }
 
 // FLEX and Captain each carry their own kind (ownKindFlex/ownKindCpt): a player can be published at one side and missing at the
@@ -498,6 +498,6 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   wireSortHeads(container, ownState, dirFor, (sort) => ownershipTableParts(rows, sort, withKinds, ctx, srcCols));
 }
 
-export { renderShowdownLineupPanel } from "./lineup.js?v=596589690d";
-export { renderShowdownEntriesPanel } from "./entries.js?v=596589690d";
-export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=596589690d";
+export { renderShowdownLineupPanel } from "./lineup.js?v=7ec8bc09d0";
+export { renderShowdownEntriesPanel } from "./entries.js?v=7ec8bc09d0";
+export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=7ec8bc09d0";

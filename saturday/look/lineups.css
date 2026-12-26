@@ -16,7 +16,6 @@
 .nl #lineups[hidden]{display:none}
 .nl .top{gap:0.625rem 0.75rem} /* the Player list / Lineups switch joins the first header line at the wide size */
 .nl .vtabs{display:flex;border:1px solid var(--ln)}
-.nl .vtabs button:last-child{min-width:6.5rem;text-align:center} /* the count appearing or not never moves the header */
 .nl .vtabs button{background:none;border:0;border-right:1px solid var(--ln);padding:0.25rem 0.75rem;font-weight:700;font-size:0.75rem;color:var(--mu)}
 .nl .vtabs button:last-child{border-right:0}
 .nl .vtabs button.on{background:var(--am);color:#000}

@@ -20,12 +20,13 @@
 #log-panel .lg-t td.lg-why,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt,#log-panel .lg-t td.lg-nm{white-space:normal;overflow:visible;text-overflow:clip} /* the reason, a name, a From and a To are read whole */
 /* A tablet: the fixed columns are narrower, so Why keeps room; a name or a from-to wraps rather than being cut. */
 @media (min-width:701px) and (max-width:1300px){
-  #log-panel .lg-t .c-at{width:8.25rem}#log-panel .lg-t .c-tm{width:4.25rem}#log-panel .lg-t .c-nm{width:11rem}#log-panel .lg-t .c-ps{width:2.75rem}#log-panel .lg-t .c-wh{width:9.25rem}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:6.25rem}#log-panel .lg-t .c-mv{width:3.25rem}#log-panel .lg-t .c-bw{width:8.5rem}
+  #log-panel .lg-t .c-at{width:8.25rem}#log-panel .lg-t .c-tm{width:4.25rem}#log-panel .lg-t .c-nm{width:11rem}#log-panel .lg-t .c-ps{width:2.75rem}#log-panel .lg-t .c-wh{width:11.75rem}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:7rem}#log-panel .lg-t .c-mv{width:3.25rem}#log-panel .lg-t .c-bw{width:5.5rem}
   #log-panel .lg-t td,#log-panel .lg-t th{padding-left:0.375rem;padding-right:0.375rem}
   #log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-wh,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip}
 }
-/* The table keeps to what it holds instead of stretching Why across a wide screen. */
-#log-panel .lg-panel{max-width:96rem}
+/* The table runs as wide as the page's other blocks, so Why and a long status stay on one line. */
+#log-panel .lg-panel{max-width:120rem}
+@media (min-width:1301px){#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:9.5rem}}
 #log-panel .lg-short{display:none}
 #log-panel .lg-mv{font-weight:600}
 /* A change's size (log-view.js changeSize): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
@@ -90,4 +91,11 @@ html:is([data-theme="light"],[data-theme="navy"]) #log-panel .lg-t tbody tr.lg-s
   #log-panel .lg-t td.lg-nm{white-space:nowrap;font-size:0.625rem}
   #log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{font-size:0.6875rem}
   #log-panel .lg-t td.lg-mv{font-size:0.6875rem}
+  /* The time clears a big row's amber bar; Team and Player, and a long name and From, stand apart. */
+  #log-panel .lg-t th:first-child,#log-panel .lg-t td:first-child{padding-left:0.375rem}
+  #log-panel .lg-t th:nth-child(3),#log-panel .lg-t td.lg-nm,#log-panel .lg-t th:nth-child(6),#log-panel .lg-t td.lg-fr{padding-left:0.3125rem}
+  /* The room those take comes back from the quieter gaps, so Move stays on screen. */
+  #log-panel .lg-t th{letter-spacing:0;font-size:0.625rem}
+  #log-panel .lg-t td.lg-at{font-size:0.5938rem}
+  #log-panel .lg-t th:nth-child(2),#log-panel .lg-t td.lg-tm,#log-panel .lg-t th:nth-child(7),#log-panel .lg-t td.lg-tt,#log-panel .lg-t th:nth-child(8),#log-panel .lg-t td:nth-child(8){padding-left:0;padding-right:0}
 }
