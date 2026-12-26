@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=11cb3d8b86";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=11cb3d8b86";
-import { teamColours } from "./lineup-card.js?v=11cb3d8b86";
-import { liftForDark } from "./team-palette.js?v=11cb3d8b86";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=11cb3d8b86";
-import { TAG_TITLE } from "./card-gone.js?v=11cb3d8b86";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=11cb3d8b86";
+import { escapeHtml, money } from "./format.js?v=8e6560c127";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=8e6560c127";
+import { teamColours } from "./lineup-card.js?v=8e6560c127";
+import { liftForDark } from "./team-palette.js?v=8e6560c127";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=8e6560c127";
+import { TAG_TITLE } from "./card-gone.js?v=8e6560c127";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=8e6560c127";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -124,7 +124,12 @@ export function lookCapHtml(t, { cap = 50000, why = "", perOpen = null, perOpenT
   const left = t.over
     ? `<span class="overcap">Salary left <b>−${money(-t.left)}</b></span>`
     : `<span>Salary left <b>${money0(t.left)}</b></span>`;
-  return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span>Salary used <b>${money0(t.used)}</b><em class="of">of ${money(cap)}</em></span>${left}<span>Proj <b>${t.proj === null ? dash() : escapeHtml(projText(t.proj))}</b></span><span>Own <b>${t.own === null ? dash() : escapeHtml(ownText(t.own))}</b></span>${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per seat <b>${escapeHtml(perOpen)}</b></span>` : ""}<span class="tval" title="Projection per $1,000 of salary used">Value <b>${t.value === null ? dash() : t.value.toFixed(2)}</b></span></div></div>`;
+  // No man picked (nothing spent): Proj, Own and Value show nothing, not a bare dash. Their empty spans stay, the look's CSS seats the figures by position.
+  const figure = (label, value, text, attrs = "") =>
+    t.used === 0
+      ? `<span${attrs}></span>`
+      : `<span${attrs}>${label} <b>${value === null ? dash() : text(value)}</b></span>`;
+  return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span>Salary used <b>${money0(t.used)}</b><em class="of">of ${money(cap)}</em></span>${left}${figure("Proj", t.proj, (v) => escapeHtml(projText(v)))}${figure("Own", t.own, (v) => escapeHtml(ownText(v)))}${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per seat <b>${escapeHtml(perOpen)}</b></span>` : ""}${figure("Value", t.value, (v) => v.toFixed(2), ` class="tval" title="Projection per $1,000 of salary used"`)}</div></div>`;
 }
 
 /** The working lineup's padlock: green while locked (a click unlocks, D70), else a plain padlock (a click locks him in). Lineup.js wires data-action="row-lock" as the pool's. */
