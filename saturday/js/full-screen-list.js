@@ -4,7 +4,7 @@
 // controls and clicks them, so Build and the mode switch are exactly the panel's own, never a second path. Both screens (classic and Showdown) use it; the decisions are pure and tested
 // (tests/full-screen-list.test.mjs). Where this differs from NBA: NBA starts on under 900 px wide with nothing stored; NFL's phone view has its own folded panel, so nothing is on until he turns it on, and the
 // button and the strip are not drawn on a phone (list-look.css). The strip also carries a refusal's sentence and the Stop button while a build runs, so a build started here is never silent (G62, G64).
-import { escapeHtml } from "./format.js?v=49e8b4a5b5";
+import { escapeHtml } from "./format.js?v=d4a14bd98b";
 
 export const FULL_SCREEN_KEY = "nfldfs.fullscreen";
 
