@@ -15,24 +15,24 @@
     })();
   </script>
   <title>NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="site/site.css?v=33e504a4c6">
-  <link rel="stylesheet" href="player-card.css?v=33e504a4c6" />
+  <link rel="stylesheet" href="style.css?v=9645830649" />
+  <link rel="stylesheet" href="site/site.css?v=9645830649">
+  <link rel="stylesheet" href="player-card.css?v=9645830649" />
   <!-- The approved classic look: the app's own copy of NBA's stylesheets at commit a39b37e, scoped under .nl (never a live link), and NFL's additions. -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="look/board.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="look/lineups.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="look/theme-light.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="look/look.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="look/compare.css?v=33e504a4c6" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
-  <link rel="stylesheet" href="look/rules.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="look/spots.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="entries.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="log.css?v=33e504a4c6" /><!-- Adam 12-14: the Log tab -->
+  <link rel="stylesheet" href="look/board.css?v=9645830649" />
+  <link rel="stylesheet" href="look/lineups.css?v=9645830649" />
+  <link rel="stylesheet" href="look/theme-light.css?v=9645830649" />
+  <link rel="stylesheet" href="look/look.css?v=9645830649" />
+  <link rel="stylesheet" href="look/compare.css?v=9645830649" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
+  <link rel="stylesheet" href="look/rules.css?v=9645830649" />
+  <link rel="stylesheet" href="look/spots.css?v=9645830649" />
+  <link rel="stylesheet" href="entries.css?v=9645830649" />
+  <link rel="stylesheet" href="log.css?v=9645830649" /><!-- Adam 12-14: the Log tab -->
 
-  <link rel="stylesheet" href="optimizer-rows.css?v=33e504a4c6" />
-  <link rel="stylesheet" href="look/list-look.css?v=33e504a4c6" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
-  <link rel="stylesheet" href="look/theme-navy.css?v=33e504a4c6" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
+  <link rel="stylesheet" href="optimizer-rows.css?v=9645830649" />
+  <link rel="stylesheet" href="look/list-look.css?v=9645830649" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
+  <link rel="stylesheet" href="look/theme-navy.css?v=9645830649" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
   <script>
     // Dark mode is the default (2026-09-27 brief): set <html data-theme> before first paint so the
     // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light",
@@ -170,9 +170,7 @@
   <div class="nl toast-host"><div id="toast" class="toast" role="status" hidden></div></div>
 
   <script>window.__NFLDFS_STORAGE_NS="nfldfs-saturday:";</script>
-  <script type="module" src="site/storage-ns.js?v=33e504a4c6"></script>
-  <script type="module" src="app.js?v=33e504a4c6"></script>
-  <script>
+      <script>
     // Dev/QA convenience only: "?tab=lineup" (or any tab key) clicks that tab's button once it exists,
     // so a headless screenshot can land straight on a non-default tab without a separate DevTools
     // script. Polls briefly because the tab buttons only render after the board finishes loading.
@@ -235,6 +233,92 @@
       }, 100);
     })();
   </script>
-  <script type="module" src="site/site.js?v=33e504a4c6"></script>
+  <script>
+// The published pages' loader, inlined into each page by tools/publish.mjs (a classic script, so it has no file of its own
+// that could fail to load). GitHub Pages can answer 503 for one module, which fails the whole import graph and left the page
+// blank. A retry is a page reload, not a second import(): a browser remembers a failed module for the life of the document.
+var LOAD_RETRY_WAITS_MS = [800, 2500];
+var LOAD_FAILED_SENTENCE = "Could not load the page: tap to try again";
+
+// The one line a visitor sees when the retries are used up; also called by site-fetch.js for a baked file that never came.
+function showLoadFailure(doc, reload) {
+  var d = doc || document;
+  if (d.getElementById("load-failed")) return;
+  var line = d.createElement("button");
+  line.id = "load-failed";
+  line.type = "button";
+  line.textContent = LOAD_FAILED_SENTENCE;
+  line.style.cssText =
+    "display:block;width:100%;padding:1rem;font:inherit;font-size:1rem;color:inherit;background:transparent;border:0;cursor:pointer";
+  line.onclick =
+    reload ||
+    function () {
+      location.reload();
+    };
+  d.body.prepend(line);
+}
+
+// Imports `entries` in order. env: {load(entry), storage, key, wait(ms), reload(), show()}. Answers "loaded", "retry" or
+// "failed". The tries are counted in storage across reloads; with no usable storage there is no reload (it could loop).
+async function bootPage(entries, env) {
+  try {
+    for (var i = 0; i < entries.length; i++) await env.load(entries[i]);
+  } catch (e) {
+    console.error("site: the page's scripts did not load", e);
+    var tries = null;
+    try {
+      tries = Number(env.storage.getItem(env.key)) || 0;
+      if (tries < LOAD_RETRY_WAITS_MS.length) env.storage.setItem(env.key, String(tries + 1));
+      else env.storage.removeItem(env.key);
+    } catch (storageError) {
+      console.warn("site: the retry count cannot be kept, so the page is not reloaded by itself", storageError);
+      tries = null;
+    }
+    if (tries === null || tries >= LOAD_RETRY_WAITS_MS.length) {
+      env.show();
+      return "failed";
+    }
+    await env.wait(LOAD_RETRY_WAITS_MS[tries]);
+    env.reload();
+    return "retry";
+  }
+  try {
+    env.storage.removeItem(env.key);
+  } catch (storageError) {
+    console.warn("site: the retry count could not be cleared", storageError);
+  }
+  return "loaded";
+}
+
+// The browser's own env; the page calls startPage with its entry modules.
+function startPage(entries) {
+  var storage = null;
+  try {
+    storage = window.sessionStorage;
+  } catch (e) {
+    console.warn("site: session storage is blocked", e);
+  }
+  return bootPage(entries, {
+    load: function (entry) {
+      return import(entry);
+    },
+    storage: storage,
+    key: "site-load-tries:" + location.pathname,
+    wait: function (ms) {
+      return new Promise(function (resolve) {
+        setTimeout(resolve, ms);
+      });
+    },
+    reload: function () {
+      location.reload();
+    },
+    show: function () {
+      showLoadFailure();
+    },
+  });
+}
+
+startPage(["./site/storage-ns.js?v=9645830649","./app.js?v=9645830649","./site/site.js?v=9645830649"]);
+</script>
 </body>
 </html>

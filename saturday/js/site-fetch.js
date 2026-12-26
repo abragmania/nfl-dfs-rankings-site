@@ -94,15 +94,43 @@ export async function publishMeta() {
   return (await readPublish()).meta;
 }
 
-/** Test only: forget the remembered meta read; `timeoutMs` shortens the meta read's time limit for the next read. */
-export function resetPublishStampForTest({ timeoutMs = META_TIMEOUT_MS } = {}) {
+/** Test only: forget the remembered meta read; `timeoutMs` shortens the meta read's time limit for the next read, `waits` the retry waits. */
+export function resetPublishStampForTest({ timeoutMs = META_TIMEOUT_MS, waits = RETRY_WAITS_MS } = {}) {
   readPromise = null;
   metaTimeoutMs = timeoutMs;
+  retryWaits = waits;
+}
+
+/** The waits before the two retries of a baked read that did not come (no answer, or a 5xx such as GitHub's 503). */
+export const RETRY_WAITS_MS = Object.freeze([800, 2500]);
+let retryWaits = RETRY_WAITS_MS;
+
+/** fetch for a baked file, retried. When the retries are used up the page says so (site-boot.js, absent in a worker), and the last answer or error goes to the caller as before. */
+export async function fetchBaked(address) {
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt >= retryWaits.length;
+    const url = attempt ? `${address}${address.includes("?") ? "&" : "?"}retry=${attempt}` : address;
+    try {
+      const res = await fetch(url, FRESH_FETCH);
+      if (!(res.status >= 500)) return res;
+      if (last) {
+        globalThis.showLoadFailure?.();
+        return res;
+      }
+    } catch (e) {
+      if (last) {
+        globalThis.showLoadFailure?.();
+        throw e;
+      }
+      console.warn(`site: ${address} did not load, trying again`, e);
+    }
+    await new Promise((resolve) => setTimeout(resolve, retryWaits[attempt]));
+  }
 }
 
 export async function getJson(url) {
   const address = url.startsWith(`${BAKED_DIR}/`) ? versionedUrl(url, await publishStamp()) : url;
-  const res = await fetch(address, FRESH_FETCH);
+  const res = await fetchBaked(address);
   let data;
   try {
     data = await res.json();

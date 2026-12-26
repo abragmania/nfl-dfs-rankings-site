@@ -2,7 +2,7 @@
 // the meter, which at 1760px and wider sticks under the filter bar while the pool runs beside it, and sits in the page above that. It is brought in whole, the Captain or the first slot and the Clear lineup and
 // Save row included, under the sticky layers (the --filterbar-h of the panel), without the smooth scroll a redraw can interrupt; and once more a moment later, after the meter (which draws on its own answer) has
 // changed the band's height. A band already wholly in the window is left where it is.
-import { remPx } from "./rem-scale.js?v=dd3c2d0e1b"; // G71: the gap under the sticky layers grows with the page's root size
+import { remPx } from "./rem-scale.js?v=8fe34c8a9d"; // G71: the gap under the sticky layers grows with the page's root size
 export const BAND_RECHECK_MS = 700;
 let recheckMs = BAND_RECHECK_MS;
 /** For tests: how long after a Load the band is checked once more. */

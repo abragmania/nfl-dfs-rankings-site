@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Showdown salary used - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=d7ad27cd1a" />
+  <link rel="stylesheet" href="style.css?v=7a524b5e7e" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
     (function () {
@@ -55,7 +55,92 @@
     </div>
   </main>
   <script>window.__NFLDFS_STORAGE_NS="nfldfs-friday:";</script>
-  <script type="module" src="site/storage-ns.js?v=d7ad27cd1a"></script>
-  <script type="module" src="js/showdown/salary-used.js?v=d7ad27cd1a"></script>
+    <script>
+// The published pages' loader, inlined into each page by tools/publish.mjs (a classic script, so it has no file of its own
+// that could fail to load). GitHub Pages can answer 503 for one module, which fails the whole import graph and left the page
+// blank. A retry is a page reload, not a second import(): a browser remembers a failed module for the life of the document.
+var LOAD_RETRY_WAITS_MS = [800, 2500];
+var LOAD_FAILED_SENTENCE = "Could not load the page: tap to try again";
+
+// The one line a visitor sees when the retries are used up; also called by site-fetch.js for a baked file that never came.
+function showLoadFailure(doc, reload) {
+  var d = doc || document;
+  if (d.getElementById("load-failed")) return;
+  var line = d.createElement("button");
+  line.id = "load-failed";
+  line.type = "button";
+  line.textContent = LOAD_FAILED_SENTENCE;
+  line.style.cssText =
+    "display:block;width:100%;padding:1rem;font:inherit;font-size:1rem;color:inherit;background:transparent;border:0;cursor:pointer";
+  line.onclick =
+    reload ||
+    function () {
+      location.reload();
+    };
+  d.body.prepend(line);
+}
+
+// Imports `entries` in order. env: {load(entry), storage, key, wait(ms), reload(), show()}. Answers "loaded", "retry" or
+// "failed". The tries are counted in storage across reloads; with no usable storage there is no reload (it could loop).
+async function bootPage(entries, env) {
+  try {
+    for (var i = 0; i < entries.length; i++) await env.load(entries[i]);
+  } catch (e) {
+    console.error("site: the page's scripts did not load", e);
+    var tries = null;
+    try {
+      tries = Number(env.storage.getItem(env.key)) || 0;
+      if (tries < LOAD_RETRY_WAITS_MS.length) env.storage.setItem(env.key, String(tries + 1));
+      else env.storage.removeItem(env.key);
+    } catch (storageError) {
+      console.warn("site: the retry count cannot be kept, so the page is not reloaded by itself", storageError);
+      tries = null;
+    }
+    if (tries === null || tries >= LOAD_RETRY_WAITS_MS.length) {
+      env.show();
+      return "failed";
+    }
+    await env.wait(LOAD_RETRY_WAITS_MS[tries]);
+    env.reload();
+    return "retry";
+  }
+  try {
+    env.storage.removeItem(env.key);
+  } catch (storageError) {
+    console.warn("site: the retry count could not be cleared", storageError);
+  }
+  return "loaded";
+}
+
+// The browser's own env; the page calls startPage with its entry modules.
+function startPage(entries) {
+  var storage = null;
+  try {
+    storage = window.sessionStorage;
+  } catch (e) {
+    console.warn("site: session storage is blocked", e);
+  }
+  return bootPage(entries, {
+    load: function (entry) {
+      return import(entry);
+    },
+    storage: storage,
+    key: "site-load-tries:" + location.pathname,
+    wait: function (ms) {
+      return new Promise(function (resolve) {
+        setTimeout(resolve, ms);
+      });
+    },
+    reload: function () {
+      location.reload();
+    },
+    show: function () {
+      showLoadFailure();
+    },
+  });
+}
+
+startPage(["./site/storage-ns.js?v=7a524b5e7e","./js/showdown/salary-used.js?v=7a524b5e7e"]);
+</script>
 </body>
 </html>

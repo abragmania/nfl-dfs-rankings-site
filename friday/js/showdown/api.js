@@ -56,10 +56,10 @@ import {
   sourcesEpoch,
   NOT_APPLIED_SENTENCE,
   getJson,
-  FRESH_FETCH,
+  fetchBaked,
   versionedUrl,
   publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
-} from "../site-showdown.js?v=d7ad27cd1a";
+} from "../site-showdown.js?v=7a524b5e7e";
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
 
@@ -371,7 +371,7 @@ async function fieldCurves() {
   if (curvesKept) return curvesKept;
   let read;
   try {
-    const res = await fetch(versionedUrl(BAKED_CURVES_URL, await publishStamp()), FRESH_FETCH); // Part 4 item 7
+    const res = await fetchBaked(versionedUrl(BAKED_CURVES_URL, await publishStamp())); // Part 4 item 7
     read = bakedCurvesRead({ status: res.status, text: res.ok ? await res.text() : "" });
   } catch (e) {
     read = bakedCurvesRead({ failure: e?.message ?? String(e) });
@@ -387,7 +387,7 @@ async function fieldShapes() {
   if (shapesKept) return shapesKept;
   let read;
   try {
-    const res = await fetch(versionedUrl(BAKED_SHAPES_URL, await publishStamp()), FRESH_FETCH);
+    const res = await fetchBaked(versionedUrl(BAKED_SHAPES_URL, await publishStamp()));
     read = bakedShapesRead({ status: res.status, text: res.ok ? await res.text() : "" });
   } catch (e) {
     read = bakedShapesRead({ failure: e?.message ?? String(e) });
