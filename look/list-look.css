@@ -89,7 +89,8 @@
 /* A desktop's row-control titles (Thumbs, Every lineup, Lock, NO, Excl, Min %, Max %) read at the size of the other heads' weight where there is room. */
 @media (min-width: 1181px) {
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp, .lim) { font-size: 0.6875rem; }
-  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th.ctl.k-in { font-size: 0.625rem; }
+  /* Showdown's Every lineup column is its k-lock one: at the other headings' size "lineup" was cut. */
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th.ctl:is(.k-in, [title^="Every lineup"]) { font-size: 0.625rem; }
   .nl .tbl table.lineup-pool-table col.c-in, .nl .tbl table.sd-pool-table col.c-in { width: 2.5rem; }
   .nl .tbl table.lineup-pool-table col.c-lock, .nl .tbl table.sd-pool-table col.c-lock { width: 2.25rem; } /* "lineup" clear of "Lock" */
 }

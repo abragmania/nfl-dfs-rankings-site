@@ -429,10 +429,17 @@ export function lateSwapSlots(cells, planIds, pool, kickoffById, nowMs) {
   const heldIds = current.filter((id, i) => held[i]);
   const dropped = heldIds.filter((id) => !planIds.includes(id));
   if (dropped.length)
-    throw new Error(`${names(dropped)} already started in this entry and the lineup does not have him.`);
+    throw new Error(
+      `${names(dropped)} already started in this entry and the lineup does not have ${dropped.length > 1 ? "them" : "him"}.`,
+    );
   const free = planIds.filter((id) => !heldIds.includes(id));
   const late = free.filter(started);
-  if (late.length) throw new Error(`${names(late)} already started and is not in this entry, so he cannot be added.`);
+  if (late.length)
+    throw new Error(
+      late.length > 1
+        ? `${names(late)} already started and are not in this entry, so they cannot be added.`
+        : `${names(late)} already started and is not in this entry, so he cannot be added.`,
+    );
 
   const open = DK_CLASSIC_SLOTS.map((slot, i) => ({ slot, i })).filter((s) => !held[s.i]);
   const kickoffOf = (id) => Date.parse(lookup(kickoffById, id));

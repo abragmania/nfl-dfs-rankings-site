@@ -31,14 +31,14 @@ import {
   assertIdsOnSlate,
   BUMP_MAX_STEPS,
   STATUS_VALUES,
-} from "../server/overrides/merge.js?v=eedd24b955";
-import { remergeOverrides } from "../server/rank/remerge.js?v=eedd24b955";
-import { withSelfCheck } from "../server/rank/self-check.js?v=eedd24b955";
-import { sidelinedIdsOf, zeroOutRows, rowIsOut, statusWordOf } from "../server/rank/sidelined.js?v=eedd24b955";
-import { valueOf } from "../server/rank/value-core.js?v=eedd24b955";
-import { lineupRows } from "../server/showdown/lineup-rows.js?v=eedd24b955";
-import { TWOGUN_ID } from "../server/sources/selection-core.js?v=eedd24b955";
-import { overrideHow } from "../server/overrides/how.js?v=eedd24b955"; // the sentence the served Showdown board writes for a typed projection and a bump
+} from "../server/overrides/merge.js?v=2efd058a98";
+import { remergeOverrides } from "../server/rank/remerge.js?v=2efd058a98";
+import { withSelfCheck } from "../server/rank/self-check.js?v=2efd058a98";
+import { sidelinedIdsOf, zeroOutRows, rowIsOut, statusWordOf } from "../server/rank/sidelined.js?v=2efd058a98";
+import { valueOf } from "../server/rank/value-core.js?v=2efd058a98";
+import { lineupRows } from "../server/showdown/lineup-rows.js?v=2efd058a98";
+import { TWOGUN_ID } from "../server/sources/selection-core.js?v=2efd058a98";
+import { overrideHow } from "../server/overrides/how.js?v=2efd058a98"; // the sentence the served Showdown board writes for a typed projection and a bump
 
 export const STORAGE_PREFIX = "nfldfs-site-overrides:";
 export const STORAGE_UNAVAILABLE_MESSAGE =

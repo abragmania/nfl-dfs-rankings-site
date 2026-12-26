@@ -2,8 +2,8 @@
 // ± bump together. It shows only for a man who has one (a typed projection, a typed ownership or a bump), so most rows carry nothing. The classic
 // pool sends DELETE /api/overrides/<id>; the Showdown pool sends the same clearing as a PUT (rowResetPatch), since a Showdown man's typed numbers sit
 // under his FLEX id and his Captain id. Markup, the pure patch and one delegated click; each Optimizer does its own write.
-import { escapeHtml } from "./format.js?v=d4a14bd98b";
-import { bumpStepsOf } from "./bump-control.js?v=d4a14bd98b";
+import { escapeHtml } from "./format.js?v=a3869993d8";
+import { bumpStepsOf } from "./bump-control.js?v=a3869993d8";
 
 /** Whether `row` has anything for the reset to clear: a typed projection, a typed ownership (a Showdown man's Captain ownership too, B3) or a bump. */
 export function hasRowOverride(row) {

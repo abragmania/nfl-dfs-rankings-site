@@ -2,7 +2,7 @@
 // reads data/showdown-field/gpp-tracked-shapes.json from the data folder and the public site reads the baked copy
 // (site-src/site-showdown.js bakedShapesRead), and both check it here, so the site's GPP build mode is the app's (RULES.md
 // D71). No files, no node modules.
-import { shapeRates, totalGroup, keyOfParts, TOTAL_GROUPS } from "../lineup/sd-gpp-shapes.js?v=e59edab566";
+import { shapeRates, totalGroup, keyOfParts, TOTAL_GROUPS } from "../lineup/sd-gpp-shapes.js?v=30a0a1f38e";
 
 export const TRACKED_SHAPES_SCHEMA = "sd-tracked-shapes/2";
 export const SHAPES_FILE_SHOWN = "data/showdown-field/gpp-tracked-shapes.json";

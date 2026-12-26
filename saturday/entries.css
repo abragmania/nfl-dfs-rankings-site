@@ -176,3 +176,14 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
   .ent .barx{flex-wrap:wrap}.ent .barx button{flex:1 1 auto;padding:0 0.75rem}
   .ent .er .spsel{grid-column:1 / -1}
 }
+/* A finger: every control is about 34px tall; a tick box keeps its size and takes the room around it. */
+@media (pointer:coarse){
+  .ent :is(button,select.spsel,.lnk){min-height:2.125rem}
+  .ent .entries-fold{min-width:2.125rem}
+  .ent .cb::after{inset:-0.5625rem}
+}
+/* A tablet's rem is smaller, so the same 34px takes more of them. */
+@media (pointer:coarse) and (min-width:901px){
+  .ent :is(button,select.spsel,.lnk){min-height:2.4375rem}
+  .ent .bulk .go,.ent .bulk .ol{height:auto}
+}

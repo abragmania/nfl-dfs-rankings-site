@@ -827,6 +827,9 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .inj-missing { color: var(--status-out); }
 .inj-set { grid-column: 2; grid-row: 1; justify-self: end; white-space: nowrap; }
 .inj-set .sp-seg-btn { padding: 0.125rem 0.5rem; }
+/* A finger: In / Out are about 34px tall. The game stays on screen while its men scroll past. */
+@media (pointer: coarse) { .inj-set .sp-seg-btn { min-height: 2.125rem; } }
+.inj-card-h { position: sticky; top: var(--tabs-h, 0px); z-index: 2; } /* under the page's own sticky bar */
 .inj-quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; margin-top: 0.75rem; }
 @media (max-width: 999px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } }
 @media (pointer: coarse) and (orientation: portrait) and (min-width: 600px) { .inj-grid { grid-template-columns: repeat(min(var(--inj-cols, 2), 2), minmax(0, 28rem)); } } /* a tablet upright lays out 1180 wide and draws this tab larger */
