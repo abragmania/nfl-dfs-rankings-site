@@ -1427,9 +1427,15 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .work>.opt:not(:has(.lr-open:not([hidden] *)))::after{content:"▼";position:sticky;bottom:0;z-index:7;display:flex;flex:0 0 auto;align-items:flex-end;justify-content:center;height:2.25rem;font-size:0.625rem;line-height:1.4;color:var(--am);background:linear-gradient(transparent,var(--p) 85%);pointer-events:none}
   @supports (animation-timeline:scroll()){
     .nl .work>.opt:not(:has(.lr-open:not([hidden] *)))::after{opacity:0;animation:opt-more linear;animation-timeline:scroll(nearest)}
+    /* Once the panel is scrolled, a row passing under Build fades out instead of showing as a sliced strip. */
+    .nl .work>.opt>.topgo::after{content:"";position:absolute;left:0;right:0;top:100%;height:1.75rem;background:linear-gradient(var(--p) 65%,transparent);pointer-events:none;opacity:0;animation:opt-under linear;animation-timeline:scroll(nearest)}
   }
+  /* The lineup's totals stay whole at the panel's foot: the seats scroll under them, so the panel never ends partway through a figure. */
+  .nl .work>.opt .lu.wk>.cap{position:sticky;bottom:0;z-index:8;background:var(--p);box-shadow:0 -0.5rem 0.625rem -0.25rem #000b}
+  html body .nl .work>.opt .lu.wk .cap .capt{row-gap:0.375rem;padding-top:0.5rem;padding-bottom:1.125rem}
 }
 @keyframes opt-more{0%,95%{opacity:1}100%{opacity:0}}
+@keyframes opt-under{0%{opacity:0}2%,100%{opacity:1}}
 /* The Columns list: Reset columns and Done stay at its foot while the columns scroll above them, and its scroll never moves the page under it. */
 .nl .colpop{overscroll-behavior:contain;padding-bottom:0}
 .nl .colpop .collist{margin-bottom:0}
@@ -1582,12 +1588,17 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body #classic-header .header-actions:has(>#tg-mode:not([hidden])) .pn-full{display:none}
   html .nl:not(.lineups-only) #gamestrip{display:flex;align-items:stretch;gap:0.25rem}
   html .nl #gamestrip .games{flex:1 1 0;min-width:0;margin:0}
-  html body .nl #gamestrip .gs-toggle{flex:0 0 2.5rem;margin:0;padding:0;font-size:0.5625rem;line-height:1.2;text-align:center;white-space:normal}
+  html body .nl #gamestrip .gs-toggle{flex:0 0 3.25rem;margin:0;padding:0;font-size:0.6875rem;line-height:1.2;text-align:center;white-space:normal}
   html body .nl #gamestrip .games:not(:has(.gh2))+.gs-toggle{flex:1 1 auto;min-height:1.25rem;text-align:left}
-  html .nl #gamestrip .game.game-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.1875rem;align-content:start;flex-basis:calc(100% - 0.625rem);width:auto} /* one game fills the strip, with a sliver of the next to swipe to: none is cut in mid-label */
+  html .nl #gamestrip .game.game-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.1875rem;align-content:start;flex-basis:calc(100% - 3.5rem);width:auto} /* one game, and enough of the next (its time and first team) to read as more to swipe to */
+  /* The next game fades out at the strip's edge, so it reads as more to swipe to rather than a cut box; at the strip's end nothing fades. */
+  @supports (animation-timeline:scroll()){
+    html .nl #gamestrip .games:has(.gh2){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);animation:strip-more linear;animation-timeline:scroll(self inline)}
+  }
   html .nl #gamestrip .game>:not(.side){grid-column:1 / -1}
   html .nl #gamestrip .side{grid-template-columns:1.125rem auto auto auto;gap:0.25rem;padding-left:0.3125rem;padding-right:0.125rem}
 }
+@keyframes strip-more{0%,96%{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent)}100%{-webkit-mask-image:none;mask-image:none}}
 /* A phone's Compare: the filter strip scrolls away with the page, never over the grids' headings. */
 @media (max-width:599px){
   html .nl #lineups:has(.cp) .lt-bar{position:static}

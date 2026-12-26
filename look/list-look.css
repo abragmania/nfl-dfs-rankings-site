@@ -91,6 +91,9 @@
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp, .lim) { font-size: 0.6875rem; }
   /* Showdown's Every lineup column is its k-lock one: at the other headings' size "lineup" was cut. */
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th.ctl:is(.k-in, [title^="Every lineup"]) { font-size: 0.625rem; }
+  /* The words on the Every and NO row buttons read beside the names and figures. */
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.row-ico.sd-row-in { width: 2.125rem; font-size: 0.6875rem; letter-spacing: -0.03em; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.nob { font-size: 0.75rem; }
   .nl .tbl table.lineup-pool-table col.c-in, .nl .tbl table.sd-pool-table col.c-in { width: 2.5rem; }
   .nl .tbl table.lineup-pool-table col.c-lock, .nl .tbl table.sd-pool-table col.c-lock { width: 2.25rem; } /* "lineup" clear of "Lock" */
 }
@@ -313,6 +316,27 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.row-ico.sd-row-in { font-size: 0.75rem; letter-spacing: -0.03em; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.nob { font-size: 0.875rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) :is(td.ctl button, td.bmp .bump-btn) svg { width: 1.25rem !important; height: 1.25rem !important; } /* over the icons' own inline 0.8125rem (look-row.js) */
+  /* The name cell gives up its spare padding, so the longest name and its Q show at the size of the names round them. */
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #tbody td.pl { padding-left: 0.125rem; padding-right: 0; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #tbody td.pl .who { gap: 0.25rem; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #tbody td.pl .l1 { column-gap: 0.125rem; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) #tbody td.pl .l1 > .status-badge { margin-right: 0; }
+  /* A swiping list's titles are moved over the rows, and at the drawn scale the rows showed through the seams between title cells. */
+  .nl .tbl.swipes table :is(#thead, #sd-thead) th { outline: 1px solid var(--p2); }
+  .nl #filterbar > .tools { box-shadow: 0 0 0 1px var(--bg); }
+}
+/* A tablet upright: the row marks larger inside buttons that stay their size, and the filter buttons taller inside rows that stay theirs. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: portrait) {
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) :is(td.ctl button, td.bmp .bump-btn) svg { width: 1.5rem !important; height: 1.5rem !important; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.star-btn { font-size: 1.625rem; }
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.ctl button.nob { font-size: 1rem; }
+  html body .nl #filterbar > .tools { padding: 1px 0; }
+  html body .nl #filterbar > .tools :is(.chip, .tabs button, input.search) { min-height: 3rem; }
+  html body .nl #filterbar > .tools .pos-chip { min-width: 2.5rem; }
+  html body .nl #gamestrip .games { margin: 0.25rem 0 0; }
+  html body .nl #gamestrip .gs-toggle { font-size: 0.8125rem; min-height: 1.25rem; }
+  html body .nl #filterbar .fil { margin-bottom: 0; }
+  html body .nl #filterbar .fil :is(.chip:not(.tchip), input.salb) { min-height: 3.5rem; }
 }
 
 /* ---- The full-screen list: the Optimizer panel is hidden and the table takes the whole width ---- */
