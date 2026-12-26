@@ -14,6 +14,11 @@
 /* The Team and game limits grid (Adam 2:07 PM 12-24): the Apply-all line, then one line per game: the game's Min and Max, then each team's. */
 .nl .opt .setopb .tgl-top{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.125rem 0 0.375rem;font-size:0.75rem;color:var(--mu)}
 .nl .opt .setopb .tgl-top label{display:flex;align-items:center;gap:0.375rem}
+/* Apply all in the theme's own colours: the browser's grey button was grey letters on grey. */
+.nl .opt .setopb .tgl-top button.ol{background:var(--p2);color:var(--tx);border:1px solid var(--mu);padding:0.25rem 0.625rem;font:inherit;font-weight:700;cursor:pointer}
+/* The team's letters beside its logo in a game's name: by touch only (look.css), where the game is a line of its own. */
+.nl .opt .setopb .tgl-ab{display:none}
+.nl .opt .setopb .tgl-team .opt-tlogo{margin-right:0.3125rem}
 .nl .opt .setopb .tgl-hint{color:var(--dim);font-size:0.6875rem}
 .nl .opt .setopb .tgl-msg{padding:0 0 0.375rem}
 .nl .opt .setopb .tgl-grid{display:grid;grid-template-columns:max-content repeat(2,minmax(1.625rem,1fr)) max-content repeat(2,minmax(1.625rem,1fr)) max-content repeat(2,minmax(1.625rem,1fr));gap:0.25rem;align-items:center}

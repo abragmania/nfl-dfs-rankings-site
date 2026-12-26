@@ -1,7 +1,7 @@
 // The board's ownership summary and the ownership recipe in words. Pure (no node modules, no file reads), so the
 // public site can run them in the visitor's browser (DECISIONS.md D71). board.js re-exports both, so every
 // existing caller is unchanged.
-import { toNumber } from "./value-core.js?v=bf25ddb5eb";
+import { toNumber } from "./value-core.js?v=d95e2e6e49";
 
 /** "a", "a and b", "a, b and c". The one copy; server/showdown/board.js imports it too. */
 export const listInWords = (names) =>

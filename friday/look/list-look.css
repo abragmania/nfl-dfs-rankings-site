@@ -136,7 +136,7 @@
   .nl #sd-pool-tbl :is(#sd-thead th.pl, #sd-tbody td.pl) { flex: 0 0 calc(100% - 10.25rem); overflow: hidden; text-align: left; }
   .nl #sd-pool-tbl :is(#sd-thead th.k-sal, #sd-tbody td.sal) { flex: 0 0 3.25rem; text-align: right; }
   .nl #sd-pool-tbl :is(#sd-thead th.k-proj, #sd-tbody td.proj) { flex: 0 0 3rem; text-align: right; } /* "no proj" clear of the salary */
-  .nl #sd-pool-tbl :is(#sd-thead th.k-own, #sd-tbody td.own) { flex: 0 0 2.5rem; text-align: right; }
+  .nl #sd-pool-tbl :is(#sd-thead th.k-own, #sd-tbody td.own) { flex: 0 0 2.875rem; text-align: right; } /* "67.0%" whole, inside the list's border */
   .nl #sd-pool-tbl #sd-thead th { white-space: normal; line-height: 1.1; } /* "CPT Sal" takes two lines on the Captain list, never prints over its neighbor */
   .nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own),.nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
   .nl #sd-pool-tbl #sd-tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
@@ -156,7 +156,7 @@
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th.pl, #tbody td.pl) { flex: 0 0 calc(100% - 10.25rem); overflow: hidden; text-align: left; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-sal, #tbody td.sal) { flex: 0 0 3.25rem; text-align: right; }
   .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-proj, #tbody td.proj) { flex: 0 0 2.875rem; text-align: right; }
-  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-own, #tbody td.own) { flex: 0 0 2.625rem; text-align: right; }
+  .nl .tbl:not(#sd-pool-tbl) :is(#thead th.k-own, #tbody td.own) { flex: 0 0 2.875rem; text-align: right; } /* "31.9%" whole, inside the list's border */
   .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own), .nl .tbl:not(#sd-pool-tbl) #tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
   .nl .tbl:not(#sd-pool-tbl) #tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
   .nl .tbl:not(#sd-pool-tbl) #thead th { padding: 0; } /* the desktop's side padding pushed the sort arrow onto Sal */

@@ -3,9 +3,9 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=3845cfa362";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=3845cfa362";
-import { remPx } from "./rem-scale.js?v=3845cfa362"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=dda4f176a7";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=dda4f176a7";
+import { remPx } from "./rem-scale.js?v=dda4f176a7"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
@@ -280,7 +280,17 @@ export function wireColumns(root, { defs, scope, onChange, storage = browserStor
     // the list never runs past the window's bottom: it is capped to the room below its top and scrolls inside
     if (!pop.style || typeof pop.getBoundingClientRect !== "function") return; // a test's stand-in list has no layout
     pop.style.maxHeight = "";
-    const room = Math.floor(window.innerHeight - pop.getBoundingClientRect().top - remPx(8));
+    pop.style.top = "";
+    pop.style.bottom = "";
+    const box = pop.getBoundingClientRect();
+    let room = Math.floor(window.innerHeight - box.top - remPx(8));
+    // By touch, a button low on the screen opens its list upward when more of it fits there.
+    const above = Math.floor((btn.getBoundingClientRect?.().top ?? 0) - remPx(12));
+    if (box.height > room && above > room && window.matchMedia?.("(pointer: coarse)").matches) {
+      pop.style.top = "auto";
+      pop.style.bottom = "calc(100% + 0.25rem)";
+      room = above;
+    }
     if (room > 0) {
       pop.style.maxHeight = `${Math.max(room, remPx(120))}px`;
       pop.style.overflowY = "auto";

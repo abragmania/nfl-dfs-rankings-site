@@ -1145,7 +1145,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body .nl .top .pnpanel{top:calc(100% + 2.5rem)}
   /* A Showdown's tabs (and the site's Matchups link) take one row, and the Optimizer's closed bar is slim. */
   html body[data-view="showdown"] .nl .top>.vtabs{display:flex;flex-wrap:nowrap}
-  html body[data-view="showdown"] #classic-header .top>.vtabs :is(button,a){flex:1 1 auto;width:auto;min-width:0;padding-left:0.125rem;padding-right:0.125rem;font-size:0.5938rem;white-space:nowrap}
+  html body[data-view="showdown"] #classic-header .top>.vtabs :is(button,a){flex:1 1 auto;width:auto;min-width:0;padding-left:0.125rem;padding-right:0.125rem;font-size:0.6875rem;white-space:nowrap}
+  html body[data-view="showdown"] #classic-header .top>.vtabs:has(.site-matchups-tab) :is(button,a){font-size:0.625rem} /* the site's sixth tab */
   html body .nl .opt .opt-phone-toggle{min-height:1.875rem;padding:0.25rem 0.625rem;font-size:0.6875rem;letter-spacing:-0.03em}
 }
 /* The narrowest phones keep the same header shape: the theme switch stays on the brand line, the status beside the published time. */
@@ -1368,7 +1369,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 @media (max-width:599px) and (orientation:portrait){
   /* The classic tabs in two even rows, in the Showdown tabs' type; the site's Matchups link takes two cells of five. */
   html body:not([data-view="showdown"]) .nl .top>.vtabs:has(>nav>a){grid-template-columns:repeat(5,minmax(0,1fr))}
-  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is(button,a){font-size:0.5938rem;white-space:nowrap}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is(button,a){font-size:0.6875rem;white-space:nowrap}
   /* Shorter header rows and Filters bar. */
   html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button){min-height:1.75rem}
   html body #classic-header .top .themes button{min-height:1.625rem}
@@ -1442,25 +1443,57 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .opt .opt-switch{width:2.5rem;height:1.375rem}
   .nl .opt .opt-switch::after{width:1rem;height:1rem}
   .nl .opt .opt-switch.on::after,.nl .opt .opt-toggle input:checked+.opt-switch::after{transform:translateX(1.125rem)}
-  /* Team limits: the game on one line and its two teams on the next, so each box has room for a finger and a figure. */
-  html body .nl .opt .setopb .tgl-grid{grid-template-columns:max-content repeat(2,minmax(0,1fr)) max-content repeat(2,minmax(0,1fr))} /* html body: rules.css loads later */
-  html body .nl .opt .setopb .tgl-row>:nth-child(4){grid-column-start:1;border-left:0;padding-left:0}
-  html body .nl .opt .setopb .tgl-grid .opt-tlogo{width:1.25rem;height:1.25rem;vertical-align:middle}
   html body .nl .opt :is(.tgl-box,.sd-tl .tgl-box){height:2.25rem;border-color:color-mix(in srgb,var(--mu) 60%,transparent)}
   html body .nl .opt .tgl-top button.ol{min-height:2.25rem}
 }
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
   html body .nl .opt :is(.tgl-box,.sd-tl .tgl-box){height:2.75rem;font-size:1rem}
 }
+/* Team limits by touch: each game is its own block under a rule, its name (logos and letters) with its two boxes on one line and its two
+   teams on the next, so each box has room for a finger and a figure and it is plain which boxes are the game's. */
+@media (max-width:599px), (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html body .nl .opt .setopb .tgl-grid{display:block} /* html body: rules.css loads later */
+  html body .nl .opt .setopb .tgl-row{display:grid;grid-template-columns:3.75rem repeat(2,minmax(0,1fr)) 3.75rem repeat(2,minmax(0,1fr));gap:0.25rem;align-items:center}
+  html body .nl .opt .setopb .tgl-head>:nth-child(-n+3){display:none}
+  html body .nl .opt .setopb .tgl-row:not(.tgl-head){border-top:1px solid color-mix(in srgb,var(--mu) 55%,transparent);padding:0.375rem 0}
+  html body .nl .opt .setopb .tgl-game{grid-column:1 / 5;display:flex;align-items:center;gap:0.25rem;font-weight:700}
+  html body .nl .opt .setopb .tgl-game:has(+input)::after{content:"Game min, max";margin-left:auto;font-size:0.6563rem;font-weight:500;color:var(--dim);text-transform:uppercase}
+  html body .nl .opt .setopb .tgl-ab{display:inline}
+  html body .nl .opt .setopb .tgl-row>:nth-child(4){border-left:0;padding-left:0}
+  html body .nl .opt .setopb .tgl-grid .opt-tlogo{width:1.25rem;height:1.25rem;vertical-align:middle}
+}
+/* A phone or tablet's Columns list: two columns of columns, so it opens whole and never slices a line under Reset columns. */
+@media (max-width:599px), (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html body .nl .colpop{width:min(23rem,calc(100vw - 1rem))} /* html body: board.css loads later */
+  html body .nl .colpop .collist{display:block;columns:2;column-gap:0.5rem}
+  html body .nl .colpop .colrow{break-inside:avoid}
+}
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  .nl .colpop .colrow label{min-height:2rem}
+  .nl .colpop .colrow input{width:1.25rem;height:1.25rem}
+  .nl .colpop .hnd{width:2rem;height:2rem}
+}
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
+  html body .nl .colpop{width:28rem}
+  .nl .colpop .colrow{font-size:1rem}
+  .nl .colpop .colrow label{min-height:2.75rem}
+  .nl .colpop .colrow input{width:1.375rem;height:1.375rem}
+  .nl .colpop .hnd{width:2.25rem;height:2.75rem}
+  .nl .colpop .colreset{height:2.875rem;font-size:1rem}
+  .nl .colpop [data-col-reset]{bottom:2.875rem}
+}
 /* A phone's Optimizer and Columns list: a finger's height (32px as drawn). */
 @media (max-width:599px){
+  .nl .opt .opt-switch{width:2.75rem;height:1.5rem}
+  .nl .opt .opt-switch::after{width:1.125rem;height:1.125rem}
+  .nl .opt .opt-switch.on::after,.nl .opt .opt-toggle input:checked+.opt-switch::after{transform:translateX(1.25rem)}
   .nl .opt .set4:is(.set4)>.setc,.nl .opt .set4:is(.set4)>.setc .seg{height:auto}
   html body .nl .opt .seg.opt-chips button,html body .nl .opt .sw button{min-height:2rem;height:auto}
   html body .nl .opt :is(.tgl-box,.sd-tl .tgl-box){height:2.25rem}
   html body .nl .opt .tgl-top button.ol{min-height:2rem}
-  .nl .colpop .colrow label{min-height:2rem}
-  .nl .colpop .colrow input{width:1.25rem;height:1.25rem}
-  .nl .colpop .hnd{width:2rem;height:2rem}
+  .nl .colpop .colrow label{min-height:2.25rem}
+  .nl .colpop .colrow input{width:1.5rem;height:1.5rem}
+  .nl .colpop .hnd{width:2rem;height:2.25rem}
 }
 /* Touch and phone: an empty seat's label stays inside its dashed outline and clear of the word after it. */
 @media (max-width:599px), (pointer:coarse) and (min-width:901px) and (max-width:1180px){
@@ -1578,7 +1611,10 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body .pc-dialog :is(.pc-close,.pc-ctl,input.pc-limit){min-height:2rem;min-width:2rem}
   html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun){min-height:2rem;min-width:2rem}
   html body .sp-seg-btn,html body .sp-linkbtn,html body input.sp-weight-input{min-height:2rem}
-  html body input.sp-tick-box{width:1.25rem;height:1.25rem}
+  html body input.sp-tick-box{width:1.5rem;height:1.5rem}
+  /* The open filters sit close, so more of the list shows under them. */
+  html body .nl :is(#filterbar,#sd-filterbar) .tabs button{min-height:2rem;height:2rem}
+  html body .nl :is(#filterbar,#sd-filterbar) :is(.tools,.tabs,.chips,.fil,.tchips,.colslot){margin-top:0;margin-bottom:0;row-gap:0.125rem}
   html body .source-unmatched summary{line-height:2rem}
   /* The Lineups filter strip is a third of a phone's screen: it scrolls away with the page, never stays over the cards. */
   html .nl #lineups .lt-bar{position:static}
@@ -1593,7 +1629,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   /* Showdown's salary reached the projection beside it, and DST its column's edge. */
   html body .nl .tbl table.sd-pool-table col:is(.c-salary,.c-cptSalary){width:4.625rem}
   html body .nl .tbl table.sd-pool-table col.c-pos{width:2.625rem}
-  /* A finger's height for the buttons on Lineups and Cash ranks, the Optimizer's GPP and Cash, and the filter boxes. */
+  /* A finger's height for the buttons on Lineups and Cash ranks, the Optimizer's GPP and Cash, and the filter boxes (upright takes more: below). */
   html body .nl .opt :is(.oh button,.opt-chip,input.opt-input,#sd-opt-min-unique){min-height:2.25rem}
   html body :is(#lineups,#sd-lineups-panel) :is(button.sm,button.sdl-btn,button.sdl-mini,button.saved-lineup-btn,button.ol,input.lt-q,input.sdl-filter){min-height:2.25rem}
   html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun,.sp-seg-btn){min-height:2.25rem}
@@ -1602,6 +1638,10 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
   /* The upright page is drawn at 0.7, so a Showdown Lineups button needs more height to take a finger. */
   html body #sd-lineups-panel :is(button.sdl-btn,button.sdl-mini,input.sdl-filter){min-height:3.25rem}
+  /* The classic Lineups button row, the same size as a Showdown's. */
+  html body #lineups :is(.lt-tabs button,.lt-sort button,input.lt-q):not(#x){min-height:3.25rem;font-size:0.8125rem;padding-left:0.4375rem;padding-right:0.4375rem} /* :not(#x): over list-look.css's tap height */
+  html body .nl #lineups .lt-bar{column-gap:0.375rem} /* one row at the bigger type */
+  html body .nl #lineups .lt-q{width:11rem}
   html body #classic-header .top>#top-slates .mode-upload-tile{max-width:none;white-space:nowrap;font-size:0}
   html body #classic-header .top>#top-slates .mode-upload-tile::after{content:"+ Showdown";font-size:1rem}
   html body #classic-header .header-actions>.upload-btn{max-width:none;white-space:nowrap}
