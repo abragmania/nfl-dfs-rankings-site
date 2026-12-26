@@ -922,7 +922,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .cr-must-grid { row-gap: 0.375rem; align-items: stretch; }
 /* Every column has the same cells (heading, chips, top card, the compact rows, the more button), shared across the columns by a subgrid, so cards side by side are one height. */
 .cr-cols { grid-auto-rows: auto; row-gap: 0; }
-.cr-col { min-width: 0; display: grid; grid-template-rows: subgrid; } /* each column spans its cells' rows (cash-ranks-tab.js sets the span) */
+.cr-col { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; } /* each column spans its cells' rows (cash-ranks-tab.js sets the span) */
 .cr-col > .cr-card, .cr-col > .cr-row { margin-bottom: 0.375rem; }
 .cr-must { margin-bottom: 1rem; }
 .cr-sec-h, .cr-col-h { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; font-size: 1rem; }
@@ -933,13 +933,13 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .cr-chip-lock { background: var(--accent); color: var(--on-accent); }
 .cr-chip-lock i { color: var(--on-accent); }
 .cr-logo { flex: 0 0 auto; object-fit: contain; }
-.cr-card { background: var(--bg-elevated); border: 1px solid var(--border); padding: 0.625rem 0.75rem; }
+.cr-card { background: var(--bg-elevated); border: 1px solid var(--border); padding: 0.625rem; }
 .cr-must-card { border-color: var(--accent); box-shadow: inset 0.25rem 0 var(--accent); }
-.cr-who { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.375rem; cursor: pointer; white-space: nowrap; }
+.cr-who { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; cursor: pointer; white-space: nowrap; }
 .cr-who .player-name { font-size: 1.125rem; font-weight: 700; }
 /* A long name is set smaller, never cut, so his badge stays on the name line (the Injuries tab's .inj-name-long). */
 .cr-who .player-name.cr-name-long { font-size: 0.9375rem; }
-.cr-who .player-name.cr-name-longer { font-size: 0.8125rem; }
+.cr-who .player-name.cr-name-longer { font-size: 0.75rem; }
 .cr-sub { margin-top: 0.125rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .cr-share { display: flex; align-items: baseline; gap: 0.375rem; margin-top: 0.375rem; font-size: 0.875rem; }
 .cr-share b { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -971,13 +971,11 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .cr-tot { display: flex; flex-direction: column; font-size: 0.875rem; }
 .cr-tot b { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .cr-excluded { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.75rem; }
-/* Narrower than the five columns and the side together (an iPad, upright or not, lays out 1180 wide): the best lineup goes under the columns, as wide as they are,
-   its nine men in two columns and the totals in one line under them, so no band is left blank. */
+/* Narrower than the five columns and the side together (an iPad, upright or not, lays out 1180 wide): the best lineup goes under the columns,
+   still one vertical card at the side column's width, as a lineup is everywhere. */
 @media (max-width: 1499px) {
   .cr-body { grid-template-columns: auto; justify-content: center; }
-  .cr-right { width: 100%; }
-  .cr-best-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.125rem 0.75rem; }
-  .cr-tots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cr-right { width: 26rem; max-width: 100%; }
 }
 @media (max-width: 1150px) { .cr-cols, .cr-must-grid { grid-template-columns: repeat(3, 15rem); } }
 @media (max-width: 799px) { .cr-cols, .cr-must-grid { grid-template-columns: repeat(2, 15rem); } }
@@ -985,8 +983,12 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
   .cr-panel { width: 100%; }
   .cr-body { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
   .cr-cols, .cr-must-grid { grid-template-columns: minmax(0, 1fr); }
-  .cr-best-rows { grid-template-columns: minmax(0, 1fr); }
-  .cr-tots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cr-right { width: 100%; }
+  /* A phone's big card: the share and the figures side by side, so more men fit the screen. */
+  .cr-card { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.25rem; align-content: start; align-items: center; }
+  .cr-card > * { grid-column: 1 / -1; }
+  .cr-card > .cr-share { grid-column: 1; flex-direction: column; align-items: flex-start; gap: 0; }
+  .cr-card > .cr-figs { grid-column: 2; }
 }
 .sp-status .st-none { padding: 0.5rem 1.125rem; }
 /* The Sources page's Player status, cut to one line (upgrade F2): its table lives on the Injuries tab. */

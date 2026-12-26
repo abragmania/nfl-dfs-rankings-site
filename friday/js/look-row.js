@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=aa244d2748";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=aa244d2748";
-import { teamColours } from "./lineup-card.js?v=aa244d2748";
-import { liftForDark } from "./team-palette.js?v=aa244d2748";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=aa244d2748";
-import { TAG_TITLE } from "./card-gone.js?v=aa244d2748";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=aa244d2748";
+import { escapeHtml, money } from "./format.js?v=0f0b847bda";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=0f0b847bda";
+import { teamColours } from "./lineup-card.js?v=0f0b847bda";
+import { liftForDark } from "./team-palette.js?v=0f0b847bda";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=0f0b847bda";
+import { TAG_TITLE } from "./card-gone.js?v=0f0b847bda";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=0f0b847bda";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -138,10 +138,18 @@ export function padlockHtml(id, locked) {
   return `<button type="button" class="${locked ? "lkd" : "lkb"}" data-action="row-lock" data-id="${escapeHtml(id)}" title="${title}" aria-label="${title}" aria-pressed="${locked}">${LOCK_ICON}</button>`;
 }
 
-/** Brings long names down to their short form where the whole name does not fit its row (NBA's own fitNames). */
+const over = (el) => el.scrollWidth > el.clientWidth + 1;
+// The name itself is cut, or its line (name, tag, matchup) no longer fits: a classic card's name never shrinks, so it is the line or the matchup that runs over.
+const spills = (name, line) =>
+  over(name) || (line !== null && (over(line) || [...line.querySelectorAll(".gmx")].some(over)));
+
+/** Brings long names down to their short form where the whole name does not fit its row (NBA's own fitNames); a line still too long for that is marked to wrap (snwrap), never cut. */
 export function fitNames(root = typeof document !== "undefined" ? document : null) {
   root?.querySelectorAll?.(".crow .pn[data-short]").forEach((b) => {
-    if (b.scrollWidth > b.clientWidth + 1) b.textContent = b.dataset.short;
+    const line = b.closest?.(".sn1") ?? null;
+    line?.classList.remove("snwrap");
+    if (spills(b, line)) b.textContent = b.dataset.short;
+    if (line && spills(b, line)) line.classList.add("snwrap");
   });
   fitListNames(root);
   watchCards(root);
@@ -176,7 +184,7 @@ function watchLists(root) {
   if (typeof document === "undefined") return;
   if (!listFontsHooked) {
     listFontsHooked = true;
-    document.fonts?.ready.then(() => fitListNames(document));
+    document.fonts?.ready.then(() => fitNames(document));
     document.fonts?.addEventListener?.("loadingdone", () => fitListNames(document));
     // Every draw path (a first draw, a sort, a filter, Showdown's own first paint) adds rows; one refit a frame after any of them. Only rows added are watched, so the fitting's own style change does not call it again.
     if (typeof MutationObserver !== "undefined" && document.body) {

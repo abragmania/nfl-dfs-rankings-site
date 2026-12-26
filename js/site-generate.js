@@ -7,17 +7,17 @@
 // The validation, the slate's existing-lineup filter and the response enrichment are the route's own, from
 // server/lineup/generate-request.js (copied beside the engine); tests/site-optimizer.test.mjs runs the same cases
 // through both as a wiring check.
-import { generateLineups } from "../server/lineup/multi.js?v=30457f0536";
+import { generateLineups } from "../server/lineup/multi.js?v=48f44d226d";
 import {
   generateBodyError,
   findGenerateSlate,
   prepareGenerate,
   existingForSlate,
   enrichGenerateResult,
-} from "../server/lineup/generate-request.js?v=30457f0536";
-import { prepareFill, classicFillAnswer } from "../server/lineup/classic-fill.js?v=30457f0536"; // Classic Fill the rest
+} from "../server/lineup/generate-request.js?v=48f44d226d";
+import { prepareFill, classicFillAnswer } from "../server/lineup/classic-fill.js?v=48f44d226d"; // Classic Fill the rest
 
-export { validateGenerateSettings, matchupString } from "../server/lineup/generate-request.js?v=30457f0536";
+export { validateGenerateSettings, matchupString } from "../server/lineup/generate-request.js?v=48f44d226d";
 
 /** The route's response envelope (server.js envelope / errorBody). */
 export function envelope(body, { ok = true, stale = [] } = {}) {

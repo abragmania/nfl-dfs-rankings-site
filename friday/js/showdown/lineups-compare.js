@@ -2,13 +2,13 @@
 // ../lineup-compare-view.js) for a game's lineups. A man is one row of the grid however he is seated, his Captain and FLEX counted apart, as the exposure
 // table counts them; a Captain seat is marked C. The state is per game and page-only; a new Build resets it (Adam 12:36 PM, ARCHIVE.md "Monday 11-09 orders" item 9).
 // lineups-view.js hands over what it shows (its own lists and filter bar), so this file never imports it.
-import { freshCompare, newBuildSeen } from "../lineup-compare.js?v=aa244d2748";
-import { compareHtml, compareSwitchHtml } from "../lineup-compare-view.js?v=aa244d2748";
-import { wireCompare, escapeClosesCompare, onScreen, sizeCompareBoxes } from "../lineup-compare-wire.js?v=aa244d2748";
-import { boardIndex } from "./optimizer-state.js?v=aa244d2748";
-import { playerFigures } from "./lineup-meter.js?v=aa244d2748";
-import { lineupModeOf } from "../lineup-cash.js?v=aa244d2748";
-import { numberLineups, lineupLabel } from "../lineup-tags.js?v=aa244d2748";
+import { freshCompare, newBuildSeen } from "../lineup-compare.js?v=0f0b847bda";
+import { compareHtml, compareSwitchHtml } from "../lineup-compare-view.js?v=0f0b847bda";
+import { wireCompare, escapeClosesCompare, onScreen, sizeCompareBoxes } from "../lineup-compare-wire.js?v=0f0b847bda";
+import { boardIndex } from "./optimizer-state.js?v=0f0b847bda";
+import { playerFigures } from "./lineup-meter.js?v=0f0b847bda";
+import { lineupModeOf } from "../lineup-cash.js?v=0f0b847bda";
+import { numberLineups, lineupLabel } from "../lineup-tags.js?v=0f0b847bda";
 
 let cmp = { key: null, state: freshCompare(), seen: null };
 

@@ -2,8 +2,8 @@
 // NBA's green / amber / red rule) pulling the game on screen's TwoGun Showdown board (POST /api/pull-now?key=, server/pullnow/showdown.js). The freshness reads that
 // game's last pull and its kickoff. When a pull this page started ends well, `onPulled` re-reads the board (the Showdown Refresh), as classic's cycle refreshes.
 // The requests are ./api.js's; on the public site its stand-in (site-src/showdown-api.js) answers as classic's does, so the button keeps its place disabled with the sentence (D71).
-import { wirePullNow } from "../pull-now.js?v=7ec8bc09d0";
-import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=7ec8bc09d0";
+import { wirePullNow } from "../pull-now.js?v=d395cefc6a";
+import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=d395cefc6a";
 
 const NO_GAME = Object.freeze({ ok: true, running: null, last: null, lastWhy: "No Showdown game is on screen." });
 
