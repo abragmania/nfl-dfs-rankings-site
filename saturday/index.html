@@ -15,24 +15,25 @@
     })();
   </script>
   <title>NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="site/site.css?v=a09acb2d4c">
-  <link rel="stylesheet" href="player-card.css?v=a09acb2d4c" />
+  <link rel="stylesheet" href="style.css?v=2730cced92" />
+  <link rel="stylesheet" href="site/site.css?v=2730cced92">
+  <link rel="stylesheet" href="player-card.css?v=2730cced92" />
   <!-- The approved classic look: the app's own copy of NBA's stylesheets at commit a39b37e, scoped under .nl (never a live link), and NFL's additions. -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="look/board.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="look/lineups.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="look/theme-light.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="look/look.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="look/compare.css?v=a09acb2d4c" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
-  <link rel="stylesheet" href="look/rules.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="look/spots.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="entries.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="log.css?v=a09acb2d4c" /><!-- Adam 12-14: the Log tab -->
+  <link rel="stylesheet" href="look/board.css?v=2730cced92" />
+  <link rel="stylesheet" href="look/lineups.css?v=2730cced92" />
+  <link rel="stylesheet" href="look/theme-light.css?v=2730cced92" />
+  <link rel="stylesheet" href="look/look.css?v=2730cced92" />
+  <link rel="stylesheet" href="look/compare.css?v=2730cced92" /><!-- NBA parity batch 10: the Lineups tab's Compare screen -->
+  <link rel="stylesheet" href="look/rules.css?v=2730cced92" />
+  <link rel="stylesheet" href="look/spots.css?v=2730cced92" />
+  <link rel="stylesheet" href="entries.css?v=2730cced92" />
+  <link rel="stylesheet" href="log.css?v=2730cced92" /><!-- Adam 12-14: the Log tab -->
+  <link rel="stylesheet" href="matchup-grid.css?v=2730cced92" /><!-- Adam 12-26: the Matchups tab -->
 
-  <link rel="stylesheet" href="optimizer-rows.css?v=a09acb2d4c" />
-  <link rel="stylesheet" href="look/list-look.css?v=a09acb2d4c" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
-  <link rel="stylesheet" href="look/theme-navy.css?v=a09acb2d4c" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
+  <link rel="stylesheet" href="optimizer-rows.css?v=2730cced92" />
+  <link rel="stylesheet" href="look/list-look.css?v=2730cced92" /><!-- NBA parity batch 13: the column band row, the full-screen list and its strip -->
+  <link rel="stylesheet" href="look/theme-navy.css?v=2730cced92" /><!-- NBA parity batch 13: the third theme; last, so it settles every colour the earlier sheets set for Dark -->
   <script>
     // Dark mode is the default (2026-09-27 brief): set <html data-theme> before first paint so the
     // page never flashes light-then-dark. A saved choice in localStorage ("nfldfs-theme": "light",
@@ -132,6 +133,8 @@
     <div id="cash-ranks-panel" class="panel" hidden></div>
     <!-- The GM tab (gm-tab.js): one game's two offenses, six depth-chart columns each. -->
     <div id="gm-panel" class="panel" hidden></div>
+    <!-- The Matchups tab (matchup-grid-tab.js): a chip per matchup figure, one table per position. -->
+    <div id="matchups-panel" class="panel nl" hidden></div>
     <div id="empty-state" class="empty-state" hidden></div>
   </main>
 
@@ -318,7 +321,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./site/storage-ns.js?v=a09acb2d4c","./app.js?v=a09acb2d4c","./site/site.js?v=a09acb2d4c"]);
+startPage(["./site/storage-ns.js?v=2730cced92","./app.js?v=2730cced92","./site/site.js?v=2730cced92"]);
 </script>
 </body>
 </html>

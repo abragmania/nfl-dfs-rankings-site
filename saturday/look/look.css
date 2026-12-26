@@ -1675,3 +1675,17 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body #sd-lineups-panel .cp-l thead th button{min-height:2rem;min-width:2rem}
   html body #sd-lineups-panel :is(.dk-pick input,.cp-l td.pk input){width:1.25rem;height:1.25rem}
 }
+/* A tablet, main slate: the tab row holds Matchup grid and the site's Matchups page link too, so the two-word labels take two lines inside their
+   buttons' height and the theme buttons stay on the row. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is([data-tab="cashranks"],[data-tab="matchups"],.site-matchups-tab){white-space:normal;max-width:6rem;line-height:1.1;text-align:center;justify-content:center}
+}
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:landscape){
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is(button,a){padding-left:0.4375rem;padding-right:0.4375rem}
+}
+/* A phone, main slate: five to a row keeps the tabs on two rows with Matchup grid among them; a long label takes two lines. */
+@media (max-width:599px){
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs>nav>a{grid-column:span 1}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is([data-tab="cashranks"],[data-tab="matchups"],.site-matchups-tab){white-space:normal;line-height:1.1;text-align:center;justify-content:center}
+}
