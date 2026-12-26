@@ -247,7 +247,7 @@
   .nl .tbl table.sd-pool-table col:is(.c-own, .c-ownFlex, .c-ownCpt) { width: 4rem; }
   .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 2.75rem; }
   .nl .tbl table.sd-pool-table #sd-tbody td.lim input { width: 2.25rem; }
-  .nl .tbl table.sd-pool-table #sd-thead th.lim { padding: 0; font-size: 0.75rem; text-align: center; }
+  .nl .tbl table.sd-pool-table #sd-thead th.lim { padding: 0 0.25rem; font-size: 0.75rem; text-align: center; white-space: normal; line-height: 1.1; } /* "Min %" and "Max %" each on two lines, never run together */ /* "Min %" and "Max %" apart */
   .nl .tbl table.sd-pool-table #sd-tbody td.ctl button:is(button, .sd-row-in) { width: 1.75rem; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:is(.ctl, .bmp) { font-size: 0; }
   .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th:not(.ctl, .bmp, .band) { font-size: 0.875rem; }

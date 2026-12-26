@@ -656,6 +656,11 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl #sd-thead th:last-child,.nl #sd-tbody td:last-child{width:auto}
 .nl #sd-thead th.k-star{width:2.25rem}.nl #sd-thead th.k-sal{width:4.25rem}.nl #sd-thead th.k-proj{width:4rem}.nl #sd-thead th.k-own{width:6.125rem}.nl #sd-thead th.k-val{width:3.125rem}.nl #sd-thead th.k-thumbs{width:4.25rem}.nl #sd-thead th.k-lock{width:2.75rem}.nl #sd-thead th.k-excl{width:3.5rem}.nl #sd-thead th.k-lim{width:3rem}
 .nl #sd-thead th{position:sticky;top:calc(var(--filterbar-h,0px) - 1px);z-index:1;box-shadow:inset 0 -1px var(--ln)}
+@media (pointer:fine){html .nl .tbl table.sd-pool-table #sd-thead th.k-lock{font-size:0.625rem}} /* "Every lineup" (it shares Lock's column class) whole in its narrow column; a touch screen blanks these heads */
+/* A finger needs a taller box than a mouse: the build settings' boxes and buttons and the working lineup's own. */
+@media (pointer:coarse){
+  .nl .opt :is(.foldb,.setopb) :is(.opt-input,.opt-chip),.nl .opt .setopb .cr-line .ov,.nl .opt :is(#opt-count,#sd-opt-count,#lineup-clear-all-btn,#sd-lineup-clear-all-btn,#lineup-save-name,#lineup-save-btn,#sd-lineup-save-name,#sd-lineup-save-btn){min-height:2.125rem}
+}
 .nl #sd-tbody td,.nl #sd-tbody .name,.nl #sd-tbody td.proj,.nl #sd-tbody .v,.nl #sd-tbody .bump-fig,.nl #sd-tbody .limb{font-family:"Space Grotesk",sans-serif;font-size:0.8438rem;font-variant-numeric:tabular-nums}
 .nl #sd-tbody .l2,.nl #sd-tbody .pos,.nl #sd-tbody .st{font-family:"Space Grotesk",sans-serif}
 .nl #sd-tbody tr.pk td.pl .l2{white-space:nowrap}
@@ -1056,7 +1061,9 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .opt .cntrow input{width:3.5rem}
 .nl .opt .set4 .opt-numbox input{flex:0 0 3.5rem;width:3.5rem}
 .nl .opt .setopb .opt-cap-row{display:flex;flex-wrap:wrap} /* a narrow panel wraps the last box, never cuts it */
-.nl .opt .setopb .opt-cap input{width:4.25rem} /* "no cap" whole */
+.nl .opt .setopb .opt-cap input{width:4.25rem;padding-left:0;padding-right:0;text-align:center} /* "no cap" whole */
+.nl .opt .setopb .opt-cap .opt-numbox{gap:0.0625rem}
+.nl .opt .setopb .opt-cap input::placeholder{font-size:0.6875rem}
 .nl .opt .set4:is(.set4)>label>input[readonly]{width:6.5rem} /* "Projection" whole */
 /* Build is the panel's one full-width button: Save, Show lineups and their kin are as wide as their words (board.css makes every .act button full width). */
 .nl .opt .act .two{display:flex;flex-wrap:wrap}

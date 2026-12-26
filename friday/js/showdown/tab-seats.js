@@ -1,10 +1,10 @@
 // The GPP and Cash tabs each keep their own working lineup (optimizer standard Part F, Adam 5:12 PM 2026-11-04: building a cash lineup never touches the GPP settings and the other way round).
 // seats.js `state.cpt` / `state.flex` stay the seats of the tab on screen, so every reader of the seats is unchanged; this module holds the seats of each tab, swaps them at a tab switch and
 // remembers them per game (view-memory.js: GPP's in the entry's `lineup`, where the one shared lineup was kept before the tabs, Cash's in `lineupCash`). DOM-free.
-import { state } from "./seats.js?v=2efd058a98";
-import { MODES } from "./optimizer-state.js?v=2efd058a98";
-import { restoreLineup, saveLineup, dropMenGoneFromBoard } from "./view-memory.js?v=2efd058a98";
-import { FLEX_COUNT } from "./lineup-saved.js?v=2efd058a98";
+import { state } from "./seats.js?v=29e5f2fa7a";
+import { MODES } from "./optimizer-state.js?v=29e5f2fa7a";
+import { restoreLineup, saveLineup, dropMenGoneFromBoard } from "./view-memory.js?v=29e5f2fa7a";
+import { FLEX_COUNT } from "./lineup-saved.js?v=29e5f2fa7a";
 
 const emptySeats = () => ({ cpt: null, flex: new Array(FLEX_COUNT).fill(null), note: "" });
 const held = { gpp: emptySeats(), cash: emptySeats() }; // each tab's seats; the one on screen is state's, its copy here is stale until the next switch
