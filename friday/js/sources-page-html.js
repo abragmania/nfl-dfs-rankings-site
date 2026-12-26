@@ -1,10 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=2d9b895c7e";
-import { SOURCE_TABS } from "./tabs.js?v=2d9b895c7e";
-import { sourceName } from "./source-labels.js?v=2d9b895c7e";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=2d9b895c7e"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=fad7f6992f";
+import { SOURCE_TABS } from "./tabs.js?v=fad7f6992f";
+import { sourceName } from "./source-labels.js?v=fad7f6992f";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=fad7f6992f"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;

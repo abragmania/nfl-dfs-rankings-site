@@ -5,7 +5,7 @@
 // control outside any redrawn panel (the filter bar's Reset all overrides): it opens the same box after the control. Yes and No are real buttons, in the
 // tab order right after the control, and the safe one (No) takes the focus. Esc and a click anywhere outside the box close every kind of confirm alike
 // (onConfirmDismiss: one pair of page listeners serves them all, and each ask removes the last one's). The question's words are the standard's, passed in.
-import { escapeHtml } from "./format.js?v=7b927e54dd";
+import { escapeHtml } from "./format.js?v=3666d88264";
 
 // The standard's words, one copy for the classic and Showdown Optimizers (B13, C11, A12).
 export const CLEAR_QUESTION = "Clear the lineup?";

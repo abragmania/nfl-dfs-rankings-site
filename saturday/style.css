@@ -2449,7 +2449,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-figures { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
 /* One set of column widths for every choice table (sources-page-html.js COLGROUP), so tables side by side or stacked line up column for column
    (👁 finding 6); the name column takes the rest, never less than the table's min-width leaves it. */
-.sp-table { --w-tick: 2.75rem; --w-weight: 5rem; --w-share: 4.5rem; --w-pulled: 8rem; --w-posted: 11.875rem; --w-cov: 6.25rem; --w-status: 7.75rem;
+.sp-table { --w-tick: 2.75rem; --w-weight: 5rem; --w-share: 4.5rem; --w-pulled: 10.5rem; --w-posted: 11.875rem; --w-cov: 6.25rem; --w-status: 7.75rem;
   width: 100%; min-width: 56.25rem; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-sm); }
 /* The cards at the right: the same columns, a little tighter. Every column holds its header and its figure whole (nothing is cut with an ellipsis); a card too narrow for them scrolls sideways instead. */
 .sp-stack .sp-table { --w-posted: 11.5rem; min-width: 55.625rem; }
