@@ -1,9 +1,9 @@
 // Game strip (D26) in the approved look (PROJECT.md Part 4 item 5): one tile per game on one row: kickoff and total, the two teams with logo, spread and implied total, then the popularity bar with
 // its rank (only when the game has real ownership numbers to sum) and the weather. Clicking a tile filters the table to that game; clicking the active tile again clears it. Every figure is the board's;
 // a line that is missing reads "line n/a" and its implied totals a dash, never 0. A toggle hides the bottom line of each tile; the choice is remembered in this browser.
-import { escapeHtml, kickoffClockPart, logoFor } from "./format.js?v=2730cced92";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=2730cced92";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=2730cced92";
+import { escapeHtml, kickoffClockPart, logoFor } from "./format.js?v=312649d4af";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=312649d4af";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=312649d4af";
 
 const COLLAPSE_KEY = "dfs.gamestrip.collapsed";
 

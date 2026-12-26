@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=dca9440271";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=dca9440271";
-import { noteStoredChange } from "../opt-sync-signal.js?v=dca9440271"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=dca9440271"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=dca9440271";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=acd1ddca33";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=acd1ddca33";
+import { noteStoredChange } from "../opt-sync-signal.js?v=acd1ddca33"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=acd1ddca33"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=acd1ddca33";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,9 +23,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=dca9440271"; // GPP variance per position (Adam 2026-11-11)
-import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=dca9440271"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { requestRules } from "./rules-view.js?v=dca9440271"; // imports no other Showdown module, so no loop
+} from "../variance-pos.js?v=acd1ddca33"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=acd1ddca33"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=acd1ddca33"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -121,6 +121,7 @@ export function defaultModeState(mode) {
         ...base,
         minUnique: DEFAULTS.minUnique,
         maxTotalOwn: "",
+        fast: false, // the Fast build (Adam 2:25 PM 12-26), GPP only: false is the exact build
         objective: "proj",
         cptMax: {},
         cptMin: {},
@@ -206,6 +207,7 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
   if (mode === "gpp") {
     out.minUnique = textOr(raw.minUnique, d.minUnique);
     out.maxTotalOwn = textOr(raw.maxTotalOwn, d.maxTotalOwn); // R88
+    out.fast = raw.fast === true; // the Fast build; anything else is the exact build
     out.objective = OBJECTIVES.some((o) => o.value === raw.objective) ? raw.objective : "proj";
     for (const f of CAP_FIELDS) out[f] = cleanTextMap(raw[f]);
     out.gppOn = raw.gppOn === true;
@@ -658,6 +660,7 @@ export function buildSettings(ms, mode, board, seated = [], variancePos = null) 
     settings.minUnique = parseWhole(ms.minUnique, 1, MAX_UNIQUE, Number(DEFAULTS.minUnique));
     const maxTotalOwn = parseMaxTotalOwn(ms.maxTotalOwn, MAX_UNIQUE); // R88: six seats, 0 to 600; sent only when the box holds one
     if (maxTotalOwn !== null && !Number.isNaN(maxTotalOwn)) settings.maxTotalOwn = maxTotalOwn;
+    if (ms.fast === true) settings.fast = true; // the Fast build, sent only when picked, so an exact build's request is as it always was
     settings.objective = effectiveObjective(ms.objective, board);
     for (const c of CAP_KEYS) settings[c.key] = pctsOf(ms[c.field], c.positiveOnly);
     const byPos = variancePosSettings(variancePos, SHOWDOWN_VARIANCE_POSITIONS);
@@ -707,6 +710,7 @@ export function summaryText(ms, mode, board, variancePos = null) {
     `${plural(s.count, "lineup")} by ${OBJECTIVE_WORD[s.objective]}${s.count === 1 ? "" : `, ${plural(s.minUnique, "unique player")} between any two`}`,
   ];
   if (s.maxTotalOwn !== undefined) parts.push(`max total own ${s.maxTotalOwn}%`); // R88: only when it will be sent
+  if (s.fast) parts.push("fast build");
   parts.push(teamLimitsSummary(s, board));
   if (stackWords) parts.push(stackWords);
   if (ruleWords) parts.push(ruleWords);

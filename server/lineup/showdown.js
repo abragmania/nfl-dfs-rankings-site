@@ -13,11 +13,11 @@
 // The lineups maximise projection: the "lev" and "projMinusOwn" objectives are retired (Adam 2026-10-15, Lev
 // measure to be redesigned; projection minus ownership removed), and a request naming one is built on projection
 // with the classic optimiser's note (optimize.js retiredObjectiveNote).
-import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=7275a3fc13";
-import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=7275a3fc13"; // pure leaf: the ten minute limit and its sentence
-import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=7275a3fc13"; // pure; the classic Optimizer's median scoring
-import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=7275a3fc13"; // pure
-import { listNames } from "./soft.js?v=7275a3fc13"; // pure; "A, B and C"
+import { optimizeLineup, retiredObjectiveNote, failure } from "./optimize.js?v=0cafd3a27b";
+import { BUILD_CEILING_MS, singleBuildCeilingSentence } from "./build-control.js?v=0cafd3a27b"; // pure leaf: the ten minute limit and its sentence
+import { objectiveScore, figureOf, FIGURE_BUILDS } from "./objective.js?v=0cafd3a27b"; // pure; the classic Optimizer's median scoring
+import { rowIsOut, twogunCallsOut } from "../rank/sidelined.js?v=0cafd3a27b"; // pure
+import { listNames } from "./soft.js?v=0cafd3a27b"; // pure; "A, B and C"
 import {
   validateLineupRules,
   compileLineupRules,
@@ -25,7 +25,7 @@ import {
   rulesCanHold,
   brokenRule,
   triReach,
-} from "./if-rules.js?v=7275a3fc13"; // pure; the if-then rules' one engine, which the stacks are written in
+} from "./if-rules.js?v=0cafd3a27b"; // pure; the if-then rules' one engine, which the stacks are written in
 
 export const SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 export const SHOWDOWN_FLEX = Object.freeze(["QB", "RB", "WR", "TE", "K", "DST"]);
@@ -310,6 +310,8 @@ export function cheapestTable(flex, valueOf = (c) => c.salary) {
  *   leafScore (six) -> the finished lineup's own total, for the rules' raises and cuts (showdown-rules.js): each candidate's
  *            `score` is then an upper bound on what he can add, so every cut stays sound, and a lineup is kept on its own total.
  *            Absent, a lineup's total is its scores' sum and the search is exactly as before.
+ *   stepLimit the Fast build only (sd-fast.js): the most steps the search takes; past them it stops and returns the best lineup it holds (legal,
+ *            above `floor`, not proven best) or null, and stats.stepped is true. Absent (Infinity), the search is exactly as before.
  * Forced men are `lockIds`. A branch whose cheapest possible completion already breaks the cap is cut (sound, so the
  * lineup found never changes).
  */
@@ -328,6 +330,7 @@ export function exactSearch(
     ownLimit = null,
     teamLimits = null,
     leafScore = null,
+    stepLimit = Infinity,
   },
 ) {
   const maxOf = (team) => teamLimits?.get(team)?.max ?? maxFromTeam;
@@ -371,6 +374,8 @@ export function exactSearch(
   let bestScore = Number.isFinite(floor) ? floor - 1e-9 : -Infinity;
   let steps = 0;
   let timedOut = false;
+  let stepped = false; // the Fast build's step allowance ran out
+
   // Includes: each included man's FLEX candidate in the pool (a man with none can only be the Captain).
   const included = includePeople && includePeople.size ? includePeople : null;
   const flexOf = new Map();
@@ -426,6 +431,10 @@ export function exactSearch(
         timedOut = true;
         return;
       }
+      if (steps >= stepLimit) {
+        stepped = true;
+        return;
+      }
       steps++;
       const left = needHere - pick.length;
       if (gate && !gate.open(start, left)) return;
@@ -465,17 +474,18 @@ export function exactSearch(
         shift(c, -1);
         pick.pop();
         teams.set(c.team, n);
-        if (timedOut) return;
+        if (timedOut || stepped) return;
       }
     };
     if (violations === 0) dfs(0, baseScore, baseSalary, baseOwn);
-    if (timedOut) break;
+    if (timedOut || stepped) break;
     shift(capt, -1);
     for (const c of heldExtra) shift(c, -1);
   }
   if (stats) {
     stats.steps = steps;
     stats.timedOut = timedOut;
+    if (stepped) stats.stepped = true;
   }
   return timedOut ? null : best;
 }

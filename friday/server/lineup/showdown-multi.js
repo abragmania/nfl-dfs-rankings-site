@@ -26,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=dca9440271";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=dca9440271";
+import { pctToLineups, minLineups } from "./multi.js?v=acd1ddca33";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=acd1ddca33";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -45,15 +45,15 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=dca9440271";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=dca9440271";
-import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=dca9440271"; // pure; share of lineups and maximum exposure (stage three)
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=dca9440271";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=dca9440271";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=dca9440271"; // the search pool and its notes
-import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=dca9440271"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=dca9440271";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=dca9440271"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=acd1ddca33";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=acd1ddca33";
+import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=acd1ddca33"; // pure; share of lineups and maximum exposure (stage three)
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=acd1ddca33";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=acd1ddca33";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=acd1ddca33"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=acd1ddca33"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=acd1ddca33";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=acd1ddca33"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -64,8 +64,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=dca9440271";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=dca9440271"; // R88 Max total own
+} from "./sd-variance.js?v=acd1ddca33";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=acd1ddca33"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -76,8 +76,9 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=dca9440271"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=dca9440271";
+} from "./showdown-gpp.js?v=acd1ddca33"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=acd1ddca33";
+import { fastShowdownSearch } from "./sd-fast.js?v=acd1ddca33"; // the GPP build's Fast option
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -95,7 +96,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=dca9440271";
+} from "./showdown-multi-board.js?v=acd1ddca33";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -196,6 +197,8 @@ function build(
 ) {
   const deadline = num(deadlineGiven) ?? Infinity; // epoch ms: the page-thread fallback's ten minute limit (site-src/site-worker.js); none in the app's worker
   const s = settings && typeof settings === "object" ? settings : {};
+  const fast = s.fast === true && s.mode !== "cash"; // the Fast build (Adam 2:25 PM 12-26, sd-fast.js): GPP only, Cash always exact
+  const fastSearch = (p, o) => fastShowdownSearch(p, o, num(s._fastFirstSteps) ?? undefined); // _fastFirstSteps: tests only
   const ruleWarnings = []; // kept in the answer's shape; the rules' notes now go with the other notes (showdown-rules.js)
   const none = () => ({ lineups: [], exposure: [], notes, bends: [], problems: [], ruleWarnings });
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -540,12 +543,14 @@ function build(
     floor = undefined, // GPP build mode: the within-% dial's lowest score
     priorsOff = false, // GPP build mode's best lineup: no minimum unique against anything
     free = false, // GPP build mode's within-% best: no locks and no includes
+    proven = false, // the GPP build mode's best lineups, which set its within-% dial: the exact search even in a Fast build
   }) => {
     const search = pool.filter((c) => (!capped(c) || capsOff.has(c.id)) && !steer.has(c.id)); // steer: captainSteer's look-ahead
     const stats = {};
     const varied = factors ? variedPool(search, factors) : search;
     const boosted = boosting && !noRules; // the rules' diagnosis searches with no rule, so with no raise or cut either
-    const best = exactSearch(boosted ? ready.boostPool(varied) : varied, {
+    // The Fast build (GPP only, sd-fast.js): the exact search on a small allowance, then a local search, recounted, and a short exact run.
+    const best = (fast && !proven ? fastSearch : exactSearch)(boosted ? ready.boostPool(varied) : varied, {
       lockIds: free ? [] : [...locks, ...forced],
       cap,
       maxFromTeam: maxPerTeam,
@@ -650,8 +655,8 @@ function build(
     // The within-% best is the best lineup without the locks and includes; when they put every lineup outside it, the build
     // goes on within X% of the best lineup holding them, and says so.
     const capsOff = new Set(pool.map((c) => c.id));
-    const top = solve({ capsOff, priorsOff: true });
-    const free = locks.length || includeSet.size ? solve({ capsOff, priorsOff: true, free: true }) : top;
+    const top = solve({ capsOff, priorsOff: true, proven: true });
+    const free = locks.length || includeSet.size ? solve({ capsOff, priorsOff: true, free: true, proven: true }) : top;
     if (top.best) {
       // The search's own totals: with a raise or cut live, each lineup's total with the ones its men fire (the dial's floor is read on the same totals).
       const totalOf = (six) => (boosting ? ready.total(six) : six.reduce((a, c) => a + c.score, 0));

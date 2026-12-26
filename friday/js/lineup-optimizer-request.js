@@ -4,11 +4,11 @@
 // browser's copies of the route's pool, pair-rule and locked-stack skips, the generate request's settings and payload, and the
 // slots a saved lineup sends. lineup-optimizer.js re-exports every one of them, so callers still import from it. `opt` is
 // lineup.js's (read by playerMaxFor and playerMinFor only); this file holds no state of its own.
-import { FLEX_POS, activeSlate, isTwoGunMode } from "./state.js?v=dca9440271";
-import { outForBuild } from "./out.js?v=dca9440271"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
-import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js?v=dca9440271"; // A10: the one exposure table
-import { ruleOn } from "./lineup-settings.js?v=dca9440271";
-import { lineupModeOf } from "./lineup-cash.js?v=dca9440271";
+import { FLEX_POS, activeSlate, isTwoGunMode } from "./state.js?v=acd1ddca33";
+import { outForBuild } from "./out.js?v=acd1ddca33"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
+import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js?v=acd1ddca33"; // A10: the one exposure table
+import { ruleOn } from "./lineup-settings.js?v=acd1ddca33";
+import { lineupModeOf } from "./lineup-cash.js?v=acd1ddca33";
 import {
   opt,
   LINEUP_SLOTS,
@@ -23,8 +23,8 @@ import {
   OPT_DEFAULT_STACK,
   OPT_RULES,
   dkIdentity,
-} from "./lineup.js?v=dca9440271";
-import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=dca9440271"; // GPP variance per position (Adam 2026-11-11)
+} from "./lineup.js?v=acd1ddca33";
+import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=acd1ddca33"; // GPP variance per position (Adam 2026-11-11)
 
 // ---- Pure helpers (exported for tests/optimizer-ui.test.mjs) ----
 
@@ -485,6 +485,8 @@ export function buildGenerateSettings(form) {
   // R88 Max total own: sent only when the box holds a percent from 0 to 900 (blank is none; a bad box blocks Build before this).
   const maxTotalOwn = parseMaxTotalOwn(form.maxTotalOwn, LINEUP_SLOTS.length);
   if (maxTotalOwn !== null && !Number.isNaN(maxTotalOwn)) settings.maxTotalOwn = maxTotalOwn;
+  // The Fast build (Adam 2:25 PM 12-26): sent only when picked, so an exact build's request is as it always was.
+  if (form.fast === true) settings.fast = true;
   // Per-player Max % (Adam 2026-10-11): only boxes holding a percent, as {id: {pct}}; sent only when there is one.
   const playerMaxExposure = {};
   for (const [id, text] of Object.entries(form.playerMax ?? {})) {

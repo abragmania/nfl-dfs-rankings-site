@@ -1854,6 +1854,8 @@ th.sd-cpt-col.sorted { color: var(--amber); }
 .opt-input-num { width: 3.375rem; }
 .opt-input-pct { width: 3.25rem; }
 select.opt-input { text-align: left; padding: 0.1875rem 0.25rem; }
+/* The Build select's auto width left "Fast" cut to "Fas" beside its arrow. */
+#opt-build-speed { min-width: 5.5rem; }
 .opt-select-n { width: 2.875rem; }
 .opt-go { padding: 0.25rem 1.125rem; }
 .opt-warn { color: var(--amber); font-size: var(--fs-sm); }

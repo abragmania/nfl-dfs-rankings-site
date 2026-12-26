@@ -5,6 +5,17 @@
 /** The one automatic limit of a build started from the screen, on the app and the site, classic and Showdown (Adam 2026-11-03): ten minutes. */
 export const BUILD_CEILING_MS = 600000;
 
+/**
+ * The Fast build setting at the request boundary, classic and Showdown alike (Adam 2:25 PM 12-26; multi-fast.js, sd-fast.js): true, false or absent;
+ * GPP only, so a Cash request asking for it is refused. An error sentence or null.
+ */
+export function fastSettingError(raw, mode) {
+  const v = raw?.fast;
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "boolean") return "fast must be true or false";
+  return v && mode === "cash" ? "Fast builds are for GPP lineups; a Cash build is always exact." : null;
+}
+
 /** The words of a single-lineup Build (classic or Showdown, optimize.js and showdown.js) that reached the limit with no lineup proven best. */
 export const singleBuildCeilingSentence = () =>
   `This build reached its ${Math.round(BUILD_CEILING_MS / 60000)} minute limit: no lineup was finished. Looser settings take less time.`;

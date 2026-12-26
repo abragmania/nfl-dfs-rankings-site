@@ -13,17 +13,18 @@
 // Pure and browser-safe: no node modules, no network, no storage. It is not free of logging: its imports (the engine
 // server/lineup/showdown-multi.js, and multi.js and optimize.js) reach server/lib/log.js, and the site build swaps that
 // file for site-src/browser-log.js (tools/publish.mjs), so the published copy runs in a browser.
-import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=7275a3fc13";
-import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=7275a3fc13";
-import { minLineups, pctToLineups } from "../lineup/multi.js?v=7275a3fc13";
+import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=0cafd3a27b";
+import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=0cafd3a27b";
+import { minLineups, pctToLineups } from "../lineup/multi.js?v=0cafd3a27b";
 import {
   CPT_MULTIPLIER,
   SHOWDOWN_MAX_FROM_TEAM,
   SHOWDOWN_SLOTS,
   readTeamLimits,
   readStacks,
-} from "../lineup/showdown.js?v=7275a3fc13";
-import { maxTotalOwnError } from "../lineup/max-own.js?v=7275a3fc13"; // R88 Max total own
+} from "../lineup/showdown.js?v=0cafd3a27b";
+import { maxTotalOwnError } from "../lineup/max-own.js?v=0cafd3a27b"; // R88 Max total own
+import { fastSettingError } from "../lineup/build-control.js?v=0cafd3a27b"; // the Fast build's one check, classic and Showdown
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import {
   MAX_LINEUPS,
@@ -32,20 +33,20 @@ import {
   maxPerTeamOk,
   MAX_PER_TEAM_SENTENCE,
   lockedTeamBreak,
-} from "../lineup/showdown-multi.js?v=7275a3fc13";
-import { CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=7275a3fc13";
-import { readIncludes } from "../lineup/showdown-includes.js?v=7275a3fc13";
-import { readShowdownRules, rulesByPerson } from "../lineup/showdown-rules.js?v=7275a3fc13";
-import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=7275a3fc13";
+} from "../lineup/showdown-multi.js?v=0cafd3a27b";
+import { CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=0cafd3a27b";
+import { readIncludes } from "../lineup/showdown-includes.js?v=0cafd3a27b";
+import { readShowdownRules, rulesByPerson } from "../lineup/showdown-rules.js?v=0cafd3a27b";
+import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=0cafd3a27b";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   SHOWDOWN_VARIANCE_POSITIONS,
-} from "../lineup/sd-variance.js?v=7275a3fc13";
-import { rowIsSidelined } from "../rank/sidelined.js?v=7275a3fc13"; // pure: the one copy of who the board lists sidelined (D45)
-import { bumpFigures } from "../overrides/merge.js?v=7275a3fc13"; // pure: the ± bump's one copy (Adam 2026-10-22)
-import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=7275a3fc13"; // NBA parity batch 2 item 1: NO
+} from "../lineup/sd-variance.js?v=0cafd3a27b";
+import { rowIsSidelined } from "../rank/sidelined.js?v=0cafd3a27b"; // pure: the one copy of who the board lists sidelined (D45)
+import { bumpFigures } from "../overrides/merge.js?v=0cafd3a27b"; // pure: the ± bump's one copy (Adam 2026-10-22)
+import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=0cafd3a27b"; // NBA parity batch 2 item 1: NO
 
 // lineupRules: the group limits and if-then rules with a seat on each man and set (../lineup/if-rules.js shape, read by ../lineup/showdown-rules.js), GPP and Cash;
 // classic's settings.rules is unrelated.
@@ -79,6 +80,7 @@ export const SHOWDOWN_GENERATE_SETTING_KEYS = new Set([
   "gppMode",
   "gppWithinPct",
   "gppMaxCopies",
+  "fast", // the Fast build (Adam 2:25 PM 12-26; ../lineup/sd-fast.js), GPP only: true asks for it, absent or false is the exact build
 ]);
 // The builds a request may ask for: Projection, TwoGun's median (the Captain at 1.5x of it). The one list,
 // lineup-checks.js BUILD_OPTIONS.objectives, the one the saved lineups' build record accepts, pinned to the engine's figure builds.
@@ -215,6 +217,9 @@ export function validateShowdownGenerateSettings(raw, rows) {
   if (stackRead.stacks) out.stacks = raw.stacks;
   const gppBad = gppSettingsError(raw, mode);
   if (gppBad) return { error: gppBad };
+  const fastBad = fastSettingError(raw, mode);
+  if (fastBad) return { error: fastBad };
+  if (raw.fast === true) out.fast = true; // set only when on, so a request without it is unchanged
   if (raw.gppMode === true) {
     out.gppMode = true;
     out.gppWithinPct = raw.gppWithinPct;

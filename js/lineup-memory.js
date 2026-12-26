@@ -2,9 +2,9 @@
 // minimum unique, the position caps, the four rules, max per team, the default stack, Spread defenses, the Variance % boxes, the avoided games of GPP and of Cash, Cash's count and max per team, the per-QB stack panels,
 // the exposure table's sort and filter). The pure cleaners are here
 // (tests/lineup-memory.test.mjs); lineup-memory-sync.js reads and writes through them. A remembered setting that is not valid reads as the default, never as an error.
-import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js?v=7275a3fc13";
-import { cleanStoredRules } from "./lineup-count-rules.js?v=7275a3fc13"; // GPP team, game and ownership rules (items 8 and 9)
-import { cleanStoredLineupRules } from "./lineup-if-rules.js?v=7275a3fc13"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js?v=0cafd3a27b";
+import { cleanStoredRules } from "./lineup-count-rules.js?v=0cafd3a27b"; // GPP team, game and ownership rules (items 8 and 9)
+import { cleanStoredLineupRules } from "./lineup-if-rules.js?v=0cafd3a27b"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const text = (v, fallback) => (typeof v === "string" ? v : fallback);
@@ -16,6 +16,7 @@ export function settingsToStore(opt) {
     count: opt.count,
     minUnique: opt.minUnique,
     maxTotalOwn: opt.maxTotalOwn ?? "", // R88 Max total own, as typed
+    fast: opt.fast === true, // the Fast build
     maxExp: { ...opt.maxExp },
     rules: { ...opt.rules },
     maxPerTeam: opt.maxPerTeam,
@@ -61,6 +62,7 @@ export function cleanSettings(
   out.count = text(raw.count, out.count);
   out.minUnique = text(raw.minUnique, out.minUnique);
   if (typeof raw.maxTotalOwn === "string") out.maxTotalOwn = raw.maxTotalOwn; // R88 Max total own, as typed; else the default (blank)
+  if (typeof raw.fast === "boolean") out.fast = raw.fast; // the Fast build; else the default (the exact build)
   if (isObject(raw.maxExp)) for (const pos of OPT_POSITIONS) out.maxExp[pos] = text(raw.maxExp[pos], out.maxExp[pos]);
   if (isObject(raw.rules))
     for (const key of ruleKeys) if (typeof raw.rules[key] === "boolean") out.rules[key] = raw.rules[key];

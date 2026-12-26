@@ -1,6 +1,6 @@
 // The Optimizer's settings panel pieces (lineup.js optimizerControlsHtml): pure markup, titled groups of label-and-control rows.
-import { escapeHtml } from "./format.js?v=7275a3fc13";
-import { statusToneClass } from "./row-message.js?v=7275a3fc13";
+import { escapeHtml } from "./format.js?v=0cafd3a27b";
+import { statusToneClass } from "./row-message.js?v=0cafd3a27b";
 
 /** The Optimizer panel's title and the GPP | Cash switch (each tab keeps its own settings and lineup, Part F), the one copy the classic and the Showdown panel share; a refused Build's sentence (`error`, in `errorTone`) under them. */
 export function panelHeadHtml(mode, { error = null, errorTone } = {}) {
@@ -79,6 +79,7 @@ export function activeRulesSummary(
     `${plural(opt.count, "lineup")} by projection${Number(opt.count) === 1 ? "" : `, ${plural(opt.minUnique, "unique player")} between any two`}`,
   ];
   if (typeof opt.maxTotalOwn === "number") parts.push(`max total own ${opt.maxTotalOwn}%`); // R88: only when set (the percent the request sends)
+  if (opt.fast === true) parts.push("fast build");
   const rules = opt.rules ?? {};
   if (ruleOn(rules, "starredQbOnly"))
     parts.push(starredQbCount === 0 ? "starred QBs only (none qualify)" : "starred QBs only");
@@ -112,6 +113,10 @@ export function activeRulesSummary(
   if (avoided.length) parts.push(`avoiding ${avoided.map((g) => g.replace("@", " @ ")).join(", ")}`);
   return parts.join(" · ");
 }
+
+/** The GPP panels' Build control's hover (classic and Showdown, Adam 2:25 PM 12-26): what Exact and Fast each do, one copy. */
+export const FAST_BUILD_TITLE =
+  "Exact: every lineup is the best one your settings allow. Fast: much quicker when the settings make a build slow; a lineup may score a little less. Every rule holds either way.";
 
 export function switchButtonHtml(on, label, attrs) {
   return `<button type="button" class="opt-toggle opt-toggle-btn" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${escapeHtml(label)}" ${attrs}><span class="opt-switch${on ? " on" : ""}"></span></button>`;

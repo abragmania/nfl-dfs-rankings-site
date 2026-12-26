@@ -17,25 +17,26 @@ import {
   pairBreak,
   lockedQbBlocksRow,
   qbEntryByKey,
-} from "./multi.js?v=dca9440271";
-import { retiredObjectiveNote } from "./optimize.js?v=dca9440271";
-import { OBJECTIVES } from "./objectives.js?v=dca9440271";
-import { validateIdArray } from "./id-checks.js?v=dca9440271";
-import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=dca9440271";
-import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=dca9440271";
-import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=dca9440271";
-import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=dca9440271";
-import { validateLineupRules } from "./if-rules.js?v=dca9440271"; // group limits and if-then rules (Adam 2:13 PM 12-24)
-import { lineupModeOf } from "../lineups/validate.js?v=dca9440271";
+} from "./multi.js?v=acd1ddca33";
+import { retiredObjectiveNote } from "./optimize.js?v=acd1ddca33";
+import { OBJECTIVES } from "./objectives.js?v=acd1ddca33";
+import { validateIdArray } from "./id-checks.js?v=acd1ddca33";
+import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=acd1ddca33";
+import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=acd1ddca33";
+import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=acd1ddca33";
+import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=acd1ddca33";
+import { validateLineupRules } from "./if-rules.js?v=acd1ddca33"; // group limits and if-then rules (Adam 2:13 PM 12-24)
+import { fastSettingError } from "./build-control.js?v=acd1ddca33"; // the Fast build's one check, classic and Showdown
+import { lineupModeOf } from "../lineups/validate.js?v=acd1ddca33";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=dca9440271";
-import { validateCountRules, poolShortfalls } from "./count-rules.js?v=dca9440271";
-import { applyNo } from "./no-list.js?v=dca9440271";
-import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=dca9440271"; // R88 Max total own
+} from "./sd-variance.js?v=acd1ddca33";
+import { validateCountRules, poolShortfalls } from "./count-rules.js?v=acd1ddca33";
+import { applyNo } from "./no-list.js?v=acd1ddca33";
+import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=acd1ddca33"; // R88 Max total own
 
 // An older saved request may still carry the D55 rule keys D73 replaced; they are accepted (and must be booleans).
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];
@@ -68,6 +69,7 @@ export const GENERATE_SETTING_KEYS = new Set([
   "lineupRules", // GPP group limits and if-then rules (if-rules.js, Adam 2:13 PM 12-24)
   "no", // the open mode's NO men (no-list.js applyNo, Monday 11-23 item 4), GPP and Cash
   "maxTotalOwn", // R88 Max total own (max-own.js), GPP only
+  "fast", // the Fast build (Adam 2:25 PM 12-26; multi-fast.js), GPP only: true asks for it, absent or false is the exact build
 ]);
 // Cash mode job 2b, 2026-10-17: what a cash request may not send, each with the engine's own sentence (cash.js CASH_NOTES).
 const CASH_REFUSED = [
@@ -257,10 +259,13 @@ function modeChecked(raw) {
     if (refused) return { error: refused.error };
     if (variance) return { error: VARIANCE_CASH_SENTENCE }; // blank or 0 everywhere is off, so it passes, as on Showdown
   }
+  const fastBad = fastSettingError(raw, mode);
+  if (fastBad) return { error: fastBad };
   const out = { mode };
   // Set only when on, so a request without it (or with every percent blank or 0) is unchanged; the older single percent passes as sent.
   if (variance)
     Object.assign(out, raw.variancePos !== undefined ? { variancePos: variance } : { variance: raw.variance });
+  if (raw.fast === true) out.fast = true; // the Fast build, set only when on, so a request without it is unchanged
   return { out };
 }
 

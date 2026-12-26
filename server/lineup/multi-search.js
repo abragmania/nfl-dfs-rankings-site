@@ -1,7 +1,7 @@
 // The Optimizer engine's bound tables, uniqueness index and exact search (split from multi.js under R87, moved not edited; see multi.js for the search's description); the per-lineup lists are multi-lists.js'.
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { MAX_AT, CONFIGS } from "./soft.js?v=7275a3fc13"; // pure; Min % and soft rules
-import { mustPlan, withReachable } from "./qb-stacks.js?v=7275a3fc13"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS } from "./soft.js?v=0cafd3a27b"; // pure; Min % and soft rules
+import { mustPlan, withReachable } from "./qb-stacks.js?v=0cafd3a27b"; // pure; per-QB stack settings
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -10,10 +10,10 @@ import {
   LAG_WEIGHTS,
   MAX_REBUILD_SALARY_STEPS,
   cmpId,
-} from "./multi-settings.js?v=7275a3fc13";
-import { playerCapsByKey, availableLists } from "./multi-lists.js?v=7275a3fc13"; // moved there under R87 (R88 pushed this file past 600 lines)
-import { teamAtMostCaps } from "./count-rules.js?v=7275a3fc13"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
-import { tri, brokenRule, boostedTotal } from "./if-rules.js?v=7275a3fc13"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+} from "./multi-settings.js?v=0cafd3a27b";
+import { playerCapsByKey, availableLists } from "./multi-lists.js?v=0cafd3a27b"; // moved there under R87 (R88 pushed this file past 600 lines)
+import { teamAtMostCaps } from "./count-rules.js?v=0cafd3a27b"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
+import { tri, brokenRule, boostedTotal } from "./if-rules.js?v=0cafd3a27b"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 
 /** A man's own search figure: his plain score when a raise or cut can reach him (his `score` is then the bound), else his score. */
 const plainScoreOf = (c) => c.plainScore ?? c.score;
@@ -183,16 +183,25 @@ function addPrev(prev, keys) {
 const defenseBans = (rules, dstOpp, c) => rules.noDstVsOwnPlayers && dstOpp >= 0 && c.teamIx === dstOpp;
 
 /** The one lineup search for one pool: places the locks, then walks the position mixes best bound first (R87: the state is one plain object
- *  made here, the helpers below take it first, so the hot path allocates nothing per node). */
-function searchOne(st, avail, prev, opts, nodeLimit) {
+ *  made here, the helpers below take it first, so the hot path allocates nothing per node). `fast` (the Fast build only, multi-fast.js; absent, the
+ *  search is exactly as before): `fast.seed`, a legal lineup to beat, { men (all nine, the locks among them), score, salary } scored as leaf() scores;
+ *  `fast.configs`, the ordered position mixes an earlier run on the same lists made (each run leaves its own there, so a second run reuses them). */
+function searchOne(st, avail, prev, opts, nodeLimit, fast = null) {
   const s = newSearchState(st, avail, prev, opts, nodeLimit);
+  if (fast?.seed) {
+    s.best = fast.seed.men.slice();
+    s.bestScore = fast.seed.score;
+    s.bestSalary = fast.seed.salary;
+  }
   if (!placeLocks(s)) return { best: null, nodes: s.nodes, aborted: s.aborted, lockClash: true };
   // A lineup's Min % men are placed as locks but never lift a rule (prepare lifts for his own locks only), so they can break one here: no lineup, and the bend drops a Min.
   if (s.LR.length && brokenRule(s.LR, s.lrN, false) >= 0)
     return { best: null, nodes: s.nodes, aborted: s.aborted, lockClash: true };
   const lockScore = st.lockCands.reduce((sum, c) => sum + c.score, 0);
   const rem0 = st.cap - st.lockSalary;
-  for (const cfg of orderedConfigs(s, rem0)) {
+  const configs = fast?.configs ?? orderedConfigs(s, rem0, fast?.prebuilt === true);
+  if (fast) fast.configs = configs;
+  for (const cfg of configs) {
     setupConfig(s, cfg);
     dfs(s, 0, s.groups.length ? s.groups[0].need : 0, 0, rem0, lockScore);
     if (s.aborted) break;
@@ -307,10 +316,11 @@ function placeLocks(s) {
 
 /** The position mixes in the order they are searched. Order them by their root bound, so the best mix sets a strong incumbent first. The bounds are read from this lineup's
  *  own lists: the caps and the trim have taken players out, so tables on them are lower and still upper bounds. (Above MAX_REBUILD_SALARY_STEPS the prepare()
- *  tables stand, still upper bounds: a table that fine costs more than it saves.) */
-function orderedConfigs(s, rem0) {
+ *  tables stand, still upper bounds: a table that fine costs more than it saves.) `prebuilt` (the Fast build only): the prepare() tables stand
+ *  whatever the salary steps, still upper bounds on a lineup's own lists, and the cost of making them again is saved. */
+function orderedConfigs(s, rem0, prebuilt = false) {
   const st = s.st;
-  return (st.S <= MAX_REBUILD_SALARY_STEPS ? configTables(s.avail, st) : st.configs)
+  return (st.S <= MAX_REBUILD_SALARY_STEPS && !prebuilt ? configTables(s.avail, st) : st.configs)
     .map((cfg) => ({ cfg, root: cfg.suffix[0][st.units(rem0)] }))
     .filter((x) => x.root > -Infinity)
     .sort((a, b) => b.root - a.root || a.cfg.index - b.cfg.index)
@@ -693,4 +703,14 @@ function keyLess(a, b) {
   return x.length < y.length;
 }
 
-export { configTables, cmpCand, playerCapsByKey, makePrevIndex, addPrev, availableLists, searchOne, defenseBans };
+export {
+  configTables,
+  cmpCand,
+  playerCapsByKey,
+  makePrevIndex,
+  addPrev,
+  availableLists,
+  searchOne,
+  defenseBans,
+  teamCapsOf,
+};
