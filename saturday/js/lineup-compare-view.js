@@ -1,9 +1,9 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=4848cc9388";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=4848cc9388";
-import { logo } from "./look-row.js?v=4848cc9388";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=49e8b4a5b5";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=49e8b4a5b5";
+import { logo } from "./look-row.js?v=49e8b4a5b5";
 import {
   shownCols,
   sortedRows,
@@ -14,7 +14,7 @@ import {
   headToHead,
   tagsOf,
   freshCompare,
-} from "./lineup-compare.js?v=4848cc9388";
+} from "./lineup-compare.js?v=49e8b4a5b5";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;

@@ -8,16 +8,16 @@
 // tag, a man not on TwoGun's board);
 // the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=f9e90b63ac";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=f9e90b63ac";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=f9e90b63ac"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=f9e90b63ac";
-import { teamChipHtml } from "../player-row.js?v=f9e90b63ac"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=f9e90b63ac"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=f9e90b63ac"; // the request; on the public site its stand-in answers it in the browser (D71)
-import { optimizerState, optimizerLive } from "./optimizer.js?v=f9e90b63ac"; // the tab's stacks, read when a request is made
-import { requestStacks, stacksProblem } from "./stacks-view.js?v=f9e90b63ac";
-import { requestRules } from "./rules-view.js?v=f9e90b63ac"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=cb3a5c196f";
+import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=cb3a5c196f";
+import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=cb3a5c196f"; // the field model's words (D82)
+import { posPillHtml } from "./table.js?v=cb3a5c196f";
+import { teamChipHtml } from "../player-row.js?v=cb3a5c196f"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
+import { requestFailureText } from "./read-json.js?v=cb3a5c196f"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=cb3a5c196f"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { optimizerState, optimizerLive } from "./optimizer.js?v=cb3a5c196f"; // the tab's stacks, read when a request is made
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=cb3a5c196f";
+import { requestRules } from "./rules-view.js?v=cb3a5c196f"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once

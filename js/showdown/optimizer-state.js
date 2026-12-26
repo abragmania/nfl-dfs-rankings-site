@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=f9e90b63ac";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=f9e90b63ac";
-import { noteStoredChange } from "../opt-sync-signal.js?v=f9e90b63ac"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=f9e90b63ac"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=f9e90b63ac";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=cb3a5c196f";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=cb3a5c196f";
+import { noteStoredChange } from "../opt-sync-signal.js?v=cb3a5c196f"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=cb3a5c196f"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=cb3a5c196f";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,9 +23,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=f9e90b63ac"; // GPP variance per position (Adam 2026-11-11)
-import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=f9e90b63ac"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { requestRules } from "./rules-view.js?v=f9e90b63ac"; // imports no other Showdown module, so no loop
+} from "../variance-pos.js?v=cb3a5c196f"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=cb3a5c196f"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=cb3a5c196f"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS

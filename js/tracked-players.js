@@ -6,12 +6,12 @@
 // On the public site (D71) the page shows the same list and takes the visitor's ticks, kept in this browser only (SITE_MARKS_KEY,
 // laid over the baked registry): tools/publish.mjs rewrites TRACKED_URL to the baked copy, which is how the page knows where it runs.
 // The app is unchanged.
-import "./look-only.js?v=f9e90b63ac"; // before every other import: under ?look=1 no request may leave without its header
-import { escapeHtml, localStamp } from "./format.js?v=f9e90b63ac";
-import { sortArrowHtml } from "./table.js?v=f9e90b63ac";
-import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=f9e90b63ac";
-import { makeFilterDebounce } from "./filter-debounce.js?v=f9e90b63ac";
-import { remPx } from "./rem-scale.js?v=f9e90b63ac"; // G71: the 420px floor on the table box grows with the page's root size
+import "./look-only.js?v=cb3a5c196f"; // before every other import: under ?look=1 no request may leave without its header
+import { escapeHtml, localStamp } from "./format.js?v=cb3a5c196f";
+import { sortArrowHtml } from "./table.js?v=cb3a5c196f";
+import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=cb3a5c196f";
+import { makeFilterDebounce } from "./filter-debounce.js?v=cb3a5c196f";
+import { remPx } from "./rem-scale.js?v=cb3a5c196f"; // G71: the 420px floor on the table box grows with the page's root size
 import {
   LIST_CHOICES,
   DEFAULT_SORT,
@@ -27,7 +27,7 @@ import {
   keyStep,
   stepKey,
   cursorAfter,
-} from "./tracked-players-view.js?v=f9e90b63ac";
+} from "./tracked-players-view.js?v=cb3a5c196f";
 
 const TRACKED_URL = "baked/tracked-players.json";
 const SITE = TRACKED_URL.startsWith("baked/");
@@ -546,7 +546,7 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && els.tbody) {
-  const { wireThemeToggle } = await import("./header.js?v=f9e90b63ac");
+  const { wireThemeToggle } = await import("./header.js?v=cb3a5c196f");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
   init();
 }

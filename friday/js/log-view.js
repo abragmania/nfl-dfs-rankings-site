@@ -1,8 +1,8 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=ea25a95f63";
-import { teamLogoHtml } from "./player-row.js?v=ea25a95f63";
+import { escapeHtml } from "./format.js?v=6338a9a933";
+import { teamLogoHtml } from "./player-row.js?v=6338a9a933";
 
 /** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
 export const BY_FILTERS = Object.freeze([
@@ -10,10 +10,16 @@ export const BY_FILTERS = Object.freeze([
   ["you", "You"],
   ["news", "News"],
   ["pull", "Pull"],
-  ["paste", "Paste"],
-  ["sync", "Sync"],
+  ["paste", "Pasted projections"],
+  ["sync", "Outside the app"],
 ]);
-const BY_LABEL = Object.freeze({ you: "You", news: "News", pull: "Pull", paste: "Paste", sync: "Sync" });
+const BY_LABEL = Object.freeze({
+  you: "You",
+  news: "News",
+  pull: "Pull",
+  paste: "Pasted projections",
+  sync: "Outside the app",
+});
 const KIND_WORD = Object.freeze({ out_in: "In / Out", status: "Status", projection: "Projection" });
 const MODE_WORD = Object.freeze({ GPP: "GPP", Cash: "Cash", Both: "GPP+Cash" });
 /** The most rows drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
@@ -38,10 +44,12 @@ export function valueText(v) {
 }
 const SHORT_STATUS = Object.freeze({ questionable: "Q", doubtful: "D", probable: "P" });
 
-/** One From or To cell: a status line with no word is "No tag" and every "OUT" reads "Out"; a long word carries its letter for a phone's narrow column (log.css). Display only, the logged line is unchanged. Pure. */
-export function cellHtml(r, v) {
+/** One From or To cell: a status line with no word is "None" before and "Cleared" after, and every "OUT" reads "Out"; a long word carries its letter for a phone's narrow column (log.css). Display only, the logged line is unchanged. Pure. */
+export function cellHtml(r, v, side = "from") {
   const status = r?.kind === "status";
-  const text = status && (v == null || v === "") ? "No tag" : valueText(v).replace(/^out$/i, "Out");
+  // An empty status before is "None"; an empty status after means he came off the report: "Cleared".
+  const empty = side === "to" ? "Cleared" : "None";
+  const text = status && (v == null || v === "") ? empty : valueText(v).replace(/^out$/i, "Out");
   const short = SHORT_STATUS[text.toLowerCase()];
   return short
     ? `<span class="lg-full">${escapeHtml(text)}</span><span class="lg-short">${short}</span>`
@@ -187,7 +195,7 @@ export function rowHtml(r) {
     `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
     `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>` +
     `<td class="lg-fr"><span class="lg-f">${cellHtml(r, r.from)}</span></td>` +
-    `<td class="lg-tt"><span class="lg-to ${d}">${cellHtml(r, r.to)}</span></td>` +
+    `<td class="lg-tt"><span class="lg-to ${d}">${cellHtml(r, r.to, "to")}</span></td>` +
     // Only a projection moves by a figure, so any other line's Move is blank.
     `<td class="lg-n lg-mv ${mv === "—" ? "" : d}">${r.kind === "projection" ? escapeHtml(mv) : ""}</td>` +
     // A sync row's reason is always the same sentence, so its Why is left blank.
