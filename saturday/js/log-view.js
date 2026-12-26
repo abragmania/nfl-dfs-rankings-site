@@ -1,8 +1,9 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=672612c9d7";
-import { teamLogoHtml } from "./player-row.js?v=672612c9d7";
+import { escapeHtml } from "./format.js?v=95dfdd17d8";
+import { teamLogoHtml } from "./player-row.js?v=95dfdd17d8";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=95dfdd17d8";
 
 /** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
 export const BY_FILTERS = Object.freeze([
@@ -171,16 +172,20 @@ const dirOf = (r) => {
 
 const logo = (t) => teamLogoHtml(t, "logo", 16) || "";
 
-/** The top bar: search, team chips with logos (All first), the By filter. Pure. */
-export function barHtml({ q = "", teams = [], on = new Set(), by = "all" }) {
+/** What the folded Filters row says is narrowing the list: the picked teams and the writer, "" with neither. Pure. */
+export const foldWords = (on = new Set(), by = "all") =>
+  [...[...on].sort(), ...(by === "all" ? [] : [byWord(by)])].join(" · ");
+
+/** The top bar: search, the phone's Filters row, team chips with logos (All first), the By filter. `open`: the phone's Filters row is open. Pure. */
+export function barHtml({ q = "", teams = [], on = new Set(), by = "all", open = false }) {
   const chip = (t) =>
     `<button type="button" class="chip tchip${on.has(t) ? " on" : ""}" data-lgteam="${escapeHtml(t)}" title="Only ${escapeHtml(t)}'s changes (click again to drop)">${logo(t)}${escapeHtml(t)}</button>`;
   const byChip = ([k, label]) =>
     `<button type="button" class="lg-by${by === k ? " on" : ""}" data-lgby="${k}">${label}</button>`;
   return (
-    `<div class="lg-bar"><input id="lgSearch" class="lg-search" type="search" placeholder="Search player, team or words" value="${escapeHtml(q)}" autocomplete="off" spellcheck="false">` +
-    `<div class="lg-teams"><button type="button" class="chip tchip lg-all${on.size ? "" : " on"}" data-lgteam="" title="Every team">All</button>${teams.map(chip).join("")}</div>` +
-    `<span class="lg-k">By</span><span class="lg-bys">${BY_FILTERS.map(byChip).join("")}</span></div>`
+    `<div class="lg-bar${open ? " ffopen" : ""}"><input id="lgSearch" class="lg-search" type="search" placeholder="Search player, team or words" value="${escapeHtml(q)}" autocomplete="off" spellcheck="false">` +
+    `${FOLD_BUTTON_HTML.replace('aria-expanded="false"', `aria-expanded="${open}"`)}<div class="lg-fold"><div class="lg-teams"><button type="button" class="chip tchip lg-all${on.size ? "" : " on"}" data-lgteam="" title="Every team">All</button>${teams.map(chip).join("")}</div>` +
+    `<span class="lg-k">By</span><span class="lg-bys">${BY_FILTERS.map(byChip).join("")}</span></div></div>`
   );
 }
 
@@ -189,8 +194,12 @@ export function rowHtml(r) {
   const d = dirOf(r),
     mv = moveText(r);
   const name = escapeHtml(r.name ?? r.dk_id);
+  const [day, ...clock] = timeText(r.at, true).split(" ");
+  const at = clock.length
+    ? `${escapeHtml(day)} <span class="lg-clk">${escapeHtml(clock.join(" "))}</span>`
+    : escapeHtml(day);
   return (
-    `<tr class="lg-${changeSize(r)}" data-id="${escapeHtml(r.dk_id)}"><td class="lg-at">${escapeHtml(timeText(r.at, true))}</td>` +
+    `<tr class="lg-${changeSize(r)}" data-id="${escapeHtml(r.dk_id)}"><td class="lg-at">${at}</td>` +
     `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
     `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
     `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>` +

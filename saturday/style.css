@@ -2328,6 +2328,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
    with the meter's); the not-on-TwoGun's-board names and a no-figure sentence take a line of their own and may wrap. */
 .sd-card-meter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.125rem 0.5rem; font-size: var(--fs-sm); color: var(--text-muted); }
 .sd-card-meter > span:not(.sd-kf) { grid-column: 1 / -1; white-space: normal; }
+/* The label above its value, as the totals row over this strip reads. */
+.sd-card-meter .sd-kf { flex-direction: column-reverse; justify-content: flex-end; }
 .sd-card-meter .sd-kf > b { font-size: 1.125rem; }
 /* The GPP build mode's line is the card's own content, not grey sub-text, on a tablet or phone. */
 @media (max-width: 1180px) { .sd-card-gpp { color: var(--text); } }

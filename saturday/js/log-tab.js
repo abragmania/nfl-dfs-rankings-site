@@ -1,11 +1,32 @@
 // The Log tab (Adam 12-14: the Log tab ported from NBA DFS): every projection-related change on the loaded main slate, newest first, with a search, team chips and a By filter. It reads
 // GET /api/change-log (server/changelog/route.js) when it is shown, when the slate changes and after each pull finishes (pull-now.js sends PULL_FINISHED_EVENT); on the public site the same address is
 // the baked copy (tools/publish.mjs rewrites the whole literal below to baked/change-log.json, as it does the Tracked players page's). Nothing here writes. The markup and filters are log-view.js.
-import { escapeHtml } from "./format.js?v=672612c9d7";
-import { barHtml, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js?v=672612c9d7";
+import { escapeHtml } from "./format.js?v=95dfdd17d8";
+import { barHtml, foldWords, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js?v=95dfdd17d8";
+import { browserStorage } from "./memory.js?v=95dfdd17d8";
 
 export const PULL_FINISHED_EVENT = "nfl-pull-finished";
 const CHANGE_LOG_URL = "baked/change-log.json";
+/** Whether the phone's Filters row was left open, "1" or "0". */
+const OPEN_KEY = "nfldfs.log.filtersOpen";
+
+/** The remembered Filters row: closed when nothing is kept or storage is blocked. */
+function readOpen() {
+  try {
+    return browserStorage()?.getItem(OPEN_KEY) === "1";
+  } catch (e) {
+    console.warn("the Log's Filters row could not be read back:", e.message);
+    return false;
+  }
+}
+
+function keepOpen(open) {
+  try {
+    browserStorage()?.setItem(OPEN_KEY, open ? "1" : "0");
+  } catch (e) {
+    console.warn("the Log's Filters row could not be kept:", e.message);
+  }
+}
 
 /** The answer of the route, or throws with its sentence. Each read carries a unique address and revalidates (the site's baked copy is cached ten minutes). */
 async function fetchLog() {
@@ -29,6 +50,7 @@ function drawBody(c) {
   for (const b of c.el.querySelectorAll("[data-lgteam]"))
     b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));
   for (const b of c.el.querySelectorAll("[data-lgby]")) b.classList.toggle("on", b.dataset.lgby === c.by);
+  c.el.querySelector("[data-ffold] .ffold-on").textContent = foldWords(c.on, c.by);
 }
 
 function render(c) {
@@ -42,7 +64,7 @@ function render(c) {
     return;
   }
   const hadFocus = document.activeElement?.id === "lgSearch";
-  c.el.innerHTML = `<div class="lg-panel">${barHtml({ q: c.q, teams: chipTeams(c.teams(), c.data.rows), on: c.on, by: c.by })}<div class="lg-body"></div><div class="lg-foot"></div></div>`;
+  c.el.innerHTML = `<div class="lg-panel">${barHtml({ q: c.q, teams: chipTeams(c.teams(), c.data.rows), on: c.on, by: c.by, open: readOpen() })}<div class="lg-body"></div><div class="lg-foot"></div></div>`;
   drawBody(c);
   if (hadFocus) {
     const s = c.el.querySelector("#lgSearch");
@@ -76,6 +98,13 @@ export function createLogTab({ el, teams = () => [] }) {
     }
   });
   el.addEventListener("click", (e) => {
+    const fold = e.target.closest("[data-ffold]");
+    if (fold) {
+      const open = fold.closest(".lg-bar").classList.toggle("ffopen");
+      fold.setAttribute("aria-expanded", String(open));
+      keepOpen(open);
+      return;
+    }
     const t = e.target.closest("[data-lgteam],[data-lgby]");
     if (!t) return;
     if (t.dataset.lgby) c.by = t.dataset.lgby;

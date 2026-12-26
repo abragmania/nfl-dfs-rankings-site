@@ -74,3 +74,20 @@ html:is([data-theme="light"],[data-theme="navy"]) #log-panel .lg-t tbody tr.lg-s
   #log-panel .lg-t td{font-size:0.75rem}
   #log-panel .lg-t td.lg-at,#log-panel .lg-t td.lg-nm,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{white-space:normal;overflow:visible;text-overflow:clip} /* a time, a name, a From or a To wraps, never cut */
 }
+/* The team chips and By are one box on a wide screen; on a phone they fold behind the bar's Filters row. */
+#log-panel .lg-fold{display:contents}
+@media (max-width:599px){
+  #log-panel .lg-bar{row-gap:0.375rem;padding-top:0.375rem;padding-bottom:0.375rem}
+  #log-panel .lg-bar:not(.ffopen) .lg-fold{display:none}
+  /* A name stays on one line: the columns size to what they hold, set close, and the rare longer name scrolls the table rather than wrap or be cut. */
+  #log-panel .lg-body{overflow-x:auto}
+  #log-panel .lg-t{table-layout:auto}
+  #log-panel .lg-t col{width:auto}
+  #log-panel .lg-t td,#log-panel .lg-t th{padding-left:0.125rem;padding-right:0.125rem}
+  #log-panel .lg-t td.lg-at{font-size:0.625rem}
+  /* The clock and its PM stay together: two lines to a time, the day and the clock. */
+  #log-panel .lg-clk{white-space:nowrap}
+  #log-panel .lg-t td.lg-nm{white-space:nowrap;font-size:0.625rem}
+  #log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt{font-size:0.6875rem}
+  #log-panel .lg-t td.lg-mv{font-size:0.6875rem}
+}

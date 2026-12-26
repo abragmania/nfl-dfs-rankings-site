@@ -1428,6 +1428,33 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   html body #classic-header .top>.themes{margin-top:-0.125rem;margin-bottom:-0.125rem}
   html body #classic-header .header-actions>.pull-group>.upload-info *{line-height:1.2;padding-top:0;padding-bottom:0}
 }
+/* An upright phone, the first player higher again (12-26): finger-sized rows of 2rem; Published, the Projections switch, Pull now and the data
+   status share one line, the status in the tablet's short words (the age stays where there is room for it, a Showdown and the app without the
+   switch); the game tiles put their two teams side by side, and the game-details link is a narrow column beside them instead of a line under them. */
+@media (max-width:599px) and (orientation:portrait){
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.themes button){min-height:2rem}
+  html body #classic-header #top-slates .mode-row-inner>*{min-height:2rem;height:2rem}
+  html body #classic-header .top>.header-actions:is(:has(>#tg-mode),:has(>.site-published)){display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem}
+  html body #classic-header .header-actions>.site-published{order:-3;flex:0 0 auto;max-width:3.25rem;white-space:normal;font-size:0.5625rem;line-height:1.2}
+  html body #classic-header .header-actions>#tg-mode{order:-2;flex:0 0 auto;flex-direction:row;margin:0}
+  html body #classic-header .header-actions>#tg-mode .tg-mode-label{display:none}
+  html body #classic-header .header-actions .tg-mode-btn{min-height:2rem;padding-left:0.1875rem;padding-right:0.1875rem}
+  html body #classic-header .header-actions:has(>#tg-mode:not([hidden]))>.pull-group>.chip{padding-left:0.25rem;padding-right:0.25rem}
+  html body #classic-header .header-actions .pnsum{gap:0.25rem}
+  html body #classic-header .header-actions>.pull-group{order:-1;flex:1 1 calc(100% - 3.75rem);min-width:0}
+  html body #classic-header .header-actions:has(>#tg-mode:not([hidden]))>.pull-group{flex-basis:0;min-width:11.5rem}
+  html body #classic-header .header-actions .pnsum{min-height:1.875rem}
+  html body .nl .top .pn-full:first-child{display:none}
+  html body .nl .top .pn-short{display:inline}
+  html body #classic-header .header-actions:has(>#tg-mode:not([hidden])) .pn-full{display:none}
+  html .nl:not(.lineups-only) #gamestrip{display:flex;align-items:stretch;gap:0.25rem}
+  html .nl #gamestrip .games{flex:1 1 0;min-width:0;margin:0}
+  html body .nl #gamestrip .gs-toggle{flex:0 0 2.5rem;margin:0;padding:0;font-size:0.5625rem;line-height:1.2;text-align:center;white-space:normal}
+  html body .nl #gamestrip .games:not(:has(.gh2))+.gs-toggle{flex:1 1 auto;min-height:1.25rem;text-align:left}
+  html .nl #gamestrip .game.game-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.1875rem;align-content:start;flex-basis:16rem;width:auto}
+  html .nl #gamestrip .game>:not(.side){grid-column:1 / -1}
+  html .nl #gamestrip .side{grid-template-columns:1.125rem auto auto auto;gap:0.25rem;padding-left:0.3125rem;padding-right:0.125rem}
+}
 /* A phone's Compare: the filter strip scrolls away with the page, never over the grids' headings. */
 @media (max-width:599px){
   html .nl #lineups:has(.cp) .lt-bar{position:static}
