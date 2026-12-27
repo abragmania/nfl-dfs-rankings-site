@@ -526,6 +526,13 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl #gamestrip .games { flex: 1 1 100%; }
   html body .nl #gamestrip .gs-toggle:is(.gs-toggle) { flex: 1 1 100%; min-height: 1.25rem; text-align: right; white-space: nowrap; }
 }
+/* QB stacks: a man's name always shows whole (Adam 12:07 PM 12-27: the narrower panel had squeezed every name away). The team's logo stands in the column's title, the three
+   buttons are set closer, and a long name takes a second line, never a cut. */
+.nl .opt .qbs-pl { gap: 0.3125rem; }
+.nl .opt .qbs-pl > :is(img, .player-logo, .logo, .opt-tlogo) { display: none; }
+.nl .opt .qbs-pl .qbs-pname { flex: 1 1 5rem; min-width: 5rem; overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.15; color: var(--tx); font-weight: 600; }
+.nl .opt .qbs-item .qbs-name { flex: 0 0 auto; overflow: visible; }
+.nl .opt .qbs-pl .qbs-seg-btn { padding: 0.0625rem 0.25rem; font-size: 0.6875rem; letter-spacing: -0.02em; }
 /* A laptop-width window: the player table fills its box, and the Season and Week box is as wide as its words. */
 @media (min-width: 1180px) and (max-width: 1830px) and (pointer: fine) {
   html body:not(.fs-list) .nl .work .tbl > table.lineup-pool-table { width: 100%; }

@@ -9,8 +9,8 @@
 //                                 appears on the board). DraftKings' AvgPointsPerGame is never a projection, in any
 //                                 mode (Adam 2026-11-02).
 //   A player at least one source projects keeps his blend whatever any status says.
-import { isSidelined } from "./value-core.js?v=3b7c9982d1"; // pure: the public site runs the board maths in a browser (D71)
-import { TWOGUN_ID } from "../sources/selection-core.js?v=3b7c9982d1"; // pure and import-free, so the site can take it too
+import { isSidelined } from "./value-core.js?v=49c5a53b79"; // pure: the public site runs the board maths in a browser (D71)
+import { TWOGUN_ID } from "../sources/selection-core.js?v=49c5a53b79"; // pure and import-free, so the site can take it too
 
 const isNum = (v) => Number.isFinite(v);
 
