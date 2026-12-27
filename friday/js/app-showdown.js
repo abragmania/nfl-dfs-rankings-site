@@ -1,7 +1,7 @@
 // The mode row, the Showdown list and upload, and applyMode (moved out of public/app.js unchanged; app.js calls configureShowdown first).
-import { store, slateKeyFromHashString } from "./state.js?v=d79aaabf7e";
-import { renderModeRow, sideSlateHrefs } from "./header.js?v=d79aaabf7e";
-import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=d79aaabf7e";
+import { store, slateKeyFromHashString } from "./state.js?v=766b92abf3";
+import { renderModeRow, sideSlateHrefs } from "./header.js?v=766b92abf3";
+import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=766b92abf3";
 import {
   renderShowdownView,
   showdownKeyFromHash,
@@ -10,13 +10,13 @@ import {
   openShowdownTab,
   setBoardShownHook,
   showdownGameLabel,
-} from "./showdown/view.js?v=d79aaabf7e";
-import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=d79aaabf7e";
-import { renderShowdownTab } from "./showdown-tab.js?v=d79aaabf7e";
-import { shownTab, onSitePage } from "./tabs.js?v=d79aaabf7e";
-import { syncExpandUi } from "./expand.js?v=d79aaabf7e";
-import { setListedGames } from "./pull-now.js?v=d79aaabf7e";
-import { noteShowdownGames } from "./opt-sync.js?v=d79aaabf7e";
+} from "./showdown/view.js?v=766b92abf3";
+import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=766b92abf3";
+import { renderShowdownTab } from "./showdown-tab.js?v=766b92abf3";
+import { shownTab, onSitePage } from "./tabs.js?v=766b92abf3";
+import { syncExpandUi } from "./expand.js?v=766b92abf3";
+import { setListedGames } from "./pull-now.js?v=766b92abf3";
+import { noteShowdownGames } from "./opt-sync.js?v=766b92abf3";
 
 // What the moved code used to close over in app.js: the element map and three app.js functions.
 let el;
@@ -68,9 +68,11 @@ async function uploadShowdownCsv(file) {
 // The one showdown-CSV upload, used by the mode row's tile and the Showdown tab's button (ChatGPT wish t, Adam 2026-10-17).
 // Answers { ok: true } when the showdown was saved, else { ok: false, message }; the header's handleFile writes the status line
 // (setUploadStatus, 🔵 2026-10-18: one copy of the rule that puts it where Adam is looking).
-export async function uploadShowdownText(text) {
+// On the public site the cloud job takes the file (site-src/site-pull.js): it says each stage through opts.say, its answer is `message`, and the page loads the game itself.
+export async function uploadShowdownText(text, opts) {
   try {
-    const data = await postShowdownUpload(text);
+    const data = await postShowdownUpload(text, opts);
+    if (data?.ok && data.cloudLine) return { ok: true, message: data.cloudLine };
     if (data?.ok) {
       await loadShowdownList();
       // The upload's own stale list is shown immediately, before any reload/navigation lands (same as
@@ -160,7 +162,6 @@ export function renderShowdownTabNow() {
       played: showdownPlayed,
       listError: showdownListError,
       listRead: showdownListRead,
-      onSite: onSitePage(),
     },
     {
       onOpen: (key) => {

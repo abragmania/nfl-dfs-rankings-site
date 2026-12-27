@@ -1,9 +1,10 @@
 // The Showdown header's Pull now button (NBA parity batch 2 item 4, rules repo 1:17 PM 11-29): classic's button and freshness tag (../pull-now.js wirePullNow,
 // NBA's green / amber / red rule) pulling the game on screen's TwoGun Showdown board (POST /api/pull-now?key=, server/pullnow/showdown.js). The freshness reads that
 // game's last pull and its kickoff. When a pull this page started ends well, `onPulled` re-reads the board (the Showdown Refresh), as classic's cycle refreshes.
-// The requests are ./api.js's; on the public site its stand-in (site-src/showdown-api.js) answers as classic's does, so the button keeps its place disabled with the sentence (D71).
-import { wirePullNow } from "../pull-now.js?v=83aa093d29";
-import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=83aa093d29";
+// The requests are ./api.js's; on the public site its stand-in (site-src/showdown-api.js) starts the cloud pull, which refreshes too, so onPulled is not called there: its
+// Refresh would start a second cloud pull. The site's status is told by its `data` (site-src/site-pull.js status).
+import { wirePullNow } from "../pull-now.js?v=d3cef185f7";
+import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=d3cef185f7";
 
 const NO_GAME = Object.freeze({ ok: true, running: null, last: null, lastWhy: "No Showdown game is on screen." });
 
@@ -24,7 +25,7 @@ export function wireShowdownPullNow(
     const s = await getStatus(k);
     if (pressedFor && pressedFor === k && !s?.running) {
       pressedFor = null;
-      if (s?.last?.result === "ok") onPulled?.();
+      if (s?.last?.result === "ok" && !s.data) onPulled?.();
     }
     return s;
   };

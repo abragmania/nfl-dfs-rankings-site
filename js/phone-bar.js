@@ -1,9 +1,8 @@
 // The phone view (under 600 px wide): a tab bar along the bottom (Build, Players, Lineups, ...) and a More sheet over it. At 600 px and up nothing is shown.
 // Nothing here has a copy of any action: every press clicks the header's own control, and the lit button is read back from the header, however the tab changed.
 // Build and Players are the one Optimizer tab split by a body class (look/phone.css).
-import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=83aa093d29";
-import { escapeHtml } from "./format.js?v=83aa093d29";
-import { onSitePage } from "./tabs.js?v=83aa093d29";
+import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=d3cef185f7";
+import { escapeHtml } from "./format.js?v=d3cef185f7";
 
 const SPLIT_KEY = "nfldfs.phScreen";
 const THEMES = [
@@ -66,7 +65,6 @@ export function wirePhoneBar() {
     if (!el) return null;
     const host = el.closest("label") ?? el;
     const disabled = el.disabled === true || el.getAttribute("aria-disabled") === "true";
-    if (disabled && onSitePage()) return null; // the public site can never run it, so its sheet leaves it off; the desktop's header still says where it runs
     return { disabled, reason: host.title };
   }
 

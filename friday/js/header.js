@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=d79aaabf7e";
-import { uploadCsv, isSampleMode } from "./api.js?v=d79aaabf7e";
-import { routeDkUpload } from "./dk-csv-kind.js?v=d79aaabf7e";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=d79aaabf7e";
-import { slateTileText } from "./state.js?v=d79aaabf7e";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=d79aaabf7e";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=766b92abf3";
+import { uploadCsv, isSampleMode } from "./api.js?v=766b92abf3";
+import { routeDkUpload } from "./dk-csv-kind.js?v=766b92abf3";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=766b92abf3";
+import { slateTileText } from "./state.js?v=766b92abf3";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=766b92abf3";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -190,6 +190,17 @@ export function secondSlateSavedText(secondSlate) {
     );
   if (diffs) extras.push(`${diffs} salar${diffs === 1 ? "y differs" : "ies differ"} from the main slate`);
   return `Saved as a second slate: ${name}. The main slate is unchanged.${extras.length ? ` ${extras.join("; ")}.` : ""}`;
+}
+
+/** What the app did with a salary file it took (the answer of POST /api/slate/upload), as one sentence. The cloud job says the same of a file sent from the public site
+ *  (tools/cloud_upload.mjs). Pure. */
+export function salaryUploadText(data, fileName) {
+  if (data.secondSlate) return secondSlateSavedText(data.secondSlate);
+  if (data.sideSlate) return `Saved as its own slate: ${sideSlateTileText(data.sideSlate)}.`;
+  if (data.viaMain) return `Uploaded ${fileName} as the main slate.`;
+  return data.movedSlate
+    ? `Uploaded ${fileName} as the main slate, the week's biggest. ${sideSlateTileText(data.movedSlate)} keeps its own tab.`
+    : `Uploaded ${fileName}.`;
 }
 
 // TwoGun mode (merge plan 2026-10-15): a two-way switch, Current or TwoGun, after the slate line, and the board-stamp
@@ -380,27 +391,26 @@ export function wireUpload(
     setStatus(`Upload failed: ${message}`, true);
     return { ok: false, kind, message };
   };
+  const say = (text) => setStatus(text, false); // the public site's upload takes minutes and says each stage here; the app's own ignores it
   const classic = async (file, text) => {
-    const data = await uploadCsv(text);
-    if (data.ok && data.secondSlate) {
+    const data = await uploadCsv(text, { say });
+    const message = data.ok ? (data.cloudLine ?? salaryUploadText(data, file.name)) : null;
+    if (data.ok && data.cloudLine) {
+      // The public site: the cloud job took the file and says what it did; the page loads the new slate by itself (site-src/site-pull.js).
+      setStatus(message, false);
+      return { ok: true, kind: "classic", message };
+    } else if (data.ok && data.secondSlate) {
       // D57: the file was a second slate (its games are part of the loaded main slate's). The main slate, its
       // upload line and its pills are untouched; the caller reloads the board and switches to the new tile.
-      const message = secondSlateSavedText(data.secondSlate);
       setStatus(message, false);
       onUploaded?.(data);
       return { ok: true, kind: "classic", message };
     } else if (data.ok && (data.sideSlate || data.viaMain)) {
       // A slate with its own games, or a file taken from a side slate's page: this page's slate is untouched; the caller goes to the file's own tab.
-      const message = data.sideSlate
-        ? `Saved as its own slate: ${sideSlateTileText(data.sideSlate)}.`
-        : `Uploaded ${file.name} as the main slate.`;
       setStatus(message, false);
       onUploaded?.(data, message);
       return { ok: true, kind: "classic", message };
     } else if (data.ok) {
-      const message = data.movedSlate
-        ? `Uploaded ${file.name} as the main slate, the week's biggest. ${sideSlateTileText(data.movedSlate)} keeps its own tab.`
-        : `Uploaded ${file.name}.`;
       setStatus(message, false);
       const uploadedClock = localStamp(data.uploadedAt)?.clock;
       // Short, so the top bar's Season, Week, Salaries and Cap never truncate after an upload (walkthrough friction): the file's name is on the bar already; its saved path is the hover.
@@ -427,13 +437,13 @@ export function wireUpload(
       return await routeDkUpload(file, {
         classic: (text) => classic(file, text),
         showdown: async (text) => {
-          const r = await onShowdownText?.(text);
+          const r = await onShowdownText?.(text, { say });
           if (!r?.ok) {
             const message = r?.message ?? "Showdown upload failed: unknown error";
             setStatus(message, true);
             return { ok: false, kind: "showdown", message };
           }
-          const message = `Uploaded showdown ${file.name}.`;
+          const message = r.message ?? `Uploaded showdown ${file.name}.`;
           setStatus(message, false);
           return { ok: true, kind: "showdown", message };
         },
@@ -703,13 +713,17 @@ export function wireTrackedLink(btn, fromKey = () => null) {
   btn?.addEventListener("click", () => window.location.assign(trackedPageHref(fromKey())));
 }
 
+// onRefresh(say) resolves once the refresh has answered: with its own sentence (the public site's cloud job, which also says its stages through say), or nothing (the app).
 export function wireRefresh({ refreshBtn, statusEl }, { onRefresh }) {
   refreshBtn.addEventListener("click", async () => {
-    statusEl.textContent = "Refreshing sources...";
-    statusEl.className = "status";
+    const say = (text) => {
+      statusEl.textContent = text;
+      statusEl.className = "status";
+    };
+    say("Refreshing sources...");
     try {
-      await onRefresh();
-      statusEl.textContent = "Refreshed.";
+      const line = await onRefresh(say);
+      statusEl.textContent = line ?? "Refreshed.";
       statusEl.className = "status";
     } catch (e) {
       statusEl.textContent = `Could not refresh: ${e.message}`;

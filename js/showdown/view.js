@@ -13,10 +13,10 @@ import {
   postShowdownProjectionsPaste,
   supports,
   isShowdownSampleMode,
-} from "./api.js?v=83aa093d29";
-import { resetAllEnabled } from "../row-reset.js?v=83aa093d29";
-import { stickyHeights } from "../build-notice.js?v=83aa093d29"; // A15: the sticky stack's heights, the notice a layer of it
-import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=83aa093d29";
+} from "./api.js?v=d3cef185f7";
+import { resetAllEnabled } from "../row-reset.js?v=d3cef185f7";
+import { stickyHeights } from "../build-notice.js?v=d3cef185f7"; // A15: the sticky stack's heights, the notice a layer of it
+import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=d3cef185f7";
 import {
   deleteShowdownOverrides,
   putShowdownOverrides,
@@ -24,21 +24,21 @@ import {
   optimizerTabFor,
   setTabSwitchGate,
   setBuildFinishedHook,
-} from "./optimizer.js?v=83aa093d29";
-import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=83aa093d29"; // Adam 2026-11-12: the Sources page's Player status card
-import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=83aa093d29"; // Part F: the GPP and Cash tabs' own boards
-import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=83aa093d29";
-import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=83aa093d29";
-import { renderInjuriesPanel } from "../injuries-tab.js?v=83aa093d29"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
-import { renderSourcesPage, sectionSources } from "../sources-page.js?v=83aa093d29";
-import { escapeHtml } from "../format.js?v=83aa093d29";
-import { store } from "../state.js?v=83aa093d29";
-import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js?v=83aa093d29"; // C24: the Showdown's own Show all players
-import { staleLineText, withoutSaid, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=83aa093d29"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
-import { makeFilterDebounce } from "../filter-debounce.js?v=83aa093d29"; // the typed boxes wait out classic's 150 ms pause
-import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=83aa093d29"; // Adam 11-27 (NBA parity batch 4)
-import { syncExpandUi } from "../expand.js?v=83aa093d29";
-import { adjustScrollPanels } from "../scroll-panels.js?v=83aa093d29";
+} from "./optimizer.js?v=d3cef185f7";
+import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=d3cef185f7"; // Adam 2026-11-12: the Sources page's Player status card
+import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=d3cef185f7"; // Part F: the GPP and Cash tabs' own boards
+import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=d3cef185f7";
+import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=d3cef185f7";
+import { renderInjuriesPanel } from "../injuries-tab.js?v=d3cef185f7"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
+import { renderSourcesPage, sectionSources } from "../sources-page.js?v=d3cef185f7";
+import { escapeHtml } from "../format.js?v=d3cef185f7";
+import { store } from "../state.js?v=d3cef185f7";
+import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js?v=d3cef185f7"; // C24: the Showdown's own Show all players
+import { staleLineText, withoutSaid, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=d3cef185f7"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
+import { makeFilterDebounce } from "../filter-debounce.js?v=d3cef185f7"; // the typed boxes wait out classic's 150 ms pause
+import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=d3cef185f7"; // Adam 11-27 (NBA parity batch 4)
+import { syncExpandUi } from "../expand.js?v=d3cef185f7";
+import { adjustScrollPanels } from "../scroll-panels.js?v=d3cef185f7";
 import {
   renderShowdownTabs,
   renderShowdownProjectionsPanel,
@@ -47,11 +47,11 @@ import {
   renderShowdownEntriesPanel,
   renderShowdownLineupsPanel,
   shownShowdownTab,
-} from "./tabs.js?v=83aa093d29";
-import { keptCount, onKeptChange } from "./lineups-store.js?v=83aa093d29"; // the Lineups tab's count and its redraw when a build is kept
-import { setTabOpener } from "./lineups-nav.js?v=83aa093d29";
-import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=83aa093d29";
-import { wireBarShowsPlayers } from "./left-view.js?v=83aa093d29";
+} from "./tabs.js?v=d3cef185f7";
+import { keptCount, onKeptChange } from "./lineups-store.js?v=d3cef185f7"; // the Lineups tab's count and its redraw when a build is kept
+import { setTabOpener } from "./lineups-nav.js?v=d3cef185f7";
+import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=d3cef185f7";
+import { wireBarShowsPlayers } from "./left-view.js?v=d3cef185f7";
 import {
   poolState,
   poolCountText,
@@ -60,8 +60,8 @@ import {
   poolMarkCounts,
   poolMarksLive,
   poolOnlyView,
-} from "./pool.js?v=83aa093d29";
-import { restoreView } from "./view-memory.js?v=83aa093d29"; // A9: the pool's filters and sort per game
+} from "./pool.js?v=d3cef185f7";
+import { restoreView } from "./view-memory.js?v=d3cef185f7"; // A9: the pool's filters and sort per game
 import {
   filterBarHtml,
   wireFilterBar,
@@ -70,10 +70,10 @@ import {
   restoreBarFocus,
   tabResetQuestion,
   paintMarkChips,
-} from "./filter-bar.js?v=83aa093d29"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
-import { figuresPillHtml } from "./figures-label.js?v=83aa093d29"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
-import { normalizeBoard } from "./board-shape.js?v=83aa093d29"; // the board's pure shaping (moved for the 600-line cap)
-import { wireShowdownPullNow } from "./pull-now.js?v=83aa093d29"; // NBA parity batch 2 item 4
+} from "./filter-bar.js?v=d3cef185f7"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
+import { figuresPillHtml } from "./figures-label.js?v=d3cef185f7"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
+import { normalizeBoard } from "./board-shape.js?v=d3cef185f7"; // the board's pure shaping (moved for the 600-line cap)
+import { wireShowdownPullNow } from "./pull-now.js?v=d3cef185f7"; // NBA parity batch 2 item 4
 
 const state = {
   activeTab: "lineup", // the Optimizer (the Rankings tab is retired, tabs.js RETIRED_SHOWDOWN_TABS)
@@ -675,15 +675,26 @@ els.refreshBtn?.addEventListener("click", async () => {
   const n = tabBoards.begin(tab); // numbered as it starts, as a write is
   els.status.textContent = "Refreshing sources...";
   els.status.className = "status";
+  // Only the public site calls this: its refresh is the cloud job, minutes long, so its words count while this game is on screen, whatever else was read or typed meanwhile.
+  let cloud = false;
+  const say = (text) => {
+    cloud = true;
+    if (key === state.requestedKey) els.status.textContent = text;
+  };
+  const mine = () => (cloud ? key === state.requestedKey : isCurrent(token, key));
   try {
-    const r = await postShowdownRefresh(key, tab); // Part F: answers the tab on screen's rebuilt board
-    if (!isCurrent(token, key)) return;
+    const r = await postShowdownRefresh(key, tab, { say }); // Part F: answers the tab on screen's rebuilt board
+    if (!mine()) return;
     if (!r || r.ok === false) throw new Error(r?.error?.message ?? "unknown error");
+    if (r.cloudLine) {
+      els.status.textContent = r.cloudLine; // the job's own answer; the page loads a new publish by itself (site-src/site-pull.js)
+      return;
+    }
     paintAnswer(r, key, token, n, tab);
     if (optimizerLive()) tabBoards.reread(otherTab(tab)); // the other tab's board has the new figures too
     els.status.textContent = "Refreshed.";
   } catch (e) {
-    if (!isCurrent(token, key)) return;
+    if (!mine()) return;
     els.status.textContent = `Could not refresh: ${e.message}`;
     els.status.className = "status error";
   }

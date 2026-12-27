@@ -1,8 +1,8 @@
 // The Showdown tab on the classic page (ChatGPT wish t, Adam 2026-10-17): a second door to the Showdown boards beside
 // the mode row. One chip per game (this week's main-slate games plus every loaded showdown), a loaded game opens its
 // board, a game with none gets the upload empty state. Reachable before any main-slate upload (app.js renderDynamic).
-import { escapeHtml } from "./format.js?v=83aa093d29";
-import { kickoffDateAndClock } from "./header.js?v=83aa093d29";
+import { escapeHtml } from "./format.js?v=d3cef185f7";
+import { kickoffDateAndClock } from "./header.js?v=d3cef185f7";
 
 // 👁 2026-10-17: with no game chips the "Pick a game below" sentence is left out.
 const HINT_SHORT = "One game, six spots, one Captain at 1.5x.";
@@ -13,8 +13,6 @@ const NONE_LOADED_THIS_WEEK =
 const PICK_AND_UPLOAD = "Pick a game above, then upload its DraftKings Showdown CSV."; // the hint of NONE_LOADED_THIS_WEEK, for an upcoming game
 const UPLOAD_UPCOMING = "Upload a DraftKings Showdown CSV for an upcoming game.";
 const READING_SENTENCE = "Reading the loaded showdowns…"; // 🔵 2026-10-17 (cold read is unknown)
-const SITE_UPLOAD_SENTENCE = "Uploading a showdown CSV runs in the app."; // D71: the site keeps the control's place with a plain sentence
-const READ_HERE_SENTENCE = "The file is read here and never sent anywhere else.";
 
 // Panel-local: the missing game the user picked; lives in memory only.
 let selectedGameId = null;
@@ -109,44 +107,33 @@ function tileHtml(choice, selected, unknown = false) {
   return `<button type="button" class="${cls}" data-game-id="${escapeHtml(choice.gameId)}"${keyAttr}>${text}${mark}</button>`;
 }
 
-function uploadHtml(onSite) {
-  if (onSite) return `<p class="tab-note sd-tab-site-note">${escapeHtml(SITE_UPLOAD_SENTENCE)}</p>`;
-  return `<label class="upload-btn">Upload Showdown CSV<input type="file" id="sd-tab-csv-input" accept=".csv,text/csv" hidden></label>
-    <p class="tab-note">${escapeHtml(READ_HERE_SENTENCE)}</p>`;
-}
-
-function emptyHtml(text, onSite) {
-  return `<div class="empty-state sd-tab-empty"><p>${escapeHtml(text)}</p>${uploadHtml(onSite)}</div>`;
+/** The empty state with the upload control, the same in the app and on the public site (there the cloud job takes the file, site-src/site-pull.js). */
+function emptyHtml(text) {
+  return `<div class="empty-state sd-tab-empty"><p>${escapeHtml(text)}</p><label class="upload-btn">Upload Showdown CSV<input type="file" id="sd-tab-csv-input" accept=".csv,text/csv" hidden></label></div>`;
 }
 
 /**
- * The panel's HTML. model: { games, showdowns, played, listError, onSite }; played: this week's played games ([{ key, gameId }], GET /api/showdown's `played`), named when no loaded showdown is left; listError is the message when the loaded-showdown list
+ * The panel's HTML. model: { games, showdowns, played, listError }; played: this week's played games ([{ key, gameId }], GET /api/showdown's `played`), named when no loaded showdown is left; listError is the message when the loaded-showdown list
  * could not be read (shown as unknown, never as "none loaded"; 🔵 2026-10-17), else null; selected: a gameId the user picked, or null.
  * listRead is false only before the first list read returns (the same unknown rule); absent or true draws as the list says.
  */
 export function showdownTabHtml(model, selected = null) {
   const choices = showdownGameChoices(model?.games, model?.showdowns);
-  const onSite = Boolean(model?.onSite);
   const reading = model?.listRead === false && !model?.listError; // 🔵 2026-10-17 (cold read is unknown)
   const picked = reading ? null : (choices.find((c) => c.gameId === selected && c.key == null) ?? null);
   const loadedCount = choices.filter((c) => c.key != null).length;
   let below = "";
-  if (model?.listError) below = emptyHtml(`Could not read the loaded showdowns: ${model.listError}`, onSite);
+  if (model?.listError) below = emptyHtml(`Could not read the loaded showdowns: ${model.listError}`);
   else if (reading) below = `<p class="tab-note">${escapeHtml(READING_SENTENCE)}</p>`;
   else if (choices.length === 0)
     below = emptyHtml(
       playedSentence(model?.played) ? `${playedSentence(model.played)} ${UPLOAD_UPCOMING}` : NONE_LOADED_AT_ALL,
-      onSite,
     );
   else if (picked)
-    below = emptyHtml(
-      `No showdown slate for ${gameLabel(picked.gameId)} yet. Upload its DraftKings Showdown CSV.`,
-      onSite,
-    );
+    below = emptyHtml(`No showdown slate for ${gameLabel(picked.gameId)} yet. Upload its DraftKings Showdown CSV.`);
   else if (loadedCount === 0)
     below = emptyHtml(
       playedSentence(model?.played) ? `${playedSentence(model.played)} ${PICK_AND_UPLOAD}` : NONE_LOADED_THIS_WEEK,
-      onSite,
     );
   else
     below = `<p class="tab-note">${loadedCount} showdown${loadedCount === 1 ? "" : "s"} loaded; click one to open its board.</p>`;

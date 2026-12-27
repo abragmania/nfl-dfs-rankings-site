@@ -48,6 +48,8 @@ import {
   tagShowdownDeviceLineup,
   spotDeviceList,
   sitePull,
+  refreshThroughCloud,
+  uploadThroughCloud,
   loadEngine,
   visitorBoard,
   modesFor,
@@ -59,7 +61,7 @@ import {
   fetchBaked,
   versionedUrl,
   publishStamp, // Part 4 item 7: the one baked-file reader (site-fetch.js), re-exported so the shim's single import covers it
-} from "../site-showdown.js?v=83aa093d29";
+} from "../site-showdown.js?v=d3cef185f7";
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
 
@@ -175,12 +177,14 @@ export async function getShowdownLineups(key) {
   );
 }
 
-export function postShowdownUpload() {
-  return readOnly();
+// POST /api/showdown/upload, through the cloud job as the main slate's file goes (site-pull.js uploadThroughCloud).
+export function postShowdownUpload(text, opts) {
+  return uploadThroughCloud("showdown", text, opts);
 }
 
-export function postShowdownRefresh() {
-  return readOnly();
+// POST /api/showdown/<key>/refresh: the cloud pull refreshes every Showdown not kicked off, whichever game and tab is on screen (site-pull.js refreshThroughCloud).
+export function postShowdownRefresh(_key, _tab, opts) {
+  return refreshThroughCloud(opts);
 }
 
 // NBA parity batch 2 item 4 (D71 as amended 12-04): the Showdown header's Pull now starts the same cloud job as classic's (site-pull.js); the job pulls every game.

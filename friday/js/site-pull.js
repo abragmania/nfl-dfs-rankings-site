@@ -5,8 +5,13 @@
 // by the site repo's baked/meta.json (public, read without the key) being newer than before the press, never by a step's conclusion. A newer publish is waited for
 // until the site's own page serves it, then the page reloads (this site's data layer reads one meta per page load, site-fetch.js, so a reload is how new data comes
 // in). A run that finished but published nothing says why from the step the workflow names "Site not published — <why>" (G62: nothing silent). The runner is
-// called "cloud" in every sentence. Imports only the page load's one meta read; the pure parts are tested in tests/site-pull.test.mjs.
-import { publishMeta } from "./site-fetch.js?v=d79aaabf7e";
+// called "cloud" in every sentence. The pure parts are tested in tests/site-pull.test.mjs.
+// The two upload buttons run through the same press (uploadThroughCloud; ./site-upload.js has their steps): the file is checked and sent first, the job is started
+// with its path, and its answer leads. Both Refresh buttons are the same press as Pull now (refreshThroughCloud): the job's cycle sends the app's own Refresh for the
+// main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
+import { publishMeta } from "./site-fetch.js?v=766b92abf3";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=766b92abf3";
+import { checkUpload } from "../server/slate/upload-check.js?v=766b92abf3";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -57,13 +62,13 @@ export const ghHeaders = (key, accept = "application/vnd.github+json") => ({
   "X-GitHub-Api-Version": "2022-11-28",
 });
 
-/** The dispatch call: the workflow on main, no inputs (NFL's workflow has none). Pure. */
-export const dispatchRequest = (key) => ({
+/** The dispatch call: the workflow on main, with no inputs for a pull and the sent file's path (salary_upload) for an upload. Pure. */
+export const dispatchRequest = (key, salaryUpload = null) => ({
   url: `${API}/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/dispatches`,
   init: {
     method: "POST",
     headers: { ...ghHeaders(key), "Content-Type": "application/json" },
-    body: JSON.stringify({ ref: "main" }),
+    body: JSON.stringify({ ref: "main", ...(salaryUpload ? { inputs: { salary_upload: salaryUpload } } : {}) }),
   },
 });
 
@@ -166,7 +171,8 @@ const etNow = (t) =>
 
 /**
  * The site's runner. deps: { fetchImpl, store, now, sleep, ask(text) (resolves the pasted key or null), line(text, actions) (the pull line's words),
- * pagesMeta() (the site page's own baked/meta.json, read now), shownMeta() (the one this page was loaded from), reload() }. Returns { press, status, actions }.
+ * pagesMeta() (the site page's own baked/meta.json, read now), shownMeta() (the one this page was loaded from), reload(hash) (hash: the tab an upload opens, absent for
+ * a pull), said (an upload's answer kept over the reload), tag(), busy(on) (a press starts or ends: the buttons show it) }. Returns { press, status, actions }.
  */
 export function createSitePull({
   fetchImpl = (url, init = {}) => fetch(url, { ...init, cache: "no-cache" }),
@@ -177,11 +183,18 @@ export function createSitePull({
   line = () => {},
   pagesMeta = () => Promise.resolve(null),
   shownMeta = pagesMeta,
-  reload = () => globalThis.location?.reload(),
+  reload = (hash) => {
+    if (hash !== undefined && globalThis.location) globalThis.location.hash = hash;
+    globalThis.location?.reload();
+  },
+  said = saidStore(),
+  tag = randomTag,
+  busy = () => {},
 } = {}) {
   let pressing = false,
     lastKeyProblem = false,
-    outcome = null;
+    outcome = null,
+    tell = line; // where the press in hand says its stages: the pull line, or an upload's own status line
   const gh = async (key, url, init = {}) => {
     const r = await fetchImpl(url, {
       cache: "no-store",
@@ -236,7 +249,7 @@ export function createSitePull({
         if (runId === null) {
           runId = pickRun(await listRuns(key), known)?.id ?? null;
           if (runId === null) {
-            line(stageSentence(null, secs));
+            tell(stageSentence(null, secs));
             errors = 0;
             continue;
           }
@@ -248,11 +261,8 @@ export function createSitePull({
           })
         ).json();
         errors = 0;
-        if (run.status !== "completed") {
-          line(stageSentence(run, secs));
-          continue;
-        }
-        line(stageSentence(run, secs));
+        tell(stageSentence(run, secs));
+        if (run.status !== "completed") continue;
         const jobs = run.conclusion === "success" ? [] : ((await jobsOf(key, runId)).jobs ?? []);
         return { run, jobs, runId };
       } catch (e) {
@@ -287,13 +297,14 @@ export function createSitePull({
       }
       const got = ms(m?.publishedAt);
       if (got !== null && want !== null && got >= want) return true;
-      line("Cloud pull published; waiting for the site page to serve it…");
+      tell("Cloud pull published; waiting for the site page to serve it…");
       await sleep(POLL_MS);
     }
     return false;
   }
 
-  async function afterSuccess(key, before, run, runId) {
+  /** `upload`: uploadOutcome's answer when the run saved a file, whose tab the new page opens; null for a pull. */
+  async function afterSuccess(key, before, run, runId, upload = null) {
     const after = await siteMeta();
     const verdict = newerMeta(before, after, run?.run_started_at ?? run?.created_at);
     if (verdict.newer) {
@@ -304,8 +315,11 @@ export function createSitePull({
           reason: null,
           note: `Cloud pull published at ${etNow(now())}; the site page has not caught up yet, reload it in a minute.`,
         };
-      line("Cloud pull done; loading the new board…");
-      reload();
+      tell("Cloud pull done; loading the new board…");
+      if (upload) {
+        said.keep(upload.line);
+        reload(upload.tab);
+      } else reload();
       return { ok: true, state: "pulled" };
     }
     const { jobs, jobsWhy } = await jobsOf(key, runId);
@@ -314,40 +328,96 @@ export function createSitePull({
     return { ok: false, state: "saved", reason: savedLine(etNow(now()), named, readWhy) };
   }
 
-  async function run() {
+  /** What an upload's finished run did, the file's own answer first. A file that was saved is never called failed: what went wrong after it follows its answer. */
+  async function afterUpload(key, before, f, verdict) {
+    const { jobs, jobsWhy } = await jobsOf(key, f.runId);
+    const got = uploadOutcome(jobs);
+    if (!got && f.run.conclusion === "cancelled")
+      return {
+        ok: true,
+        state: "waiting",
+        note: "Your file is sent and kept. Its cloud run was cancelled, as happens when another run takes its place in the queue; the next cloud pull saves it, so there is no need to send it again.",
+      };
+    if (!got) {
+      const why = verdict.ok ? (jobsWhy ?? "its run names no answer about the file") : verdict.why;
+      return unknown(`${why}. Look for its slate, and upload it again if it is not there`);
+    }
+    if (got.state === "refused") return fail(got.line);
+    if (!verdict.ok)
+      return {
+        ok: true,
+        state: "saved",
+        note: `${got.line} The pull after it did not finish (${verdict.why}), so press Pull now to put it on the site.`,
+      };
+    const r = await afterSuccess(key, before, f.run, f.runId, got);
+    return { ok: true, state: r.state, note: [got.line, r.note ?? r.reason].filter(Boolean).join(" ") };
+  }
+
+  /** upload: { kind: "main" | "showdown", text } for a salary file, null for a pull. */
+  async function run(upload) {
+    if (upload) {
+      const { refusal: bad } = checkUpload(upload.kind, upload.text, new Date(now()));
+      if (bad) return fail(bad.message);
+    }
     let key = store.get();
     if (!key) {
       key = await ask?.(
-        `Paste a GitHub key with Actions read and write on ${DATA_REPO}; it stays in this browser only.`,
+        `Paste a GitHub key with Actions read and write${upload ? ` and ${CONTENTS_PERMISSION}` : ""} on ${DATA_REPO}; it stays in this browser only.`,
       );
-      if (!key) return fail("Not pulled: no GitHub key was given.");
+      if (!key)
+        return fail(
+          upload ? "No GitHub key was given, so nothing was sent." : "no GitHub key was given, so nothing was started",
+        );
       key = key.trim();
-      if (!store.set(key)) line("This browser will not keep the key; it is used for this press only.");
+      if (!store.set(key)) tell("This browser will not keep the key; it is used for this press only.");
     }
     lastKeyProblem = false;
     const started = now();
     let before = null,
-      known = [];
+      runs = [];
     try {
       before = await siteMeta();
-      known = (await listRuns(key)).map((r) => r.id);
+      runs = await listRuns(key);
     } catch (e) {
       lastKeyProblem = Boolean(e.keyProblem);
       return fail(e.message);
     }
-    const d = dispatchRequest(key);
+    const known = runs.map((r) => r.id);
+    // A run is going already (started before this page was reloaded, or on another device): it is followed, never doubled. What it published counts against what this page shows.
+    const going = upload ? null : runs.find((r) => r.status && r.status !== "completed");
+    if (going) {
+      tell("A cloud pull is already running; following it…");
+      return finish(key, (await shownMeta().catch(() => null)) ?? before, going.id, known, started, null);
+    }
+    // The file goes only now, once the key is known to read the runs, and it is in the data repo before the job starts.
+    let sentPath = null;
+    if (upload) {
+      const put = (url, init) =>
+        fetchImpl(url, { cache: "no-store", ...init, headers: { ...ghHeaders(key), ...init.headers } });
+      const sent = await sendUpload(upload, { put, repo: DATA_REPO, tag: tag(), nowMs: now() });
+      if (!sent.ok) {
+        lastKeyProblem = sent.keyProblem;
+        return fail(sent.line);
+      }
+      sentPath = sent.path;
+    }
+    const d = dispatchRequest(key, sentPath);
     let runId = null;
     try {
       await gh(key, d.url, d.init);
     } catch (e) {
       if (e.keyProblem) {
         lastKeyProblem = true;
-        return fail(e.message);
+        return fail(
+          upload
+            ? `${e.message}. The file is sent and kept, but no job was started for it; the next cloud pull saves it.`
+            : e.message,
+        );
       } // refused: nothing started
       const until = now() + FIND_AFTER_ERROR_MS; // any other error: the run may have started all the same, so the runs list is watched for it before anything is said
       while (now() < until && runId === null) {
         await sleep(POLL_MS);
-        line(`GitHub's answer to the start was unclear (${e.message}); looking for the run…`);
+        tell(`GitHub's answer to the start was unclear (${e.message}); looking for the run…`);
         try {
           runId = pickRun(await listRuns(key), known)?.id ?? null;
         } catch {
@@ -356,25 +426,43 @@ export function createSitePull({
       }
       if (runId === null) return unknown(`the cloud job may have started (${e.message}); ${CHECK_ACTIONS}`);
     }
-    line("Cloud pull asked for; waiting for GitHub to start it…");
+    tell(`${upload ? "File sent; cloud" : "Cloud"} pull asked for; waiting for GitHub to start it…`);
+    return finish(key, before, runId, known, started, upload);
+  }
+
+  /** Follows the run to its end and answers for it. */
+  async function finish(key, before, runId, known, started, upload) {
     const f = await follow(key, runId, known, started);
     if (f.answer) return f.answer;
     const v = runVerdict(f.run, f.jobs);
+    if (upload) return afterUpload(key, before, f, v);
     if (!v.ok) return fail(`cloud pull: ${v.why}`);
     return afterSuccess(key, before, f.run, f.runId);
   }
 
-  /** One press at a time; the answer is wirePullNow's: { ok, state, reason? }. The line keeps the outcome until the next press. */
-  async function press() {
+  /**
+   * One press at a time; the answer is wirePullNow's: { ok, state, reason? }. The line keeps the outcome until the next press. A press with its own status line
+   * (`say`: an upload, a Refresh) says its stages there and its caller says its answer; only a key to replace then shows on the pull line. A refused file is never shown
+   * as a pull's problem.
+   */
+  async function press({ upload = null, say = line } = {}) {
     if (pressing) return { ok: false, state: "busy", by: "press" };
     pressing = true;
+    busy(true);
+    tell = say;
     try {
-      const answer = await run();
-      outcome = { atMs: now(), ok: answer.ok, reason: answer.reason ?? null };
-      line(answer.reason ?? answer.note ?? (answer.ok ? "Cloud pull done." : "Cloud pull did not finish."), actions());
+      const answer = await run(upload);
+      if (!upload) outcome = { atMs: now(), ok: answer.ok, reason: answer.reason ?? null };
+      if (say !== line) line(lastKeyProblem ? "The GitHub key needs a change." : "", lastKeyProblem ? actions() : []);
+      else
+        line(
+          answer.reason ?? answer.note ?? (answer.ok ? "Cloud pull done." : "Cloud pull did not finish."),
+          actions(),
+        );
       return answer;
     } finally {
       pressing = false;
+      busy(false);
     }
   }
 
@@ -394,7 +482,7 @@ export function createSitePull({
             label: "Replace key",
             run: () => {
               store.forget();
-              return "Key removed; press Pull now to paste a new one.";
+              return "Key removed; the next press asks for a new one.";
             },
           },
           forget,
@@ -409,6 +497,8 @@ export function createSitePull({
    */
   async function status() {
     if (pressing) return { ok: true, running: { by: "press" }, last: null };
+    const kept = said.peek(); // what the last page's upload did, said once the pull line is on screen
+    if (kept && line(kept)) said.drop();
     let m = null;
     try {
       m = (await shownMeta()) ?? (await pagesMeta()); // the data on the page is the page load's: a publish since then shows after a reload
@@ -474,13 +564,20 @@ export function askPanel(doc = globalThis.document) {
     });
 }
 
-/** The pull line: a small span in each visible Pull now group, holding the stage words and, after a press, the key controls. Returns line(text, actions). */
+/** The pull line: a small span in each visible Pull now group, holding the stage words and, after a press, the key controls; empty words take it away. Returns
+ *  line(text, actions), which answers whether a group was there to show it. */
 export function lineWriter(doc = globalThis.document) {
   return (text, actions = []) => {
+    let shown = false;
     for (const group of doc.querySelectorAll(".pull-group")) {
       const btn = group.querySelector("button");
       if (!btn || btn.offsetParent === null) continue;
+      shown = true;
       let el = group.querySelector(".site-pull-line");
+      if (!text) {
+        el?.remove();
+        continue;
+      }
       if (!el) {
         el = doc.createElement("span");
         el.className = "site-pull-line";
@@ -499,6 +596,54 @@ export function lineWriter(doc = globalThis.document) {
         el.append(" ", b);
       }
     }
+    return shown;
+  };
+}
+
+/**
+ * A salary file from either upload button, in place of the app's upload routes (kind "main": POST /api/slate/upload; "showdown": POST /api/showdown/upload). say(text): the
+ * page's upload status line. Answers { ok: true, cloudLine } (what the cloud job did with it) or the routes' { ok: false, error: { code, message } }.
+ */
+export async function uploadThroughCloud(kind, text, { say } = {}, runner = sitePull()) {
+  const a = await runner.press({ upload: { kind, text }, say });
+  if (a.ok) return { ok: true, cloudLine: a.note };
+  if (a.state === "unknown")
+    return { ok: true, cloudLine: `It is not known yet whether your file was saved: ${a.reason}.` }; // never called failed: it may have been saved
+  const message =
+    a.state === "busy" ? "A cloud pull is running. Upload the file again when it is done; nothing was sent." : a.reason;
+  return { ok: false, generatedAt: new Date().toISOString(), stale: [], error: { code: "UPLOAD_FAILED", message } };
+}
+
+/**
+ * Either Refresh button, in place of POST /api/refresh and POST /api/showdown/<key>/refresh: the cloud pull, whose cycle sends those very requests to its own app. say(text): the
+ * page's status line. Answers { ok: true, cloudLine } once the job has answered (it finished, whether or not there was anything new to publish), or the routes' { ok: false, error }.
+ */
+export async function refreshThroughCloud({ say } = {}, runner = sitePull()) {
+  const a = await runner.press({ say });
+  if (a.state === "pulled") return { ok: true, cloudLine: "Refreshed." }; // the page is loading the new board
+  if (a.ok || a.state === "saved") return { ok: true, cloudLine: a.note ?? a.reason };
+  if (a.state === "unknown")
+    return { ok: true, cloudLine: `It is not known yet whether the refresh finished: ${a.reason}.` };
+  const message = a.state === "busy" ? "a cloud pull is already running" : a.reason;
+  return { ok: false, generatedAt: new Date().toISOString(), stale: [], error: { code: "REFRESH_FAILED", message } };
+}
+
+const RUN_BUTTONS = [
+  ["pull-now-btn", "Pull now", "Pulling…"],
+  ["sd-pull-now-btn", "Pull now", "Pulling…"],
+  ["refresh-btn", "Refresh", "Refreshing…"],
+  ["sd-refresh-btn", "Refresh", "Refreshing…"],
+];
+/** While a press runs, whichever button or upload started it, both Pull now and both Refresh buttons say so and cannot be pressed. Returns busy(on). */
+export function buttonMarker(doc = globalThis.document) {
+  return (on) => {
+    for (const [id, idle, running] of RUN_BUTTONS) {
+      const b = doc.getElementById(id);
+      if (!b) continue;
+      b.disabled = on;
+      b.textContent = on ? running : idle;
+      b.title = on ? "A cloud pull is running." : "";
+    }
   };
 }
 
@@ -511,6 +656,7 @@ export function sitePull() {
       line: lineWriter(),
       pagesMeta: async () => (await fetch(`${META_FILE}?t=${Date.now()}`, { cache: "no-cache" })).json(),
       shownMeta: publishMeta,
+      busy: buttonMarker(),
     });
   }
   return shared;
