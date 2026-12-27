@@ -11,7 +11,7 @@
 // Pure and browser-safe: no node modules, no network, no storage, no logging. The route runs the two engine calls in its worker
 // (server/app-lineup-routes.js handleLineupFill); a test runs them in line.
 //   POST /api/lineup/fill   body {slate, settings}: the Classic Build request as the page sends it (settings.locks his start); writes nothing
-import { prepareGenerate } from "./generate-request.js?v=d50baf5e0d";
+import { prepareGenerate } from "./generate-request.js?v=f138bcf5d5";
 
 export const FILL_COUNT = 8;
 // A start is one to eight men: none leaves nothing to fill around, nine leaves no seat.
@@ -44,7 +44,7 @@ const idsOf = (v) => (Array.isArray(v) ? v.map(String) : []);
 
 /**
  * The batch settings that say the same for one lineup as for a batch, turned into what they mean for it before the rest are left out: a man's
- * Max % of 0 is an exclude (one he holds keeps his 0, so the engine refuses it as Build does), a Min % of 100 an Every lineup man, and a
+ * Max % of 0 is an exclude (one he holds keeps his 0, so the engine answers it as Build does: ignored with a note when locked, refused for an Every lineup man), a Min % of 100 an Every lineup man, and a
  * position cap of 0 (as a percent or a count) excludes every man of that position he does not hold. `rows`: the board rows, for positions.
  * Returns { out (the settings with those added and those entries taken out), max, min, caps (the entries left, still batch-only) }. Pure.
  */
@@ -125,7 +125,7 @@ export function fillRequestSettings(raw, rows = []) {
   for (const { key, words, set } of BATCH_ONLY) {
     const value = Object.hasOwn(leftOf, key) ? leftOf[key] : raw[key];
     if (set(value) && !left.includes(words)) left.push(words);
-    if (key === "playerMaxExposure" && out.playerMaxExposure !== raw.playerMaxExposure) continue; // a held man's 0, kept for the engine's refusal
+    if (key === "playerMaxExposure" && out.playerMaxExposure !== raw.playerMaxExposure) continue; // a held man's 0, kept for the engine's own answer
     delete out[key];
   }
   if (one.rules.shares.length) left.push(`the share of lineups on ${ruleNamesWords(one.rules.shares)}`);

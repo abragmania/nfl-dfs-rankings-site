@@ -5,8 +5,8 @@
 // app and on the site alike; this file imports the chip text, the limits and validateCountRules from it (served to the page through server.js SHARED_SERVER_FILES and copied to the site through
 // tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS, as variance-pos.js does for sd-variance.js) and only reads the typed boxes into a rule, refuses what it can see at once, and draws.
 // Rules are kept in the browser per slate with the other GPP settings (lineup-memory.js), GPP only. Pure apart from the console warning in cleanStoredRules; the wiring takes its page state as arguments.
-import { escapeHtml } from "./format.js?v=631e58ab16";
-import { teamLogoHtml } from "./player-row.js?v=631e58ab16";
+import { escapeHtml } from "./format.js?v=531899b308";
+import { teamLogoHtml } from "./player-row.js?v=531899b308";
 import {
   ruleChip,
   ruleWords,
@@ -14,7 +14,7 @@ import {
   MAX_TEAM_GAME_RULES,
   LINEUP_SIZE,
   validateCountRules,
-} from "../server/lineup/count-rules.js?v=631e58ab16";
+} from "../server/lineup/count-rules.js?v=531899b308";
 
 /** The open form and what was typed in it, page-only: a redraw (which any click makes) puts the typed boxes back. */
 export const crUi = {
@@ -110,7 +110,7 @@ export function ownRuleFromForm(rules, form) {
 /**
  * One box of the Team and game limits grid typed (Adam 2:07 PM 12-24): `box` = { kind ("team" or "game"), subject (a team code or a game id), op ("atLeast" for Min, "atMost" for Max) }.
  * A blank box (or a Min of 0) is no limit and removes that bound; a whole number sets it, in its place when it was already set. Returns { rules } or { msg } with the server's own
- * reason (validateCountRules: a Min over its Max, a team's Min over its game's Max, Mins asking more than nine men).
+ * reason (validateCountRules: a Min on a team or game his Max of 0 shuts out, Mins asking more than nine men). A Min over a Max of 1 or more stands: the quarterback's own game skips the Max.
  */
 export function setLimit(rules, box, text, parts) {
   const kind = box.kind === "game" ? "game" : "team";
@@ -236,7 +236,7 @@ const sidesOf = (game) => game.split("@");
 /**
  * The Team and game limits grid (Adam 2:07 PM 12-24): one line per game, its own Min and Max (both teams' men) and then each team's Min and Max; over it one Max box with Apply all,
  * which sets Max per team for every team (D76: the quarterback's team and his opponent exempt). A team box with no Max of its own shows Max per team greyed; a number typed in it is
- * that team's own Max, which always holds. A team or game rule off this slate stays a chip with × under the grid (kept, said, not sent).
+ * that team's own Max, which never limits the lineup's stack or bringback either (a 0 shuts the team out everywhere; count-rules.js skipsStack). A team or game rule off this slate stays a chip with × under the grid (kept, said, not sent).
  */
 export function limitsBodyHtml(rules, parts, maxPerTeam) {
   const valueOf = (kind, subject, op) => {

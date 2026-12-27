@@ -11,11 +11,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=d50baf5e0d";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=d50baf5e0d";
-import { noteStoredChange } from "../opt-sync-signal.js?v=d50baf5e0d"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=d50baf5e0d"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=d50baf5e0d";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=f138bcf5d5";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=f138bcf5d5";
+import { noteStoredChange } from "../opt-sync-signal.js?v=f138bcf5d5"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=f138bcf5d5"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=f138bcf5d5";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,9 +23,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=d50baf5e0d"; // GPP variance per position (Adam 2026-11-11)
-import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=d50baf5e0d"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { requestRules } from "./rules-view.js?v=d50baf5e0d"; // imports no other Showdown module, so no loop
+} from "../variance-pos.js?v=f138bcf5d5"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=f138bcf5d5"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=f138bcf5d5"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -361,6 +361,10 @@ export function isLocked(ms, row, kind) {
   return id !== null && ms.locks.includes(id);
 }
 
+/** Whether he is locked in either seat: a lock wins over all his Min % and Max % boxes (Adam 12-27). */
+export const manLocked = (ms, row) =>
+  (ms.locks ?? []).some((id) => id === String(row.id) || (cptIdOf(row) !== null && id === cptIdOf(row)));
+
 export function isIncluded(ms, row) {
   return ms.includes.includes(String(row.id));
 }
@@ -494,10 +498,12 @@ const CAP_KEYS = Object.freeze([
 ]);
 
 /** The first Max % or Min % box that is neither blank nor a percent from 0 to 100, as classic's sentence (lineup.js
- *  playerMaxProblem) naming the man and the role, else null; it blocks Make, as in classic. Cash has no boxes. */
-export function capProblem(ms, mode, board) {
+ *  playerMaxProblem) naming the man and the role, else null; it blocks Make, as in classic. Cash has no boxes. `held`: the
+ *  locked candidate ids (the seated men too, heldCandidates), whose Min % above Max % is never refused: a lock wins over both. */
+export function capProblem(ms, mode, board, held = ms.locks ?? []) {
   if (mode !== "gpp") return null;
-  const { rowOf } = boardIndex(board);
+  const { rowOf, personOf } = boardIndex(board);
+  const heldMen = new Set(held.map((id) => personOf.get(String(id))));
   for (const c of CAP_KEYS) {
     for (const [id, text] of Object.entries(ms[c.field] ?? {})) {
       // The FLEX list's boxes are his overall share, named plainly; the Captain boxes say Captain.
@@ -513,7 +519,7 @@ export function capProblem(ms, mode, board) {
   ]) {
     for (const [id, minText] of Object.entries(ms[min] ?? {})) {
       const maxText = ms[max]?.[id];
-      if (maxText !== undefined && limitsCrossed(minText, maxText, parsePct))
+      if (maxText !== undefined && !heldMen.has(id) && limitsCrossed(minText, maxText, parsePct))
         return crossedSentence(rowOf.get(id)?.name ?? id, minText, maxText, role);
     }
   }
@@ -786,11 +792,14 @@ export function pickChipName(key, name) {
   return text.endsWith(` (${seat})`) ? text : `${text} (${seat})`; // the seats table's Filter button already names its seat (round 5), so never twice
 }
 
-/** The Min / Max marks of a batch in role-aware keys ("cpt:<id>", "flex:<id>"), from the settings it was made with (lineup-exposure.js exposureMark). */
-export function exposureMarks(settings) {
+/** The Min / Max marks of a batch in role-aware keys ("cpt:<id>", "flex:<id>"), from the settings it was made with (lineup-exposure.js exposureMark).
+ *  A locked man has none (`board` names him by either id): his lock won over both, so his row is never marked over or under them. */
+export function exposureMarks(settings, board = null) {
   const marks = { asked: settings?.count ?? 0, min: {}, max: {} };
+  const { personOf } = boardIndex(board);
+  const held = new Set((settings?.locks ?? []).map((id) => personOf.get(String(id)) ?? String(id)));
   const put = (map, role, into) => {
-    for (const [id, v] of Object.entries(map ?? {})) into[`${role}:${id}`] = v.pct;
+    for (const [id, v] of Object.entries(map ?? {})) if (!held.has(id)) into[`${role}:${id}`] = v.pct;
   };
   put(settings?.captainMinExposure, "cpt", marks.min);
   put(settings?.flexMinExposure, "flex", marks.min);

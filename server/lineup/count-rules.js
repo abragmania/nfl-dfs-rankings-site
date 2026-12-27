@@ -3,7 +3,8 @@
 //   { kind: "team", team: "KC", op, n }            the men of one team (the defense is a man of his team)
 //   { kind: "game", game: "KC@BUF", op, n }        the men of either team in one game
 //   { kind: "own", side: "under"|"over", pct, op, n }   the men strictly under (or over) pct percent owned; a man with no ownership figure is in neither set (missing, never zero)
-// op is "atLeast" or "atMost". All rules are hard and work together; every lineup must satisfy all of them. This is a different shape from lineup-rules.js (Showdown's
+// op is "atLeast" or "atMost". All rules are hard and work together; every lineup must satisfy all of them, except that a team or game at-most of 1 or more never limits the
+// lineup's stack or bringback (skipsStack below; Adam 12-27). This is a different shape from lineup-rules.js (Showdown's
 // IF/THEN rules over named player lists, at most 60 a list): a set here is a predicate over the pool, which can hold hundreds of men, so that module does not fit and is not copied.
 // Pure and browser-safe: no imports, no I/O. The request check (generate-request.js), the engine (multi.js), the page (public/js/lineup-count-rules.js imports the chip text, the limits and
 // validateCountRules from here, the app serving this file through server.js SHARED_SERVER_FILES and the site build copying it through tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS)
@@ -38,6 +39,29 @@ export function inSet(rule, man) {
   if (typeof own !== "number" || !Number.isFinite(own)) return false;
   return rule.side === "under" ? own < rule.pct : own > rule.pct;
 }
+
+// Marks an at-most of 0 that his locks raised (liftForLocks), so it stays "nobody else from there" and never turns into a limit the quarterback's game skips.
+// A symbol: it survives a spread copy, and a request (JSON) can never send one.
+const RAISED_FROM_ZERO = Symbol("raised from 0");
+
+/** True for a rule some lineup's stack may skip: a team or game at-most of 1 or more. An at-most of 0 says nobody from there, so it holds for every lineup. */
+export const canSkipStack = (rule) =>
+  rule.op === "atMost" && rule.kind !== "own" && rule.n >= 1 && rule[RAISED_FROM_ZERO] !== true;
+
+/**
+ * True when the rule does not apply to a lineup led by quarterback `qb` ({team, opp, game}; null for none): a team at-most of his own team or the team he faces, or a game at-most of
+ * his own game. The size of the stack and the bringback is the quarterback stack rules' alone (Adam 12-27), as D76 does for Max per team. The one copy: the search, the Fast
+ * recount, the made-lineup re-check, the lock lift and the shortfall sentences all ask here.
+ */
+export function skipsStack(rule, qb) {
+  if (!qb || !canSkipStack(rule)) return false;
+  const sides = rule.kind === "team" ? [rule.team] : rule.game.split("@");
+  const his = [upper(qb.team), ...(rule.kind === "team" ? [upper(qb.opp), ...upper(qb.game).split("@")] : [])];
+  return sides.some((t) => his.includes(t));
+}
+
+/** The quarterback among `men` ({pos}), or null. */
+const qbOf = (men) => men.find((m) => upper(m.pos) === "QB") ?? null;
 
 /** The rule as a chip, as NBA draws it: "KC ≥ 2", "KC@BUF ≤ 3", "≥2 <5%", "≤1 >30%". */
 export function ruleChip(rule) {
@@ -93,7 +117,8 @@ function readRule(raw, N, ctx) {
   const known = kind === "team" ? ctx.teams : ctx.games;
   if (known && !known.has(subject))
     return fail(`Rule ${N} names ${kind === "team" ? "a team" : "a game"} that is not on this slate: ${subject}.`);
-  return { rule: { ...base, [kind]: subject } };
+  const mark = raw[RAISED_FROM_ZERO] === true ? { [RAISED_FROM_ZERO]: true } : {}; // the engine re-reads its own raised rules through this check
+  return { rule: { ...base, [kind]: subject, ...mark } };
 }
 
 /** The sets a rule's set sits inside: a team in its game, an under line below a higher one, an over line above a lower one. True when every man of `a` is also in `b`. */
@@ -136,12 +161,13 @@ function overbooked(rules) {
 
 /**
  * A sentence when the rules cannot all be met whatever the pool, else null: an at-least on a set that sits inside another set with a smaller at-most, or at-least rules over sets that
- * cannot overlap (two games, a team and a game it is not in, under 5% and over 5%) asking for more than the nine a lineup holds between them.
+ * cannot overlap (two games, a team and a game it is not in, under 5% and over 5%) asking for more than the nine a lineup holds between them. A team or game at-most of 1 or more
+ * contradicts nothing here: a lineup whose quarterback plays in that game skips it, so "KC at least 3" and "KC at most 2" are both met by a KC stack.
  */
 export function contradiction(rules) {
   for (const a of rules) {
     for (const b of rules) {
-      if (a.op === "atLeast" && b.op === "atMost" && a.n > b.n && contained(a, b))
+      if (a.op === "atLeast" && b.op === "atMost" && a.n > b.n && !canSkipStack(b) && contained(a, b))
         return `"${ruleWords(a)}" and "${ruleWords(b)}" cannot both be met.`;
     }
   }
@@ -192,33 +218,37 @@ export function validateCountRules(raw, ctx = {}) {
 /** The men of the rule's set that a lineup holds: `men` is the nine as {team, game, own}. */
 export const countIn = (rule, men) => men.reduce((n, m) => n + (inSet(rule, m) ? 1 : 0), 0);
 
-/** The rules a made lineup breaks, each with how many men it has in the rule's set (the independent re-check, and the tests'). */
+/** The rules a made lineup breaks, each with how many men it has in the rule's set (the independent re-check, and the tests'). A rule the lineup's quarterback skips is not broken. */
 export function rulesBroken(rules, men) {
+  const qb = qbOf(men);
   return rules
+    .filter((rule) => !skipsStack(rule, qb))
     .map((rule) => ({ rule, have: countIn(rule, men) }))
     .filter(({ rule, have }) => (rule.op === "atLeast" ? have < rule.n : have > rule.n));
 }
 
 /**
  * Locks win over a limit (Adam 12-24: the app never stops him): an at-most rule the locked men already pass is raised to their count for this build, and a note says so.
- * `held`: the locked men as {team, game, own, pos}. Returns { rules } (same order, same rules but the raised counts) and { notes }, one per raised rule.
+ * `held`: the locked men as {team, opp, game, own, pos}. Returns { rules } (same order, same rules but the raised counts) and { notes }, one per raised rule. A rule the locked
+ * quarterback skips needs no raise and no note.
  */
 export function liftForLocks(rules, held) {
   const notes = [];
+  const qb = qbOf(held);
   const out = rules.map((rule) => {
-    if (rule.op !== "atMost") return rule;
+    if (rule.op !== "atMost" || skipsStack(rule, qb)) return rule;
     const have = countIn(rule, held);
     if (have <= rule.n) return rule;
     notes.push(
       `${have} locked ${plural(have, "player is", "players are")} ${setWords(rule)}, past "${ruleWords(rule)}"; your locks win, so the limit is ${have} in these lineups.`,
     );
-    return { ...rule, n: have };
+    return { ...rule, n: have, ...(rule.kind !== "own" && rule.n === 0 ? { [RAISED_FROM_ZERO]: true } : {}) };
   });
   return { rules: out, notes };
 }
 
 /** The team at-most rules as a Map of team code to n. Each replaces the GPP Max per team for its own team (Adam 12:58 PM 12-06): Max per team 1 with "ATL at most 2" lets two Falcons in;
- *  D76's exemption of the quarterback's game covers only Max per team, so the rule itself always holds (canAdd's count-rule check). */
+ *  neither limits the quarterback's team or the team he faces, but a rule of 0 holds there too (skipsStack, canAdd's count-rule check). */
 export function teamAtMostCaps(rules) {
   const out = new Map();
   for (const r of rules ?? []) if (r.kind === "team" && r.op === "atMost") out.set(r.team, r.n);
@@ -235,10 +265,12 @@ export const membership = (rules, man) => rules.map((r) => (inSet(r, man) ? 1 : 
  * Sentences for rules no pool can meet: an at-least with fewer usable men in its set than it asks for, or an at-most the locked men already pass. `pool`: the men that may be
  * rostered, as {team, game, own} (the locked ones included); `locked`: the locked men; `where`: the words after the count ("can be used", or "are on this slate" for the request's check). An ownership
  * rule that falls short also says how many men have no figure, since those are never counted; `heldWord`: what the held men are called ("locked", or "locked or Min %" when a Min % holds
- * some). Empty when every rule has room.
+ * some). An at-most the held quarterback skips, or with none held one some quarterback of the pool would skip, is no shortfall. Empty when every rule has room.
  */
 export function poolShortfalls(rules, pool, locked = [], where = "can be used", heldWord = "locked") {
   const out = [];
+  const heldQb = qbOf(locked);
+  const qbs = heldQb ? [heldQb] : pool.filter((m) => upper(m.pos) === "QB");
   const unfigured = pool.filter((m) => typeof m.own !== "number" || !Number.isFinite(m.own)).length;
   for (const rule of rules) {
     if (rule.op === "atLeast") {
@@ -253,7 +285,7 @@ export function poolShortfalls(rules, pool, locked = [], where = "can be used", 
         );
     } else {
       const held = countIn(rule, locked);
-      if (held > rule.n)
+      if (held > rule.n && !qbs.some((q) => skipsStack(rule, q)))
         out.push(
           `"${ruleWords(rule)}" cannot be met: ${held} ${heldWord} ${plural(held, "player is", "players are")} already ${setWords(rule)}`,
         );

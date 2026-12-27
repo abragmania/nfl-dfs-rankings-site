@@ -23,19 +23,28 @@
 // keeps the entry points and re-exports every name it exported before. The multi-*.js files are internal to this one: import the engine through
 // multi.js only. A repo-wide grep (2026-12-04) found two exceptions, both reading multi-settings.js directly: no-list.js and showdown-no.js (minLineups)
 // and tests/no-list.test.mjs (pctToLineups, RULE_KEYS); multi.js re-exports those names too.
-import { warn } from "../lib/log.js?v=631e58ab16";
-import { BUILD_CEILING_MS } from "./build-control.js?v=631e58ab16"; // pure leaf: the one ten minute limit
-import { mustAboveCapNotes } from "./qb-stacks.js?v=631e58ab16"; // pure; per-QB stack settings
-import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=631e58ab16"; // pure; Min % and soft rules
-import { cashEngineSettings } from "./cash.js?v=631e58ab16"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { byRealTotal } from "./sd-variance.js?v=631e58ab16"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { normaliseSettings, idsOfExisting, idList, num, upper, rowPos } from "./multi-settings.js?v=631e58ab16";
-import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=631e58ab16"; // pure; team, game and ownership rules
-import { prepare } from "./multi-prepare.js?v=631e58ab16";
-import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=631e58ab16";
-import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=631e58ab16";
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=631e58ab16"; // pure; a blocked build names its blocker (crawl D7)
-import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=631e58ab16";
+import { warn } from "../lib/log.js?v=531899b308";
+import { BUILD_CEILING_MS } from "./build-control.js?v=531899b308"; // pure leaf: the one ten minute limit
+import { mustAboveCapNotes } from "./qb-stacks.js?v=531899b308"; // pure; per-QB stack settings
+import { minPlan, percentNote, unmetMinNotes } from "./soft.js?v=531899b308"; // pure; Min % and soft rules
+import { cashEngineSettings } from "./cash.js?v=531899b308"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { byRealTotal } from "./sd-variance.js?v=531899b308"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import {
+  normaliseSettings,
+  idsOfExisting,
+  idList,
+  num,
+  upper,
+  rowPos,
+  dkKeyOf,
+  pctToLineups,
+} from "./multi-settings.js?v=531899b308";
+import { validateCountRules, liftForLocks, teamAtMostCaps } from "./count-rules.js?v=531899b308"; // pure; team, game and ownership rules
+import { prepare } from "./multi-prepare.js?v=531899b308";
+import { makePrevIndex, availableLists, searchOne } from "./multi-search.js?v=531899b308";
+import { entryQbChecks, settingBlockerWhy } from "./multi-explain.js?v=531899b308";
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=531899b308"; // pure; a blocked build names its blocker (crawl D7)
+import { emptyExposure, varianceDraws, mustAboveCapItems, buildBatch, minEntries, exposureOf } from "./multi-batch.js?v=531899b308";
 export {
   RULE_KEYS,
   LEGACY_RULE_KEYS,
@@ -47,9 +56,9 @@ export {
   dkKeyOf,
   pctToLineups,
   minLineups,
-} from "./multi-settings.js?v=631e58ab16";
-export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=631e58ab16";
-export { usableDsts } from "./multi-search.js?v=631e58ab16";
+} from "./multi-settings.js?v=531899b308";
+export { minOutReason, pairBreak, lockedQbBlocks, qbEntryByKey, lockedQbBlocksRow } from "./multi-batch.js?v=531899b308";
+export { usableDsts } from "./multi-search.js?v=531899b308";
 
 // --------------------------------------------------------------------------------------------------------
 // Entry point
@@ -67,8 +76,8 @@ export { usableDsts } from "./multi-search.js?v=631e58ab16";
  *     bent; kept apart only so the notes and the blocker name them as "included".
  *   maxExposure: {QB, RB, WR, TE, DST}, each {pct} (percent of the lineups asked for, rounded up) or {count}; per
  *     player, over this batch only, never the saved lineups (D74); default none. Any other form is ignored with a note.
- *   playerMaxExposure: {id: {pct}}, one player's own cap, sized and counted the same way; a locked player with a
- *     cap under 100% is refused (no lineups, a note).
+ *   playerMaxExposure: {id: {pct}}, one player's own cap, sized and counted the same way; a locked player's is ignored,
+ *     with a note; a man in `includes` with a cap under the count is refused (no lineups, a note).
  *   playerMinExposure: {id: {pct}}, rounded DOWN (minLineups; under one lineup forces nothing, with a note);
  *     soft.js forcedSet puts him in the lineups his pace needs
  *     (PROJECT.md Part 4 Optimizer (Min % and soft rules, Adam 2026-10-17)). No effect on a locked player.
@@ -83,7 +92,8 @@ export { usableDsts } from "./multi-search.js?v=631e58ab16";
  *     "outAfterStamp" are left out of every build unless locked.
  *   allowRbGames, avoidGames: game keys as on the board (row.gameId, e.g. "DET@ARI").
  *   countRules (GPP only; count-rules.js): hard rules asking at least or at most N men from one team, one game, or strictly under or over a percent owned (a man with no
- *     figure is in neither); every lineup keeps all of them, none bends, and a lineup they make impossible is named in a note (countRulesWhy).
+ *     figure is in neither); every lineup keeps all of them, none bends, and a lineup they make impossible is named in a note (countRulesWhy). A team or game at-most of 1 or
+ *     more never limits the lineup's stack or bringback (count-rules.js skipsStack); an at-most of 0 holds for every team and game.
  *   lineupRules (GPP only; if-rules.js): group limits and if-then rules, each { id, name, on, if, then }; hard inside the exact search, none bends. A rule naming a man the pool
  *     lacks switches itself off with a note; his locks and excludes win over a rule, with a note; rules that collide are named (lineupRulesWhy); a note after the build says how many
  *     lineups each rule's IF held in. A THEN may raise or cut a set's projections by a percent for the scoring of a lineup the IF holds in only (stage two): the search stays exact
@@ -160,7 +170,8 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
     return { lineups: [], exposure: emptyExposure(), notes, bends: [] };
   }
   // Raised once here, on the settings every later step re-reads (the bend trials and the why-not probes normalise them again).
-  const settings = locksOverLimits(rows, settingsGiven, notes);
+  const percents = withoutLockedPercents(rows, settingsGiven);
+  const settings = locksOverLimits(rows, percents.settings, notes);
   const existingList = Array.isArray(existing) ? existing.map(idsOfExisting).filter((ids) => ids.length) : [];
   const opts = normaliseSettings(settings, slate, existingList.length, notes);
   if (opts.fatal) {
@@ -187,17 +198,17 @@ function run(rows, slate, settingsGiven, existing, notes, onLineup) {
       bends: [],
     };
   }
-  // A locked player is in every lineup, so a Max % allowing fewer than the count is refused, never broken (D74). So is a man set for every lineup.
-  const lockedCapped = opts.locks.filter((id) => opts.playerCap.has(id) && opts.playerCap.get(id).n < opts.count);
+  // A lock wins over his own Max % (Adam 12-27): dropped above (withoutLockedPercents), and said when it would have kept him out of a lineup.
+  for (const { name, pct } of percents.ignored)
+    if (pctToLineups(pct, opts.count) < opts.count) notes.push(`${name} is locked, so his Max ${pct}% is ignored.`);
+  // A man only set for every lineup keeps his Max %, so one allowing fewer than the count is refused, never broken (D74).
+  const includedCapped = opts.locks.filter((id) => opts.playerCap.has(id) && opts.playerCap.get(id).n < opts.count);
   const included = (id) => opts.includes.has(id) && !idList(settings?.locks).includes(id);
-  if (lockedCapped.length) {
-    for (const id of lockedCapped) {
-      const name = st.byId.get(id)?.name ?? id;
+  if (includedCapped.length) {
+    for (const id of includedCapped) {
       const { n, pct } = opts.playerCap.get(id);
       notes.push(
-        included(id)
-          ? `${name} is in every lineup but capped at ${n} of ${opts.count} lineups (${pct}%); take him off Every lineup or raise his Max %.`
-          : `Locked ${name} is capped at ${n} of ${opts.count} lineups (${pct}%); unlock him or raise his Max %.`,
+        `${st.byId.get(id)?.name ?? id} is in every lineup but capped at ${n} of ${opts.count} lineups (${pct}%); take him off Every lineup or raise his Max %.`,
       );
     }
     return { lineups: [], exposure: emptyExposure(), notes, bends: [] };
@@ -305,6 +316,36 @@ function variedOrder(lineups, bends, boosting) {
 }
 
 /**
+ * The settings without the Max % and Min % of any locked man (by DraftKings key, so a twin row's boxes go too): he is in every lineup whatever they say (Adam 12-27), so no later
+ * step may count, bend or name them. Returns { settings, ignored: [{ name, pct }] }, the Max % figures dropped. A malformed entry stays, for normaliseSettings to name.
+ */
+function withoutLockedPercents(rows, settings) {
+  const none = { settings, ignored: [] };
+  const locks = settings && typeof settings === "object" ? idList(settings.locks) : [];
+  if (!locks.length) return none;
+  const rowOf = new Map();
+  for (const row of rows) {
+    if (row && typeof row === "object" && row.id !== null && row.id !== undefined && !rowOf.has(String(row.id)))
+      rowOf.set(String(row.id), row);
+  }
+  const keyOf = (id) => dkKeyOf(rowOf.get(id) ?? {}, id);
+  const locked = new Set(locks.map(keyOf));
+  const out = { ...settings };
+  const ignored = [];
+  for (const field of ["playerMaxExposure", "playerMinExposure"]) {
+    if (!settings[field] || typeof settings[field] !== "object") continue;
+    out[field] = {};
+    for (const [rawId, v] of Object.entries(settings[field])) {
+      const id = String(rawId).trim();
+      const pct = v && typeof v === "object" ? num(v.pct) : null;
+      if (!locked.has(keyOf(id)) || pct === null || pct < 0 || pct > 100) out[field][rawId] = v;
+      else if (field === "playerMaxExposure") ignored.push({ name: rowOf.get(id)?.name ?? id, pct });
+    }
+  }
+  return { settings: out, ignored };
+}
+
+/**
  * The settings with every team, game or ownership at-most rule the locked men already pass raised to their count, a note per raised rule (count-rules.js liftForLocks: his locks
  * always win over a limit, Adam 12-24). A list that does not pass validateCountRules is left as given, for normaliseSettings to refuse with its own sentence.
  * Max per team gives way the same way: the search raises a team's cap to its locked men (multi-search.js teamCapsOf), and this says so (maxPerTeamLockNotes).
@@ -320,7 +361,7 @@ function locksOverLimits(rows, settings, notes) {
     const id = String(row.id);
     if (!lockIds.has(id) || seen.has(id)) continue;
     seen.add(id);
-    held.push({ team: row.team, game: row.gameId, own: num(row.own), pos: rowPos(row) });
+    held.push({ team: row.team, opp: row.opp, game: row.gameId, own: num(row.own), pos: rowPos(row) });
   }
   const hasRules = Array.isArray(settings.countRules) && settings.countRules.length > 0;
   const checked = hasRules ? validateCountRules(settings.countRules) : { rules: [] };

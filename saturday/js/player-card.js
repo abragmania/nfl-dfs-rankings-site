@@ -5,10 +5,10 @@
 //
 // The controller (createPlayerCardController) is DOM-free: it takes a `view` and the data calls as arguments, so
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
-import { getPlayerCard } from "./api.js?v=631e58ab16";
-import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=631e58ab16";
-import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=631e58ab16";
-import { crossedNoteHtml } from "./limit-cross.js?v=631e58ab16";
+import { getPlayerCard } from "./api.js?v=531899b308";
+import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=531899b308";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=531899b308";
+import { crossedNoteHtml } from "./limit-cross.js?v=531899b308";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
@@ -218,7 +218,8 @@ function withLimitBoxes(view, parse, save) {
           },
           afterSave: () => {
             const note = el.closest(".pc-controls")?.querySelector(".pc-limit-note");
-            if (note && now) note.innerHTML = crossedNoteHtml(now.min, now.max, parse);
+            // A locked man's limits are ignored, so they never clash.
+            if (note && now) note.innerHTML = (now.held ?? now.locked) ? "" : crossedNoteHtml(now.min, now.max, parse);
           },
         });
         el.addEventListener("keydown", (e) => {

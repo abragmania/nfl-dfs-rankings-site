@@ -26,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=631e58ab16";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=631e58ab16";
+import { pctToLineups, minLineups } from "./multi.js?v=531899b308";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=531899b308";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -45,15 +45,15 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=631e58ab16";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=631e58ab16";
-import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=631e58ab16"; // pure; share of lineups and maximum exposure (stage three)
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=631e58ab16";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=631e58ab16";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=631e58ab16"; // the search pool and its notes
-import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=631e58ab16"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=631e58ab16";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=631e58ab16"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=531899b308";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=531899b308";
+import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=531899b308"; // pure; share of lineups and maximum exposure (stage three)
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=531899b308";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=531899b308";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=531899b308"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=531899b308"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=531899b308";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=531899b308"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -64,8 +64,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=631e58ab16";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=631e58ab16"; // R88 Max total own
+} from "./sd-variance.js?v=531899b308";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=531899b308"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -76,9 +76,9 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=631e58ab16"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=631e58ab16";
-import { fastShowdownSearch } from "./sd-fast.js?v=631e58ab16"; // the GPP build's Fast option
+} from "./showdown-gpp.js?v=531899b308"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=531899b308";
+import { fastShowdownSearch } from "./sd-fast.js?v=531899b308"; // the GPP build's Fast option
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -96,7 +96,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=631e58ab16";
+} from "./showdown-multi-board.js?v=531899b308";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -308,19 +308,22 @@ function build(
   // A man named for a cap or a floor: "(Captain)" for his Captain seat's, nothing for his overall one.
   const capName = (id) => `${board.byCand.get(id).name}${isCptKey(id) ? " (Captain)" : ""}`;
   const capWords = (id) => (isCptKey(id) ? "Captain Max %" : "Max %");
-  const lockedCapped = locks.flatMap((id) =>
-    [...new Set([id, overallKey(board.byCand.get(id).personId)])].filter(
-      (k) => k !== null && maxes.has(k) && maxes.get(k).n < count,
-    ),
-  );
-  if (lockedCapped.length) {
-    for (const k of lockedCapped) {
-      const c = board.byCand.get(k);
-      notes.push(
-        `Locked ${c.name} is capped at ${maxes.get(k).n} of ${count} lineups ${isCptKey(k) ? "as Captain" : "in all (Captain and FLEX together)"} (${maxes.get(k).pct}%); unlock him or raise his ${capWords(k)}.`,
-      );
+  // A lock wins over the man's own Max % and Min % boxes, both seats' (Adam 12-27): they are dropped here, so no later step counts, bends or names them, and
+  // each one that would have changed a lineup is said. A Captain Max % on a man locked at FLEX changes nothing, so it goes without a word.
+  for (const id of locks) {
+    const { personId: person, name } = board.byCand.get(id);
+    for (const k of [...maxes.keys()].filter((x) => board.byCand.get(x).personId === person)) {
+      const { n, pct } = maxes.get(k);
+      if (n < count && (k === id || k === overallKey(person)))
+        notes.push(`${name} is locked, so his ${isCptKey(k) ? "Captain " : ""}Max ${pct}% is ignored.`);
+      maxes.delete(k);
     }
-    return none();
+    for (const k of [...mins.keys()].filter((x) => board.byCand.get(x).personId === person)) {
+      const { n, pct } = mins.get(k);
+      if (n > 0 && isCptKey(k) && k !== id)
+        notes.push(`${name} is locked at FLEX, so his Captain Min ${pct}% is ignored.`);
+      mins.delete(k);
+    }
   }
   // Includes (Adam 2026-10-19): each man in every lineup at Captain or FLEX, never bent; the route refuses these
   // first (generate-request.js), with the same sentences (showdown-includes.js readIncludes).
@@ -472,7 +475,6 @@ function build(
       );
       continue;
     }
-    if (lockSet.has(id) || (!isCptKey(id) && lockedPeople.includes(c.personId))) continue; // a locked man is in every lineup already
     // His room: the cap on this seat, and for a Captain Min his overall cap too.
     const all = overallKey(c.personId);
     const caps = [id, ...(isCptKey(id) && all !== null ? [all] : [])].filter((k) => maxes.has(k));
@@ -520,7 +522,7 @@ function build(
   const named = (map) => [...map].map(([id, { pct }]) => ({ name: capName(id), pct }));
   const shortNote = (made) => percentNote({}, named(maxes), named(mins), count, made);
   // The cap keeping candidate `c` out of the next lineup, as its key: his Captain Max % for his Captain row, or his overall
-  // Max % for either row; null when none is reached. A locked man is never capped (a cap below the count refused him above).
+  // Max % for either row; null when none is reached. A locked man is never capped (his lock wins over his Max %, above).
   const capKeyOf = (c) => {
     if (lockedPeople.includes(c.personId)) return null;
     if (c.pos === "CPT" && maxes.has(c.id) && used(c.id) >= maxes.get(c.id).n) return c.id;

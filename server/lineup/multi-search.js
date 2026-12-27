@@ -1,7 +1,7 @@
 // The Optimizer engine's bound tables, uniqueness index and exact search (split from multi.js under R87, moved not edited; see multi.js for the search's description); the per-lineup lists are multi-lists.js'.
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { MAX_AT, CONFIGS } from "./soft.js?v=2a2451285f"; // pure; Min % and soft rules
-import { mustPlan, withReachable } from "./qb-stacks.js?v=2a2451285f"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS } from "./soft.js?v=a8cbcb7add"; // pure; Min % and soft rules
+import { mustPlan, withReachable } from "./qb-stacks.js?v=a8cbcb7add"; // pure; per-QB stack settings
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -10,10 +10,10 @@ import {
   LAG_WEIGHTS,
   MAX_REBUILD_SALARY_STEPS,
   cmpId,
-} from "./multi-settings.js?v=2a2451285f";
-import { playerCapsByKey, availableLists } from "./multi-lists.js?v=2a2451285f"; // moved there under R87 (R88 pushed this file past 600 lines)
-import { teamAtMostCaps } from "./count-rules.js?v=2a2451285f"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
-import { tri, brokenRule, boostedTotal } from "./if-rules.js?v=2a2451285f"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
+} from "./multi-settings.js?v=a8cbcb7add";
+import { playerCapsByKey, availableLists } from "./multi-lists.js?v=a8cbcb7add"; // moved there under R87 (R88 pushed this file past 600 lines)
+import { teamAtMostCaps, canSkipStack } from "./count-rules.js?v=a8cbcb7add"; // pure; a team's own at-most rule replaces Max per team for it (Adam 12:58 PM 12-06)
+import { tri, brokenRule, boostedTotal } from "./if-rules.js?v=a8cbcb7add"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two)
 
 /** A man's own search figure: his plain score when a raise or cut can reach him (his `score` is then the bound), else his score. */
 const plainScoreOf = (c) => c.plainScore ?? c.score;
@@ -236,6 +236,8 @@ function newSearchState(st, avail, prev, opts, nodeLimit) {
     allowRbGame: st.allowRbGame,
     CR,
     crN: new Int16Array(CR.length),
+    crMay: CR.map(canSkipStack), // the at-mosts a quarterback in that game skips, so they wait until he is placed
+    crSkip: null, // the placed quarterback's own skips (multi-prepare.js), null before him
     crLeast: CR.map((r, i) => (r.op === "atLeast" ? i : -1)).filter((i) => i >= 0),
     LR,
     lrN: new Int16Array(Math.max(1, st.lrSets?.length ?? 0)),
@@ -372,9 +374,15 @@ function setupConfig(s, cfg) {
 function canAdd(s, c) {
   const { rules, CR, teamCap, rule, qbTeam, placed, teamN } = s;
   if (s.ownCap !== null && s.ownSum + c.ownU > s.ownCap) return false;
-  if (c.inRule)
-    for (let r = 0; r < CR.length; r++)
-      if (c.inRule[r] === 1 && CR[r].op === "atMost" && s.crN[r] >= CR[r].n) return false;
+  // A team or game at-most of 1 or more never limits the quarterback's own game (count-rules.js skipsStack), as Max per team below: before he is placed (only locks and
+  // Min % men are) it refuses nobody, and his own placement checks the men already in against every at-most he does not skip.
+  if (c.inRule) {
+    const skip = c.pos === "QB" ? c.crSkip : qbTeam === -1 ? s.crMay : s.crSkip;
+    for (let r = 0; r < CR.length; r++) {
+      if (CR[r].op !== "atMost" || skip[r]) continue;
+      if (c.inRule[r] === 1 ? s.crN[r] >= CR[r].n : c.pos === "QB" && s.crN[r] > CR[r].n) return false;
+    }
+  }
   // D76: Max per team skips the quarterback's team and the team he faces. Before he is placed (only locks: the QB
   // group is searched first) a team is not refused, since it may turn out to be his game; his own placement
   // below then checks every placed team outside his game, so the limit holds whatever the order.
@@ -440,6 +448,7 @@ function add(s, c) {
     if (c.pos === "QB") {
       s.qbTeam = c.teamIx;
       s.qbOpp = c.oppIx;
+      s.crSkip = c.crSkip ?? null;
       s.rule = c.rule ?? s.global;
       s.mates = 0;
       s.opps = 0;
@@ -476,6 +485,7 @@ function remove(s, c) {
     if (c.pos === "QB") {
       s.qbTeam = -1;
       s.qbOpp = -1;
+      s.crSkip = null;
       s.rule = s.global;
       s.mates = 0;
       s.opps = 0;

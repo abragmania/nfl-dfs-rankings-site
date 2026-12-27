@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=d50baf5e0d";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=d50baf5e0d";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=d50baf5e0d";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=d50baf5e0d";
-import { refusalNoteHtml } from "./limit-box.js?v=d50baf5e0d";
-import { crossedNoteHtml } from "./limit-cross.js?v=d50baf5e0d";
-import { gameLogTableHtml } from "./player-card-log.js?v=d50baf5e0d";
-import { twogunCallsOut } from "./out.js?v=d50baf5e0d";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=d50baf5e0d";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=f138bcf5d5";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=f138bcf5d5";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=f138bcf5d5";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=f138bcf5d5";
+import { refusalNoteHtml } from "./limit-box.js?v=f138bcf5d5";
+import { crossedNoteHtml } from "./limit-cross.js?v=f138bcf5d5";
+import { gameLogTableHtml } from "./player-card-log.js?v=f138bcf5d5";
+import { twogunCallsOut } from "./out.js?v=f138bcf5d5";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=f138bcf5d5";
 
 const dash = "—";
 
@@ -352,7 +352,7 @@ export function controlsHtml(c) {
       return `<label class="pc-limit-cell">${label} <input type="text" inputmode="decimal" maxlength="5" class="pc-limit${bad ? " invalid" : ""}" data-card-limit="${field}"${seatAttr} ${own} value="${escapeHtml(text)}" />${refusalNoteHtml(selector)}</label>`;
     };
     const limits = s.showLimits
-      ? `${box("min", "Min %", s.min)}${box("max", "Max %", s.max)}<span class="pc-limit-note">${crossedNoteHtml(s.min, s.max, c.parse)}</span>`
+      ? `${box("min", "Min %", s.min)}${box("max", "Max %", s.max)}<span class="pc-limit-note">${(s.held ?? s.locked) ? "" : crossedNoteHtml(s.min, s.max, c.parse)}</span>`
       : "";
     const name = seat ? `<span class="pc-ctl-seat">${s.label}</span>` : "";
     return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${limits}`;

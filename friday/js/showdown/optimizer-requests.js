@@ -1,12 +1,12 @@
 // The Showdown Optimizer's requests and the plain shapes around them (moved out of optimizer.js in round 4 to keep that file under its cap; moved, not edited, except the
 // overrides PUT's refusal sentence, which now covers the star, a typed number and a note as well as the bump): the generate and overrides requests, the batch kept from an
 // answer, and the saved-lineup helpers. optimizer.js re-exports every name, so every caller is unchanged.
-import { newBuildId, batchBuild } from "../lineup-builds.js?v=d50baf5e0d";
-import { lineupModeOf } from "../lineup-cash.js?v=d50baf5e0d";
-import { noNamesOf } from "../no-picks.js?v=d50baf5e0d"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the Make's NO names
-import { postShowdownLineupGenerate, putShowdownOverrides, deleteShowdownOverrides } from "./api.js?v=d50baf5e0d";
-import { halfName } from "./figures-label.js?v=d50baf5e0d";
-import * as S from "./optimizer-state.js?v=d50baf5e0d";
+import { newBuildId, batchBuild } from "../lineup-builds.js?v=f138bcf5d5";
+import { lineupModeOf } from "../lineup-cash.js?v=f138bcf5d5";
+import { noNamesOf } from "../no-picks.js?v=f138bcf5d5"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the Make's NO names
+import { postShowdownLineupGenerate, putShowdownOverrides, deleteShowdownOverrides } from "./api.js?v=f138bcf5d5";
+import { halfName } from "./figures-label.js?v=f138bcf5d5";
+import * as S from "./optimizer-state.js?v=f138bcf5d5";
 
 // ---------- the request ----------
 
@@ -47,7 +47,7 @@ export function resultsFromAnswer(data, sent, seqStart = 0, board = null) {
     notes,
     bends: Array.isArray(data.bends) ? data.bends : [],
     made: lineups.length,
-    marks: S.exposureMarks(sent.settings),
+    marks: S.exposureMarks(sent.settings, board),
     no: noNamesOf(sent.settings.no, board?.rows), // NBA parity batch 3: the men this Make left out by NO, by name from the board it was made on (kept on its cards and saves)
     buildId: newBuildId(Date.now(), Math.random()), // one id per Make, shared by every lineup saved from it (lineup-builds.js)
   };

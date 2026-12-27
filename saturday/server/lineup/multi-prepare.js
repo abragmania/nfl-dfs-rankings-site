@@ -1,12 +1,12 @@
 // The Optimizer engine's candidate pool and bound-table preparation (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=631e58ab16"; // pure: the public site runs this engine in the browser (D69)
-import { countsTowardStack } from "./stack-rules.js?v=631e58ab16"; // pure leaf; one copy of the stack predicate
-import { qbStackPrepare } from "./qb-stacks.js?v=631e58ab16"; // pure; per-QB stack settings
-import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=631e58ab16"; // pure; Min % and soft rules
-import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=631e58ab16"; // pure; cash mode job 1, 2026-10-17
-import { medianOf } from "./cash.js?v=631e58ab16"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { membership, poolShortfalls } from "./count-rules.js?v=631e58ab16"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=531899b308"; // pure: the public site runs this engine in the browser (D69)
+import { countsTowardStack } from "./stack-rules.js?v=531899b308"; // pure leaf; one copy of the stack predicate
+import { qbStackPrepare } from "./qb-stacks.js?v=531899b308"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=531899b308"; // pure; Min % and soft rules
+import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=531899b308"; // pure; cash mode job 1, 2026-10-17
+import { medianOf } from "./cash.js?v=531899b308"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { membership, poolShortfalls, skipsStack } from "./count-rules.js?v=531899b308"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   compileLineupRules,
   lrMembership,
@@ -17,8 +17,8 @@ import {
   boostBound,
   droppedNote,
   isPaced,
-} from "./if-rules.js?v=631e58ab16"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups (stage three)
-import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=631e58ab16"; // pure; R88 Max total own
+} from "./if-rules.js?v=531899b308"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups (stage three)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=531899b308"; // pure; R88 Max total own
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -40,8 +40,8 @@ import {
   keptSidelinedNote,
   noSourceProjectionNote,
   pctToLineups,
-} from "./multi-settings.js?v=631e58ab16";
-import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=631e58ab16";
+} from "./multi-settings.js?v=531899b308";
+import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=531899b308";
 
 /** prepare() for one lineup: `forced` Min players are locks for it alone; the spread-defense cap stays the batch's. */
 function prepareLineup(rows, o, forced, spreadCap, notes) {
@@ -247,6 +247,7 @@ function applyCountRules(st, opts, all, lockCands, forcedIds, notes) {
   for (const c of all) {
     c.inRule = membership(opts.countRules, c);
     c.crSig = c.inRule.join("");
+    if (c.pos === "QB") c.crSkip = opts.countRules.map((r) => skipsStack(r, c)); // the rules that never limit his stack: read by canAdd and the Fast recount
   }
   st.lagRules = opts.countRules
     .map((r, i) => ({ i, n: r.op === "atLeast" ? r.n : 0 }))
@@ -256,7 +257,7 @@ function applyCountRules(st, opts, all, lockCands, forcedIds, notes) {
     .map((x) => x.i);
   const lockedPast = poolShortfalls(
     opts.countRules.filter((r) => r.op === "atMost"),
-    [],
+    all,
     lockCands,
     "can be used",
     forcedIds.size ? "locked or Min %" : "locked",

@@ -17,26 +17,26 @@ import {
   pairBreak,
   lockedQbBlocksRow,
   qbEntryByKey,
-} from "./multi.js?v=631e58ab16";
-import { retiredObjectiveNote } from "./optimize.js?v=631e58ab16";
-import { OBJECTIVES } from "./objectives.js?v=631e58ab16";
-import { validateIdArray } from "./id-checks.js?v=631e58ab16";
-import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=631e58ab16";
-import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=631e58ab16";
-import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=631e58ab16";
-import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=631e58ab16";
-import { validateLineupRules } from "./if-rules.js?v=631e58ab16"; // group limits and if-then rules (Adam 2:13 PM 12-24)
-import { fastSettingError } from "./build-control.js?v=631e58ab16"; // the Fast build's one check, classic and Showdown
-import { lineupModeOf } from "../lineups/validate.js?v=631e58ab16";
+} from "./multi.js?v=531899b308";
+import { retiredObjectiveNote } from "./optimize.js?v=531899b308";
+import { OBJECTIVES } from "./objectives.js?v=531899b308";
+import { validateIdArray } from "./id-checks.js?v=531899b308";
+import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=531899b308";
+import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=531899b308";
+import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=531899b308";
+import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=531899b308";
+import { validateLineupRules } from "./if-rules.js?v=531899b308"; // group limits and if-then rules (Adam 2:13 PM 12-24)
+import { fastSettingError } from "./build-control.js?v=531899b308"; // the Fast build's one check, classic and Showdown
+import { lineupModeOf } from "../lineups/validate.js?v=531899b308";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=631e58ab16";
-import { validateCountRules, poolShortfalls } from "./count-rules.js?v=631e58ab16";
-import { applyNo } from "./no-list.js?v=631e58ab16";
-import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=631e58ab16"; // R88 Max total own
+} from "./sd-variance.js?v=531899b308";
+import { validateCountRules, poolShortfalls } from "./count-rules.js?v=531899b308";
+import { applyNo } from "./no-list.js?v=531899b308";
+import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=531899b308"; // R88 Max total own
 
 // An older saved request may still carry the D55 rule keys D73 replaced; they are accepted (and must be booleans).
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];
@@ -137,7 +137,11 @@ function playerPctsChecked(value, name, ctx) {
 /** A Min % that can never be met (PROJECT.md Part 4 Optimizer (Min % and soft rules, Adam 2026-10-17)), or null. */
 function minPctError(out, ctx) {
   const count = out.count ?? 1;
-  const mins = Object.entries(out.playerMinExposure ?? {}).filter(([, { pct }]) => minLineups(pct, count) > 0); // under one lineup: a note, never a refusal
+  const keyOf = (id) => dkKeyOf(ctx.rowOf?.(id) ?? {}, id);
+  const lockKeys = new Set(out.locks.map(keyOf)); // a locked man is in every lineup whatever his Min % and Max % say (Adam 12-27): the engine ignores both
+  const mins = Object.entries(out.playerMinExposure ?? {}).filter(
+    ([id, { pct }]) => minLineups(pct, count) > 0 && !lockKeys.has(keyOf(id)), // under one lineup: a note, never a refusal
+  );
   for (const [id, { pct }] of mins) {
     const max = out.playerMaxExposure?.[id]?.pct;
     if (max !== undefined && minLineups(pct, count) > pctToLineups(max, count))
@@ -154,7 +158,7 @@ function minPctError(out, ctx) {
   const locksAt = { QB: 0, RB: 0, WR: 0, TE: 0, DST: 0 };
   const held = heldIds(out); // a man in every lineup takes a slot in each, as a lock does
   for (const id of held) if (posOf(id) in locksAt) locksAt[posOf(id)]++;
-  const lockedKeys = new Set(held.map((id) => dkKeyOf(ctx.rowOf(id) ?? {}, id)));
+  const lockedKeys = new Set(held.map(keyOf));
   // Rows the pool drops, or the locks keep out (a pair rule, the locked QB's stack, the per-team limit), take no slot:
   // the engine builds without them and says so. Twin rows of one man are counted once.
   const rules = Object.fromEntries(RULE_KEYS.map((k) => [k, out.rules?.[k] ?? true]));
@@ -165,7 +169,6 @@ function minPctError(out, ctx) {
     objective: out.objective,
     maxTotalOwn: out.maxTotalOwn ?? null,
   };
-  const keyOf = (id) => dkKeyOf(ctx.rowOf(id) ?? {}, id);
   const never = (id) =>
     new Set(
       Object.entries(qbEntryByKey(Object.entries(out.qbStacks ?? {}), keyOf, id)?.players ?? {})
