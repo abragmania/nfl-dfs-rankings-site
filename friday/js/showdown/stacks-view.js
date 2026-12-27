@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=d1e9b5c2ef";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=d1e9b5c2ef";
+import { escapeHtml } from "../format.js?v=cba74eec71";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=cba74eec71";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -80,6 +80,35 @@ export function foldHtml(key, label, summary, bodyHtml) {
   return `<div class="sd-fold"><button type="button" class="setop" data-sd-fold="${key}" aria-expanded="${open}">${label}<em>${escapeHtml(summary)}</em><span>${open ? "▾" : "▸"}</span></button><div class="sd-foldb"${open ? "" : " hidden"}>${bodyHtml}</div></div>`;
 }
 
+/** The Build settings fold (Adam 12-27, the main slate's: lineup-view.js foldHtml): one row over every setting, in the main slate's look; closed, its line says what is set.
+ *  `said`: settingsSummary's words. */
+export function settingsFoldHtml(said, bodyHtml) {
+  const open = foldOpen("settings");
+  return `<button type="button" class="setop setop-fold" data-sd-fold="settings" aria-expanded="${open}">Build settings<span>${open ? "▾" : "▸"}</span><em>${escapeHtml(said)}</em></button><div class="foldb"${open ? "" : " hidden"}>${bodyHtml}</div>`;
+}
+
+/** What is switched on inside the Build settings fold, or "nothing set". `ms`: the mode state; `lines`: the inner folds' own words {team, variance, stacks, rules}. */
+export function settingsSummary(ms, mode, lines) {
+  const gpp = mode !== "cash";
+  const own = String(ms?.maxTotalOwn ?? "").trim();
+  const line = (label, words) => (words && words !== "none" ? `${label}${words}` : "");
+  return (
+    [
+      gpp && Number(ms?.minUnique) > 1 ? `min unique ${ms.minUnique}` : "",
+      gpp && own ? `max total own ${own}%` : "",
+      gpp && ms?.objective === "median" ? "by median" : "",
+      line("team limits ", lines.team),
+      gpp ? line("variance ", lines.variance) : "",
+      gpp && ms?.gppOn === true ? "tracked players' shapes" : "",
+      gpp && ms?.fast === true ? "fast build" : "",
+      line("", lines.stacks),
+      line("rules ", lines.rules),
+    ]
+      .filter(Boolean)
+      .join(" · ") || "nothing set"
+  );
+}
+
 /** "HOU max 4 · PHI min 1", or "none". `limits` = [{team, min, max}], each the box's text. */
 export function teamLimitsSummary(limits) {
   const words = (limits ?? []).flatMap(({ team, min, max }) =>
@@ -139,6 +168,17 @@ function wireFolds(root, get) {
       varianceFoldSummary([...root.querySelectorAll("[data-sd-var]")].map((b) => [b.dataset.sdVar, b.value])),
     );
     say("stacks", stacksSummary(get().stacks));
+    const said = (key) => root.querySelector(`[data-sd-fold="${key}"] em`)?.textContent ?? "";
+    const mode = root.querySelector("#sd-opt-min-unique") ? "gpp" : "cash"; // Cash draws no Min unique box
+    say(
+      "settings",
+      settingsSummary(get(), mode, {
+        team: said("team"),
+        variance: said("variance"),
+        stacks: said("stacks"),
+        rules: said("rules"),
+      }),
+    );
   };
   // Bubbled from the boxes, so their own handlers have already kept the new value.
   root.addEventListener("input", follow);

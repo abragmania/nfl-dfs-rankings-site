@@ -854,9 +854,11 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 @media (min-width:700px) and (max-width:1179px){
   .nl .work>.opt,.nl .work.sd-work>.opt{--lu-w:min(58%,30rem);display:flow-root}
   .nl .opt.phone-open #sd-opt-panel{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--ln)}
-  .nl .opt #sd-opt-panel>.set4{flex:1 1 100%;grid-template-columns:repeat(3,max-content);justify-content:start}
-  .nl .opt #sd-opt-panel>.set4.set2{grid-template-columns:max-content}
-  .nl .opt #sd-opt-panel>.opt-var-line{flex:1 1 auto}
+  .nl .opt #sd-opt-panel>:is(.setop-fold,.foldb){flex:1 1 100%}
+  .nl .opt #sd-opt-panel>.foldb:not([hidden]){display:flex;flex-wrap:wrap;align-items:stretch}
+  .nl .opt #sd-opt-panel .set4{flex:1 1 100%;grid-template-columns:repeat(3,max-content);justify-content:start}
+  .nl .opt #sd-opt-panel .set4.set2{grid-template-columns:max-content}
+  .nl .opt #sd-opt-panel>.foldb>.opt-var-line{flex:1 1 auto}
   .nl .opt #sd-opt-panel>.opt-lockinfo{flex:1 1 100%}
   .nl .opt.phone-open .lu.wk{display:contents}
   .nl .opt.phone-open .lu.wk>:is(.luh,.wkh,.wkr){box-sizing:border-box;width:var(--lu-w);margin-left:0.75rem}
@@ -1070,7 +1072,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 /* ===== The folded blocks (Adam 12:04 AM 12-25): each is one line that says what is set; open, its controls are only as wide as what they hold. ===== */
 .nl .opt .setop em:is(em){min-width:3.5rem} /* "none" stays readable beside a long label */
 .nl .opt .setop em::before{content:"· ";color:var(--dim)}
-.nl .opt #sd-opt-panel>.sd-fold{flex:1 1 100%}
+.nl .opt #sd-opt-panel .sd-fold{flex:1 1 100%}
+.nl .opt .setop-fold[aria-expanded="true"] em{display:none} /* open, the settings say it themselves */
 .nl .opt .sd-foldb[hidden]{display:none}
 .nl .opt :is(.sd-foldb,.setopb) .opt-var-label,.nl .opt .sd-foldb .sd-rules>.opt-subtitle{display:none} /* the fold's own line already names it */
 .nl .opt .setopb .opt-var-line{padding:0;border-bottom:0}

@@ -24,17 +24,17 @@ import {
   compileStacks,
   stacksGate,
   joinGates,
-} from "../lineup/showdown.js?v=c2e9ff38e0";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=c2e9ff38e0";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=c2e9ff38e0";
-import { buildPool } from "../lineup/showdown-pool.js?v=c2e9ff38e0";
-import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=c2e9ff38e0";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=c2e9ff38e0";
-import { validateMeterBody } from "./meter-answer.js?v=c2e9ff38e0";
-import { lineupRows } from "./lineup-rows.js?v=c2e9ff38e0";
-import { gppCopiesMeasurer } from "./gpp-copies.js?v=c2e9ff38e0";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=c2e9ff38e0"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { readIncludes } from "../lineup/showdown-includes.js?v=c2e9ff38e0";
+} from "../lineup/showdown.js?v=2ae45b33be";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=2ae45b33be";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=2ae45b33be";
+import { buildPool } from "../lineup/showdown-pool.js?v=2ae45b33be";
+import { shapeParts, shapeWords, shapeGate, copiesDial } from "../lineup/sd-gpp-shapes.js?v=2ae45b33be";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=2ae45b33be";
+import { validateMeterBody } from "./meter-answer.js?v=2ae45b33be";
+import { lineupRows } from "./lineup-rows.js?v=2ae45b33be";
+import { gppCopiesMeasurer } from "./gpp-copies.js?v=2ae45b33be";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=2ae45b33be"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { readIncludes } from "../lineup/showdown-includes.js?v=2ae45b33be";
 
 const HINT_FIELDS = [
   "cpt",

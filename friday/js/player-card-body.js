@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=d1e9b5c2ef";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=d1e9b5c2ef";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=d1e9b5c2ef";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=d1e9b5c2ef";
-import { refusalNoteHtml } from "./limit-box.js?v=d1e9b5c2ef";
-import { crossedNoteHtml } from "./limit-cross.js?v=d1e9b5c2ef";
-import { gameLogTableHtml } from "./player-card-log.js?v=d1e9b5c2ef";
-import { twogunCallsOut } from "./out.js?v=d1e9b5c2ef";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=d1e9b5c2ef";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=cba74eec71";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=cba74eec71";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=cba74eec71";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=cba74eec71";
+import { refusalNoteHtml } from "./limit-box.js?v=cba74eec71";
+import { crossedNoteHtml } from "./limit-cross.js?v=cba74eec71";
+import { gameLogTableHtml } from "./player-card-log.js?v=cba74eec71";
+import { twogunCallsOut } from "./out.js?v=cba74eec71";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=cba74eec71";
 
 const dash = "—";
 
@@ -403,8 +403,7 @@ export function matchupHtml(row, m) {
     );
   }
   const week = m?.week != null ? `Week ${escapeHtml(m.week)} matchup` : "Matchup";
-  const source =
-    m && !m.missing ? `<span class="pc-src">nflverse through week ${escapeHtml(m.throughWeek)}</span>` : "";
+  const source = m && !m.missing ? `<span class="pc-src">Stats through week ${escapeHtml(m.throughWeek)}</span>` : "";
   const why = m?.missing ? `<div class="pc-empty">${escapeHtml(m.missing)}</div>` : "";
   return `<section class="pc-matchup"><h3 class="pc-matchup-title">${week} ${source}</h3><div class="pc-strip">${figs.join("")}</div>${why}</section>`;
 }

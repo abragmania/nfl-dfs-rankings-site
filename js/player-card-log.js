@@ -3,7 +3,7 @@
 // gameLogTableHtml), a read-only copy under D6 as amended 2026-10-18. Differences: the rows come already built by
 // server/playercard/build.js (so DraftKings points arrive as `dk`, not computed here), a game with no box score is a
 // dash rather than a row of zeros, and only the three DraftKings families exist.
-import { escapeHtml } from "./format.js?v=c2e9ff38e0";
+import { escapeHtml } from "./format.js?v=2ae45b33be";
 
 const dash = "—";
 const col = (c) => (s) => s[c] ?? 0; // the log keeps only non-zero numbers, so a stat missing from a played game's line is a real 0
@@ -80,7 +80,8 @@ export function gameLogTableHtml(log) {
         newer && clubOf(g) && newer !== clubOf(g)
           ? `<tr class="pc-log-trade"><td colspan="${4 + cols.length}">Traded from ${escapeHtml(clubOf(g))} to ${escapeHtml(newer)}</td></tr>`
           : "";
-      const opp = g.opponent ? `${g.away ? "@ " : "vs "}${g.opponent}` : dash;
+      const club = g.opponent === "LA" ? "LAR" : g.opponent; // the stats files call the Rams LA; every other screen says LAR
+      const opp = club ? `${g.away ? "@ " : "vs "}${club}` : dash;
       const lead = `<td>${escapeHtml(g.week)}</td><td>${escapeHtml(opp)}</td>`;
       if (!g.played)
         return `${move}<tr class="pc-log-dnp">${lead}<td colspan="${2 + cols.length}">did not play</td></tr>`;

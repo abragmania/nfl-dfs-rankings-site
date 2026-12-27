@@ -945,10 +945,10 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .cr-card { background: var(--bg-elevated); border: 1px solid var(--border); padding: 0.625rem; }
 .cr-must-card { border-color: var(--accent); box-shadow: inset 0.25rem 0 var(--accent); }
 .cr-who { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; cursor: pointer; white-space: nowrap; }
-.cr-who .player-name { font-size: 1.125rem; font-weight: 700; }
+.cr-who .player-name { font-size: 1rem; font-weight: 700; }
 /* A long name is set smaller, never cut, so his badge stays on the name line (the Injuries tab's .inj-name-long). */
 .cr-who .player-name.cr-name-long { font-size: 0.9375rem; }
-.cr-who .player-name.cr-name-longer { font-size: 0.75rem; }
+.cr-who .player-name.cr-name-longer { font-size: 0.8125rem; letter-spacing: -0.02em; }
 .cr-sub { margin-top: 0.125rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .cr-share { display: flex; align-items: baseline; gap: 0.375rem; margin-top: 0.375rem; font-size: 0.875rem; }
 .cr-share b { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
