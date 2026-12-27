@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=9e19dde384";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=9e19dde384";
-import { teamColours } from "./lineup-card.js?v=9e19dde384";
-import { liftForDark } from "./team-palette.js?v=9e19dde384";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=9e19dde384";
-import { TAG_TITLE } from "./card-gone.js?v=9e19dde384";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=9e19dde384";
+import { escapeHtml, money } from "./format.js?v=3b7c9982d1";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=3b7c9982d1";
+import { teamColours } from "./lineup-card.js?v=3b7c9982d1";
+import { liftForDark } from "./team-palette.js?v=3b7c9982d1";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=3b7c9982d1";
+import { TAG_TITLE } from "./card-gone.js?v=3b7c9982d1";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=3b7c9982d1";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -150,9 +150,16 @@ const spills = (name, line) =>
 
 /** Brings long names down to their short form where the whole name does not fit its row (NBA's own fitNames); a line still too long for that is marked to wrap (snwrap), never cut. */
 export function fitNames(root = typeof document !== "undefined" ? document : null) {
+  fitCardNames([root]);
+  fitListNames(root);
+  watchCards(root);
+}
+
+function fitCardNames(roots) {
   // Every name is measured before any is changed, then changed together: a change between two measurements makes the browser lay the whole page out again, once a name, and
   // with a day's lineups built each click took seconds (Adam, 11:55 AM 12-27).
-  const names = [...(root?.querySelectorAll?.(".crow .pn[data-short]") ?? [])].map((b) => ({
+  const found = roots.flatMap((root) => [...(root?.querySelectorAll?.(".crow .pn[data-short]") ?? [])]);
+  const names = found.map((b) => ({
     b,
     line: b.closest?.(".sn1") ?? null,
   }));
@@ -161,8 +168,6 @@ export function fitNames(root = typeof document !== "undefined" ? document : nul
   for (const { b } of long) b.textContent = b.dataset.short;
   const still = long.filter(({ b, line }) => line && spills(b, line));
   for (const { line } of still) line.classList.add("snwrap");
-  fitListNames(root);
-  watchCards(root);
 }
 
 /** A name too long for the player list's fixed Player column steps its own type down in small steps from its own size, stopping at the first that fits, so it shows whole with no ellipsis and stays close to its neighbours' size; the column never widens (rules repo 4:17 and 4:22 AM 12-25). */
@@ -232,7 +237,7 @@ const watchedCards = new WeakSet();
 let cardWatcher = null;
 function watchCards(root) {
   if (typeof ResizeObserver === "undefined" || !root?.querySelectorAll) return;
-  cardWatcher ??= new ResizeObserver((entries) => entries.forEach((e) => fitNames(e.target)));
+  cardWatcher ??= new ResizeObserver((entries) => fitCardNames(entries.map((e) => e.target))); // all the cards that changed at once, together
   root.querySelectorAll(".lc, .opt-card, .saved-lineup-card, .lu.wk").forEach((card) => {
     if (!watchedCards.has(card)) {
       watchedCards.add(card);
