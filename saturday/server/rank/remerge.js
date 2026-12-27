@@ -4,13 +4,13 @@
 // write plus a handful of in-memory array passes.
 // Pure (no node modules, no file reads), so the public site can run the same remerge in the visitor's browser
 // (DECISIONS.md D71).
-import { mergeOverridesIntoRows, statusNote } from "../overrides/merge.js?v=d34453f89a";
-import { computeValue } from "./value-core.js?v=d34453f89a";
-import { computeTags } from "./tags-core.js?v=d34453f89a";
-import { buildGames } from "./games.js?v=d34453f89a";
-import { summariseOwnership } from "./ownership-summary.js?v=d34453f89a";
-import { zeroOutRows } from "./sidelined.js?v=d34453f89a";
-import { withSelfCheck } from "./self-check.js?v=d34453f89a";
+import { mergeOverridesIntoRows, statusNote } from "../overrides/merge.js?v=2c0d76c98f";
+import { computeValue } from "./value-core.js?v=2c0d76c98f";
+import { computeTags } from "./tags-core.js?v=2c0d76c98f";
+import { buildGames } from "./games.js?v=2c0d76c98f";
+import { summariseOwnership } from "./ownership-summary.js?v=2c0d76c98f";
+import { zeroOutRows } from "./sidelined.js?v=2c0d76c98f";
+import { withSelfCheck } from "./self-check.js?v=2c0d76c98f";
 
 export function reconstructBaseRows(rows) {
   return rows.map((r) => ({ ...r, proj: r.projBase, own: r.ownBase }));

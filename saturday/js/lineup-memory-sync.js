@@ -4,7 +4,7 @@
 // has nothing remembered starts from the defaults, so a new week builds at once (C12) and a cap set last week is not this week's. A man who is gone or off the slate on screen is dropped and NAMED, never
 // replaced; a loaded saved lineup, an open confirm and the Undo of Cash's Make them Must belong to the slate they were made on and go with it. Storage that is blocked or damaged only loses the convenience.
 // This module reads and writes lineup.js's `state` and `opt` (lineup.js imports it back: the two are one cycle, used only at call time).
-import { store, activeSlateRows, activeSlateGames } from "./state.js?v=d34453f89a";
+import { store, activeSlateRows, activeSlateGames } from "./state.js?v=2c0d76c98f";
 import {
   readMemory,
   updateMemory,
@@ -14,19 +14,20 @@ import {
   restoreClassicLineup,
   storableClassicLineup,
   setOnScreen,
-} from "./memory.js?v=d34453f89a";
-import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=d34453f89a";
+} from "./memory.js?v=2c0d76c98f";
+import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=2c0d76c98f";
 import {
   COUNT_DEFAULTS_VERSION,
   CASH_DEFAULTS_BROWSER,
   countAfterDefaultsChange,
   cleanCashState,
-} from "./lineup-cash.js?v=d34453f89a";
-import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=d34453f89a";
-import { defaultExpState } from "./lineup-exposure.js?v=d34453f89a";
-import { ruleOn } from "./lineup-settings.js?v=d34453f89a";
-import { rowIsOut } from "./table.js?v=d34453f89a";
-import { slateKeyOf } from "./lineup-optimizer.js?v=d34453f89a";
+} from "./lineup-cash.js?v=2c0d76c98f";
+import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=2c0d76c98f";
+import { FLEX_POSITIONS } from "./lineup-fit.js?v=2c0d76c98f";
+import { defaultExpState } from "./lineup-exposure.js?v=2c0d76c98f";
+import { ruleOn } from "./lineup-settings.js?v=2c0d76c98f";
+import { rowIsOut } from "./table.js?v=2c0d76c98f";
+import { slateKeyOf } from "./lineup-optimizer.js?v=2c0d76c98f";
 import {
   state,
   opt,
@@ -39,7 +40,7 @@ import {
   OPT_STACK_OWN_MAX,
   OPT_STACK_OPP_MAX,
   clearLoaded,
-} from "./lineup.js?v=d34453f89a";
+} from "./lineup.js?v=2c0d76c98f";
 
 let memoryKey = null; // the slate the working lineup and the settings on screen belong to (memory.js classicMemoryKey)
 let legacyPending = null; // the lineups an older browser kept in lineup.js's own storage key, {gpp, cash}: waiting for the main slate (see migrateLegacyLineups)
@@ -153,7 +154,23 @@ export function restoreModeLineup(board, entry, mode) {
   state.slots = got.slots.map((id, i) => (id ? { id, slot: LINEUP_SLOTS[i] } : null));
   state.locks = new Set(got.locks);
   state.excludes = new Set(got.excludes);
-  state.includes = new Set(got.includes ?? []); // Every lineup (crawl F19), the tab's own
+  // Classic has no Every lineup button any more (Adam 11:51 PM 12-26: it did what Lock does). A man saved under it comes back as a Lock in the first open seat he
+  // fits; with none open, Cash keeps him as a seatless Lock and GPP, which has no such lock, names him below.
+  state.includes = new Set();
+  const noSeat = [];
+  for (const id of got.includes) {
+    if (state.locks.has(id)) continue;
+    const pos = byId.get(id).pos;
+    const fits = (slot) => slot === pos || (slot === "FLEX" && FLEX_POSITIONS.includes(pos));
+    const seated = state.slots.some((s) => s?.id === id);
+    const at = LINEUP_SLOTS.findIndex((slot, i) => !state.slots[i] && fits(slot));
+    if (!seated && at >= 0) state.slots[at] = { id, slot: LINEUP_SLOTS[at] };
+    if (seated || at >= 0 || mode === "cash") state.locks.add(id);
+    else noSeat.push(byId.get(id).name);
+  }
+  const noSeatText = noSeat.length
+    ? `${noSeat.join(", ")} ${noSeat.length === 1 ? "was" : "were"} set for every lineup, but your lineup has no open seat to lock ${noSeat.length === 1 ? "him" : "them"} in.`
+    : "";
   const out = [...new Set([...got.slots, ...got.locks])]
     .filter((id) => id && rowIsOut(byId.get(id)))
     .map((id) => byId.get(id).name);
@@ -164,7 +181,7 @@ export function restoreModeLineup(board, entry, mode) {
   const unlockedText = unlocked.length
     ? `${unlocked.join(", ")} had a lock but no slot in your remembered lineup, so the lock was dropped.`
     : "";
-  return [goneSentence(got.gone, "this slate"), unlockedText, outText].filter(Boolean).join(" ");
+  return [goneSentence(got.gone, "this slate"), unlockedText, noSeatText, outText].filter(Boolean).join(" ");
 }
 
 /**

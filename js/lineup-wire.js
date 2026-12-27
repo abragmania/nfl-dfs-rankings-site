@@ -3,19 +3,19 @@
 // Optimizer band to lineup-optimizer.js and the Lineups screen to look-lineups.js. It reads and writes lineup.js's one
 // `state` and `opt`; renderLineupPanel calls wire and focusOpenConfirm. Moved out of lineup.js unchanged when it passed
 // the 600-line cap (RULES.md R87).
-import { store, defaultDirFor } from "./state.js?v=c48dc84f6b";
-import { wireRenameEnter } from "./rename-focus.js?v=c48dc84f6b"; // the rename box: focused and selected on open, Enter saves
-import { poolAvailableKeys } from "./lineup-pool.js?v=c48dc84f6b";
-import { wireNoPicks, noListKey } from "./no-picks.js?v=c48dc84f6b"; // Monday 11-23 item 4: NBA's NO
-import { poolStarClick, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups } from "./lineup-view.js?v=c48dc84f6b";
-import { wireColumns, columnsButtonHtml } from "./columns.js?v=c48dc84f6b";
-import { installFullScreen } from "./full-screen-list.js?v=c48dc84f6b"; // NBA parity batch 13
-import { wireLineupsScreen } from "./look-lineups.js?v=c48dc84f6b";
-import { wireDkDownload } from "./dk-lineup-ui.js?v=c48dc84f6b"; // A12: Download DK CSV for the saved lineups ticked
-import { onConfirmDismiss } from "./confirm-inline.js?v=c48dc84f6b"; // B13: Esc and a click outside close an open confirm
-import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js?v=c48dc84f6b"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
-import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js?v=c48dc84f6b";
-import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js?v=c48dc84f6b";
+import { store, defaultDirFor } from "./state.js?v=88f683f4f7";
+import { wireRenameEnter } from "./rename-focus.js?v=88f683f4f7"; // the rename box: focused and selected on open, Enter saves
+import { poolAvailableKeys } from "./lineup-pool.js?v=88f683f4f7";
+import { wireNoPicks, noListKey } from "./no-picks.js?v=88f683f4f7"; // Monday 11-23 item 4: NBA's NO
+import { poolStarClick, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups } from "./lineup-view.js?v=88f683f4f7";
+import { wireColumns, columnsButtonHtml } from "./columns.js?v=88f683f4f7";
+import { installFullScreen } from "./full-screen-list.js?v=88f683f4f7"; // NBA parity batch 13
+import { wireLineupsScreen } from "./look-lineups.js?v=88f683f4f7";
+import { wireDkDownload } from "./dk-lineup-ui.js?v=88f683f4f7"; // A12: Download DK CSV for the saved lineups ticked
+import { onConfirmDismiss } from "./confirm-inline.js?v=88f683f4f7"; // B13: Esc and a click outside close an open confirm
+import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js?v=88f683f4f7"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
+import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js?v=88f683f4f7";
+import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js?v=88f683f4f7";
 import {
   doSaveLineup,
   doRenameLineup,
@@ -24,9 +24,9 @@ import {
   requestLoad,
   clearAllHasContent,
   doClearAll,
-} from "./lineup-saved.js?v=c48dc84f6b";
-import { state, opt, commit, boardRowMap, toggleInclude } from "./lineup.js?v=c48dc84f6b";
-import { wireFill, loadFill } from "./lineup-fill.js?v=c48dc84f6b"; // Classic Fill the rest (crawl F19)
+} from "./lineup-saved.js?v=88f683f4f7";
+import { state, opt, commit, boardRowMap } from "./lineup.js?v=88f683f4f7";
+import { wireFill, loadFill } from "./lineup-fill.js?v=88f683f4f7"; // Classic Fill the rest (crawl F19)
 
 // --------------------------------------------------------------------------------------------------------
 // Wiring
@@ -107,13 +107,6 @@ export function wire(container) {
       const id = btn.dataset.id;
       if (state.locks.has(id)) unlockPool(id);
       else lockPool(id);
-      commit();
-    });
-  });
-  // Every lineup (crawl F19): sets or clears the man for every build of this tab; the hand lineup is left as it is.
-  container.querySelectorAll("[data-action='row-include']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      toggleInclude(btn.dataset.id);
       commit();
     });
   });

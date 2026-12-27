@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=c59bfd6141";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=c59bfd6141";
-import { POSITION_CHIPS, store } from "./state.js?v=c59bfd6141";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=c59bfd6141";
-import { rowMessageHtml } from "./row-message.js?v=c59bfd6141";
-import { bumpStepsOf } from "./bump-control.js?v=c59bfd6141";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=c59bfd6141"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=c59bfd6141"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=525e7eac47";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=525e7eac47";
+import { POSITION_CHIPS, store } from "./state.js?v=525e7eac47";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=525e7eac47";
+import { rowMessageHtml } from "./row-message.js?v=525e7eac47";
+import { bumpStepsOf } from "./bump-control.js?v=525e7eac47";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=525e7eac47"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=525e7eac47"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
@@ -54,13 +54,8 @@ export function paintStarredQbChip(container, view) {
  *  `view` the view on show, `counts` its {in, out, all}, `mode` "GPP" or "Cash" for the hovers. A bar with no such chips is left alone. */
 export function paintPoolOnlyChips(
   container,
-  { locked = 0, every = 0, only = null, view = DEFAULT_POOL_VIEW, counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
+  { locked = 0, only = null, view = DEFAULT_POOL_VIEW, counts = { in: 0, out: 0, all: 0 }, mode = "" } = {},
 ) {
-  const everyEl = container?.querySelector?.("#every-count"); // Every lineup's count (crawl F19), Showdown's words
-  if (everyEl) {
-    everyEl.textContent = everyCountText(every);
-    everyEl.classList?.toggle("zero", !every); // an iPad drops the count at none (look.css)
-  }
   const chip = container?.querySelector?.("#locked-only-toggle");
   if (chip) {
     chip.classList.toggle("on", only === "locked");
@@ -69,9 +64,6 @@ export function paintPoolOnlyChips(
   paintPoolSwitch(container?.querySelector?.("#pool-view-slot"), view, counts, mode);
   paintFold(container);
 }
-
-/** The Every lineup count's words, as Showdown's filter bar says them: "2 in every lineup". */
-const everyCountText = (n = 0) => `${n} in every lineup`;
 
 /** The count line's words: "165 players" (the tester's D31). */
 function filterCountText(shown) {
@@ -202,7 +194,6 @@ export function renderFilterBar(container, teamAbbrs, filters, callbacks, hasOve
       <label>Min salary<input id="salary-min" class="search salb" type="number" step="100" placeholder="min $" value="${filters.salaryMin ?? ""}" /></label>
       <label>Max salary<input id="salary-max" class="search salb" type="number" step="100" placeholder="max $" value="${filters.salaryMax ?? ""}" /></label>
       <button type="button" id="clear-filters-btn" class="chip">Clear filters</button>
-      <span id="every-count" class="sd-every-count">${everyCountText(0)}</span>
       <button type="button" id="starred-qb-toggle" class="chip starred toggle-chip" aria-pressed="false">Starred QBs only</button>
       <span id="starred-qb-note" class="filter-qb-note"></span>
       ${showAllToggleHtml(filters.showAllPlayers, `id="show-all-toggle"`)}
