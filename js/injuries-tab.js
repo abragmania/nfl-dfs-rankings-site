@@ -5,14 +5,14 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=2ae45b33be";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=2ae45b33be";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=2ae45b33be";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=2ae45b33be";
-import { teamLogoHtml } from "./player-row.js?v=2ae45b33be";
-import { spreadLabel } from "./gamestrip.js?v=2ae45b33be";
-import { kickoffClockPart } from "./format.js?v=2ae45b33be";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=2ae45b33be";
+import { escapeHtml, money, dec1 } from "./format.js?v=aa440ef90b";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=aa440ef90b";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=aa440ef90b";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=aa440ef90b";
+import { teamLogoHtml } from "./player-row.js?v=aa440ef90b";
+import { spreadLabel } from "./gamestrip.js?v=aa440ef90b";
+import { kickoffClockPart } from "./format.js?v=aa440ef90b";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=aa440ef90b";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";

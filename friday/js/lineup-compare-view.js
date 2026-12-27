@@ -1,9 +1,9 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=cba74eec71";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=cba74eec71";
-import { logo } from "./look-row.js?v=cba74eec71";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=b68777f98e";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=b68777f98e";
+import { logo } from "./look-row.js?v=b68777f98e";
 import {
   shownCols,
   sortedRows,
@@ -14,7 +14,7 @@ import {
   headToHead,
   tagsOf,
   freshCompare,
-} from "./lineup-compare.js?v=cba74eec71";
+} from "./lineup-compare.js?v=b68777f98e";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
@@ -41,8 +41,8 @@ const FMT = {
   sal: (v) => money(v),
   left: (v) => (v < 0 ? `<span class="over">−${money(-v)}</span>` : money(v)),
   own: (v) => pct1(v),
-  lo: (v, s) => `${nameBtn(s.lo.name, s.lo.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
-  hi: (v, s) => `${nameBtn(s.hi.name, s.hi.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
+  lo: (v, s) => `${s.lo.team ? logo(s.lo.team) : ""}${nameBtn(s.lo.name, s.lo.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
+  hi: (v, s) => `${s.hi.team ? logo(s.hi.team) : ""}${nameBtn(s.hi.name, s.hi.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
   u5: String,
   u10: String,
   teams: String,

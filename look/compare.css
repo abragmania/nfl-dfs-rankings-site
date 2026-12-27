@@ -157,8 +157,7 @@ html[data-theme="light"] :is(#lineups,.cp-sd) .cp-g tr.all td.g.in{background:#d
   :is(#lineups,.cp-sd) .cp .cp-g th.g button{font-size:0.8125rem}
   :is(#lineups,.cp-sd) .cp .cp-scroll .cp-g :is(th.g,td.g){min-width:2.25rem;width:2.25rem;padding:0}
   :is(#lineups,.cp-sd) .cp .cp-h td.cp-st{font-size:0.8125rem}
-  /* ...and each takes the page's width, so no half of it is blank; the Summary's type is a step up. */
-  :is(#lineups,.cp-sd) .cp .cp-row .cp-scroll,:is(#lineups,.cp-sd) .cp .cp-row :is(.cp-g,.cp-h){width:100%}
+  /* ...and each is as wide as its columns, so no man stands far from his figures (rules repo 12-27); the Summary's type is a step up. */
   :is(#lineups,.cp-sd) .cp .cp-l,:is(#lineups,.cp-sd) .cp .cp-l .pn{font-size:0.8125rem}
   :is(#lineups,.cp-sd) .cp .cp-l thead th{font-size:0.6875rem}
 }

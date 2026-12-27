@@ -17,21 +17,21 @@
 // no copies, and every word says CASH (rule R102). Each card's "Off best" is percent off the slate's best lineup (crawl F23).
 // Shown on the live app only: never on the public site (desktop only) or in sample mode.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=cba74eec71";
-import { isSampleMode } from "../api.js?v=cba74eec71";
-import { postShowdownGppFill } from "./api.js?v=cba74eec71";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=cba74eec71";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=cba74eec71";
-import { stacksProblem } from "./stacks-view.js?v=cba74eec71"; // the tab's stacks: a box out of range, said as Build says it
-import { requestRules } from "./rules-view.js?v=cba74eec71"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=cba74eec71";
-import { stepOffBestWords } from "./meter-face.js?v=cba74eec71"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
-import { requestFailureText } from "./read-json.js?v=cba74eec71";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=cba74eec71";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=cba74eec71";
-import { showdownPalette } from "./lineup-look.js?v=cba74eec71";
-import { slotPlayerHtml } from "./lineup-slots.js?v=cba74eec71";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=cba74eec71";
+import { escapeHtml, money } from "../format.js?v=b68777f98e";
+import { isSampleMode } from "../api.js?v=b68777f98e";
+import { postShowdownGppFill } from "./api.js?v=b68777f98e";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=b68777f98e";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=b68777f98e";
+import { stacksProblem } from "./stacks-view.js?v=b68777f98e"; // the tab's stacks: a box out of range, said as Build says it
+import { requestRules } from "./rules-view.js?v=b68777f98e"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=b68777f98e";
+import { stepOffBestWords } from "./meter-face.js?v=b68777f98e"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
+import { requestFailureText } from "./read-json.js?v=b68777f98e";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=b68777f98e";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=b68777f98e";
+import { showdownPalette } from "./lineup-look.js?v=b68777f98e";
+import { slotPlayerHtml } from "./lineup-slots.js?v=b68777f98e";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=b68777f98e";
 
 export const FILL_TITLE = "finishes"; // after the tab's label: "GPP finishes", "CASH finishes"
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -218,7 +218,7 @@ export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(1)}` : "top";
 }
 
-export { stepOffBestWords } from "./meter-face.js?v=cba74eec71"; // its one copy lives there, so Classic's fill need not load this file
+export { stepOffBestWords } from "./meter-face.js?v=b68777f98e"; // its one copy lives there, so Classic's fill need not load this file
 
 /** The card's score label: "Median" for a TwoGun Cash fill, which ranks by TwoGun's median (the answer's `basis`), else "Proj". */
 export function fillFigureLabel(data) {

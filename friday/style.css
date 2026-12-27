@@ -3023,12 +3023,12 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-note:has([data-action="show-all"]) { position: static; height: auto; margin: 0.625rem 0.75rem 0.25rem; }
 }
 
-/* A desktop: Player status stands beside the per-player table instead of each leaving the rest of its row blank, and the bottom cards are as wide as what they hold. */
+/* A wide desktop: Data as of, Other sources and Notes stand one over another beside the per-player table, in the room it leaves (Adam 12-27). */
 @media (min-width: 1831px) {
-  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: max-content max-content minmax(0, 1fr) 50rem; }
-  .sources-panel:not([hidden]) .sp-players-head { grid-column: 1 / -1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
-  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1 / -1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
-  .sources-panel:not([hidden]) .sp-status { grid-column: 4; grid-row: span 2; width: auto; justify-self: stretch; align-self: start; order: 4; }
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: max-content minmax(0, 1fr); }
+  .sources-panel:not([hidden]) .sp-players-head { grid-column: 1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1; grid-row: span 3; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
+  .sources-panel:not([hidden]) .sp-status { grid-column: 1 / -1; order: 3; }
   .sp-status .st-scroll { max-height: 20.375rem; } /* ten whole rows, about the table beside it */
   .sources-panel .st-table { width: 100%; }
   .sources-panel .st-table :is(th, td) { padding-left: 0.5rem; padding-right: 0.5rem; }
@@ -3036,9 +3036,9 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sources-panel .st-table td.st-c-src { white-space: normal; font-size: 0.75rem; } /* the longest report on one line, so the box ends on a whole row */
   .sources-panel .st-table .sp-seg-btn { padding-left: 0.4375rem; padding-right: 0.4375rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td) { padding-left: 0.4375rem; padding-right: 0.4375rem; }
-  .sources-panel:not([hidden]) .sp-asof { grid-column: 1; }
-  .sources-panel:not([hidden]) .sp-shown { grid-column: 2; }
-  .sources-panel:not([hidden]) .sp-notes { grid-column: 3 / -1; }
+  .sources-panel:not([hidden]) .sp-asof { grid-column: 2; grid-row: span 2; order: 4; }
+  .sources-panel:not([hidden]) :is(.sp-shown, .sp-notes) { grid-column: 2; }
+  .sources-panel:not([hidden]) .sp-notes { order: 7; }
 }
 
 /* A desktop: the Players card is as wide as its table's columns, and its header the same (sources-page.js hands it the width, --sp-card-w). */
