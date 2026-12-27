@@ -2,9 +2,10 @@
 // (lineup-slots.js, D81) and the saved rows (lineup-card.js teamColours / teamColourStyle, team-palette.js slatePalette) wear, and the controls laid out in
 // two rows. Markup helpers only; lineup.js owns the lineup. No colour scale of its own: the palette is classic's, built for the two teams of the game on
 // screen so they always read apart.
-import { escapeHtml } from "../format.js?v=88f683f4f7";
-import { slatePalette } from "../team-palette.js?v=88f683f4f7";
-import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=88f683f4f7"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
+import { escapeHtml } from "../format.js?v=f36369efad";
+import { slatePalette } from "../team-palette.js?v=f36369efad";
+import { workHeadHtml } from "../look-row.js?v=f36369efad";
+import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=f36369efad"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
 
 const palettes = new Map(); // "DAL,GB" to its palette (one entry per game viewed in this page's life, each a small palette of two teams, so it grows slowly and is not pruned)
 
@@ -28,7 +29,7 @@ export function lineupHeadHtml({ mode = null, filled, seats = 6, locked = 0, con
     confirm === "clear" ? confirmHtml(CLEAR_QUESTION, { data: "clear" }) : "",
     { align: "swap" },
   );
-  return `<div class="luh"><span>${word} · ${filled} of ${seats} seats filled</span><span class="luhr">${locked} locked${clear}</span></div><div class="wkh"><span>Slot</span><span class="wkhp">Player</span><span>Salary</span><span>Proj</span><span>Value</span><span>Own</span><span></span></div>`;
+  return `<div class="luh"><span>${word} · ${filled} of ${seats} seats filled</span><span class="luhr">${locked} locked${clear}</span></div>${workHeadHtml()}`;
 }
 
 /** Save as and `Save working lineup`, the classic's `.two` row (look.css `.act .two`); the Build button is in the Build row above it (optimizer standard A13), and no Objective choice is drawn while Projection is the only objective (A21). */

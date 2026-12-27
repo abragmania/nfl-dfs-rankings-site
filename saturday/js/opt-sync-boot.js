@@ -1,5 +1,5 @@
 // app.js imports this first: its top-level await holds app.js's own start (the first board load, the Showdown screen, every read of a remembered setting)
 // until the browser's Optimizer settings and the app's copy are in step, or the app could not be reached within the restart wait (opt-sync.js bootOptSync).
-import { bootOptSync } from "./opt-sync.js?v=2c0d76c98f";
+import { bootOptSync } from "./opt-sync.js?v=2e55e75e97";
 
 await bootOptSync();

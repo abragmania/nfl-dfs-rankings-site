@@ -1,17 +1,17 @@
 // The Showdown Lineup Builder's saved-lineups view: the saved card (number, letter, slots, totals), the section around the
 // cards (with the "only lineups with" filter and its exposure tables on the live app, D77), the card buttons' wiring and the
 // one-PUT-per-card guard. The panel's state stays in ./lineup.js, which hands what this reads in as arguments.
-import { escapeHtml, dec1 } from "../format.js?v=525e7eac47";
-import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.js?v=525e7eac47"; // the one copy of the number / letter helpers
-import { filterLineups } from "../lineup-filter.js?v=525e7eac47";
-import { wireRenameEnter } from "../rename-focus.js?v=525e7eac47"; // C27: Enter in the rename box saves
-import { requestFailureText } from "./read-json.js?v=525e7eac47";
-import { modeBadgeHtml, lineupModeOf } from "../lineup-cash.js?v=525e7eac47";
-import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js?v=525e7eac47"; // A12 (round 3): Download DK CSV for the saved lineups ticked
-import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js?v=525e7eac47"; // C11: the replace question beside Load
-import { rowMessageHtml } from "../row-message.js?v=525e7eac47"; // A12: a failed delete, one red sentence on the Load and Delete row
-import { showdownPalette } from "./lineup-look.js?v=525e7eac47";
-import { lookHeadRowHtml } from "../look-row.js?v=525e7eac47"; // the cards' Sal / Proj / Own title row, classic's
+import { escapeHtml, dec1 } from "../format.js?v=04062ab755";
+import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.js?v=04062ab755"; // the one copy of the number / letter helpers
+import { filterLineups } from "../lineup-filter.js?v=04062ab755";
+import { wireRenameEnter } from "../rename-focus.js?v=04062ab755"; // C27: Enter in the rename box saves
+import { requestFailureText } from "./read-json.js?v=04062ab755";
+import { modeBadgeHtml, lineupModeOf } from "../lineup-cash.js?v=04062ab755";
+import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js?v=04062ab755"; // A12 (round 3): Download DK CSV for the saved lineups ticked
+import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js?v=04062ab755"; // C11: the replace question beside Load
+import { rowMessageHtml } from "../row-message.js?v=04062ab755"; // A12: a failed delete, one red sentence on the Load and Delete row
+import { showdownPalette } from "./lineup-look.js?v=04062ab755";
+import { lookHeadRowHtml } from "../look-row.js?v=04062ab755"; // the cards' Sal / Proj / Own title row, classic's
 import {
   sdCardRowHtml,
   sdEmptyCardRowHtml,
@@ -20,11 +20,11 @@ import {
   sdGoneTag,
   sdBannerHtml,
   SD_LOOK_ROWS,
-} from "./card-rows.js?v=525e7eac47"; // NBA parity batch 2 items 5 and 6: classic's card row
-import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=525e7eac47"; // A11
-import { shownTotal } from "../totals.js?v=525e7eac47";
-import { playerFigures } from "./lineup-meter.js?v=525e7eac47";
-import { noLineHtml } from "../no-picks.js?v=525e7eac47"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
+} from "./card-rows.js?v=04062ab755"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=04062ab755"; // A11
+import { shownTotal } from "../totals.js?v=04062ab755";
+import { playerFigures } from "./lineup-meter.js?v=04062ab755";
+import { noLineHtml } from "../no-picks.js?v=04062ab755"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
 
 export const SALARY_CAP = 50000;
 export const FLEX_COUNT = 5;

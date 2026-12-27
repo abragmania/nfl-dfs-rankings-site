@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-27T04:58:08.265Z",
+  "publishedAt": "2026-12-27T05:26:43.677Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2026-12-27T04:49:35.711Z",
@@ -10,9 +10,9 @@
     "2026-w16-WASMIN",
     "2026-w16-HOUPHI"
   ],
-  "sourceCommit": "96699b7faae7484012d14aadcc705aaaf9f9982e",
+  "sourceCommit": "dfa1de11b9a59577892fe256421548dc63131a8b",
   "appCommit": "46f0a5270420e0437f847b746d7963d6c0ce08cd",
   "machine": "desktop",
-  "siteVersion": "88f683f4f7",
+  "siteVersion": "f36369efad",
   "matchups": true
 }
