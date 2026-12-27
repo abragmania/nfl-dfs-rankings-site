@@ -1,30 +1,18 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=560e784cf4";
-import { teamLogoHtml } from "./player-row.js?v=560e784cf4";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=560e784cf4";
-import { STATUS_INFO } from "./table.js?v=560e784cf4";
+import { escapeHtml } from "./format.js?v=83aa093d29";
+import { teamLogoHtml } from "./player-row.js?v=83aa093d29";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=83aa093d29";
+import { STATUS_INFO } from "./table.js?v=83aa093d29";
 
-/** The By filter's choices, in order: key -> label (each is the writer of that name; "all" is every line). */
+/** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
   ["all", "All"],
   ["you", "You"],
-  ["news", "News"],
-  ["pull", "Pull"],
-  ["paste", "Pasted projections"],
-  ["sync", "Outside the app"],
 ]);
-const BY_LABEL = Object.freeze({
-  you: "You",
-  news: "News",
-  pull: "Pull",
-  paste: "Pasted projections",
-  sync: "Outside the app",
-});
 const KIND_WORD = Object.freeze({ out_in: "In / Out", status: "Status", projection: "Projection" });
-const MODE_WORD = Object.freeze({ GPP: "GPP", Cash: "Cash", Both: "GPP+Cash" });
-/** The most rows drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
+/** The most lines drawn at once; the rest are counted at the foot (G62) and a search or filter narrows them. */
 export const ROW_CAP = 1500;
 /** A change's size (L-1, the NBA's rule with the 0.5 floor): big for an In or Out, or a projection that moved BIG_POINTS or more, or BIG_POINTS_FLOOR or more and BIG_POINTS_SHARE of its from; small under SMALL_MOVE. */
 export const BIG_POINTS = 3.0;
@@ -36,9 +24,9 @@ export const MOVE_MIN = 0.5; // the floor the recorder logs at (server/changelog
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const diff = (a, b) => (isNum(a) && isNum(b) ? Math.round((b - a) * 100) / 100 : null); // to the hundredth, so a 3.0 move is 3.0 and not 2.9999
 
-/** What changed, in words: "Projection (GPP)". Pure. */
+/** What changed, in words: "Projection", with GPP or Cash named only when the two differ ("Projection, GPP"). Pure. */
 export const whatWord = (r) =>
-  `${KIND_WORD[r.kind] ?? r.kind}${r.kind === "projection" && r.mode ? ` (${MODE_WORD[r.mode] ?? r.mode})` : ""}`;
+  `${KIND_WORD[r.kind] ?? r.kind}${r.kind === "projection" && r.mode && r.mode !== "Both" ? `, ${r.mode}` : ""}`;
 /** A from or to value as shown: a projection to one decimal, a word as it is, a missing one as an em dash. Pure. */
 export function valueText(v) {
   if (isNum(v)) return v.toFixed(1);
@@ -61,24 +49,6 @@ export function cellHtml(r, v, side = "from") {
     ? `<span class="lg-full">${escapeHtml(text)}</span><span class="lg-short">${short}</span>`
     : escapeHtml(text);
 }
-
-const WHY_WORDS = Object.freeze([
-  [/^Refresh: /, ""],
-  [/ moved(?=;|$)/g, " updated"],
-  [/ joined the blend/g, " added"],
-  [/ left the blend/g, " dropped"],
-  [/^the sources' weights or the blend's inputs changed$/, "Source weights or inputs changed"],
-  [/^TwoGun board: no tag$/, "TwoGun shows no injury tag"],
-  [/^TwoGun board: out$/i, "TwoGun has him out"],
-  [/^TwoGun board: /, "TwoGun lists him as "],
-  [/^TwoGun board's OUT call$/, "TwoGun's injury call"], // the writer says OUT for a call either way
-]);
-
-/** A logged reason in plain words. Pure. */
-export const whyText = (why) => WHY_WORDS.reduce((t, [re, to]) => t.replace(re, to), String(why ?? ""));
-
-/** The writer as shown. Pure. */
-export const byWord = (by) => BY_LABEL[by] ?? String(by ?? "");
 
 const ET_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const ET_TIME_S = new Intl.DateTimeFormat("en-US", {
@@ -126,7 +96,7 @@ export function changeSize(r) {
   return m < SMALL_MOVE ? "small" : "normal";
 }
 
-/** The words a search looks through for one line: what each column shows and the why. Pure. */
+/** The words a search looks through for one change: what each column shows. Pure. */
 const haystack = (r) =>
   [
     r.name,
@@ -139,17 +109,14 @@ const haystack = (r) =>
     statusWord(valueText(r.to)),
     moveText(r),
     moveText(r).replace("−", "-"),
-    byWord(r.by),
-    r.by,
-    r.why,
-    whyText(r.why),
+    r.reason,
   ]
     .join(" ")
     .toLowerCase();
 
 /**
  * The change lines a view shows: rows (newest first), then the team filter (a Set of team codes; empty: every team), the By filter (BY_FILTERS key) and the search (every word must be found in the
- * player, team, position, what changed, the values, the writer or the why). Order kept. Pure.
+ * player, team, position, what changed, the values or the reason). Order kept. Pure.
  */
 export function filterRows(rows, { q = "", teams = new Set(), by = "all" } = {}) {
   const words = String(q ?? "")
@@ -159,7 +126,7 @@ export function filterRows(rows, { q = "", teams = new Set(), by = "all" } = {})
   return (rows ?? []).filter(
     (r) =>
       (!teams.size || teams.has(r.team)) &&
-      (by === "all" || r.by === by) &&
+      (by !== "you" || r.by === "you") &&
       (!words.length || words.every((w) => haystack(r).includes(w))),
   );
 }
@@ -179,16 +146,16 @@ const dirOf = (r) => {
 
 const logo = (t) => teamLogoHtml(t, "logo", 16) || "";
 
-/** What the folded Filters row says is narrowing the list: the picked teams and the writer, "" with neither. Pure. */
+/** What the folded Filters row says is narrowing the list: the picked teams and You, "" with neither. Pure. */
 export const foldWords = (on = new Set(), by = "all") =>
-  [...[...on].sort(), ...(by === "all" ? [] : [byWord(by)])].join(" · ");
+  [...[...on].sort(), ...(by === "you" ? ["You"] : [])].join(" · ");
 
 /** The top bar: search, the phone's Filters row, team chips with logos (All first), the By filter. `open`: the phone's Filters row is open. Pure. */
 export function barHtml({ q = "", teams = [], on = new Set(), by = "all", open = false }) {
   const chip = (t) =>
     `<button type="button" class="chip tchip${on.has(t) ? " on" : ""}" data-lgteam="${escapeHtml(t)}" title="Only ${escapeHtml(t)}'s changes (click again to drop)">${logo(t)}${escapeHtml(t)}</button>`;
   const byChip = ([k, label]) =>
-    `<button type="button" class="lg-by${by === k ? " on" : ""}" data-lgby="${k}">${label}</button>`;
+    `<button type="button" class="lg-by${(by === "you" ? "you" : "all") === k ? " on" : ""}" data-lgby="${k}">${label}</button>`;
   return (
     `<div class="lg-bar${open ? " ffopen" : ""}"><input id="lgSearch" class="lg-search" type="search" placeholder="Search player, team or words" value="${escapeHtml(q)}" autocomplete="off" spellcheck="false">` +
     `${FOLD_BUTTON_HTML.replace('aria-expanded="false"', `aria-expanded="${open}"`)}<div class="lg-fold"><div class="lg-teams"><button type="button" class="chip tchip lg-all${on.size ? "" : " on"}" data-lgteam="" title="Every team">All</button>${teams.map(chip).join("")}</div>` +
@@ -196,41 +163,378 @@ export function barHtml({ q = "", teams = [], on = new Set(), by = "all", open =
   );
 }
 
-/** One line's table row. Pure. */
-export function rowHtml(r) {
-  const d = dirOf(r),
-    mv = moveText(r);
-  const name = escapeHtml(r.name ?? r.dk_id);
-  const [day, ...clock] = timeText(r.at, true).split(" ");
-  const at = clock.length
-    ? `${escapeHtml(day)} <span class="lg-clk">${escapeHtml(clock.join(" "))}</span>`
-    : escapeHtml(day);
-  return (
-    `<tr class="lg-${changeSize(r)}" data-id="${escapeHtml(r.dk_id)}"><td class="lg-at">${at}</td>` +
-    `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
-    `<td class="lg-nm"><span class="player-name">${name}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
-    `<td class="lg-wh">${escapeHtml(whatWord(r))}</td>` +
-    `<td class="lg-fr"><span class="lg-f">${cellHtml(r, r.from)}</span></td>` +
-    `<td class="lg-tt"><span class="lg-to ${d}">${cellHtml(r, r.to, "to")}</span></td>` +
-    // Only a projection moves by a figure, so any other line's Move is blank.
-    `<td class="lg-n lg-mv ${mv === "—" ? "" : d}">${r.kind === "projection" ? escapeHtml(mv) : ""}</td>` +
-    // A sync row's reason is always the same sentence, so its Why is left blank.
-    `<td class="lg-bw"><span class="lg-tag b-${escapeHtml(r.by)}">${escapeHtml(byWord(r.by))}</span></td>${r.by === "sync" ? `<td class="lg-why"></td>` : `<td class="lg-why" title="${escapeHtml(whyText(r.why))}">${escapeHtml(whyText(r.why))}</td>`}</tr>`
+/** A change whose From and To read the same as drawn ("IR" to "IR"): it is left off the page, never out of the log. Pure. */
+export const readsSame = (r) => cellHtml(r, r.from, "from") === cellHtml(r, r.to, "to");
+
+/** Whose change it is: the row's own player id; name, team and position only for a row with no id. null: it touched no player. Pure. */
+export function playerKey(r) {
+  if (r.dk_id != null && r.dk_id !== "") return `id:${r.dk_id}`;
+  return r.name ? `nm:${r.name}|${r.team ?? ""}|${r.pos ?? ""}` : null;
+}
+
+/** Whether a teammate at `mate` going out or coming back moves the work of a man at `man`: RB with RB, WR and TE with each other, a QB for the whole offence. */
+function sharesWork(man, mate) {
+  if (mate === "QB") return ["QB", "RB", "WR", "TE"].includes(man);
+  if (mate === "RB") return man === "RB";
+  return ["WR", "TE"].includes(mate) && ["WR", "TE"].includes(man);
+}
+
+/**
+ * Whether the figure moved the way that teammate's Out or return pushes it: work he leaves lifts the men who share it (and the next QB), a lost QB lowers the rest of the offence, and a return does
+ * the opposite. A move the other way has some other cause, so he is not named for it. Pure.
+ */
+function pushedThatWay(r, e) {
+  const lifts = e.pos !== "QB" || r.pos === "QB";
+  return isNum(r.from) && isNum(r.to) && r.to > r.from === (lifts === (e.to === "Out"));
+}
+
+/** The ids of the men at their position's lowest DraftKings price on this board: such a man has no work to leave, so his Out is no reason. Pure. */
+export function minimumPriced(boardRows) {
+  const low = new Map();
+  for (const b of boardRows ?? []) if (isNum(b.salary)) low.set(b.pos, Math.min(low.get(b.pos) ?? Infinity, b.salary));
+  return new Set(
+    (boardRows ?? []).filter((b) => isNum(b.salary) && b.salary === low.get(b.pos)).map((b) => String(b.id)),
   );
 }
 
-/** The table of change lines (at most ROW_CAP). Pure. */
-export function tableHtml(rows) {
-  if (!rows.length) return `<div class="lg-empty">No change matches.</div>`;
+/** A status as the board words it, "Cleared" for none. */
+const statusText = (to) => (to == null || to === "" ? "Cleared" : statusWord(String(to).replace(/^out$/i, "Out")));
+
+/** His own status as a reason, from his status and In / Out changes of one update. */
+function ownWord(events) {
+  const flip = events.find((e) => e.kind === "out_in");
+  const status = events.find((e) => e.kind === "status");
+  if (flip?.to === "In") return "Back in";
+  return status ? statusText(status.to) : "Out";
+}
+
+const addTo = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.set(key, [value]));
+
+/**
+ * The football reason of each change, or "": only a man's status is one. A projection move takes his own status, and a teammate (same team, a position that shares his work) the log holds going
+ * Out or back In, when logged in the same update (the same `at`: one step writes all its lines with one time) or between this figure and the one before it. Failing that, Adam's own edit reads
+ * "your change"; his edit looks no further back than its own update. A teammate is named only for a move his absence would make (pushedThatWay), and never one of `minimum` (minimumPriced).
+ * Returns a Map of row -> { text (all of it, for the opened list), step (without his own status, for the line of a projection) }. Pure.
+ */
+export function reasonsFor(rows, minimum = new Set()) {
+  const all = rows ?? [];
+  const own = new Map(),
+    flips = new Map(),
+    moves = new Map();
+  for (const r of all) {
+    if (readsSame(r)) continue;
+    if (r.kind === "projection") addTo(moves, playerKey(r), r);
+    else {
+      addTo(own, playerKey(r), r);
+      if (r.kind === "out_in" && r.team && r.name) addTo(flips, r.team, r);
+    }
+  }
+  const out = new Map();
+  for (const r of all) {
+    const key = playerKey(r),
+      at = Date.parse(r.at);
+    const found = new Map();
+    if (r.kind === "projection" && key !== null) {
+      let before = -Infinity;
+      for (const p of moves.get(key) ?? []) {
+        const t = Date.parse(p.at);
+        if (t < at && t > before && (p.mode === r.mode || p.mode === "Both" || r.mode === "Both")) before = t;
+      }
+      const inWindow = (e) => {
+        const t = Date.parse(e.at);
+        return t === at || (r.by !== "you" && t > before && t < at);
+      };
+      const mine = (own.get(key) ?? []).filter(inWindow);
+      if (mine.length) {
+        const last = Math.max(...mine.map((e) => Date.parse(e.at)));
+        found.set(key, { at: last, text: ownWord(mine.filter((e) => Date.parse(e.at) === last)) });
+      }
+      for (const e of flips.get(r.team) ?? []) {
+        const mate = playerKey(e),
+          t = Date.parse(e.at);
+        if (mate === key || !sharesWork(r.pos, e.pos) || !inWindow(e) || found.get(mate)?.at > t) continue;
+        if (!pushedThatWay(r, e) || minimum.has(String(e.dk_id))) continue;
+        found.set(mate, { at: t, text: `${e.name} ${e.to === "Out" ? "out" : "back in"}` });
+      }
+    }
+    const sorted = [...found].sort((a, b) => a[1].at - b[1].at);
+    const said = sorted.map(([, f]) => f.text);
+    const mates = sorted.filter(([k]) => k !== key).map(([, f]) => f.text);
+    const yours = r.by === "you" ? "your change" : "";
+    out.set(r, {
+      text: said.length ? said.join(", ") : yours,
+      step: mates.length ? mates.join(", ") : said.length ? "" : yours,
+    });
+  }
+  return out;
+}
+
+/** The keys of the men who are Out now: his last In / Out, or status of Out or IR, has no later return. A man the log never shows playing or projected keeps his status as it is. Pure. */
+function outNowKeys(rows) {
+  const state = new Map(),
+    played = new Set();
+  // Oldest first, and of one moment the In / Out last, so it settles a status logged with it.
+  const order = [...rows].sort(
+    (a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.kind === "out_in" ? 1 : 0) - (b.kind === "out_in" ? 1 : 0),
+  );
+  for (const r of order) {
+    const key = playerKey(r);
+    if (key === null) continue;
+    if (r.kind !== "status") played.add(key);
+    if (r.kind === "out_in") state.set(key, r.to === "Out");
+    else if (r.kind === "status" && ["Out", "IR"].includes(statusText(r.to))) state.set(key, true);
+  }
+  return new Set([...state].filter(([key, out]) => out && played.has(key)).map(([key]) => key));
+}
+
+/** The reasons of changes of one moment, each said once; a football reason stands over "your change". */
+function reasonOf(changes) {
+  const said = [...new Set(changes.map((c) => c.reason).filter(Boolean))];
+  const football = said.filter((s) => s !== "your change");
+  return (football.length ? football : said).join(", ");
+}
+
+/** The figures one change moves. A projection said for GPP and Cash together moves both, so each can be followed on its own. */
+function partsOf(r) {
+  if (r.kind !== "projection") return [[r.kind, r]];
+  if (r.mode === "Both")
+    return [
+      ["GPP", { ...r, mode: "GPP" }],
+      ["Cash", { ...r, mode: "Cash" }],
+    ];
+  return [[r.mode ?? "projection", r]];
+}
+
+/**
+ * Each figure from its first value to its current one over `changes` (oldest first). The figure changed last comes first (an In / Out ahead of its paired status); GPP and Cash that
+ * started and ended alike are said as one. `back`: it reads as it did at the start. Pure.
+ */
+export function figuresFrom(changes) {
+  const figs = new Map();
+  changes.forEach((c, i) => {
+    for (const [key, r] of partsOf(c)) {
+      const f = figs.get(key);
+      if (f) Object.assign(f, { to: r.to, at: r.at, i });
+      else figs.set(key, { kind: r.kind, mode: r.mode, from: r.from, to: r.to, at: r.at, i });
+    }
+  });
+  const g = figs.get("GPP"),
+    c = figs.get("Cash");
+  if (g && c && g.from === c.from && g.to === c.to) {
+    Object.assign(g, { mode: "Both", i: Math.max(g.i, c.i), at: g.i > c.i ? g.at : c.at });
+    figs.delete("Cash");
+  }
+  const rank = (f) => (f.kind === "out_in" ? 0 : 1);
+  return [...figs.values()]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || rank(a) - rank(b) || b.i - a.i)
+    .map(({ kind, mode, from, to }) => {
+      const f = { kind, ...(mode ? { mode } : {}), from, to };
+      return { ...f, back: readsSame(f) };
+    });
+}
+
+/** A line's size, from where each figure started to where it is now; one that came back counts as no move. Pure. */
+function lineSize(figures) {
+  const sizes = figures.filter((f) => !f.back).map(changeSize);
+  return sizes.includes("big") ? "big" : sizes.includes("normal") ? "normal" : "small";
+}
+
+/** A man's changes (oldest first) as the opened list shows them: one entry each, except a status and the In / Out made with it, which are one. Pure. */
+function entriesOf(changes) {
+  const out = [];
+  for (const r of changes) {
+    const pair =
+      (r.kind === "status" || r.kind === "out_in") &&
+      out.find(
+        (e) =>
+          e.length === 1 &&
+          e[0].at === r.at &&
+          e[0].by === r.by &&
+          e[0].kind === (r.kind === "status" ? "out_in" : "status"),
+      );
+    if (pair) pair.push(r);
+    else out.push([r]);
+  }
+  return out;
+}
+
+/** The one figure that stands in From, To and Move: the projection with the bigger move; with none that moved, his In / Out, then his status; with nothing that moved, the one that came back. Pure. */
+function mainFigure(figures) {
+  const moved = figures.filter((f) => !f.back);
+  const size = (f) => Math.abs(diff(f.from, f.to) ?? 0);
+  const [projection] = moved.filter((f) => f.kind === "projection").sort((a, b) => size(b) - size(a));
   return (
-    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-fr"><col class="c-to"><col class="c-mv"><col class="c-bw"><col class="c-why"></colgroup>` +
-    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From</th><th>To</th><th class="lg-n">Move</th><th class="h-bw">By</th><th class="h-why">Why</th></tr></thead>` +
-    `<tbody>${rows
+    projection ??
+    moved.find((f) => f.kind === "out_in") ??
+    moved[0] ??
+    figures.find((f) => f.kind === "projection") ??
+    figures[0]
+  );
+}
+
+/** His own status word where the line or entry has a status change that From and To do not already say. Pure. */
+function ownNote(figures, main) {
+  const mine = figures.filter((f) => !f.back && f.kind !== "projection");
+  if (!mine.length) return "";
+  if (main.kind === "projection") return ownWord(mine);
+  const status = mine.find((f) => f.kind === "status");
+  if (main.kind !== "out_in" || !status) return "";
+  const word = statusText(status.to);
+  return word === main.to || (word === "Cleared" && main.to === "In") ? "" : word;
+}
+
+/**
+ * The reason of a projection line: that of his biggest step the way the line went, first figure to current. A biggest step with none passes to the next biggest that has one, if it is at least half
+ * its size; "your change" counts only on the biggest. Pure.
+ */
+function biggestStepReason(changes, main) {
+  // A figure that came back went no way, even where the unrounded ends differ.
+  const way = main.back ? 0 : Math.sign(diff(main.from, main.to) ?? 0);
+  const size = (c) => (diff(c.from, c.to) ?? 0) * way;
+  const [biggest, ...rest] = changes
+    .filter((c) => c.kind === "projection" && (c.mode === main.mode || c.mode === "Both" || main.mode === "Both"))
+    .filter((c) => size(c) > 0)
+    .sort((a, b) => size(b) - size(a));
+  if (!biggest) return "";
+  if (biggest.why?.step) return biggest.why.step;
+  const next = rest.find((c) => c.why?.step && c.why.step !== "your change");
+  return next && size(next) * 2 >= size(biggest) ? next.why.step : "";
+}
+
+/**
+ * Changes into one line per player, newest first by his latest change; a change that touched no player keeps its own line. A man in `outNow` shows In to Out and no projection. Each line:
+ * { key, player, latest, main (the figure drawn), reason, count, figures, size, entries (oldest first) }. Pure.
+ */
+export function groupLines(rows, outNow = new Set()) {
+  const newest = [...(rows ?? [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const groups = new Map();
+  newest.forEach((r, i) => {
+    const key = playerKey(r) ?? `ev:${i}`;
+    if (groups.has(key)) groups.get(key).push(r);
+    else groups.set(key, [r]);
+  });
+  return [...groups].map(([key, changes]) => {
+    const oldest = [...changes].reverse();
+    const figures = figuresFrom(oldest);
+    const main = outNow.has(key) ? { kind: "out_in", from: "In", to: "Out", back: false } : mainFigure(figures);
+    const step =
+      main.kind === "projection"
+        ? biggestStepReason(changes, main)
+        : reasonOf(changes.filter((c) => c.at === changes[0].at && c.kind !== "projection"));
+    return {
+      key,
+      player: playerKey(changes[0]) !== null,
+      latest: changes[0],
+      main,
+      reason: [ownNote(figures, main), step].filter(Boolean).join(", "),
+      count: changes.length,
+      figures,
+      size: lineSize(outNow.has(key) ? [main] : figures),
+      entries: entriesOf(oldest),
+    };
+  });
+}
+
+/**
+ * What the page draws for the filters on show: { lines, shown (changes on them), hidden (changes in the log that read the same) }. A line is made of the changes that match; `all` is how many
+ * he has in all. Pure.
+ */
+export function logView(rows, filters = {}, minimum = new Set()) {
+  const reasons = reasonsFor(rows, minimum); // from the whole log, so a filter never hides the teammate a reason names
+  const seen = (rows ?? [])
+    .filter((r) => !readsSame(r))
+    .map((r) => ({ ...r, why: reasons.get(r), reason: reasons.get(r).text }));
+  const totals = new Map();
+  for (const r of seen) totals.set(playerKey(r), (totals.get(playerKey(r)) ?? 0) + 1);
+  const matched = filterRows(seen, filters);
+  const outNow = outNowKeys(seen); // from the whole log: a filter does not bring a man back
+  const lines = groupLines(matched, outNow).map((l) => ({ ...l, all: l.player ? totals.get(l.key) : l.count }));
+  return { lines, shown: matched.length, hidden: (rows ?? []).length - seen.length };
+}
+
+function timeHtml(iso) {
+  const [day, ...clock] = timeText(iso, true).split(" ");
+  return clock.length
+    ? `${escapeHtml(day)} <span class="lg-clk">${escapeHtml(clock.join(" "))}</span>`
+    : escapeHtml(day);
+}
+
+const toHtml = (f) =>
+  `<span class="lg-to ${f.back ? "" : dirOf(f)}">${f.back ? "back to " : ""}${cellHtml(f, f.to, "to")}</span>`;
+
+/** The What changed, From, To and Move cells of one figure. */
+function figureCells(f) {
+  // Only a projection moves by a figure, so any other line's Move is blank.
+  const p = f.kind === "projection";
+  const mv = p ? (f.back && isNum(f.to) ? "0.0" : moveText(f)) : "";
+  return (
+    `<td class="lg-wh">${escapeHtml(whatWord(f))}</td>` +
+    `<td class="lg-fr"><span class="lg-f">${cellHtml(f, f.from)}</span></td>` +
+    `<td class="lg-tt">${toHtml(f)}</td>` +
+    `<td class="lg-n lg-mv ${p && !f.back && mv !== "—" ? dirOf(f) : ""}">${escapeHtml(mv)}</td>`
+  );
+}
+
+/** The Why cell: the football reason, blank when there is none; a filtered line's count goes ahead of it. */
+function whyCell(reason, note = "") {
+  const why = escapeHtml(reason ?? "");
+  const tag = note ? `<span class="lg-flt">${escapeHtml(note)}</span>` : "";
+  return `<td class="lg-why"${why ? ` title="${why}"` : ""}>${tag}${why}</td>`;
+}
+
+/** What a line says it was narrowed by: "2 of 5 · You · “out”", "" with no By filter or search. Pure. */
+export function filterNote(line, { q = "", by = "all" } = {}) {
+  const words = String(q ?? "").trim();
+  if (by === "all" && !words) return "";
+  return [`${line.count} of ${line.all ?? line.count}`, by === "you" ? "You" : "", words ? `“${words}”` : ""]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** An opened line's rows, oldest first. Pure. */
+export const subRowsHtml = (line) =>
+  line.entries
+    .map((e) => {
+      const figures = figuresFrom(e);
+      const main = mainFigure(figures);
+      const why = [ownNote(figures, main), reasonOf(e)].filter(Boolean).join(", ");
+      return (
+        `<tr class="lg-sub lg-${lineSize(figures)}"><td class="lg-at">${timeHtml(e[0].at)}</td><td class="lg-tm"></td><td class="lg-nm"></td><td class="lg-ps"></td>` +
+        `${figureCells(main)}${whyCell(why)}</tr>`
+      );
+    })
+    .join("");
+
+/** One player's line, with his changes under it when open. A change that touched no player has nothing to open. Pure. */
+export function rowHtml(line, { open = false, note = "" } = {}) {
+  const r = line.latest;
+  const arrow = line.player
+    ? `<button type="button" class="lg-open" aria-expanded="${open}" title="His changes">${open ? "▾" : "▸"}</button>`
+    : "";
+  const attrs = line.player ? ` data-lgline="${escapeHtml(line.key)}" data-id="${escapeHtml(r.dk_id ?? "")}"` : "";
+  return (
+    `<tr class="lg-line lg-${line.size}"${attrs}><td class="lg-at">${arrow}${timeHtml(r.at)}</td>` +
+    `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
+    `<td class="lg-nm"><span class="player-name">${escapeHtml(r.name ?? r.dk_id ?? "—")}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
+    `${figureCells(line.main)}${whyCell(line.reason, note)}</tr>${open && line.player ? subRowsHtml(line) : ""}`
+  );
+}
+
+/** The table of players' lines (at most ROW_CAP); only an open one's changes are drawn. Pure. */
+export function linesHtml(lines, { open = new Set(), q = "", by = "all" } = {}) {
+  if (!lines.length) return `<div class="lg-empty">No change matches.</div>`;
+  return (
+    `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-fr"><col class="c-to"><col class="c-mv"><col class="c-why"></colgroup>` +
+    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From</th><th>To</th><th class="lg-n">Move</th><th class="h-why">Why</th></tr></thead>` +
+    `<tbody>${lines
       .slice(0, ROW_CAP)
-      .map((r) => rowHtml(r))
+      .map((l) => rowHtml(l, { open: open.has(l.key), note: filterNote(l, { q, by }) }))
       .join("")}</tbody></table>`
   );
 }
+
+/** The table for a set of change rows and the filters on show. Pure. */
+export const tableHtml = (rows, filters = {}) => linesHtml(logView(rows, filters).lines, filters);
 
 const cap = (s) => String(s ?? "").replace(/^./, (c) => c.toUpperCase());
 const n1 = (v) => v.toFixed(1);
@@ -238,17 +542,22 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 
 /**
  * The foot's lines (G64): rows shown of all, what was not drawn, older lines the answer left out, bad lines with their places, a file that could not be read, when logging began, and the last problem
- * the app kept; then the two explanations (Logged, Highlighted). Pure. data: the route's answer; shown: the rows after the filters.
+ * the app kept; then the two explanations (Logged, Highlighted). Pure. data: the route's answer; shown: the changes after the filters; lines: the lines they make; hidden: changes that read the same.
  */
-export function footLines({ shown, data = {} }) {
+export function footLines({ shown, lines: players = null, hidden = 0, data = {} }) {
   const total = data.total ?? 0,
     bad = data.bad ?? 0,
     older = data.older ?? 0,
     retired = data.retired ?? 0;
-  const lines = [`${shown} of ${total} change${total === 1 ? "" : "s"} shown.`];
-  if (shown > ROW_CAP)
+  const on = players === null ? "" : ` on ${players} line${players === 1 ? "" : "s"}`;
+  const lines = [`${shown} of ${total} change${total === 1 ? "" : "s"} shown${on}.`];
+  if (players > ROW_CAP)
     lines.push(
-      `Only the newest ${ROW_CAP} are drawn; ${shown - ROW_CAP} more match. Search or pick a team to see them.`,
+      `Only the newest ${ROW_CAP} lines are drawn; ${players - ROW_CAP} more match. Search or pick a team to see them.`,
+    );
+  if (hidden)
+    lines.push(
+      `${hidden} change${hidden === 1 ? " that reads" : "s that read"} the same before and after (IR to IR) ${hidden === 1 ? "is" : "are"} not drawn; the log keeps ${hidden === 1 ? "it" : "them"}.`,
     );
   if (older)
     lines.push(
@@ -277,10 +586,10 @@ export function footLines({ shown, data = {} }) {
       `This is the log for ${Number.isInteger(data.season) ? `the ${data.season} season, ` : ""}week ${data.week} only; each week keeps its own.`,
     );
   lines.push(
-    "Logged: each change to a player's projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out and every injury status change, by the step that made it (You, News, Pull or Paste; Sync is what changed outside the app's own writes, such as a sync or rebuild).",
+    'Logged: each change to a player\'s projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out and every injury status change. Why holds a football reason only: his own status word, and for the biggest step his projection took the way it went, a teammate who shares his work going out or back in (logged in the same update or since his figure before) or \"your change\" for your own edit; a biggest step with no reason passes to the next if at least half its size; otherwise it is blank. A man who is Out now shows In to Out; his projection steps are in his opened list.',
   );
   lines.push(
-    `Highlighted: a big change (In or Out, or the projection moved ${n1(BIG_POINTS)} points or more, or ${n1(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more of what it was). Muted: a small one (the projection moved under ${n1(SMALL_MOVE)} point).`,
+    `Highlighted: a line is judged by where each figure started and where it is now. A big change (In or Out, or the projection moved ${n1(BIG_POINTS)} points or more, or ${n1(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more of what it was). Muted: a small one (the projection moved under ${n1(SMALL_MOVE)} point).`,
   );
   return lines;
 }

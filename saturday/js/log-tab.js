@@ -1,9 +1,19 @@
 // The Log tab (Adam 12-14: the Log tab ported from NBA DFS): every projection-related change on the loaded main slate, newest first, with a search, team chips and a By filter. It reads
 // GET /api/change-log (server/changelog/route.js) when it is shown, when the slate changes and after each pull finishes (pull-now.js sends PULL_FINISHED_EVENT); on the public site the same address is
 // the baked copy (tools/publish.mjs rewrites the whole literal below to baked/change-log.json, as it does the Tracked players page's). Nothing here writes. The markup and filters are log-view.js.
-import { escapeHtml } from "./format.js?v=f54b2c5473";
-import { barHtml, foldWords, tableHtml, footHtml, footLines, filterRows, chipTeams } from "./log-view.js?v=f54b2c5473";
-import { browserStorage } from "./memory.js?v=f54b2c5473";
+import { escapeHtml } from "./format.js?v=95e687e129";
+import {
+  barHtml,
+  foldWords,
+  linesHtml,
+  subRowsHtml,
+  logView,
+  readsSame,
+  footHtml,
+  footLines,
+  chipTeams,
+} from "./log-view.js?v=95e687e129";
+import { browserStorage } from "./memory.js?v=95e687e129";
 
 export const PULL_FINISHED_EVENT = "nfl-pull-finished";
 const CHANGE_LOG_URL = "baked/change-log.json";
@@ -43,14 +53,34 @@ async function fetchLog() {
 
 /** Draws the table and foot for the filters on show; the bar is drawn once per load, so the search box keeps its focus. */
 function drawBody(c) {
-  const all = c.data?.rows ?? [],
-    rows = filterRows(all, { q: c.q, teams: c.on, by: c.by });
-  c.el.querySelector(".lg-body").innerHTML = tableHtml(rows);
-  c.el.querySelector(".lg-foot").outerHTML = footHtml(footLines({ shown: rows.length, data: c.data ?? {} }));
+  const { lines, shown, hidden } = logView(c.data?.rows ?? [], { q: c.q, teams: c.on, by: c.by }, c.minimum());
+  c.lines = new Map(lines.map((l) => [l.key, l]));
+  c.el.querySelector(".lg-body").innerHTML = linesHtml(lines, { open: c.open, q: c.q, by: c.by });
+  c.el.querySelector(".lg-foot").outerHTML = footHtml(
+    footLines({ shown, lines: lines.length, hidden, data: c.data ?? {} }),
+  );
   for (const b of c.el.querySelectorAll("[data-lgteam]"))
     b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));
   for (const b of c.el.querySelectorAll("[data-lgby]")) b.classList.toggle("on", b.dataset.lgby === c.by);
   c.el.querySelector("[data-ffold] .ffold-on").textContent = foldWords(c.on, c.by);
+}
+
+/** Opens or closes one player's changes under his line; they are drawn only now, so a full day's log stays quick. */
+function toggleLine(c, tr) {
+  const key = tr.dataset.lgline;
+  const line = c.lines.get(key);
+  if (!line) return;
+  const open = !c.open.has(key);
+  if (open) {
+    c.open.add(key);
+    tr.insertAdjacentHTML("afterend", subRowsHtml(line));
+  } else {
+    c.open.delete(key);
+    while (tr.nextElementSibling?.classList.contains("lg-sub")) tr.nextElementSibling.remove();
+  }
+  const arrow = tr.querySelector(".lg-open");
+  arrow.setAttribute("aria-expanded", String(open));
+  arrow.textContent = open ? "▾" : "▸";
 }
 
 function render(c) {
@@ -64,7 +94,8 @@ function render(c) {
     return;
   }
   const hadFocus = document.activeElement?.id === "lgSearch";
-  c.el.innerHTML = `<div class="lg-panel">${barHtml({ q: c.q, teams: chipTeams(c.teams(), c.data.rows), on: c.on, by: c.by, open: readOpen() })}<div class="lg-body"></div><div class="lg-foot"></div></div>`;
+  const drawn = c.data.rows?.filter((r) => !readsSame(r)); // a chip for a team with nothing to draw would show nothing
+  c.el.innerHTML = `<div class="lg-panel">${barHtml({ q: c.q, teams: chipTeams(c.teams(), drawn), on: c.on, by: c.by, open: readOpen() })}<div class="lg-body"></div><div class="lg-foot"></div></div>`;
   drawBody(c);
   if (hadFocus) {
     const s = c.el.querySelector("#lgSearch");
@@ -86,11 +117,12 @@ async function load(c) {
 }
 
 /**
- * el: the panel; teams(): the slate's team codes. Returns { sync(active, slateKey), refresh() }: sync is called on every page redraw with whether the Log tab is on and the slate's key (season and week),
+ * el: the panel; teams(): the slate's team codes; minimum(): the ids of its lowest-priced men (log-view.js minimumPriced). Returns { sync(active, slateKey), refresh() }: sync is called on every page redraw with whether the Log tab is on and the slate's key (season and week),
  * and reads the log when the tab comes on and when the slate changes; refresh reads it again if the tab is on (after a pull).
  */
-export function createLogTab({ el, teams = () => [] }) {
-  const c = { el, teams, shown: false, slate: null, data: null, err: null, q: "", on: new Set(), by: "all" };
+export function createLogTab({ el, teams = () => [], minimum = () => new Set() }) {
+  const c = { el, teams, minimum, shown: false, slate: null, data: null, err: null, q: "", on: new Set(), by: "all" };
+  Object.assign(c, { open: new Set(), lines: new Map() });
   el.addEventListener("input", (e) => {
     if (e.target.id === "lgSearch") {
       c.q = e.target.value;
@@ -106,6 +138,9 @@ export function createLogTab({ el, teams = () => [] }) {
       return;
     }
     const t = e.target.closest("[data-lgteam],[data-lgby]");
+    // A click on a line opens it (Enter on its arrow button is a click too); a click on the name stays the player card's.
+    const line = e.target.closest("tr[data-lgline]");
+    if (line && !e.target.closest(".player-name")) return toggleLine(c, line);
     if (!t) return;
     if (t.dataset.lgby) c.by = t.dataset.lgby;
     else if (t.dataset.lgteam === "") c.on.clear();
@@ -119,6 +154,7 @@ export function createLogTab({ el, teams = () => [] }) {
       if (slateChanged) {
         Object.assign(c, { slate: slateKey, data: null, err: null });
         c.on.clear();
+        c.open.clear();
       }
       const comes = active && !c.shown;
       c.shown = active;

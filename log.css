@@ -13,12 +13,12 @@
 #log-panel .lg-by:last-child{border-right:0}
 #log-panel .lg-by.on{background:var(--am);color:#000}
 #log-panel .lg-t{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
-#log-panel .lg-t .c-at{width:9.5rem}#log-panel .lg-t .c-tm{width:5.25rem}#log-panel .lg-t .c-nm{width:13rem}#log-panel .lg-t .c-ps{width:3.5rem}#log-panel .lg-t .c-wh{width:12rem}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:7.5rem}#log-panel .lg-t .c-mv{width:4.5rem}#log-panel .lg-t .c-bw{width:9.25rem}
+#log-panel .lg-t .c-at{width:10.75rem}#log-panel .lg-t .c-tm{width:5.25rem}#log-panel .lg-t .c-nm{width:13rem}#log-panel .lg-t .c-ps{width:3.5rem}#log-panel .lg-t .c-wh{width:12rem}#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:7.5rem}#log-panel .lg-t .c-mv{width:4.5rem}
 #log-panel .lg-t th{color:var(--mu);font-weight:400;text-align:left;padding:0.4rem 0.6rem;border-bottom:1px solid var(--ln);font-size:0.6875rem;letter-spacing:0.03em;white-space:nowrap;background:var(--p)}
 #log-panel .lg-t td{text-align:left;padding:0.3rem 0.6rem;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.8125rem}
 #log-panel .lg-t .lg-n{text-align:right}
 #log-panel .lg-t td.lg-why,#log-panel .lg-t td.lg-fr,#log-panel .lg-t td.lg-tt,#log-panel .lg-t td.lg-nm{white-space:normal;overflow:visible;text-overflow:clip} /* the reason, a name, a From and a To are read whole */
-/* A tablet: each column is as wide as what it holds, so no name, status or By tag wraps or is cut, and Why takes the rest. A long reason takes two small lines inside a row's own height. */
+/* A tablet: each column is as wide as what it holds, so no name or status wraps or is cut, and Why takes the rest. A long reason takes two small lines inside a row's own height. */
 @media (min-width:701px) and (max-width:1300px){
   #log-panel .lg-t{table-layout:auto}
   #log-panel .lg-t col{width:auto}
@@ -32,6 +32,22 @@
 #log-panel .lg-panel{max-width:120rem}
 @media (min-width:1301px){#log-panel .lg-t .c-fr,#log-panel .lg-t .c-to{width:9.5rem}}
 #log-panel .lg-short{display:none}
+/* One line per player: it opens his changes, drawn under it and set back a little. */
+#log-panel .lg-t tr[data-lgline]{cursor:pointer}
+#log-panel .lg-open{background:none;border:0;padding:0;width:0.9rem;margin-right:0.15rem;color:var(--mu);font:inherit;text-align:left;cursor:pointer}
+#log-panel .lg-t tr.lg-sub td{background:color-mix(in srgb,var(--p2) 70%,var(--p));font-size:0.75rem}
+#log-panel .lg-t tr.lg-sub td.lg-at{padding-left:1.65rem}
+#log-panel .lg-flt{margin-right:0.5rem;color:var(--am);font-weight:600}
+/* A desktop: the column headings stay under the page's top bar while the rows pass. No box around the table may clip or scroll, or they would stick to it instead. */
+@media (pointer:fine) and (min-width:1181px){
+  #log-panel,#log-panel .lg-panel,#log-panel .lg-body{overflow:visible}
+  #log-panel .lg-t thead th{position:sticky;top:var(--tabs-h,0px);z-index:3;box-shadow:0 1px 0 var(--ln)}
+}
+@media (max-width:700px){
+  #log-panel .lg-open{width:0.6rem;margin-right:0}
+  #log-panel .lg-t tr.lg-sub td{font-size:0.625rem}
+  #log-panel .lg-t tr.lg-sub td.lg-at{padding-left:0.75rem}
+}
 #log-panel .lg-mv{font-weight:600}
 /* A change's size (log-view.js changeSize): big rows a warm tint and a strong left bar, small rows muted (lower contrast, nothing hidden); --am is each theme's own amber (R9). */
 #log-panel .lg-t tbody tr.lg-big td{background:color-mix(in srgb,var(--am) 11%,transparent)}
@@ -51,24 +67,18 @@ html:is([data-theme="light"],[data-theme="navy"]) #log-panel .lg-t tbody tr.lg-s
 #log-panel .lg-nm .player-name:hover{color:var(--am);text-decoration:underline}
 #log-panel .up{color:var(--gr)}
 #log-panel .dn{color:var(--rd)}
-#log-panel .lg-tag{display:inline-block;padding:0.05rem 0.45rem;border:1px solid var(--ln);font-size:0.6875rem;font-weight:600;letter-spacing:0.02em}
-#log-panel .b-you{color:var(--am);border-color:color-mix(in srgb,var(--am) 55%,transparent)}
-#log-panel .b-news{color:var(--bl);border-color:color-mix(in srgb,var(--bl) 55%,transparent)}
-#log-panel .b-pull{color:var(--gr);border-color:color-mix(in srgb,var(--gr) 55%,transparent)}
-#log-panel .b-paste{color:var(--or);border-color:color-mix(in srgb,var(--or) 55%,transparent)}
-#log-panel .b-sync{color:var(--mu);border-color:color-mix(in srgb,var(--mu) 55%,transparent)}
 #log-panel .lg-foot{font-size:0.6875rem;padding:0.5rem 0.9rem;line-height:1.55;border-top:1px solid var(--ln)}
 #log-panel .lg-empty{padding:1.25rem 0.9rem}
-/* Phone width: Pos, What changed, By and Why are hidden, the team shows its logo only, and no row is cut off, so a name gets the room. */
+/* Phone width: Pos, What changed and Why are hidden, the team shows its logo only, and no row is cut off, so a name gets the room. */
 @media (max-width:700px){
   #log-panel{margin:0.5rem 0 0}
   #log-panel .lg-bar{flex-wrap:wrap;white-space:normal}
   #log-panel .lg-search{width:100%}
   #log-panel .lg-teams{flex:1 1 100%}
-  /* The six By choices take two lines: on one the last ran past the screen. */
+  /* The By choices take the bar's own line, each a full tap. */
   #log-panel .lg-bys{flex:1 1 100%;flex-wrap:wrap}
   #log-panel .lg-by{flex:1 1 auto;min-height:2.125rem}
-  #log-panel .c-ps,#log-panel .c-wh,#log-panel .c-bw,#log-panel .c-why,#log-panel .lg-ps,#log-panel .lg-wh,#log-panel .lg-bw,#log-panel .lg-why,#log-panel th.h-ps,#log-panel th.h-wh,#log-panel th.h-bw,#log-panel th.h-why{display:none}
+  #log-panel .c-ps,#log-panel .c-wh,#log-panel .c-why,#log-panel .lg-ps,#log-panel .lg-wh,#log-panel .lg-why,#log-panel th.h-ps,#log-panel th.h-wh,#log-panel th.h-why{display:none}
   #log-panel .lg-tm b{display:none}#log-panel .lg-tm .logo{margin:0}
   /* A status is its letter here, as the player list writes it: the word ran over the next column. */
   #log-panel .lg-full{display:none}#log-panel .lg-short{display:inline}

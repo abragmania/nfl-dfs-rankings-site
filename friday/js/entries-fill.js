@@ -2,7 +2,7 @@
 // lists, the per-file fill model (planFill plus the proposals still valid), the strip's HTML and each contest's header.
 // Split out of entries.js for size (🔵 2026-10-17); entries.js imports and re-exports every name here. Imports only
 // format.js, entries-plan.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, money, dec1 } from "./format.js?v=babc16a8d5";
+import { escapeHtml, money, dec1 } from "./format.js?v=d79aaabf7e";
 import {
   groupByContest,
   effectiveClasses,
@@ -13,9 +13,9 @@ import {
   lineupModeOf,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=babc16a8d5";
-import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=babc16a8d5";
-import { shownTotal } from "./totals.js?v=babc16a8d5";
+} from "./entries-plan.js?v=d79aaabf7e";
+import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=d79aaabf7e";
+import { shownTotal } from "./totals.js?v=d79aaabf7e";
 
 /** "Name - 152.3 proj - $49,800": how one saved lineup reads in a picker. With `numbers` (numberLineups) the name part
  *  is the "1 · A · name" label (Adam 2026-10-17, plan item 7a). `nameOf(lineup, numbers)` (the Showdown tab adds the Captain) is that label;
