@@ -21,7 +21,7 @@ import {
   KIND_LABELS as KIND_NAMES,
   TWOGUN_ID,
   LINE_PRIMARIES,
-} from "./selection-core.js?v=eebcaa4ed1";
+} from "./selection-core.js?v=28ee1d0043";
 
 const fail = (error) => ({ error });
 const SHOWDOWN_ONLY = new Set(["sdOwnFlex", "sdOwnCpt"]);

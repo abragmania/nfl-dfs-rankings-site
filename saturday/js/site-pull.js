@@ -9,9 +9,9 @@
 // The two upload buttons run through the same press (uploadThroughCloud; ./site-upload.js has their steps): the file is checked and sent first, the job is started
 // with its path, and its answer leads. Both Refresh buttons are the same press as Pull now (refreshThroughCloud): the job's cycle sends the app's own Refresh for the
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
-import { publishMeta } from "./site-fetch.js?v=999fbfed0a";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=999fbfed0a";
-import { checkUpload } from "../server/slate/upload-check.js?v=999fbfed0a";
+import { publishMeta } from "./site-fetch.js?v=b9ebb4582d";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=b9ebb4582d";
+import { checkUpload } from "../server/slate/upload-check.js?v=b9ebb4582d";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -23,6 +23,8 @@ export const POLL_ERRORS = 3; // GitHub errors in a row while following a run be
 export const PAGES_WAIT_MS = 2 * 60_000; // how long the site's own page is given to serve a new publish before the press stops waiting for it
 export const STORE_KEY = "nfldfs.githubKey";
 export const NOT_PUBLISHED = "Site not published";
+// How the cloud job words a run whose read found nothing new (tools/cloud_publish.mjs NOT_NEEDED): a good pull, never a problem.
+export const NOTHING_NEW = "no file the site is built from changed in this run and the live site already matches";
 const API = "https://api.github.com";
 const META_FILE = "baked/meta.json"; // the site repo's publish stamp, read through GitHub's contents API
 const CHECK_ACTIONS = "check Actions on GitHub before pressing again";
@@ -324,6 +326,13 @@ export function createSitePull({
     }
     const { jobs, jobsWhy } = await jobsOf(key, runId);
     const named = jobs ? notPublishedWhy(jobs) : null;
+    // Nothing newer at the sources, but this page may have been open since before the last publish: then its numbers are the old ones and it loads the site's.
+    const shown = named === NOTHING_NEW ? await Promise.resolve(shownMeta?.()).catch(() => null) : null;
+    if (shown && newerMeta(shown, after).newer) {
+      reload(upload?.tab);
+      return { ok: true, state: "pulled" };
+    }
+    if (named === NOTHING_NEW) return { ok: true, state: "same", note: `Read at ${etNow(now())}; nothing new.` };
     const readWhy = named ? null : jobs ? (verdict.why ?? null) : jobsWhy;
     return { ok: false, state: "saved", reason: savedLine(etNow(now()), named, readWhy) };
   }

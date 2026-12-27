@@ -5,12 +5,12 @@
 // The tag is the header's one clock. In the app it says when the last FULL update finished (pulls, save and site publish), or since when updates have been
 // blocked; on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=e3daa474a1";
-import { localStamp, escapeHtml } from "./format.js?v=e3daa474a1";
-import { store } from "./state.js?v=e3daa474a1";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=e3daa474a1";
-import { rememberPull, forgetPull } from "./pull-known.js?v=e3daa474a1"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=e3daa474a1"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=9f13b98e98";
+import { localStamp, escapeHtml } from "./format.js?v=9f13b98e98";
+import { store } from "./state.js?v=9f13b98e98";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=9f13b98e98";
+import { rememberPull, forgetPull } from "./pull-known.js?v=9f13b98e98"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=9f13b98e98"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 5_000;
@@ -272,6 +272,29 @@ export function setListedGames(games) {
   for (const redraw of redraws) redraw();
 }
 
+/** Runs `fn` now, or, while he is in a box, when he leaves it or `quietMs` after his last key, so a redraw never takes a half-typed number away and never waits long. */
+export function whenNotTyping(fn, doc = globalThis.document, quietMs = 5000) {
+  const el = doc?.activeElement;
+  const typing = Boolean(
+    el?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]), textarea"),
+  );
+  if (!typing) return void fn();
+  let timer = null;
+  const go = () => {
+    clearTimeout(timer);
+    el.removeEventListener("blur", go);
+    el.removeEventListener("input", wait);
+    fn();
+  };
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(go, quietMs);
+  };
+  el.addEventListener("blur", go);
+  el.addEventListener("input", wait);
+  wait();
+}
+
 /**
  * Wires the button. els: { btn, infoEl }. api: { getStatus, post, now, slateGames() (the games on screen) } (the real ones unless a test injects); panel: { kind, key() } for the
  * detail panel the tag opens (NBA parity batch 9, ./pull-panel.js). Returns { refresh, stop }.
@@ -387,6 +410,7 @@ export function wirePullNow(
     }
     if (pressing) v = { ...v, label: "Pulling…", disabled: true, info: "Pulling… don't press", level: "busy" };
     const running = Boolean(lastStatus?.running);
+    if (wasRunning && !running) whenNotTyping(onNewBoard); // the pull's new numbers go on screen by themselves (rules repo 1:35 PM 12-27): before, only the Log read them
     if (wasRunning && !running && typeof window !== "undefined" && typeof window.dispatchEvent === "function")
       window.dispatchEvent(new CustomEvent(PULL_FINISHED_EVENT)); // Adam 12-14: the Log tab reloads after a pull finishes (log-tab.js)
     wasRunning = running;

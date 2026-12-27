@@ -11,11 +11,11 @@
 // clock read here (the exact runs read the build's deadline as always). Cash never comes here: multi-settings.js normaliseSettings sets opts.fast
 // for GPP only. NBA's random restarts were tried and dropped: on the week 16 main slate they cost time and moved no lineup.
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { warn } from "../lib/log.js?v=999fbfed0a";
-import { CONFIGS } from "./soft.js?v=999fbfed0a";
-import { POSITIONS, SLOT_COUNT } from "./multi-settings.js?v=999fbfed0a";
-import { searchOne, teamCapsOf, cmpCand } from "./multi-search.js?v=999fbfed0a";
-import { tri, brokenRule, lrCounts, boostedTotal } from "./if-rules.js?v=999fbfed0a";
+import { warn } from "../lib/log.js?v=b9ebb4582d";
+import { CONFIGS } from "./soft.js?v=b9ebb4582d";
+import { POSITIONS, SLOT_COUNT } from "./multi-settings.js?v=b9ebb4582d";
+import { searchOne, teamCapsOf, cmpCand } from "./multi-search.js?v=b9ebb4582d";
+import { tri, brokenRule, lrCounts, boostedTotal } from "./if-rules.js?v=b9ebb4582d";
 
 // The exact search's first try, in search nodes: a lineup that finishes inside it is the exact build's own (the week 16 main slate's plain lineups
 // took 3,500 at most).
