@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=26672fc030";
-import { lineupLabel } from "./lineup-tags.js?v=26672fc030";
-import { shownTotal } from "./totals.js?v=26672fc030";
+import { escapeHtml, dec1 } from "./format.js?v=f64004b645";
+import { lineupLabel } from "./lineup-tags.js?v=f64004b645";
+import { shownTotal } from "./totals.js?v=f64004b645";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
