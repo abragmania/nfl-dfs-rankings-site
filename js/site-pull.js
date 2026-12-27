@@ -9,9 +9,9 @@
 // The two upload buttons run through the same press (uploadThroughCloud; ./site-upload.js has their steps): the file is checked and sent first, the job is started
 // with its path, and its answer leads. Both Refresh buttons are the same press as Pull now (refreshThroughCloud): the job's cycle sends the app's own Refresh for the
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
-import { publishMeta } from "./site-fetch.js?v=28ee1d0043";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=28ee1d0043";
-import { checkUpload } from "../server/slate/upload-check.js?v=28ee1d0043";
+import { publishMeta } from "./site-fetch.js?v=5df68064df";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=5df68064df";
+import { checkUpload } from "../server/slate/upload-check.js?v=5df68064df";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";

@@ -13,10 +13,10 @@ import {
   postShowdownProjectionsPaste,
   supports,
   isShowdownSampleMode,
-} from "./api.js?v=b9ebb4582d";
-import { resetAllEnabled } from "../row-reset.js?v=b9ebb4582d";
-import { stickyHeights } from "../build-notice.js?v=b9ebb4582d"; // A15: the sticky stack's heights, the notice a layer of it
-import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=b9ebb4582d";
+} from "./api.js?v=3c3db3eb5b";
+import { resetAllEnabled } from "../row-reset.js?v=3c3db3eb5b";
+import { stickyHeights } from "../build-notice.js?v=3c3db3eb5b"; // A15: the sticky stack's heights, the notice a layer of it
+import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=3c3db3eb5b";
 import {
   deleteShowdownOverrides,
   putShowdownOverrides,
@@ -24,21 +24,21 @@ import {
   optimizerTabFor,
   setTabSwitchGate,
   setBuildFinishedHook,
-} from "./optimizer.js?v=b9ebb4582d";
-import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=b9ebb4582d"; // Adam 2026-11-12: the Sources page's Player status card
-import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=b9ebb4582d"; // Part F: the GPP and Cash tabs' own boards
-import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=b9ebb4582d";
-import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=b9ebb4582d";
-import { renderInjuriesPanel } from "../injuries-tab.js?v=b9ebb4582d"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
-import { renderSourcesPage, sectionSources } from "../sources-page.js?v=b9ebb4582d";
-import { escapeHtml } from "../format.js?v=b9ebb4582d";
-import { store } from "../state.js?v=b9ebb4582d";
-import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js?v=b9ebb4582d"; // C24: the Showdown's own Show all players
-import { staleLineText, withoutSaid, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=b9ebb4582d"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
-import { makeFilterDebounce } from "../filter-debounce.js?v=b9ebb4582d"; // the typed boxes wait out classic's 150 ms pause
-import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=b9ebb4582d"; // Adam 11-27 (NBA parity batch 4)
-import { syncExpandUi } from "../expand.js?v=b9ebb4582d";
-import { adjustScrollPanels } from "../scroll-panels.js?v=b9ebb4582d";
+} from "./optimizer.js?v=3c3db3eb5b";
+import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=3c3db3eb5b"; // Adam 2026-11-12: the Sources page's Player status card
+import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=3c3db3eb5b"; // Part F: the GPP and Cash tabs' own boards
+import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=3c3db3eb5b";
+import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=3c3db3eb5b";
+import { renderInjuriesPanel } from "../injuries-tab.js?v=3c3db3eb5b"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
+import { renderSourcesPage, sectionSources } from "../sources-page.js?v=3c3db3eb5b";
+import { escapeHtml } from "../format.js?v=3c3db3eb5b";
+import { store } from "../state.js?v=3c3db3eb5b";
+import { sdShowAll, setSdShowAll, onSdShowAllChange } from "./show-all.js?v=3c3db3eb5b"; // C24: the Showdown's own Show all players
+import { staleLineText, withoutSaid, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=3c3db3eb5b"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
+import { makeFilterDebounce } from "../filter-debounce.js?v=3c3db3eb5b"; // the typed boxes wait out classic's 150 ms pause
+import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=3c3db3eb5b"; // Adam 11-27 (NBA parity batch 4)
+import { syncExpandUi } from "../expand.js?v=3c3db3eb5b";
+import { adjustScrollPanels } from "../scroll-panels.js?v=3c3db3eb5b";
 import {
   renderShowdownTabs,
   renderShowdownProjectionsPanel,
@@ -47,11 +47,11 @@ import {
   renderShowdownEntriesPanel,
   renderShowdownLineupsPanel,
   shownShowdownTab,
-} from "./tabs.js?v=b9ebb4582d";
-import { keptCount, onKeptChange } from "./lineups-store.js?v=b9ebb4582d"; // the Lineups tab's count and its redraw when a build is kept
-import { setTabOpener } from "./lineups-nav.js?v=b9ebb4582d";
-import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=b9ebb4582d";
-import { wireBarShowsPlayers } from "./left-view.js?v=b9ebb4582d";
+} from "./tabs.js?v=3c3db3eb5b";
+import { keptCount, onKeptChange } from "./lineups-store.js?v=3c3db3eb5b"; // the Lineups tab's count and its redraw when a build is kept
+import { setTabOpener } from "./lineups-nav.js?v=3c3db3eb5b";
+import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=3c3db3eb5b";
+import { wireBarShowsPlayers } from "./left-view.js?v=3c3db3eb5b";
 import {
   poolState,
   poolCountText,
@@ -60,8 +60,8 @@ import {
   poolMarkCounts,
   poolMarksLive,
   poolOnlyView,
-} from "./pool.js?v=b9ebb4582d";
-import { restoreView } from "./view-memory.js?v=b9ebb4582d"; // A9: the pool's filters and sort per game
+} from "./pool.js?v=3c3db3eb5b";
+import { restoreView } from "./view-memory.js?v=3c3db3eb5b"; // A9: the pool's filters and sort per game
 import {
   filterBarHtml,
   wireFilterBar,
@@ -70,10 +70,10 @@ import {
   restoreBarFocus,
   tabResetQuestion,
   paintMarkChips,
-} from "./filter-bar.js?v=b9ebb4582d"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
-import { figuresPillHtml } from "./figures-label.js?v=b9ebb4582d"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
-import { normalizeBoard } from "./board-shape.js?v=b9ebb4582d"; // the board's pure shaping (moved for the 600-line cap)
-import { wireShowdownPullNow } from "./pull-now.js?v=b9ebb4582d"; // NBA parity batch 2 item 4
+} from "./filter-bar.js?v=3c3db3eb5b"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
+import { figuresPillHtml } from "./figures-label.js?v=3c3db3eb5b"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
+import { normalizeBoard } from "./board-shape.js?v=3c3db3eb5b"; // the board's pure shaping (moved for the 600-line cap)
+import { wireShowdownPullNow } from "./pull-now.js?v=3c3db3eb5b"; // NBA parity batch 2 item 4
 
 const state = {
   activeTab: "lineup", // the Optimizer (the Rankings tab is retired, tabs.js RETIRED_SHOWDOWN_TABS)
@@ -667,21 +667,26 @@ els.salaryBtn?.addEventListener("click", () => {
   window.location.assign(key ? `showdown-salary.html?from=${encodeURIComponent(key)}` : "showdown-salary.html");
 });
 
+const refreshing = new Set(); // the games whose Refresh is running: a second press joins it
 els.refreshBtn?.addEventListener("click", async () => {
-  const key = state.boardKey ?? state.requestedKey;
+  const key = state.requestedKey ?? state.boardKey;
   if (!key) return;
+  if (refreshing.has(key)) {
+    els.status.textContent = "Refreshing sources...";
+    els.status.className = "status";
+    return;
+  }
+  refreshing.add(key);
   const token = beginRequest(key);
   const tab = optimizerTabFor(key);
   const n = tabBoards.begin(tab); // numbered as it starts, as a write is
   els.status.textContent = "Refreshing sources...";
   els.status.className = "status";
   // Only the public site calls this: its refresh is the cloud job, minutes long, so its words count while this game is on screen, whatever else was read or typed meanwhile.
-  let cloud = false;
   const say = (text) => {
-    cloud = true;
     if (key === state.requestedKey) els.status.textContent = text;
   };
-  const mine = () => (cloud ? key === state.requestedKey : isCurrent(token, key));
+  const mine = () => key === state.requestedKey; // another game is on screen: this one is read when he comes back to it
   try {
     const r = await postShowdownRefresh(key, tab, { say }); // Part F: answers the tab on screen's rebuilt board
     if (!mine()) return;
@@ -690,26 +695,30 @@ els.refreshBtn?.addEventListener("click", async () => {
       els.status.textContent = r.cloudLine; // the job's own answer; the page loads a new publish by itself (site-src/site-pull.js)
       return;
     }
-    paintAnswer(r, key, token, n, tab);
-    if (optimizerLive()) tabBoards.reread(otherTab(tab)); // the other tab's board has the new figures too
+    if (isCurrent(token, key)) {
+      paintAnswer(r, key, token, n, tab);
+      if (optimizerLive()) tabBoards.reread(otherTab(tab)); // the other tab's board has the new figures too
+    } else {
+      const why = await loadBoard(key); // he left this game and came back, or it was read meanwhile: the refreshed board is read again
+      if (why) throw new Error(why);
+    }
     els.status.textContent = "Refreshed.";
   } catch (e) {
     if (!mine()) return;
     els.status.textContent = `Could not refresh: ${e.message}`;
     els.status.className = "status error";
+  } finally {
+    refreshing.delete(key);
   }
 });
 
-// NBA parity batch 2 item 4: the header's Pull now for the game on screen (pull-now.js); a pull that ends well re-reads the board through the Refresh above.
+// NBA parity batch 2 item 4: the header's Pull now for the game on screen (pull-now.js); when a read ends the game's board is read again.
 const sdPull = wireShowdownPullNow(
   { btn: document.getElementById("sd-pull-now-btn"), infoEl: document.getElementById("sd-pull-info") },
   {
     key: () => state.boardKey ?? state.requestedKey,
     board: () => state.board,
-    onPulled: () => els.refreshBtn?.click(),
-    onNewBoard: () => {
-      if (state.boardKey) loadBoard(state.boardKey);
-    },
+    onNewBoard: () => (state.boardKey && state.boardKey === state.requestedKey ? loadBoard(state.boardKey) : null), // another game on its way is read by its own load
   },
 );
 

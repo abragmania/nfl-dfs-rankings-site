@@ -1,19 +1,20 @@
 // The header's Pull now button (Adam 11-06, copied from NBA 179cfd9 and a26ec65, app half): one press runs the unattended cycle on the
-// computer the app runs on (server/pullnow/route.js). Shows "Pulling..." and stays disabled while a run is going, whether the press
-// started it or the scheduled cycle did. Beside it, NBA's freshness tag (NBA b430e7c board/pull-now.js freshnessOf; ARCHIVE.md "Monday 11-23 complaints"
-// item 3): green when current, amber or red when not, the reason its hover; the button's outline turns amber or red with it.
-// The tag is the header's one clock. In the app it says when the last FULL update finished (pulls, save and site publish), or since when updates have been
-// blocked; on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
+// computer the app runs on (server/pullnow/route.js). Says "Pulling..." until the sources are read, whether the press started the run or the scheduled cycle
+// did; then the page reads its board again. In the app it can be pressed at any time: a press during a run joins it or gets a fresh read after it. Beside it,
+// NBA's freshness tag (NBA b430e7c board/pull-now.js freshnessOf; ARCHIVE.md "Monday 11-23 complaints" item 3): green when current, amber or red when not,
+// the reason its hover; the button's outline turns amber or red with it. A source that was not read is named in amber beside the time; red is a pull that read nothing.
+// The tag is the header's one clock. In the app it says when the sources were last read, never how the save or the publish after it went (the foot of the
+// panel); on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=28ee1d0043";
-import { localStamp, escapeHtml } from "./format.js?v=28ee1d0043";
-import { store } from "./state.js?v=28ee1d0043";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=28ee1d0043";
-import { rememberPull, forgetPull } from "./pull-known.js?v=28ee1d0043"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=28ee1d0043"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=5df68064df";
+import { localStamp, escapeHtml } from "./format.js?v=5df68064df";
+import { store } from "./state.js?v=5df68064df";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=5df68064df";
+import { rememberPull, forgetPull } from "./pull-known.js?v=5df68064df"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=5df68064df"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
-export const POLL_RUNNING_MS = 5_000;
+export const POLL_RUNNING_MS = 2_000; // the new numbers go on screen this soon after the read
 
 // NBA's rule (freshnessOf): the age limits bite only from 2 hours before the slate's first kickoff on (NBA: first tip); 30 to 60 minutes is amber, over 60 red.
 export const FRESH_WINDOW_MS = 2 * 3_600_000;
@@ -116,7 +117,8 @@ function siteView(status, { nowMs, kickoffsMs }) {
     title: [...why, published].filter(Boolean).join(". "),
     level,
   });
-  if (status.last && status.last.result !== "ok") {
+  const partial = status.last?.result === "partial";
+  if (status.last && status.last.result !== "ok" && !partial) {
     const reason = plainWords(status.last.reason);
     return say("red", `Pull had a problem: ${shortReason(reason)}`, `Pull had a problem: ${reason}`);
   }
@@ -126,34 +128,44 @@ function siteView(status, { nowMs, kickoffsMs }) {
   const note = "A check that finds nothing new does not publish, so the data may have been checked since";
   if (updateIsOld({ atMs, nowMs, kickoffsMs }))
     return say("red", `Old: data is from ${spanWords(nowMs - atMs)} ago`, `${when}: over 4 hours, on a game day`, note);
+  if (partial) {
+    const missed = shortReason(missedWords(status.last.sources));
+    return say("amber", `Injuries and news as of ${dayClock(atMs, nowMs)} · ${missed}`, when, missed);
+  }
   return say(nowMs - atMs > OLD_MS ? "old" : "green", when, when, note);
 }
 
-/** The tag while something is held back: since when and why in a few words, the whole reason on the hover. Pure. */
-function blockedView(block, nowMs, fullWords) {
-  const since = `Updates blocked since ${dayClock(block.sinceMs, nowMs)}`;
-  return {
-    ...IDLE,
-    info: `${since}: ${block.short}`,
-    title: `${since}: ${plainWords(block.reason)}. ${fullWords}`,
-    level: "red",
-  };
+/** The sources a pull did not read, in the tag's few words: "TwoGun: 11:52 AM copy, new read failed", or their names when there are several. Pure. */
+export function missedWords(sources) {
+  const missed = (sources ?? []).filter((s) => s && s.ok === false && !s.due); // due: he has not filed yet, or its games have kicked off
+  if (!missed.length) return "a source was not read";
+  if (missed.length > 1) return `${missed.map((s) => s.name).join(", ")}: new read failed`;
+  return `${missed[0].name}: ${missed[0].asOf ? `${missed[0].asOf} copy, ` : ""}new read failed`;
 }
 
 /**
  * The words for a status answer: { label, disabled, info, title, site, level }. level (NBA's freshness tag): "green" | "amber" | "red" for a known last update,
- * "busy" while one runs, "unk" when the status or the last update is unknown. The time shown is the last full update's (status.full; a status without that
- * field reads its last pull). Red, in this order: updates are blocked (status.block), the last pull had problems, the update is over 60 min old from 2 hours
- * before the slate's first kickoff until its last, or over 4 hours old on a game day (updateIsOld). Amber: 30 to 60 min old in that 2-hour window; green
- * otherwise. clock: { nowMs, firstKickoffMs, lastKickoffMs (the slate on screen; null: no limit), kickoffsMs (the slate's and the listed Showdowns') }. Pure.
+ * "busy" while one runs, "unk" when the status or the last update is unknown. The time shown is when the sources were last read (status.full; a status without
+ * that field reads its last pull). Red, in this order: the last pull read nothing, the read is over 60 min old from 2 hours before the slate's first kickoff
+ * until its last, or over 4 hours old on a game day (updateIsOld). Amber: a source was not read (last.result "partial", named beside the time), TwoGun has
+ * changed since, or 30 to 60 min old in that 2-hour window; green otherwise. The save and the publish are never here, they are at the foot of the panel.
+ * clock: { nowMs, firstKickoffMs, lastKickoffMs (the slate on screen; null: no limit), kickoffsMs (the slate's and the listed Showdowns') }. Pure.
  */
 export function pullView(
   status,
   { nowMs = Date.now(), firstKickoffMs = null, lastKickoffMs = null, kickoffsMs = [] } = {},
 ) {
   if (status?.running) {
+    const onSite = status.running.by === "press"; // the site's own run (site-src/site-pull.js) takes one press at a time
     const by = status.running.by === "cycle" ? "The scheduled update is running." : "A pull is running.";
-    return { label: "Pulling…", disabled: true, info: "Pulling… don't press", title: by, site: false, level: "busy" };
+    return {
+      label: "Pulling…",
+      disabled: onSite,
+      info: "Pulling…",
+      title: onSite ? by : `${by} A press now reads again right after it.`,
+      site: false,
+      level: "busy",
+    };
   }
   if (status?.data) return siteView(status, { nowMs, kickoffsMs });
   const last = status?.last;
@@ -163,14 +175,6 @@ export function pullView(
     fullMs === null
       ? "No full update is on record"
       : `Last full update ${stampOf(fullMs, true)} ET (${ageWords(nowMs - fullMs)})`;
-  if (status?.block) return blockedView(status.block, nowMs, fullWords);
-  if (status?.skippedBusyMs && (!last || status.skippedBusyMs > last.atMs))
-    return {
-      ...idle,
-      info: "Press skipped: the scheduled update was running",
-      title: "A press found the update cycle already running, so it did not start a second one.",
-      level: "unk",
-    };
   if (!last)
     return {
       ...idle,
@@ -178,14 +182,16 @@ export function pullView(
       title: status?.lastWhy ?? "Runs the TwoGun pulls, a refresh, the save and the site publish.",
       level: "unk",
     };
-  const detail = `Last pull ${stampOf(last.atMs, true)} ET (${ageWords(nowMs - last.atMs)}): ${last.result === "ok" ? "ok" : "problems"}`;
+  const RESULT = { ok: "ok", partial: "a source was not read" };
+  const detail = `Last pull ${stampOf(last.atMs, true)} ET (${ageWords(nowMs - last.atMs)}): ${RESULT[last.result] ?? "problems"}`;
   const mk = (level, info, why) => ({
     ...idle,
     info,
     title: [why, detail, fullWords].filter(Boolean).join(". "),
     level,
   });
-  if (last.result !== "ok")
+  const partial = last.result === "partial";
+  if (last.result !== "ok" && !partial)
     return mk(
       "red",
       `Pull had a problem: ${shortReason(last.reason ?? "no reason given")}`,
@@ -206,6 +212,12 @@ export function pullView(
     );
   if (updateIsOld({ atMs: fullMs, nowMs, kickoffsMs }))
     return mk("red", `Stale: updated ${ageW}`, "More than 4 hours since the last full update, on a game day");
+  if (partial)
+    return mk(
+      "amber",
+      `Updated ${dayClock(fullMs, nowMs)} · ${shortReason(missedWords(last.sources))}`,
+      plainWords(last.reason),
+    );
   const light = status?.light; // NBA parity batch 9 (NBA freshnessOf): the light check naming a change since the pull is amber, after red and before the age amber
   if (light?.state === "changed" && light.changes?.length)
     return mk(
@@ -272,6 +284,39 @@ export function setListedGames(games) {
   for (const redraw of redraws) redraw();
 }
 
+/** A box as a redraw's new copy of it can be found: by its id, else by its data attributes; null when it has neither. Pure. */
+function boxSelector(el) {
+  if (el.id) return `[id=${JSON.stringify(el.id)}]`;
+  const data = [...(el.attributes ?? [])].filter((a) => a.name.startsWith("data-"));
+  return data.length
+    ? `${el.tagName.toLowerCase()}${data.map((a) => `[${a.name}=${JSON.stringify(a.value)}]`).join("")}`
+    : null;
+}
+
+/** After a redraw took `el` out while he was in it: his text and cursor go into the new copy, which still saves when he leaves it. */
+export function carryBox(el, doc = globalThis.document) {
+  if (el.isConnected !== false) return;
+  const selector = boxSelector(el);
+  const found = selector ? doc.querySelectorAll(selector) : [];
+  if (found.length !== 1 || (doc.activeElement && doc.activeElement !== doc.body)) return; // the table's own editor carries its box itself (typed-edit.js)
+  const [box] = found;
+  if (box.value !== el.value) {
+    box.value = el.value;
+    let told = false;
+    box.addEventListener("change", () => (told = true), { once: true });
+    // Text put in by a script fires no change of its own when he leaves the box.
+    box.addEventListener("blur", () => told || box.dispatchEvent(new Event("change", { bubbles: true })), {
+      once: true,
+    });
+  }
+  box.focus({ preventScroll: true });
+  try {
+    box.setSelectionRange(el.selectionStart, el.selectionEnd);
+  } catch {
+    // a number box has no cursor place to set
+  }
+}
+
 /** Runs `fn` now, or, while he is in a box, when he leaves it or `quietMs` after his last key, so a redraw never takes a half-typed number away and never waits long. */
 export function whenNotTyping(fn, doc = globalThis.document, quietMs = 5000) {
   const el = doc?.activeElement;
@@ -284,11 +329,14 @@ export function whenNotTyping(fn, doc = globalThis.document, quietMs = 5000) {
     clearTimeout(timer);
     el.removeEventListener("blur", go);
     el.removeEventListener("input", wait);
-    fn();
+    return fn();
   };
   const wait = () => {
     clearTimeout(timer);
-    timer = setTimeout(go, quietMs);
+    timer = setTimeout(async () => {
+      await go();
+      carryBox(el, doc);
+    }, quietMs);
   };
   el.addEventListener("blur", go);
   el.addEventListener("input", wait);
@@ -320,6 +368,7 @@ export function wirePullNow(
     lastStatus = null,
     lastError = null,
     wasRunning = false,
+    seenRead = null, // { key, id }: the read last seen for the game on screen (key null on classic)
     seenNew = "", // the copies the light check last named as having a newer board up
     drawnFor = null; // the kickoffs the tag on screen was judged by; null while it shows something other than a read status
   const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
@@ -408,14 +457,25 @@ export function wirePullNow(
         level: "unk",
       };
     }
-    if (pressing) v = { ...v, label: "Pulling…", disabled: true, info: "Pulling… don't press", level: "busy" };
-    const running = Boolean(lastStatus?.running);
-    if (wasRunning && !running) whenNotTyping(onNewBoard); // the pull's new numbers go on screen by themselves (rules repo 1:35 PM 12-27): before, only the Log read them
-    if (wasRunning && !running && typeof window !== "undefined" && typeof window.dispatchEvent === "function")
-      window.dispatchEvent(new CustomEvent(PULL_FINISHED_EVENT)); // Adam 12-14: the Log tab reloads after a pull finishes (log-tab.js)
-    wasRunning = running;
+    if (pressing) v = { ...v, label: "Pulling…", disabled: true, info: "Pulling…", level: "busy" };
+    noteRead();
     paint(v);
-    if (!stopped && !v.site) timer = setTimer(refresh, v.disabled ? POLL_RUNNING_MS : POLL_IDLE_MS);
+    if (!stopped && !v.site) timer = setTimer(refresh, v.level === "busy" ? POLL_RUNNING_MS : POLL_IDLE_MS);
+  };
+  /** The moment a read ends its new numbers go on screen by themselves (rules repo 1:35 PM 12-27), a run that began and ended between two looks included. */
+  const noteRead = () => {
+    if (lastError !== null) return; // not known: the next answer tells
+    const key = panelOpts.key?.() ?? null,
+      id = lastStatus?.read?.id ?? null,
+      running = Boolean(lastStatus?.running);
+    const sameGame = seenRead !== null && seenRead.key === key;
+    const ended = sameGame && ((id !== null && id !== seenRead.id) || (wasRunning && !running));
+    seenRead = { key, id };
+    wasRunning = running;
+    if (!ended) return;
+    whenNotTyping(onNewBoard);
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
+      window.dispatchEvent(new CustomEvent(PULL_FINISHED_EVENT)); // Adam 12-14: the Log tab reloads after a pull finishes (log-tab.js)
   };
   btn.addEventListener("click", async () => {
     if (btn.disabled || pressing) return;
@@ -424,7 +484,7 @@ export function wirePullNow(
     paint({
       label: "Pulling…",
       disabled: true,
-      info: "Pulling… don't press",
+      info: "Pulling…",
       title: "A pull is running.",
       site: false,
       level: "busy",
@@ -440,7 +500,10 @@ export function wirePullNow(
     if (answer?.state === "busy") return paint(pressFailedView(answer));
     if (error || !answer?.ok)
       paint(pressFailedView(answer, error)); // an answer that never came is "unknown", not "problems"
-    else await refresh();
+    else {
+      wasRunning = true; // a read that ends before the next look is still one that ended
+      await refresh();
+    }
   });
   refresh();
   return {

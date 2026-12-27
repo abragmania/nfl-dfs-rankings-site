@@ -1,8 +1,9 @@
 // The Pull status detail panel (NBA parity batch 9, rules repo 1:17 PM 11-29; NBA b430e7c server/board/pull-now.js statHtml and panelHtml): the freshness tag
 // beside Pull now is a button, and pressing it opens this panel under the header: the most recent pull, whether one runs now, what the last cycle did for
-// each source (the server's rows, server/pullnow/steps.js), the refresh's own sources, and the light check. A failed source is red, a skipped or unknown
-// one amber, each with its reason (G62); explanations live here, never in the header row. Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp } from "./format.js?v=b9ebb4582d";
+// each source (its own line from the run's state file, or the server's rows of an older cycle's log line, server/pullnow/steps.js), the refresh's own sources,
+// the light check, and at the foot the save, the site and the side files. A failed source is marked, each with its reason (G62); explanations live here, never in the
+// header row. Both headers (classic and Showdown) draw it. Pure.
+import { escapeHtml as esc, localStamp } from "./format.js?v=3c3db3eb5b";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {
@@ -56,8 +57,37 @@ function lightHtml(light) {
   return out.join("");
 }
 
+// What a run does besides reading the sources: its rows are at the panel's foot.
+const AFTER_ROWS = new Set(["git", "slates", "final", "lab", "commit", "publish", "other"]);
+const rowsFor = (steps, key) => (steps ?? []).filter((r) => !key || !r.key || r.key === key); // a Showdown header shows its own game's rows and the shared ones
+
+/** Every source of the last read on a line of its own, one that was not read said so even when the rest were. Pure. */
+function sourcesHtml(sources) {
+  return (sources ?? [])
+    .map((s) => {
+      if (s.ok) return kv(s.name, s.asOf ? `read, ${s.asOf}` : "read");
+      const mark = s.due ? "" : "miss"; // waiting for him to file, or final since kickoff, is no failure
+      const word = s.due ? `not read (${s.due})` : "not read";
+      return kv(s.name, s.asOf ? `${word}, ${s.asOf} copy shown` : word, mark) + det(s.why, mark);
+    })
+    .join("");
+}
+
+/** The foot: what comes after the read (the save, the site) and the side files. It never colours the button. Pure. */
+function footHtml(s, key) {
+  const out = [];
+  if (s.saving) out.push(det(s.saving));
+  for (const text of s.side ?? []) out.push(det(text, "miss"));
+  if (s.block) out.push(kv("Held back since", whenText(s.block.sinceMs), "miss"), det(s.block.reason, "miss"));
+  for (const r of rowsFor(s.steps, key).filter((x) => AFTER_ROWS.has(x.id))) {
+    out.push(kv(r.label, r.words ?? r.result, r.mark ? "miss" : ""), det(r.text));
+    for (const n of r.notes ?? []) out.push(det(n, "miss"));
+  }
+  return out.length ? `<h5>Saving, the site and side files</h5>${out.join("")}` : "";
+}
+
 function stepsHtml(steps, key) {
-  const mine = (steps ?? []).filter((r) => !key || !r.key || r.key === key); // a Showdown header shows its own game's rows and the shared ones
+  const mine = rowsFor(steps, key).filter((r) => !AFTER_ROWS.has(r.id));
   if (!mine.length)
     return [
       "<h5>Last cycle, per source</h5>",
@@ -111,21 +141,18 @@ function gameHtml(s) {
   if (!s.copy) out.push(det(s.lastWhy ?? "this game has no TwoGun copy yet"));
   if (s.press)
     out.push(
-      kv(
-        "Last press here",
-        `${whenText(s.press.atMs)} · ${s.press.result === "ok" ? "ok" : "problems"}`,
-        s.press.result === "ok" ? "" : "bad",
-      ),
-      det(s.press.reason, "bad"),
+      kv("Last press here", `${whenText(s.press.atMs)} · ${resultWord(s.press)}`, resultMark(s.press)),
+      det(s.press.reason, resultMark(s.press)),
     );
   return out.join("");
 }
+const resultWord = (r) => (r.result === "ok" ? "ok" : r.result === "partial" ? "a source was not read" : "problems");
+const resultMark = (r) => (r.result === "ok" ? "" : r.result === "partial" ? "miss" : "bad");
 
-/** The tag's clock in full: when the last full update finished and, while something is held back, since when and why. Empty for a status that carries neither. Pure. */
+/** The tag's clock in full: when the sources were last read. Empty for a status that does not carry it. Pure. */
 function updatesHtml(s) {
   if (!("full" in s)) return "";
   const out = ["<h5>Updates</h5>"];
-  if (s.block) out.push(kv("Blocked since", whenText(s.block.sinceMs), "bad"), det(s.block.reason, "bad"));
   out.push(kv("Last full update", s.full ? whenText(s.full.atMs) : "none on record", s.full ? "" : "miss"));
   return out.join("");
 }
@@ -134,7 +161,7 @@ function updatesHtml(s) {
 function siteHtml(s) {
   const problem = s.last && s.last.result !== "ok" ? s.last.reason : null;
   const time = (ms) => [whenText(ms), Number.isFinite(ms) ? "" : "miss"];
-  return `<div class="pnin"><h5>This site's data</h5>${kv("Data as of", ...time(s.data.atMs))}${kv("Published", ...time(s.data.publishedMs))}${det("A check that finds nothing new does not publish, so the data may have been checked since.")}${problem ? kv("Last press here", "problems", "bad") : ""}${det(problem, "bad")}</div>`;
+  return `<div class="pnin"><h5>This site's data</h5>${kv("Data as of", ...time(s.data.atMs))}${kv("Published", ...time(s.data.publishedMs))}${det("A check that finds nothing new does not publish, so the data may have been checked since.")}${problem ? kv("Last press here", resultWord(s.last), resultMark(s.last)) + det(problem, resultMark(s.last)) : ""}</div>`;
 }
 
 /**
@@ -149,28 +176,29 @@ export function pullPanelHtml(s, { kind = "classic", key = null, error = null } 
   if (kind === "showdown") out.push(gameHtml(s));
   out.push(updatesHtml(s));
   const cycle = kind === "showdown" ? s.cycleLast : s.last;
+  // A run told by its state file names every source; an older cycle's sources are the rows of its log line below.
+  const named = Boolean(cycle?.id && cycle.sources?.length);
   out.push("<h5>Most recent pull (the update cycle)</h5>");
   if (cycle)
     out.push(
       kv("When", whenText(cycle.atMs)),
-      kv("Result", cycle.result === "ok" ? "ok" : "problems", cycle.result === "ok" ? "" : "bad"),
-      det(cycle.reason, "bad"),
+      kv("Result", resultWord(cycle), resultMark(cycle)),
+      named ? sourcesHtml(cycle.sources) : det(cycle.reason, resultMark(cycle)),
     );
   else out.push(kv("When", "unknown", "miss"), det(s.lastWhy));
   const run = s.running;
   out.push(
     kv(
       "Running now",
-      run
-        ? `yes, ${run.by === "cycle" ? "the update cycle" : run.by === "other" ? "another pull" : "this pull"} since ${whenText(run.startedMs)}`
-        : "no",
+      run ? `yes, ${run.by === "cycle" ? "the update cycle" : "this pull"} since ${whenText(run.startedMs)}` : "no",
       run ? "miss" : "",
     ),
   );
   out.push(
-    stepsHtml(s.steps, kind === "showdown" ? key : null),
+    named ? "" : stepsHtml(s.steps, kind === "showdown" ? key : null),
     refreshHtml(s.refresh, s.refreshWhy),
     lightHtml(s.light),
+    footHtml(s, kind === "showdown" ? key : null),
     kind === "showdown" ? "" : syncHtml(s.sync),
   );
   out.push(
