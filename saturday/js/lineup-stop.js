@@ -4,7 +4,7 @@
 // The words are optimizer standard D15 and D18 (2026-11-03): after a second the button reads "Building...", the message "Finding the best
 // lineups" (no "(N of M)": neither NFL build reports progress), the button "Stop", then "Stopping..." once it is pressed; a Stop the server
 // did not hear shows "Could not reach the server to stop. The build is still running." under it.
-import { escapeHtml } from "./format.js?v=b4033b02c4";
+import { escapeHtml } from "./format.js?v=2e89defd61";
 
 export const BUILDING_SHOW_MS = 1000;
 export const BUILDING_LABEL = "Building...";
@@ -39,7 +39,7 @@ export function buildingRowClass({ showing, below }) {
 }
 
 /** The classic Build button's idle words for a count (one copy: the draw and the count box's typing, Adam 11:54 AM 11-23). */
-export const goWordsFor = (cash, count) => `Build ${count} ${cash ? "Cash" : "GPP"} lineup${count === 1 ? "" : "s"}`;
+export const goWordsFor = () => "Build"; // Adam 12:59 PM 12-27: the count and GPP or Cash already stand beside and above it
 
 /** The button's label: its idle words, or while `showing` its busy words over them, hidden, so its width does not change. */
 export function goLabelHtml({ showing, idle, busy = BUILDING_LABEL }) {
