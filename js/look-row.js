@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=19ea6cab08";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=19ea6cab08";
-import { teamColours } from "./lineup-card.js?v=19ea6cab08";
-import { liftForDark } from "./team-palette.js?v=19ea6cab08";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=19ea6cab08";
-import { TAG_TITLE } from "./card-gone.js?v=19ea6cab08";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=19ea6cab08";
+import { escapeHtml, money } from "./format.js?v=9e19dde384";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=9e19dde384";
+import { teamColours } from "./lineup-card.js?v=9e19dde384";
+import { liftForDark } from "./team-palette.js?v=9e19dde384";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=9e19dde384";
+import { TAG_TITLE } from "./card-gone.js?v=9e19dde384";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=9e19dde384";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -150,12 +150,17 @@ const spills = (name, line) =>
 
 /** Brings long names down to their short form where the whole name does not fit its row (NBA's own fitNames); a line still too long for that is marked to wrap (snwrap), never cut. */
 export function fitNames(root = typeof document !== "undefined" ? document : null) {
-  root?.querySelectorAll?.(".crow .pn[data-short]").forEach((b) => {
-    const line = b.closest?.(".sn1") ?? null;
-    line?.classList.remove("snwrap");
-    if (spills(b, line)) b.textContent = b.dataset.short;
-    if (line && spills(b, line)) line.classList.add("snwrap");
-  });
+  // Every name is measured before any is changed, then changed together: a change between two measurements makes the browser lay the whole page out again, once a name, and
+  // with a day's lineups built each click took seconds (Adam, 11:55 AM 12-27).
+  const names = [...(root?.querySelectorAll?.(".crow .pn[data-short]") ?? [])].map((b) => ({
+    b,
+    line: b.closest?.(".sn1") ?? null,
+  }));
+  for (const { line } of names) line?.classList.remove("snwrap");
+  const long = names.filter(({ b, line }) => spills(b, line));
+  for (const { b } of long) b.textContent = b.dataset.short;
+  const still = long.filter(({ b, line }) => line && spills(b, line));
+  for (const { line } of still) line.classList.add("snwrap");
   fitListNames(root);
   watchCards(root);
 }
@@ -164,20 +169,24 @@ export function fitNames(root = typeof document !== "undefined" ? document : nul
 const NAME_STEPS = [0.96, 0.92, 0.88, 0.84, 0.8, 0.76];
 export function fitListNames(root = typeof document !== "undefined" ? document : null) {
   watchLists(root);
-  root?.querySelectorAll?.(".lineup-pool-table td.pl .l1 .name").forEach((n) => {
-    n.style.fontSize = "";
-    // Measured to the fraction of a pixel: whole-pixel scrollWidth and clientWidth read equal while the text ran 0.4px over and the browser still drew the ellipsis (the rules repo's 4:40 AM picture).
+  // Measured together and changed together, as fitNames.
+  let left = [...(root?.querySelectorAll?.(".lineup-pool-table td.pl .l1 .name") ?? [])];
+  for (const n of left) if (n.style.fontSize) n.style.fontSize = "";
+  // Measured to the fraction of a pixel: whole-pixel scrollWidth and clientWidth read equal while the text ran 0.4px over and the browser still drew the ellipsis (the rules repo's 4:40 AM picture).
+  const tooLong = (n) => {
     const text = n.querySelector(".nm-full") ?? n.firstElementChild ?? n;
-    const fits = () =>
-      text.getBoundingClientRect().width <= n.getBoundingClientRect().width + 0.01 && n.scrollWidth <= n.clientWidth;
-    if (fits()) return;
-    const base = parseFloat(getComputedStyle(n).fontSize);
-    if (!(base > 0)) return;
-    for (const step of NAME_STEPS) {
-      n.style.fontSize = `${(base * step).toFixed(2)}px`;
-      if (fits()) return;
-    }
-  });
+    return !(
+      text.getBoundingClientRect().width <= n.getBoundingClientRect().width + 0.01 && n.scrollWidth <= n.clientWidth
+    );
+  };
+  left = left.filter(tooLong);
+  const base = new Map(left.map((n) => [n, parseFloat(getComputedStyle(n).fontSize)]));
+  left = left.filter((n) => base.get(n) > 0);
+  for (const step of NAME_STEPS) {
+    if (!left.length) return;
+    for (const n of left) n.style.fontSize = `${(base.get(n) * step).toFixed(2)}px`;
+    left = left.filter(tooLong);
+  }
 }
 
 // A first draw can be measured in the fallback font, before the web font arrives (the rules repo saw a name cut on the live site at 4:30 AM 12-25):

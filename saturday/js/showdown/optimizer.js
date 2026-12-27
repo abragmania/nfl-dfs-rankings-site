@@ -5,28 +5,28 @@
 // pure settings and request rules, optimizer-view.js the markup. lineup.js calls syncOptimizer before each draw, puts the pieces
 // in its panel and calls wireOptimizer after; the player pool (pool.js) asks poolControls for each row's boxes and buttons.
 // Live app only (as the meter): the published site and sample mode have no generate route, so nothing here is drawn there.
-import { isSampleMode } from "../api.js?v=406798df58";
-import { bumpControlHtml, bumpFigureOnlyHtml, wireBumpButtons, bumpPatch } from "../bump-control.js?v=406798df58"; // Adam 2026-10-22: ± bump on the pool rows' projection (its own column since A1)
-import { rowResetPatch } from "../row-reset.js?v=406798df58"; // B12 (round 3): the row's reset
-import { resetXHtml } from "../typed-proj.js?v=406798df58";
-import { limitsCrossed } from "../limit-cross.js?v=406798df58"; // item 18
-import { wireLimitBox, flushOpenLimit, limitRefusals } from "../limit-box.js?v=406798df58"; // A3 (round 4): the pool's Min % and Max % boxes save when they close, as classic's do
-import { projEditHtml, ownEditHtml, isTyped, starHtml } from "./pool-edit.js?v=406798df58"; // B2, B3: the star, the typed Proj and Own
-import { statusSwitchHtml } from "../status-switch.js?v=406798df58"; // Adam 2026-11-12: In / Out / Auto
-import { onSitePage } from "../tabs.js?v=406798df58"; // the one is-site check
-import { parsePct } from "../lineup.js?v=406798df58";
-import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js?v=406798df58";
-import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=406798df58";
-import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js?v=406798df58"; // A10: the one exposure table's sort and Seat filter
-import { rememberedExp, saveExp } from "./view-memory.js?v=406798df58"; // A9: kept per game in the browser's one memory
+import { isSampleMode } from "../api.js?v=8fe37afc6f";
+import { bumpControlHtml, bumpFigureOnlyHtml, wireBumpButtons, bumpPatch } from "../bump-control.js?v=8fe37afc6f"; // Adam 2026-10-22: ± bump on the pool rows' projection (its own column since A1)
+import { rowResetPatch } from "../row-reset.js?v=8fe37afc6f"; // B12 (round 3): the row's reset
+import { resetXHtml } from "../typed-proj.js?v=8fe37afc6f";
+import { limitsCrossed } from "../limit-cross.js?v=8fe37afc6f"; // item 18
+import { wireLimitBox, flushOpenLimit, limitRefusals } from "../limit-box.js?v=8fe37afc6f"; // A3 (round 4): the pool's Min % and Max % boxes save when they close, as classic's do
+import { projEditHtml, ownEditHtml, isTyped, starHtml } from "./pool-edit.js?v=8fe37afc6f"; // B2, B3: the star, the typed Proj and Own
+import { statusSwitchHtml } from "../status-switch.js?v=8fe37afc6f"; // Adam 2026-11-12: In / Out / Auto
+import { onSitePage } from "../tabs.js?v=8fe37afc6f"; // the one is-site check
+import { parsePct } from "../lineup.js?v=8fe37afc6f";
+import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js?v=8fe37afc6f";
+import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=8fe37afc6f";
+import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js?v=8fe37afc6f"; // A10: the one exposure table's sort and Seat filter
+import { rememberedExp, saveExp } from "./view-memory.js?v=8fe37afc6f"; // A9: kept per game in the browser's one memory
 const persistExp = () => saveExp(opt.key, opt.exp);
-import { getShowdowns, supports, stopShowdownLineupGenerate, canStopShowdownLineupGenerate } from "./api.js?v=406798df58"; // supports: D71, what the public site implements
-import { afterBuildingDelay, goSitsBelow, stopFailure } from "../lineup-stop.js?v=406798df58";
-import { createNoticeController } from "../build-notice.js?v=406798df58"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Make row is off screen
-import { answerTone } from "../row-message.js?v=406798df58";
-import { resyncMeterExcludes } from "./lineup-meter.js?v=406798df58";
-import { resyncSwapsExcludes } from "./lineup-swaps.js?v=406798df58";
-import { requestFailureText } from "./read-json.js?v=406798df58"; // the one JSON reader (🔵 866b0ce B3, B4)
+import { getShowdowns, supports, stopShowdownLineupGenerate, canStopShowdownLineupGenerate } from "./api.js?v=8fe37afc6f"; // supports: D71, what the public site implements
+import { afterBuildingDelay, goSitsBelow, stopFailure } from "../lineup-stop.js?v=8fe37afc6f";
+import { createNoticeController } from "../build-notice.js?v=8fe37afc6f"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Make row is off screen
+import { answerTone } from "../row-message.js?v=8fe37afc6f";
+import { resyncMeterExcludes } from "./lineup-meter.js?v=8fe37afc6f";
+import { resyncSwapsExcludes } from "./lineup-swaps.js?v=8fe37afc6f";
+import { requestFailureText } from "./read-json.js?v=8fe37afc6f"; // the one JSON reader (🔵 866b0ce B3, B4)
 import {
   postShowdownGenerate,
   putShowdownOverrides,
@@ -34,17 +34,17 @@ import {
   resultsFromAnswer,
   savedKeysOf,
   saveBody,
-} from "./optimizer-requests.js?v=406798df58"; // the requests and plain shapes, moved out in round 4
-import * as S from "./optimizer-state.js?v=406798df58";
-import * as V from "./optimizer-view.js?v=406798df58";
-import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js?v=406798df58"; // each tab's own batch and messages
-import { keepBuild, newestKept, savedKeySet, isSaved } from "./lineups-store.js?v=406798df58"; // the Lineups tab's kept builds: a finished build goes there, not onto this screen
-import { openLineupsRecent } from "./lineups-nav.js?v=406798df58";
-import { revealBuilt } from "../look-lineups.js?v=406798df58";
-import { wireStacks, stacksProblem } from "./stacks-view.js?v=406798df58";
-import { wireRules, markBuildRulesOff } from "./rules-view.js?v=406798df58"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { repaintFillHolder } from "./gpp-fill.js?v=406798df58"; // a stack change empties a Fill the rest panel asked under the old stacks
-import { clearStaleHints } from "./gpp-hint.js?v=406798df58"; // and the hint lines // the Stacks block (Adam 8:25 PM 12-24)
+} from "./optimizer-requests.js?v=8fe37afc6f"; // the requests and plain shapes, moved out in round 4
+import * as S from "./optimizer-state.js?v=8fe37afc6f";
+import * as V from "./optimizer-view.js?v=8fe37afc6f";
+import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js?v=8fe37afc6f"; // each tab's own batch and messages
+import { keepBuild, newestKept, savedKeySet, isSaved } from "./lineups-store.js?v=8fe37afc6f"; // the Lineups tab's kept builds: a finished build goes there, not onto this screen
+import { openLineupsRecent } from "./lineups-nav.js?v=8fe37afc6f";
+import { revealBuilt } from "../look-lineups.js?v=8fe37afc6f";
+import { wireStacks, stacksProblem } from "./stacks-view.js?v=8fe37afc6f";
+import { wireRules, markBuildRulesOff } from "./rules-view.js?v=8fe37afc6f"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { repaintFillHolder } from "./gpp-fill.js?v=8fe37afc6f"; // a stack change empties a Fill the rest panel asked under the old stacks
+import { clearStaleHints } from "./gpp-hint.js?v=8fe37afc6f"; // and the hint lines // the Stacks block (Adam 8:25 PM 12-24)
 
 const browserStorage = () => window.localStorage;
 const BUSY_TEXT = "Lineups are already being made; try again when that finishes.";
