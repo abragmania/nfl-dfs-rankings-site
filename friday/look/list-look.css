@@ -526,13 +526,63 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl #gamestrip .games { flex: 1 1 100%; }
   html body .nl #gamestrip .gs-toggle:is(.gs-toggle) { flex: 1 1 100%; min-height: 1.25rem; text-align: right; white-space: nowrap; }
 }
-/* QB stacks: a man's name always shows whole (Adam 12:07 PM 12-27: the narrower panel had squeezed every name away). The team's logo stands in the column's title, the three
-   buttons are set closer, and a long name takes a second line, never a cut. */
-.nl .opt .qbs-pl { gap: 0.3125rem; }
-.nl .opt .qbs-pl > :is(img, .player-logo, .logo, .opt-tlogo) { display: none; }
-.nl .opt .qbs-pl .qbs-pname { flex: 1 1 5rem; min-width: 5rem; overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.15; color: var(--tx); font-weight: 600; }
-.nl .opt .qbs-item .qbs-name { flex: 0 0 auto; overflow: visible; }
-.nl .opt .qbs-pl .qbs-seg-btn { padding: 0.0625rem 0.25rem; font-size: 0.6875rem; letter-spacing: -0.02em; }
+.sdl-main > .sdl-more { display: block; margin: 0.75rem auto; }
+/* QB stacks, laid out for the one-column panel: a row per quarterback, his players under it in even columns, each man on one line with his whole name (a long one in smaller type, then
+   as its short form). Lock and Exclude are the player list's icons. */
+.nl .opt .qbs-block { grid-column: 1 / -1; margin: 0; padding: 0; }
+.nl .opt .qbs-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--ln, #232328); }
+.nl .opt .qbs-item .qbs-toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 1.5rem; }
+.nl .opt .qbs-item .qbs-name { flex: 0 0 auto; overflow: visible; font-size: 0.875rem; font-weight: 700; color: var(--tx); }
+.nl .opt .qbs-item .meta-pill { padding: 0; border: 0; background: none; color: var(--mu); font-size: 0.75rem; overflow: visible; }
+.nl .opt button.qbs-set { margin-left: auto; padding: 0.1875rem 0.5rem; border: 1px solid var(--ln2, #34343b); color: var(--tx); font-size: 0.75rem; text-decoration: none; }
+.nl .opt button.qbs-set:hover, .nl .opt button.qbs-set[aria-expanded="true"] { border-color: var(--am); color: var(--am); }
+.nl .opt .qbs-item .qbs-sum { margin: 0 0 0 2rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--am); font-size: 0.75rem; }
+.nl .opt .qbs-panel { margin: 0; padding: 0 0 0.75rem; border: 0; border-radius: 0; background: none; }
+.nl .opt .qbs-head { justify-content: flex-end; gap: 0.875rem; margin: 0; max-width: none; order: 1; }
+.nl .opt .qbs-head > :not(.qbs-link), .nl .opt .qbs-head .qbs-close { display: none; }
+.nl .opt .qbs-panel { display: flex; flex-direction: column; gap: 0.625rem; }
+.nl .opt .qbs-link { color: var(--mu); font-size: 0.75rem; text-decoration: none; }
+.nl .opt .qbs-link:hover { color: var(--am); }
+.nl .opt .qbs-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.25rem 0 0; }
+.nl .opt .qbs-opt-side { flex-direction: row; align-items: center; }
+.nl .opt .qbs-opt { gap: 0.3125rem; min-width: 0; }
+.nl .opt .qbs-opt .opt-set-label { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 0; color: var(--mu); font-size: 0.75rem; }
+.nl .opt .qbs-side-hint { display: none; }
+.nl .opt .opt-input.qbs-num { width: 2rem; height: 1.625rem; padding: 0 !important; text-align: center !important; appearance: textfield; }
+.nl .opt .qbs-num::-webkit-inner-spin-button { display: none; }
+.nl .opt .qbs-who > .qbs-short, .nl .opt .qbs-who.is-short > .qbs-pname { display: none; }
+.nl .opt .qbs-who.is-short > .qbs-short { display: inline; overflow: hidden; white-space: nowrap; color: var(--tx); font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.nl .opt .qbs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; gap: 0.75rem 1.5rem; padding: 0; }
+.nl .opt :is(.qbs-pl, .qbs-col-title) { display: grid; grid-template-columns: 1.625rem minmax(0, 1fr) 3.125rem 2.125rem 3.625rem; align-items: center; gap: 0 0.375rem; }
+.nl .opt .qbs-col-title { padding: 0 0 0.25rem; margin: 0; border-bottom: 1px solid var(--ln2, #34343b); color: var(--tx); font-size: 0.75rem; }
+.nl .opt .qbs-col-title > .team-chip-mini { display: none; }
+.nl .opt .qbs-col-title .qbs-h { text-align: right; color: var(--mu); font-weight: 400; font-size: 0.6875rem; }
+.nl .opt .qbs-pl { min-height: 1.875rem; padding: 0.125rem 0; }
+.nl .opt .qbs-pl + .qbs-pl { border-top: 1px solid var(--ln, #232328); }
+.nl .opt .qbs-pos { font-size: 0.6875rem; font-weight: 700; color: var(--mu); }
+.nl .opt .qbs-pos[data-pos="RB"] { color: var(--pc-rb); }
+.nl .opt .qbs-pos[data-pos="WR"] { color: var(--pc-wr); }
+.nl .opt .qbs-pos[data-pos="TE"] { color: var(--pc-te); }
+.nl .opt .qbs-who { display: flex; align-items: center; gap: 0.3125rem; min-width: 0; }
+.nl .opt .qbs-who > :is(img, .player-logo, .logo, .opt-tlogo) { display: none; }
+.nl .opt .qbs-who .qbs-pname { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; line-height: 1.15; color: var(--tx); font-size: 0.8125rem; font-weight: 600; }
+.nl .opt :is(.qbs-sal, .qbs-proj) { min-width: 0; margin: 0; font-size: 0.75rem; color: var(--mu); text-align: right; }
+.nl .opt .qbs-proj { color: var(--tx); font-weight: 600; }
+.nl .opt .qbs-seg { display: flex; justify-content: flex-end; gap: 0.375rem; border: 0; border-radius: 0; overflow: visible; }
+.nl .opt .qbs-seg-btn { display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 1px solid var(--ln2, #34343b); background: none; color: var(--mu); font-size: 0; line-height: 0; }
+.nl .opt .qbs-seg-btn.qbs-avail { display: none; }
+.nl .opt .qbs-seg-btn:not(:disabled):hover { color: var(--tx); border-color: var(--mu); }
+.nl .opt .qbs-seg-btn.on.qbs-must { border-color: var(--gr); color: var(--gr); background: #39e58c18; }
+.nl .opt .qbs-seg-btn.on.qbs-no { border-color: var(--rd); color: var(--rd); background: #ff4d5e18; }
+.nl .opt .qbs-pl:has(.qbs-no.on) :is(.qbs-pname, .qbs-short) { color: var(--mu); text-decoration: line-through; }
+@media (pointer: coarse) {
+  .nl .opt :is(.qbs-pl, .qbs-col-title) { grid-template-columns: 1.625rem minmax(0, 1fr) 3.125rem 2.125rem 5rem; }
+  .nl .opt .qbs-pl { min-height: 2.75rem; }
+  .nl .opt .qbs-seg-btn { width: 2.25rem; height: 2.25rem; }
+  .nl .opt button.qbs-set { min-height: 2.25rem; }
+  .nl .opt .qbs-link { min-height: 2.25rem; }
+  .nl .opt .opt-input.qbs-num { height: 2.25rem; }
+}
 /* A laptop-width window: the player table fills its box, and the Season and Week box is as wide as its words. */
 @media (min-width: 1180px) and (max-width: 1830px) and (pointer: fine) {
   html body:not(.fs-list) .nl .work .tbl > table.lineup-pool-table { width: 100%; }

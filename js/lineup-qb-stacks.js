@@ -1,8 +1,9 @@
 // RULES.md D73 (amended 2026-10-17): per-QB stack settings, entry { min, max, oppMin, oppMax, players }; null = blank = follow the global (server/lineup/qb-stacks.js).
-import { escapeHtml, money, dec1 } from "./format.js?v=a8cbcb7add";
-import { rowIsOut } from "./table.js?v=a8cbcb7add";
-import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=a8cbcb7add";
-import { hasRealProjection } from "./state.js?v=a8cbcb7add";
+import { escapeHtml, money, dec1 } from "./format.js?v=eebcaa4ed1";
+import { rowIsOut, opponentLabel } from "./table.js?v=eebcaa4ed1";
+import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=eebcaa4ed1";
+import { hasRealProjection } from "./state.js?v=eebcaa4ed1";
+import { LOCK_ICON, EXCLUDE_ICON, shortName } from "./look-row.js?v=eebcaa4ed1"; // the player list's own two icons, so a lock reads the same here
 
 export const SKILL_POS = Object.freeze(["RB", "WR", "TE"]);
 export const SPREAD_HINT = "Max 20% per DST";
@@ -204,7 +205,7 @@ export function qbListHtml(qbRows, qbs, lockedIdList) {
       // A7: the name opens his card (data-card-id on the item); only the `Set up` button opens or closes the panel.
       if (qbIsOut(qb, lockedIdList))
         return `<div class="qbs-item qbs-out" data-card-id="${id}"><div class="qbs-toggle qbs-dead">${playerLineHtml(qb, { nameCls: "qbs-name", titled: true, tag: "out" })}</div></div>`;
-      return `<div class="qbs-item" data-card-id="${id}"><div class="qbs-toggle">${playerLineHtml(qb, { nameCls: "qbs-name", titled: true, tag: "out" })}<button type="button" class="qbs-set" data-qbs="toggle" data-qb="${id}" aria-expanded="${open ? "true" : "false"}">Set up ${open ? "▾" : "▸"}</button></div>${sumHtml(String(qb.id), qbs.entries[String(qb.id)])}</div>`;
+      return `<div class="qbs-item" data-card-id="${id}"><div class="qbs-toggle">${playerLineHtml(qb, { nameCls: "qbs-name", titled: true, tag: "out", pill: false })}<span class="meta-pill">${escapeHtml(opponentLabel(qb) ?? "")}</span><button type="button" class="qbs-set" data-qbs="toggle" data-qb="${id}" aria-expanded="${open ? "true" : "false"}">Set up ${open ? "▾" : "▸"}</button></div>${sumHtml(String(qb.id), qbs.entries[String(qb.id)])}</div>`;
     })
     .join("");
   return `<div class="opt-set qbs-block">${rows}</div>`;
@@ -214,7 +215,7 @@ function segHtml(attrs, options, current) {
   const btns = options
     .map(
       ([value, label]) =>
-        `<button type="button" class="qbs-seg-btn qbs-${value}${current === value ? " on" : ""}" ${attrs} data-value="${value}" aria-pressed="${current === value ? "true" : "false"}">${label}</button>`,
+        `<button type="button" class="qbs-seg-btn qbs-${value}${current === value ? " on" : ""}" ${attrs} data-value="${value}" aria-pressed="${current === value ? "true" : "false"}" title="${CHOICE_TITLE[value]}">${label}${CHOICE_ICON[value]}</button>`,
     )
     .join("");
   return `<span class="qbs-seg" role="group">${btns}</span>`;
@@ -226,19 +227,29 @@ const PLAYER_CHOICES = [
   ["no", "Exclude"],
 ]; // the stored values stay must / avail / no; only the words are the standard's (C18)
 
+// Lock and Exclude are drawn as the player list's icons and Allow is neither one lit (list-look.css hides its button): a second press on a lit icon goes back to it.
+const CHOICE_ICON = Object.freeze({ must: LOCK_ICON, avail: "", no: EXCLUDE_ICON });
+const CHOICE_TITLE = Object.freeze({
+  must: "In every lineup of this quarterback",
+  avail: "Allowed",
+  no: "Never with this quarterback",
+});
+
 function outControlHtml(choice) {
   const btns = PLAYER_CHOICES.map(
     ([value, label]) =>
-      `<button type="button" class="qbs-seg-btn qbs-${value}${choice === value ? " on" : ""}" disabled tabindex="-1">${label}</button>`,
+      `<button type="button" class="qbs-seg-btn qbs-${value}${choice === value ? " on" : ""}" disabled tabindex="-1">${label}${CHOICE_ICON[value]}</button>`,
   ).join("");
   return isChoice(choice)
     ? `<span class="qbs-seg qbs-ro" title="Ruled out: left out of the lineups">${btns}</span>`
     : `<span class="qbs-seg qbs-ph" aria-hidden="true">${btns}</span>`;
 }
 
-const projected = (r) => hasRealProjection(r) && Number(r.proj) > 0;
+// Under 2 points nobody stacks him (rules repo 1:18 PM 12-27): such a man waits behind Show all unless he is locked or excluded.
+const STACK_PROJ_FLOOR = 2;
+const projected = (r) => hasRealProjection(r) && Number(r.proj) >= STACK_PROJ_FLOOR;
 
-// D45/D52 (2026-10-16): projection above 0 shows, a marked player always, the rest behind "Show all".
+// A man at the floor or above shows, a marked player always, the rest behind "Show all".
 export function panelPlayers(rows, team, e, showAll) {
   const all = (rows ?? [])
     .filter((r) => SKILL_POS.includes(upper(r.pos)) && upper(r.team) === team)
@@ -255,11 +266,11 @@ function playerColumnHtml(title, team, list, e, qbId) {
       const control = out
         ? outControlHtml(choice)
         : segHtml(`data-qbs="pl" data-qb="${qbId}" data-pid="${escapeHtml(String(r.id))}"`, PLAYER_CHOICES, choice);
-      return `<div class="qbs-pl${out ? " qbs-out" : ""}" data-card-id="${escapeHtml(String(r.id))}"><span class="qbs-pos">${escapeHtml(upper(r.pos))}</span>${playerLineHtml(r, { nameCls: "qbs-pname", titled: true, pill: false, tag: "out" })}<span class="qbs-sal">${money(r.salary)}</span><span class="qbs-proj">${dec1(r.proj) ?? "—"}</span>${control}</div>`;
+      return `<div class="qbs-pl${out ? " qbs-out" : ""}" data-card-id="${escapeHtml(String(r.id))}"><span class="qbs-pos" data-pos="${escapeHtml(upper(r.pos))}">${escapeHtml(upper(r.pos))}</span><span class="qbs-who">${playerLineHtml(r, { nameCls: "qbs-pname", titled: true, pill: false, tag: "out" })}<span class="qbs-short pc-name" title="${escapeHtml(r.name ?? "")}">${escapeHtml(shortName(r.name))}</span></span><span class="qbs-sal">${money(r.salary)}</span><span class="qbs-proj">${dec1(r.proj) ?? "—"}</span>${control}</div>`;
     })
     .join("");
   const empty = list.all.length ? "None with a projection." : "None on the board.";
-  return `<div class="qbs-col"><div class="qbs-col-title">${teamLogoHtml(team, "opt-tlogo", 16)}${teamChipHtml(team)}<span>${escapeHtml(title)}</span></div>${html || `<div class="opt-set-hint">${empty}</div>`}</div>`;
+  return `<div class="qbs-col"><div class="qbs-col-title">${teamLogoHtml(team, "opt-tlogo", 16)}${teamChipHtml(team)}<span>${escapeHtml(title)}</span>${list.shown.length ? `<span class="qbs-h">Sal</span><span class="qbs-h">Proj</span>` : ""}</div>${html || `<div class="opt-set-hint">${empty}</div>`}</div>`;
 }
 
 const BOXES = Object.freeze({
@@ -291,7 +302,7 @@ export function qbPanelsHtml(qbRows, qbs, g, rows, ownMax, oppMax, lockedIdList)
         const noun = side === "own" ? "teammates" : "opponents";
         const box = (which, value, placeholder, word) =>
           `<span class="opt-numbox"><input type="number" min="0" max="${top}" class="opt-input opt-input-num qbs-num" data-qbs="${which}" data-qb="${id}" value="${value ?? ""}" placeholder="${placeholder}" aria-label="${word} ${noun} for ${escapeHtml(qb.name)}" /></span>`;
-        return `<span class="qbs-opt qbs-opt-side"><span class="qbs-opt"><span class="opt-set-label">${title}</span>${box(minKey, e[minField], view.minPh, "Minimum")}<span class="opt-unit">to</span>${box(maxKey, e[maxField], view.maxPh, "Maximum")}</span><span class="opt-set-hint qbs-side-hint" data-qb="${id}" data-side="${side}">${escapeHtml(view.hint)}</span></span>`;
+        return `<span class="qbs-opt qbs-opt-side" title="${escapeHtml(view.hint)}"><span class="qbs-opt"><span class="opt-set-label">${title}</span>${box(minKey, e[minField], view.minPh, "Minimum")}<span class="opt-unit">to</span>${box(maxKey, e[maxField], view.maxPh, "Maximum")}</span><span class="opt-set-hint qbs-side-hint" data-qb="${id}" data-side="${side}">${escapeHtml(view.hint)}</span></span>`;
       };
       return `<section class="opt-group opt-group-wide qbs-panel" data-qb="${id}">
         <div class="qbs-head" data-card-id="${id}">${playerLineHtml(qb, { nameCls: "qbs-head-name", tag: "out" })}${sumHtml(idRaw, qbs.entries[idRaw])}<span class="qbs-grow"></span>${more}<button type="button" class="qbs-link qbs-reset" data-qbs="reset" data-qb="${id}"${qbs.entries[idRaw] ? "" : " hidden"}>Reset</button><button type="button" class="qbs-link qbs-close" data-qbs="toggle" data-qb="${id}">Close ▾</button></div>
@@ -299,7 +310,7 @@ export function qbPanelsHtml(qbRows, qbs, g, rows, ownMax, oppMax, lockedIdList)
           ${sideHtml("own", "Teammates", "min", "max", ownMax)}
           ${sideHtml("opp", "Opponents", "omin", "omax", oppMax)}
         </div>
-        <div class="qbs-cols">${playerColumnHtml(`${team} (his team)`, team, own, e, id)}${playerColumnHtml(`${opp} (the team he faces)`, opp, their, e, id)}</div>
+        <div class="qbs-cols">${playerColumnHtml(`${team} (his team)`, team, own, e, id)}${playerColumnHtml(`${opp} (opponent)`, opp, their, e, id)}</div>
       </section>`;
     })
     .join("");
@@ -346,7 +357,8 @@ export function wireQbStacks(root, ctx) {
       delete ctx.qbs.entries[qbId];
       ctx.commit();
     } else if (kind === "pl") {
-      editEntry(ctx.qbs.entries, qbId, { player: el.dataset.pid, choice: el.dataset.value });
+      const lit = (entryView(ctx.qbs.entries, qbId).players[el.dataset.pid] ?? "avail") === el.dataset.value;
+      editEntry(ctx.qbs.entries, qbId, { player: el.dataset.pid, choice: lit ? "avail" : el.dataset.value });
       ctx.commit();
     }
   });

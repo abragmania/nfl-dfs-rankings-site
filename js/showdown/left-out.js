@@ -4,21 +4,21 @@
 // The roster rules are checked here because server/lineup/showdown-multi.js checkShowdownLineup and showdown.js rosterable cannot reach the browser; tests/showdown-left-out.test.mjs
 // runs every way in through both, so the two copies cannot drift apart.
 // The live app serves this file (server.js SHARED_SERVER_FILES); the published copy needs tools/publish.mjs PAGE_MODULES_WITH_SERVER_IMPORTS. A man out unless revived on this tab.
-import { rowIsOut } from "../../server/rank/sidelined.js?v=a8cbcb7add";
+import { rowIsOut } from "../../server/rank/sidelined.js?v=eebcaa4ed1";
 
 /** TwoGun's median as the Cash build reads it: a copy of server/lineup/cash.js medianOf, which the app does not serve to the browser (tests/showdown-left-out.test.mjs compares them). */
 export function medianOf(row) {
   const median = typeof row?.tg?.median === "number" && Number.isFinite(row.tg.median) ? row.tg.median : null;
   return median !== null && rowIsOut(row) ? 0 : median;
 }
-import { money } from "../format.js?v=a8cbcb7add";
-import { showdownFillCost } from "../lineup-fit.js?v=a8cbcb7add";
-import { shownTotal } from "../totals.js?v=a8cbcb7add";
-import { playerFigures } from "./lineup-meter.js?v=a8cbcb7add";
-import { SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=a8cbcb7add";
-import { boardIndex, TEAM_OPTIONS, DEFAULT_MAX_PER_TEAM } from "./optimizer-state.js?v=a8cbcb7add";
+import { money } from "../format.js?v=eebcaa4ed1";
+import { showdownFillCost } from "../lineup-fit.js?v=eebcaa4ed1";
+import { shownTotal } from "../totals.js?v=eebcaa4ed1";
+import { playerFigures } from "./lineup-meter.js?v=eebcaa4ed1";
+import { SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=eebcaa4ed1";
+import { boardIndex, TEAM_OPTIONS, DEFAULT_MAX_PER_TEAM } from "./optimizer-state.js?v=eebcaa4ed1";
 
-import { HEAVILY_OWNED_PCT } from "../left-out-rule.js?v=a8cbcb7add"; // the lead's setting for "heavily owned", one copy for both Optimizers
+import { HEAVILY_OWNED_PCT } from "../left-out-rule.js?v=eebcaa4ed1"; // the lead's setting for "heavily owned", one copy for both Optimizers
 export { HEAVILY_OWNED_PCT };
 const MAX_LISTED = 3; // Part F, Adam's steer: one to three men only
 

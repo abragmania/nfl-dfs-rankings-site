@@ -4,7 +4,7 @@
 // The words are optimizer standard D15 and D18 (2026-11-03): after a second the button reads "Building...", the message "Finding the best
 // lineups" (no "(N of M)": neither NFL build reports progress), the button "Stop", then "Stopping..." once it is pressed; a Stop the server
 // did not hear shows "Could not reach the server to stop. The build is still running." under it.
-import { escapeHtml } from "./format.js?v=f138bcf5d5";
+import { escapeHtml } from "./format.js?v=e3daa474a1";
 
 export const BUILDING_SHOW_MS = 1000;
 export const BUILDING_LABEL = "Building...";

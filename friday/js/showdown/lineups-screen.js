@@ -1,19 +1,19 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=f138bcf5d5";
-import { nextExpSort } from "../lineup-exposure.js?v=f138bcf5d5";
-import { heightVar } from "../pin-list.js?v=f138bcf5d5";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=f138bcf5d5";
-import { uniqueSavedName } from "../lineup.js?v=f138bcf5d5";
-import { postShowdownLineup } from "./api.js?v=f138bcf5d5";
-import { requestFailureText } from "./read-json.js?v=f138bcf5d5";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=f138bcf5d5";
-import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=f138bcf5d5";
-import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=f138bcf5d5";
-import { cardMeterHtml } from "./optimizer-view.js?v=f138bcf5d5";
-import { saveExp } from "./view-memory.js?v=f138bcf5d5";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=f138bcf5d5";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=e3daa474a1";
+import { nextExpSort } from "../lineup-exposure.js?v=e3daa474a1";
+import { heightVar } from "../pin-list.js?v=e3daa474a1";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=e3daa474a1";
+import { uniqueSavedName } from "../lineup.js?v=e3daa474a1";
+import { postShowdownLineup } from "./api.js?v=e3daa474a1";
+import { requestFailureText } from "./read-json.js?v=e3daa474a1";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=e3daa474a1";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=e3daa474a1";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=e3daa474a1";
+import { cardMeterHtml } from "./optimizer-view.js?v=e3daa474a1";
+import { saveExp } from "./view-memory.js?v=e3daa474a1";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=e3daa474a1";
 import {
   keptBuilds,
   keptNote,
@@ -26,8 +26,8 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=f138bcf5d5";
-import { takeWantedView } from "./lineups-nav.js?v=f138bcf5d5";
+} from "./lineups-store.js?v=e3daa474a1";
+import { takeWantedView } from "./lineups-nav.js?v=e3daa474a1";
 import {
   freshUi,
   controlBarHtml,
@@ -35,22 +35,22 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=f138bcf5d5";
-import { statusLineHtml } from "../row-message.js?v=f138bcf5d5";
-import { fitNames } from "../look-row.js?v=f138bcf5d5"; // NBA parity batch 7
-import { nextSort, wireSortFold } from "../lineup-sort.js?v=f138bcf5d5"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { openSetops } from "../lineup-view.js?v=f138bcf5d5";
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=f138bcf5d5";
+} from "./lineups-view.js?v=e3daa474a1";
+import { statusLineHtml } from "../row-message.js?v=e3daa474a1";
+import { fitNames } from "../look-row.js?v=e3daa474a1"; // NBA parity batch 7
+import { nextSort, wireSortFold } from "../lineup-sort.js?v=e3daa474a1"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { openSetops } from "../lineup-view.js?v=e3daa474a1";
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=e3daa474a1";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=f138bcf5d5"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=f138bcf5d5";
-import { wireSpots } from "../saved-spots.js?v=f138bcf5d5";
-import { showdownSpots } from "./sd-spots.js?v=f138bcf5d5"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=e3daa474a1"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=e3daa474a1";
+import { wireSpots } from "../saved-spots.js?v=e3daa474a1";
+import { showdownSpots } from "./sd-spots.js?v=e3daa474a1"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -113,6 +113,15 @@ const bodyHtml = (v) =>
     ? statusLineHtml(v.note, "warn")
     : viewBodyHtml(v);
 
+const CARD_STEP = 40; // as the classic Lineups page draws (look-lineups.js CARD_PAGE)
+let cardsDrawn = { key: "", n: CARD_STEP };
+/** How many cards the list on show draws: the first step for a list not drawn before. */
+function cardCap(key) {
+  const list = `${key}:${ui.view ?? ""}:${ui.mode ?? ""}`;
+  if (cardsDrawn.key !== list) cardsDrawn = { key: list, n: CARD_STEP };
+  return cardsDrawn.n;
+}
+
 function viewData(hands) {
   const { board, key } = last;
   // A new build makes the last message (a download's line, a save's answer) old news: it goes on the build's first draw.
@@ -139,6 +148,8 @@ function viewData(hands) {
     confirm: hands.confirm,
     busy: hands.busy, // a running save disables nothing: the next tap joins it
     gone,
+    cardCap: cardCap(key),
+    cardStep: CARD_STEP,
     cardOf: hands.cardOf,
     dk: hands.dk,
     spots: spotsOf(hands, key), // NBA parity batch 12: Spots on Saved (sd-spots.js)
@@ -262,6 +273,10 @@ function wireBar(container, hands) {
 function wireBody(body, hands) {
   // `body`: the tab's box (the body's controls are found by their own attributes)
   const { board, key } = last;
+  body.querySelector("[data-sdl-more]")?.addEventListener("click", () => {
+    cardsDrawn.n += CARD_STEP;
+    draw();
+  });
   body
     .querySelectorAll("[data-sd-opt-save]")
     .forEach((btn) => btn.addEventListener("click", () => saveBuilt([btn.dataset.sdOptSave])));

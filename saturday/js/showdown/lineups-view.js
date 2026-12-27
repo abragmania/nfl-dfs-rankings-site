@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=531899b308";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=531899b308";
-import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=531899b308";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=531899b308";
+import { escapeHtml } from "../format.js?v=999fbfed0a";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=999fbfed0a";
+import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=999fbfed0a";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=999fbfed0a";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=531899b308"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=531899b308";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=531899b308";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=531899b308";
-import { numberLineups } from "../lineup-tags.js?v=531899b308";
-import { lineupModeOf } from "../lineup-cash.js?v=531899b308";
-import { lineupTotals } from "../lineup-totals.js?v=531899b308";
-import { statusLineHtml } from "../row-message.js?v=531899b308";
-import { playerFigures } from "./lineup-meter.js?v=531899b308";
-import { findRow } from "./lineup-saved.js?v=531899b308";
-import { noLineHtml } from "../no-picks.js?v=531899b308"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=999fbfed0a"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=999fbfed0a";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=999fbfed0a";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=999fbfed0a";
+import { numberLineups } from "../lineup-tags.js?v=999fbfed0a";
+import { lineupModeOf } from "../lineup-cash.js?v=999fbfed0a";
+import { lineupTotals } from "../lineup-totals.js?v=999fbfed0a";
+import { statusLineHtml } from "../row-message.js?v=999fbfed0a";
+import { playerFigures } from "./lineup-meter.js?v=999fbfed0a";
+import { findRow } from "./lineup-saved.js?v=999fbfed0a";
+import { noLineHtml } from "../no-picks.js?v=999fbfed0a"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=531899b308"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=999fbfed0a"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,9 +44,9 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=531899b308";
-import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=531899b308";
-import { openSetops } from "../lineup-view.js?v=531899b308";
+} from "./lineups-store.js?v=999fbfed0a";
+import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=999fbfed0a";
+import { openSetops } from "../lineup-view.js?v=999fbfed0a";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -330,10 +330,13 @@ function recentBodyHtml(v) {
       )
     : ""; // no title of its own: the build's head already says which and when (tester's D26)
   const savedHere = (b, l) => isSaved(l, v.savedKeys[b.mode], v.personOf) || Boolean(ui.knownSaved?.has(l.uid)); // knownSaved: answered "already saved" while this page's list could not show the twin
+  let room = v.cardCap ?? Infinity; // cards left to draw, the newest build's first
   const blocks = shown
     .map(({ build: b, items }) => {
       const cash = b.mode === "cash";
-      const cards = items
+      const drawn = items.slice(0, room);
+      room -= drawn.length;
+      const cards = drawn
         .map((l) =>
           gone.has(l.uid)
             ? `<div class="sdl-gone" style="min-height:${gone.get(l.uid)}px">Discarded</div>`
@@ -368,7 +371,7 @@ function recentBodyHtml(v) {
   const toast = gone.size
     ? `<div class="sdl-toast" role="status">${gone.size} discarded<button type="button" class="sdl-btn" data-sdl-undo>Undo</button></div>`
     : "";
-  return `${saveAllHtml(unsaved, v.busy, kept(all).length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}</div></div>${toast}`;
+  return `${saveAllHtml(unsaved, v.busy, kept(all).length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}${moreCardsHtml(all.length - Math.min(all.length, v.cardCap ?? Infinity), v.cardStep)}</div></div>${toast}`;
 }
 
 /** Save all unsaved (N, the shown cards not yet saved), moved into the bar once drawn (lineups-screen.js seatActions): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09), none when every shown card is saved; and Download all, every shown lineup in one file Adam uploads (rules repo 3:12 AM 12-25). Each build's header also has its own Download. */
@@ -447,7 +450,12 @@ function savedBodyHtml(v) {
     total: shown.length,
     status: v.dk.status,
   });
-  return `${spTop}${dk}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups"><div class="saved-lineups-list sdl-cards">${shown.map(cardOf).join("")}</div></div></div>${sp ? spotFootHtml(sp) : ""}`;
+  return `${spTop}${dk}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups"><div class="saved-lineups-list sdl-cards">${shown
+    .slice(0, v.cardCap ?? Infinity)
+    .map(cardOf)
+    .join(
+      "",
+    )}</div>${moreCardsHtml(shown.length - Math.min(shown.length, v.cardCap ?? Infinity), v.cardStep)}</div></div>${sp ? spotFootHtml(sp) : ""}`;
 }
 
 /** NBA parity batch 12: the Spot filter over a list (every lineup with no spots adapter). */
@@ -502,6 +510,13 @@ function compareInput(v, view) {
   const shown = savedShown(v.saved.lineups, v.ui, v.board, v.spots ?? null); // NBA parity batch 12: the Spot filter narrows Compare too
   return { shown, bar: bar(shown.length, typed), none: noneOf(v.ui) };
 }
+
+// Every lineup drawn is laid out again on each redraw, so with 150 built a click took most of a second (12-27): a list draws `v.cardCap` cards and this button adds the next.
+// The exposure table, Save all and every Download still take the whole list, as on the classic Lineups page (look-lineups.js CARD_PAGE).
+const moreCardsHtml = (left, step) =>
+  left > 0
+    ? `<button type="button" class="sdl-btn sdl-more" data-sdl-more title="Every lineup already counts in the exposure, the saves and the downloads">Show ${Math.min(step, left)} more (${left} not drawn yet)</button>`
+    : "";
 
 /** The body under the bar: the sentences (a store note, a save's answer), the chosen men's chips, then the view; `v.compare(v, view, input)` draws the Compare screen instead while it is on (lineups-compare.js). */
 export function bodyHtml(v) {
