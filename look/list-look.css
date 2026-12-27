@@ -454,6 +454,9 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl .work > .opt.phone-open .lu.wk > * { box-sizing: border-box; width: auto; min-width: 0; margin: 0; grid-column: 1; }
   html body .nl .work > .opt.phone-open .lu.wk > .luh { grid-column: 1 / -1; grid-row: 1; justify-content: flex-start; gap: 1rem; padding: 0.5rem 0; }
   html body .nl .work > .opt.phone-open .lu.wk > .cap { grid-column: 2; grid-row: 2 / span 4; }
+  html body .nl .work > .opt.phone-open .lu.wk .cap .capt { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 0.75rem; max-width: 36rem; }
+  html body .nl .work > .opt.phone-open .lu.wk .cap .capt > :is(span, .tval, .perop, .overcap):is(:nth-child(n)) { flex: 0 0 auto; }
+  html body .nl .work > .opt.phone-open .lu.wk .cap .capt > span:empty { display: none; }
   html body .nl .work > .opt.phone-open .lu.wk > :not(.luh, .wkh, .wkr, .cap) { grid-column: 2; grid-row: 6 / span 3; }
   html body .nl .work > .opt.phone-open > .lu.wk ~ * { margin-left: 0.75rem; margin-right: 0.75rem; }
 }
@@ -506,10 +509,13 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   #log-panel .lg-t td.lg-at, #log-panel .lg-t th:first-child { padding-right: 0.375rem; }
   #log-panel .lg-t td.lg-fr, #log-panel .lg-t th:nth-child(6) { padding-right: 0.5rem; }
 }
-/* Showdown on a wide desktop: Columns stands beside Full screen, not on a line of its own over it. */
-@media (min-width: 1831px) and (pointer: fine) {
-  html .nl#sd-filterbar #sd-columns-slot, html .nl #sd-filterbar #sd-columns-slot { position: absolute; right: 6.75rem; bottom: 0; margin: 0; }
-  html .nl#sd-filterbar .fil > .fsslot, html .nl #sd-filterbar .fil > .fsslot { margin-left: 5rem; }
+/* Showdown on a desktop: Columns stands beside Full screen, not on a line of its own over it. It is tied to that button, so it follows it at every width; a browser that cannot do that keeps the old place. */
+@supports (anchor-name: --fs) {
+  @media (min-width: 901px) and (pointer: fine) {
+    #sd-filterbar .fsslot { anchor-name: --sd-fs; }
+    html .nl#sd-filterbar #sd-columns-slot, html .nl #sd-filterbar #sd-columns-slot { position: absolute; position-anchor: --sd-fs; top: anchor(top); right: calc(anchor(left) + 0.375rem); margin: 0; }
+    html .nl#sd-filterbar .fil > .fsslot, html .nl #sd-filterbar .fil > .fsslot { margin-left: 5rem; }
+  }
 }
 /* Compare's Summary: a man's logo stands on his name's line. */
 :is(#lineups, .cp-sd) .cp-l td .logo { display: inline-block; width: 0.9375rem; height: 0.9375rem; margin-right: 0.1875rem; vertical-align: -0.1875rem; }
@@ -519,4 +525,8 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl:not(.lineups-only) #gamestrip { flex-wrap: wrap; }
   html body .nl #gamestrip .games { flex: 1 1 100%; }
   html body .nl #gamestrip .gs-toggle:is(.gs-toggle) { flex: 1 1 100%; min-height: 1.25rem; text-align: right; white-space: nowrap; }
+}
+/* An iPad's Compare: the Grid and Top two stand side by side, as on a wide desktop; with many lineups they stack. */
+@media (min-width: 600px) and (max-width: 1180px) {
+  :is(#lineups, .cp-sd) .cp .cp-row:not(.cp-stack) { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); justify-content: start; gap: 1.25rem; align-items: start; }
 }

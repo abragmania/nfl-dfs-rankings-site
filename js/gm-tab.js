@@ -1,13 +1,13 @@
 // The GM tab: one game of the slate, the two offenses one above the other, each in six columns (gm-columns.js). Read
 // only: a club's depth order is NFLDepthCharts' (GET /api/depth/<team>; the site reads the same file itself), and every
 // salary, projection and Out is the board's. Any explanation is a hover that opens on a tap (tap-tip.js), never a line.
-import { getDepth } from "./api.js?v=aa440ef90b";
-import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=aa440ef90b";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=aa440ef90b";
-import { activeSlateGames, activeSlateRows } from "./state.js?v=aa440ef90b";
-import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=aa440ef90b";
-import { outTagHtml, statusTagsHtml } from "./table.js?v=aa440ef90b";
-import { gmColumns } from "./gm-columns.js?v=aa440ef90b";
+import { getDepth } from "./api.js?v=b5312e7a07";
+import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=b5312e7a07";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=b5312e7a07";
+import { activeSlateGames, activeSlateRows } from "./state.js?v=b5312e7a07";
+import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=b5312e7a07";
+import { outTagHtml, statusTagsHtml } from "./table.js?v=b5312e7a07";
+import { gmColumns } from "./gm-columns.js?v=b5312e7a07";
 
 let panel = null;
 let lastBoard = null;
