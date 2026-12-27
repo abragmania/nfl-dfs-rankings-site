@@ -6,8 +6,8 @@
 // { value, was, name, team, pos, at, by } }, log: [{ at, action, kind, sourceId, playerKey, name, from, to, by }] }.
 // This file is pure (no node: import) so the public site can run it in a browser (D71), as overrides/merge.js is;
 // the disk I/O lives in edits.js, which re-exports everything here.
-import { nameKey } from "../lib/names.js?v=f36369efad";
-import { KNOWN_IDS } from "./selection-core.js?v=f36369efad";
+import { nameKey } from "../lib/names.js?v=c2e9ff38e0";
+import { KNOWN_IDS } from "./selection-core.js?v=c2e9ff38e0";
 
 export const EDIT_KINDS = Object.freeze(["projection", "ownership", "sdOwnFlex", "sdOwnCpt"]);
 export const LOG_CAP = 500;

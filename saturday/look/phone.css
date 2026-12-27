@@ -1,0 +1,90 @@
+/* The phone view under 600 px wide: a clean top, a tab bar along the bottom, one job per screen (public/js/phone-bar.js). At 600 px and wider nothing here shows.
+   #classic-header is named twice where a rule must beat look.css's upright-phone header rules. G71: sizes in rem. */
+#phBar,#phMore,#phPick{display:none}
+
+@media (max-width:599px){
+  html:has(body.ph-on){scroll-padding-bottom:4rem}
+  html body.ph-on{--ph-bar:calc(3.625rem + env(safe-area-inset-bottom));padding-bottom:calc(var(--ph-bar) + 0.5rem)}
+
+  /* ---------- the top: brand and clock; the slates and the TwoGun switch; the data status, Pull now and Published ---------- */
+  html body.ph-on #classic-header#classic-header .top{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem 0.375rem;padding-top:0.25rem;padding-bottom:0.25rem}
+  html body.ph-on #classic-header#classic-header .top>:is(.vtabs,.themes,.grow){display:none}
+  html body.ph-on #classic-header#classic-header .top>#top-slates .mode-upload-tile{display:none} /* Upload Showdown is in More */
+  html body.ph-on #classic-header#classic-header .top::after{content:"";order:3;flex:1 0 100%;height:0;margin-top:-0.25rem}
+  html body.ph-on #classic-header#classic-header .top>.brand{order:0;flex:1 0 100%}
+  html body.ph-on #classic-header#classic-header .top>#top-slates{order:1;flex:1 1 auto;min-width:0}
+  html body.ph-on #classic-header#classic-header .top>#tg-mode,
+  html body.ph-on #classic-header#classic-header .top>.header-actions>#tg-mode{order:2;flex:0 0 auto;flex-direction:row;margin:0 0 0 auto}
+  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions{display:contents}
+  /* The tools are in More. */
+  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>:is(.upload-btn,#tracked-btn,#sd-tracked-btn,#refresh-btn,#sd-refresh-btn,#sd-salary-btn){display:none}
+  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.pull-group.pull-group{order:4;flex:1 1 12rem;min-width:0;display:flex;flex-wrap:nowrap;align-items:stretch;gap:0.25rem}
+  html body.ph-on[data-view="showdown"] #classic-header#classic-header .top>.header-actions.header-actions>.pull-group[data-only="classic"],
+  html body.ph-on:not([data-view="showdown"]) #classic-header#classic-header .top>.header-actions.header-actions>.pull-group[data-only="showdown"]{display:none}
+  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.site-published{order:5;flex:0 0 auto;max-width:3.25rem;margin-left:auto}
+  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.upload-info:not(:empty){order:6;flex:1 1 100%}
+  /* The pull panel opens whole just above the bar; a tap on the status closes it. */
+  html body.ph-on #classic-header#classic-header .top .pull-group .pnpanel.pnpanel{position:fixed;left:0.5rem;right:0.5rem;top:auto;bottom:calc(var(--ph-bar) + 0.5rem);width:auto;min-width:0;max-width:none;max-height:calc(100dvh - var(--ph-bar) - 9rem);overflow-y:auto;z-index:25}
+
+  /* ---------- the bottom bar ---------- */
+  html body.ph-on #phBar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:13;background:var(--p);border-top:0.125rem solid var(--am);padding-bottom:env(safe-area-inset-bottom)}
+  #phBar button{min-width:0;min-height:3.5rem;border:0;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.0625rem;padding:0.25rem 0;font-weight:600;font-size:0.6875rem}
+  #phBar button i{font-style:normal;font-size:1.125rem;line-height:1}
+  #phBar button span{white-space:nowrap}
+  #phBar button{position:relative}
+  #phBar button b{position:absolute;top:0.375rem;left:calc(50% + 0.625rem);font-size:0.6875rem;line-height:1;color:var(--am)} /* the built count sits beside the icon, so 500 fits too */
+  #phBar button.on b{color:#000}
+  #phBar button.on{background:var(--am);color:#000}
+
+  /* ---------- the More sheet, over the bar's right end ---------- */
+  html body.ph-on #phMore:not([hidden]){display:grid;gap:0.375rem;position:fixed;right:0.5rem;bottom:calc(var(--ph-bar) + 0.25rem);z-index:16;width:min(20rem,calc(100% - 1rem));max-height:calc(100dvh - var(--ph-bar) - 1rem);overflow-y:auto;overscroll-behavior:contain;padding:0.5rem;background:var(--p);border:0.125rem solid var(--am)}
+  #phMore button{min-height:2.75rem;border:1px solid var(--ln);background:var(--p2);color:var(--tx);font-weight:700;font-size:0.9375rem;text-align:left;padding:0 0.75rem}
+  #phMore .ph-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #phMore .ph-themes button{text-align:center;padding:0}
+  #phMore .ph-themes button.on{background:var(--am);color:#000}
+  html[data-theme="light"] :is(#phBar button.on,#phBar button.on b,#phMore .ph-themes button.on){color:#fff} /* Light's amber is brown: black on it was hard to read */
+  #phMore .ph-item.ph-gap{margin-top:0.375rem}
+  #phMore .ph-item[aria-disabled="true"]{color:var(--dim)}
+  #phMore .ph-why{margin:0;padding:0 0.25rem;font-size:0.8125rem;color:var(--am)}
+
+  /* ---------- "Pick from list" on the Players screen: the rule's own Done picking, over the bar ---------- */
+  html body.ph-on #phPick:not([hidden]){display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;position:fixed;left:0;right:0;bottom:var(--ph-bar);z-index:12;padding:0.375rem 0.5rem;background:var(--p);border-top:1px solid var(--am)}
+  #phPick span{flex:1 1 auto;min-width:0;color:var(--am);font-size:0.75rem}
+  #phPick button{min-height:2.75rem;padding:0 1rem;border:1px solid var(--am);background:none;color:var(--am);font-weight:700}
+
+  /* ---------- Build and Players: the one Optimizer tab, split ---------- */
+  html body.ph-on.ph-build .nl :is(#gamestrip,#updline,.work>.pool,.work>.sd-left,#sd-stamps,#sd-filterbar,.fs-strip){display:none}
+  html body.ph-on.ph-players .nl .work>aside.opt{display:none}
+  html body.ph-on .nl .opt>.opt-phone-toggle.opt-phone-toggle{display:none}
+  html body.ph-on.ph-build .nl .work>aside.opt{display:flex;flex-direction:column}
+  html body.ph-on.ph-build .nl .work>aside.opt>:is(.oh,.sd-opt-head){order:-3}
+  html body.ph-on.ph-build .nl .work>aside.opt>.topgo{order:-2}
+  html body.ph-on.ph-build .nl .work>aside.opt #sd-opt-results{order:-1}
+
+  /* The working lineup's figures take only the width they need, so a seated man's name is never cut on the narrowest phones. */
+  html body.ph-on .nl #opt-panel .lu.wk :is(.wkh,.wkr){grid-template-columns:2rem 1.25rem minmax(0,1fr) 3.125rem 2.25rem 2.75rem 1.5rem;column-gap:0.1875rem}
+  html body.ph-on .nl #opt-panel .lu.wk .pn{text-overflow:clip} /* a name a fraction of a pixel over reads whole; look-row.js shortens any longer one */
+  html body.ph-on .nl .opt .set4:is(.set4)>label>input[readonly]{width:6.875rem;padding-left:0.25rem;padding-right:0.25rem} /* "Projection" whole at the phone's 16px */
+
+  /* The lineup's totals are two lines: salary left and used, then per seat, Proj, Value and Own. */
+  html body.ph-on .nl .opt .lu.wk .cap .capt{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0.25rem 0.5rem}
+  html body.ph-on .nl .opt .lu.wk .cap .capt .of{display:none} /* the cap never changes, and Salary left says what is left of it */
+  html body.ph-on .nl .opt .lu.wk .cap .capt>span:nth-child(1){order:1;margin-right:1.5rem}
+  html body.ph-on .nl .opt .lu.wk .cap .capt>span:nth-child(2){order:0}
+  html body.ph-on .nl .opt .lu.wk .cap .capt>.perop{order:2;flex:0 0 auto}
+  html body.ph-on .nl .opt .lu.wk .cap .capt>span:nth-child(3){order:3}
+  html body.ph-on .nl .opt .lu.wk .cap .capt>.tval{order:4}
+  html body.ph-on .nl .opt .lu.wk .cap .capt>span:nth-child(4){order:5}
+
+  /* The seat chips over the list: Left and Proj end the last chips' line instead of taking one of their own. */
+  html body.ph-on .nl .lus{gap:0.125rem}
+  html body.ph-on .nl .lus-chips{display:contents}
+  html body.ph-on .nl .tbl table thead{top:var(--ph-strip,0px)} /* under the pinned chips, never over them */
+
+  /* A "Replace your working lineup?" or "Delete?" box hung off its button ran off the screen's edge: here it sits over the bar, whole. */
+  html body.ph-on .confirm-anchor>.inline-confirm{position:fixed;left:0.5rem;right:0.5rem;top:auto;bottom:calc(var(--ph-bar) + 0.5rem);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;white-space:normal}
+
+  /* ---------- nothing sits behind the bar ---------- */
+  html body.ph-on .nl .toast{bottom:calc(var(--ph-bar) + 0.5rem)}
+  html body.ph-on #sd-lineups-panel.nl .sdl-toast{bottom:calc(var(--ph-bar) + 0.5rem)}
+}

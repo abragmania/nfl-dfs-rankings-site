@@ -17,26 +17,26 @@ import {
   pairBreak,
   lockedQbBlocksRow,
   qbEntryByKey,
-} from "./multi.js?v=f36369efad";
-import { retiredObjectiveNote } from "./optimize.js?v=f36369efad";
-import { OBJECTIVES } from "./objectives.js?v=f36369efad";
-import { validateIdArray } from "./id-checks.js?v=f36369efad";
-import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=f36369efad";
-import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=f36369efad";
-import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=f36369efad";
-import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=f36369efad";
-import { validateLineupRules } from "./if-rules.js?v=f36369efad"; // group limits and if-then rules (Adam 2:13 PM 12-24)
-import { fastSettingError } from "./build-control.js?v=f36369efad"; // the Fast build's one check, classic and Showdown
-import { lineupModeOf } from "../lineups/validate.js?v=f36369efad";
+} from "./multi.js?v=c2e9ff38e0";
+import { retiredObjectiveNote } from "./optimize.js?v=c2e9ff38e0";
+import { OBJECTIVES } from "./objectives.js?v=c2e9ff38e0";
+import { validateIdArray } from "./id-checks.js?v=c2e9ff38e0";
+import { CEILING_REMOVED_SENTENCE } from "./objective.js?v=c2e9ff38e0";
+import { validateQbStacks, heldStackLocks } from "./qb-stacks.js?v=c2e9ff38e0";
+import { slotsFull, lockedSlotWords, minSlotProblem } from "./soft.js?v=c2e9ff38e0";
+import { medianOf, CASH_NOTES, COUNT_RULES_CASH_SENTENCE, LINEUP_RULES_CASH_SENTENCE } from "./cash.js?v=c2e9ff38e0";
+import { validateLineupRules } from "./if-rules.js?v=c2e9ff38e0"; // group limits and if-then rules (Adam 2:13 PM 12-24)
+import { fastSettingError } from "./build-control.js?v=c2e9ff38e0"; // the Fast build's one check, classic and Showdown
+import { lineupModeOf } from "../lineups/validate.js?v=c2e9ff38e0";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=f36369efad";
-import { validateCountRules, poolShortfalls } from "./count-rules.js?v=f36369efad";
-import { applyNo } from "./no-list.js?v=f36369efad";
-import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=f36369efad"; // R88 Max total own
+} from "./sd-variance.js?v=c2e9ff38e0";
+import { validateCountRules, poolShortfalls } from "./count-rules.js?v=c2e9ff38e0";
+import { applyNo } from "./no-list.js?v=c2e9ff38e0";
+import { maxTotalOwnError, MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=c2e9ff38e0"; // R88 Max total own
 
 // An older saved request may still carry the D55 rule keys D73 replaced; they are accepted (and must be booleans).
 const GENERATE_RULE_KEYS = [...RULE_KEYS, ...LEGACY_RULE_KEYS];

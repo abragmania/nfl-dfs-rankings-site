@@ -517,7 +517,7 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
 @media (max-width:900px){
   /* The panel is one closed line above the player list until it is opened. */
   .nl .opt-phone-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:2.5rem;padding:0.5rem 0.75rem;background:var(--p2);border:1px solid var(--am);color:var(--tx);font-weight:700;font-size:0.8125rem;text-align:left;cursor:pointer}
-  .nl .opt:not(.phone-open)>:not(.opt-phone-toggle){display:none}
+  .nl .opt:not(.phone-open):not(:where(body.ph-on .opt))>:not(.opt-phone-toggle){display:none} /* a phone's Build screen shows the panel open (phone.css) */
   /* Opened, the working lineup comes last, right above the filter bar and the player list its seats are filled from (walkthrough friction: it sat far from the pool). */
   .nl .opt.phone-open{display:flex;flex-direction:column}
   .nl .opt.phone-open>.lu.wk{order:1}
@@ -788,7 +788,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .tbl :is(#thead th.k-tg,#tbody td.tg-col){padding-left:0.25rem;padding-right:0.25rem}
   .nl .opt .lu.wk{max-width:30rem} /* the lineup slots never run across the screen */
   .nl .opt-phone-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:2.75rem;padding:0.5rem 0.75rem;background:var(--p2);border:1px solid var(--am);color:var(--tx);font-weight:700;font-size:0.875rem;text-align:left;cursor:pointer}
-  .nl .opt:not(.phone-open)>:not(.opt-phone-toggle){display:none}
+  .nl .opt:not(.phone-open):not(:where(body.ph-on .opt))>:not(.opt-phone-toggle){display:none}
   .nl .work>.opt,.nl .work.sd-work>.opt{position:static;max-height:none;overflow:visible}
   .nl .lus{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem 0.75rem;padding:0.375rem 0;border-top:1px solid var(--ln);background:var(--bg)}
   .nl .lus-chips{display:flex;flex-wrap:wrap;gap:0.25rem;min-width:0}
