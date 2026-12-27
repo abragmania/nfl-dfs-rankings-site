@@ -526,6 +526,13 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl #gamestrip .games { flex: 1 1 100%; }
   html body .nl #gamestrip .gs-toggle:is(.gs-toggle) { flex: 1 1 100%; min-height: 1.25rem; text-align: right; white-space: nowrap; }
 }
+/* A laptop-width window: the player table fills its box, and the Season and Week box is as wide as its words. */
+@media (min-width: 1180px) and (max-width: 1830px) and (pointer: fine) {
+  html body:not(.fs-list) .nl .work .tbl > table.lineup-pool-table { width: 100%; }
+}
+@media (min-width: 1440px) and (max-width: 1899px) and (pointer: fine) { /* narrower, the box must give way or the theme buttons drop a line */
+  html #classic-header .top > .stamps.slate-line { flex: 0 1 auto; }
+}
 /* An iPad's Compare: the Grid and Top two stand side by side, as on a wide desktop; with many lineups they stack. */
 @media (min-width: 600px) and (max-width: 1180px) {
   :is(#lineups, .cp-sd) .cp .cp-row:not(.cp-stack) { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); justify-content: start; gap: 1.25rem; align-items: start; }

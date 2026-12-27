@@ -9,8 +9,8 @@
 // not contain is not brought back (GPP's locks are kept only for the men in the slots; Cash's Must may have no slot; Showdown's reseat refuses a lock for a man seated in the other seat, seats.js).
 // The app keeps a copy of each slate's and game's entry for every computer (upgrade job D, opt-sync.js): each write here signals it; the public site keeps this browser's only.
 // Pure helpers first (tests/memory.test.mjs), then the storage.
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=544d16ce55";
-import { noteStoredChange } from "./opt-sync-signal.js?v=544d16ce55"; // upgrade job D: a write is sent on to the app's copy
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=babc16a8d5";
+import { noteStoredChange } from "./opt-sync-signal.js?v=babc16a8d5"; // upgrade job D: a write is sent on to the app's copy
 export const MEMORY_KEY = "nfldfs.memory.v1";
 const VERSION = 1;
 

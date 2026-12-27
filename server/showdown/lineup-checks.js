@@ -5,7 +5,7 @@
 //
 // Pure and browser-safe: no node: module, no file, no config read; its one import is the import-free leaf
 // ../lineup/id-checks.js. tools/publish.mjs copies it, unchanged, to out/server/showdown/ and privacy-scans it.
-import { validateIdArray } from "../lineup/id-checks.js?v=b5312e7a07";
+import { validateIdArray } from "../lineup/id-checks.js?v=560e784cf4";
 
 /** What a showdown with no known week answers when asked to keep a lineup: the app's route and the site say the same. */
 export const WEEK_UNKNOWN_MESSAGE = "This showdown's week is not known yet; re-upload once the week resolves.";
