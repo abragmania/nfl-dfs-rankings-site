@@ -9,9 +9,9 @@
 // The two upload buttons run through the same press (uploadThroughCloud; ./site-upload.js has their steps): the file is checked and sent first, the job is started
 // with its path, and its answer leads. Both Refresh buttons are the same press as Pull now (refreshThroughCloud): the job's cycle sends the app's own Refresh for the
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
-import { publishMeta } from "./site-fetch.js?v=149d6b82ec";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=149d6b82ec";
-import { checkUpload } from "../server/slate/upload-check.js?v=149d6b82ec";
+import { publishMeta } from "./site-fetch.js?v=406798df58";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=406798df58";
+import { checkUpload } from "../server/slate/upload-check.js?v=406798df58";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -387,7 +387,12 @@ export function createSitePull({
     const going = upload ? null : runs.find((r) => r.status && r.status !== "completed");
     if (going) {
       tell("A cloud pull is already running; following it…");
-      return finish(key, (await shownMeta().catch(() => null)) ?? before, going.id, known, started, null);
+      const shown = (await shownMeta().catch(() => null)) ?? before; // what this page shows, read before the run ends
+      const f = await follow(key, going.id, known, started);
+      // That run was for a salary file that was refused, so it pulled nothing: it is no pull's problem, and the pull asked for here starts now.
+      if (f.answer || uploadOutcome(f.jobs)?.state !== "refused" || runVerdict(f.run, f.jobs).ok)
+        return ended(key, shown, f, null);
+      tell("The run going was for a file that was refused; starting your pull…");
     }
     // The file goes only now, once the key is known to read the runs, and it is in the data repo before the job starts.
     let sentPath = null;
@@ -432,7 +437,11 @@ export function createSitePull({
 
   /** Follows the run to its end and answers for it. */
   async function finish(key, before, runId, known, started, upload) {
-    const f = await follow(key, runId, known, started);
+    return ended(key, before, await follow(key, runId, known, started), upload);
+  }
+
+  /** The answer for a run that was followed. */
+  async function ended(key, before, f, upload) {
     if (f.answer) return f.answer;
     const v = runVerdict(f.run, f.jobs);
     if (upload) return afterUpload(key, before, f, v);

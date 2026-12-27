@@ -3,8 +3,8 @@
 // game's last pull and its kickoff. When a pull this page started ends well, `onPulled` re-reads the board (the Showdown Refresh), as classic's cycle refreshes.
 // The requests are ./api.js's; on the public site its stand-in (site-src/showdown-api.js) starts the cloud pull, which refreshes too, so onPulled is not called there: its
 // Refresh would start a second cloud pull. The site's status is told by its `data` (site-src/site-pull.js status).
-import { wirePullNow } from "../pull-now.js?v=766b92abf3";
-import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=766b92abf3";
+import { wirePullNow } from "../pull-now.js?v=a4e85783c8";
+import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=a4e85783c8";
 
 const NO_GAME = Object.freeze({ ok: true, running: null, last: null, lastWhy: "No Showdown game is on screen." });
 

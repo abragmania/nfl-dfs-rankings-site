@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=766b92abf3";
-import { teamLogoHtml } from "./player-row.js?v=766b92abf3";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=766b92abf3";
-import { STATUS_INFO } from "./table.js?v=766b92abf3";
+import { escapeHtml } from "./format.js?v=a4e85783c8";
+import { teamLogoHtml } from "./player-row.js?v=a4e85783c8";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=a4e85783c8";
+import { STATUS_INFO } from "./table.js?v=a4e85783c8";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
@@ -384,21 +384,23 @@ function ownNote(figures, main) {
 }
 
 /**
- * The reason of a projection line: that of his biggest step the way the line went, first figure to current. A biggest step with none passes to the next biggest that has one, if it is at least half
- * its size; "your change" counts only on the biggest. Pure.
+ * The reason of a projection line: the one that moved him most in all the way the line went, first figure to current, the steps that share a reason added up (rules repo 12-27: five edits worth
+ * +6.3 lost to one teammate step worth +1.6). It is said only when that total is at least half his biggest step with no reason. Pure.
  */
-function biggestStepReason(changes, main) {
+function biggestReason(changes, main) {
   // A figure that came back went no way, even where the unrounded ends differ.
   const way = main.back ? 0 : Math.sign(diff(main.from, main.to) ?? 0);
-  const size = (c) => (diff(c.from, c.to) ?? 0) * way;
-  const [biggest, ...rest] = changes
-    .filter((c) => c.kind === "projection" && (c.mode === main.mode || c.mode === "Both" || main.mode === "Both"))
-    .filter((c) => size(c) > 0)
-    .sort((a, b) => size(b) - size(a));
-  if (!biggest) return "";
-  if (biggest.why?.step) return biggest.why.step;
-  const next = rest.find((c) => c.why?.step && c.why.step !== "your change");
-  return next && size(next) * 2 >= size(biggest) ? next.why.step : "";
+  const totals = new Map();
+  let bare = 0;
+  for (const c of changes) {
+    if (c.kind !== "projection" || !(c.mode === main.mode || c.mode === "Both" || main.mode === "Both")) continue;
+    const size = (diff(c.from, c.to) ?? 0) * way;
+    if (!(size > 0)) continue;
+    if (c.why?.step) totals.set(c.why.step, (totals.get(c.why.step) ?? 0) + size);
+    else bare = Math.max(bare, size);
+  }
+  const [top] = [...totals].sort((x, y) => y[1] - x[1]);
+  return top && top[1] * 2 >= bare ? top[0] : "";
 }
 
 /**
@@ -419,7 +421,7 @@ export function groupLines(rows, outNow = new Set()) {
     const main = outNow.has(key) ? { kind: "out_in", from: "In", to: "Out", back: false } : mainFigure(figures);
     const step =
       main.kind === "projection"
-        ? biggestStepReason(changes, main)
+        ? biggestReason(changes, main)
         : reasonOf(changes.filter((c) => c.at === changes[0].at && c.kind !== "projection"));
     return {
       key,
