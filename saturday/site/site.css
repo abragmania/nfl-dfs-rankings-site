@@ -19,6 +19,16 @@
     text-overflow: ellipsis;
   }
 }
+/* A narrow desktop window: the published time takes two short lines, never cut to "Publishe...". */
+@media (pointer: fine) and (min-width: 600px) and (max-width: 1180px) {
+  .is-site .nl .top .header-actions .site-published {
+    flex: 0 0 auto;
+    max-width: 4rem;
+    white-space: normal;
+    font-size: 0.6875rem;
+    line-height: 1.15;
+  }
+}
 /* The published line's full and short forms swap by screen width in public/look/look.css: a width rule, not an app-only control, so not here (the parity check reads every hide in this file as app-only). */
 /* Link to the week's Matchups column at the end of the tab row, shown only when the build carried one (site.js reads
    baked/meta.json). Sized like a tab but outlined in the accent colour with an arrow, so it reads as another page.

@@ -1,11 +1,11 @@
 // What the Showdown pool's star, typed Proj and Own cells need (pool-edit.js wirePoolEdits), and the two messages a pool row can carry beside itself:
 // moved out of lineup.js (round 5, to keep that file under its cap) unchanged in behaviour. The panel's state, its redraw and view.js's board writer come in as arguments,
 // because lineup.js owns them and reassigns the writer when the view is drawn.
-import { putShowdownOverrides } from "./optimizer.js?v=c7e25dfa6c";
-import { projPatch, ownPatch, starPatch } from "./pool-edit.js?v=c7e25dfa6c"; // B2, B3
-import { statusPatch } from "../status-switch.js?v=c7e25dfa6c"; // Adam 2026-11-12: In / Out / Auto
-import { playerFigures } from "./lineup-meter.js?v=c7e25dfa6c";
-import { findRow } from "./lineup-saved.js?v=c7e25dfa6c";
+import { putShowdownOverrides } from "./optimizer.js?v=c59bfd6141";
+import { projPatch, ownPatch, starPatch } from "./pool-edit.js?v=c59bfd6141"; // B2, B3
+import { statusPatch } from "../status-switch.js?v=c59bfd6141"; // Adam 2026-11-12: In / Out / Auto
+import { playerFigures } from "./lineup-meter.js?v=c59bfd6141";
+import { findRow } from "./lineup-saved.js?v=c59bfd6141";
 
 /** A failed write for a pool row is said beside that row, in red (B12, B3). */
 export function rowErrorIn(state, commit, id, text) {

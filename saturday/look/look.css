@@ -1036,6 +1036,10 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
   .nl .top .vtabs{order:0;flex:1 1 30rem;min-width:0;flex-wrap:nowrap}
   .nl .top #top-slates{flex:1 1 calc(100% - 15rem);min-width:0} /* leaves the Projections switch its room at the end of the slates' row */
   .nl :is(#filterbar,#sd-filterbar) .fil{gap:0.25rem}
+  /* The data pill says "News Sat 10:12 PM" here: its full words ran past the row's end. */
+  html body .nl .top .pn-full{display:none}
+  html body .nl .top .pn-short{display:inline}
+  .nl :is(#filterbar,#sd-filterbar) .fil label>.salb{padding-left:0.25rem;padding-right:0.25rem} /* "min $" shows whole in a narrow window */
   .nl :is(#filterbar,#sd-filterbar) .fil .chip{padding:0.25rem 0.4375rem;font-size:0.6875rem}
   .nl :is(#filterbar,#sd-filterbar) .fil .salb{width:4rem}
   .nl :is(#filterbar,#sd-filterbar) .fil .reset-btn:disabled{display:none} /* nothing to reset: it took a row of its own */

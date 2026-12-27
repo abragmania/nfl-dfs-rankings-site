@@ -10,9 +10,9 @@
 // first moment (weight x table points) so the model reads it at its lineups' mean table points, as the field table's
 // projection is read at its mean.
 // Pure: no files. Browser safety as ./sd-field-dp.js.
-import { CPT_MULTIPLIER } from "./showdown.js?v=fb87a0e263";
-import { preparePool, fieldRefusal, DEFAULT_PROJ_STEP } from "./sd-field-dp.js?v=fb87a0e263";
-import { tablePointsOf, checkSeatWeights, maxTablePoints, TABLE_RULE } from "./sd-field-swaps.js?v=fb87a0e263";
+import { CPT_MULTIPLIER } from "./showdown.js?v=c48dc84f6b";
+import { preparePool, fieldRefusal, DEFAULT_PROJ_STEP } from "./sd-field-dp.js?v=c48dc84f6b";
+import { tablePointsOf, checkSeatWeights, maxTablePoints, TABLE_RULE } from "./sd-field-swaps.js?v=c48dc84f6b";
 // Nothing is imported from ./sd-field-model.js, so the model may import this file without a cycle.
 
 /** The most legal lineups one enumeration visits before it refuses (plan section 3; the digested nights hold 0.78 to

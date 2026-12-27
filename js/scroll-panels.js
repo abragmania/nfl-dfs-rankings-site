@@ -1,6 +1,6 @@
 // Sizes every ".scroll-panel" table to the room left below it (moved out of public/app.js unchanged; a leaf module that imports nothing from app.js).
-import { phoneMinHeight } from "./expand.js?v=fb87a0e263";
-import { remPx } from "./rem-scale.js?v=fb87a0e263"; // G71: the fixed reserves below grow with the page's root size
+import { phoneMinHeight } from "./expand.js?v=c48dc84f6b";
+import { remPx } from "./rem-scale.js?v=c48dc84f6b"; // G71: the fixed reserves below grow with the page's root size
 
 // Whole-row snapping by geometry rather than by one row's height (👁 visual-qa fourth/fifth pass): finds
 // the last tbody row whose bottom edge actually fits within the available height and snaps the panel's

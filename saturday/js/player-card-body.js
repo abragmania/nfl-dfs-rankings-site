@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=f64004b645";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=f64004b645";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=f64004b645";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=f64004b645";
-import { refusalNoteHtml } from "./limit-box.js?v=f64004b645";
-import { crossedNoteHtml } from "./limit-cross.js?v=f64004b645";
-import { gameLogTableHtml } from "./player-card-log.js?v=f64004b645";
-import { twogunCallsOut } from "./out.js?v=f64004b645";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=f64004b645";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=d34453f89a";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=d34453f89a";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=d34453f89a";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=d34453f89a";
+import { refusalNoteHtml } from "./limit-box.js?v=d34453f89a";
+import { crossedNoteHtml } from "./limit-cross.js?v=d34453f89a";
+import { gameLogTableHtml } from "./player-card-log.js?v=d34453f89a";
+import { twogunCallsOut } from "./out.js?v=d34453f89a";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=d34453f89a";
 
 const dash = "—";
 

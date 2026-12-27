@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-27T03:21:43.355Z",
+  "publishedAt": "2026-12-27T03:32:08.263Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2026-12-27T03:12:30.607Z",
@@ -9,9 +9,9 @@
   "showdowns": [
     "2026-w16-WASMIN"
   ],
-  "sourceCommit": "e29e6192b31479d3a1293144391bfee4d0372584",
+  "sourceCommit": "84d7b83b2d14537fbe0e3bf57e0b9323b520c352",
   "appCommit": "7458741973f4334cd77151a884fec13ab5a20653",
   "machine": "laptop",
-  "siteVersion": "fb87a0e263",
+  "siteVersion": "c48dc84f6b",
   "matchups": true
 }
