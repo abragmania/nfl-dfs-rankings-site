@@ -1,6 +1,6 @@
 // The Showdown Optimizer's left column (Adam 2:48 PM 12-24): a `Players | Swaps` switch over the player list and the uniqueness swaps, so the
-// trades sit beside the lineup. It turns to Swaps when the sixth man goes into the working lineup and back to Players when a seat empties;
-// a click on the switch wins until the lineup changes again. The Lineup read sits under the swaps. State and markup are pure; lineup.js owns them.
+// trades sit beside the lineup. Swaps shows only when he clicks it, never by itself (Adam 10:39 AM 12-28), and stays while he makes swaps from it;
+// it goes back to Players when a seat empties, so the next man can be picked. The Lineup read sits under the swaps. State and markup are pure; lineup.js owns them.
 
 export const LEFT_VIEWS = Object.freeze(["players", "swaps"]);
 export const LINEUP_SEATS = 6;
@@ -13,13 +13,13 @@ export function lineupKey(key, tab, cpt, flex) {
 
 export const seatsFilled = (cpt, flex) => (cpt ? 1 : 0) + (flex ?? []).filter(Boolean).length;
 
-/** The column's state after a draw: a lineup that changed picks its own view (Swaps when full, else Players); the same lineup keeps what is on show. */
+/** The column's state after a draw: what is on show stays, and a lineup that changed to one with an empty seat shows Players. */
 export function nextLeftView(prev, { sig, filled }) {
   if (prev && prev.sig === sig) return prev;
-  return { sig, view: filled >= LINEUP_SEATS ? "swaps" : "players" };
+  return { sig, view: prev && filled >= LINEUP_SEATS ? prev.view : "players" };
 }
 
-/** A click on the switch: that view, until the lineup changes. */
+/** A click on the switch: that view. */
 export function pickLeftView(prev, view) {
   return prev && LEFT_VIEWS.includes(view) ? { ...prev, view } : prev;
 }
