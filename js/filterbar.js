@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=ae97201c79";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=ae97201c79";
-import { POSITION_CHIPS, store } from "./state.js?v=ae97201c79";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=ae97201c79";
-import { rowMessageHtml } from "./row-message.js?v=ae97201c79";
-import { bumpStepsOf } from "./bump-control.js?v=ae97201c79";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=ae97201c79"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=ae97201c79"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=b76de92e84";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=b76de92e84";
+import { POSITION_CHIPS, store } from "./state.js?v=b76de92e84";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=b76de92e84";
+import { rowMessageHtml } from "./row-message.js?v=b76de92e84";
+import { bumpStepsOf } from "./bump-control.js?v=b76de92e84";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=b76de92e84"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=b76de92e84"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,

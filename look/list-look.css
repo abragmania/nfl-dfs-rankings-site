@@ -478,9 +478,12 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl .opt .lu.wk .wkr .lkb { position: relative; }
   html body .nl .opt .lu.wk .wkr .lkb::after { content: ""; position: absolute; inset: -0.5rem -0.375rem; }
 }
-/* A tablet on its side: the player card runs nearly the screen's height, so its Total row is read without a scroll. */
-@media (min-width: 600px) and (max-height: 900px) {
+/* The player card runs nearly the screen's height, so its last line is read without a scroll; on a short screen its game log sits tighter. */
+@media (min-width: 600px) {
   .pc-dialog { max-height: calc(100vh - 2rem); }
+}
+@media (min-width: 600px) and (max-height: 900px) {
+  .pc-log-wrap :is(th, td) { padding-top: 0.0625rem; padding-bottom: 0.0625rem; line-height: 1.1; }
 }
 @media (min-width: 1181px) {
   .mg-search { width: 8rem; }
@@ -645,4 +648,51 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 }
 @media (min-width: 1831px) and (pointer: fine) {
   html body:not(.fs-list) .nl .work.sd-work { grid-template-columns: minmax(0, max-content) 33rem; }
+}
+
+/* ---- The sweep of 12-28: figures and controls that were covered or cut, at every size. ---- */
+/* A moved projection keeps to its own column: under the figure only the percent (what it was moved from is on the hover), and the x that puts it back sits left of the figure, clear of Val. */
+.nl .tbl .bump-from .bump-base { display: none; }
+.nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.proj, .own):has(.row-reset, .reset-icon) { position: relative; }
+.nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.proj, .own) :is(.row-reset, .reset-icon) { position: absolute; top: 50%; right: auto; left: 0.0625rem; margin: 0; transform: translateY(-50%); }
+.nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.proj, .own):has(.row-reset, .reset-icon) .editable-cell { position: static; }
+/* One thumb with the number of presses beside it. */
+.nl .bump-btn .bump-n { margin-left: 0.0625rem; font: 800 0.6875rem/1 "Space Grotesk", sans-serif; }
+.nl .bump-btn.is-on[data-action="bump-up"] .bump-n { color: var(--gr); }
+.nl .bump-btn.is-on[data-action="bump-down"] .bump-n { color: var(--rd); }
+/* Three digits whole in Lineups to make. */
+html body .nl .opt .topgo .opt-numbox input { width: 4.75rem; }
+/* Objective has one value and no menu, so it reads as words, not as a box missing its arrow. */
+html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] { width: 6.875rem; padding: 0; border-color: transparent; background: none; text-align: left; }
+/* The Compare grid's heads cover the hair above them, so no sliver of a scrolled row shows there. */
+:is(#lineups, .cp-sd) .cp .cp-gbox .cp-t thead th { border-top: 0; outline: 1px solid var(--p2); outline-offset: 0; }
+@media (max-width: 599.98px) {
+  /* "Proj" and "Val" apart, the sort arrow whole. */
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val,
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr[data-id] > td.val { flex-basis: 2.5rem; }
+  .nl .tbl table.lineup-pool-table:has(td.val) :is(#thead, #sd-thead) tr:not(.bandrow) th.k-proj,
+  .nl .tbl table.lineup-pool-table:has(td.val) :is(#tbody, #sd-tbody) td.proj { flex-basis: 2.5rem; }
+  .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) tr:not(.bandrow) th.k-val { font-size: 0.6875rem; letter-spacing: -0.03em; }
+  /* Every team button whole: eight to a row. */
+  html body .nl #filterbar .fil > .tchips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.125rem; overflow: visible; }
+  html body .nl #filterbar .fil > .tchips > .tchip { min-width: 0; padding: 0; gap: 0.125rem; justify-content: center; }
+  /* The Showdown filter's hint whole. */
+  html body #sd-lineups-panel .sdl-bar .sdl-filter { width: 12.5rem; flex-basis: 12.5rem; }
+}
+/* An empty Showdown lineup has one row of totals: "of $50,000" hangs under it and needs the room above the box's edge. */
+@media (min-width: 1400px) and (pointer: fine) {
+  html body .nl .work.sd-work > .opt .lu.wk:not(:has(.crow.wkr:not(.empty))) .cap .capt { padding-bottom: 1.25rem; }
+}
+/* A tablet: "DST" clear of the salary, and the Matchup grid's search hint whole. */
+@media (pointer: coarse) and (min-width: 600px) and (max-width: 1180px) {
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-pos { width: 2.75rem; }
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-player { width: 15.25rem; }
+  html body .nl .mg-search { width: 8rem; }
+}
+/* The tablet's projection column is too narrow for the x beside the digits: it sits at the row's foot, beside the percent. */
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td:is(.proj, .own) :is(.row-reset, .reset-icon) { top: auto; bottom: 0.0625rem; transform: none; }
+}
+@media (max-width: 599.98px) {
+  html body #sd-lineups-panel .sdl-bar input.sdl-filter { flex: 1 1 13rem; width: auto; min-width: 13rem; padding-left: 0.5rem; padding-right: 0.25rem; }
 }
