@@ -617,5 +617,32 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body:not(.fs-list) .nl .work.sd-work > .opt > #sd-opt-head { position: sticky; top: 0; z-index: 7; background: var(--p); }
   html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .topgo { box-shadow: none; }
   html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .topgo::after { display: none; }
-  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .lu.wk { position: sticky; top: 7.5rem; z-index: 5; background: var(--p); border-bottom: 1px solid var(--ln); }
+  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .lu.wk { position: sticky; top: 7.5rem; z-index: 3; }
+  /* What follows the lineup slides over its totals, so a full lineup never leaves the settings a sliver. */
+  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .lu.wk ~ * { position: relative; z-index: 4; background: var(--p); }
+  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .lu.wk ~ .act { margin: 0; padding: 0.5rem 1rem; }
+}
+
+/* Showdown's six seats are the point of the panel, so they do not read as one more table: a gold-edged box on a lifted ground, seats as solid cards in the man's team colour, and the Captain the biggest of them. */
+@media (min-width: 1400px) and (pointer: fine) {
+  html body .nl .work.sd-work > .opt .lu.wk { margin: 0.5rem; padding: 0 0.625rem 0.5rem; border: 2px solid var(--am) !important; background: color-mix(in srgb, var(--am) 5%, var(--p2)) !important; box-shadow: 0 0 1.25rem color-mix(in srgb, var(--am) 18%, transparent); }
+  html body .nl .work.sd-work > .opt .lu.wk .luh > span:first-child { font-size: 1.125rem; font-weight: 800; }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr:is(.empty, :not(.empty)):is(.sd-slot) { height: 2.375rem !important; margin: 0.1875rem 0; border: 1px solid var(--ln2, #34343b); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.empty) { grid-template-rows: 2.25rem; border-color: color-mix(in srgb, var(--t1) 70%, var(--tx) 20%); background: linear-gradient(90deg, color-mix(in srgb, var(--t1) 62%, var(--p)) 0, color-mix(in srgb, var(--t1) 26%, var(--p)) 55%, var(--p) 100%); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot.empty { border: 1px dashed color-mix(in srgb, var(--am) 55%, transparent); background: var(--p); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.empty) .pn { font-size: 0.9375rem; font-weight: 800; }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot > .sl { font-weight: 800; }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.sd-cpt-slot) > .sl { background: var(--p); color: var(--am); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:is(.empty, :not(.empty)) { height: 2.875rem !important; border: 2px solid var(--am); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:not(.empty) { grid-template-rows: 2.625rem; }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot > .sl { background: var(--am); color: var(--p); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:not(.empty) .pn { font-size: 1.0625rem; }
+}
+@media (min-width: 1500px) and (pointer: fine) {
+  html body:not(.fs-list) .nl .work.sd-work { grid-template-columns: minmax(0, 1fr) 33rem; }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.empty, .sd-cpt-slot) .pn { font-size: 1rem; }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:not(.empty) .pn { font-size: 1.125rem; }
+}
+@media (min-width: 1831px) and (pointer: fine) {
+  html body:not(.fs-list) .nl .work.sd-work { grid-template-columns: minmax(0, max-content) 33rem; }
 }
