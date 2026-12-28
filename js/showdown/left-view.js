@@ -24,10 +24,10 @@ export function pickLeftView(prev, view) {
   return prev && LEFT_VIEWS.includes(view) ? { ...prev, view } : prev;
 }
 
-export function leftSwitchHtml(view) {
+export function leftSwitchHtml(view, swapsLabel = "Swaps") {
   const button = (key, label) =>
     `<button type="button" class="${view === key ? "active on" : ""}" data-left-view="${key}" aria-pressed="${view === key}">${label}</button>`;
-  return `<div class="tabs sd-left-tabs" id="sd-left-tabs" role="group" aria-label="Players or swaps">${button("players", "Players")}${button("swaps", "Swaps")}</div>`;
+  return `<div class="tabs sd-left-tabs" id="sd-left-tabs" role="group" aria-label="Players or swaps">${button("players", "Players")}${button("swaps", swapsLabel)}</div>`;
 }
 
 /** The words where the swaps would be when there are none to draw, so the Swaps view is never blank. */
@@ -38,8 +38,8 @@ export function noSwapsText(filled) {
 }
 
 /** The left column: the switch, the player list, then the swaps with the Lineup read under them. Both views are always in the page; `data-view` shows one. */
-export function leftColumnHtml({ view, pool, swaps, read, filled }) {
-  return `<div class="sd-left" id="sd-left" data-view="${view}">${leftSwitchHtml(view)}
+export function leftColumnHtml({ view, pool, swaps, read, filled, swapsLabel }) {
+  return `<div class="sd-left" id="sd-left" data-view="${view}">${leftSwitchHtml(view, swapsLabel)}
       <div data-sd-bar-slot></div>${pool}
       <div class="sd-left-swaps">${swaps || `<div class="sd-swaps-wait">${noSwapsText(filled)}</div>`}<div id="sd-read-holder">${read}</div></div>
     </div>`;
