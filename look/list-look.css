@@ -412,6 +412,9 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl .work > .opt .lu.wk .cap .capt { display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; row-gap: 1.5rem; } /* room for "of $50,000" under Salary used */
   html body .nl .work > .opt .lu.wk .cap .capt > span:empty { display: none; } /* with nobody in, Left, Used and Per seat share one row */
   html body .nl .work > .opt .lu.wk .cap .capt > :is(span, .tval, .perop, .overcap):is(:nth-child(n)) { grid-column: auto; grid-row: auto; justify-self: start; align-items: flex-start; }
+  /* Salary left, Salary used, Per seat; then Value, Own, Proj: the money together, and what is left for each open seat beside it. */
+  html body .nl .work > .opt .lu.wk .cap .capt > .perop:is(:nth-child(n)) { order: 3; }
+  html body .nl .work > .opt .lu.wk .cap .capt > span:nth-child(3):not(.perop) { order: 7; }
 }
 @media (min-width: 1831px) and (pointer: fine) {
   html body:not(.fs-list) .nl .work, html body:not(.fs-list) .nl .work.sd-work { grid-template-columns: minmax(0, max-content) 24.25rem; }
@@ -593,4 +596,26 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 /* An iPad's Compare: the Grid and Top two stand side by side, as on a wide desktop; with many lineups they stack. */
 @media (min-width: 600px) and (max-width: 1180px) {
   :is(#lineups, .cp-sd) .cp .cp-row:not(.cp-stack) { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); justify-content: start; gap: 1.25rem; align-items: start; }
+}
+
+/* Showdown's Optimizer beside its list: the title, Build and the six seats stay in view while Save, Fill the rest's chart and the settings scroll under them. Each seat is one line, so a laptop has room for both; the panel is wide enough for a whole name beside his figures. */
+@media (min-width: 1400px) and (pointer: fine) {
+  html body:not(.fs-list) .nl .work.sd-work { grid-template-columns: minmax(0, max-content) 30rem; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr.empty { height: 2.125rem; min-height: 0; margin: 0.125rem 0; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr.empty > .sl { margin: 0; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr:not(.empty) { height: 2.125rem !important; min-height: 0; margin: 0.125rem 0; grid-template-rows: 2.125rem; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr:not(.empty) > :is(.sl, .logo, .chipx, .sn, .ss, .sp, .sv, .so) { grid-row: 1; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr:not(.empty) > .sn { grid-column: 3; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr:not(.empty) .slt { display: none; } /* one game: the other team is known */
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .crow.wkr:not(.empty) .pn { font-size: 0.9375rem; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt .lu.wk .cap .capt { padding: 0.375rem 0.25rem; row-gap: 1.25rem; }
+}
+@media (min-width: 1400px) and (max-width: 1830px) and (pointer: fine) {
+  html body:not(.fs-list) .nl .work.sd-work { grid-template-columns: minmax(0, 1fr) 30rem; }
+}
+@media (min-width: 1400px) and (min-height: 700px) and (pointer: fine) {
+  html body:not(.fs-list) .nl .work.sd-work > .opt > #sd-opt-head { position: sticky; top: 0; z-index: 7; background: var(--p); }
+  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .topgo { box-shadow: none; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .topgo::after { display: none; }
+  html body:not(.fs-list) .nl .work.sd-work > .opt:not(:has(.sd-gpp-fill)) > .lu.wk { position: sticky; top: 7.5rem; z-index: 5; background: var(--p); border-bottom: 1px solid var(--ln); }
 }
