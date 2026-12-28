@@ -2,11 +2,14 @@
   "schemaVersion": 4,
   "note": "Fitted field curves for the Showdown lineup meter (the Showdown meter plan 2026-10-25, sections 3, 5, 7 and 8), written by tools/sd_field_fit.mjs only; never edit by hand. Fitted on 24 nights only, pooled over nights whose own curves differ (by up to 4.58 in log factor at a knot). The build terms (builds), the scale and the spread size were then written by tools/sd_build_fit.mjs with those curves held fixed; never edit by hand. The 5-1 split is sized by captain position and the game's line (Adam 2:59 and 3:02 PM 12-22), each night's line from its saved Showdown board or, failing that, the week's TwoGun main-slate snapshot filed last before kickoff (builds.provenance.lines). The ownership soft cap (builds.ownCap: each nat of ownership product above the board's own 90th percentile; Adam 4:01 PM 12-22) is fitted with the terms and re-tested by --candidates at every re-fit.",
   "fitDate": "2026-12-28",
-  "fitClock": "9:59 AM EST",
-  "fitAt": "2026-12-28T14:59:14.391Z",
+  "fitClock": "11:17 AM EST",
+  "fitAt": "2026-12-28T16:17:12.317Z",
   "tool": {
-    "commit": "7153d6aa205231e0b5c13af38b34b2bef0422b7e",
-    "filesNotInThatCommit": []
+    "commit": "e25aa0a3424541e7d4c493f3c4ee5cd6dba83b52",
+    "filesNotInThatCommit": [
+      "server/lineup/sd-field-builds.js",
+      "tools/sd_build_fit.mjs"
+    ]
   },
   "gapUnit": "pct",
   "projStep": 0.25,
@@ -456,14 +459,14 @@
     }
   ],
   "scale": {
-    "uniqueEnd": 1.12478,
-    "chalkyEnd": 99.2689,
+    "uniqueEnd": 1.18612,
+    "chalkyEnd": 114.849,
     "field": 100000,
     "basis": "the 10th and 90th percentiles of these curves' own predicted copies (100,000 x P) over the fit nights' covered entries, each night's entries summing to one so every contest counts the same"
   },
   "spread": {
     "kind": "negative-binomial",
-    "size": 0.538131,
+    "size": 0.659436,
     "bar": 0.7,
     "note": "The spread changes only the \"usually a to b\" range words; the headline copies figure is the model's mean and never this distribution's mode (a negative binomial of size under 1 peaks at 0 for every mean)."
   },
@@ -3221,104 +3224,132 @@
     "terms": [
       {
         "key": "cptQB",
-        "logFactor": 0.71911946
+        "logFactor": 0.082755596
       },
       {
         "key": "cptRB",
-        "logFactor": 0.25712382
+        "logFactor": 0.25165052
       },
       {
         "key": "cptTE",
-        "logFactor": -0.18068247
+        "logFactor": -0.19837029
       },
       {
         "key": "cptK",
-        "logFactor": 0.41940786
+        "logFactor": 0.3350329
       },
       {
         "key": "cptDST",
-        "logFactor": 1.2582599
+        "logFactor": 0.97851227
       },
       {
         "key": "noQB",
-        "logFactor": 0.19882443
+        "logFactor": -0.12029372
       },
       {
         "key": "twoQB",
-        "logFactor": -0.32018296
+        "logFactor": 0.077937807
       },
       {
         "key": "eachRB",
-        "logFactor": 0.054325063
+        "logFactor": 0.17586697
       },
       {
         "key": "eachTE",
-        "logFactor": 0.075094599
+        "logFactor": 0.072770676
       },
       {
         "key": "eachK",
-        "logFactor": -0.19099858
+        "logFactor": -0.032684193
       },
       {
         "key": "eachDST",
-        "logFactor": -0.19492134
+        "logFactor": 1.2550402
       },
       {
         "key": "twoKDST",
-        "logFactor": 0.55615031
+        "logFactor": 0.55388466
       },
       {
         "key": "catcherWithQB",
-        "logFactor": 1.2197483
+        "logFactor": 1.044458
       },
       {
         "key": "qbNoCatcher",
-        "logFactor": -1.2601156
+        "logFactor": -0.8252596
       },
       {
         "key": "rbWithDST",
-        "logFactor": 0.91735534
+        "logFactor": 0.63188168
       },
       {
         "key": "rbWithK",
-        "logFactor": 0.4020099
+        "logFactor": 0.38875755
+      },
+      {
+        "key": "qbVsDST",
+        "logFactor": -0.94291389
+      },
+      {
+        "key": "cptVsDST",
+        "logFactor": -0.76237242
+      },
+      {
+        "key": "flexVsDST",
+        "logFactor": -0.3979121
+      },
+      {
+        "key": "kVsDST",
+        "logFactor": -0.61978939
+      },
+      {
+        "key": "qbTwoCatchers",
+        "logFactor": 0.89948408
+      },
+      {
+        "key": "flexQbAlone",
+        "logFactor": -0.7459199
+      },
+      {
+        "key": "split33",
+        "logFactor": 0.0689214
       },
       {
         "key": "split51WR",
-        "logFactor": 0.26870138
+        "logFactor": 0.08440614
       },
       {
         "key": "split51TE",
-        "logFactor": 0.1317052
+        "logFactor": 0.011846192
       },
       {
         "key": "split51RB",
-        "logFactor": 0.44180403
+        "logFactor": 0.083849203
       },
       {
         "key": "split51QB",
-        "logFactor": 0.89093533
+        "logFactor": 0.38640147
       },
       {
         "key": "split51KDST",
-        "logFactor": 1.0937325
+        "logFactor": 0.59630533
       },
       {
         "key": "split51SideSpread",
-        "logFactor": -0.043047305
+        "logFactor": -0.057050508
       },
       {
         "key": "split51AbsSpread",
-        "logFactor": 0.061235231
+        "logFactor": 0.071375563
       },
       {
         "key": "split51Total",
-        "logFactor": -0.025149782
+        "logFactor": -0.010506001
       }
     ],
     "ownCap": {
       "key": "ownAboveQ90",
-      "logFactor": -0.90652308,
+      "logFactor": -0.98745379,
       "quantile": 0.9,
       "width": 0.01
     },
@@ -3355,176 +3386,225 @@
           "key": "cptQB",
           "nights": 24,
           "entries": 291572,
-          "low": 0.693398,
-          "high": 0.752055
+          "low": 0.0475251,
+          "high": 0.116285
         },
         {
           "key": "cptRB",
           "nights": 24,
           "entries": 414830,
-          "low": 0.231497,
-          "high": 0.286422
+          "low": 0.226439,
+          "high": 0.281156
         },
         {
           "key": "cptTE",
           "nights": 24,
           "entries": 140930,
-          "low": -0.222201,
-          "high": -0.158441
+          "low": -0.2418,
+          "high": -0.175032
         },
         {
           "key": "cptK",
           "nights": 24,
           "entries": 32225,
-          "low": 0.379031,
-          "high": 0.453951
+          "low": 0.296836,
+          "high": 0.367847
         },
         {
           "key": "cptDST",
           "nights": 24,
           "entries": 68398,
-          "low": 1.21626,
-          "high": 1.29145
+          "low": 0.943187,
+          "high": 1.00527
         },
         {
           "key": "noQB",
           "nights": 24,
           "entries": 160041,
-          "low": 0.160455,
-          "high": 0.223928
+          "low": -0.158496,
+          "high": -0.09122
         },
         {
           "key": "twoQB",
           "nights": 24,
           "entries": 397885,
-          "low": -0.350921,
-          "high": -0.304302
+          "low": 0.0473214,
+          "high": 0.0959893
         },
         {
           "key": "eachRB",
           "nights": 24,
           "entries": 1246616,
-          "low": 0.0375114,
-          "high": 0.0689211
+          "low": 0.160037,
+          "high": 0.18962
         },
         {
           "key": "eachTE",
           "nights": 24,
           "entries": 933731,
-          "low": 0.0583079,
-          "high": 0.101573
+          "low": 0.0563525,
+          "high": 0.0994584
         },
         {
           "key": "eachK",
           "nights": 24,
           "entries": 649837,
-          "low": -0.207606,
-          "high": -0.160184
+          "low": -0.0476776,
+          "high": -0.000233985
         },
         {
           "key": "eachDST",
           "nights": 24,
           "entries": 536282,
-          "low": -0.209586,
-          "high": -0.168229
+          "low": 1.23373,
+          "high": 1.28165
         },
         {
           "key": "twoKDST",
           "nights": 24,
           "entries": 348075,
-          "low": 0.53387,
-          "high": 0.584076
+          "low": 0.5301,
+          "high": 0.578765
         },
         {
           "key": "catcherWithQB",
           "nights": 24,
           "entries": 521377,
-          "low": 1.20161,
-          "high": 1.24877
+          "low": 1.03012,
+          "high": 1.0695
         },
         {
           "key": "qbNoCatcher",
           "nights": 24,
           "entries": 19330,
-          "low": -1.38422,
-          "high": -1.23669
+          "low": -0.932387,
+          "high": -0.796917
         },
         {
           "key": "rbWithDST",
           "nights": 24,
           "entries": 143152,
-          "low": 0.896847,
-          "high": 0.935209
+          "low": 0.600973,
+          "high": 0.663249
         },
         {
           "key": "rbWithK",
           "nights": 24,
           "entries": 138442,
-          "low": 0.373701,
-          "high": 0.443566
+          "low": 0.363601,
+          "high": 0.425082
+        },
+        {
+          "key": "qbVsDST",
+          "nights": 24,
+          "entries": 181994,
+          "low": -0.967038,
+          "high": -0.928934
+        },
+        {
+          "key": "cptVsDST",
+          "nights": 24,
+          "entries": 131940,
+          "low": -0.779096,
+          "high": -0.749583
+        },
+        {
+          "key": "flexVsDST",
+          "nights": 24,
+          "entries": 479234,
+          "low": -0.412868,
+          "high": -0.390532
+        },
+        {
+          "key": "kVsDST",
+          "nights": 24,
+          "entries": 90715,
+          "low": -0.639231,
+          "high": -0.603903
+        },
+        {
+          "key": "qbTwoCatchers",
+          "nights": 24,
+          "entries": 182772,
+          "low": 0.882135,
+          "high": 0.931264
+        },
+        {
+          "key": "flexQbAlone",
+          "nights": 24,
+          "entries": 157760,
+          "low": -0.793613,
+          "high": -0.730204
+        },
+        {
+          "key": "split33",
+          "nights": 24,
+          "entries": 476457,
+          "low": 0.0587333,
+          "high": 0.075154
         },
         {
           "key": "split51WR",
           "nights": 24,
           "entries": 98461,
-          "low": 0.251669,
-          "high": 0.28465
+          "low": 0.0681536,
+          "high": 0.102377
         },
         {
           "key": "split51TE",
           "nights": 24,
           "entries": 20870,
-          "low": 0.0801246,
-          "high": 0.15999
+          "low": -0.0473188,
+          "high": 0.0488523
         },
         {
           "key": "split51RB",
           "nights": 24,
           "entries": 85171,
-          "low": 0.429735,
-          "high": 0.458097
+          "low": 0.0715976,
+          "high": 0.0976323
         },
         {
           "key": "split51QB",
           "nights": 24,
           "entries": 73795,
-          "low": 0.877529,
-          "high": 0.905939
+          "low": 0.369029,
+          "high": 0.403091
         },
         {
           "key": "split51KDST",
           "nights": 24,
           "entries": 33194,
-          "low": 1.07138,
-          "high": 1.12023
+          "low": 0.570811,
+          "high": 0.624132
         },
         {
           "key": "split51SideSpread",
           "nights": 23,
           "entries": 301325,
-          "low": -0.0472044,
-          "high": -0.0394729
+          "low": -0.0610265,
+          "high": -0.0531018
         },
         {
           "key": "split51AbsSpread",
           "nights": 23,
           "entries": 301325,
-          "low": 0.056801,
-          "high": 0.0751313
+          "low": 0.065763,
+          "high": 0.091246
         },
         {
           "key": "split51Total",
           "nights": 23,
           "entries": 301325,
-          "low": -0.0268995,
-          "high": -0.0216928
+          "low": -0.0123887,
+          "high": -0.00677741
         },
         {
           "key": "ownAboveQ90",
           "nights": 24,
           "entries": 119573,
-          "low": -0.98248,
-          "high": -0.816344
+          "low": -1.09009,
+          "high": -0.88725
         }
       ],
       "base": {
@@ -3764,79 +3844,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -27.265155370570394,
-          "top100": 3.011804278834911,
+          "logScore": -23.391662208091585,
+          "top100": 2.20464443116368,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.01113,
-              "ratio": 4.459,
+              "share": 0.01058,
+              "ratio": 5.17,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.08702,
-              "ratio": 3.4,
+              "share": 0.0818,
+              "ratio": 2.701,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4269,
-              "ratio": 2.787,
+              "share": 0.409,
+              "ratio": 2.356,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4628,
-              "ratio": 2.33,
+              "share": 0.471,
+              "ratio": 2.074,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.0121,
-              "ratio": 0.9937,
-              "judged": false
+              "share": 0.02763,
+              "ratio": 0.962,
+              "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 2520872,
-              "actualEntries": 805,
-              "predictedEntries": 2358.729000449896,
-              "ratio": 0.34128549733625907,
+              "lineups": 2521703,
+              "actualEntries": 765,
+              "predictedEntries": 2295.4140925244756,
+              "ratio": 0.3332732000258219,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 22129,
-              "actualEntries": 6292,
-              "predictedEntries": 7488.38809272611,
-              "ratio": 0.8402342295949874,
+              "lineups": 21776,
+              "actualEntries": 5916,
+              "predictedEntries": 7367.703753336103,
+              "ratio": 0.8029638810221204,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 9180,
-              "actualEntries": 30880,
-              "predictedEntries": 28442.30269578686,
-              "ratio": 1.0857067492138825,
+              "lineups": 8775,
+              "actualEntries": 29582,
+              "predictedEntries": 27356.422488023574,
+              "ratio": 1.081354845025908,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1561,
-              "actualEntries": 33473,
-              "predictedEntries": 33661.940861830146,
-              "ratio": 0.9943871073089434,
+              "lineups": 1479,
+              "actualEntries": 34064,
+              "predictedEntries": 33395.58045978532,
+              "ratio": 1.0200152095280866,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 11,
-              "actualEntries": 875,
-              "predictedEntries": 1412.827773024592,
-              "ratio": 0.6193253110581155,
+              "lineups": 20,
+              "actualEntries": 1998,
+              "predictedEntries": 2949.067630148463,
+              "ratio": 0.6775022653174677,
               "judged": true
             }
           ],
@@ -3928,79 +4008,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -17.974129814427613,
-          "top100": 1.2754767378811207,
+          "logScore": -16.97639872803054,
+          "top100": 1.0709948463659886,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.02695,
-              "ratio": 11.88,
+              "share": 0.02678,
+              "ratio": 9.408,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.112,
-              "ratio": 5.276,
+              "share": 0.1075,
+              "ratio": 4.763,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3347,
-              "ratio": 2.597,
+              "share": 0.325,
+              "ratio": 2.451,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4119,
-              "ratio": 1.308,
+              "share": 0.4212,
+              "ratio": 1.339,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.1144,
-              "ratio": 1.208,
+              "share": 0.1195,
+              "ratio": 0.9117,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1804345,
-              "actualEntries": 1415,
-              "predictedEntries": 1449.5054058301514,
-              "ratio": 0.976195048537684,
+              "lineups": 1805048,
+              "actualEntries": 1406,
+              "predictedEntries": 1423.0363445377302,
+              "ratio": 0.9880281732767238,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 13796,
-              "actualEntries": 5881,
-              "predictedEntries": 4603.564376235195,
-              "ratio": 1.2774883806033566,
+              "lineups": 13329,
+              "actualEntries": 5641,
+              "predictedEntries": 4452.076698114379,
+              "ratio": 1.2670491508803463,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 5267,
-              "actualEntries": 17573,
-              "predictedEntries": 16582.439778570704,
-              "ratio": 1.059735493368677,
+              "lineups": 5072,
+              "actualEntries": 17062,
+              "predictedEntries": 15698.39867767535,
+              "ratio": 1.0868624469490524,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1109,
-              "actualEntries": 21622,
-              "predictedEntries": 28312.944386147738,
-              "ratio": 0.7636789627072019,
+              "lineups": 1060,
+              "actualEntries": 22113,
+              "predictedEntries": 27194.638190879705,
+              "ratio": 0.8131382313229695,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 46,
-              "actualEntries": 6005,
-              "predictedEntries": 7697.112100860513,
-              "ratio": 0.7801627313351276,
+              "lineups": 54,
+              "actualEntries": 6274,
+              "predictedEntries": 9877.416136436863,
+              "ratio": 0.635186359806772,
               "judged": true
             }
           ],
@@ -4092,79 +4172,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -21.647246103778937,
-          "top100": 2.0982678350506014,
+          "logScore": -18.500917086272928,
+          "top100": 1.8356244588265034,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.01407,
-              "ratio": 33.33,
+              "share": 0.01285,
+              "ratio": 22.06,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.08851,
-              "ratio": 4.618,
+              "share": 0.08454,
+              "ratio": 3.901,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3946,
-              "ratio": 2.716,
+              "share": 0.3798,
+              "ratio": 2.312,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4434,
-              "ratio": 1.877,
+              "share": 0.4478,
+              "ratio": 1.585,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.05942,
-              "ratio": 1.448,
+              "share": 0.07494,
+              "ratio": 1.67,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 947518,
-              "actualEntries": 992,
-              "predictedEntries": 2288.072904223402,
-              "ratio": 0.4335526189611061,
+              "lineups": 948354,
+              "actualEntries": 906,
+              "predictedEntries": 2272.42285532041,
+              "ratio": 0.3986934024531516,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 23494,
-              "actualEntries": 6241,
-              "predictedEntries": 8009.345594373391,
-              "ratio": 0.7792147219099069,
+              "lineups": 22947,
+              "actualEntries": 5961,
+              "predictedEntries": 7768.717175497209,
+              "ratio": 0.7673081495103453,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 9018,
-              "actualEntries": 27826,
-              "predictedEntries": 27287.5542309232,
-              "ratio": 1.0197322839753302,
+              "lineups": 8753,
+              "actualEntries": 26782,
+              "predictedEntries": 26511.1973568522,
+              "ratio": 1.0102146515490296,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1411,
-              "actualEntries": 31261,
-              "predictedEntries": 31317.237485120182,
-              "ratio": 0.9982042641804884,
+              "lineups": 1386,
+              "actualEntries": 31577,
+              "predictedEntries": 32225.76443629317,
+              "ratio": 0.9798681443980729,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 30,
-              "actualEntries": 4190,
-              "predictedEntries": 4514.876843509784,
-              "ratio": 0.9280430331168834,
+              "lineups": 31,
+              "actualEntries": 5284,
+              "predictedEntries": 4638.985234188064,
+              "ratio": 1.1390422114427854,
               "judged": true
             }
           ],
@@ -4256,79 +4336,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -33.03672364839906,
-          "top100": 2.097651004546641,
+          "logScore": -23.48330150256767,
+          "top100": 1.5511832781683939,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.0252,
-              "ratio": 9.848,
+              "share": 0.02465,
+              "ratio": 7.742,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1182,
-              "ratio": 5.745,
+              "share": 0.1139,
+              "ratio": 4.05,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3708,
-              "ratio": 2.997,
+              "share": 0.3551,
+              "ratio": 2.526,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3808,
-              "ratio": 1.824,
+              "share": 0.3689,
+              "ratio": 1.58,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.105,
-              "ratio": 2.092,
+              "share": 0.1374,
+              "ratio": 1.55,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 2860454,
-              "actualEntries": 1829,
-              "predictedEntries": 2790.0889554865776,
-              "ratio": 0.6555346546938434,
+              "lineups": 2861883,
+              "actualEntries": 1789,
+              "predictedEntries": 2675.4238974815603,
+              "ratio": 0.6686790835964453,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 24022,
-              "actualEntries": 8576,
-              "predictedEntries": 7919.677011235561,
-              "ratio": 1.0828724438930175,
+              "lineups": 23131,
+              "actualEntries": 8266,
+              "predictedEntries": 7632.314186352322,
+              "ratio": 1.0830266938932884,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 8384,
-              "actualEntries": 26909,
-              "predictedEntries": 25488.39932168847,
-              "ratio": 1.0557351860500208,
+              "lineups": 7886,
+              "actualEntries": 25769,
+              "predictedEntries": 23817.926304886434,
+              "ratio": 1.0819161865789,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1252,
-              "actualEntries": 27635,
-              "predictedEntries": 30590.0283813731,
-              "ratio": 0.9033989656847629,
+              "lineups": 1197,
+              "actualEntries": 26771,
+              "predictedEntries": 29148.81271100988,
+              "ratio": 0.9184250578373729,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 41,
-              "actualEntries": 7618,
-              "predictedEntries": 6194.02815145378,
-              "ratio": 1.2298943133172562,
+              "lineups": 56,
+              "actualEntries": 9972,
+              "predictedEntries": 9707.744721506959,
+              "ratio": 1.027221078229179,
               "judged": true
             }
           ],
@@ -4420,79 +4500,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -15.124100673436736,
-          "top100": 1.7652107529315002,
+          "logScore": -12.502135903395414,
+          "top100": 1.4643401209610285,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.01361,
-              "ratio": 22.6,
+              "share": 0.01297,
+              "ratio": 22.57,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.09125,
-              "ratio": 3.739,
+              "share": 0.08985,
+              "ratio": 3.705,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4724,
-              "ratio": 2.462,
+              "share": 0.456,
+              "ratio": 2.277,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3959,
-              "ratio": 1.613,
+              "share": 0.4047,
+              "ratio": 1.435,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.02685,
-              "ratio": 1.181,
+              "share": 0.03647,
+              "ratio": 1.028,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1778320,
-              "actualEntries": 784,
-              "predictedEntries": 2129.143688219939,
-              "ratio": 0.36822315202947137,
+              "lineups": 1779483,
+              "actualEntries": 747,
+              "predictedEntries": 2068.6033410378577,
+              "ratio": 0.36111321352948017,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 20921,
-              "actualEntries": 5255,
-              "predictedEntries": 7083.071381268702,
-              "ratio": 0.7419097898542902,
+              "lineups": 20160,
+              "actualEntries": 5174,
+              "predictedEntries": 6817.541195971163,
+              "ratio": 0.7589246403171841,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 8187,
-              "actualEntries": 27206,
-              "predictedEntries": 24786.70280965801,
-              "ratio": 1.0976046394278518,
+              "lineups": 7769,
+              "actualEntries": 26262,
+              "predictedEntries": 23370.334180652153,
+              "ratio": 1.1237323265039916,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1057,
-              "actualEntries": 22796,
-              "predictedEntries": 22741.250621997184,
-              "ratio": 1.0024074919586814,
+              "lineups": 1067,
+              "actualEntries": 23304,
+              "predictedEntries": 23594.415056817637,
+              "ratio": 0.9876913644132186,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 13,
-              "actualEntries": 1546,
-              "predictedEntries": 1989.5240502365102,
-              "ratio": 0.7770702745795985,
+              "lineups": 19,
+              "actualEntries": 2100,
+              "predictedEntries": 2878.7987769006877,
+              "ratio": 0.7294709226814589,
               "judged": true
             }
           ],
@@ -4584,79 +4664,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -35.706344284628095,
-          "top100": 2.586858917678295,
+          "logScore": -41.53534384617076,
+          "top100": 2.6843702417688613,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.01515,
-              "ratio": 21.77,
+              "share": 0.01547,
+              "ratio": 21.11,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.08401,
-              "ratio": 4.1,
+              "share": 0.08533,
+              "ratio": 4.678,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3844,
-              "ratio": 3.14,
+              "share": 0.3896,
+              "ratio": 3.766,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4754,
-              "ratio": 2.31,
+              "share": 0.4775,
+              "ratio": 2.367,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.04094,
-              "ratio": 1.804,
+              "share": 0.03208,
+              "ratio": 1.194,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1315812,
-              "actualEntries": 1055,
-              "predictedEntries": 2116.7133697637537,
-              "ratio": 0.4984141996125571,
+              "lineups": 1316562,
+              "actualEntries": 1077,
+              "predictedEntries": 2078.7921785763174,
+              "ratio": 0.5180893073869437,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 20392,
-              "actualEntries": 5850,
-              "predictedEntries": 6988.174095860901,
-              "ratio": 0.8371285431290211,
+              "lineups": 19857,
+              "actualEntries": 5942,
+              "predictedEntries": 6722.023867557052,
+              "ratio": 0.883959967574389,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 8570,
-              "actualEntries": 26780,
-              "predictedEntries": 26840.816217944463,
-              "ratio": 0.997734188951236,
+              "lineups": 8407,
+              "actualEntries": 27128,
+              "predictedEntries": 26190.30258591372,
+              "ratio": 1.035803229497265,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1529,
-              "actualEntries": 33096,
-              "predictedEntries": 34765.92425743266,
-              "ratio": 0.9519666370706181,
+              "lineups": 1477,
+              "actualEntries": 33251,
+              "predictedEntries": 35436.8141195678,
+              "ratio": 0.938317984449939,
               "judged": true
             },
             {
               "band": "100 or more",
               "lineups": 20,
-              "actualEntries": 2851,
-              "predictedEntries": 2729.3213359975975,
-              "ratio": 1.044582022057116,
+              "actualEntries": 2234,
+              "predictedEntries": 3013.0165253838395,
+              "ratio": 0.7414496340060406,
               "judged": true
             }
           ],
@@ -4748,79 +4828,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -35.44160213574108,
-          "top100": 2.5476018640563356,
+          "logScore": -32.106932283596,
+          "top100": 2.1250973775141055,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.02328,
-              "ratio": 29.05,
+              "share": 0.02265,
+              "ratio": 28.07,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.11,
-              "ratio": 8.294,
+              "share": 0.1071,
+              "ratio": 7.912,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.403,
-              "ratio": 3.557,
+              "share": 0.395,
+              "ratio": 3.333,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4374,
-              "ratio": 2.284,
+              "share": 0.4275,
+              "ratio": 2.129,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.02634,
-              "ratio": 0.9582,
+              "share": 0.04781,
+              "ratio": 1.013,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1612775,
-              "actualEntries": 1595,
-              "predictedEntries": 2280.859447463421,
-              "ratio": 0.6992978027531789,
+              "lineups": 1613787,
+              "actualEntries": 1552,
+              "predictedEntries": 2238.0647308506154,
+              "ratio": 0.6934562609411817,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 23889,
-              "actualEntries": 7541,
-              "predictedEntries": 7975.730296660698,
-              "ratio": 0.945493355405622,
+              "lineups": 23310,
+              "actualEntries": 7337,
+              "predictedEntries": 7798.016240093276,
+              "ratio": 0.9408803180322998,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 8927,
-              "actualEntries": 27608,
-              "predictedEntries": 26941.057322212768,
-              "ratio": 1.0247556237236963,
+              "lineups": 8558,
+              "actualEntries": 27063,
+              "predictedEntries": 25970.23914922153,
+              "ratio": 1.042077427339025,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1387,
-              "actualEntries": 29973,
-              "predictedEntries": 31085.186969448918,
-              "ratio": 0.9642213196098195,
+              "lineups": 1309,
+              "actualEntries": 29294,
+              "predictedEntries": 30322.637245532747,
+              "ratio": 0.9660769201173526,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 16,
-              "actualEntries": 1805,
-              "predictedEntries": 2200.0095483739133,
-              "ratio": 0.8204509845578282,
+              "lineups": 30,
+              "actualEntries": 3276,
+              "predictedEntries": 4153.886218461474,
+              "ratio": 0.7886590599039982,
               "judged": true
             }
           ],
@@ -4912,79 +4992,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -55.20546081475148,
-          "top100": 2.681787002523644,
+          "logScore": -51.431625066356325,
+          "top100": 2.2534044702301,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.01002,
-              "ratio": 6.808,
+              "share": 0.009466,
+              "ratio": 5.829,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.08431,
-              "ratio": 11.92,
+              "share": 0.08209,
+              "ratio": 11.68,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4226,
-              "ratio": 3.22,
+              "share": 0.4128,
+              "ratio": 3.149,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4647,
-              "ratio": 3.01,
+              "share": 0.4643,
+              "ratio": 2.753,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.01829,
-              "ratio": 0.8173,
-              "judged": false
+              "share": 0.03136,
+              "ratio": 1.003,
+              "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 921675,
-              "actualEntries": 558,
-              "predictedEntries": 1864.239982745151,
-              "ratio": 0.2993176871887104,
+              "lineups": 922560,
+              "actualEntries": 527,
+              "predictedEntries": 1806.0394349025137,
+              "ratio": 0.29179872256136336,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 17762,
-              "actualEntries": 4694,
-              "predictedEntries": 6077.864882263844,
-              "ratio": 0.7723106865534017,
+              "lineups": 17214,
+              "actualEntries": 4569,
+              "predictedEntries": 5854.56066847266,
+              "ratio": 0.7804172266254715,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 7663,
-              "actualEntries": 23504,
-              "predictedEntries": 24112.653882360923,
-              "ratio": 0.9747579057315557,
+              "lineups": 7320,
+              "actualEntries": 22980,
+              "predictedEntries": 22764.950490030737,
+              "ratio": 1.0094465177977627,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1165,
-              "actualEntries": 25899,
-              "predictedEntries": 24905.692762767798,
-              "ratio": 1.039882738725386,
+              "lineups": 1167,
+              "actualEntries": 25750,
+              "predictedEntries": 25739.393838093652,
+              "ratio": 1.0004120595058712,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 12,
-              "actualEntries": 1018,
-              "predictedEntries": 1768.7036437602676,
-              "ratio": 0.5755627878030092,
+              "lineups": 16,
+              "actualEntries": 1847,
+              "predictedEntries": 2564.210722398583,
+              "ratio": 0.7202996165121334,
               "judged": true
             }
           ],
@@ -5076,79 +5156,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -21.901207012139317,
-          "top100": 2.2144204664768123,
+          "logScore": -17.847705231556002,
+          "top100": 2.039532632675832,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.02362,
-              "ratio": 16.47,
+              "share": 0.02279,
+              "ratio": 16.33,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1612,
-              "ratio": 5.31,
+              "share": 0.1526,
+              "ratio": 4.852,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.491,
-              "ratio": 3.507,
+              "share": 0.4772,
+              "ratio": 2.981,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.2905,
-              "ratio": 2.031,
+              "share": 0.3124,
+              "ratio": 1.835,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.03368,
-              "ratio": 1.579,
+              "share": 0.03505,
+              "ratio": 1.674,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 3976201,
-              "actualEntries": 1360,
-              "predictedEntries": 3127.171858610243,
-              "ratio": 0.43489774834581757,
+              "lineups": 3976971,
+              "actualEntries": 1312,
+              "predictedEntries": 3089.592632407539,
+              "ratio": 0.4246514528284705,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 29237,
-              "actualEntries": 9280,
-              "predictedEntries": 9751.472334671018,
-              "ratio": 0.9516511642047412,
+              "lineups": 28609,
+              "actualEntries": 8784,
+              "predictedEntries": 9518.20166375637,
+              "ratio": 0.9228634053266511,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 8973,
-              "actualEntries": 28272,
-              "predictedEntries": 24916.09534788474,
-              "ratio": 1.1346882248305474,
+              "lineups": 8807,
+              "actualEntries": 27478,
+              "predictedEntries": 24884.20984703585,
+              "ratio": 1.1042343787047397,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 855,
-              "actualEntries": 16728,
-              "predictedEntries": 18557.46387257775,
-              "ratio": 0.9014162772920098,
+              "lineups": 879,
+              "actualEntries": 17987,
+              "predictedEntries": 19048.460750096718,
+              "ratio": 0.944275773038967,
               "judged": true
             },
             {
               "band": "100 or more",
               "lineups": 11,
-              "actualEntries": 1939,
-              "predictedEntries": 1926.4910982337283,
-              "ratio": 1.006493101254265,
+              "actualEntries": 2018,
+              "predictedEntries": 1738.229618681175,
+              "ratio": 1.16095133710303,
               "judged": true
             }
           ],
@@ -5240,79 +5320,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -27.908798356456064,
-          "top100": 2.5891521694340036,
+          "logScore": -23.999086792844746,
+          "top100": 2.0544733777615516,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.02015,
-              "ratio": 20.34,
-              "judged": true
+              "share": 0.01887,
+              "ratio": 17.1,
+              "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1056,
-              "ratio": 4.687,
+              "share": 0.0992,
+              "ratio": 4.285,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4124,
-              "ratio": 3.68,
+              "share": 0.3974,
+              "ratio": 3.098,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4203,
-              "ratio": 1.942,
+              "share": 0.4272,
+              "ratio": 1.851,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.04162,
-              "ratio": 1.451,
+              "share": 0.05733,
+              "ratio": 1.103,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1705489,
-              "actualEntries": 1290,
-              "predictedEntries": 2076.234368561447,
-              "ratio": 0.6213171400749895,
+              "lineups": 1706203,
+              "actualEntries": 1208,
+              "predictedEntries": 2031.1309060470614,
+              "ratio": 0.5947425625810504,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 20626,
-              "actualEntries": 6760,
-              "predictedEntries": 6917.350461128821,
-              "ratio": 0.9772527845722099,
+              "lineups": 20170,
+              "actualEntries": 6352,
+              "predictedEntries": 6758.683114849752,
+              "ratio": 0.9398280540840547,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 7666,
-              "actualEntries": 26405,
-              "predictedEntries": 23538.263833054858,
-              "ratio": 1.1217904679494406,
+              "lineups": 7409,
+              "actualEntries": 25444,
+              "predictedEntries": 22614.94689113827,
+              "ratio": 1.1250966063497723,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1239,
-              "actualEntries": 26913,
-              "predictedEntries": 29148.88128063666,
-              "ratio": 0.923294439360802,
+              "lineups": 1228,
+              "actualEntries": 27358,
+              "predictedEntries": 28691.109920806623,
+              "ratio": 0.9535357842730281,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 22,
-              "actualEntries": 2665,
-              "predictedEntries": 3428.0941192411133,
-              "ratio": 0.7773998925647813,
+              "lineups": 32,
+              "actualEntries": 3671,
+              "predictedEntries": 5012.953229781873,
+              "ratio": 0.7323028625502925,
               "judged": true
             }
           ],
@@ -5404,79 +5484,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -14.47893338733492,
-          "top100": 1.7938788616550905,
+          "logScore": -11.684612958216869,
+          "top100": 1.4655156670202536,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.03105,
-              "ratio": 12.05,
+              "share": 0.02921,
+              "ratio": 10.72,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1607,
-              "ratio": 7.329,
+              "share": 0.1529,
+              "ratio": 6.932,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.437,
-              "ratio": 2.48,
+              "share": 0.424,
+              "ratio": 2.254,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3542,
-              "ratio": 1.526,
+              "share": 0.3629,
+              "ratio": 1.341,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.01707,
-              "ratio": 1.211,
-              "judged": false
+              "share": 0.03098,
+              "ratio": 1.11,
+              "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 2226191,
-              "actualEntries": 2138,
-              "predictedEntries": 3185.2384007963906,
-              "ratio": 0.671221343892327,
+              "lineups": 2227484,
+              "actualEntries": 2011,
+              "predictedEntries": 3099.244472575583,
+              "ratio": 0.6488678185263607,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 32058,
-              "actualEntries": 11064,
-              "predictedEntries": 10503.45255013235,
-              "ratio": 1.0533679232797208,
+              "lineups": 31194,
+              "actualEntries": 10530,
+              "predictedEntries": 10202.435206619826,
+              "ratio": 1.0321065301319075,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 9692,
-              "actualEntries": 30083,
-              "predictedEntries": 27921.581700066123,
-              "ratio": 1.0774103101733938,
+              "lineups": 9262,
+              "actualEntries": 29191,
+              "predictedEntries": 26669.496337934645,
+              "ratio": 1.0945463547610674,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1175,
-              "actualEntries": 24389,
-              "predictedEntries": 26950.392864248624,
-              "ratio": 0.9049589786260047,
+              "lineups": 1168,
+              "actualEntries": 24984,
+              "predictedEntries": 27408.14666585704,
+              "ratio": 0.9115537910895356,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 9,
-              "actualEntries": 1175,
-              "predictedEntries": 1489.7286145018406,
-              "ratio": 0.788734262443442,
+              "lineups": 17,
+              "actualEntries": 2133,
+              "predictedEntries": 2671.0714467582343,
+              "ratio": 0.7985559512414883,
               "judged": true
             }
           ],
@@ -5568,79 +5648,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -10.979557619115557,
-          "top100": 1.5092765939166166,
+          "logScore": -9.960847816321193,
+          "top100": 1.1667039301696605,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.0635,
-              "ratio": 37.88,
+              "share": 0.05556,
+              "ratio": 10.52,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.2099,
-              "ratio": 7.002,
+              "share": 0.2039,
+              "ratio": 6.907,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3956,
-              "ratio": 2.249,
+              "share": 0.3949,
+              "ratio": 2.053,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.2868,
-              "ratio": 1.276,
+              "share": 0.2874,
+              "ratio": 1.142,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.04419,
-              "ratio": 1.392,
+              "share": 0.05828,
+              "ratio": 0.9454,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1708430,
-              "actualEntries": 2967,
-              "predictedEntries": 2201.0435777766,
-              "ratio": 1.347996936524599,
+              "lineups": 1709314,
+              "actualEntries": 2596,
+              "predictedEntries": 2137.1479657860154,
+              "ratio": 1.214702978717351,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 19939,
-              "actualEntries": 9808,
-              "predictedEntries": 6511.642592379922,
-              "ratio": 1.506225174501677,
+              "lineups": 19407,
+              "actualEntries": 9527,
+              "predictedEntries": 6307.60056335512,
+              "ratio": 1.5104000172979288,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 6403,
-              "actualEntries": 18469,
-              "predictedEntries": 18799.164735693717,
-              "ratio": 0.9824372656798502,
+              "lineups": 6078,
+              "actualEntries": 18450,
+              "predictedEntries": 17696.618112164626,
+              "ratio": 1.0425720825900346,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 794,
-              "actualEntries": 13417,
-              "predictedEntries": 17691.238018444095,
-              "ratio": 0.7583980265265797,
+              "lineups": 760,
+              "actualEntries": 13430,
+              "predictedEntries": 17515.43245737703,
+              "ratio": 0.7667524072089722,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 13,
-              "actualEntries": 2065,
-              "predictedEntries": 1786.6272873355695,
-              "ratio": 1.1558090568960093,
+              "lineups": 20,
+              "actualEntries": 2723,
+              "predictedEntries": 3332.9171129471356,
+              "ratio": 0.8170020158683707,
               "judged": true
             }
           ],
@@ -5732,79 +5812,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -22.594510302514916,
-          "top100": 1.3025424549339046,
+          "logScore": -19.845475629628694,
+          "top100": 1.1380518779599855,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.009627,
-              "ratio": 6.448,
+              "share": 0.008866,
+              "ratio": 4.048,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.0774,
-              "ratio": 5.266,
+              "share": 0.07297,
+              "ratio": 4.142,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4073,
-              "ratio": 3.236,
+              "share": 0.3946,
+              "ratio": 3.032,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.4318,
-              "ratio": 1.632,
+              "share": 0.4415,
+              "ratio": 1.447,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.07392,
-              "ratio": 0.8054,
+              "share": 0.08213,
+              "ratio": 0.7996,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 564208,
-              "actualEntries": 519,
-              "predictedEntries": 1418.538105555973,
-              "ratio": 0.3658696216670093,
+              "lineups": 564918,
+              "actualEntries": 478,
+              "predictedEntries": 1395.0652203681275,
+              "ratio": 0.3426363104901047,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 13854,
-              "actualEntries": 4173,
-              "predictedEntries": 4760.42479959263,
-              "ratio": 0.8766024411008659,
+              "lineups": 13384,
+              "actualEntries": 3934,
+              "predictedEntries": 4589.94742258954,
+              "ratio": 0.8570904277985236,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 6246,
-              "actualEntries": 21958,
-              "predictedEntries": 19959.915632277436,
-              "ratio": 1.100104850367776,
+              "lineups": 6026,
+              "actualEntries": 21272,
+              "predictedEntries": 19056.727120395684,
+              "ratio": 1.116246240270366,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1271,
-              "actualEntries": 23277,
-              "predictedEntries": 31394.4919419053,
-              "ratio": 0.7414357920833211,
+              "lineups": 1253,
+              "actualEntries": 23800,
+              "predictedEntries": 31583.11933170015,
+              "ratio": 0.7535671112799746,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 44,
-              "actualEntries": 3985,
-              "predictedEntries": 7598.545297868635,
-              "ratio": 0.5244424878427425,
+              "lineups": 42,
+              "actualEntries": 4428,
+              "predictedEntries": 8507.056682146274,
+              "ratio": 0.5205090509497868,
               "judged": true
             }
           ],
@@ -5896,79 +5976,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -20.957118141314634,
-          "top100": 1.5990574409349512,
+          "logScore": -12.235383512024235,
+          "top100": 1.1680824114098187,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.03424,
-              "ratio": 12.79,
+              "share": 0.03081,
+              "ratio": 8.086,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1261,
-              "ratio": 5.837,
+              "share": 0.12,
+              "ratio": 4.457,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3745,
-              "ratio": 2.225,
+              "share": 0.363,
+              "ratio": 1.956,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3794,
-              "ratio": 1.732,
+              "share": 0.3804,
+              "ratio": 1.235,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.08573,
-              "ratio": 1.395,
+              "share": 0.1058,
+              "ratio": 1.094,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1117461,
-              "actualEntries": 1986,
-              "predictedEntries": 1755.89399431901,
-              "ratio": 1.1310477776138372,
+              "lineups": 1118177,
+              "actualEntries": 1787,
+              "predictedEntries": 1706.5783555749415,
+              "ratio": 1.0471244957269863,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 17155,
-              "actualEntries": 7316,
-              "predictedEntries": 5747.382132822757,
-              "ratio": 1.272927366047059,
+              "lineups": 16805,
+              "actualEntries": 6957,
+              "predictedEntries": 5644.411730095279,
+              "ratio": 1.2325465137325415,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 6637,
-              "actualEntries": 21719,
-              "predictedEntries": 20425.535463752683,
-              "ratio": 1.063325856917813,
+              "lineups": 6308,
+              "actualEntries": 21056,
+              "predictedEntries": 19227.16073317685,
+              "ratio": 1.095117489898935,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1052,
-              "actualEntries": 22005,
-              "predictedEntries": 24855.797791654517,
-              "ratio": 0.885306526245893,
+              "lineups": 1013,
+              "actualEntries": 22063,
+              "predictedEntries": 24894.666572970444,
+              "ratio": 0.8862540872089869,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 37,
-              "actualEntries": 4972,
-              "predictedEntries": 5909.672671949747,
-              "ratio": 0.8413325535946501,
+              "lineups": 39,
+              "actualEntries": 6135,
+              "predictedEntries": 7221.464662680339,
+              "ratio": 0.8495506502586577,
               "judged": true
             }
           ],
@@ -6060,79 +6140,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -18.022490142622754,
-          "top100": 1.6906028754333509,
+          "logScore": -13.374958618048462,
+          "top100": 1.445036865702689,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.009965,
-              "ratio": 7.381,
+              "share": 0.009898,
+              "ratio": 5.157,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1156,
-              "ratio": 11.9,
+              "share": 0.1106,
+              "ratio": 12.05,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4698,
-              "ratio": 2.526,
+              "share": 0.4515,
+              "ratio": 2.291,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3429,
-              "ratio": 1.492,
+              "share": 0.3577,
+              "ratio": 1.266,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.06174,
-              "ratio": 1.646,
+              "share": 0.07025,
+              "ratio": 1.269,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1205314,
-              "actualEntries": 444,
-              "predictedEntries": 1797.9550312707422,
-              "ratio": 0.24694722185915502,
+              "lineups": 1206119,
+              "actualEntries": 441,
+              "predictedEntries": 1745.1139743094063,
+              "ratio": 0.25270555762669705,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 18888,
-              "actualEntries": 5150,
-              "predictedEntries": 6395.443669745811,
-              "ratio": 0.8052607865756854,
+              "lineups": 18321,
+              "actualEntries": 4928,
+              "predictedEntries": 6163.400967015206,
+              "ratio": 0.799558559693467,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 6554,
-              "actualEntries": 20932,
-              "predictedEntries": 19027.830445389936,
-              "ratio": 1.1000728674808748,
+              "lineups": 6310,
+              "actualEntries": 20119,
+              "predictedEntries": 18330.13534490835,
+              "ratio": 1.0975914591699156,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 773,
-              "actualEntries": 15279,
-              "predictedEntries": 17168.712194765023,
-              "ratio": 0.8899327932504325,
+              "lineups": 779,
+              "actualEntries": 15938,
+              "predictedEntries": 17601.669828437993,
+              "ratio": 0.9054822727244833,
               "judged": true
             },
             {
               "band": "100 or more",
               "lineups": 16,
-              "actualEntries": 2751,
-              "predictedEntries": 2565.856779257149,
-              "ratio": 1.072156490666035,
+              "actualEntries": 3130,
+              "predictedEntries": 3115.4780057579583,
+              "ratio": 1.004661241137059,
               "judged": true
             }
           ],
@@ -6224,79 +6304,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -15.74298994861689,
-          "top100": 1.1068337162926933,
+          "logScore": -15.315756257988717,
+          "top100": 0.8979312624520144,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.02447,
-              "ratio": 6.787,
+              "share": 0.02285,
+              "ratio": 4.013,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1278,
-              "ratio": 3.768,
+              "share": 0.1302,
+              "ratio": 3.506,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3969,
-              "ratio": 2.615,
+              "share": 0.394,
+              "ratio": 2.494,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3324,
-              "ratio": 1.492,
+              "share": 0.3123,
+              "ratio": 1.317,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.1185,
-              "ratio": 0.9193,
+              "share": 0.1407,
+              "ratio": 0.7608,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1785062,
-              "actualEntries": 1407,
-              "predictedEntries": 1980.4886670750627,
-              "ratio": 0.7104307251997384,
+              "lineups": 1785889,
+              "actualEntries": 1314,
+              "predictedEntries": 1928.519981114099,
+              "ratio": 0.6813515093791805,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 18641,
-              "actualEntries": 7347,
-              "predictedEntries": 6200.829103541974,
-              "ratio": 1.184841555430599,
+              "lineups": 18243,
+              "actualEntries": 7488,
+              "predictedEntries": 5986.9466104758885,
+              "ratio": 1.2507210247870904,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 6183,
-              "actualEntries": 22821,
-              "predictedEntries": 18044.03177748042,
-              "ratio": 1.2647395150612293,
+              "lineups": 5826,
+              "actualEntries": 22654,
+              "predictedEntries": 16890.269867714636,
+              "ratio": 1.3412455915404053,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 900,
-              "actualEntries": 19115,
-              "predictedEntries": 21969.836386641095,
-              "ratio": 0.8700565476956853,
+              "lineups": 820,
+              "actualEntries": 17955,
+              "predictedEntries": 20602.82820624966,
+              "ratio": 0.8714822945790294,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 55,
-              "actualEntries": 6811,
-              "predictedEntries": 10500.003244645295,
-              "ratio": 0.6486664662197525,
+              "lineups": 63,
+              "actualEntries": 8090,
+              "predictedEntries": 13286.6245138278,
+              "ratio": 0.6088830155153769,
               "judged": true
             }
           ],
@@ -6388,79 +6468,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -13.269738237334716,
-          "top100": 1.2984978162159386,
+          "logScore": -11.964947416303954,
+          "top100": 0.9998449837045302,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.05017,
-              "ratio": 25.74,
+              "share": 0.04438,
+              "ratio": 13.63,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1597,
-              "ratio": 7.063,
+              "share": 0.1553,
+              "ratio": 6.498,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.3884,
-              "ratio": 2.681,
+              "share": 0.376,
+              "ratio": 2.5,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3492,
-              "ratio": 1.227,
+              "share": 0.3602,
+              "ratio": 1.043,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.05244,
-              "ratio": 0.6892,
+              "share": 0.0642,
+              "ratio": 0.5971,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1067500,
-              "actualEntries": 2624,
-              "predictedEntries": 1624.6613620603164,
-              "ratio": 1.6151058068324904,
+              "lineups": 1068157,
+              "actualEntries": 2321,
+              "predictedEntries": 1574.5743765253728,
+              "ratio": 1.4740491364541135,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 15775,
-              "actualEntries": 8355,
-              "predictedEntries": 5237.570784696873,
-              "ratio": 1.5952051711475916,
+              "lineups": 15375,
+              "actualEntries": 8122,
+              "predictedEntries": 5121.731558941235,
+              "ratio": 1.5857918179684882,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 6028,
-              "actualEntries": 20317,
-              "predictedEntries": 18760.158030821025,
-              "ratio": 1.0829866127258225,
+              "lineups": 5791,
+              "actualEntries": 19664,
+              "predictedEntries": 17847.208035154734,
+              "ratio": 1.101796984787011,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 1070,
-              "actualEntries": 18265,
-              "predictedEntries": 26464.053958392564,
-              "ratio": 0.6901814827281066,
+              "lineups": 1046,
+              "actualEntries": 18839,
+              "predictedEntries": 26546.368889351786,
+              "ratio": 0.7096639121728114,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 33,
-              "actualEntries": 2743,
-              "predictedEntries": 5736.221402771388,
-              "ratio": 0.4781893527810401,
+              "lineups": 37,
+              "actualEntries": 3358,
+              "predictedEntries": 6732.782678768406,
+              "ratio": 0.49875365955139694,
               "judged": true
             }
           ],
@@ -6552,79 +6632,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -8.98247340507424,
-          "top100": 1.6152372108478126,
+          "logScore": -7.600058566315204,
+          "top100": 1.2838130023071033,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.03133,
-              "ratio": 6.27,
+              "share": 0.0295,
+              "ratio": 7.014,
               "judged": true
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1606,
-              "ratio": 3.549,
+              "share": 0.1527,
+              "ratio": 3.057,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.4931,
-              "ratio": 2.416,
+              "share": 0.4759,
+              "ratio": 1.946,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.292,
-              "ratio": 1.265,
+              "share": 0.3151,
+              "ratio": 1.224,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.02293,
-              "ratio": 0.9813,
+              "share": 0.02683,
+              "ratio": 0.6901,
               "judged": true
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 1526623,
-              "actualEntries": 906,
-              "predictedEntries": 1394.004992845358,
-              "ratio": 0.6499259361695169,
+              "lineups": 1527031,
+              "actualEntries": 853,
+              "predictedEntries": 1356.9673860767862,
+              "ratio": 0.6286075912746599,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 13130,
-              "actualEntries": 4645,
-              "predictedEntries": 4401.450486500212,
-              "ratio": 1.0553339209987218,
+              "lineups": 12810,
+              "actualEntries": 4416,
+              "predictedEntries": 4262.666829491998,
+              "ratio": 1.0359711834495577,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 4274,
-              "actualEntries": 14260,
-              "predictedEntries": 12510.843543756824,
-              "ratio": 1.1398112325620156,
+              "lineups": 4181,
+              "actualEntries": 13762,
+              "predictedEntries": 11936.974973837083,
+              "ratio": 1.1528884018072354,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 450,
-              "actualEntries": 8444,
-              "predictedEntries": 10088.167314344997,
-              "ratio": 0.8370202175367321,
+              "lineups": 453,
+              "actualEntries": 9111,
+              "predictedEntries": 10456.243320391091,
+              "ratio": 0.8713454460487081,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 7,
-              "actualEntries": 663,
-              "predictedEntries": 905.4977816340294,
-              "ratio": 0.7321939528151837,
+              "lineups": 9,
+              "actualEntries": 776,
+              "predictedEntries": 1287.111609284234,
+              "ratio": 0.6029003191351335,
               "judged": true
             }
           ],
@@ -6716,79 +6796,79 @@
           "check3aNote": null
         },
         "model": {
-          "logScore": -29.00251290224326,
-          "top100": 3.2143912431199144,
+          "logScore": -26.2376884506688,
+          "top100": 3.0236951824383866,
           "bands": [
             {
               "band": "under 0.1",
-              "share": 0.01375,
-              "ratio": 4.48,
+              "share": 0.01319,
+              "ratio": 4.362,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "share": 0.1239,
-              "ratio": 5.035,
+              "share": 0.1178,
+              "ratio": 4.434,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "share": 0.5287,
-              "ratio": 3.377,
+              "share": 0.5114,
+              "ratio": 3.081,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "share": 0.3172,
-              "ratio": 2.696,
+              "share": 0.3463,
+              "ratio": 2.438,
               "judged": true
             },
             {
               "band": "100 or more",
-              "share": 0.01651,
-              "ratio": 2.113,
+              "share": 0.01126,
+              "ratio": 2.086,
               "judged": false
             }
           ],
           "bandsAll": [
             {
               "band": "under 0.1",
-              "lineups": 3214136,
-              "actualEntries": 636,
-              "predictedEntries": 2146.6854203013722,
-              "ratio": 0.2962707036556443,
+              "lineups": 3215121,
+              "actualEntries": 610,
+              "predictedEntries": 2081.9184347803466,
+              "ratio": 0.29299899064698864,
               "judged": false
             },
             {
               "band": "0.1 to 1",
-              "lineups": 21340,
-              "actualEntries": 5730,
-              "predictedEntries": 7222.9293355302225,
-              "ratio": 0.7933069442910964,
+              "lineups": 20652,
+              "actualEntries": 5451,
+              "predictedEntries": 6981.416294383722,
+              "ratio": 0.7807871311706649,
               "judged": true
             },
             {
               "band": "1 to 10",
-              "lineups": 7703,
-              "actualEntries": 24460,
-              "predictedEntries": 22606.32590824792,
-              "ratio": 1.0819980256533313,
+              "lineups": 7384,
+              "actualEntries": 23660,
+              "predictedEntries": 21669.16792194162,
+              "ratio": 1.0918739512855276,
               "judged": true
             },
             {
               "band": "10 to 100",
-              "lineups": 772,
-              "actualEntries": 14672,
-              "predictedEntries": 14419.599714517297,
-              "ratio": 1.0175039730977131,
+              "lineups": 796,
+              "actualEntries": 16020,
+              "predictedEntries": 15866.31152928181,
+              "ratio": 1.0096864649628587,
               "judged": true
             },
             {
               "band": "100 or more",
-              "lineups": 5,
-              "actualEntries": 764,
-              "predictedEntries": 601.09260995125,
-              "ratio": 1.2710187870417542,
+              "lineups": 3,
+              "actualEntries": 521,
+              "predictedEntries": 397.81880815963575,
+              "ratio": 1.309641448101002,
               "judged": true
             }
           ],
