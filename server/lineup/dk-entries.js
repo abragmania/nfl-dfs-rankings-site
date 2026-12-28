@@ -97,6 +97,7 @@ function quoteCell(value) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+// No real late export has been seen, so the (LOCKED) marker is from memory; a different one makes that entry skipped and named.
 /** The DraftKings id in a roster cell: `Name (44312211)` or a bare `44312211`, with or without the ` (LOCKED)`
  *  DraftKings puts after a man whose game has started. Blank when there is none. */
 export function idOfCell(cell) {
