@@ -1,10 +1,10 @@
 {
-  "publishedAt": "2026-12-28T16:33:18.330Z",
+  "publishedAt": "2026-12-28T16:50:46.206Z",
   "season": 2026,
   "week": 16,
-  "boardGeneratedAt": "2026-12-28T16:32:57.501Z",
-  "latestBoardAt": "2026-12-28T16:33:14.884Z",
-  "dataReadAt": "2026-12-28T16:32:57.507Z",
+  "boardGeneratedAt": "2026-12-28T16:50:01.722Z",
+  "latestBoardAt": "2026-12-28T16:50:27.909Z",
+  "dataReadAt": "2026-12-28T16:50:01.731Z",
   "defaultMode": "twogun",
   "showdowns": [
     "2026-w16-NYGDET",
@@ -12,8 +12,8 @@
     "2026-w16-JAXDAL",
     "2026-w16-HOUPHI"
   ],
-  "sourceCommit": "77305e71b622085164d544f50f68ffd6987efe5e",
-  "appCommit": "77305e71b622085164d544f50f68ffd6987efe5e",
+  "sourceCommit": "c4f8777839cd31de3d077b1bb16da49eb6197b11",
+  "appCommit": "56bccbdc70fb0d549a9208135063189024ae4325",
   "machine": "desktop",
   "siteVersion": "7325d0c439",
   "matchups": false
