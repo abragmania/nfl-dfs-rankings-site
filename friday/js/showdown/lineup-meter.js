@@ -6,15 +6,15 @@
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
 // exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
-import { escapeHtml } from "../format.js?v=4321ed0905";
-import { isSampleMode } from "../api.js?v=4321ed0905";
-import { onSitePage } from "../tabs.js?v=4321ed0905"; // the one is-site check
-import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=4321ed0905"; // the one JSON reader's sentences (🔵 866b0ce B4)
-import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=4321ed0905"; // the requests; on the public site its stand-in answers them in the browser (D71)
-import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=4321ed0905";
-import { twogunTicked } from "./figures-label.js?v=4321ed0905";
-import { sigFig2, copiesText } from "./field-explain.js?v=4321ed0905"; // the field model's words (D82)
-import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=4321ed0905"; // the panel's face (split out at the 600-line ceiling)
+import { escapeHtml } from "../format.js?v=226085ac73";
+import { isSampleMode } from "../api.js?v=226085ac73";
+import { onSitePage } from "../tabs.js?v=226085ac73"; // the one is-site check
+import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=226085ac73"; // the one JSON reader's sentences (🔵 866b0ce B4)
+import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=226085ac73"; // the requests; on the public site its stand-in answers them in the browser (D71)
+import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=226085ac73";
+import { twogunTicked } from "./figures-label.js?v=226085ac73";
+import { sigFig2, copiesText } from "./field-explain.js?v=226085ac73"; // the field model's words (D82)
+import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=226085ac73"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
@@ -28,7 +28,7 @@ export {
   sourceTitle,
   toneColour,
   meterHover,
-} from "./meter-face.js?v=4321ed0905";
+} from "./meter-face.js?v=226085ac73";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";
@@ -312,20 +312,10 @@ let last = null; // the last syncMeter arguments, so an answer landing repaints 
  * Repaints the meter's own strip inside the panel and the slots' figure lines (lineup.js's onModes: the notes from the modes
  * answer), nothing else: the panel is never redrawn from here, so a lineup name being typed and its cursor survive an answer
  * landing. No strip on show: one that now has something to say is put where the panel draws it, right after the six slots.
- * Then every function registered with onMeterAnswer runs: the swaps panel reads the meter's model (the bands behind its estimate
- * labels) when it draws, and the swaps answer can land first, so it redraws itself when the meter's lands.
  */
 function repaint() {
   last?.onModes?.();
   repaintStrip();
-  for (const fn of answerListeners) fn();
-}
-
-const answerListeners = [];
-
-/** Registers `fn` to run at the end of every meter repaint (an answer, a failure or a modes read landing); lineup-swaps.js uses it. */
-export function onMeterAnswer(fn) {
-  if (typeof fn === "function" && !answerListeners.includes(fn)) answerListeners.push(fn);
 }
 
 /** The strip alone (repaint's second half): an exclude toggle re-asks without touching the slots or the lists. */

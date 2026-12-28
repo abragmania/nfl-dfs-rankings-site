@@ -8,8 +8,8 @@
 //   Optimizer modules hold their settings in memory), as it does when it comes back on screen and finds the app's copy has moved on;
 //   a board or Showdown list of another week runs the comparison again.
 // The app unreachable and sample mode leave the browser's copy working as before; the public site reads the published copy and sends nothing.
-import { getOptSettings, postOptSettings } from "./api.js?v=4321ed0905";
-import { onStoredChange } from "./opt-sync-signal.js?v=4321ed0905";
+import { getOptSettings, postOptSettings } from "./api.js?v=226085ac73";
+import { onStoredChange } from "./opt-sync-signal.js?v=226085ac73";
 import {
   MEMORY_KEY,
   BUILDER_KEY,
@@ -23,7 +23,7 @@ import {
   writeBodies,
   dataHash,
   waitForApp,
-} from "./opt-sync-core.js?v=4321ed0905";
+} from "./opt-sync-core.js?v=226085ac73";
 
 const DEBOUNCE_MS = 1200; // a burst of clicks goes as one write
 let synced = null; // {season, week, showdownWeeks} of the app's copy, once it answered; null keeps every write in the browser only
@@ -108,8 +108,7 @@ function renderFoot() {
   if (typeof document === "undefined") return;
   const lines = [];
   if (failed) lines.push("Settings not synced");
-  else if (notKept.size)
-    lines.push(`Settings not synced: ${[...notKept.entries()].map(([k, why]) => `${k} (${why})`).join("; ")}`);
+  else if (notKept.size) lines.push(`Settings not synced for ${notKept.size} slate${notKept.size === 1 ? "" : "s"}`);
   if (newerNote) lines.push("Newer settings loaded");
   let el = document.getElementById("opt-sync-foot");
   if (!lines.length) {
@@ -125,6 +124,7 @@ function renderFoot() {
     else document.body.appendChild(el);
   }
   el.textContent = lines.join(" · ");
+  el.title = failed ? "" : [...notKept.entries()].map(([k, why]) => `${k} (${why})`).join("; "); // which slate, and why, on the hover
   el.hidden = false;
 }
 

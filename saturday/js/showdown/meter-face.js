@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=fabc2717a5";
-import { asOfText, figureLine } from "./figures-label.js?v=fabc2717a5";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=fabc2717a5";
+import { escapeHtml, dec1 } from "../format.js?v=a9457afe78";
+import { asOfText, figureLine } from "./figures-label.js?v=a9457afe78";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=a9457afe78";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=fabc2717a5"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=a9457afe78"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -52,6 +52,7 @@ export function markerPosition(copies, scale = null) {
   return f === null ? null : f * 100;
 }
 
+// No warning is built from copies unless Adam asks for one; his rough guide is 5 to 10 fine, 12 or more less wanted, about 25 the cutoff.
 /** The scale's colour at this many expected copies as "rgb(r, g, b)": piecewise-linear red, amber, green along the same log track. */
 export function scaleColour(copies, scale = null) {
   const x = uniqueFraction(copies, scale) ?? 0;

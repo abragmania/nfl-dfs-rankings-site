@@ -2209,48 +2209,62 @@ html[data-theme="light"] .nl .opt-exp-table .opt-pick.opt-filter-btn.opt-pick-on
 tr.cmp-held > td { opacity: .4; }
 tr.cmp-held > td.ex-f { opacity: 1; }
 
-/* ---------- Showdown swaps panel (Adam 2026-10-18 9:09 PM: "make it ... good like the classic one at least"; public/js/showdown/lineup-swaps.js) ----------
-   Round 2 (Adam 2026-10-18): a full-width section below both columns, so the salary bar and totals stay under the meter. The seats sit in a grid of cards
-   (two across, three from 2200px, one on a narrow window); a card is a head (its slot, CPT in gold as on the slot, the man being replaced with his position
-   and team chips, his projection and ownership at the right) and one line per swap on the card's own column tracks (subgrid, so every row of a card
-   lines up): man in, salary, points, copies before and after, how many times more unique, chips. Only a name ever truncates. The chips are the slots'
-   and lists' own (.sd-pos, .team-chip-mini). */
-.sd-swaps { margin-top: var(--sp-4); font-size: var(--fs-sm); }
-.sd-swaps-title { margin-bottom: var(--sp-2); }
-.sd-swaps-title b { font-size: var(--fs-base); }
-.sd-swaps-sub { margin-left: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); }
-.sd-swaps-line { margin-bottom: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); } /* the game-script and not-offered lines: whole sentences, no ellipsis */
-.sd-swaps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
-@media (max-width: 1500px) { .sd-swaps-grid { grid-template-columns: minmax(0, 1fr); } }
-.sd-swaps-seat { display: grid; grid-template-columns: minmax(0, 1fr) 3.5rem 3.875rem 12.5rem 13rem max-content; /* copies and fold hold their longest strings in the look's monospace: "about 300 → about 9 copies", "180× more unique estimate" */ column-gap: 0.5rem; padding: 0.375rem; border: 1px solid var(--border); border-radius: 0.375rem; }
-.sd-swaps-seat > * { grid-column: 1 / -1; }
-.sd-swaps-seat-head { display: flex; align-items: center; gap: 0.375rem; min-width: 0; padding: 0.1875rem 0.375rem; background: var(--bg-elevated-2); border-radius: 0.25rem; }
-.sd-swaps-best { white-space: nowrap; }
-.sd-swaps-slot { flex: 0 0 auto; box-sizing: border-box; min-width: 2.375rem; padding: 0 0.3125rem; text-align: center; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; line-height: 1rem; border: 1px solid var(--border); border-radius: 0.1875rem; background: var(--bg-elevated); color: var(--text-muted); }
-.sd-swaps-slot-cpt { background: var(--amber); border-color: var(--amber); color: var(--bg-elevated); }
-.sd-swaps-in { display: flex; align-items: center; gap: 0.375rem; min-width: 0; white-space: nowrap; }
-.sd-swaps-seat-head .sd-swaps-in { flex: 0 1 auto; }
-.sd-swaps-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
-.sd-swaps-arrow { flex: 0 0 auto; color: var(--text-dim); }
-.sd-swaps-state { flex: 0 0 auto; font-size: 0.6875rem; font-weight: 700; color: var(--danger); }
-.sd-swaps .sd-pos { flex: 0 0 auto; box-sizing: border-box; min-width: 1.875rem; margin-right: 0; padding: 0 0.25rem; font-size: 0.6875rem; line-height: 1rem; }
-.sd-swaps .team-chip-mini { flex: 0 0 auto; box-sizing: border-box; min-width: 2.25rem; padding: 0 0.3125rem; text-align: center; font-size: 0.6875rem; line-height: 1rem; }
-.sd-swaps-seat-figs { flex: 0 100 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6875rem; color: var(--text-muted); }
-.sd-swaps-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 0.1875rem 0.375rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+/* ---------- Showdown swaps (public/js/showdown/lineup-swaps.js; Adam 10:39 AM 12-28) ----------
+   His lineup and up to three made from it as vertical lineup cards side by side (the shared card: .sd-gpp-fill-card and the Showdown's card rows), then one
+   table of every swap. A panel too narrow for four shows his and two; a phone or tablet scrolls the cards sideways inside their own box. */
+.sd-swaps { margin-top: var(--sp-4); font-size: var(--fs-sm); container-type: inline-size; }
+.sd-swaps-none { margin-bottom: var(--sp-2); font-weight: 700; }
+.sd-swap-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; align-items: stretch; }
+@container (max-width: 50rem) {
+  .sd-swap-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sd-swap-cards > .sd-swap-card:nth-child(4) { display: none; }
+}
+@container (max-width: 40rem) {
+  .sd-swap-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 14rem; overflow-x: auto; }
+  .sd-swap-cards > .sd-swap-card:nth-child(4) { display: flex; }
+  .sd-swap-cards > .sd-swap-better:nth-child(2) { order: -1; } /* one card fits: the better one is the one he sees first */
+}
+.sd-gpp-fill-card.sd-swap-card:hover { background: var(--bg-elevated); border-color: var(--border); }
+.sd-gpp-fill-card.sd-swap-better, .sd-gpp-fill-card.sd-swap-better:hover { border-color: var(--cash); box-shadow: inset 0 0 0 1px var(--cash); }
+.sd-swap-card-head { font-size: var(--fs-base); font-weight: 800; }
+.sd-swap-better .sd-swap-card-head { color: var(--cash); }
+.sd-swap-figs { display: flex; flex-direction: column; } /* one figure a line on every card, so the cards' rows stand level */
+.sd-swap-fig { white-space: nowrap; }
+.sd-swap-fig b { font-size: 1.5rem; line-height: 1.75rem; }
+.sd-swap-fig i { margin-left: 0.25rem; font-style: normal; font-size: 0.6875rem; color: var(--text-muted); }
+.sd-swap-diff { display: flex; flex-direction: column; min-height: 1.125rem; margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.sd-swap-better .sd-swap-diff { color: var(--cash); }
+.sd-swap-diff span { white-space: nowrap; }
+.sd-swap-use { margin-top: auto; padding: 0.25rem; font-size: 0.75rem; font-weight: 700; color: var(--text); background: none; border: 1px solid var(--border); border-radius: 0.25rem; cursor: pointer; }
+.sd-swap-use:hover { background: var(--row-hover); }
+.sd-swap-better .sd-swap-use, .sd-swap-better .sd-swap-use:hover { color: #04130b; background: var(--cash); border-color: var(--cash); }
+.sd-swap-better .sd-swap-use:hover { filter: brightness(1.15); }
+.sd-swap-card .sd-gpp-fill-rows { margin-bottom: 0.375rem; }
+.sd-swaps-all { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-base); }
+.sd-swaps-scroll { overflow-x: auto; }
+.sd-swaps-table { width: 100%; border-collapse: collapse; }
+.sd-swaps-table th { padding: 0.125rem 0.375rem; font-size: 0.6875rem; text-align: left; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+.sd-swaps-table td { padding: 0.1875rem 0.375rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); white-space: nowrap; }
+.sd-swaps-table .sd-swaps-num { text-align: right; white-space: nowrap; }
 /* C22: a click on a swap row makes the swap (lineup-swaps.js wireSwaps); the row is a pointer and a keyboard stop, lit under the pointer like a pool row. */
-.sd-swaps-row.sd-swaps-pick { cursor: pointer; }
-.sd-swaps-row.sd-swaps-pick:hover { background: var(--row-hover); }
-.sd-swaps-row.sd-swaps-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.sd-swaps-fold, .sd-swaps-copies, .sd-swaps-pts, .sd-swaps-sal { text-align: right; white-space: nowrap; }
-.sd-swaps-fold { font-weight: 700; color: var(--text); }
-.sd-swaps-copies { font-size: 0.6875rem; color: var(--text-dim); }
-.sd-swaps-pts, .sd-swaps-sal { font-size: 0.75rem; color: var(--text-muted); }
-.sd-swaps-pts.sd-swaps-gain { color: var(--cash); font-weight: 600; }
-.sd-swaps-tags { display: flex; gap: 0.25rem; white-space: nowrap; }
-.sd-swaps-tag { box-sizing: border-box; padding: 0 0.5rem; font-size: 0.6875rem; line-height: 1rem; color: var(--text-muted); background: var(--bg-elevated-2); border: 1px solid var(--border); border-radius: 0.625rem; }
-.sd-swaps-empty { padding: 0.1875rem 0.375rem; }
-.sd-swaps-more { display: block; margin: 0.1875rem 0.375rem 0 auto; padding: 0 0.5rem; font-size: 0.6875rem; line-height: 1.125rem; color: var(--accent-text); background: none; border: 1px solid var(--border); border-radius: 0.25rem; cursor: pointer; }
+.sd-swaps-pick { cursor: pointer; }
+.sd-swaps-pick:hover { background: var(--row-hover); }
+.sd-swaps-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sd-swaps-better { background: color-mix(in srgb, var(--cash) 14%, transparent); }
+.sd-swaps-better .sd-swaps-num { font-weight: 700; color: var(--cash); }
+.sd-swaps-locked { opacity: 0.45; }
+.sd-swaps-lock { display: inline-block; vertical-align: middle; margin-right: 0.25rem; }
+.sd-swaps-man { display: inline-flex; align-items: center; gap: 0.3125rem; vertical-align: middle; }
+.sd-swaps-name { font-weight: 600; color: var(--text); }
+.sd-swaps-state { font-size: 0.6875rem; font-weight: 700; color: var(--danger); }
+.sd-swaps .sd-pos { flex: 0 0 auto; box-sizing: border-box; min-width: 1.875rem; margin-right: 0; padding: 0 0.25rem; font-size: 0.6875rem; line-height: 1rem; }
+.sd-swaps-man .logo.sm, .sd-swaps-man .chipx.sm { width: 1.25rem; height: 1.25rem; }
+.sd-swaps-cpt, .sd-swaps-tag { display: inline-block; vertical-align: middle; margin-left: 0.3125rem; padding: 0 0.375rem; font-size: 0.6875rem; line-height: 1rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 0.625rem; }
+.sd-swaps-cpt { font-weight: 700; color: var(--amber); }
+.sd-swaps-line { margin-top: var(--sp-2); font-size: 0.6875rem; color: var(--text-dim); } /* the stack and not-offered lines: whole, no ellipsis */
+.sd-swaps-more { display: block; margin: 0.375rem 0 0 auto; padding: 0 0.5rem; font-size: 0.6875rem; line-height: 1.125rem; color: var(--accent-text); background: none; border: 1px solid var(--border); border-radius: 0.25rem; cursor: pointer; }
 .sd-swaps-more:hover { background: var(--bg-elevated-2); }
+.sd-swaps-count { color: var(--cash); font-weight: 800; }
 
 /* ---------- Entries (its own tab, rules repo 2026-10-17): Adam's DraftKings entries file, one picker per entry ---------- */
 .entries-section { width: 100%; display: flex; flex-direction: column; gap: var(--sp-2); } /* 👁 2026-10-17: no top rule or gap now that it opens a tab */
@@ -2945,13 +2959,6 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table .player-cell { flex-wrap: wrap; row-gap: 0.125rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-table-wrap:not(.is-expanded) { max-height: none !important; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table td:first-child { white-space: normal; }
-  /* Showdown Swaps: a row is two lines, the man in whole on the first, his figures under him, so no name is cut and no tag runs into the price. */
-  .sd-swaps-seat, .nl .sd-left .sd-swaps-seat { display: block; }
-  .sd-swaps-seat-head { flex-wrap: wrap; }
-  .sd-swaps-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; row-gap: 0.125rem; }
-  .sd-swaps-row > .sd-swaps-in { flex: 1 0 100%; }
-  .sd-swaps-row > :empty { display: none; }
-  .sd-swaps-name { overflow: visible; text-overflow: clip; }
 }
 /* An upright phone: the Sources tables read as the player list does, a source over two or three lines, so nothing runs sideways. */
 @media (max-width: 599px) {

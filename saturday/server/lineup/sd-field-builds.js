@@ -8,8 +8,8 @@
 // hold millions of lineups but only thousands of builds, so each lineup is only filed under its build (its "class") and
 // the terms are read once per class. A term therefore sees exactly what the class holds, plus the game when one is given.
 // Pure: no files, and nothing imported from ./sd-field-model.js, which imports this file.
-import { fieldRefusal } from "./sd-field-dp.js?v=fabc2717a5";
-import { forEachLegalLineup, MAX_ENUM_LINEUPS } from "./sd-field-enum.js?v=fabc2717a5";
+import { fieldRefusal } from "./sd-field-dp.js?v=a9457afe78";
+import { forEachLegalLineup, MAX_ENUM_LINEUPS } from "./sd-field-enum.js?v=a9457afe78";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -48,6 +48,24 @@ const split51With =
 /** Whether the captain has a man of his own team at one of `positions` in FLEX. */
 const ownMate = (ctx, ...positions) =>
   ctx.captain.team !== null && ctx.flex.some((m) => m.team === ctx.captain.team && positions.includes(m.pos));
+/** How many of the captain's own receivers and tight ends are in FLEX. */
+const ownCatchers = (ctx) =>
+  ctx.captain.team === null
+    ? 0
+    : ctx.flex.filter((m) => m.team === ctx.captain.team && ["WR", "TE"].includes(m.pos)).length;
+/** How many of `men` at one of `positions` face a defense that is in the same lineup (his points cost it points). */
+const facingDefense = (ctx, men, ...positions) => {
+  const defenses = [ctx.captain, ...ctx.flex].filter((m) => m.pos === "DST" && m.team !== null);
+  return men.filter((m) => positions.includes(m.pos) && m.team !== null && defenses.some((d) => d.team !== m.team))
+    .length;
+};
+/** Whether a FLEX quarterback has none of his own receivers or tight ends anywhere in the lineup. */
+const flexQbAlone = (ctx) => {
+  const men = [ctx.captain, ...ctx.flex];
+  return ctx.flex.some(
+    (q) => q.pos === "QB" && q.team !== null && !men.some((m) => m.team === q.team && ["WR", "TE"].includes(m.pos)),
+  );
+};
 
 /**
  * The terms: { key (the curves file's name for it), label (as Adam reads it), read(ctx) -> how many times the lineup has it,
@@ -97,6 +115,42 @@ export const BUILD_TERMS = [
     key: "split51",
     label: "Five men from one team",
     read: (ctx) => (ctx.captainTeamMen === 5 || ctx.captainTeamMen === 1 ? 1 : 0),
+  },
+  // The seven below were picked on 24 nights by nested held-out testing (data/showdown-field/fit-log.md, 2026-12-28).
+  {
+    key: "qbVsDST",
+    label: "A quarterback with the defense he faces",
+    read: (ctx) => (facingDefense(ctx, [ctx.captain, ...ctx.flex], "QB") > 0 ? 1 : 0),
+  },
+  {
+    key: "cptVsDST",
+    label: "Captain with the defense he faces",
+    read: (ctx) => facingDefense(ctx, [ctx.captain], "QB", "RB", "WR", "TE"), // a kicker captain has kVsDST
+  },
+  {
+    key: "flexVsDST",
+    label: "Each FLEX running back, receiver or tight end with the defense he faces",
+    read: (ctx) => facingDefense(ctx, ctx.flex, "RB", "WR", "TE"),
+  },
+  {
+    key: "kVsDST",
+    label: "A kicker with the defense he faces",
+    read: (ctx) => (facingDefense(ctx, [ctx.captain, ...ctx.flex], "K") > 0 ? 1 : 0),
+  },
+  {
+    key: "qbTwoCatchers",
+    label: "Quarterback captain with two or more of his own receivers or tight ends",
+    read: (ctx) => (ctx.captain.pos === "QB" && ownCatchers(ctx) >= 2 ? 1 : 0),
+  },
+  {
+    key: "flexQbAlone",
+    label: "Quarterback in FLEX with none of his own receivers or tight ends",
+    read: (ctx) => (flexQbAlone(ctx) ? 1 : 0),
+  },
+  {
+    key: "split33",
+    label: "Three men from each team",
+    read: (ctx) => (ctx.captainTeamMen === 3 ? 1 : 0),
   },
 ];
 

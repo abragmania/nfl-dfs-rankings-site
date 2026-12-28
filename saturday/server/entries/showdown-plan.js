@@ -2,12 +2,12 @@
 // visitor's browser (RULES.md D71): the file names, the match of an entries file to a Showdown game, and the checks on Adam's
 // assignments for one game (planShowdownExport). No file, no network and no clock: every input is passed in. Nothing here imports
 // a node: module; tools/publish.mjs copies this file to out/server/ through site-src/site-entries.js.
-import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=fabc2717a5";
-import { rowIsSidelined } from "../rank/value.js?v=fabc2717a5";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=fabc2717a5";
-import { tabOfMode } from "../showdown/override-tabs.js?v=fabc2717a5"; // a saved lineup's tab is its mode's (optimizer standard Part F)
-import { easternDateStamp } from "../lib/et.js?v=fabc2717a5";
-import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=fabc2717a5";
+import { showdownSlotsFor, validateShowdownEntry, overBothIds } from "../lineup/dk-showdown-entries.js?v=a9457afe78";
+import { rowIsSidelined } from "../rank/value.js?v=a9457afe78";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=a9457afe78";
+import { tabOfMode } from "../showdown/override-tabs.js?v=a9457afe78"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+import { easternDateStamp } from "../lib/et.js?v=a9457afe78";
+import { rankIdMatch, seedLeftAsIs, earliestKickoffMs, isPlainObject, ASSIGNMENT_KEYS } from "./plan.js?v=a9457afe78";
 
 const KEY_WEEK_RE = /^(\d{4}-w\d{2})-([A-Z]{4,6})$/;
 
@@ -133,7 +133,8 @@ function injuryMaps(boardRows, slatePlayers) {
  *   injuryReport  the board's { state, source } (R82): "missing" or absent is an error, "stale" a warning
  *   assignments   the request's [{ entryId, lineupId }]
  *   nowMs         the clock, read once for the after-lock refusal (D55 amendment)
- * Returns { locked: true, error } once the game has kicked off, else { errors, warnings, byEntry }.
+ * Returns { locked: true, error } once the game has kicked off, else { errors, warnings, byEntry, lost }. `lost`: saved
+ * men the board does not have, { name, slate, lineup, lineupId }, for the caller's log only; each is written as saved.
  */
 export function planShowdownExport({
   parsed,
@@ -176,6 +177,8 @@ export function planShowdownExport({
   const cashOptions = cashBoardRows ? injuryMaps(cashBoardRows, players).options : options;
   const seenEntries = new Set();
   const inContest = new Map(); // contest id | sorted file ids -> who holds it
+  const lost = [];
+  const lostSeen = new Set();
 
   // Entries left as they are keep their current lineup in their contest (plan.js seedLeftAsIs; a row it cannot check is a warning).
   const assigned = new Set(
@@ -206,7 +209,7 @@ export function planShowdownExport({
         `Entry ${entryId}: there is no saved lineup with the id ${a.lineupId.trim()}; only saved lineups can be uploaded.`,
       );
     const tag = `Entry ${entryId} (${lineup.name ?? lineup.id})`;
-    const resolved = showdownSlotsFor(lineup, players); // a Captain saved by his FLEX id or his Captain id; six file ids, Captain first
+    const resolved = showdownSlotsFor(lineup, players, pool); // a Captain saved by his FLEX id or his Captain id; six file ids, Captain first
     if (resolved.error) return errors.push(`${tag}: ${resolved.error}`);
     const missing = resolved.ids.filter((id) => !pool.has(id));
     if (missing.length) {
@@ -219,11 +222,13 @@ export function planShowdownExport({
         `${tag}: ${named.join(", ")} ${missing.length === 1 ? "is" : "are"} not in this entries file's player list (${label}); the lineup belongs to another game.`,
       );
     }
-    const offBoard = resolved.ids.filter((id) => !onBoard.has(id)).map((id) => pool.get(id).name);
-    if (offBoard.length)
-      return errors.push(
-        `${tag}: ${offBoard.join(", ")} ${offBoard.length === 1 ? "is" : "are"} not on the board, so the injury status cannot be checked.`,
-      );
+    // A saved man the board does not have is written as saved (nobody leaves a slate, D56); only the log is told.
+    for (const id of resolved.ids.filter((x) => !onBoard.has(x))) {
+      const once = JSON.stringify([lineup.id, id]);
+      if (lostSeen.has(once)) continue;
+      lostSeen.add(once);
+      lost.push({ name: pool.get(id).name, slate: label, lineup: lineup.name ?? null, lineupId: lineup.id });
+    }
 
     const verdict = validateShowdownEntry(
       resolved.ids,
@@ -244,5 +249,5 @@ export function planShowdownExport({
     byEntry.set(entryId, resolved.ids);
     return undefined;
   });
-  return { errors, warnings, byEntry };
+  return { errors, warnings, byEntry, lost };
 }

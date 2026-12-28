@@ -1,31 +1,30 @@
-// Showdown Lineup Builder: the uniqueness swaps, a full-width section below the two columns (Adam 2026-10-18: "show the
-// tradeoffs for uniqueness....like replace this guy with another guy and X more unique.....comes with projection tradeoff").
+// Showdown Lineup Builder: the one-man swaps, the Swaps view of the left column (Adam 10:39 AM 12-28: "CLEARLY show when
+// there's a better lineup that I can make from this (not by projection, the unique+projection combo type thing.....or at least
+// have it show what the other options are and how they compare").
 // When the meter has a complete lineup it asks POST /api/showdown/<key>/lineup/swaps once (same body as the meter's, so it
-// reads this game's served board, its ticked sources) and lists, in a grid of seat cards, the first three swaps of each seat's frontier
-// (no other swap is both more unique and higher projected; highest projection first) with a "Show all N" button for the rest.
-// Each swap is one line of aligned columns: the man in with his position and team chips, the salary change, the points change,
-// the expected copies before and after in the "about" rounding, how many times more (or less) unique, and chips (a game-script
-// tag, a man not on TwoGun's board);
-// the seat's best-projection swap is the last card. Nothing is hidden by a tag. Pure helpers are exported
+// reads this game's served board, its ticked sources) and draws: his lineup and up to three made from it as vertical lineup
+// cards side by side (the better ones first, then trade-offs), and under them one table of every swap. A swap is better when
+// its lineup has at least as many points and fewer copies (Cash: more points); no blended score. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1, ownLabel } from "../format.js?v=4321ed0905";
-import { sigFig2, meterRequestBody, meterState, lineupSig, onMeterAnswer, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=4321ed0905";
-import { aboutCopies, aboutCopiesWords, bestWords, answerBasis } from "./field-explain.js?v=4321ed0905"; // the field model's words (D82)
-import { posPillHtml } from "./table.js?v=4321ed0905";
-import { teamChipHtml } from "../player-row.js?v=4321ed0905"; // this panel's own team chip: the swaps row draws no logo (D80 as amended 2026-10-25)
-import { requestFailureText } from "./read-json.js?v=4321ed0905"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=4321ed0905"; // the request; on the public site its stand-in answers it in the browser (D71)
-import { optimizerState, optimizerLive } from "./optimizer.js?v=4321ed0905"; // the tab's stacks, read when a request is made
-import { requestStacks, stacksProblem } from "./stacks-view.js?v=4321ed0905";
-import { requestRules } from "./rules-view.js?v=4321ed0905"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { escapeHtml, money, dec1 } from "../format.js?v=226085ac73";
+import { meterRequestBody, meterState, lineupSig, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=226085ac73";
+import { copiesText } from "./field-explain.js?v=226085ac73"; // copies written as the meter writes them
+import { posPillHtml } from "./table.js?v=226085ac73";
+import { logo, lookHeadRowHtml, fitNames, shortName, LOCK_ICON } from "../look-row.js?v=226085ac73";
+import { sdCardRowHtml, sdGoneTag, SD_LOOK_ROWS } from "./card-rows.js?v=226085ac73"; // the one Showdown card row (suggested finishes, saved lineups)
+import { shownTotal } from "../totals.js?v=226085ac73";
+import { showdownPalette } from "./lineup-look.js?v=226085ac73";
+import { findRow } from "./lineup-saved.js?v=226085ac73";
+import { requestFailureText } from "./read-json.js?v=226085ac73"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=226085ac73"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { optimizerState, optimizerLive } from "./optimizer.js?v=226085ac73"; // the tab's stacks, read when a request is made
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=226085ac73";
+import { requestRules } from "./rules-view.js?v=226085ac73"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once
-const SUBTITLE_HOVER =
-  "Each seat lists its trades that no other swap beats on both uniqueness and projection (a swap is dropped when another for the same seat is at least as unique and at least as high projected, one strictly), highest projection first.";
-
-const CASH_SUBTITLE_HOVER =
-  "Each seat lists its legal swaps by projection gained, highest first; uniqueness plays no part in a cash lineup.";
+const OPTION_CARDS = 3;
+const TABLE_ROWS = 10;
 
 // ---------- pure helpers ----------
 
@@ -34,68 +33,9 @@ export function isCashAnswer(d) {
   return d?.rank === "proj";
 }
 
-/**
- * "3.1× more unique", "1.4× less unique", "no copies expected" (zero copies); null when the swap has no ratio. A ratio under
- * 1.1 has two decimals ("1.03× more unique"), since every listed swap has strictly fewer copies and "same uniqueness" is
- * kept only for a ratio that rounds to 1.00.
- */
-export function foldText(swap) {
-  if (!swap) return null;
-  if (swap.zeroCopies) return "no copies expected";
-  const f = swap.fold;
-  if (typeof f !== "number" || !Number.isFinite(f) || f <= 0) return null;
-  const r = f >= 1 ? f : 1 / f;
-  const word = f >= 1 ? "more" : "less";
-  if (r < 1.1) {
-    const t = r.toFixed(2);
-    return t === "1.00" ? "same uniqueness" : `${t}× ${word} unique`;
-  }
-  return `${sigFig2(r)}× ${word} unique`;
-}
-
-/** "40 → 6 copies" from the server's unrounded copies, in the "about" rounding (field-explain.js: under 1 reads "<1", 1 to 9.9
- *  whole numbers, 10 and up one significant figure); "copy" when the figure after is exactly 1. */
-export function copiesChangeText(swap) {
-  const a = aboutCopies(swap?.copiesBefore);
-  const b = aboutCopies(swap?.copiesAfter);
-  if (a === null || b === null) return null;
-  const short = (s) =>
-    s
-      .replace(/^about /, "")
-      .replace(/^under /, "<")
-      .replace(/ cop(y|ies)$/, "");
-  const after = short(aboutCopiesWords(swap.copiesAfter));
-  return `${short(a)} → ${after} ${after === "1" ? "copy" : "copies"}`;
-}
-
 const finiteNum = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/**
- * Each side of a swap's salary left (dollars) and its points under the best, as the swap row carries them (`leftBefore`,
- * `leftAfter`, `gapPtsBefore`, `gapPtsAfter`; the gap is signed, negative under the field's best). A piece the row does not
- * carry is null. The gap is read as a size (points under the best lineup), never a sign.
- */
-export function swapSides(w) {
-  const side = (suffix) => {
-    const g = finiteNum(w?.[`gapPts${suffix}`]);
-    return { left: finiteNum(w?.[`left${suffix}`]), gap: g === null ? null : Math.abs(g) };
-  };
-  return { before: side("Before"), after: side("After") };
-}
-
-/** The row hover's added words: "salary left $300 → $800; 1.4 → 4.4 points under the best"; "" when the answer carries neither.
- *  `best`: whose best the gap is under (field-explain.js bestWords: " the best", or " the slate's best (104.2, before your excludes)"). */
-export function swapSidesText(w, best = " the best") {
-  const { before, after } = swapSides(w);
-  const bits = [];
-  if (before.left !== null && after.left !== null)
-    bits.push(`salary left ${money(before.left)} → ${money(after.left)}`);
-  if (before.gap !== null && after.gap !== null)
-    bits.push(`${dec1(before.gap)} → ${dec1(after.gap)} points under${best}`);
-  return bits.join("; ");
-}
-
-/** "−2.4 pts" / "+1.2 pts" with a real minus sign; "0.0 pts" at zero (short, so the figures column stays one width); null when missing. */
+/** "−2.4 pts" / "+1.2 pts" with a real minus sign; "0.0 pts" at zero; null when missing. */
 export function projChangeText(pts) {
   if (typeof pts !== "number" || !Number.isFinite(pts)) return null;
   const abs = dec1(Math.abs(pts));
@@ -110,7 +50,120 @@ export function salaryChangeText(d) {
   return `${d < 0 ? MINUS : "+"}${money(Math.abs(d))}`;
 }
 
-const slotLabel = (seat) => (seat === "CPT" ? "CPT" : "FLEX"); // the six slots' own labels
+/** "40 → 22" from a swap's unrounded copies, or null when either is missing. */
+function copiesPair(swap) {
+  const a = copiesText(swap?.copiesBefore);
+  const b = copiesText(swap?.copiesAfter);
+  return a === null || b === null ? null : [a, b];
+}
+
+/** True when the two copies figures are both there and print differently. */
+const copiesPrintDiffer = (swap) => {
+  const pair = copiesPair(swap);
+  return pair !== null && pair[0] !== pair[1];
+};
+
+/**
+ * Whether the lineup a swap makes is better than his: at least as many points and fewer copies (points never lower, copies
+ * strictly lower, judged on the unrounded figures, and never when the printed copies read the same). Cash: more points, by a
+ * figure that prints. A missing figure is never better.
+ */
+export function isBetter(swap, cash = false) {
+  const points = finiteNum(swap?.projChange);
+  if (points === null) return false;
+  if (cash) return points > 0 && projChangeText(points) !== "0.0 pts";
+  const before = finiteNum(swap.copiesBefore);
+  const after = finiteNum(swap.copiesAfter);
+  return points >= 0 && before !== null && after !== null && after < before && copiesPrintDiffer(swap);
+}
+
+/** A lineup's points as a card shows them: the sum of the figures on its rows; null when a man has none. */
+const sumOf = (men) => (men.every((m) => finiteNum(m?.proj) !== null) ? shownTotal(men.map((m) => m.proj)) : null);
+
+/**
+ * The answer with every swap's points as the screen shows them, so a difference is always that of the two totals he reads: projAfter the total its card shows,
+ * projChange that less his own. With a raise or cut live the totals are the raised ones (before.adjProj). A swap with a missing figure keeps the answer's own.
+ */
+function withShownPoints(d) {
+  const men = (d?.seats ?? []).map((s) => s.man);
+  const raised = finiteNum(d?.before?.adjProj);
+  const his = raised ?? (men.length ? sumOf(men) : null);
+  if (his === null) return d;
+  const mine = Number(dec1(his));
+  const shown = (w) => {
+    if (finiteNum(w?.projChange) === null) return w;
+    const at = seatPosition(w);
+    if (!men[at]) return w; // an answer without that seat's man has no total to compare
+    const after = raised === null ? sumOf(men.map((m, i) => (i === at ? w.in : m))) : finiteNum(w.projAfter);
+    if (after === null) return w;
+    return { ...w, projAfter: after, projChange: Math.round((Number(dec1(after)) - mine) * 10) / 10 };
+  };
+  return {
+    ...d,
+    seats: d.seats.map((s) => ({ ...s, swaps: s.swaps?.map(shown), more: s.more?.map(shown) })),
+    bestProjection: d.bestProjection ? shown(d.bestProjection) : d.bestProjection,
+  };
+}
+
+const seatPosition = (w) => (w.seat === "CPT" ? 0 : Number(w.slot) + 1); // 0 the Captain, 1 to 5 the FLEX seats
+
+const beats = (b, a) =>
+  b.copiesAfter <= a.copiesAfter &&
+  b.projChange >= a.projChange &&
+  (b.copiesAfter < a.copiesAfter || b.projChange > a.projChange);
+
+const byPoints = (a, b) =>
+  (finiteNum(b.swap.projChange) ?? -Infinity) - (finiteNum(a.swap.projChange) ?? -Infinity) ||
+  (finiteNum(a.swap.copiesAfter) ?? Infinity) - (finiteNum(b.swap.copiesAfter) ?? Infinity) ||
+  String(a.swap.in?.name ?? "").localeCompare(String(b.swap.in?.name ?? ""));
+
+/**
+ * What the view shows of an answer `d`, `locked` the seat positions (0 to 5) whose man is locked:
+ * `rows`, every swap the answer lists (each seat's, and the biggest points gain), once each, better first and then the
+ * smallest points cost, as {swap, better, locked}; `better`, how many of them are better (a locked seat's swap cannot be
+ * made, so it is never one); `options`, the swaps drawn as cards: of the unlocked seats' swaps that no other swap beats on
+ * both points and copies, the better ones by most points (the table's order), then the biggest points gain that costs copies (`more`), then trade-offs by the smallest points cost (skipping one whose
+ * printed copies match his). Cash: points only, so nothing is dropped as beaten.
+ */
+export function swapOptions(answer, locked = new Set()) {
+  const d = withShownPoints(answer);
+  const cash = isCashAnswer(d);
+  const listed = (d?.seats ?? []).flatMap((s) => [...(s.swaps ?? []), ...(s.more ?? [])]);
+  const seen = new Set();
+  const rows = [];
+  for (const swap of d?.bestProjection ? [...listed, d.bestProjection] : listed) {
+    const key = `${seatPosition(swap)}:${swap.in?.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const isLocked = locked.has(seatPosition(swap));
+    rows.push({ swap, locked: isLocked, better: !isLocked && isBetter(swap, cash) });
+  }
+  rows.sort((a, b) => Number(b.better) - Number(a.better) || byPoints(a, b));
+  const open = listed.filter((w) => !locked.has(seatPosition(w)) && finiteNum(w.projChange) !== null);
+  const kept = (cash ? open : open.filter((a) => !open.some((b) => b !== a && beats(b, a)))).map((swap) => ({
+    swap,
+    better: isBetter(swap, cash),
+  }));
+  const better = kept.filter((o) => o.better).sort(byPoints);
+  // The most points one change can add, when it is more than any better swap adds: he weighs it against the copies it costs.
+  const top = cash ? null : rows.filter((r) => !r.locked && finiteNum(r.swap.projChange) !== null).sort(byPoints)[0];
+  const gain =
+    top && !top.better && top.swap.projChange > 0 && projChangeText(top.swap.projChange) !== "0.0 pts"
+      ? [{ swap: top.swap, better: false, more: true }]
+      : [];
+  const tradeOffs = kept
+    .filter((o) => !o.better && (cash || (o.swap.projChange < 0 && copiesPrintDiffer(o.swap))))
+    .sort(byPoints);
+  // One card of each kind first (a panel with room for two shows the first two), a second of a kind only where a kind has none. Cash has one kind: points.
+  const kinds = [better.slice(0, 1), gain, tradeOffs.slice(0, 1), better.slice(1), tradeOffs.slice(1)].flat();
+  const picks = cash ? [...better, ...tradeOffs] : kinds;
+  const order = (o) => (o === better[0] ? 0 : o.more ? 1 : o.better ? 2 : 3);
+  return {
+    rows,
+    better: rows.filter((r) => r.better).length,
+    options: picks.slice(0, OPTION_CARDS).sort((a, b) => order(a) - order(b)),
+  };
+}
 
 /** The lineup's own game-script line (information only), or null when no rule applies to its Captain. The names are in scriptTitle (hover). */
 export function scriptText(script) {
@@ -134,22 +187,6 @@ export function scriptTitle(script) {
     : `His QB in the lineup: ${names}`;
 }
 
-/** A man as the panel shows him: position chip, name, team chip, and his injury status when he has one. This row draws no logo, so it keeps its chip (Adam 2026-10-25: the chip goes only where a logo names the team). */
-function manHtml(m) {
-  const state = m.status ? `<span class="sd-swaps-state">${escapeHtml(m.status)}</span>` : "";
-  const card = m.id != null ? ` data-card-id="${escapeHtml(String(m.id))}"` : ""; // A7: the name opens his player card (m.id is his person id, the board row's)
-  return `${posPillHtml(m.pos)}<b class="sd-swaps-name player-name"${card}>${escapeHtml(m.name)}</b>${teamChipHtml(m.team)}${state}`;
-}
-
-/**
- * A man's ownership in words: "Own 12.3%", "(not on TwoGun's board, 0%)" for a man TwoGun's board has no row for (Q8: counted
- * at 0% and said so, in the slots' own words), "no ownership" when there is none (never a 0). `tail` follows the figure only.
- */
-export function ownWords(m, tail = "") {
-  if (m?.notOnBoard) return `(${NOT_ON_BOARD_WORDS})`;
-  return typeof m?.ownPct === "number" && Number.isFinite(m.ownPct) ? `${ownLabel(m.ownPct)}${tail}` : "no ownership";
-}
-
 /** A tag's chip text: the server's sentence without its bracketed reason and the Captain's name for it ("breaks story"); the whole sentence is the chip's hover. */
 export function tagChipText(tag) {
   return String(tag)
@@ -158,55 +195,123 @@ export function tagChipText(tag) {
     .replace("breaks story", "breaks stack");
 }
 
-/**
- * One swap, one line of aligned columns (the seat card's grid gives each its width), in the order Adam asked for (the plan
- * 2026-10-25 section 8, "minus $500 and minus 3 points ... make the lineup potentially unique"): the man in (→, position chip,
- * name, team chip), the salary change, the points change, the expected copies before and after ("about 40 → about 6 copies"),
- * how many times more or less unique, then chips: the Captain-story tag, and "not on TwoGun's board, 0%" for a man TwoGun's
- * board has no row for (Q8). The man out is the seat's head above; his figures, and the salary left and points under the best
- * before and after, are in the row's hover. `basis` is answerBasis of the placed lineup's own meter answer (its two bests):
- * the swaps answer carries none of it.
- */
-function swapRowHtml(w, basis = null, cash = false) {
-  const inn = w.in;
-  // A Cash lineup's swap is judged on points alone (tester's crawl F22): its copies columns stay empty.
-  const fold = cash ? null : foldText(w);
-  const copies = cash ? null : copiesChangeText(w);
-  const pts = projChangeText(w.projChange);
-  const sal = salaryChangeText(w.salaryChange);
-  const sides = swapSidesText(w, bestWords(basis?.fieldBestProj, basis?.bestProj));
-  const title = `${inn.name}: ${money(inn.salary)}, ${dec1(inn.proj)} proj, ${ownWords(inn, " in this seat")}; ${w.out.name}: ${money(w.out.salary)}, ${dec1(w.out.proj)} proj, ${ownWords(w.out)}${sides ? `; ${sides}` : ""}`;
-  const gain = typeof w.projChange === "number" && w.projChange >= 0.05 ? " sd-swaps-gain" : "";
-  const chips =
-    (w.tag ? `<span class="sd-swaps-tag" title="${escapeHtml(w.tag)}">${escapeHtml(tagChipText(w.tag))}</span>` : "") +
-    (inn.notOnBoard
-      ? `<span class="sd-swaps-tag sd-swaps-off" title="${escapeHtml(`${inn.name}: ${NOT_ON_BOARD_WORDS}`)}">${escapeHtml(NOT_ON_BOARD_WORDS)}</span>`
-      : "");
-  // C22 (round 5): a click on the row makes the swap in the builder's seats (wireSwaps); his name keeps opening his card.
-  const pick = `data-swap-seat="${escapeHtml(String(w.seat ?? ""))}" data-swap-slot="${w.slot == null ? "" : escapeHtml(String(w.slot))}" data-swap-in="${escapeHtml(String(inn.id ?? ""))}" tabindex="0" role="button"`;
+// ---------- the view ----------
+
+/** The hooks a click reads to make a swap (swapOfClick). */
+const swapHooks = (w) =>
+  `data-swap-seat="${escapeHtml(String(w.seat ?? ""))}" data-swap-slot="${w.slot == null ? "" : escapeHtml(String(w.slot))}" data-swap-in="${escapeHtml(String(w.in.id ?? ""))}"`;
+
+/** "Jacob Saylors" to "Saylors"; a one-word name (a defense) stays whole. */
+const lastName = (name) => shortName(name).replace(/^\S\. /, "");
+
+/** One man's row on a card: the Showdown's card row. `replaced`: the man he came in for, when he is the change. */
+function cardManHtml(m, position, { board, palette, replaced = null }) {
+  const live = board ? (findRow(board, m.id) ?? null) : null;
+  const notes = [
+    replaced ? `<span title="${escapeHtml(replaced.name)}">for ${escapeHtml(lastName(replaced.name))}</span>` : "",
+    m.notOnBoard ? `<span title="${escapeHtml(NOT_ON_BOARD_WORDS)}">not on board</span>` : "",
+  ].join("");
+  const html = sdCardRowHtml(
+    { id: String(m.id), name: m.name, pos: m.pos, team: m.team, salary: m.salary, proj: m.proj, own: null },
+    position === 0 ? "CPT" : "FLEX",
+    { live, palette, noteHtml: notes, tag: board ? sdGoneTag(board, live) : null },
+  );
+  return replaced ? html.replace(`class="`, `class="sd-swap-new `) : html; // the row's own element is the first class in its markup
+}
+
+const figureHtml = (value, label) =>
+  `<span class="sd-swap-fig"><b>${escapeHtml(value ?? "—")}</b><i>${label}</i></span>`;
+
+/** One lineup card: its head (`Yours`, or what kind of option), points and copies large, the difference from his, six rows. */
+function cardHtml({ head, kind, points, copies, diff, men, swap, ctx }) {
+  const at = swap ? seatPosition(swap) : -1;
+  const rows = men
+    .map((m, i) => cardManHtml(i === at ? swap.in : m, i, { ...ctx, replaced: i === at ? m : null }))
+    .join("");
+  const use = swap
+    ? `<button type="button" class="sd-swap-use" ${swapHooks(swap)} aria-label="${escapeHtml(`Use this: ${swap.in.name} for ${swap.out.name}`)}">Use this</button>`
+    : "";
   return (
-    `<div class="sd-swaps-row sd-swaps-pick" ${pick} title="${escapeHtml(`Click to make this swap. ${title}`)}"><span class="sd-swaps-in"><span class="sd-swaps-arrow" aria-hidden="true">→</span>${manHtml(inn)}</span>` +
-    `<span class="sd-swaps-sal">${sal ? escapeHtml(sal) : ""}</span>` +
-    `<span class="sd-swaps-pts${gain}">${pts ? escapeHtml(pts) : ""}</span>` +
-    `<span class="sd-swaps-copies">${copies ? escapeHtml(copies) : ""}</span>` +
-    `<span class="sd-swaps-fold">${fold ? escapeHtml(fold) : ""}</span>` +
-    `<span class="sd-swaps-tags">${chips}</span></div>`
+    `<div class="sd-gpp-fill-card sd-swap-card sd-swap-${kind}"><div class="sd-swap-card-head">${head}</div>` +
+    `<div class="sd-swap-figs">${figureHtml(points, "points")}${ctx.cash ? "" : figureHtml(copies, "copies / 100k")}</div>` +
+    `<div class="sd-swap-diff">${diff}</div>` +
+    `<div class="sd-gpp-fill-rows ${SD_LOOK_ROWS}">${lookHeadRowHtml()}${rows}</div>${use}</div>`
   );
 }
 
-/** A seat's head: its slot (CPT in gold), the man being replaced with his chips, and his projection and ownership in this seat. */
-function seatHeadHtml(s, locked = false) {
-  const m = s.man;
-  const own = m.notOnBoard || typeof m.ownPct === "number" ? ownWords(m) : "";
-  const proj = typeof m.proj === "number" ? `${dec1(m.proj)} proj` : "";
-  const figs = [proj, own].filter(Boolean).join(" · ");
-  const title = `${m.name}: ${money(m.salary)} in this seat${s.legal !== undefined ? `; ${s.legal} legal swaps for this seat` : ""}`;
-  const lock = locked
-    ? `<span class="sd-swaps-locked" title="${escapeHtml(`${m.name} is locked in this seat: a swap here is refused until you unlock him`)}">Locked</span>`
-    : ""; // C22: a swap does not go round a lock
+function cardsHtml(d, options, { board }) {
+  const cash = isCashAnswer(d);
+  const men = (d.seats ?? []).map((s) => s.man);
+  const ctx = { board, palette: board ? showdownPalette(board) : null, cash };
+  const before = d.before ?? {};
+  // With no raise or cut live, a card's points are the sum of the figures on its rows, as the working lineup's total beside it is.
+  const raised = finiteNum(before.adjProj);
+  const points = raised ?? sumOf(men);
+  const yours = cardHtml({
+    head: "Yours",
+    kind: "yours",
+    points: points === null ? null : dec1(points),
+    copies: copiesText(before.copies),
+    diff: "&nbsp;",
+    men,
+    swap: null,
+    ctx,
+  });
+  const others = options
+    .map(({ swap, better, more }) => {
+      const diff = `<span>${escapeHtml(projChangeText(swap.projChange) ?? "")}</span>`;
+      const after = finiteNum(swap.projAfter);
+      return cardHtml({
+        head: better ? "Better" : more ? "More points" : cash ? "Next best" : "More unique",
+        kind: better ? "better" : "trade",
+        points: after === null ? null : dec1(after),
+        copies: copiesText(swap.copiesAfter),
+        diff,
+        men,
+        swap,
+        ctx,
+      });
+    })
+    .join("");
+  return `<div class="sd-swap-cards">${yours}${others}</div>`;
+}
+
+/** A man in the table: position chip, team logo, name (opens his card), injury mark. */
+function tableManHtml(m) {
+  const state = m.status ? `<span class="sd-swaps-state">${escapeHtml(m.status)}</span>` : "";
+  const card = m.id != null ? ` data-card-id="${escapeHtml(String(m.id))}"` : "";
+  return `<span class="sd-swaps-man">${posPillHtml(m.pos)}${logo(m.team)}<b class="sd-swaps-name player-name"${card}>${escapeHtml(m.name)}</b>${state}</span>`;
+}
+
+function tableRowHtml({ swap: w, better, locked }, cash) {
+  const chips = [
+    w.seat === "CPT" ? `<span class="sd-swaps-cpt">CPT</span>` : "",
+    w.tag ? `<span class="sd-swaps-tag" title="${escapeHtml(w.tag)}">${escapeHtml(tagChipText(w.tag))}</span>` : "",
+    w.in.notOnBoard ? `<span class="sd-swaps-tag" title="${escapeHtml(NOT_ON_BOARD_WORDS)}">not on board</span>` : "",
+  ].join("");
+  const pair = cash ? null : copiesPair(w);
+  const cls = `sd-swaps-pick${better ? " sd-swaps-better" : ""}${locked ? " sd-swaps-locked" : ""}`;
+  const lock = locked ? `<span class="sd-swaps-lock" title="Locked">${LOCK_ICON}</span>` : "";
   return (
-    `<div class="sd-swaps-seat-head${locked ? " sd-swaps-seat-locked" : ""}" title="${escapeHtml(title)}"><span class="sd-swaps-slot${s.seat === "CPT" ? " sd-swaps-slot-cpt" : ""}">${slotLabel(s.seat)}</span>` +
-    `<span class="sd-swaps-in">${manHtml(m)}</span>${lock}<span class="sd-swaps-seat-figs">${escapeHtml(figs)}</span></div>`
+    `<tr class="${cls}" ${swapHooks(w)} tabindex="0">` +
+    `<td>${lock}${tableManHtml(w.out)}</td><td>${tableManHtml(w.in)}${chips}</td>` +
+    `<td class="sd-swaps-num sd-swaps-pts">${escapeHtml(projChangeText(w.projChange) ?? "—")}</td>` +
+    (cash ? "" : `<td class="sd-swaps-num">${pair ? escapeHtml(`${pair[0]} → ${pair[1]}`) : "—"}</td>`) +
+    `<td class="sd-swaps-num">${escapeHtml(salaryChangeText(w.salaryChange) ?? "—")}</td></tr>`
+  );
+}
+
+function tableHtml(rows, cash, open) {
+  if (!rows.length) return "";
+  const shown = open ? rows : rows.slice(0, TABLE_ROWS);
+  const toggle =
+    rows.length > TABLE_ROWS
+      ? `<button type="button" class="sd-swaps-more" data-swaps-toggle aria-expanded="${open}">${open ? `Show ${TABLE_ROWS}` : `Show all ${rows.length}`}</button>`
+      : "";
+  return (
+    `<h4 class="sd-swaps-all">All swaps</h4><div class="sd-swaps-scroll"><table class="sd-swaps-table"><thead><tr><th>Out</th><th>In</th><th class="sd-swaps-num">Points</th>` +
+    `${cash ? "" : `<th class="sd-swaps-num">Copies</th>`}<th class="sd-swaps-num">Salary</th></tr></thead>` +
+    `<tbody>${shown.map((r) => tableRowHtml(r, cash)).join("")}</tbody></table></div>${toggle}`
   );
 }
 
@@ -236,54 +341,38 @@ function skippedHtml(skipped, stacks = null) {
 }
 
 /**
- * The panel's inner html for one answer of the swaps route (`d`), or the words saying why there are no swaps. `open` is the
- * set of seat positions (0 to 5) whose whole frontier is shown; any other seat shows its first few and a "Show all N" button.
+ * The panel's inner html for one answer of the swaps route (`d`), or the words saying why there are no swaps. `open`: the
+ * whole table is shown. `board`: the game's board, for the cards' team colours and status tags.
  */
-export function swapsBodyHtml(d, { open = new Set(), basis = null, locked = new Set() } = {}) {
+export function swapsBodyHtml(d, { open = false, locked = new Set(), board = null } = {}) {
   if (d.available === false)
     return `<div class="sd-meter-none">${escapeHtml(d.message || "Swaps are not available for this lineup.")}</div>`;
   const cash = isCashAnswer(d);
-  const seats = (d.seats ?? [])
-    .map((s, i) => {
-      const more = Array.isArray(s.more) ? s.more : [];
-      const expanded = open.has(i);
-      const shown = expanded ? [...s.swaps, ...more] : s.swaps;
-      const rows = s.swaps.length
-        ? shown.map((w) => swapRowHtml(w, basis, cash)).join("")
-        : `<div class="sd-meter-none sd-swaps-empty">${s.legal === 0 || cash ? "No legal swap for this seat." : "No legal swap here makes the lineup more unique."}</div>`;
-      const toggle = more.length
-        ? `<button type="button" class="sd-swaps-more" data-swaps-toggle="${i}" aria-expanded="${expanded}">${expanded ? `Show top ${s.swaps.length}` : `Show all ${s.swaps.length + more.length}`}</button>`
-        : "";
-      return `<div class="sd-swaps-seat">${seatHeadHtml(s, locked.has(i))}${rows}${toggle}</div>`;
-    })
-    .join("");
-  const b = d.bestProjection;
-  const best = b
-    ? `<div class="sd-swaps-seat"><div class="sd-swaps-seat-head"><b class="sd-swaps-best">Most projection gained</b><span class="sd-swaps-seat-figs">replaces ${slotLabel(b.seat)} ${escapeHtml(b.out.name)}</span></div>${swapRowHtml(b, basis, cash)}</div>`
-    : `<div class="sd-swaps-seat"><div class="sd-meter-none sd-swaps-empty">No single swap raises this lineup's projection.</div></div>`;
-  return `<div class="sd-swaps-grid">${seats}${best}</div>${stackLineHtml(d.stacks)}${skippedHtml(d.skipped, d.stacks)}`;
+  const { rows, options } = swapOptions(d, locked);
+  const none = options.some((o) => o.better)
+    ? ""
+    : `<div class="sd-swaps-none">${cash ? "No one-man swap scores more points." : "No one-man swap beats this lineup on both points and copies."}</div>`;
+  return `${none}${cardsHtml(d, options, { board })}${tableHtml(rows, cash, open)}${stackLineHtml(d.stacks)}${skippedHtml(d.skipped, d.stacks)}`;
 }
 
 /** The whole panel for one state ({status: "loading"|"error"|"ok", data, message}); "" when no state (no complete lineup). */
 export function swapsHtml(st, opts = {}) {
   if (!st || !st.status) return "";
-  const cash = st.status === "ok" && isCashAnswer(st.data);
-  const head = `<div class="sd-swaps-title" title="${escapeHtml(cash ? CASH_SUBTITLE_HOVER : SUBTITLE_HOVER)}"><b>${cash ? "CASH swaps" : "Swaps"}</b></div>`;
   let body;
   if (st.status === "loading") body = `<div class="sd-meter-none">Working out swaps…</div>`;
   else if (st.status === "error")
     body = `<div class="sd-meter-error">${escapeHtml(st.message || "Could not work out the swaps.")}</div>`;
   else
     body = swapsBodyHtml(st.data, {
-      open: opts.open ?? st.open ?? new Set(),
-      basis: opts.basis ?? null,
+      open: st.open === true,
       locked: st.locked ?? new Set(),
+      board: opts.board ?? null,
     });
   const hold = st.status === "loading" && st.holdH ? ` style="min-height:${st.holdH}px"` : ""; // a swap just made: the panel keeps its height while the new answer is out (holdSwapsHeight)
   const refusal = st.refusal
     ? `<div class="row-msg row-msg-warn sd-swaps-refusal" role="alert">${escapeHtml(st.refusal)}</div>`
-    : ""; // C22: a swap that would take out a locked man says so beside the panel's head
-  return `<div class="sd-swaps" aria-live="polite"${hold}>${head}${refusal}${body}</div>`; // not .sd-meter: the meter's repaint looks that class up, and the box look is shared in the stylesheet
+    : ""; // C22: a swap that would take out a locked man says so at the panel's head
+  return `<div class="sd-swaps" aria-live="polite"${hold}>${refusal}${body}</div>`; // not .sd-meter: the meter's repaint looks that class up, and the box look is shared in the stylesheet
 }
 
 /** The request body: the meter's (the board path, lineup-meter.js meterRequestBody), for the same lineup and Optimizer excludes
@@ -337,11 +426,11 @@ const st = {
   data: null,
   message: null,
   timer: null,
-  open: new Set(),
+  open: false,
   holdH: null,
   locked: new Set(),
   refusal: "",
-}; // open: the seats (0 to 5) showing their whole frontier; holdH: the height to keep while an answer is out (C22); locked: the seats whose man is locked; refusal: the sentence a refused swap leaves
+}; // open: the table shows every swap; holdH: the height to keep while an answer is out (C22); locked: the seats whose man is locked; refusal: the sentence a refused swap leaves
 let last = null; // the last syncSwaps arguments, so an exclude toggle asks again without a panel draw
 const wired = new WeakSet();
 
@@ -352,11 +441,11 @@ function reset() {
   st.status = null;
   st.data = null;
   st.message = null;
-  st.open = new Set(); // another lineup or board: every seat starts at its first three
+  st.open = false; // another lineup or board: the table starts short
   st.refusal = ""; // and a refusal belongs to the lineup it was made on
 }
 
-/** C22: the sentence a refused swap leaves beside the panel's head ("" takes it away); only the panel is repainted. */
+/** C22: the sentence a refused swap leaves at the panel's head ("" takes it away); only the panel is repainted. */
 export function setSwapsRefusal(text) {
   st.refusal = String(text ?? "");
   repaint();
@@ -369,28 +458,36 @@ export function swapsState() {
     status: st.status,
     data: st.data,
     message: st.message,
-    open: [...st.open],
+    open: st.open,
     refusal: st.refusal,
     locked: [...st.locked],
   };
 }
 
-/** The panel's current html (call inside the panel draw, right after the meter strip and after syncSwaps). */
-export function swapsPanelHtml() {
-  return swapsHtml(st, { open: st.open, basis: answerBasis(meterState().data) }); // the labels' bands and the two bests: the placed lineup's meter answer (the swaps answer has none)
+/** How many better swaps the answer on show holds, for the Swaps button; 0 while there is none. */
+export function swapsBetterCount() {
+  if (st.status !== "ok" || st.data?.available === false) return 0;
+  return swapOptions(st.data, st.locked).better;
 }
 
-/** Repaints the swaps panel alone: the six slots, the meter strip and a typed lineup name are not touched. */
+/** The panel's current html (call inside the panel draw, right after the meter strip and after syncSwaps). */
+export function swapsPanelHtml() {
+  return swapsHtml(st, { board: last?.board ?? null });
+}
+
+/** Brings long names on the cards to their short form (look-row.js; it also refits a card when it comes into view). */
+function fitCards(el) {
+  if (el?.querySelectorAll) fitNames(el);
+}
+
+/** Repaints the swaps panel and the Swaps button's count alone: the six slots, the meter strip and a typed lineup name are not touched. */
 function repaint() {
   const el = last?.container?.querySelector?.(".sd-swaps");
   if (el) el.outerHTML = swapsPanelHtml();
+  const button = last?.container?.querySelector?.('[data-left-view="swaps"]');
+  if (button) button.innerHTML = swapsButtonHtml(swapsBetterCount());
+  fitCards(last?.container?.querySelector?.(".sd-swaps"));
 }
-
-// The labels read the meter's model when the panel draws, and the swaps answer can land before the meter's: the meter's repaint
-// tells this panel, which redraws itself only once it has an answer on show.
-onMeterAnswer(() => {
-  if (st.status === "ok") repaint();
-});
 
 /**
  * Called before every panel draw (after syncMeter). The swaps follow the meter: they exist only while it has a complete
@@ -463,6 +560,11 @@ export function syncSwaps({
   }, delayMs);
 }
 
+/** The words on the Swaps button: plain, or with how many better lineups a swap makes, in the look's green. */
+export function swapsButtonHtml(better) {
+  return better > 0 ? `Swaps · <span class="sd-swaps-count">${better} better</span>` : "Swaps";
+}
+
 /** The Optimizer's excludes changed (a pool row's exclude): the swaps ask again with them for the last draw's lineup, after
  *  the meter has (lineup-meter.js resyncMeterExcludes), and only the swaps panel is repainted. Nothing before a first draw. */
 export function resyncSwapsExcludes(excludes) {
@@ -493,15 +595,15 @@ export function seatsAfterSwap(picked, swap) {
   return { cpt: picked.cpt, flex, outId };
 }
 
-/** The swap a clicked row describes ({seat, slot, inId}), or null when the click was on the man's name (his card) or not on a swap row. */
+/** The swap a click describes ({seat, slot, inId}): a table row or a card's `Use this`; null on a man's name (his card) or anywhere else. */
 export function swapOfClick(target) {
-  if (target?.closest?.(".player-name, a, button")) return null;
-  const row = target?.closest?.("[data-swap-in]");
-  if (!row) return null;
+  if (target?.closest?.(".player-name, a")) return null;
+  const hit = target?.closest?.("[data-swap-in]");
+  if (!hit) return null;
   return {
-    seat: row.dataset.swapSeat,
-    slot: row.dataset.swapSlot === "" ? null : Number(row.dataset.swapSlot),
-    inId: row.dataset.swapIn,
+    seat: hit.dataset.swapSeat,
+    slot: hit.dataset.swapSlot === "" ? null : Number(hit.dataset.swapSlot),
+    inId: hit.dataset.swapIn,
   };
 }
 
@@ -511,11 +613,12 @@ export function holdSwapsHeight(px) {
 }
 
 /**
- * After a panel draw: a click on a seat's "Show all N" / "Show top 3" button opens or closes that seat's whole frontier (the
- * panel alone is repainted); a click on a swap row (or Enter or Space on it) makes the swap through `apply({seat, slot, inId})` and the panel stays where it is (C22). One listener per panel
- * element, however often the panel is redrawn.
+ * After a panel draw: the cards' names are fitted; a click on "Show all N" opens or closes the whole table (the panel alone
+ * is repainted); a click on a table row (or Enter or Space on it) or on `Use this` makes the swap through `apply({seat, slot, inId})`
+ * and the panel stays where it is (C22). One listener per panel element, however often the panel is redrawn.
  */
 export function wireSwaps(container, { apply = null } = {}) {
+  fitCards(container?.querySelector?.(".sd-swaps"));
   if (!container?.addEventListener || wired.has(container)) return;
   wired.add(container);
   const make = (target) => {
@@ -523,13 +626,9 @@ export function wireSwaps(container, { apply = null } = {}) {
     if (swap && apply) apply(swap, container.querySelector?.(".sd-swaps"));
   };
   container.addEventListener("click", (e) => {
-    const toggle = e.target?.closest?.("[data-swaps-toggle]");
-    if (!toggle) return make(e.target);
+    if (!e.target?.closest?.("[data-swaps-toggle]")) return make(e.target);
     if (!last) return;
-    const seat = Number(toggle.dataset?.swapsToggle);
-    if (!Number.isInteger(seat)) return;
-    if (st.open.has(seat)) st.open.delete(seat);
-    else st.open.add(seat);
+    st.open = !st.open;
     repaint();
   });
   container.addEventListener("keydown", (e) => {

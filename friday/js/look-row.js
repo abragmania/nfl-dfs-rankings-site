@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=4321ed0905";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=4321ed0905";
-import { teamColours } from "./lineup-card.js?v=4321ed0905";
-import { liftForDark } from "./team-palette.js?v=4321ed0905";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=4321ed0905";
-import { TAG_TITLE } from "./card-gone.js?v=4321ed0905";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=4321ed0905";
+import { escapeHtml, money } from "./format.js?v=226085ac73";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=226085ac73";
+import { teamColours } from "./lineup-card.js?v=226085ac73";
+import { liftForDark } from "./team-palette.js?v=226085ac73";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=226085ac73";
+import { TAG_TITLE } from "./card-gone.js?v=226085ac73";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=226085ac73";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -264,7 +264,7 @@ let cardWatcher = null;
 function watchCards(root) {
   if (typeof ResizeObserver === "undefined" || !root?.querySelectorAll) return;
   cardWatcher ??= new ResizeObserver((entries) => fitCardNames(entries.map((e) => e.target))); // all the cards that changed at once, together
-  root.querySelectorAll(".lc, .opt-card, .saved-lineup-card, .lu.wk").forEach((card) => {
+  root.querySelectorAll(".lc, .opt-card, .saved-lineup-card, .lu.wk, .sd-swap-card").forEach((card) => {
     if (!watchedCards.has(card)) {
       watchedCards.add(card);
       cardWatcher.observe(card);

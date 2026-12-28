@@ -4,14 +4,14 @@
 // points of any kind, and turns off every stack, the four D55 roster rules, the exposure settings and minimum unique
 // players (Adam 2026-10-17; Cash 3b fix round names it as CASH_NOTES does); a per-team cap covers
 // every team, the quarterback's included (D76 off). multi.js enters this file only in cash. Pure and browser-safe (D69).
-import { rowIsOut } from "../rank/sidelined.js?v=fabc2717a5";
+import { rowIsOut } from "../rank/sidelined.js?v=a9457afe78";
 import {
   resolveVariance,
   varianceIgnoredNotes,
   VARIANCE_CASH_SENTENCE,
   CLASSIC_VARIANCE_POSITIONS,
-} from "./sd-variance.js?v=fabc2717a5"; // pure; GPP-only variance
-import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=fabc2717a5"; // pure; R88 Max total own is GPP only
+} from "./sd-variance.js?v=a9457afe78"; // pure; GPP-only variance
+import { MAX_OWN_CASH_SENTENCE } from "./max-own.js?v=a9457afe78"; // pure; R88 Max total own is GPP only
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -78,6 +78,7 @@ export function carried(value) {
   return true;
 }
 
+// No weather lean in Cash on purpose: game totals already carry the weather. Point it out to Adam instead.
 /** `_cash` marks the patched settings: normaliseSettings accepts the internal "median" objective only from here. Each
  *  note appears once, only when the request carried that setting. */
 export function cashEngineSettings(settings, rows, boardMode) {

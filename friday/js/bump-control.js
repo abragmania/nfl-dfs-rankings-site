@@ -5,8 +5,8 @@
 // to remove it) and redraws from the board the server answers; the board row carries override.bump (absent when none), proj already
 // bumped and projBase. This file is the one copy of the pair's and the projection cell's markup and of the click; each pool supplies
 // the request.
-import { escapeHtml, dec1 } from "./format.js?v=4321ed0905";
-import { unusedTypedProj } from "./out.js?v=4321ed0905";
+import { escapeHtml, dec1 } from "./format.js?v=226085ac73";
+import { unusedTypedProj } from "./out.js?v=226085ac73";
 
 /** The hover on a typed number that Adam's Out is not using (D45). */
 export const UNUSED_TITLE =
@@ -50,23 +50,14 @@ export function bumpPatch(id, steps) {
 /** The Captain's projection is 1.5x the man's (DraftKings Showdown), so the Captain list's hover reads his Captain figures (bumpFigureOnlyHtml). */
 export const CPT_MULT = 1.5;
 
-/**
- * The thumbs inside one button: `count` filled thumbs when that side is on, otherwise one outline thumb. Several thumbs fan out
- * like a hand, `fan` px apart (6px for two or three, then 12px shared among the gaps: 4px at four, 3px at five, 1.33px at ten), so
- * the thumbs never span more than 23px (27px with the button's padding and border; the .bump-ctl slot holds that, so nothing shifts).
- */
-function thumbsHtml(count) {
-  const n = Math.max(1, count);
-  const fan = n <= 1 ? 0 : n <= 3 ? 6 : 12 / (n - 1);
-  return {
-    svgs: THUMB_SVG.repeat(n),
-    style: n <= 1 ? "" : ` style="--fan:${+(Math.floor(fan * 100) / 100 / 16).toFixed(4)}rem"`,
-  }; // G71: a design size, so rem (px / 16)
+/** The thumb inside one button: filled when that side is on, with the count of presses beside it from two up (a fan of thumbs covered the other thumb and the lock). */
+function thumbHtml(count) {
+  return `${THUMB_SVG}${count > 1 ? `<i class="bump-n">${count}</i>` : ""}`;
 }
 
 /**
  * The pair alone (no chip, 👁 2026-10-22: a chip widened the column): a thumbs-down and a thumbs-up button, each showing one
- * filled thumb per step on its side (green up, red down) and one outline thumb when its side is off. `enabled` false draws both
+ * filled thumb with the number of presses on its side (green up, red down) and one outline thumb when its side is off. `enabled` false draws both
  * buttons disabled (no write is wired); a row with no projection draws them disabled too (nothing to move). `kind` "cpt" is the
  * Showdown Captain list. `title` (plain text) replaces both buttons' hover, for a pair that cannot run (the public site's disabled pair, D71);
  * null keeps each button's own words.
@@ -78,8 +69,7 @@ export function bumpControlHtml(row, { enabled = true, kind = null, title = null
   const live = enabled && (kind === "cpt" ? row?.cptProj : row?.proj) != null;
   const off = (atLimit) => (!live || atLimit ? " disabled" : "");
   const side = (count) => {
-    const t = thumbsHtml(count);
-    return { cls: count > 0 ? " is-on" : "", count: Math.max(1, count), style: t.style, svgs: t.svgs };
+    return { cls: count > 0 ? " is-on" : "", count: Math.max(1, count), svgs: thumbHtml(count) };
   };
   const down = side(steps < 0 ? -steps : 0);
   const up = side(steps > 0 ? steps : 0);
@@ -92,7 +82,7 @@ export function bumpControlHtml(row, { enabled = true, kind = null, title = null
     steps < 0 ? clearTitle : `+${BUMP_STEP_PCT}% a press${steps > 0 ? ` · now ${bumpPctText(steps)}` : ""}`;
   const downLabel = steps > 0 ? clearLabel : `Lower ${name}'s projection ${BUMP_STEP_PCT}%`;
   const upLabel = steps < 0 ? clearLabel : `Raise ${name}'s projection ${BUMP_STEP_PCT}%`;
-  return `<span class="bump-ctl"><button type="button" class="bump-btn${down.cls}" data-action="bump-down" data-id="${id}" data-count="${down.count}"${down.style} aria-label="${downLabel}" title="${title == null ? downTitle : escapeHtml(title)}"${off(steps <= -BUMP_MAX_STEPS)}>${down.svgs}</button><button type="button" class="bump-btn${up.cls}" data-action="bump-up" data-id="${id}" data-count="${up.count}"${up.style} aria-label="${upLabel}" title="${title == null ? upTitle : escapeHtml(title)}"${off(steps >= BUMP_MAX_STEPS)}>${up.svgs}</button></span>`;
+  return `<span class="bump-ctl"><button type="button" class="bump-btn${down.cls}" data-action="bump-down" data-id="${id}" data-count="${down.count}" aria-label="${downLabel}" title="${title == null ? downTitle : escapeHtml(title)}"${off(steps <= -BUMP_MAX_STEPS)}>${down.svgs}</button><button type="button" class="bump-btn${up.cls}" data-action="bump-up" data-id="${id}" data-count="${up.count}" aria-label="${upLabel}" title="${title == null ? upTitle : escapeHtml(title)}"${off(steps >= BUMP_MAX_STEPS)}>${up.svgs}</button></span>`;
 }
 
 /**
@@ -125,7 +115,7 @@ function bumpFigureHtml(row, text, base, shown, typed = false) {
   const steps = bumpStepsOf(row);
   if (!steps) return `<span class="bump-fig">${text}</span>`;
   const title = `${typed ? "Typed" : "Base"} ${dec1(base) ?? "—"} → ${dec1(shown) ?? "—"} (${bumpPctText(steps)})`;
-  return `<span class="bump-fig ${steps > 0 ? "bump-up" : "bump-down"}" title="${escapeHtml(title)}">${text}<small class="bump-from">${escapeHtml(`${dec1(base) ?? "—"} ${bumpPctText(steps)}`)}</small></span>`;
+  return `<span class="bump-fig ${steps > 0 ? "bump-up" : "bump-down"}" title="${escapeHtml(title)}">${text}<small class="bump-from"><span class="bump-base">${escapeHtml(dec1(base) ?? "—")} </span>${escapeHtml(bumpPctText(steps))}</small></span>`;
 }
 
 const inFlight = new Set(); // the ids whose bump request is out: a press for one of them is ignored until it is answered
