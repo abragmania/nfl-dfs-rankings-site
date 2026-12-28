@@ -13,8 +13,8 @@
 // byte-for-byte self-check runs). The lock is the earliest kickoff stored with the published slate (D13, D30); `nowMs` is the clock,
 // read once by the caller for the after-lock refusal (D55). The lineups offered are the ones passed in: the app's baked lineups and
 // this device's (the Lineups tab's own list).
-import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=11b095b291";
-import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=11b095b291";
+import { parseEntriesCsv, buildUpload } from "../server/lineup/dk-entries.js?v=8bcff73f27";
+import { parseShowdownEntriesCsv, buildShowdownUpload } from "../server/lineup/dk-showdown-entries.js?v=8bcff73f27";
 import {
   detectSlate,
   planExport,
@@ -25,7 +25,7 @@ import {
   uploadFileName,
   downloadFileName,
   isPlainObject,
-} from "../server/entries/plan.js?v=11b095b291";
+} from "../server/entries/plan.js?v=8bcff73f27";
 import {
   matchShowdownGame,
   gameNotHeld,
@@ -34,12 +34,12 @@ import {
   filePrefix,
   uploadFileName as showdownUploadFileName,
   downloadFileName as showdownDownloadFileName,
-} from "../server/entries/showdown-plan.js?v=11b095b291";
-import { lineupRows } from "../server/showdown/lineup-rows.js?v=11b095b291";
-import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=11b095b291";
-import { tabOfMode } from "../server/showdown/override-tabs.js?v=11b095b291";
-import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=11b095b291";
-import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=11b095b291";
+} from "../server/entries/showdown-plan.js?v=8bcff73f27";
+import { lineupRows } from "../server/showdown/lineup-rows.js?v=8bcff73f27";
+import { WEEK_UNKNOWN_MESSAGE } from "../server/showdown/lineup-checks.js?v=8bcff73f27";
+import { tabOfMode } from "../server/showdown/override-tabs.js?v=8bcff73f27";
+import { validateLineupTag, applyLineupPatch, releaseLineupTag } from "../server/lineups/validate.js?v=8bcff73f27";
+import { readKey, writeKey, appLetterHolder, letterTakenMessage } from "./site-lineups.js?v=8bcff73f27";
 
 export const ENTRIES_STORAGE_PREFIX = "nfldfs-site-entries:";
 export const ENTRIES_STORAGE_MESSAGE =
@@ -244,6 +244,12 @@ function payloadRefusal(b) {
   return null;
 }
 
+/** The lead's trace of a saved man the board does not have (the planners' `lost`), as card-gone.js logs it; never shown to Adam. */
+function logLostMen(lost) {
+  for (const man of lost ?? [])
+    console.warn("entries export: the board lost a saved man (pull or name match). Find the cause.", man);
+}
+
 /** The written file as a browser download: { ok, blob, disposition, assigned, warnings, stale } (public/js/api.js postEntriesExport's own success shape). */
 function download(text, name, assigned, warnings, stale) {
   return {
@@ -312,6 +318,7 @@ export function exportClassicEntries({
     assignments: payload.assignments,
     nowMs,
   });
+  logLostMen(plan.lost);
   if (plan.locked) return refuse("LOCKED", plan.error, {}, stale);
   if (plan.errors.length) return refuse("EXPORT_REFUSED", plan.errors, { warnings: plan.warnings }, stale);
   let text;
@@ -451,6 +458,7 @@ export function exportShowdownEntries({ storage, key, payload, slate, lineups, b
     assignments: payload.assignments,
     nowMs,
   });
+  logLostMen(plan.lost);
   if (plan.locked) return refuse("LOCKED", plan.error, {}, stale);
   if (plan.errors.length) return refuse("EXPORT_REFUSED", plan.errors, { warnings: plan.warnings }, stale);
   let built;

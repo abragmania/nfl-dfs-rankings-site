@@ -9,7 +9,7 @@
 // each with its own DraftKings id and price (D13: both prices are read from the file, never computed). The Captain
 // cell carries the CPT row's id. Not carried from classic (D81): the latest-kickoff FLEX choice (one game), second
 // slates (each game is its own key) and the two-games rule, which becomes "a man from each team".
-import { parseEntriesCsv, buildUpload, describe, salaryNotes, injuryNotes } from "./dk-entries.js?v=11b095b291";
+import { parseEntriesCsv, buildUpload, describe, salaryNotes, injuryNotes } from "./dk-entries.js?v=8bcff73f27";
 
 /** The Showdown roster columns, in the file's column order. */
 export const DK_SHOWDOWN_SLOTS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
@@ -89,6 +89,21 @@ export function parseShowdownEntriesCsv(text) {
 }
 
 /**
+ * The man a pool row's id belongs to, as a slate person { id (his FLEX row), cptId, name }: the pool's one CPT row and one
+ * FLEX row of that row's name and team. Null when the id is not in the pool or either kind is not exactly one row, since
+ * which man is meant cannot then be told.
+ */
+function personInPool(pool, id) {
+  const row = pool?.get(id);
+  if (!row) return null;
+  const same = [...pool.values()].filter((r) => r.name === row.name && r.team === row.team);
+  const flex = same.filter((r) => r.rosterPos === "FLEX");
+  const cpt = same.filter((r) => r.rosterPos === "CPT");
+  if (flex.length !== 1 || cpt.length !== 1) return null;
+  return { id: flex[0].id, cptId: cpt[0].id, name: row.name };
+}
+
+/**
  * The six file ids (Captain first, then the FLEX men in the saved order) for one saved Showdown lineup.
  * `savedLineup.slots` is the saved record's [{slot: "CPT"|"FLEX", playerId}]; a slot names its man by his FLEX id or
  * his Captain id (the batch save sends the Captain under his FLEX id, public/js/showdown/optimizer.js saveBody; the
@@ -96,8 +111,10 @@ export function parseShowdownEntriesCsv(text) {
  * orphan Captain row's own), cptId (the CPT row's id or null) } as server/showdown/parse.js person() makes them.
  * Returns { ids } or { error } with a plain sentence: an incomplete lineup, a man not in the slate, a man twice, a
  * Captain with no CPT row or a FLEX man with no FLEX row are refused.
+ * `pool` (optional, the entries file's player list): a saved id the slate does not have is looked up there (personInPool),
+ * so a man the board lost is still written as saved.
  */
-export function showdownSlotsFor(savedLineup, slatePlayers) {
+export function showdownSlotsFor(savedLineup, slatePlayers, pool) {
   const slots = Array.isArray(savedLineup?.slots) ? savedLineup.slots : [];
   const slotOf = (s) =>
     String(s?.slot ?? "")
@@ -118,11 +135,14 @@ export function showdownSlotsFor(savedLineup, slatePlayers) {
   const used = new Set();
   for (const s of [...slots.filter((x) => slotOf(x) === "CPT"), ...slots.filter((x) => slotOf(x) === "FLEX")]) {
     const sent = String(s.playerId ?? "").trim();
-    const p = byAnyId.get(sent);
+    const p = byAnyId.get(sent) ?? personInPool(pool, sent);
     const label = s.name ? `${s.name} (${sent})` : `The player id ${sent}`;
     if (!p) return { error: `${label} is not in this game's salary file.` };
-    if (used.has(p)) return { error: `${p.name} is in the lineup twice; a player can fill only one spot.` };
-    used.add(p);
+    // By id, not by object: one man can be found through the slate in one seat and through the pool in another.
+    const own = [p.id, p.cptId].filter(hasId).map((v) => String(v).trim());
+    if (own.some((id) => used.has(id)))
+      return { error: `${p.name} is in the lineup twice; a player can fill only one spot.` };
+    for (const id of own) used.add(id);
     const isCpt = slotOf(s) === "CPT";
     const flexRow = hasId(p.cptId) && String(p.id) === String(p.cptId) ? null : p.id;
     const fileId = isCpt ? p.cptId : flexRow;

@@ -404,18 +404,15 @@ export function assignSlots(playerIds, pool, kickoffById) {
  * Late swap: the nine slots of an entry once its slate has started. A man whose game has started stays in his slot;
  * every other slot is filled from the planned lineup, the FLEX (when open) with the latest kickoff as assignSlots does.
  * `cells`: the entry's nine roster cells as uploaded; `planIds`: the planned lineup's nine file ids, all in `pool`;
- * `kickoffById`: id -> kickoff for every man of both. Throws a plain sentence when the plan cannot fit around the
- * started men, or when a man's kickoff is not known (he may have started, so he is never moved or added on a guess).
+ * `kickoffById`: id -> kickoff for every man of both, where known. A man whose kickoff is not known may have started,
+ * so he is never moved: in the entry he stays in his slot like a started man. Throws a plain sentence when the plan
+ * cannot fit around the men who stay, or would drop or add a man of unknown kickoff.
  */
 export function lateSwapSlots(cells, planIds, pool, kickoffById, nowMs) {
-  const started = (id) => {
-    const t = Date.parse(lookup(kickoffById, id));
-    if (!Number.isFinite(t))
-      throw new Error(
-        `there is no kickoff time for ${describe(pool, id)}, so whether his game has started is not known.`,
-      );
-    return t <= nowMs;
-  };
+  const unknown = (id) => !Number.isFinite(Date.parse(lookup(kickoffById, id)));
+  const started = (id) => unknown(id) || Date.parse(lookup(kickoffById, id)) <= nowMs;
+  const noTime = (id) =>
+    new Error(`there is no kickoff time for ${describe(pool, id)}, so whether his game has started is not known.`);
   const nameOf = (id) => `${pool.get(id)?.name ?? `id ${id}`} (${pool.get(id)?.pos ?? "?"})`;
   const names = (ids) => ids.map(nameOf).join(", ");
   if (new Set(planIds).size !== planIds.length) throw new Error("a player is in the lineup more than once.");
@@ -428,12 +425,16 @@ export function lateSwapSlots(cells, planIds, pool, kickoffById, nowMs) {
   const held = current.map((id) => id !== "" && started(id));
   const heldIds = current.filter((id, i) => held[i]);
   const dropped = heldIds.filter((id) => !planIds.includes(id));
-  if (dropped.length)
+  const droppedStarted = dropped.filter((id) => !unknown(id));
+  if (droppedStarted.length)
     throw new Error(
-      `${names(dropped)} already started in this entry and the lineup does not have ${dropped.length > 1 ? "them" : "him"}.`,
+      `${names(droppedStarted)} already started in this entry and the lineup does not have ${droppedStarted.length > 1 ? "them" : "him"}.`,
     );
+  if (dropped.length) throw noTime(dropped[0]);
   const free = planIds.filter((id) => !heldIds.includes(id));
-  const late = free.filter(started);
+  const added = free.filter(started);
+  const late = added.filter((id) => !unknown(id));
+  if (!late.length && added.length) throw noTime(added[0]);
   if (late.length)
     throw new Error(
       late.length > 1
@@ -447,10 +448,13 @@ export function lateSwapSlots(cells, planIds, pool, kickoffById, nowMs) {
   const bySalaryDesc = (a, b) => salaryOf(b) - salaryOf(a) || compareIds(a, b);
   const rest = [...free];
   const slots = current.slice();
-  const noFit = () =>
-    new Error(
+  const noFit = () => {
+    const stuck = heldIds.find(unknown); // never called "started" when that is not known
+    if (stuck !== undefined) return noTime(stuck);
+    return new Error(
       `${names(free)} cannot fill the open ${open.map((s) => s.slot).join(", ")} around the started ${names(heldIds) || "men"}.`,
     );
+  };
   // FLEX first: it takes a man from the one position the plan has to spare over the open position slots.
   const flex = open.find((s) => s.slot === "FLEX");
   if (flex) {
