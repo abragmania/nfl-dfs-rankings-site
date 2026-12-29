@@ -51,6 +51,9 @@ export function ndcAbbr(dkAbbr) {
   return NDC_CODES.has(code) ? code : null;
 }
 
+/** The clubs of a slate's players as NFLDepthCharts names them, each once. Pure. */
+export const clubsOf = (players) => [...new Set((players ?? []).map((p) => ndcAbbr(p.team)).filter(Boolean))];
+
 export const teamFileUrl = (abbr) => `${NDC_API}/team/${abbr}.json`;
 export const gamelogUrl = (abbr) => `${NDC_API}/gamelog/${abbr}.json`;
 /** Their page for one player (their route is #/team/<ABBR>/player/<playerKey>). */
