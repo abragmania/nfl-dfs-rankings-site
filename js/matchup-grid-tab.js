@@ -1,13 +1,13 @@
 // The Matchups tab: one table per position of coloured chips (matchup-grid-core.js), filters, and two players side
 // by side. Read only and visual: it changes no projection. Every figure is a chip's title, which opens on a tap
 // (tap-tip.js).
-import { getMatchupGrid } from "./api.js?v=82a4d37a04";
-import { escapeHtml, kickoffClockPart } from "./format.js?v=82a4d37a04";
-import { activeSlateGames, activeSlateRows, passesProjFloor, sortRows } from "./state.js?v=82a4d37a04";
-import { teamLogoHtml } from "./player-row.js?v=82a4d37a04";
-import { outTagHtml, statusTagsHtml, sortArrowHtml } from "./table.js?v=82a4d37a04";
-import { showAllToggleHtml } from "./filterbar.js?v=82a4d37a04";
-import { POSITIONS, gridFor, columnsFor, betterSide, sortValue } from "./matchup-grid-core.js?v=82a4d37a04";
+import { getMatchupGrid } from "./api.js?v=6bc5f756d4";
+import { escapeHtml, kickoffClockPart } from "./format.js?v=6bc5f756d4";
+import { activeSlateGames, activeSlateRows, passesProjFloor, sortRows } from "./state.js?v=6bc5f756d4";
+import { teamLogoHtml } from "./player-row.js?v=6bc5f756d4";
+import { outTagHtml, statusTagsHtml, sortArrowHtml } from "./table.js?v=6bc5f756d4";
+import { showAllToggleHtml } from "./filterbar.js?v=6bc5f756d4";
+import { POSITIONS, gridFor, columnsFor, betterSide, sortValue } from "./matchup-grid-core.js?v=6bc5f756d4";
 
 let panel = null;
 let lastBoard = null;

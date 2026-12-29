@@ -11,10 +11,10 @@
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
 // With the pull relay set (./relay-pull.js RELAY_ADDRESS) Pull now and Refresh go through it and ask for no key; the key and what is said of it above are then only for
 // the uploads, and for a press the relay could not serve in a browser that still keeps one.
-import { publishMeta } from "./site-fetch.js?v=e0b86793a9";
-import { createRelayPull, siteRelay } from "./relay-pull.js?v=e0b86793a9";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=e0b86793a9";
-import { checkUpload } from "../server/slate/upload-check.js?v=e0b86793a9";
+import { publishMeta } from "./site-fetch.js?v=a50c7a8450";
+import { createRelayPull, siteRelay } from "./relay-pull.js?v=a50c7a8450";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=a50c7a8450";
+import { checkUpload } from "../server/slate/upload-check.js?v=a50c7a8450";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -380,8 +380,11 @@ export function createSitePull({
     return keyRun(upload);
   }
 
-  /** The press with the visitor's own key, asked for when this browser keeps none. */
-  async function keyRun(upload) {
+  /**
+   * The press with the visitor's own key, asked for when this browser keeps none. atPress: what the site showed when the button was pressed, when the pull service was
+   * tried first; a publish that came while that service was waited for then counts as new.
+   */
+  async function keyRun(upload, atPress = null) {
     let key = store.get();
     if (!key) {
       key = await ask?.(
@@ -399,7 +402,7 @@ export function createSitePull({
     let before = null,
       runs = [];
     try {
-      before = await siteMeta();
+      before = (await atPress) ?? (await siteMeta());
       runs = await listRuns(key);
     } catch (e) {
       lastKeyProblem = Boolean(e.keyProblem);
@@ -577,7 +580,7 @@ export function createSitePull({
         keep: (words) => said.keep(words),
         afterSuccess,
         afterUpload,
-        oldWay: async (upload) => (store.get() ? keyRun(upload) : null),
+        oldWay: async (upload, atPress) => (store.get() ? keyRun(upload, atPress) : null),
       },
     });
 
