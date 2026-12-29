@@ -3,7 +3,7 @@
 // each source (its own line from the run's state file, or the server's rows of an older cycle's log line, server/pullnow/steps.js), the refresh's own sources,
 // the light check, and at the foot the save, the site and the side files. A failed source is marked, each with its reason (G62); explanations live here, never in the
 // header row. Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp } from "./format.js?v=d758a21a95";
+import { escapeHtml as esc, localStamp } from "./format.js?v=8b66af1553";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {

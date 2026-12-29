@@ -1,8 +1,8 @@
 // The phone view (under 600 px wide): a tab bar along the bottom (Build, Players, Lineups, ...) and a More sheet over it. At 600 px and up nothing is shown.
 // Nothing here has a copy of any action: every press clicks the header's own control, and the lit button is read back from the header, however the tab changed.
 // Build and Players are the one Optimizer tab split by a body class (look/phone.css).
-import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=1405937708";
-import { escapeHtml } from "./format.js?v=1405937708";
+import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=c54b7d731f";
+import { escapeHtml } from "./format.js?v=c54b7d731f";
 
 const SPLIT_KEY = "nfldfs.phScreen";
 const THEMES = [
@@ -41,6 +41,10 @@ export function wirePhoneBar() {
   let last = { showdown: false, tab: null };
   let wasPicking = false;
   let pickedFromBuild = false;
+
+  let backToRule = false; // the pick just ended: show its rule once Build is up
+
+  let pickedInForm = false; // the pick is the short form's, not an open rule's
   let whyKey = null;
 
   const showdownOn = () => body.dataset.view === "showdown";
@@ -133,12 +137,21 @@ export function wirePhoneBar() {
     } else if (!picking && wasPicking && pickedFromBuild) {
       setSplit("build");
       pickedFromBuild = false;
+      backToRule = true;
     }
+    if (picking) pickedInForm = Boolean(rulesRoot().querySelector(".lr-quick .lr-picking"));
     wasPicking = picking;
 
     body.classList.add("ph-on");
     body.classList.toggle("ph-build", tab === "lineup" && split === "build");
     body.classList.toggle("ph-players", tab === "lineup" && split === "players");
+    // Back from the list at the rule he was filling, not at the top of Build.
+    if (backToRule) {
+      backToRule = false;
+      rulesRoot()
+        ?.querySelector(pickedInForm ? ".lr-quick" : ".lr-open")
+        ?.scrollIntoView({ block: "start" });
+    }
     drawBar(showdown, litButton({ showdown, tab, split, moreOpen }));
 
     const showPick = picking && split === "players";
@@ -156,7 +169,8 @@ export function wirePhoneBar() {
     const root = rulesRoot();
     const refused = root.querySelector(".lr-msg")?.textContent;
     if (refused) return refused;
-    const men = root.querySelector(".lr-picking").closest(".lr-men, .lr-line");
+    const button = root.querySelector(".lr-picking");
+    const men = button.closest(".lr-quick") ?? button.closest(".lr-men, .lr-line"); // the short form's names stand on lines above its button
     const names = [...(men?.querySelectorAll(".lr-chip") ?? [])].map((el) =>
       (el.querySelector(".lr-nm") ?? el).textContent.trim(),
     );

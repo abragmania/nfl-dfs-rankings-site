@@ -12,8 +12,8 @@
 // groups and the IF man's teammates or opponents in a count are offered here too. A view with `cash` (Showdown's Cash tab) shows none of them.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=d758a21a95";
-import { teamLogoHtml } from "./player-row.js?v=d758a21a95";
+import { escapeHtml } from "./format.js?v=8b66af1553";
+import { teamLogoHtml } from "./player-row.js?v=8b66af1553";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -30,7 +30,7 @@ import {
   MAX_UNLESS,
   impossibleWords,
   COUNT_REL_KINDS,
-} from "../server/lineup/if-rules.js?v=d758a21a95";
+} from "../server/lineup/if-rules.js?v=8b66af1553";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };
@@ -1038,7 +1038,7 @@ function quickHtml(view, full) {
   const op = (name, text, extra = "") =>
     `<button type="button" class="lr-btn" data-lr-rule="${QUICK_ID}" data-lr-op="${name}"${extra}>${text}</button>`;
   const chip = (pid) =>
-    `<span class="ovc lr-chip">${manLogo(view, pid)}${escapeHtml(view.nameOf(pid))}<button type="button" data-lr-op="q-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out">×</button></span>`;
+    `<span class="ovc lr-chip">${manLogo(view, pid)}<span class="lr-nm">${escapeHtml(view.nameOf(pid))}</span><button type="button" data-lr-op="q-del" data-lr-who="${escapeHtml(pid)}" title="Take ${escapeHtml(view.nameOf(pid))} out">×</button></span>`;
   const box = (slot, placeholder) =>
     `<input class="lr-who" data-lr-q="${slot}" list="${listIdOf(view)}" autocomplete="off" placeholder="${placeholder}" aria-label="${placeholder}" />`;
   const seg = (name, text, on) => op(name, text, ` aria-pressed="${on}"`);
