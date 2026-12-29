@@ -1,10 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=5aae76a5a1";
-import { SOURCE_TABS } from "./tabs.js?v=5aae76a5a1";
-import { sourceName } from "./source-labels.js?v=5aae76a5a1";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=5aae76a5a1"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=3d86d968f3";
+import { SOURCE_TABS } from "./tabs.js?v=3d86d968f3";
+import { sourceName } from "./source-labels.js?v=3d86d968f3";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=3d86d968f3"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -203,13 +203,22 @@ export function sectionHtml(sec, view, extra = "") {
     ),
   );
   const head = `<th></th><th class="sp-th-title">Source</th>${HEAD_CELLS.map((h) => `<th>${esc(h)}</th>`).join("")}`;
-  const rows = sec.sources.map((s) => rowHtml(sec.kind, s, shares.get(s.id), view)).join("");
+  const rowsOf = (list) => list.map((s) => rowHtml(sec.kind, s, shares.get(s.id), view)).join("");
+  // The sources in use come first; the rest fold behind one line. With none in use, or none left over, every row shows.
+  const used = sec.sources.filter((s) => s.use);
+  const others = sec.sources.filter((s) => !s.use);
+  const folds = used.length > 0 && others.length > 0;
+  // A refusal on a folded row is never hidden.
+  const open = view.openFolds?.has(sec.kind) || others.some((s) => view.errors.has(`${sec.kind}/${s.id}`));
+  const bodies = folds
+    ? `<tbody>${rowsOf(used)}</tbody><tbody class="sp-fold"><tr class="sp-fold-row"><td colspan="8"><button type="button" class="sp-fold-btn" data-sp="fold" data-kind="${esc(sec.kind)}" data-id="" aria-expanded="${open}">${plural(others.length, "other")} not used</button></td></tr></tbody><tbody class="sp-others"${open ? "" : " hidden"}>${rowsOf(others)}</tbody>`
+    : `<tbody>${rowsOf(sec.sources)}</tbody>`;
   const method = methodHtml(sec, Boolean(view.openRecipes?.has(sec.kind)));
   const gaps = sec.gaps ? gapsHtml(sec.kind, sec.gaps, view) : "";
   const right = `${extra}${gaps}`;
   return `<section class="sp-panel" data-kind="${esc(sec.kind)}">
     <div class="sp-ch"><h2 class="sp-h">${esc(sec.title)}</h2>${right ? `<div class="sp-ch-r">${right}</div>` : ""}</div>
-    <table class="sp-table">${COLGROUP}<thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+    <table class="sp-table">${COLGROUP}<thead><tr>${head}</tr></thead>${bodies}</table>
     ${method ? `<div class="sp-foot">${method}</div>` : ""}
   </section>`;
 }
@@ -316,19 +325,20 @@ function slimItemHtml(sec, view) {
   return `<div class="sp-slim-item" data-kind="${esc(sec.kind)}" title="${esc(sec.method ?? "")}"><span class="sp-slim-title">${esc(sec.title)}</span>${controls}${errs.map((e) => `<span class="sp-err" role="alert">${esc(e)}</span>`).join("")}</div>`;
 }
 
-export function shownOnlyHtml(list) {
+export function shownOnlyHtml(list, open = false) {
   if (!list?.length) return "";
-  // Mock B: a card of its own at the foot of the page, one row per source: name, pulled, status.
+  // A closed card at the foot of the page, one row per source: name, pulled, status. A failed one is counted on the closed line.
   const items = list
     .map(
       (s) =>
         `<tr class="sp-shown-item" title="${esc(s.note ?? "")}"><td class="sp-slim-name">${esc(s.label)}</td><td class="sp-shown-pulled">${pulledHtml(s.lastPulled)}</td><td class="sp-shown-status">${pillHtml(s.status, s.note)}</td></tr>`,
     )
     .join("");
-  return `<section class="sp-shown"><div class="sp-ch"><h2 class="sp-h sp-slim-title">Other sources</h2></div><table class="sp-shown-table"><tbody>${items}</tbody></table></section>`;
+  const failed = list.filter((s) => s.status === "failed").length;
+  return `<details class="sp-shown" data-fold="shown"${open ? " open" : ""}><summary class="sp-ch"><h2 class="sp-h sp-slim-title">Other sources</h2>${failed ? `<span class="sp-alarm">${failed} failed</span>` : ""}</summary><table class="sp-shown-table"><tbody>${items}</tbody></table></details>`;
 }
 
-/** The whole controls area for one selection. `view`: { ro, errors: Map, drafts: Map, savedKey, openRecipes?: Set of section kinds whose recipe is open }. */
+/** The whole controls area for one selection. `view`: { ro, errors: Map, drafts: Map, savedKey, openRecipes?: Set of section kinds whose recipe is open, openFolds?: Set of the kinds (and "shown") folded open }. */
 export function selectionHtml(data, view) {
   const note = data.writable === false && data.note ? `<p class="sp-note">${esc(data.note)}</p>` : "";
   // The server read (or saved) the choices but could not build the board: said once, over a page without pull times or coverage.
@@ -351,7 +361,7 @@ export function selectionHtml(data, view) {
   return `${top}${note}${boardNote}${localNoteHtml(data.siteLocal?.changed, view)}
     ${boxes}
     ${slim.length ? `<div class="sp-slim">${slim.map((s) => slimItemHtml(s, view)).join("")}</div>` : ""}
-    ${shownOnlyHtml(data.shownOnly)}`;
+    ${shownOnlyHtml(data.shownOnly, Boolean(view.openFolds?.has("shown")))}`;
 }
 
 /** The "Players" heading and its Projections | Ownership switch; `activeKey` is the tab key showing ("projections" or "ownership"). */

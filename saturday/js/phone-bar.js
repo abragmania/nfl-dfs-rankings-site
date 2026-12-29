@@ -1,8 +1,8 @@
 // The phone view (under 600 px wide): a tab bar along the bottom (Build, Players, Lineups, ...) and a More sheet over it. At 600 px and up nothing is shown.
 // Nothing here has a copy of any action: every press clicks the header's own control, and the lit button is read back from the header, however the tab changed.
 // Build and Players are the one Optimizer tab split by a body class (look/phone.css).
-import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=fb41a375d0";
-import { escapeHtml } from "./format.js?v=fb41a375d0";
+import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=d9ea8191f2";
+import { escapeHtml } from "./format.js?v=d9ea8191f2";
 
 const SPLIT_KEY = "nfldfs.phScreen";
 const THEMES = [

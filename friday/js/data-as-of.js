@@ -1,9 +1,9 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=5aae76a5a1";
-import { boardStamps } from "./stamps.js?v=5aae76a5a1";
-import { sourceName } from "./source-labels.js?v=5aae76a5a1";
+import { escapeHtml } from "./format.js?v=3d86d968f3";
+import { boardStamps } from "./stamps.js?v=3d86d968f3";
+import { sourceName } from "./source-labels.js?v=3d86d968f3";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -110,8 +110,10 @@ export function dataAsOfHtml(board, { games = null, lines = [] } = {}) {
     ? `<details class="sp-notes-more"><summary>${counts.length} count${counts.length === 1 ? "" : "s"}</summary>${list(counts)}</details>`
     : "";
   const notes = `${list(all.filter((l) => !isCount(l)))}${fold}`;
+  // The notes stay closed; the stale and missing sources in them are counted on the closed line, so none is hidden.
+  const alarms = all.filter((l) => ALARM_LINE.test(l)).length;
   // Mock B (Adam 12:44 PM 11-12): two cards in the page's bottom row, the stamps and the notes (counts, coverage, injury lines).
-  return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<section class="sp-notes" aria-label="Notes"><div class="sp-ch"><h3 class="sp-asof-title">Notes</h3></div>${notes}</section>` : ""}`;
+  return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<details class="sp-notes"><summary class="sp-ch"><h3 class="sp-asof-title">Notes</h3>${alarms ? `<span class="sp-alarm">${alarms} to check</span>` : ""}</summary>${notes}</details>` : ""}`;
 }
 
 const STALE_WORDS = Object.freeze({

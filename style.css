@@ -2634,7 +2634,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
    panel, not inside it). Everything else in the <main> spans the row. ---- */
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); column-gap: var(--sp-2); row-gap: var(--sp-2); align-content: start; }
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > * { grid-column: 1 / -1; }
-.sources-panel:not([hidden]), .sources-panel:not([hidden]) :is(.sources-page, .sp-controls, .sp-asof-host) { display: contents; }
+.sources-panel:not([hidden]), .sources-panel:not([hidden]) :is(.sources-page, .sp-controls, .sp-side, .sp-asof-host, .sp-shown-host) { display: contents; }
 .sources-panel:not([hidden]) :is(.sp-head, .sp-note, .sp-local) { order: 1; grid-column: 1 / -1; }
 .sources-panel:not([hidden]) .sp-top { order: 2; grid-column: 1 / -1; }
 .sources-panel:not([hidden]) .sp-slim { order: 3; grid-column: 1 / -1; }
@@ -3071,7 +3071,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 @media (min-width: 1831px) {
   :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: max-content minmax(0, 1fr); }
   .sources-panel:not([hidden]) .sp-players-head { grid-column: 1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
-  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1; grid-row: span 3; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
+  :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) { grid-column: 1; width: auto; max-width: 120rem; justify-self: stretch; align-self: start; }
   .sources-panel:not([hidden]) .sp-status { grid-column: 1 / -1; order: 3; }
   .sp-status .st-scroll { max-height: 20.375rem; } /* ten whole rows, about the table beside it */
   .sources-panel .st-table { width: 100%; }
@@ -3080,8 +3080,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   .sources-panel .st-table td.st-c-src { white-space: normal; font-size: 0.75rem; } /* the longest report on one line, so the box ends on a whole row */
   .sources-panel .st-table .sp-seg-btn { padding-left: 0.4375rem; padding-right: 0.4375rem; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table :is(th, td) { padding-left: 0.4375rem; padding-right: 0.4375rem; }
-  .sources-panel:not([hidden]) .sp-asof { grid-column: 2; grid-row: span 2; order: 4; }
-  .sources-panel:not([hidden]) :is(.sp-shown, .sp-notes) { grid-column: 2; }
+  .sources-panel:not([hidden]) .sp-side { display: flex; flex-direction: column; gap: var(--sp-2); grid-column: 2; grid-row: span 2; order: 4; align-self: start; }
+  .sources-panel:not([hidden]) .sp-asof { order: 4; }
   .sources-panel:not([hidden]) .sp-notes { order: 7; }
 }
 
@@ -3105,6 +3105,23 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-scope { display: contents; }
 /* The statuses line rides at the end of the Lines / Injuries bar. */
 .sources-panel .sp-slim .sp-statusline { padding: 0; }
+/* The sources not in use fold behind one line; Other sources and Notes are closed cards. */
+.sp-table tbody[hidden] { display: none !important; }
+@media (min-width: 600px) { .sp-table .sp-fold-row td { height: 2rem; padding: 0 1.125rem; border-top: 1px solid var(--border); border-bottom: 0; } }
+@media (min-width: 600px) { .sp-table .sp-others tr:first-child td { border-top: 1px solid var(--border); } }
+@media (max-width: 599px) { .sp-table .sp-fold-row.sp-fold-row { padding: 0 0.75rem; } .sp-table .sp-fold-row.sp-fold-row::before, .sp-table .sp-fold-row.sp-fold-row::after { display: none; } .sp-table .sp-fold-row td { padding: 0; } }
+.sp-fold-btn { background: none; border: 0; padding: 0.25rem 0; font: inherit; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.sp-fold-btn::before { content: "\25B8"; display: inline-block; width: 1.5rem; }
+.sp-fold-btn[aria-expanded="true"]::before { content: "\25BE"; }
+.sp-fold-btn:hover { color: var(--text); }
+@media (max-width: 1830px) { details:is(.sp-shown, .sp-notes) { align-self: start; } }
+details:is(.sp-shown, .sp-notes):not([open]) { padding-bottom: 0; }
+details:is(.sp-shown, .sp-notes) > summary { cursor: pointer; list-style: none; gap: 0.75rem; }
+details:is(.sp-shown, .sp-notes) > summary::-webkit-details-marker { display: none; }
+details:is(.sp-shown, .sp-notes) > summary::before { content: "\25B8"; color: var(--text-muted); }
+details:is(.sp-shown, .sp-notes)[open] > summary::before { content: "\25BE"; }
+summary > .sp-alarm { color: var(--danger); font-weight: 600; }
+@media (pointer: coarse) { .sp-fold-btn { min-height: 2.5rem; } }
 /* The counts in Notes, folded behind one line. */
 .sp-notes-more summary { padding: 0.25rem 1.125rem; cursor: pointer; }
 .sp-notes-more summary:hover { color: var(--text); }

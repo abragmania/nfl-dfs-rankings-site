@@ -4,8 +4,8 @@
 // whoever started it.
 // The requests are ./api.js's; on the public site its stand-in (site-src/showdown-api.js) starts the cloud pull. The site's status is told by its `data`
 // (site-src/site-pull.js status).
-import { wirePullNow } from "../pull-now.js?v=5aae76a5a1";
-import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=5aae76a5a1";
+import { wirePullNow } from "../pull-now.js?v=3d86d968f3";
+import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=3d86d968f3";
 
 const NO_GAME = Object.freeze({ ok: true, running: null, last: null, lastWhy: "No Showdown game is on screen." });
 

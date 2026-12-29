@@ -12,8 +12,8 @@
 // groups and the IF man's teammates or opponents in a count are offered here too. A view with `cash` (Showdown's Cash tab) shows none of them.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=fb41a375d0";
-import { teamLogoHtml } from "./player-row.js?v=fb41a375d0";
+import { escapeHtml } from "./format.js?v=d9ea8191f2";
+import { teamLogoHtml } from "./player-row.js?v=d9ea8191f2";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -30,7 +30,7 @@ import {
   MAX_UNLESS,
   impossibleWords,
   COUNT_REL_KINDS,
-} from "../server/lineup/if-rules.js?v=fb41a375d0";
+} from "../server/lineup/if-rules.js?v=d9ea8191f2";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };

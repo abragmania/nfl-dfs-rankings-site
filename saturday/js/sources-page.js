@@ -10,20 +10,20 @@
 //     (makeSiteShowdownApi), with "Apply to every game" over the published games. A slate or game whose inputs were not published, sample data,
 //     or the server saying writable:false, is read-only with every control disabled and no save (sample data and the unpublished: built from
 //     the board the page holds, sources-page-board.js).
-import { escapeHtml } from "./format.js?v=fb41a375d0";
-import { onSitePage } from "./tabs.js?v=fb41a375d0";
-import { isSampleMode, postSources } from "./api.js?v=fb41a375d0";
-import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=fb41a375d0";
-import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=fb41a375d0";
-import { dataAsOfHtml } from "./data-as-of.js?v=fb41a375d0"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
-import { playerStatusRows } from "./status-switch.js?v=fb41a375d0"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
+import { escapeHtml } from "./format.js?v=d9ea8191f2";
+import { onSitePage } from "./tabs.js?v=d9ea8191f2";
+import { isSampleMode, postSources } from "./api.js?v=d9ea8191f2";
+import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=d9ea8191f2";
+import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=d9ea8191f2";
+import { dataAsOfHtml } from "./data-as-of.js?v=d9ea8191f2"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
+import { playerStatusRows } from "./status-switch.js?v=d9ea8191f2"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
 
 export const DEBOUNCE_MS = 300;
 export const SAVED_MS = 1600;
-export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=fb41a375d0";
-export { selectionFromBoard } from "./sources-page-board.js?v=fb41a375d0";
+export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=d9ea8191f2";
+export { selectionFromBoard } from "./sources-page-board.js?v=d9ea8191f2";
 
-const SKELETON = `<div class="sources-page"><div class="sp-asof-host"></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
+const SKELETON = `<div class="sources-page"><div class="sp-side"><div class="sp-asof-host"></div><div class="sp-shown-host"></div></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
 export const NOT_A_LIST = "The server answered, but not with a list of sources the page can read.";
 const siteMainApi = makeSiteMainApi({ postSources });
 const siteShowdownApi = makeSiteShowdownApi({ postSources });
@@ -112,6 +112,7 @@ function pageOf(container) {
       saveSeq: 0,
       lastSent: new Map(),
       openRecipes: new Set(),
+      openFolds: new Set(),
     });
   }
   return pages.get(container);
@@ -160,6 +161,7 @@ function viewOf(st) {
     savedKey: st.savedKey,
     unmatched: unmatchedRows(st.ctx, st.data),
     openRecipes: st.openRecipes,
+    openFolds: st.openFolds,
   };
 }
 
@@ -183,6 +185,9 @@ function draw(st) {
   const focus = rememberFocus();
   if (st.data) known.set(st.ctx.slate, st.data);
   st.controlsEl.innerHTML = pageHtml(st);
+  // Other sources stands with Data as of and Notes, one column beside the players on a wide desktop.
+  const shown = st.controlsEl.querySelector?.(".sp-shown");
+  st.shownEl?.replaceChildren?.(...(shown ? [shown] : []));
   placeStatusLine(st);
   restoreFocus(st, focus);
   // The page's height just changed, and the player table below it is sized from its top edge (app.js adjustScrollPanels listens for resize).
@@ -390,6 +395,13 @@ function matchesData(st, d) {
 
 function onClick(st, target) {
   const btn = target?.closest?.("button[data-sp]");
+  // Opening the sources not in use saves nothing, so a read-only page has it too.
+  if (btn?.dataset.sp === "fold") {
+    const kind = btn.dataset.kind;
+    if (!st.openFolds.delete(kind)) st.openFolds.add(kind);
+    draw(st);
+    return;
+  }
   if (!btn || btn.disabled || isReadOnly(st) || matchesData(st, btn.dataset)) return;
   const d = btn.dataset;
   if (d.sp === "preset") saveChange(st, { preset: d.preset }, "preset");
@@ -404,6 +416,7 @@ function onChange(st, target) {
   if (isReadOnly(st) || target.disabled) return;
   if (sp === "use") {
     const use = Boolean(target.checked);
+    st.openFolds.add(target.dataset.kind); // a source just unticked stays in sight, below the ones in use
     if (sourceOf(st, target.dataset.kind, target.dataset.id)?.use !== use)
       saveChange(st, { kind: target.dataset.kind, sourceId: target.dataset.id, use }, rowKeyOf(target));
   } else if (sp === "weight") flushWeight(st, target);
@@ -424,18 +437,17 @@ function wire(st) {
   });
   // A section's recipe opening or closing (sources-page-html.js methodHtml): kept across redraws, and the player table below is re-sized
   // from its new top edge. "toggle" does not bubble, so it is caught on the way down.
-  el.addEventListener(
-    "toggle",
-    (e) => {
-      const kind = e.target?.dataset?.recipe;
-      if (!kind) return;
-      if (e.target.open) st.openRecipes.add(kind);
-      else st.openRecipes.delete(kind);
-      if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
-        window.dispatchEvent(new Event("resize"));
-    },
-    true,
-  );
+  const onToggle = (e) => {
+    const { recipe, fold } = e.target?.dataset ?? {};
+    if (!recipe && !fold) return;
+    const set = recipe ? st.openRecipes : st.openFolds;
+    if (e.target.open) set.add(recipe ?? fold);
+    else set.delete(recipe ?? fold);
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
+      window.dispatchEvent(new Event("resize"));
+  };
+  el.addEventListener("toggle", onToggle, true);
+  st.shownEl?.addEventListener?.("toggle", onToggle, true);
   st.headEl.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-players]");
     if (btn) st.ctx.onPlayersTab?.(btn.dataset.players);
@@ -471,6 +483,7 @@ function mount(st, container) {
   st.controlsEl = container.querySelector(".sp-controls");
   st.headEl = container.querySelector(".sp-players-head");
   st.asOfEl = container.querySelector(".sp-asof-host");
+  st.shownEl = container.querySelector(".sp-shown-host");
   st.statusEl = container.querySelector(".sp-status-host"); // Adam 2026-11-12: the Player status card (its clicks are the caller's, delegated on the panel)
   wire(st);
   sizeHead(st, container);
@@ -563,15 +576,18 @@ export function renderSourcesPage(container, ctx) {
   // item 7: the board's provenance, moved here from the main views; the public site's notes about its own browser (board.siteNotes: saved choices set aside, what a re-rank could not redo) join its Notes card (G62, G64)
   const siteNotes = Array.isArray(ctx.board?.siteNotes) ? ctx.board.siteNotes : [];
   if (st.asOfEl) {
-    const countsOpen = Boolean(st.asOfEl.querySelector?.(".sp-notes-more")?.open); // the opened counts stay open across redraws
+    // the opened notes and counts stay open across redraws
+    const open = [".sp-notes", ".sp-notes-more"].filter((sel) => st.asOfEl.querySelector?.(sel)?.open);
     st.asOfEl.innerHTML = ctx.asOf
       ? dataAsOfHtml(
           ctx.board,
           siteNotes.length ? { ...ctx.asOf, lines: [...(ctx.asOf.lines ?? []), ...siteNotes] } : ctx.asOf,
         )
       : "";
-    const counts = st.asOfEl.querySelector?.(".sp-notes-more");
-    if (counts && countsOpen) counts.open = true;
+    for (const sel of open) {
+      const el = st.asOfEl.querySelector?.(sel);
+      if (el) el.open = true;
+    }
   }
   st.statusLine = Array.isArray(ctx.board?.rows) ? playerStatusLineHtml(ctx.board.rows) : ""; // Adam 2026-11-12: who is in or out
   st.headEl.innerHTML = playersHeadHtml(ctx.activeKey);
