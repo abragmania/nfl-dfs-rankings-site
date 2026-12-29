@@ -93,7 +93,7 @@
 .nl td.num{min-width:3.625rem}
 .nl td.num,.nl th.num{padding-left:0.4375rem;padding-right:0.4375rem}
 .nl td.chg.up{color:var(--gr);font-weight:700}.nl td.chg.dn{color:var(--rd);font-weight:700}.nl td.chg.dim{color:var(--mu)}
-.nl td.sal{color:var(--mu)}
+.nl td.sal{color:var(--tx)} /* one of the four figures he decides from: as strong as the rest */
 .nl td.fig{color:var(--mu)}
 /* The LY/1g/2g marker hangs after the number (absolute), so the cell and its header keep room for it on the right. */
 .nl td.fig,.nl th.fig{padding-right:1.125rem}

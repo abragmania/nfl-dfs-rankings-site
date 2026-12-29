@@ -1,9 +1,10 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=ca73a24ca9";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=ca73a24ca9";
-import { logo } from "./look-row.js?v=ca73a24ca9";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=1ac50c01cf";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=1ac50c01cf";
+import { logo } from "./look-row.js?v=1ac50c01cf";
+import { copiesText } from "./showdown/field-explain.js?v=1ac50c01cf";
 import {
   shownCols,
   sortedRows,
@@ -12,10 +13,11 @@ import {
   playerGrid,
   h2hLineups,
   headToHead,
+  inEvery,
   tagsOf,
   freshCompare,
   SORT_REVERSE,
-} from "./lineup-compare.js?v=ca73a24ca9";
+} from "./lineup-compare.js?v=1ac50c01cf";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
@@ -38,18 +40,12 @@ const FMT = {
   name: (v, s, l, tag) => `<b class="cp-tag">${escapeHtml(tag)}</b>${escapeHtml(v)}`,
   mode: (v) => escapeHtml(v),
   proj: (v) => dec1(v),
-  gap: (v) => (v === 0 ? "0.0" : sgn(v)),
-  sal: (v) => money(v),
+  copies: (v) => escapeHtml(copiesText(v)),
   left: (v) => (v < 0 ? `<span class="over">−${money(-v)}</span>` : money(v)),
   own: (v) => pct1(v),
   lo: (v, s) => `${s.lo.team ? logo(s.lo.team) : ""}${nameBtn(s.lo.name, s.lo.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
-  hi: (v, s) => `${s.hi.team ? logo(s.hi.team) : ""}${nameBtn(s.hi.name, s.hi.cardId)}<b class="cp-pc">${pct1(v)}</b>`,
-  u5: String,
-  u10: String,
-  teams: String,
   q: String, // upgrade C item L5: men listed Questionable
   diff: String,
-  value: (v) => dec2(v),
   stack: (v) => escapeHtml(v),
 };
 
@@ -106,9 +102,21 @@ function manCells(m) {
 }
 const MAN_HEADS = `<th class="tx mn">Man</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Own</th>`;
 
+/** The men every lineup holds, on one line in place of a row each (design review 12-25, K2); "" when there are none. */
+const everyHtml = (rows, label) =>
+  rows.length
+    ? `<div class="cp-all"><b>${label}</b>${rows.map((r) => `<span>${logo(r.man.team)}${nameBtn(r.man.name, r.man.cardId)}${r.cpt ? "<small>CPT</small>" : ""}</span>`).join("")}</div>`
+    : "";
+
 function gridHtml(lineups, state, tags, { showdown = false } = {}) {
-  const rows = playerGrid(lineups);
   const n = lineups.length;
+  const men = playerGrid(lineups);
+  const every = everyHtml(
+    men.filter((r) => inEvery(r, n)),
+    `In all ${n}`,
+  );
+  const rows = men.filter((r) => !inEvery(r, n));
+  if (!rows.length) return `${every}<div class="cp-none">Every lineup holds the same men.</div>`;
   const head = lineups
     .map(
       (l, i) =>
@@ -132,10 +140,10 @@ function gridHtml(lineups, state, tags, { showdown = false } = {}) {
             : `<td class="g${hl}"></td>`;
         })
         .join("");
-      return `<tr class="${r.count === n && n > 1 ? "all" : ""}">${manCells(r.man)}${cnt}${cells}</tr>`;
+      return `<tr>${manCells(r.man)}${cnt}${cells}</tr>`;
     })
     .join("");
-  return `<div class="cp-scroll cp-gbox"><table class="cp-t cp-g"><thead><tr>${MAN_HEADS}${counts}${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `${every}<div class="cp-scroll cp-gbox"><table class="cp-t cp-g"><thead><tr>${MAN_HEADS}${counts}${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function h2hHtml(lineups, state, tags) {
@@ -149,7 +157,12 @@ function h2hHtml(lineups, state, tags) {
         `<th class="n hd" title="${escapeHtml(l.name)}">${escapeHtml(tag.get(l.key))}<small>${escapeHtml(l.name)}</small></th>`,
     )
     .join("");
+  const every = everyHtml(
+    rows.filter((r) => r.shared),
+    sel.length === 2 ? "In both" : `In all ${sel.length}`,
+  );
   const body = rows
+    .filter((r) => !r.shared)
     .map((r) => {
       const cells = sel
         .map((l, i) => {
@@ -157,7 +170,7 @@ function h2hHtml(lineups, state, tags) {
           return `<td class="n cp-st${m ? " in" : ""}${m?.cpt ? " c" : ""}">${m ? escapeHtml(m.seat ?? "●") : ""}</td>`;
         })
         .join("");
-      return `<tr class="${r.shared ? "shared" : "diff"}">${manCells(r.man)}${cells}</tr>`;
+      return `<tr class="diff">${manCells(r.man)}${cells}</tr>`;
     })
     .join("");
   const word = {
@@ -179,15 +192,15 @@ function h2hHtml(lineups, state, tags) {
   const apart =
     sel.length === 2 && each[0] === each[1] ? `<b>${each[0]}</b> different in each` : `<b>${differ}</b> not in all`;
   const caption = `<div class="cp-cap"><b>${shared}</b> shared · ${apart}</div>`;
-  return `${caption}<div class="cp-scroll cp-hbox"><table class="cp-t cp-h"><thead><tr>${MAN_HEADS}${head}</tr></thead><tbody>${body}${foot("Projection", "proj", dec1, "proj")}${foot("Salary", "salary", money, "salary")}${foot("Total own", "own", pct1, "own")}</tbody></table></div>`;
+  return `${caption}${every}<div class="cp-scroll cp-hbox"><table class="cp-t cp-h"><thead><tr>${MAN_HEADS}${head}</tr></thead><tbody>${body}${foot("Projection", "proj", dec1, "proj")}${foot("Salary", "salary", money, "salary")}${foot("Total own", "own", pct1, "own")}</tbody></table></div>`;
 }
 
 /** The sentences that explain the screen, on one mark's hover or tap. `figures`: where the figures come from (as built, or the live board). */
 function helpHtml({ showdown, figures }) {
   const bits = [
     "Click a heading to sort, click it again to reverse; click a row or a lineup's number to highlight its column. Tick two or more lineups for head to head.",
-    "The best figure in a column is shaded when it tells the lineups apart. Men in every lineup are dimmed in the grid: they do not separate the lineups.",
-    `G1, G2 are GPP lineups and C1, C2 Cash ones, by lineup number.${showdown ? " C in the grid marks a Captain seat; his row shows his FLEX figures." : ""}`,
+    "The best figure in a column is shaded when it tells the lineups apart. Men in every lineup are on one line above the grid: they do not separate the lineups.",
+    `G1, G2 are GPP lineups and C1, C2 Cash ones, by lineup number.${showdown ? " C in the grid marks a Captain seat; his row shows his FLEX figures. Copies are the expected copies on the lineup's card." : ""}`,
     figures ? `Figures: ${figures}.` : "",
   ].filter(Boolean);
   return `<span class="tap-tip cp-help" title="${escapeHtml(bits.join("\n"))}">ⓘ</span>`;

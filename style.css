@@ -735,6 +735,9 @@ tr:last-child .cell-edit-hint, tr:last-child .cell-edit-error { top: auto; botto
 }
 .status-out { background: rgba(var(--danger-rgb), 0.18); color: var(--status-out); }
 .status-doubtful, .status-questionable { background: rgba(var(--amber-rgb), 0.18); color: var(--status-amber); }
+/* As bright as the Injuries screen's boxes: Questionable outlined, Doubtful filled. The line is drawn inside, so no row moves. */
+.status-questionable { color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
+.status-doubtful { background: var(--accent); color: var(--on-accent); }
 .status-ir, .status-other { background: rgba(var(--status-grey-rgb), 0.18); color: var(--status-grey); }
 /* A listed-out player brought back by a typed projection (flag "revived"): muted, not the out colour; the reason is its hover. */
 .status-flag { background: none; border: 1px dashed var(--status-grey); padding: 0 0.3125rem; color: var(--text-dim); cursor: default; font-weight: 600; }

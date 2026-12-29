@@ -3,13 +3,13 @@
 // Showdown GPP, Showdown Cash: `scope`), `Reset columns` restores the standard's order, the name column cannot be unticked, and no
 // ceiling column is offered (A21). The state helpers are pure (tests/columns.test.mjs); columnsControl wires the button and its list.
 // One copy for the classic pool (lineup-view.js) and the Showdown pool (showdown/pool.js).
-import { escapeHtml } from "./format.js?v=ca73a24ca9";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=ca73a24ca9";
-import { remPx } from "./rem-scale.js?v=ca73a24ca9"; // G71: the margin under the list grows with the page's root size
+import { escapeHtml } from "./format.js?v=1ac50c01cf";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=1ac50c01cf";
+import { remPx } from "./rem-scale.js?v=1ac50c01cf"; // G71: the margin under the list grows with the page's root size
 
 /** Classic GPP, in NBA's player-list order (Adam 7:54 PM 12-24, "column order for player list"): the row controls first (star, thumbs, Lock, NO, Exclude), then the name
  *  (its cell carries the matchup and the position chip), Pos (off: the chip is in the name cell), Sal, Proj, Val beside it as NBA's, Own, then TwoGun's Med, Nuke, 3x% and 4x%
- *  (drawn only on a TwoGun board, NBA's second figure band), then Min % and Max % (NBA has none; they are the row's other inputs) and Tags (on by default: the tags he researched stay on screen). */
+ *  (drawn only on a TwoGun board; Med is the one Adam reads, 12-29, so the other three are off until he ticks them), then Min % and Max % (NBA has none; they are the row's other inputs) and Tags (on by default: the tags he researched stay on screen). */
 export const CLASSIC_GPP_COLUMNS = Object.freeze([
   { key: "star", label: "Star" },
   { key: "thumbs", label: "Thumbs" },
@@ -23,9 +23,9 @@ export const CLASSIC_GPP_COLUMNS = Object.freeze([
   { key: "value", label: "Val" },
   { key: "own", label: "Own" },
   { key: "tgMed", label: "Med" },
-  { key: "tgNuke", label: "Nuke" },
-  { key: "tgP3x", label: "3x%" },
-  { key: "tgP4x", label: "4x%" },
+  { key: "tgNuke", label: "Nuke", off: true },
+  { key: "tgP3x", label: "3x%", off: true },
+  { key: "tgP4x", label: "4x%", off: true },
   { key: "min_pct", label: "Min %" },
   { key: "max_pct", label: "Max %" },
   { key: "tags", label: "Tags" }, // on by default: the tags he researched stay on screen, as the retired ranked list showed them
@@ -62,9 +62,12 @@ export const SHOWDOWN_COLUMNS = Object.freeze([
 ]);
 
 /** The list's edition: a remembered choice from before NBA's order (12-24) has no `v`, keeps its ticks and takes the new order; one saved since keeps his own order.
- *  Edition 3 gave Pos its own column: a choice saved before it has Pos shown. */
-export const COLUMNS_ORDER_V = 3;
+ *  Edition 3 gave Pos its own column: a choice saved before it has Pos shown. Edition 4 turned Nuke, 3x% and 4x% off: a choice saved before it has them off once. */
+export const COLUMNS_ORDER_V = 4;
 const OWN_ORDER_SINCE_V = 2;
+const POS_SINCE_V = 3;
+const TG_OFF_SINCE_V = 4;
+const TG_OFF = Object.freeze(["tgNuke", "tgP3x", "tgP4x"]);
 
 /** The table's column widths: one `col` per drawn column, classed by its key (list-look.css sizes each), so a fixed-layout table keeps every column where it is. */
 export const colsHtml = (keys) => keys.map((k) => `<col class="c-${escapeHtml(k)}">`).join("");
@@ -97,9 +100,10 @@ export function cleanColumns(defs, saved) {
   });
   const hidden = Array.isArray(saved.hidden)
     ? [...new Set(saved.hidden)].filter(
-        (k) => map.has(k) && !map.get(k).required && (k !== "pos" || saved.v >= COLUMNS_ORDER_V),
+        (k) => map.has(k) && !map.get(k).required && (k !== "pos" || saved.v >= POS_SINCE_V),
       )
     : [];
+  if (!(saved.v >= TG_OFF_SINCE_V)) added.push(...TG_OFF.filter((k) => map.has(k)));
   return { order, hidden: [...new Set([...hidden, ...added])], v: COLUMNS_ORDER_V };
 }
 

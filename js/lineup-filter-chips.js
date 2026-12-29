@@ -2,7 +2,7 @@
 // its caret), the Locked chip, the In / Out / All switch (NBA parity batch 5), the Starred QBs only chip (standard C12)
 // and the pool count, each repainted on every draw. They read and write lineup.js's one `state` and `opt`; lineup.js
 // re-exports every name it exported before. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
-import { store, activeSlateRows } from "./state.js?v=ca73a24ca9";
+import { store, activeSlateRows } from "./state.js?v=1ac50c01cf";
 import {
   setPoolOnly,
   poolOnlyView,
@@ -11,11 +11,11 @@ import {
   classicPoolCounts,
   poolShownCount,
   installPoolMoveToast,
-} from "./lineup-pool.js?v=ca73a24ca9"; // NBA parity batch 5: the In / Out / All view
-import { ruleOn } from "./lineup-settings.js?v=ca73a24ca9";
-import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js?v=ca73a24ca9";
-import { starredQbChipView } from "./lineup-view.js?v=ca73a24ca9";
-import { state, opt, commit } from "./lineup.js?v=ca73a24ca9";
+} from "./lineup-pool.js?v=1ac50c01cf"; // NBA parity batch 5: the In / Out / All view
+import { ruleOn } from "./lineup-settings.js?v=1ac50c01cf";
+import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js?v=1ac50c01cf";
+import { starredQbChipView } from "./lineup-view.js?v=1ac50c01cf";
+import { state, opt, commit } from "./lineup.js?v=1ac50c01cf";
 
 // The sticky filter bar (#pool-top, app.js and renderFilterBar's element) is moved into the pool column after each redraw, so it is one live element and typing keeps its caret. Before a redraw it is taken out of the mount.
 export function parkPoolTop(container) {

@@ -3,12 +3,12 @@
 // a sort; B. a grid of every man against the lineups holding him; C. head to head, two or more lineups set side by side man by man.
 // Pure: no DOM (tests/lineup-compare.test.mjs, frozen fixture tests/fixtures/lineup-compare.mjs). The markup is lineup-compare-view.js.
 //
-// A lineup here: { key, name, tag?, mode: "GPP" | "Cash", men: [man | null] } (men in seat order; null is a seat with no man known).
+// A lineup here: { key, name, tag?, mode: "GPP" | "Cash", copies? (a Showdown GPP lineup's expected copies), men: [man | null] } (men in seat order; null is a seat with no man known).
 // A man: { key (the same man across lineups: classic's DraftKings identity, Showdown's person), cardId (his card), name, team, pos, seat (the slot's
 // name: QB ... FLEX, or CPT), cpt (true in a Showdown Captain seat), salary, proj, own (the figures of his seat in this lineup, as its card
 // shows them), fig: { salary, proj, own } (the figures his grid row shows: classic the same, Showdown his FLEX ones), game (a label, or null) }.
 // A figure a lineup or a man does not carry is null and shows as a dash with its reason, never 0 (router Data rules).
-import { lookTotals } from "./look-adapter.js?v=ca73a24ca9";
+import { lookTotals } from "./look-adapter.js?v=1ac50c01cf";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -48,7 +48,6 @@ export function lineupStats(l, top = null) {
   const t = totalsOf(l);
   const owned = full && men.every((m) => num(m.own)) ? men : null;
   const lo = owned ? owned.reduce((a, m) => (m.own < a.own ? m : a)) : null;
-  const hi = owned ? owned.reduce((a, m) => (m.own > a.own ? m : a)) : null;
   let stack = null;
   if (full && men.every((m) => m.game != null)) {
     const by = new Map();
@@ -57,20 +56,13 @@ export function lineupStats(l, top = null) {
     stack = { text: `${best[0]} ${best[1]}`, n: best[1] };
   }
   const topKeys = top ? new Set(menOf(top).map(seatKey)) : null;
-  const topProj = top ? totalsOf(top).proj : null;
   return {
     proj: t.proj,
-    gap: gap1(t.proj, topProj),
-    sal: t.salary,
+    copies: num(l?.copies) ? l.copies : null, // Showdown's expected copies, as the lineup's card shows them
     left: t.left,
     own: t.own,
     lo: lo ? { name: lo.name, team: lo.team, v: lo.own, cardId: lo.cardId } : null,
-    hi: hi ? { name: hi.name, team: hi.team, v: hi.own, cardId: hi.cardId } : null,
-    u5: owned ? owned.filter((m) => m.own < 5).length : null,
-    u10: owned ? owned.filter((m) => m.own < 10).length : null,
-    value: num(t.proj) && t.salary ? (t.proj / t.salary) * 1000 : null,
     stack,
-    teams: full && men.every((m) => m.team != null) ? new Set(men.map((m) => m.team)).size : null,
     // Upgrade C item L5: men listed Questionable, known only when every seat is filled and every man's status is known (a man off the board is unknown, never "not Questionable").
     q: full && men.every((m) => typeof m.questionable === "boolean") ? men.filter((m) => m.questionable).length : null,
     diff: topKeys && full ? men.filter((m) => !topKeys.has(seatKey(m))).length : null,
@@ -79,19 +71,16 @@ export function lineupStats(l, top = null) {
 
 // The table's columns, NBA's less what NFL has no figure for (Minutes). best: which end is shaded (1 high, -1 low); text: sorts ascending
 // first; gpp: a GPP reading, hidden when every lineup is Cash; classicOnly: hidden on a Showdown (one game: no game stack); status: shown only when the
-// lineups' men carry an injury status (classic's do, upgrade C item L5; Showdown's do not yet).
+// lineups' men carry an injury status (classic's do, upgrade C item L5; Showdown's do not yet); copies: shown only when a lineup carries its copies.
+// The design review (12-25, K1) took out Gap to top, Highest own man, Under 5% and 10% own, Pts per $1K and Teams.
 export const COLS = Object.freeze([
   { k: "name", label: "Lineup", text: true, v: (s, l) => nameOf(l) },
   { k: "mode", label: "Mode", text: true, v: (s, l) => l.mode ?? null },
   { k: "proj", label: "Proj", best: 1, dp: 1, v: (s) => s.proj },
-  { k: "gap", label: "Gap to top", v: (s) => s.gap },
+  { k: "copies", label: "Copies", best: -1, sig: 2, gpp: true, copies: true, v: (s) => s.copies },
   { k: "left", label: "Salary left", best: -1, v: (s) => s.left },
   { k: "own", label: "Total own", best: -1, dp: 1, v: (s) => s.own },
   { k: "lo", label: "Lowest own man", text: true, v: (s) => s.lo?.v ?? null },
-  { k: "hi", label: "Highest own man", text: true, v: (s) => s.hi?.v ?? null },
-  { k: "u5", label: "Under 5% own", best: 1, gpp: true, v: (s) => s.u5 },
-  { k: "u10", label: "Under 10% own", best: 1, gpp: true, v: (s) => s.u10 },
-  { k: "value", label: "Pts per $1K", best: 1, dp: 2, v: (s) => s.value },
   {
     k: "stack",
     label: "Biggest game stack",
@@ -100,7 +89,6 @@ export const COLS = Object.freeze([
     classicOnly: true,
     v: (s) => s.stack?.text ?? null,
   },
-  { k: "teams", label: "Teams", v: (s) => s.teams },
   { k: "q", label: "Questionable", best: -1, status: true, v: (s) => s.q },
   { k: "diff", label: "Different from top", v: (s) => s.diff },
 ]);
@@ -111,9 +99,14 @@ export function shownCols(lineups, { showdown = false } = {}) {
   const gpp = (lineups ?? []).some((l) => l.mode !== "Cash");
   const modes = new Set((lineups ?? []).map((l) => l.mode ?? null));
   const status = (lineups ?? []).some((l) => menOf(l).some((m) => typeof m.questionable === "boolean"));
+  const copies = (lineups ?? []).some((l) => num(l.copies));
   return COLS.filter(
     (c) =>
-      (gpp || !c.gpp) && !(showdown && c.classicOnly) && !(c.k === "mode" && modes.size < 2) && (status || !c.status),
+      (copies || !c.copies) &&
+      (gpp || !c.gpp) &&
+      !(showdown && c.classicOnly) &&
+      !(c.k === "mode" && modes.size < 2) &&
+      (status || !c.status),
   );
 }
 
@@ -143,8 +136,12 @@ export function sortedRows(lineups, state) {
   });
 }
 
-/** A figure as the table prints it (`dp`: the column's decimals), so lineups that read the same tie: five lineups all showing 2.88 shade none (iPad walk, item 15). */
-export const shownValue = (c, v) => (num(v) && c?.dp != null ? Number(v.toFixed(c.dp)) : v);
+/** A figure as the table prints it (`dp`: the column's decimals, `sig`: its significant figures), so lineups that read the same tie: five lineups all showing 2.88 shade none (iPad walk, item 15). */
+export const shownValue = (c, v) => {
+  if (!num(v)) return v;
+  if (c?.sig != null) return Number(v.toPrecision(c.sig));
+  return c?.dp != null ? Number(v.toFixed(c.dp)) : v;
+};
 
 /** NBA's shading rule: a column's best figure is shaded only when it tells lineups apart (not when every row ties, nor when half the rows or more share it);
  *  a column of nothing but zeros is dimmed. Returns { best: Map(col key -> value), zero: Set(col key) }. */
@@ -195,6 +192,9 @@ export function playerGrid(lineups) {
   );
 }
 
+/** Whether every one of `n` lineups holds the man in the same kind of seat, so he tells them apart nowhere. */
+export const inEvery = (r, n) => n > 1 && r.count === n && (r.cpt === 0 || r.flex === 0);
+
 /** The lineups for head to head: those ticked (in list order), else the top-projected lineup and the next that holds different men (an exact
  *  duplicate tells nothing); when every lineup is the same, the top two. */
 export function h2hLineups(lineups, state) {
@@ -212,7 +212,7 @@ export function headToHead(sel) {
   const list = sel ?? [];
   const rows = playerGrid(list).map((r) => ({
     ...r,
-    shared: r.count === list.length && (r.cpt === 0 || r.flex === 0),
+    shared: inEvery(r, list.length),
   }));
   rows.sort(
     (a, b) =>

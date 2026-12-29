@@ -222,6 +222,8 @@ body:not(.nl-page) #classic-header{padding:0 clamp(1.25rem,2.2vw,3.75rem)} /* th
 .nl td.val .grade-v3{color:var(--tx)}
 .nl td.val .grade-v4{color:color-mix(in srgb,var(--rd) 70%,var(--tx))}
 .nl td.val .grade-v5{color:var(--rd)}
+/* Nuke, 3x% and 4x% are extras he ticks on: plain and quiet, so they never outshout the projection. */
+.nl td.tg-col .grade-cell{background:none;padding:0;color:inherit;font-weight:inherit}
 .nl .row-dimmed td{opacity:.55}
 .nl .tbl .row-msg{font-size:0.6875rem}
 .nl .table-legend{margin:0.25rem 0;font-size:0.6875rem;color:var(--dim)}

@@ -6,12 +6,12 @@
 // The tag is the header's one clock. In the app it says when the sources were last read, never how the save or the publish after it went (the foot of the
 // panel); on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=ca73a24ca9";
-import { localStamp, escapeHtml } from "./format.js?v=ca73a24ca9";
-import { store } from "./state.js?v=ca73a24ca9";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=ca73a24ca9";
-import { rememberPull, forgetPull } from "./pull-known.js?v=ca73a24ca9"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=ca73a24ca9"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=1ac50c01cf";
+import { localStamp, escapeHtml } from "./format.js?v=1ac50c01cf";
+import { store } from "./state.js?v=1ac50c01cf";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=1ac50c01cf";
+import { rememberPull, forgetPull } from "./pull-known.js?v=1ac50c01cf"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=1ac50c01cf"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 2_000; // the new numbers go on screen this soon after the read

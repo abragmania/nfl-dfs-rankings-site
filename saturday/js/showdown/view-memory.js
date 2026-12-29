@@ -11,10 +11,10 @@ import {
   restoreShowdownLineup,
   storableShowdownLineup,
   goneSentence,
-} from "../memory.js?v=0daf12fb35";
-import { poolState, DEFAULT_POOL_FILTERS } from "./pool.js?v=0daf12fb35";
-import { SD_COLUMNS } from "./table.js?v=0daf12fb35";
-import { rowIsOut } from "../table.js?v=0daf12fb35";
+} from "../memory.js?v=210fbc1499";
+import { poolState, DEFAULT_POOL_FILTERS } from "./pool.js?v=210fbc1499";
+import { SD_COLUMNS } from "./table.js?v=210fbc1499";
+import { rowIsOut } from "../table.js?v=210fbc1499";
 
 const SORT_COLUMNS = SD_COLUMNS.map((c) => c.key);
 const START_SORT = { col: "proj", dir: "desc" };

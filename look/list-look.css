@@ -399,6 +399,10 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
    The slots are 23rem wide and the panel is just wider, so the list takes the room. A seated man has two lines, as NBA's narrow panel: his name and the lock, then his
    matchup and four figures under their titles. Last, so it follows every width rule above; a touch screen and a phone keep their own sizes. ===== */
 /* From 1181 to 1830 the Showdown's filters stand over the list, so Players | Swaps keeps its own line there instead of lying over the position buttons. */
+/* With few columns ticked the list keeps the width its filter row needs, its columns sharing the extra, so no filter button drops to a line of its own. */
+@media (min-width: 1500px) {
+  .nl .tbl table.lineup-pool-table:not(.sd-pool-table) { min-width: 61rem; }
+}
 @media (min-width: 1181px) and (max-width: 1830px) {
   html .nl #sd-left > #sd-left-tabs { position: static; margin: 0 0 0.25rem; }
   html .nl #sd-left[data-view="swaps"] > .sd-left-swaps { padding-top: 0; }
