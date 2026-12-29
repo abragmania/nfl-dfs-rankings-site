@@ -920,7 +920,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 
 /* The Cash ranks tab (cash-ranks-tab.js), as NBA's: the must-plays big across the top, a column per position, the best lineup on the right; as wide as its
    columns need and centred, never stretched; every text in the text colour (no grey lines), key numbers bold, names wrap rather than cut. */
-.cr-panel { width: max-content; max-width: 100%; margin: 0 auto; }
+.cr-panel { --on-accent: #fff; width: max-content; max-width: 100%; margin: 0 auto; }
 .cr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
 .cr-title { margin: 0; font-size: 1.75rem; }
 .cr-basis { font-size: 1rem; font-weight: 700; }
@@ -976,12 +976,16 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .cr-side { background: var(--bg-elevated); border: 1px solid var(--border); padding: 0.75rem; }
 .cr-side-h { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
 .cr-side-h h3 { margin: 0; font-size: 1.125rem; }
+/* The best lineup's card (look/lineups.css dresses its rows through .cr-look): its foot is four figures on one line, the median beside the projection. */
+.nl.cr-look { background: none; }
+.cr-look .lc { padding: 0; background: none; }
+.cr-look .crow .pn { background: none; border: 0; padding: 0; text-align: left; white-space: nowrap; }
+.nl.cr-look .lc .capt .lt-med { order: 0; }
+.cr-look .capt { display: grid; grid-template-columns: repeat(4, max-content); justify-content: space-between; font-size: 0.75rem; }
+.cr-look .capt > span { display: flex; flex-direction: column; }
+.cr-look .capt b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .cr-rerun { cursor: pointer; background: var(--accent); color: var(--on-accent); border: 0; padding: 0.375rem 0.875rem; font-size: 1rem; font-weight: 700; }
 .cr-rerun:disabled { opacity: 0.65; cursor: default; }
-.cr-best-rows { display: flex; flex-direction: column; gap: 0.125rem; }
-.cr-tots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid var(--border); }
-.cr-tot { display: flex; flex-direction: column; font-size: 0.875rem; }
-.cr-tot b { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .cr-excluded { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.75rem; }
 /* Narrower than the five columns and the side together (an iPad, upright or not, lays out 1180 wide): the best lineup goes under the columns,
    still one vertical card at the side column's width, as a lineup is everywhere. */

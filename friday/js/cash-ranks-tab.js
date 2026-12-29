@@ -5,19 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store } from "./state.js?v=c54b7d731f";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=c54b7d731f";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=c54b7d731f";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=c54b7d731f";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=c54b7d731f";
-import { readMemory } from "./memory.js?v=c54b7d731f";
-import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=c54b7d731f";
-import { postLineupGenerate } from "./api.js?v=c54b7d731f";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=c54b7d731f";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=c54b7d731f";
-import { posPillHtml } from "./showdown/table.js?v=c54b7d731f";
-import { statusSegHtml, statusSwitchHtml } from "./status-switch.js?v=c54b7d731f";
-import { cardPlayerRowHtml, cardDecor } from "./lineup-card.js?v=c54b7d731f";
+import { store } from "./state.js?v=877d46026a";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=877d46026a";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=877d46026a";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=877d46026a";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=877d46026a";
+import { readMemory } from "./memory.js?v=877d46026a";
+import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=877d46026a";
+import { postLineupGenerate } from "./api.js?v=877d46026a";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=877d46026a";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=877d46026a";
+import { posPillHtml } from "./showdown/table.js?v=877d46026a";
+import { statusSegHtml, statusSwitchHtml } from "./status-switch.js?v=877d46026a";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=877d46026a";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=877d46026a";
+import { lookTotals } from "./look-adapter.js?v=877d46026a";
+import { paletteForRows } from "./team-palette.js?v=877d46026a";
 import {
   cashRanksRequest,
   nearBest,
@@ -26,12 +29,10 @@ import {
   shareOfText,
   playerShares,
   rankColumns,
-  salaryLeft,
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-  NEAR_BEST_PCT,
-} from "./cash-ranks.js?v=c54b7d731f";
+} from "./cash-ranks.js?v=877d46026a";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -299,44 +300,25 @@ function columnHtml(pos, list, chips, r, held, depth, topNameCls) {
   </section>`;
 }
 
-/** The right side: the best lineup right now, as the one vertical lineup card, its totals and the near-best count. */
+/** The right side: the best lineup right now, drawn as the Lineups page's own card: a line a man, then what is left, the projection, the median it is ranked by, and the ownership. */
 function bestHtml(r, board, running) {
   const best = r?.best;
   const rerun = `<button type="button" class="cr-rerun" data-cr="rerun"${running ? " disabled" : ""}>${running ? "Running..." : "Re-run"}</button>`;
-  if (!best)
-    return `<aside class="cr-side"><div class="cr-side-h"><h3>Best lineup right now</h3>${rerun}</div></aside>`;
-  const rowById = r.rowById;
-  const players = best.ids.map((id) => {
-    const row = rowById.get(String(id)) ?? {};
-    return {
-      id: String(id),
-      name: row.name ?? String(id),
-      pos: row.pos,
-      team: row.team,
-      salary: row.salary,
-      proj: row.proj,
-      own: row.own,
-    };
+  const head = `<div class="cr-side-h"><h3>Best lineup right now</h3>${rerun}</div>`;
+  if (!best) return `<aside class="cr-side">${head}</aside>`;
+  const men = best.ids.map((id) => {
+    const row = r.rowById.get(String(id));
+    return row ? { row } : { snap: { playerId: String(id), name: String(id) } };
   });
-  const decor = cardDecor({ players }, rowById);
-  // MINI, PAIR, RUNBACK and STACK explain themselves in a hover; tap-tip opens it on a touch screen.
-  const rows = players
-    .map((p, i) => cardPlayerRowHtml(p, LINEUP_SLOTS[i] ?? "", decor))
-    .join("")
-    .replaceAll(`class="role-tag `, `class="tap-tip role-tag `);
-  const total = lineupTotal(best, r.basis);
-  const left = salaryLeft(best, board?.slate?.cap ?? board?.slate?.salaryCap ?? 50000);
-  const tot = (label, value) => `<div class="cr-tot"><span>${label}</span><b>${value}</b></div>`;
-  // opt-card: the Optimizer card's own row layout, which at this width puts Sal, Proj and Own under the name, so a name is never cut.
-  return `<aside class="cr-side opt-card">
-    <div class="cr-side-h"><h3>Best lineup right now</h3>${rerun}</div>
-    <div class="cr-best-rows">${rows}</div>
-    <div class="cr-tots">
-      ${tot(r.basis === "median" ? "Median" : "Proj", escapeHtml(dec1(total) ?? "—"))}
-      ${r.basis === "median" ? tot("Proj", escapeHtml(dec1(best.proj) ?? "—")) : ""}
-      ${tot("Salary left", escapeHtml(money(left)))}
-      ${tot(`Within ${NEAR_BEST_PCT}%`, escapeHtml(r.near.capped || r.near.incomplete ? `${r.near.within.length}+` : String(r.near.within.length)))}
-    </div>
+  const palette = paletteForRows(r.rowById);
+  const rows = men.map((m, i) => savedLineupSlotHtml(LINEUP_SLOTS[i] ?? "", m, palette)).join("");
+  const totals = lookTotals(
+    men.map((m) => m.row ?? m.snap),
+    { cap: board?.slate?.cap ?? board?.slate?.salaryCap ?? 50000 },
+  );
+  const median = r.basis === "median" ? `Median <b>${escapeHtml(dec1(lineupTotal(best, r.basis)) ?? "—")}</b>` : "";
+  return `<aside class="cr-side">${head}
+    <div class="nl cr-look"><div class="lc">${lookHeadRowHtml()}${rows}${capShortHtml(totals, median)}</div></div>
   </aside>`;
 }
 
@@ -446,4 +428,5 @@ export function renderCashRanks(container, board) {
   syncLineupState(board);
   run(board); // sets `running` before its first wait, so this draw already shows it
   container.innerHTML = panelHtml(board);
+  fitNames(container);
 }

@@ -10,11 +10,11 @@ import {
   idOfCell,
   earliestKickoffMs,
   DK_CLASSIC_SLOTS,
-} from "../lineup/dk-entries.js?v=c54b7d731f";
-import { parseGameInfo } from "../slate/parse-salaries.js?v=c54b7d731f";
-import { rowIsSidelined } from "../rank/value.js?v=c54b7d731f";
-import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=c54b7d731f";
-import { tabOfMode } from "../showdown/override-tabs.js?v=c54b7d731f"; // a saved lineup's tab is its mode's (optimizer standard Part F)
+} from "../lineup/dk-entries.js?v=877d46026a";
+import { parseGameInfo } from "../slate/parse-salaries.js?v=877d46026a";
+import { rowIsSidelined } from "../rank/value.js?v=877d46026a";
+import { entriesInjuryProblem, isRevived, statusWordOf, flaggedWordOf } from "../rank/sidelined.js?v=877d46026a";
+import { tabOfMode } from "../showdown/override-tabs.js?v=877d46026a"; // a saved lineup's tab is its mode's (optimizer standard Part F)
 
 /** The share of an entries file's players its slate must hold; anything less is refused as no clear slate. */
 export const MIN_MATCH_RATIO = 0.9;

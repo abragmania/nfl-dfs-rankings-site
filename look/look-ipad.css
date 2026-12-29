@@ -484,12 +484,9 @@
   .cr-rh{padding:0 0.6875rem 0.1875rem;font-size:0.6875rem;color:var(--text-muted)}
   .cr-col .cr-rctl{grid-column:4;justify-self:end}
 }
-/* Cash ranks upright: the best lineup's totals stand beside its players. */
+/* Cash ranks upright: the best lineup is as wide as the page. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
   .cr-right{width:52rem}
-  .cr-side:has(.cr-tots){display:grid;grid-template-columns:minmax(0,1fr) 10rem;column-gap:1rem}
-  .cr-side>.cr-side-h{grid-column:1 / -1}
-  .cr-side>.cr-tots{grid-template-columns:minmax(0,1fr);align-content:start;margin:0;padding:0 0 0 1rem;border-top:0;border-left:1px solid var(--border)}
 }
 /* Sources: each table's column headings stay under the page's top bar while its rows pass. */
 @media (min-width:600px) and (max-width:1180px){
