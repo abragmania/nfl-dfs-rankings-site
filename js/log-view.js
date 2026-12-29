@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=4c087f05b8";
-import { teamLogoHtml } from "./player-row.js?v=4c087f05b8";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=4c087f05b8";
-import { STATUS_INFO } from "./table.js?v=4c087f05b8";
+import { escapeHtml } from "./format.js?v=c465210aa8";
+import { teamLogoHtml } from "./player-row.js?v=c465210aa8";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=c465210aa8";
+import { STATUS_INFO } from "./table.js?v=c465210aa8";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
@@ -418,7 +418,13 @@ export function groupLines(rows, outNow = new Set()) {
   return [...groups].map(([key, changes]) => {
     const oldest = [...changes].reverse();
     const figures = figuresFrom(oldest);
-    const main = outNow.has(key) ? { kind: "out_in", from: "In", to: "Out", back: false } : mainFigure(figures);
+    let main = outNow.has(key) ? { kind: "out_in", from: "In", to: "Out", back: false } : mainFigure(figures);
+    // Out and back, or listed and cleared: first to last reads "None" to "Cleared", so his last real change stands there instead.
+    if (main.kind !== "projection" && (main.back || (!main.from && !main.to))) {
+      const states = changes.filter((c) => c.kind !== "projection" && c.from !== c.to);
+      const last = states.find((c) => c.kind === "out_in") ?? states[0];
+      if (last) main = { kind: last.kind, from: last.from, to: last.to, back: false };
+    }
     const step =
       main.kind === "projection"
         ? biggestReason(changes, main)

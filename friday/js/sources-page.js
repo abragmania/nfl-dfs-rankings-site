@@ -10,18 +10,18 @@
 //     (makeSiteShowdownApi), with "Apply to every game" over the published games. A slate or game whose inputs were not published, sample data,
 //     or the server saying writable:false, is read-only with every control disabled and no save (sample data and the unpublished: built from
 //     the board the page holds, sources-page-board.js).
-import { escapeHtml } from "./format.js?v=3c66b18bfb";
-import { onSitePage } from "./tabs.js?v=3c66b18bfb";
-import { isSampleMode, postSources } from "./api.js?v=3c66b18bfb";
-import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=3c66b18bfb";
-import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=3c66b18bfb";
-import { dataAsOfHtml } from "./data-as-of.js?v=3c66b18bfb"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
-import { playerStatusRows } from "./status-switch.js?v=3c66b18bfb"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
+import { escapeHtml } from "./format.js?v=637664aecc";
+import { onSitePage } from "./tabs.js?v=637664aecc";
+import { isSampleMode, postSources } from "./api.js?v=637664aecc";
+import { selectionHtml, playersHeadHtml, sharePercents, WEIGHT_MIN, WEIGHT_MAX } from "./sources-page-html.js?v=637664aecc";
+import { selectionFromBoard, makeSiteMainApi, makeSiteShowdownApi, unmatchedRows } from "./sources-page-board.js?v=637664aecc";
+import { dataAsOfHtml } from "./data-as-of.js?v=637664aecc"; // item 7 (Adam 2:48 PM 11-11): Data as of, at the top of the page
+import { playerStatusRows } from "./status-switch.js?v=637664aecc"; // Adam 2026-11-12: the Player status card, cut to one line (upgrade F2: the Injuries tab holds the full table)
 
 export const DEBOUNCE_MS = 300;
 export const SAVED_MS = 1600;
-export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=3c66b18bfb";
-export { selectionFromBoard } from "./sources-page-board.js?v=3c66b18bfb";
+export { selectionHtml, playersHeadHtml, sharePercents, sourceIsTicked } from "./sources-page-html.js?v=637664aecc";
+export { selectionFromBoard } from "./sources-page-board.js?v=637664aecc";
 
 const SKELETON = `<div class="sources-page"><div class="sp-asof-host"></div><div class="sp-controls"></div><div class="sp-status-host"></div><div class="sp-players-head"></div></div>`;
 export const NOT_A_LIST = "The server answered, but not with a list of sources the page can read.";
@@ -183,10 +183,18 @@ function draw(st) {
   const focus = rememberFocus();
   if (st.data) known.set(st.ctx.slate, st.data);
   st.controlsEl.innerHTML = pageHtml(st);
+  placeStatusLine(st);
   restoreFocus(st, focus);
   // The page's height just changed, and the player table below it is sized from its top edge (app.js adjustScrollPanels listens for resize).
   if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
     window.dispatchEvent(new Event("resize"));
+}
+
+/** The statuses line rides in the Lines / Injuries bar; with no bar drawn it stands in its own host. */
+function placeStatusLine(st) {
+  const bar = st.data ? st.controlsEl.querySelector?.(".sp-slim") : null;
+  bar?.insertAdjacentHTML("beforeend", st.statusLine ?? "");
+  if (st.statusEl) st.statusEl.innerHTML = bar ? "" : (st.statusLine ?? "");
 }
 
 // ---------- saving ----------
@@ -433,16 +441,19 @@ function wire(st) {
     if (btn) st.ctx.onPlayersTab?.(btn.dataset.players);
   });
   // "open Injuries" is the top bar's own Injuries button (classic's or Showdown's, whichever is on screen), so the one place that opens the tab stays one.
-  st.statusEl?.addEventListener("click", (e) => {
-    if (!e.target?.closest?.("[data-action='open-injuries']")) return;
-    for (const id of ["injuries-btn", "sd-injuries-btn"]) {
-      const bar = document.getElementById(id);
-      if (bar && bar.offsetParent !== null) {
-        bar.click();
-        return;
-      }
+  st.statusEl?.addEventListener("click", openInjuries);
+  el.addEventListener("click", openInjuries);
+}
+
+function openInjuries(e) {
+  if (!e.target?.closest?.("[data-action='open-injuries']")) return;
+  for (const id of ["injuries-btn", "sd-injuries-btn"]) {
+    const bar = document.getElementById(id);
+    if (bar && bar.offsetParent !== null) {
+      bar.click();
+      return;
     }
-  });
+  }
 }
 
 /** The one line that stands where the Player status table was: how many men the sources or Adam have set, and the way to the Injuries tab, which holds them all. Pure. */
@@ -551,14 +562,18 @@ export function renderSourcesPage(container, ctx) {
   mount(st, container);
   // item 7: the board's provenance, moved here from the main views; the public site's notes about its own browser (board.siteNotes: saved choices set aside, what a re-rank could not redo) join its Notes card (G62, G64)
   const siteNotes = Array.isArray(ctx.board?.siteNotes) ? ctx.board.siteNotes : [];
-  if (st.asOfEl)
+  if (st.asOfEl) {
+    const countsOpen = Boolean(st.asOfEl.querySelector?.(".sp-notes-more")?.open); // the opened counts stay open across redraws
     st.asOfEl.innerHTML = ctx.asOf
       ? dataAsOfHtml(
           ctx.board,
           siteNotes.length ? { ...ctx.asOf, lines: [...(ctx.asOf.lines ?? []), ...siteNotes] } : ctx.asOf,
         )
       : "";
-  if (st.statusEl) st.statusEl.innerHTML = Array.isArray(ctx.board?.rows) ? playerStatusLineHtml(ctx.board.rows) : ""; // Adam 2026-11-12: who is in or out
+    const counts = st.asOfEl.querySelector?.(".sp-notes-more");
+    if (counts && countsOpen) counts.open = true;
+  }
+  st.statusLine = Array.isArray(ctx.board?.rows) ? playerStatusLineHtml(ctx.board.rows) : ""; // Adam 2026-11-12: who is in or out
   st.headEl.innerHTML = playersHeadHtml(ctx.activeKey);
   if (onSitePage() && !ctx.readOnly)
     probeSite(container, ctx.slate, typeof ctx.api?.probe === "function" ? ctx.api : siteApiFor(ctx));

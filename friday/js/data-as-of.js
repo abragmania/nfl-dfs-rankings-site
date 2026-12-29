@@ -1,9 +1,9 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=3c66b18bfb";
-import { boardStamps } from "./stamps.js?v=3c66b18bfb";
-import { sourceName } from "./source-labels.js?v=3c66b18bfb";
+import { escapeHtml } from "./format.js?v=637664aecc";
+import { boardStamps } from "./stamps.js?v=637664aecc";
+import { sourceName } from "./source-labels.js?v=637664aecc";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -35,6 +35,17 @@ export function sourceAlarmLines(board) {
 }
 
 const ALARM_LINE = /^(Stale source|No copy this week): /;
+
+// The Notes lines that only count something: nothing to do about them, so they fold behind one line. Listed by their wording, so a line not named here stays in view.
+const COUNT_LINES = [
+  /^TwoGun covers \d+ players;/,
+  /^Own: published DraftKings numbers for \d+ of \d+ players/,
+  /injury report: \d+ entries not used \(/,
+  /^TwoGun's own file puts the ceiling below the projection for \d+ /,
+];
+// A failed, stale or missing source is never folded, whatever else its line says.
+const NEVER_FOLD = /saved|stale|failed|unavailable|could not|no copy|missing|out of date/i;
+const isCount = (l) => !NEVER_FOLD.test(l) && COUNT_LINES.some((re) => re.test(l));
 
 // The injury note's stale sentences in a few words (lead 3:10 PM 11-11): the board's own wording is matched, and anything else is kept as written.
 const SHORTER = [
@@ -89,12 +100,18 @@ export function dataAsOfHtml(board, { games = null, lines = [] } = {}) {
         `<tr${s.missing ? ` class="stamp-missing"` : ""} title="${escapeHtml(s.title)}"><th>${escapeHtml(s.label)}</th><td>${escapeHtml(clock12(s.text))}</td></tr>`,
     )
     .join("");
-  const notes = lines
-    .flatMap(noteLines)
-    .map((l) => `<li${ALARM_LINE.test(l) ? ` class="sp-alarm"` : ""}>${escapeHtml(l)}</li>`)
-    .join("");
+  const all = lines.flatMap(noteLines);
+  const list = (ls) =>
+    ls.length
+      ? `<ul class="sp-asof-notes">${ls.map((l) => `<li${ALARM_LINE.test(l) ? ` class="sp-alarm"` : ""}>${escapeHtml(l)}</li>`).join("")}</ul>`
+      : "";
+  const counts = all.filter(isCount);
+  const fold = counts.length
+    ? `<details class="sp-notes-more"><summary>${counts.length} count${counts.length === 1 ? "" : "s"}</summary>${list(counts)}</details>`
+    : "";
+  const notes = `${list(all.filter((l) => !isCount(l)))}${fold}`;
   // Mock B (Adam 12:44 PM 11-12): two cards in the page's bottom row, the stamps and the notes (counts, coverage, injury lines).
-  return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<section class="sp-notes" aria-label="Notes"><div class="sp-ch"><h3 class="sp-asof-title">Notes</h3></div><ul class="sp-asof-notes">${notes}</ul></section>` : ""}`;
+  return `<section class="sp-asof" aria-label="Data as of"><div class="sp-ch"><h3 class="sp-asof-title">Data as of</h3></div><table class="sp-asof-stamps"><tbody>${rows}</tbody></table></section>${notes ? `<section class="sp-notes" aria-label="Notes"><div class="sp-ch"><h3 class="sp-asof-title">Notes</h3></div>${notes}</section>` : ""}`;
 }
 
 const STALE_WORDS = Object.freeze({

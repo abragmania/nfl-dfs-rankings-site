@@ -7,14 +7,14 @@
 // NBA parity batch 11 (rules repo 1:17 PM 11-29): in the app the builds are kept on the server (../kept-builds.js, server/lineups/builds-routes.js), so a build made in one browser shows in
 // another and survives clearing the browser. What this browser kept before is copied up once (the server never takes a second copy of a build it holds or has
 // removed) and is never deleted here; it stops being the source. The public site has no server: its stand-in answers keptInBrowser and the browser keeps them exactly as before (D71).
-import { browserStorage, weekOfKey } from "../memory.js?v=3c66b18bfb";
-import { createKeptBuilds } from "../kept-builds.js?v=3c66b18bfb";
-import { showdownSlateId, copyUpList, copyUpWords, shownTime } from "../kept-builds-core.js?v=3c66b18bfb";
-import { sdSetKey } from "./optimizer-state.js?v=3c66b18bfb";
-import { saveBody } from "./optimizer-requests.js?v=3c66b18bfb";
-import { lineupTotals } from "../lineup-totals.js?v=3c66b18bfb";
-import { lineupModeOf } from "../lineup-cash.js?v=3c66b18bfb";
-import { LOOK_SORT_KEYS, sortLineups } from "../lineup-sort.js?v=3c66b18bfb";
+import { browserStorage, weekOfKey } from "../memory.js?v=637664aecc";
+import { createKeptBuilds } from "../kept-builds.js?v=637664aecc";
+import { showdownSlateId, copyUpList, copyUpWords, shownTime } from "../kept-builds-core.js?v=637664aecc";
+import { sdSetKey } from "./optimizer-state.js?v=637664aecc";
+import { saveBody } from "./optimizer-requests.js?v=637664aecc";
+import { lineupTotals } from "../lineup-totals.js?v=637664aecc";
+import { lineupModeOf } from "../lineup-cash.js?v=637664aecc";
+import { LOOK_SORT_KEYS, sortLineups } from "../lineup-sort.js?v=637664aecc";
 
 export const KEEP_BUILDS = 1; // per mode
 /** The Lineups tab's sorts, classic's own keys (lineup-sort.js LOOK_SORT_KEYS: Projection, Salary, Ownership, Newest, each with its first direction), so a second click reverses one exactly as classic's nextSort does (Adam yes 11:01 AM 11-10). */

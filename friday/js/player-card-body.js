@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=3c66b18bfb";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=3c66b18bfb";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=3c66b18bfb";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=3c66b18bfb";
-import { refusalNoteHtml } from "./limit-box.js?v=3c66b18bfb";
-import { crossedNoteHtml } from "./limit-cross.js?v=3c66b18bfb";
-import { gameLogTableHtml } from "./player-card-log.js?v=3c66b18bfb";
-import { twogunCallsOut } from "./out.js?v=3c66b18bfb";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=3c66b18bfb";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=637664aecc";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=637664aecc";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=637664aecc";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=637664aecc";
+import { refusalNoteHtml } from "./limit-box.js?v=637664aecc";
+import { crossedNoteHtml } from "./limit-cross.js?v=637664aecc";
+import { gameLogTableHtml } from "./player-card-log.js?v=637664aecc";
+import { twogunCallsOut } from "./out.js?v=637664aecc";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=637664aecc";
 
 const dash = "—";
 
@@ -414,18 +414,22 @@ const lineOutTagOrStatus = (row) => lineupOutTagHtml(row) || statusTagsHtml(row)
 export function sourceLineHtml(data, stale = []) {
   const s = data?.source;
   if (!s) return `<div class="pc-source">Source: NFLDepthCharts.</div>`;
-  const staleMark = (flag) =>
+  const staleMark = (flag, words = "saved copy, not refreshed") =>
     flag
-      ? ` <span class="pc-stale" title="NFLDepthCharts could not be reached, so the last saved copy is shown">saved copy, not refreshed</span>`
+      ? ` <span class="pc-stale" title="NFLDepthCharts could not be reached, so the last saved copy is shown">${words}</span>`
       : "";
+  // Two saved copies are said once, naming both.
+  const both = Boolean(s.teamFile?.stale && s.gamelog?.stale);
   const team = s.teamFile
-    ? `team file as of ${escapeHtml(stampText(s.teamFile.asOf))}${staleMark(s.teamFile.stale)}`
+    ? `team file as of ${escapeHtml(stampText(s.teamFile.asOf))}${staleMark(s.teamFile.stale && !both)}`
     : "team file not available"; // G68
-  const log = s.gamelog ? `, game log as of ${escapeHtml(stampText(s.gamelog.asOf))}${staleMark(s.gamelog.stale)}` : "";
+  const log = s.gamelog
+    ? `, game log as of ${escapeHtml(stampText(s.gamelog.asOf))}${staleMark(s.gamelog.stale && !both)}`
+    : "";
   const link = s.link
     ? ` <a class="pc-link" href="${escapeHtml(s.link)}" target="_blank" rel="noopener noreferrer">His page there</a>`
     : "";
-  return `<div class="pc-source">Source: NFLDepthCharts ${team}${log}.${link}</div>`;
+  return `<div class="pc-source">Source: NFLDepthCharts ${team}${log}.${staleMark(both, "team file and game log: saved copy, not refreshed")}${link}</div>`;
 }
 
 function headHtml(who, row, data) {
@@ -463,7 +467,9 @@ function headHtml(who, row, data) {
 export function cardHtml(ctx) {
   const { who, row, state, data } = ctx;
   const src = row ? figureSources(row, ctx.board ?? null) : null;
-  const top = `${headHtml(who, row, state === "ready" ? data : null)}${row ? figuresHtml(row, src) : ""}${controlsHtml(ctx.controls)}${newsHtml(row)}`;
+  // The figures and the Lock / Exclude row are one block, which a tablet keeps in view while the log scrolls (player-card.css).
+  const pin = `${row ? figuresHtml(row, src) : ""}${controlsHtml(ctx.controls)}`;
+  const top = `${headHtml(who, row, state === "ready" ? data : null)}${pin ? `<div class="pc-pin">${pin}</div>` : ""}${newsHtml(row)}`;
   const stamps = row ? stampsHtml(row, src) : ""; // the figures' source stamps sit at the card's foot
   if (state === "loading")
     return `${top}<div class="pc-note" role="status">Loading his page from NFLDepthCharts…</div>${stamps}`;

@@ -2473,6 +2473,12 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { max-width: min(100vw, 125rem); }
 :is(#classic-main, #showdown-main):has(> #injuries-panel:not([hidden])) { max-width: min(100vw, 125rem); } /* the Injuries cards take the content width Sources does, so three fit (the panel itself stops at its cards' width) */
 :is(#classic-main):has(> :is(#cash-ranks-panel, #gm-panel):not([hidden])) { max-width: min(100vw, 125rem); } /* Cash ranks' columns are wider than the usual column, which left them off centre; GM's six need the room beside their logos */
+/* GM too: its games start where the header does. A sideways iPad's look pages hold their header 0.75rem in (look-ipad.css), so GM's does the same and the bar does not move between tabs. */
+@media (min-width: 1000px) { html body[data-tab="gm"] #classic-main:has(> #gm-panel) { padding-left: clamp(1.25rem, 2.2vw, 3.75rem); padding-right: clamp(1.25rem, 2.2vw, 3.75rem); } }
+@media (pointer: coarse) and (min-width: 901px) and (max-width: 1180px) {
+  body[data-tab="gm"]:not(.nl-page) #classic-header { padding: 0 0.75rem; }
+  html body[data-tab="gm"] #classic-main:has(> #gm-panel) { padding-left: 0.75rem; padding-right: 0.75rem; }
+}
 /* The Sources page starts where the header above it does (look.css's page padding). */
 @media (min-width: 1000px) { :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { padding-left: clamp(1.25rem, 2.2vw, 3.75rem); padding-right: clamp(1.25rem, 2.2vw, 3.75rem); } .sources-panel :is(.sp-ch, .sp-ch-r) { column-gap: var(--sp-2); } /* closer, so a card's heading stays one line at this width */ }
 .sp-top-solo { grid-template-columns: minmax(0, 1fr); }
@@ -3064,5 +3070,20 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched { margin: 0.375rem 1.125rem; }
   /* A Showdown game's two lines about its sources stand side by side. */
   .sources-panel:not([hidden]) .sp-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); order: 1; grid-column: 1 / -1; }
+  /* The Players headings end where their numbers end: an unsorted column's hidden sort arrow takes no width. */
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table th:not(:first-child) .sort-arrow.is-idle { display: none; }
 }
 .sp-scope { display: contents; }
+/* The statuses line rides at the end of the Lines / Injuries bar. */
+.sources-panel .sp-slim .sp-statusline { padding: 0; }
+/* The counts in Notes, folded behind one line. */
+.sp-notes-more summary { padding: 0.25rem 1.125rem; cursor: pointer; }
+.sp-notes-more summary:hover { color: var(--text); }
+@media (pointer: coarse) { .sp-notes-more summary { line-height: 2rem; } }
+/* A wide desktop: the unmatched line rides in the Players card's header, after Expand; its opened names drop over the table. */
+@media (min-width: 1831px) {
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched { position: absolute; top: -2.75rem; left: 27rem; z-index: 5; margin: 0; max-width: 24rem; line-height: 2.75rem; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched summary { white-space: nowrap; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched[open] { width: 24rem; padding: 0 0.75rem 0.5rem; line-height: 1.5; background: var(--bg-elevated-2); border: 1px solid var(--border); contain: none; }
+  :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched[open] summary { line-height: 2.75rem; }
+}
