@@ -3,7 +3,7 @@
 // public site can run it in the visitor's browser (DECISIONS.md D71). store.js keeps the disk I/O and re-exports
 // everything here, so every existing caller is unchanged.
 
-import { listedSidelined } from "../rank/sidelined.js?v=e8f5f9a0d9"; // pure, as this file is
+import { listedSidelined } from "../rank/sidelined.js?v=f9109b4288"; // pure, as this file is
 
 /** No typed numbers: the one frozen copy that select.js, select-showdown.js, overlay.js and mode.js fall back to. */
 export const EMPTY_OVERRIDES = Object.freeze({

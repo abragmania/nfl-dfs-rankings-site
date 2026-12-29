@@ -1,5 +1,4 @@
-// The Showdown Optimizer's settings (Adam 2026-10-19 10:31 PM, sketch A: one screen under the Showdown Optimizer tab with a
-// GPP | Cash switch; PROJECT.md Part 4 "Showdown Optimizer port"): what Adam has set, kept per showdown key in localStorage,
+// The Showdown Optimizer's settings (one screen under the Showdown Optimizer tab with a GPP | Cash switch): what Adam has set, kept per showdown key in localStorage,
 // and the request body it makes for POST /api/showdown/<key>/lineup/generate. Pure apart from the storage it is handed: no
 // DOM, no network. The classic twin is public/js/lineup.js (opt, buildGenerateSettings, savePersisted); this file keeps its
 // rules: typed text is kept as typed, a blank Max % is no cap, a Min % of 0 is none, a box that is not a percent blocks Make.
@@ -11,11 +10,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=115e781ff1";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=115e781ff1";
-import { noteStoredChange } from "../opt-sync-signal.js?v=115e781ff1"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=115e781ff1"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=115e781ff1";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=4c46add1e0";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=4c46add1e0";
+import { noteStoredChange } from "../opt-sync-signal.js?v=4c46add1e0"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=4c46add1e0"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=4c46add1e0";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -23,9 +22,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=115e781ff1"; // GPP variance per position (Adam 2026-11-11)
-import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=115e781ff1"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { requestRules } from "./rules-view.js?v=115e781ff1"; // imports no other Showdown module, so no loop
+} from "../variance-pos.js?v=4c46add1e0"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=4c46add1e0"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=4c46add1e0"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
