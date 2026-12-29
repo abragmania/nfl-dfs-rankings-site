@@ -54,7 +54,6 @@
 @media (max-width:1180px){
   .nl .sd-gpp-fill-cards{grid-template-columns:repeat(auto-fill,minmax(22rem,1fr))}
 }
-@media (max-width:1180px){.site-published .sp-pub-full{display:none}.site-published .sp-pub-short{display:inline}}
 /* A phone on its side has about 390px of height (rules repo 1:28 AM 12-25): the header's three rows fold to one row that swipes sideways, the
    status panel drops below it on the screen (fixed, so the swiping row cannot clip it), the Lineups summary takes one row, and the pinned
    Lineups bar is one swiping row, so the cards get the screen. */
@@ -425,7 +424,6 @@
   html body #classic-header .top>#top-slates .mode-upload-tile{display:flex;align-items:center;max-width:6.5rem;white-space:normal;line-height:1.15;text-align:center}
   html body #classic-header .header-actions :is(.chip,button){min-height:3.375rem;white-space:normal;line-height:1.15;text-align:center;justify-content:center}
   html body #classic-header .header-actions>.upload-btn{display:flex;align-items:center;max-width:7.5rem}
-  html body #classic-header .header-actions>.site-published{max-width:5.5rem;white-space:normal;line-height:1.2;text-align:right}
   html body #classic-header .header-actions>.pull-group{display:flex;flex-wrap:nowrap;align-items:center;gap:0.25rem;min-width:0;flex:0 1 auto}
   html body #classic-header .header-actions>.pull-group>.upload-info{position:static;margin:0;min-width:0;flex:0 1 15rem}
   html body #classic-header .header-actions>.pull-group>.upload-info *{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
@@ -461,7 +459,6 @@
   html body #classic-header .top>#top-slates .mode-upload-tile{max-width:none;white-space:nowrap;font-size:0}
   html body #classic-header .top>#top-slates .mode-upload-tile::after{content:"+ Showdown";font-size:1rem}
   html body #classic-header .header-actions>.upload-btn{max-width:none;white-space:nowrap}
-  html body #classic-header .header-actions>.site-published{max-width:none;white-space:nowrap}
   html body #classic-header .header-actions>.pull-group>.upload-info{flex:0 1 auto}
 }
 /* A tablet on its side: the header's tabs, slate tiles and buttons take a finger. */

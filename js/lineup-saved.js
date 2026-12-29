@@ -3,17 +3,17 @@
 // copy), Load (asking first over unsaved work, C11) and Clear lineup. They read and write lineup.js's one `state` and
 // `opt`, and read its lastSavedKey and lastContainer; lineup.js re-exports every name here, so no caller changed.
 // Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87); afterSave stays in lineup.js.
-import { store } from "./state.js?v=45c36b633e";
-import { showBand } from "./show-band.js?v=45c36b633e"; // A15: a Load brings the whole band into view
-import { currentMemoryKey } from "./lineup-memory-sync.js?v=45c36b633e"; // A9: the browser's memory of the settings and the working lineups, per slate
-import { handBuild } from "./lineup-builds.js?v=45c36b633e";
-import { postLineup, putLineup, deleteLineup } from "./api.js?v=45c36b633e";
-import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=45c36b633e";
-import { lineupModeOf } from "./lineup-cash.js?v=45c36b633e";
-import { requestTab } from "./lineup-tabs.js?v=45c36b633e"; // Part F: GPP and Cash each keep their own batch, messages and filter
-import { savedOfActiveSlate } from "./lineup-view.js?v=45c36b633e";
-import { clearLineupHasContent, clearedLineup } from "./lineup-clear.js?v=45c36b633e"; // B6: Clear lineup empties the slots and their locks, never the excludes
-import { notDeletedText } from "./delete-words.js?v=45c36b633e"; // A12: the one sentence a failed delete leaves
+import { store } from "./state.js?v=a6e35e6fc2";
+import { showBand } from "./show-band.js?v=a6e35e6fc2"; // A15: a Load brings the whole band into view
+import { currentMemoryKey } from "./lineup-memory-sync.js?v=a6e35e6fc2"; // A9: the browser's memory of the settings and the working lineups, per slate
+import { handBuild } from "./lineup-builds.js?v=a6e35e6fc2";
+import { postLineup, putLineup, deleteLineup } from "./api.js?v=a6e35e6fc2";
+import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=a6e35e6fc2";
+import { lineupModeOf } from "./lineup-cash.js?v=a6e35e6fc2";
+import { requestTab } from "./lineup-tabs.js?v=a6e35e6fc2"; // Part F: GPP and Cash each keep their own batch, messages and filter
+import { savedOfActiveSlate } from "./lineup-view.js?v=a6e35e6fc2";
+import { clearLineupHasContent, clearedLineup } from "./lineup-clear.js?v=a6e35e6fc2"; // B6: Clear lineup empties the slots and their locks, never the excludes
+import { notDeletedText } from "./delete-words.js?v=a6e35e6fc2"; // A12: the one sentence a failed delete leaves
 import {
   boardModeOf,
   slateKeyOf,
@@ -21,9 +21,9 @@ import {
   savedSetKeys,
   lineupSetKey,
   rereadSavedLineups,
-} from "./lineup-optimizer.js?v=45c36b633e";
-import { alreadySavedText, loadedText } from "./save-outcome.js?v=45c36b633e"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
-import { placeBySlotName } from "./lineup-slots.js?v=45c36b633e";
+} from "./lineup-optimizer.js?v=a6e35e6fc2";
+import { alreadySavedText, loadedText } from "./save-outcome.js?v=a6e35e6fc2"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
+import { placeBySlotName } from "./lineup-slots.js?v=a6e35e6fc2";
 import {
   state,
   opt,
@@ -35,7 +35,7 @@ import {
   boardRowMap,
   lastSavedKey,
   lastContainer,
-} from "./lineup.js?v=45c36b633e";
+} from "./lineup.js?v=a6e35e6fc2";
 
 // --------------------------------------------------------------------------------------------------------
 // Saved lineups

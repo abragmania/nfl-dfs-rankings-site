@@ -21,7 +21,6 @@
   html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.pull-group.pull-group{order:4;flex:1 1 12rem;min-width:0;display:flex;flex-wrap:nowrap;align-items:stretch;gap:0.25rem}
   html body.ph-on[data-view="showdown"] #classic-header#classic-header .top>.header-actions.header-actions>.pull-group[data-only="classic"],
   html body.ph-on:not([data-view="showdown"]) #classic-header#classic-header .top>.header-actions.header-actions>.pull-group[data-only="showdown"]{display:none}
-  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.site-published{order:5;flex:0 0 auto;max-width:3.25rem;margin-left:auto}
   html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.upload-info:not(:empty){order:6;flex:1 1 100%}
   /* The pull panel opens whole just above the bar; a tap on the status closes it. */
   html body.ph-on #classic-header#classic-header .top .pull-group .pnpanel.pnpanel{position:fixed;left:0.5rem;right:0.5rem;top:auto;bottom:calc(var(--ph-bar) + 0.5rem);width:auto;min-width:0;max-width:none;max-height:calc(100dvh - var(--ph-bar) - 9rem);overflow-y:auto;z-index:25}

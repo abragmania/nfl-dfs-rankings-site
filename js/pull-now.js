@@ -6,12 +6,13 @@
 // The tag is the header's one clock. In the app it says when the sources were last read, never how the save or the publish after it went (the foot of the
 // panel); on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=45c36b633e";
-import { localStamp, escapeHtml } from "./format.js?v=45c36b633e";
-import { store } from "./state.js?v=45c36b633e";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=45c36b633e";
-import { rememberPull, forgetPull } from "./pull-known.js?v=45c36b633e"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=45c36b633e"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=a6e35e6fc2";
+import { localStamp, escapeHtml } from "./format.js?v=a6e35e6fc2";
+import { store } from "./state.js?v=a6e35e6fc2";
+import { postedOf, postedClock } from "./posted.js?v=a6e35e6fc2";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=a6e35e6fc2";
+import { rememberPull, forgetPull } from "./pull-known.js?v=a6e35e6fc2"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=a6e35e6fc2"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 2_000; // the new numbers go on screen this soon after the read
@@ -130,7 +131,10 @@ function siteView(status, { nowMs, kickoffsMs }) {
     return say("red", `Old: data is from ${spanWords(nowMs - atMs)} ago`, `${when}: over 4 hours, on a game day`, note);
   if (partial) {
     const missed = shortReason(missedWords(status.last.sources));
-    return say("amber", `Injuries and news as of ${dayClock(atMs, nowMs)} · ${missed}`, when, missed);
+    return {
+      ...say("amber", `Injuries and news as of ${dayClock(atMs, nowMs)} · ${missed}`, when, missed),
+      tail: ` · ${missed}`,
+    };
   }
   return say(nowMs - atMs > OLD_MS ? "old" : "green", when, when, note);
 }
@@ -149,12 +153,32 @@ export function missedWords(sources) {
  * that field reads its last pull). Red, in this order: the last pull read nothing, the read is over 60 min old from 2 hours before the slate's first kickoff
  * until its last, or over 4 hours old on a game day (updateIsOld). Amber: a source was not read (last.result "partial", named beside the time), TwoGun has
  * changed since, or 30 to 60 min old in that 2-hour window; green otherwise. The save and the publish are never here, they are at the foot of the panel.
+ * With `posted` (posted.js postedOf the board on screen) the words are when its projections were posted instead of when the sources were read: withPosted.
  * clock: { nowMs, firstKickoffMs, lastKickoffMs (the slate on screen; null: no limit), kickoffsMs (the slate's and the listed Showdowns') }. Pure.
  */
-export function pullView(
-  status,
-  { nowMs = Date.now(), firstKickoffMs = null, lastKickoffMs = null, kickoffsMs = [] } = {},
-) {
+export function pullView(status, { posted = null, nowMs = Date.now(), ...clock } = {}) {
+  return withPosted(readView(status, { nowMs, ...clock }), posted, nowMs);
+}
+
+const NEWER = "newer ones ready";
+/** The one freshness line: "Projections posted 3:05 PM, newer ones ready". A pull that failed, is running or is too old keeps its own words; newer projections are
+ *  still named after a red one. Pure. */
+function withPosted(v, posted, nowMs) {
+  if (!posted || v.level === "busy") return v;
+  const newer = posted.newer || v.newer;
+  if (v.level === "red") return posted.newer ? { ...v, info: `${v.info} · newer projections ready` } : v;
+  const said = `Projections posted ${posted.stamp}`;
+  return {
+    ...v,
+    info: `Projections posted ${postedClock(posted.stamp, nowMs)}${newer ? `, ${NEWER}` : (v.tail ?? "")}`,
+    title: [newer ? `${said}. TwoGun has newer ones up: press Pull now` : said, v.info, v.title]
+      .filter(Boolean)
+      .join(". "),
+    level: newer ? "amber" : v.level,
+  };
+}
+
+function readView(status, { nowMs, firstKickoffMs = null, lastKickoffMs = null, kickoffsMs = [] }) {
   if (status?.running) {
     const onSite = status.running.by === "press"; // the site's own run (site-src/site-pull.js) takes one press at a time
     const by = status.running.by === "cycle" ? "The scheduled update is running." : "A pull is running.";
@@ -213,24 +237,34 @@ export function pullView(
   if (updateIsOld({ atMs: fullMs, nowMs, kickoffsMs }))
     return mk("red", `Stale: updated ${ageW}`, "More than 4 hours since the last full update, on a game day");
   if (partial)
-    return mk(
-      "amber",
-      `Updated ${dayClock(fullMs, nowMs)} · ${shortReason(missedWords(last.sources))}`,
-      plainWords(last.reason),
-    );
+    return {
+      ...mk(
+        "amber",
+        `Updated ${dayClock(fullMs, nowMs)} · ${shortReason(missedWords(last.sources))}`,
+        plainWords(last.reason),
+      ),
+      tail: ` · ${shortReason(missedWords(last.sources))}`,
+    };
   const light = status?.light; // NBA parity batch 9 (NBA freshnessOf): the light check naming a change since the pull is amber, after red and before the age amber
   if (light?.state === "changed" && light.changes?.length)
-    return mk(
-      "amber",
-      LIGHT_AMBER,
-      `TwoGun updated since your pull: ${light.changes.map((c) => `${c.source} ${c.text}`).join(", ")}`,
-    );
+    return {
+      ...mk(
+        "amber",
+        LIGHT_AMBER,
+        `TwoGun updated since your pull: ${light.changes.map((c) => `${c.source} ${c.text}`).join(", ")}`,
+      ),
+      newer: light.changes.some((c) => c.text === "new board"),
+      tail: ", newer ownership ready",
+    };
   if (inWindow && age >= FRESH_AMBER_MS)
-    return mk(
-      "amber",
-      `Updated ${ageW}: press Pull now`,
-      "30 to 60 minutes since the last full update, and the first kickoff is within 2 hours or past",
-    );
+    return {
+      ...mk(
+        "amber",
+        `Updated ${ageW}: press Pull now`,
+        "30 to 60 minutes since the last full update, and the first kickoff is within 2 hours or past",
+      ),
+      tail: `, checked ${ageW}`,
+    };
   return mk("green", `Updated ${dayClock(fullMs, nowMs)} (${ageW})`, lightTitle(light));
 }
 
@@ -271,6 +305,7 @@ export function pullTagHtml(v) {
   if (!v.info) return "";
   // A tablet's header shows the short words (look.css): the age and "Injuries and news as of" give way there.
   const words = escapeHtml(v.info)
+    .replace(/^Projections posted /, '<span class="pn-full">$&</span><span class="pn-short">Posted </span>')
     .replace(/^Injuries and news as of /, '<span class="pn-full">$&</span><span class="pn-short">News </span>')
     .replace(/ \((?:just now|[^()]* ago)\)$/, '<span class="pn-full">$&</span>');
   return `<i class="pndot"></i><span class="pntext">${words}</span>`;
@@ -345,7 +380,7 @@ export function whenNotTyping(fn, doc = globalThis.document, quietMs = 5000) {
 
 /**
  * Wires the button. els: { btn, infoEl }. api: { getStatus, post, now, slateGames() (the games on screen) } (the real ones unless a test injects); panel: { kind, key() } for the
- * detail panel the tag opens (NBA parity batch 9, ./pull-panel.js). Returns { refresh, stop }.
+ * detail panel the tag opens (NBA parity batch 9, ./pull-panel.js). Returns { refresh, redraw (the board on screen changed), stop }.
  */
 export function wirePullNow(
   { btn, infoEl },
@@ -356,11 +391,12 @@ export function wirePullNow(
     clearTimer = clearTimeout,
     now = Date.now,
     slateGames = () => store.get().board?.games,
+    shownBoard = () => store.get().board,
     onNewBoard = () => {},
     panel: panelOpts = { kind: "classic", key: () => null },
   } = {},
 ) {
-  if (!btn) return { refresh: async () => {}, stop() {} };
+  if (!btn) return { refresh: async () => {}, redraw() {}, stop() {} };
   let timer = null,
     pressing = false,
     stopped = false,
@@ -370,7 +406,7 @@ export function wirePullNow(
     wasRunning = false,
     seenRead = null, // { key, id }: the read last seen for the game on screen (key null on classic)
     seenNew = "", // the copies the light check last named as having a newer board up
-    drawnFor = null; // the kickoffs the tag on screen was judged by; null while it shows something other than a read status
+    drawnFor = null; // the kickoffs and the posting the tag on screen was judged by; null while it shows something other than a read status
   const panel = wirePanel(infoEl, { onToggle: () => lastView && paint(lastView) });
   // The drop-down's own Pull now presses the row's button, so both run the one pull.
   infoEl?.parentElement?.addEventListener?.("click", (e) => {
@@ -414,15 +450,17 @@ export function wirePullNow(
   };
   const clock = () => ({
     nowMs: now(),
+    posted: postedOf(shownBoard()),
     firstKickoffMs: firstKickoffMsOf(slateGames()),
     lastKickoffMs: lastKickoffMsOf(slateGames()),
     kickoffsMs: [...kickoffsOf(store.get().board?.games), ...kickoffsOf(slateGames()), ...kickoffsOf(listedGames)],
   });
+  const judgedBy = (c) => `${c.kickoffsMs.join()}/${c.posted?.stamp ?? ""}/${c.posted?.newer ?? ""}`;
   // The status usually arrives before the board and the Showdown list: the tag is judged again the moment their kickoffs are known, not at the next poll.
   const redraw = () => {
     if (drawnFor === null || pressing || stopped) return;
     const c = clock(),
-      key = c.kickoffsMs.join();
+      key = judgedBy(c);
     if (key === drawnFor) return;
     drawnFor = key;
     paint(pullView(lastStatus, c));
@@ -438,7 +476,7 @@ export function wirePullNow(
       lastError = null;
       const c = clock();
       v = pullView(lastStatus, c);
-      drawnFor = c.kickoffsMs.join();
+      drawnFor = judgedBy(c);
       rememberPull(panelOpts.kind, lastStatus);
       // A board or ownership newer than the copy just seen: the page re-reads its board once, so the stale banner appears without a reload.
       const light = lastStatus?.light;
@@ -514,6 +552,7 @@ export function wirePullNow(
   refresh();
   return {
     refresh,
+    redraw,
     stop() {
       stopped = true;
       clearTimer(timer);

@@ -4,8 +4,8 @@
 // whoever started it.
 // The requests are ./api.js's; on the public site its stand-in (site-src/showdown-api.js) starts the cloud pull. The site's status is told by its `data`
 // (site-src/site-pull.js status).
-import { wirePullNow } from "../pull-now.js?v=45c36b633e";
-import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=45c36b633e";
+import { wirePullNow } from "../pull-now.js?v=a6e35e6fc2";
+import { getShowdownPullStatus, postShowdownPullNow } from "./api.js?v=a6e35e6fc2";
 
 const NO_GAME = Object.freeze({ ok: true, running: null, last: null, lastWhy: "No Showdown game is on screen." });
 
@@ -13,7 +13,7 @@ const NO_GAME = Object.freeze({ ok: true, running: null, last: null, lastWhy: "N
 const statusFor = (key) => (key ? getShowdownPullStatus(key) : Promise.resolve(NO_GAME));
 
 /**
- * Wires the button. els: { btn, infoEl }; o: { key() (the game on screen), board() (its board, for the kickoff), onNewBoard() }. Returns wirePullNow's { refresh, stop }:
+ * Wires the button. els: { btn, infoEl }; o: { key() (the game on screen), board() (its board, for the kickoff), onNewBoard() }. Returns wirePullNow's { refresh, redraw, stop }:
  * view.js calls refresh when another game comes on screen.
  */
 export function wireShowdownPullNow(
@@ -26,6 +26,7 @@ export function wireShowdownPullNow(
       getStatus: () => getStatus(key()),
       post: () => post(key()),
       slateGames: () => (board()?.game ? [board().game] : []),
+      shownBoard: board,
       panel: { kind: "showdown", key },
       ...rest,
     },

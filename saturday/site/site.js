@@ -1,45 +1,9 @@
-// Published copy of the app: marks the page, shows when it was published, and swallows the clicks that would
+// Published copy of the app: marks the page, adds the Matchups link and the notes at its foot, and swallows the clicks that would
 // start an edit the site cannot keep (renaming the app's lineups). The header's Current | TwoGun switch is the app's own
 // (site-src/api.js). Stars, notes and typed numbers work on the site (D71,
 // site-src/site-overrides.js). Injected into index.html by tools/publish.mjs. Hiding of the controls that stay
 // app-only is done in site.css.
 document.documentElement.classList.add("is-site");
-
-// "Published Tue, Sep 29, 8:40 PM ET", always in Eastern time whatever the visitor's zone.
-export function formatPublished(iso) {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
-  const text = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(d);
-  return `Published ${text} ET`;
-}
-
-// "Published 8:40 PM", Eastern time: the stamp an iPad's header shows (the day is in the hover, the full line).
-export function formatPublishedShort(iso) {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
-  const text = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(d);
-  return `Published ${text}`;
-}
-
-// The header items the site adds: the published stamp, when the build carries one (`short`: the iPad's shorter line, site.css).
-export function siteHeaderItems(meta) {
-  const items = [];
-  const text = formatPublished(meta?.publishedAt);
-  if (text)
-    items.push({ tag: "span", className: "site-published", text, short: formatPublishedShort(meta?.publishedAt) });
-  return items;
-}
 
 // The link to the week's Matchups column, shown at the end of the tab row only when the build carried the
 // column (meta.matchups, set by tools/publish.mjs); null otherwise (Adam, 2026-10-10).
@@ -82,36 +46,13 @@ function addMatchupsTab(link) {
   });
 }
 
-async function showPublished() {
+async function showSiteParts() {
   try {
     // Part 4 item 7: GitHub Pages caches ten minutes; revalidate so a publish is seen at once. Literal repeated from api.js
     // FRESH_FETCH: site.js is published at site/site.js and the build rewrites no import in it. The ?t= address is unique per
     // read, so a browser that ignores the cache mode (older iPhone Safari) or a Pages edge copy cannot answer with old data.
     const res = await fetch(`baked/meta.json?t=${Date.now()}`, { cache: "no-cache" });
     const meta = await res.json();
-    const items = siteHeaderItems(meta);
-    if (items.length) {
-      document.querySelectorAll(".header-actions").forEach((box) => {
-        const nodes = items.map((item) => {
-          const el = document.createElement(item.tag);
-          el.className = item.className;
-          if (!item.short) {
-            el.textContent = item.text;
-            return el;
-          }
-          el.title = item.text;
-          const full = document.createElement("span");
-          full.className = "sp-pub-full";
-          full.textContent = item.text;
-          const short = document.createElement("span");
-          short.className = "sp-pub-short";
-          short.textContent = item.short;
-          el.append(full, short);
-          return el;
-        });
-        box.prepend(...nodes);
-      });
-    }
     const link = matchupsTabLink(meta);
     if (link) addMatchupsTab(link);
     for (const text of siteFootNotes(meta)) {
@@ -121,7 +62,7 @@ async function showPublished() {
       document.body.append(el);
     }
   } catch (e) {
-    /* no meta file: the page still works, it just has no stamp */
+    /* no meta file: the page still works without them */
   }
 }
 
@@ -162,5 +103,5 @@ document.addEventListener(
   true,
 );
 
-showPublished();
+showSiteParts();
 watchAppOnlyControls();

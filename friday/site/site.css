@@ -5,33 +5,6 @@
    (site-src/site-overrides.js). Selectors were taken from the view code in public/js (header.js, table.js,
    filterbar.js, tabs.js, lineup.js and the showdown/ files). Clicks on a lineup rename are also swallowed by site.js. */
 
-.site-published {
-  font-size: var(--fs-sm);
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-/* On an iPad the published line shares one row with the buttons and the data-as-of pill (public/look/look-ipad.css): it gives way first. */
-@media (min-width: 600px) and (max-width: 1180px) {
-  .is-site .nl .top .header-actions .site-published {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-/* A narrow desktop window or an iPad: the published time takes two short lines, never cut to "Published 8:25 ...". */
-@media (min-width: 600px) and (max-width: 1180px) {
-  html.is-site .nl#classic-header#classic-header .top .header-actions > .site-published,
-  .is-site .nl .top .header-actions .site-published {
-    flex: 0 0 auto;
-    max-width: 4.5rem;
-    overflow: visible;
-    white-space: normal;
-    font-size: 0.6875rem;
-    line-height: 1.15;
-  }
-}
-/* The published line's full and short forms swap by screen width in public/look/look.css and look-ipad.css: a width rule, not an app-only control, so not here (the parity check reads every hide in this file as app-only). */
 /* Link to the week's Matchups column at the end of the tab row, shown only when the build carried one (site.js reads
    baked/meta.json). Sized like a tab but outlined in the accent colour with an arrow, so it reads as another page.
    The row wraps on a narrow screen so the link is never pushed out of sight; its width is held to the screen's

@@ -1,13 +1,13 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=d9ea8191f2";
-import { wireSlateDrawer } from "./slate-drawer.js?v=d9ea8191f2";
-import { uploadCsv, isSampleMode } from "./api.js?v=d9ea8191f2";
-import { routeDkUpload } from "./dk-csv-kind.js?v=d9ea8191f2";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=d9ea8191f2";
-import { slateTileText } from "./state.js?v=d9ea8191f2";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=d9ea8191f2";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=aaa2f1a33a";
+import { wireSlateDrawer } from "./slate-drawer.js?v=aaa2f1a33a";
+import { uploadCsv, isSampleMode } from "./api.js?v=aaa2f1a33a";
+import { routeDkUpload } from "./dk-csv-kind.js?v=aaa2f1a33a";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=aaa2f1a33a";
+import { slateTileText } from "./state.js?v=aaa2f1a33a";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=aaa2f1a33a";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -313,7 +313,9 @@ export function renderModeBox(headerEl, mode, { onSwitch } = {}) {
   const html = parts ? (pillEl ? parts.switchHtml : `${parts.switchHtml}${parts.pillHtml}`) : "";
   if (pillEl) {
     // Item 7 (G64, lead 3:10 PM 11-11): under the top bar only a warning ("TwoGun board 40 h old at lock"); the plain stamp ("TwoGun board Sun, Nov 8 …") is the Sources page's Data as of (modeStampText).
-    pillEl.innerHTML = parts && parts.pillHtml && /pill-warning/.test(parts.pillHtml) ? parts.pillHtml : "";
+    // Newer projections waiting is said by the line beside Pull now (pull-now.js), so not here again.
+    const warns = /pill-warning/.test(parts?.pillHtml ?? "") && !(mode.active === "twogun" && mode.twogun?.newerUp);
+    pillEl.innerHTML = warns ? parts.pillHtml : "";
     pillEl.hidden = !pillEl.innerHTML;
   }
   let box = headerEl.querySelector("#tg-mode");

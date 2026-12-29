@@ -1,9 +1,10 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=3d86d968f3";
-import { boardStamps } from "./stamps.js?v=3d86d968f3";
-import { sourceName } from "./source-labels.js?v=3d86d968f3";
+import { escapeHtml } from "./format.js?v=b726b4fb8e";
+import { boardStamps } from "./stamps.js?v=b726b4fb8e";
+import { postedOf } from "./posted.js?v=b726b4fb8e";
+import { sourceName } from "./source-labels.js?v=b726b4fb8e";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -121,31 +122,20 @@ const STALE_WORDS = Object.freeze({
   Pulled: { saved: "Projections are from an earlier pull", missing: "Projections: missing" },
 });
 
-/** The main view's one short line: the injury report or the figures' pull when it is a saved copy or missing, else "". */
+/** The main view's one short line: the injury report or the figures' pull when it is a saved copy or missing, else "". Projections with a posting time say how
+ *  old they are beside Pull now, so an earlier pull of them is not said here too. */
 export function staleLineText(board, { games = null } = {}) {
   if (!board) return "";
+  const posted = postedOf(board) !== null;
   return boardStamps(board, { games })
     .filter((s) => (s.label === "Injuries" || s.label === "Pulled") && (s.missing || /saved copy/.test(s.text)))
+    .filter((s) => s.missing || s.label !== "Pulled" || !posted)
     .map((s) => STALE_WORDS[s.label][s.missing ? "missing" : "saved"])
-    .join(" · ");
-}
-
-const NEWER_WARNING = "Newer projections are available";
-
-/** The line without its saved-projections words when the header already says newer ones are waiting: one message, not two. */
-export function withoutSaid(banner, warning) {
-  if (!banner || !String(warning ?? "").startsWith(NEWER_WARNING)) return banner;
-  return banner
-    .split(" · ")
-    .filter((part) => part !== STALE_WORDS.Pulled.saved)
     .join(" · ");
 }
 
 /** An upright phone's one notice line: the main view's stale line with the header's TwoGun warning, when both apply. */
 export function oneNoticeText(banner, warning) {
   if (!banner || !warning) return banner;
-  const saved = STALE_WORDS.Pulled.saved;
-  if (warning.startsWith(NEWER_WARNING) && banner.includes(saved))
-    return banner.replace(saved, "Newer projections are available: press Pull now");
   return `${warning} · ${banner}`;
 }
