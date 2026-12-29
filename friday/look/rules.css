@@ -35,11 +35,11 @@
    The Showdown Optimizer's rules (Adam 8:22 PM 12-24, showdown/rules-view.js, .sd-rules) are the same editor and take the same rules. */
 /* Everything read or tapped here is 0.875rem, not under the player list's names (0.8375rem): a portrait iPad shows the page at about 0.69. */
 .nl .opt :is(.setopb,.sd-rules) .lr-rule{padding:0.375rem 0;border-top:1px solid var(--ln);font-size:0.875rem;scroll-margin-block:calc(var(--tabs-h,0px) + 0.5rem) 0.5rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-title,.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-text{color:var(--dim)}
+.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-title{color:var(--dim)}
 .nl .opt :is(.setopb,.sd-rules) .lr-head{display:flex;flex-wrap:wrap;align-items:center;gap:0.375rem;min-width:0}
-.nl .opt :is(.setopb,.sd-rules) .lr-title{flex:0 1 auto;min-width:0;margin-right:auto;color:var(--tx);font-weight:700;overflow-wrap:anywhere}
-/* The saved sentence has its own full-width line under the row, whole, never cut (rules repo 1:48 AM 12-25). */
-.nl .opt :is(.setopb,.sd-rules) .lr-text{order:1;flex:1 0 100%;min-width:0;color:var(--mu);white-space:normal;overflow-wrap:break-word;line-height:1.35}
+.nl .opt :is(.setopb,.sd-rules) .lr-title{color:var(--tx)}
+/* A saved rule is its sentence, a button that opens it, whole, never cut (rules repo 1:48 AM 12-25). */
+.nl .opt :is(.setopb,.sd-rules) .lr-btn.lr-text{flex:1 1 0;min-width:0;text-align:left;color:var(--tx);white-space:normal;overflow-wrap:break-word;line-height:1.35;padding:0.25rem 0.5rem}
 /* Open: the on box, name, Close and × on the first line; the kind and the "not finished" tag on the second. */
 .nl .opt :is(.setopb,.sd-rules) .lr-rule:not(.lr-open) .lr-unfinished{order:1;flex:1 0 100%}
 .nl .opt :is(.setopb,.sd-rules) .lr-name{flex:1 1 8rem;min-width:0}
@@ -49,7 +49,7 @@
 /* The one-word "Impossible" mark stands on the header line beside the name, a finger's target with no line of its own; the full reason is on its tap hover. */
 .nl .opt :is(.setopb,.sd-rules) .lr-rule .lr-head>.lr-unfinished.tap-tip{order:0;flex:0 0 auto;margin-right:auto;font-size:0.875rem;font-weight:700;padding:0.375rem 0.25rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip){gap:0.25rem}
-.nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip)>.lr-title{margin-right:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip)>.lr-text{margin-right:0}
 .nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip)>.lr-name{flex-basis:4rem;padding:0 0.125rem;font-size:0.8125rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip)>.lr-btn{padding:0.125rem 0.25rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-part{display:block;padding:0.5rem 0 0}
@@ -83,6 +83,14 @@
 .nl .opt :is(.setopb,.sd-rules) .lr-chip .lr-nm{flex:1 1 auto;min-width:0}
 .nl .opt :is(.setopb,.sd-rules) .lr-chip button{min-width:2rem;min-height:2rem;font-size:1rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-hint{color:var(--dim);font-size:0.875rem}
+/* The short form on top (Adam 12-29): X with "is in / is NOT in", the men, then the percent with the Raise and Cut buttons that save it. */
+.nl .opt :is(.setopb,.sd-rules) .lr-quick{padding:0.25rem 0 0.5rem;font-size:0.875rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-quick input{height:2rem;max-width:100%;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.875rem;box-sizing:border-box}
+.nl .opt :is(.setopb,.sd-rules) .lr-quick .lr-who{flex:1 1 7rem;min-width:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-quick .lr-pct{width:3.5rem;text-align:right}
+.nl .opt :is(.setopb,.sd-rules) .lr-quick .lr-chip{padding-right:0}
+.nl .opt :is(.setopb,.sd-rules) .lr-seg{display:inline-flex}
+.nl .opt :is(.setopb,.sd-rules) .lr-seg .lr-btn[aria-pressed="true"]{background:var(--p2);border-color:var(--am);color:var(--tx);font-weight:700}
 /* The four add buttons stand two and two at every panel width: a wrapping row left "+ position limit" alone under the other three. */
 .nl .opt :is(.setopb,.sd-rules) .lr-adds{display:grid;grid-template-columns:repeat(2,max-content);justify-items:start;padding-top:0.375rem;gap:0.375rem 0.75rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-adds .lr-hint{grid-column:1/-1}
@@ -134,3 +142,6 @@
 .nl .opt .sd-stk-rbs{color:var(--mu)}
 /* A team or game rule whose team or game is not on this slate: kept, not sent, said on the chip and its hover. */
 .nl .opt .ovc.cr-off{border-style:dashed;border-color:var(--ln);color:var(--dim)}
+.nl .opt :is(.setopb,.sd-rules) .lr-num{color:var(--mu);margin-right:0.25rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-quick :is([data-lr-op="q-raise"],[data-lr-op="q-cut"]){color:var(--am);font-weight:700}
+.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-btn.lr-text{color:var(--dim)}

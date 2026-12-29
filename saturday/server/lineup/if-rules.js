@@ -692,10 +692,11 @@ export function setWords(set, nameOf = plainName, trigger = null) {
 }
 
 /** The IF in words: "Allen is in the lineup and not (at least 2 of KC players)". */
-export function condWords(cond, nameOf = plainName, top = true) {
+export function condWords(cond, nameOf = plainName, top = true, is = "is") {
   if ("has" in cond)
-    return `${cond.has === null ? "(pick a player)" : nameOf(cond.has)} is ${cond.role ? ROLE_WORD[cond.role] : "in the lineup"}`;
+    return `${cond.has === null ? "(pick a player)" : nameOf(cond.has)} ${is} ${cond.role ? ROLE_WORD[cond.role] : "in the lineup"}`;
   if ("count" in cond) return `${OP_WORD[cond.op]} ${cond.n} of ${setWords(cond.count, nameOf)}`;
+  if ("not" in cond && "has" in cond.not) return condWords(cond.not, nameOf, true, "is not");
   if ("not" in cond) return `not (${condWords(cond.not, nameOf, true)})`;
   const join = "and" in cond ? " and " : " or ";
   const parts = (cond.and ?? cond.or).map((x) => condWords(x, nameOf, false));

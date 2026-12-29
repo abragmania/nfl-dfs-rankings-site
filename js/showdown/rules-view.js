@@ -3,7 +3,7 @@
 // defaultModeState rules, sent by buildSettings and by the Fill the rest, swaps and hint requests through requestRules; held by the engine: server/lineup/showdown-rules.js).
 // A man joins a rule from his row in the player list (#sd-table) while "Pick from list" is armed, as on classic.
 // It imports no other Showdown module, so the Fill the rest, swaps and hint files can read it without a loop back through optimizer-state.js.
-import { lineupRulesHtml, wireLineupRules, playerView, usableLineupRules, markRulesOff } from "../lineup-if-rules.js?v=11c6bff6e3";
+import { lineupRulesHtml, wireLineupRules, playerView, usableLineupRules, markRulesOff } from "../lineup-if-rules.js?v=371b39fe08";
 
 /** The editor's page-only state (the rules open, the armed pick, the last refusal, the rules the last Build switched off), Showdown's own so it never mixes with classic's. */
 export const sdRulesUi = { open: new Set(), pick: null, msg: "", off: new Map() };
@@ -11,11 +11,18 @@ export const sdRulesUi = { open: new Set(), pick: null, msg: "", off: new Map() 
 /** A Build's answer `data` to request `sent`: the rules it switched off as impossible are marked on their headers until the next Build or a change to the rule. */
 export const markBuildRulesOff = (sent, data) => markRulesOff(sdRulesUi, sent?.settings?.lineupRules, data?.rulesOff);
 
-/** The editor's view of the board on screen: its men for the name boxes, its two teams, Showdown's format and page state. */
-export function sdRulesView(board) {
+/** The editor's view of the board on screen: its men for the name boxes, its two teams, Showdown's format and page state. `mode`: the tab; "cash" shows none of the GPP-only controls. */
+export function sdRulesView(board, mode = "gpp") {
   const rows = board?.rows ?? [];
   const teams = [...new Set(rows.map((r) => String(r?.team ?? "").toUpperCase()).filter(Boolean))].sort();
-  return { ...playerView(rows), parts: { teams, games: [] }, showdown: true, ui: sdRulesUi, title: "Lineup rules" };
+  return {
+    ...playerView(rows),
+    parts: { teams, games: [] },
+    showdown: true,
+    cash: mode === "cash",
+    ui: sdRulesUi,
+    title: "Lineup rules",
+  };
 }
 
 /** The rules a Fill the rest, swaps or hint request carries for a mode's state `ms`: its finished rules switched on, or null when none (an unfinished one is never sent). */
@@ -25,15 +32,15 @@ export function requestRules(ms) {
 }
 
 /** The block for one mode's state `ms` on `board`. */
-export function rulesHtml(ms, board) {
-  return `<div class="sd-rules lr-rules" id="sd-opt-rules">${lineupRulesHtml(ms?.rules ?? [], sdRulesView(board), ms?.rulesDropped ?? 0)}</div>`;
+export function rulesHtml(ms, board, mode) {
+  return `<div class="sd-rules lr-rules" id="sd-opt-rules">${lineupRulesHtml(ms?.rules ?? [], sdRulesView(board, mode), ms?.rulesDropped ?? 0)}</div>`;
 }
 
 /**
  * Wires the block inside `container`: `get()` the mode state, `set(next)` keeps it, `board()` the board on screen, `commit()` redraws the panel and `changed()` tells the
  * Fill the rest panel, the hint lines and the swaps that the rules moved. A click on a player row while "Pick from list" is armed adds him to the rule.
  */
-export function wireRules(container, { get, set, board, commit, changed = () => {} }) {
+export function wireRules(container, { get, set, board, mode = () => "gpp", commit, changed = () => {} }) {
   const block = container.querySelector("#sd-opt-rules");
   if (!block) return;
   wireLineupRules(block, {
@@ -43,7 +50,7 @@ export function wireRules(container, { get, set, board, commit, changed = () => 
       set({ ...ms, rules });
       changed();
     },
-    view: () => sdRulesView(board()),
+    view: () => sdRulesView(board(), mode()),
     commit,
     ui: sdRulesUi,
     pool: container.querySelector("#sd-table"),
