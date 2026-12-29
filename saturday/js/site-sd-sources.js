@@ -8,16 +8,16 @@
 //
 // A game whose inputs could not be baked has no choices to make: the page stays read-only with the sentence (engineProblem), never a re-blend from less.
 // Storage can be missing, switched off or full: every access is guarded, a read that fails shows the published choices, a write that fails is a plain refusal.
-import { decodeTagged } from "../server/showdown/tagged-json.js?v=25edb8e00a";
-import { servedFrom } from "../server/showdown/serve-core.js?v=25edb8e00a";
-import { hashOf } from "../server/sources/classic-serve.js?v=25edb8e00a"; // the one copy of the short hash
-import { EMPTY_OVERRIDES } from "../server/overrides/merge.js?v=25edb8e00a";
-import { effectiveShowdownStatus } from "./site-overrides.js?v=25edb8e00a";
-import { cashBoardNotes } from "../server/showdown/override-tabs.js?v=25edb8e00a";
-import { boardTwoGun } from "../server/showdown/lineup-rows.js?v=25edb8e00a";
-import { describeModes } from "../server/showdown/meter-answer.js?v=25edb8e00a";
-import { applyChange } from "../server/sources/selection-change.js?v=25edb8e00a";
-import { showdownSelectionBody, selectionHead } from "../server/sources/selection-view.js?v=25edb8e00a";
+import { decodeTagged } from "../server/showdown/tagged-json.js?v=d0c04f91bb";
+import { servedFrom } from "../server/showdown/serve-core.js?v=d0c04f91bb";
+import { hashOf } from "../server/sources/classic-serve.js?v=d0c04f91bb"; // the one copy of the short hash
+import { EMPTY_OVERRIDES } from "../server/overrides/merge.js?v=d0c04f91bb";
+import { effectiveShowdownStatus } from "./site-overrides.js?v=d0c04f91bb";
+import { cashBoardNotes } from "../server/showdown/override-tabs.js?v=d0c04f91bb";
+import { boardTwoGun } from "../server/showdown/lineup-rows.js?v=d0c04f91bb";
+import { describeModes } from "../server/showdown/meter-answer.js?v=d0c04f91bb";
+import { applyChange } from "../server/sources/selection-change.js?v=d0c04f91bb";
+import { showdownSelectionBody, selectionHead } from "../server/sources/selection-view.js?v=d0c04f91bb";
 import {
   validateSelection,
   withShownSections,
@@ -27,8 +27,8 @@ import {
   SELECTION_VERSION,
   ANY,
   TWOGUN_ID,
-} from "../server/sources/selection-core.js?v=25edb8e00a";
-import { STORAGE_UNAVAILABLE_MESSAGE } from "./site-lineups.js?v=25edb8e00a";
+} from "../server/sources/selection-core.js?v=d0c04f91bb";
+import { STORAGE_UNAVAILABLE_MESSAGE } from "./site-lineups.js?v=d0c04f91bb";
 
 export const SD_SOURCES_PREFIX = "nfldfs-site-sd-sources:";
 export const sdSourcesKey = (gameKey) => `${SD_SOURCES_PREFIX}${gameKey}`;

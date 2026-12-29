@@ -1,0 +1,88 @@
+/* The top bar on a desktop, one row as NBA's board has it (Adam 12-29): the slates, the two pages he works in as big buttons, the rest as small groups under a
+   label, and freshness beside Pull now. A phone, a tablet and a narrow window keep the bar the older sheets draw. */
+.nl .top .tab-grp, .nl .top .more, .nl .top .more-menu { display: contents; }
+.nl .top :is(#more-btn, .more-only) { display: none; }
+
+@media (min-width: 1400px) and (pointer: fine) {
+  html body #classic-header .top { flex-wrap: wrap; align-items: flex-end; gap: 0.375rem 0.75rem; padding: 0.5rem 0; }
+  html body #classic-header .top::before, html body #classic-header .top > .grow { display: none; }
+  html body #classic-header .top > * { order: 5; }
+
+  /* What and when: the name over the clock, the season over the week. Nothing here is pressed, so nothing here has a box. */
+  html body #classic-header .top > .brand { order: 1; flex-direction: column; align-items: flex-start; gap: 0.1875rem; position: relative; padding-left: 1.375rem; line-height: 1.1; align-self: center; }
+  html body #classic-header .top > .brand .mk { position: absolute; left: 0; top: 0.25rem; }
+  html body #classic-header .top > .brand .et-clock { font-size: 0.6875rem; }
+
+  /* A small label over each group. */
+  html body #classic-header .top > #top-slates, html body #classic-header .top .tab-grp, html body #classic-header .top > #tg-mode, html body #classic-header .top .data-grp { position: relative; }
+  html body #classic-header .top :is(.tab-grp[data-label]:not([data-label=""]), .data-grp)::before, html body #classic-header .top .tg-mode-label {
+    position: absolute; left: 0.0625rem; bottom: calc(100% + 0.125rem); padding: 0; border: 0; margin: 0;
+    font: 600 0.625rem/1 "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mu); white-space: nowrap;
+  }
+  html body #classic-header .top :is(.tab-grp, .data-grp)::before { content: attr(data-label); }
+
+  /* Season and week are the slates' own label: they take no room of their own. */
+  html body #classic-header .top > .stamps { order: 2; display: flex; gap: 0.375rem; width: 0; height: 1.875rem; margin-right: -0.75rem; border: 0; overflow: visible; align-items: flex-start; }
+  html body #classic-header .top > .stamps span { flex: none; overflow: visible; transform: translateY(calc(-100% - 0.125rem)); padding: 0 0 0 0.0625rem; border: 0; font: 600 0.625rem/1 "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mu); }
+  html body #classic-header .top > .stamps b { margin-left: 0.25rem; }
+  html body:not([data-view="showdown"]) #classic-header .top .data-grp::before { content: none; } /* Log's group before it says Data */
+  html body:not([data-view="showdown"]) #classic-header .top .data-grp { margin-left: -0.5rem; }
+
+  /* Every small button: a filled, rounded key that lights when the mouse is on it. */
+  html body #classic-header .top :is(.tab-grp:not(.big) .tab-btn, .data-grp .tab-btn, .mode-tile, .tg-mode-btn, .themes button, #more-btn) {
+    height: 1.875rem; padding: 0 0.5rem; margin: 0; border: 1px solid color-mix(in srgb, var(--tx) 24%, var(--p)); border-radius: 0.375rem; background: color-mix(in srgb, var(--tx) 11%, var(--p));
+    font: 700 0.8125rem/1 "Space Grotesk", sans-serif; letter-spacing: 0; color: color-mix(in srgb, var(--tx) 82%, var(--mu)); cursor: pointer;
+  }
+  html body #classic-header .top :is(.tab-btn, .mode-tile, .tg-mode-btn, .themes button, #more-btn):hover { border-color: var(--am); color: var(--tx); }
+
+  /* The slates: joined, the one on screen outlined in amber. */
+  html body #classic-header .top > #top-slates { order: 2; }
+  html body #classic-header .top .mode-row-inner { gap: 0; padding: 0; flex-wrap: nowrap; }
+  html body #classic-header .top .mode-tile { border-radius: 0; margin-left: -1px; }
+  html body #classic-header .top .mode-tile:first-child { border-radius: 0.375rem 0 0 0.375rem; margin-left: 0; }
+  html body #classic-header .top .mode-tile:nth-last-child(2) { border-radius: 0 0.375rem 0.375rem 0; }
+  html body #classic-header .top #mode-row .mode-tile.active { position: relative; z-index: 1; background: color-mix(in srgb, var(--am) 18%, var(--p)); border-color: var(--am); color: var(--am); }
+  html body #classic-header .top .mode-upload-tile { display: none; } /* in More */
+
+  /* The two pages he works in. */
+  html body #classic-header .top > .vtabs { order: 3; display: flex; align-items: flex-end; gap: 0.75rem; border: 0; background: none; }
+  html body #classic-header .top .tab-grp { display: flex; gap: 0.25rem; }
+  html body #classic-header .top .data-grp { display: flex; gap: 0.25rem; }
+  html body #classic-header .top .tab-grp.big { gap: 0.5rem; }
+  html body #classic-header .top .tab-grp.big .tab-btn {
+    display: inline-flex; align-items: center; gap: 0.25rem; height: 2.625rem; padding: 0 1rem; border: 2px solid var(--am); border-radius: 0.5rem; background: color-mix(in srgb, var(--am) 10%, var(--p));
+    font: 700 1.1875rem/1 "Space Grotesk", sans-serif; letter-spacing: -0.01em; color: var(--tx); cursor: pointer;
+  }
+  html body #classic-header .top .tab-grp.big .tab-btn:hover { background: color-mix(in srgb, var(--am) 24%, var(--p)); }
+  html body #classic-header .top .vtabs :is(.tab-grp.big, .tab-grp, .data-grp) .tab-btn.tab-btn.active { background: var(--am); border-color: var(--am); color: var(--bg); }
+  html body #classic-header .top .tab-grp.big .tab-btn b:not(.new-mark) { font-size: 0.875rem; opacity: 0.75; }
+  html body #classic-header .top .tab-grp.big .new-mark { margin: 0; padding: 0.125rem 0.4375rem; font-size: 0.9375rem; }
+
+  /* Whose numbers. */
+  html body #classic-header .top > #tg-mode { order: 4; }
+  html body #classic-header .top .tg-mode-switch { border: 0; }
+  html body #classic-header .top .tg-mode-btn:first-child { border-radius: 0.375rem 0 0 0.375rem; }
+  html body #classic-header .top .tg-mode-btn:last-child { border-radius: 0 0.375rem 0.375rem 0; margin-left: -1px; }
+  html body #classic-header .top > #tg-mode .tg-mode-btn.active { position: relative; z-index: 1; background: color-mix(in srgb, var(--am) 18%, var(--p)); border-color: var(--am); color: var(--am); }
+
+  /* Fresh or not, Pull now, and More for what is pressed once a week. */
+  html body #classic-header .top > .header-actions { order: 6; margin-left: auto; gap: 0.5rem; align-items: flex-end; }
+  html body #classic-header .top .pull-group { display: flex; flex-direction: row-reverse; align-items: center; gap: 0.625rem; }
+  html body[data-view="showdown"] #classic-header .top .pull-group[data-only="classic"], html body:not([data-view="showdown"]) #classic-header .top .pull-group[data-only="showdown"] { display: none; }
+  html body #classic-header .top :is(#pull-now-btn, #sd-pull-now-btn) { height: 2.625rem; min-width: 5.75rem; padding: 0 0.875rem; border: 0; border-radius: 0.5rem; background: var(--am); color: var(--bg); font: 700 0.9375rem/1 "Space Grotesk", sans-serif; cursor: pointer; }
+  html body #classic-header .top :is(#pull-now-btn, #sd-pull-now-btn):hover { filter: brightness(1.12); }
+  html body #classic-header .top .pull-group .upload-info { flex: none; max-width: none; }
+  /* How fresh it is, on two lines beside the button; the panel it opens says all of it. */
+  html body #classic-header .top .pull-group .pntext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: max-content; max-width: 8rem; white-space: normal; text-align: left; line-height: 1.3; }
+  html body #classic-header .top .more { order: 9; display: block; position: relative; }
+  html body #classic-header .top #more-btn { display: block; height: 2.625rem; border-radius: 0.5rem; }
+  html body #classic-header .top .more-menu { display: none; position: absolute; right: 0; top: calc(100% + 0.375rem); z-index: 40; min-width: 13rem; flex-direction: column; gap: 0.25rem; padding: 0.375rem; border: 1px solid var(--ln); border-radius: 0.5rem; background: var(--p2); box-shadow: 0 0.75rem 1.5rem #0008; }
+  html body #classic-header .top .more-menu.open { display: flex; }
+  html body #classic-header .top .more-menu .chip { display: flex; align-items: center; height: 2.125rem; padding: 0 0.625rem; border: 0; border-radius: 0.375rem; background: none; font: 600 0.875rem/1 "Space Grotesk", sans-serif; color: var(--tx); text-align: left; cursor: pointer; }
+  html body #classic-header .top .more-menu .chip:hover { background: color-mix(in srgb, var(--am) 18%, transparent); }
+  /* The themes sit at the foot of the menu (js/more-menu.js puts them there on a desktop). */
+  html body #classic-header .top .more-menu .themes { display: flex; margin: 0.25rem 0 0; padding: 0.375rem 0 0; border: 0; border-top: 1px solid var(--ln); gap: 0.25rem; }
+  html body #classic-header .top .more-menu .themes button { flex: 1; }
+  html body #classic-header .top .more-menu #theme-switch button.on { background: var(--am); border-color: var(--am); color: var(--bg); }
+  html body[data-view="showdown"] #classic-header .top .more-menu .chip[data-only="classic"], html body:not([data-view="showdown"]) #classic-header .top .more-menu .chip[data-only="showdown"] { display: none; }
+}

@@ -1,11 +1,10 @@
-// The NEW mark on freshly built lineups, both slates. Only the builds made by a Build pressed in this browser and not yet drawn on the Lineups page are kept (their
+// The NEW mark on the Lineups button, both slates; it goes when he opens the page, which wears no NEW of its own (Adam 12-29). Only the builds made by a Build pressed in this browser and not yet drawn on the Lineups page are kept (their
 // ids, in the browser's storage), so everything older, loaded, saved or built on another computer counts as seen. A build's id is its own across slates and games.
 export const NEW_KEY = "nfldfs.newLineups.v1";
 const KEEP = 50; // newest first; older unopened builds have long been replaced or removed
 
 let storageOf = () => globalThis.localStorage ?? null;
 let memory = []; // stands in while the storage is blocked
-const visit = new Map(); // build id -> the page ("classic" | "showdown") whose Lineups visit saw it first: its heading wears NEW until he leaves
 const listeners = new Set();
 
 function read() {
@@ -30,31 +29,22 @@ const changed = () => {
   for (const fn of [...listeners]) fn();
 };
 
-/** A Build just made lineups. It also ends the NEW on any build seen earlier in this visit. */
+/** A Build just made lineups. */
 export function markBuilt(id) {
   if (!id) return;
-  visit.clear();
   write([id, ...read().filter((x) => x !== id)].slice(0, KEEP));
   changed();
 }
 
-/** Build `id` is drawn on `page`'s Recently generated. */
-export function markSeen(id, page) {
+/** Build `id` is drawn on Recently generated. */
+export function markSeen(id) {
   const list = read();
   if (!list.includes(id)) return;
-  visit.set(id, page);
   write(list.filter((x) => x !== id));
   changed();
 }
 
-/** He left `page`'s Lineups. */
-export function endVisit(page) {
-  for (const [id, of] of visit) if (of === page) visit.delete(id);
-}
-
 export const isUnseen = (id) => Boolean(id) && read().includes(id);
-/** Whether build `id`'s heading says NEW. */
-export const wearsNew = (id) => visit.has(id) || isUnseen(id);
 
 /** How many lineups of `builds` ([{id, lineups}]) have not been seen. */
 export function unseenCount(builds) {
@@ -62,12 +52,9 @@ export function unseenCount(builds) {
   return builds.reduce((n, b) => n + (b && list.has(b.id) ? (b.lineups?.length ?? 0) : 0), 0);
 }
 
-/** A Lineups tab's count: `NEW n` while some are unseen (the phone bar copies it and its class), else the total, else nothing. */
-export function countHtml(total, fresh, attr = "", cls = "") {
-  if (!fresh && !(total > 0)) return "";
-  const classes = [cls, fresh ? "new-mark" : ""].filter(Boolean).join(" ");
-  return ` <b${attr ? ` ${attr}` : ""}${classes ? ` class="${classes}"` : ""}>${fresh ? `NEW ${fresh}` : total}</b>`;
-}
+/** The Lineups button's mark: NEW while some are unseen, else nothing. It never says how many (Adam 12-29); the phone bar copies it and its class. */
+export const newMarkHtml = (fresh, attr = "", cls = "") =>
+  fresh ? ` <b${attr ? ` ${attr}` : ""} class="${[cls, "new-mark"].filter(Boolean).join(" ")}">NEW</b>` : "";
 
 /** The words of the button to the lineups while some are unseen. */
 export const seeNewWords = (n) => `See ${n} new lineup${n === 1 ? "" : "s"}`;
@@ -81,5 +68,4 @@ export function onNewChange(fn) {
 export function setNewStorage(getStorage) {
   storageOf = getStorage;
   memory = [];
-  visit.clear();
 }

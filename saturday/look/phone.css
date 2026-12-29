@@ -17,7 +17,7 @@
   html body.ph-on #classic-header#classic-header .top>.header-actions>#tg-mode{order:2;flex:0 0 auto;flex-direction:row;margin:0 0 0 auto}
   html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions{display:contents}
   /* The tools are in More. */
-  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>:is(.upload-btn,#tracked-btn,#sd-tracked-btn,#refresh-btn,#sd-refresh-btn,#sd-salary-btn){display:none}
+  html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>:is(.more,.upload-btn,#tracked-btn,#sd-tracked-btn,#refresh-btn,#sd-refresh-btn,#sd-salary-btn){display:none}
   html body.ph-on #classic-header#classic-header .top>.header-actions.header-actions>.pull-group.pull-group{order:4;flex:1 1 12rem;min-width:0;display:flex;flex-wrap:nowrap;align-items:stretch;gap:0.25rem}
   html body.ph-on[data-view="showdown"] #classic-header#classic-header .top>.header-actions.header-actions>.pull-group[data-only="classic"],
   html body.ph-on:not([data-view="showdown"]) #classic-header#classic-header .top>.header-actions.header-actions>.pull-group[data-only="showdown"]{display:none}

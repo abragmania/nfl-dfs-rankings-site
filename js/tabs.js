@@ -4,15 +4,15 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=6297ebb376";
-import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=6297ebb376";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=6297ebb376";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=6297ebb376";
-import { playerLineHtml } from "./player-row.js?v=6297ebb376";
-import { posPillHtml } from "./showdown/table.js?v=6297ebb376"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=6297ebb376";
-import { sourceIsTicked } from "./sources-page-html.js?v=6297ebb376"; // the one tick predicate (the Sources page and the Showdown tables use it too)
-import { countHtml } from "./new-lineups.js?v=6297ebb376";
+import { escapeHtml, dec1 } from "./format.js?v=e708989895";
+import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=e708989895";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=e708989895";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=e708989895";
+import { playerLineHtml } from "./player-row.js?v=e708989895";
+import { posPillHtml } from "./showdown/table.js?v=e708989895"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=e708989895";
+import { sourceIsTicked } from "./sources-page-html.js?v=e708989895"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { newMarkHtml } from "./new-lineups.js?v=e708989895";
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -48,11 +48,30 @@ const TABS = [
   { key: "lineup", label: "Optimizer" }, // DECISIONS.md D70: "Optimizer" (was "Lineup Builder"); the first tab since Rankings folded into it (step 4)
   { key: "lineups", label: "Lineups" }, // Adam 2026-11-08: the Optimizer panel showing only its results (New and Saved lineups), app and site; app.js adds #lineup-panel.lineups-only
   { key: "entries", label: "Entries" }, // rules repo 2026-10-17: Entries is its own tab (was a section under the Optimizer); the site runs it in the browser (D71)
-  { key: "log", label: "Log" }, // Adam 12-14: every projection-related change on the loaded main slate (public/js/log-tab.js); app and site alike (the site reads the baked log)
   { key: CASH_RANKS_TAB, label: "Cash ranks" }, // Adam, NBA port 2: each man's share of the near-best cash lineups (cash-ranks-tab.js); app and site alike; last, so every older tab keeps its place
   { key: GM_TAB, label: "GM" }, // Adam 12-24: one game's two offenses by depth chart (gm-tab.js); app and site alike
   { key: MATCHUPS_TAB, label: "Team by week" }, // Adam 12-29: a team's defense, or offense, week by week (team-weeks-tab.js); app and site alike
+  { key: "log", label: "Log" }, // Adam 12-14: every projection-related change on the loaded main slate (public/js/log-tab.js); app and site alike (the site reads the baked log)
 ];
+
+// The desktop bar's groups (Adam 12-29, as NBA's; look/topbar.css draws them, every other screen draws the tabs in one run). Log's group is joined by Sources and Injuries.
+const TAB_GROUPS = [
+  { cls: "big", label: "", keys: ["lineup", "lineups"] },
+  { cls: "", label: "Lineups", keys: ["entries"] },
+  { cls: "", label: "Research", keys: [CASH_RANKS_TAB, GM_TAB, MATCHUPS_TAB] },
+  { cls: "log-grp", label: "Data", keys: ["log"] },
+];
+
+/** `tabs` ([{key}]) drawn by `html(tab)`, each group in its own span. Pure. */
+export function groupedTabsHtml(tabs, html) {
+  return TAB_GROUPS.map((g) => {
+    const inside = tabs
+      .filter((t) => g.keys.includes(t.key))
+      .map(html)
+      .join("");
+    return inside ? `<span class="tab-grp${g.cls ? ` ${g.cls}` : ""}" data-label="${g.label}">${inside}</span>` : "";
+  }).join("");
+}
 
 // The Showdown tab is no longer drawn (2026-11-13: the Main slate / Showdown switch in the one top bar is the door, the same order on both screens: Optimizer | Lineups | Entries | Sources);
 // its page (showdown-tab.js) stays reachable by its key, a remembered one included.
@@ -97,14 +116,12 @@ export function shownTab(activeTab, tabs = visibleTabs()) {
     : "lineup";
 }
 
-/** `lineupsCount`: the lineups built on the Lineups tab (the approved look's count beside its label), or null for none. */
-export function renderTabs(container, activeTab, onTabClick, { lineupsCount = null, lineupsNew = 0 } = {}) {
-  container.innerHTML = visibleTabs()
-    .map((t) => {
-      const count = t.key === "lineups" ? countHtml(lineupsCount, lineupsNew, 'id="lineups-tab-count"') : "";
-      return `<button type="button" class="tab-btn${t.key === activeTab ? " active" : ""}" data-tab="${t.key}">${escapeHtml(t.label)}${count}</button>`;
-    })
-    .join("");
+/** `lineupsNew`: how many built lineups he has not seen; above 0 the Lineups button says NEW. */
+export function renderTabs(container, activeTab, onTabClick, { lineupsNew = 0 } = {}) {
+  container.innerHTML = groupedTabsHtml(visibleTabs(), (t) => {
+    const count = t.key === "lineups" ? newMarkHtml(lineupsNew, 'id="lineups-tab-count"') : "";
+    return `<button type="button" class="tab-btn${t.key === activeTab ? " active" : ""}" data-tab="${t.key}">${escapeHtml(t.label)}${count}</button>`;
+  });
   container.querySelectorAll(".tab-btn").forEach((el) => {
     el.addEventListener("click", () => onTabClick(el.dataset.tab));
   });
@@ -386,6 +403,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=6297ebb376"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=e708989895"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=6297ebb376";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=e708989895";

@@ -1,12 +1,12 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=6297ebb376";
-import { uploadCsv, isSampleMode } from "./api.js?v=6297ebb376";
-import { routeDkUpload } from "./dk-csv-kind.js?v=6297ebb376";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=6297ebb376";
-import { slateTileText } from "./state.js?v=6297ebb376";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=6297ebb376";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=e708989895";
+import { uploadCsv, isSampleMode } from "./api.js?v=e708989895";
+import { routeDkUpload } from "./dk-csv-kind.js?v=e708989895";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=e708989895";
+import { slateTileText } from "./state.js?v=e708989895";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=e708989895";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -154,8 +154,8 @@ export function salaryFileName(slate, slateKey = null) {
   return `${slate.season}-w${nn}-${slateKey ? `${slateKey}-` : ""}DKSalaries.csv`;
 }
 
-// The stamps of the classic top bar (Season, Week, Salaries, Cap): the slate's own season and week, its salary file's name (the main slate's or the second slate on screen, D57) and DraftKings' cap.
-export function renderSlateLine(container, slate, { slateKey = null, cap = 50000, file = true } = {}) {
+// The stamps of the top bar: the slate's own season and week. Its salary file's name (the main slate's or the second slate on screen, D57) is the hover, never on the bar (Adam 12-29); no Cap either (12-26).
+export function renderSlateLine(container, slate, { slateKey = null, file = true } = {}) {
   // `file` false: a Showdown's bar names no salary file (its game is the switch's tile)
   if (!slate) {
     container.textContent = "No slate loaded";
@@ -165,9 +165,7 @@ export function renderSlateLine(container, slate, { slateKey = null, cap = 50000
     `<span${cls ? ` class="${cls}"` : ""}>${label}<b>${escapeHtml(String(value))}</b></span>`;
   const line = [part("Season", slate.season ?? "?"), part("Week", slate.week ?? "?")];
   const fileName = file ? salaryFileName(slate, slateKey) : null;
-  if (fileName) line.push(part("Salaries", fileName));
-  // No Cap stamp (Adam 3:42 PM 12-26): it is always DraftKings' $50,000 and only took room. `cap` stays in the signature for callers.
-  void cap;
+  container.title = fileName ?? "";
   // A7: ?sample=1 shows the frozen dev fixture board; the page says so, and api.js refuses every write.
   container.innerHTML = `${isSampleMode() ? `<span class="sample-tag" title="Sample data from the dev fixture board. Stars, typed numbers and every other change are refused; nothing reaches the server.">SAMPLE DATA · nothing is saved</span>` : ""}${line.join("")}`;
 }
