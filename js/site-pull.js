@@ -9,9 +9,12 @@
 // The two upload buttons run through the same press (uploadThroughCloud; ./site-upload.js has their steps): the file is checked and sent first, the job is started
 // with its path, and its answer leads. Both Refresh buttons are the same press as Pull now (refreshThroughCloud): the job's cycle sends the app's own Refresh for the
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
-import { publishMeta } from "./site-fetch.js?v=02005c49e0";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=02005c49e0";
-import { checkUpload } from "../server/slate/upload-check.js?v=02005c49e0";
+// With the pull relay set (./relay-pull.js RELAY_ADDRESS) Pull now and Refresh go through it and ask for no key; the key and what is said of it above are then only for
+// the uploads, and for a press the relay could not serve in a browser that still keeps one.
+import { publishMeta } from "./site-fetch.js?v=115e781ff1";
+import { createRelayPull, siteRelay } from "./relay-pull.js?v=115e781ff1";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=115e781ff1";
+import { checkUpload } from "../server/slate/upload-check.js?v=115e781ff1";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -174,7 +177,8 @@ const etNow = (t) =>
 /**
  * The site's runner. deps: { fetchImpl, store, now, sleep, ask(text) (resolves the pasted key or null), line(text, actions) (the pull line's words),
  * pagesMeta() (the site page's own baked/meta.json, read now), shownMeta() (the one this page was loaded from), reload(hash) (hash: the tab an upload opens, absent for
- * a pull), said (an upload's answer kept over the reload), tag(), busy(on) (a press starts or ends: the buttons show it) }. Returns { press, status, actions }.
+ * a pull), said (an upload's answer kept over the reload), tag(), busy(on) (a press starts or ends: the buttons show it), relay (relay-pull.js siteRelay's, or null: every
+ * press goes to GitHub with the key), relayUploads (tests) }. Returns { press, status, actions }.
  */
 export function createSitePull({
   fetchImpl = (url, init = {}) => fetch(url, { ...init, cache: "no-cache" }),
@@ -192,7 +196,10 @@ export function createSitePull({
   said = saidStore(),
   tag = randomTag,
   busy = () => {},
+  relay = null,
+  relayUploads,
 } = {}) {
+  let visited = false;
   let pressing = false,
     lastKeyProblem = false,
     outcome = null,
@@ -306,7 +313,7 @@ export function createSitePull({
   }
 
   /** `upload`: uploadOutcome's answer when the run saved a file, whose tab the new page opens; null for a pull. */
-  async function afterSuccess(key, before, run, runId, upload = null) {
+  async function afterSuccess(before, run, readJobs, upload = null) {
     const after = await siteMeta();
     const verdict = newerMeta(before, after, run?.run_started_at ?? run?.created_at);
     if (verdict.newer) {
@@ -324,7 +331,7 @@ export function createSitePull({
       } else reload();
       return { ok: true, state: "pulled" };
     }
-    const { jobs, jobsWhy } = await jobsOf(key, runId);
+    const { jobs, jobsWhy } = await readJobs();
     const named = jobs ? notPublishedWhy(jobs) : null;
     // Nothing newer at the sources, but this page may have been open since before the last publish: then its numbers are the old ones and it loads the site's.
     const shown = named === NOTHING_NEW ? await Promise.resolve(shownMeta?.()).catch(() => null) : null;
@@ -338,10 +345,10 @@ export function createSitePull({
   }
 
   /** What an upload's finished run did, the file's own answer first. A file that was saved is never called failed: what went wrong after it follows its answer. */
-  async function afterUpload(key, before, f, verdict) {
-    const { jobs, jobsWhy } = await jobsOf(key, f.runId);
+  async function afterUpload(before, theRun, verdict, readJobs) {
+    const { jobs, jobsWhy } = await readJobs();
     const got = uploadOutcome(jobs);
-    if (!got && f.run.conclusion === "cancelled")
+    if (!got && theRun.conclusion === "cancelled")
       return {
         ok: true,
         state: "waiting",
@@ -358,7 +365,7 @@ export function createSitePull({
         state: "saved",
         note: `${got.line} The pull after it did not finish (${verdict.why}), so press Pull now to put it on the site.`,
       };
-    const r = await afterSuccess(key, before, f.run, f.runId, got);
+    const r = await afterSuccess(before, theRun, readJobs, got);
     return { ok: true, state: r.state, note: [got.line, r.note ?? r.reason].filter(Boolean).join(" ") };
   }
 
@@ -368,6 +375,13 @@ export function createSitePull({
       const { refusal: bad } = checkUpload(upload.kind, upload.text, new Date(now()));
       if (bad) return fail(bad.message);
     }
+    lastKeyProblem = false;
+    if (relayPull && (!upload || relayPull.uploads)) return relayPull.press(upload);
+    return keyRun(upload);
+  }
+
+  /** The press with the visitor's own key, asked for when this browser keeps none. */
+  async function keyRun(upload) {
     let key = store.get();
     if (!key) {
       key = await ask?.(
@@ -453,9 +467,10 @@ export function createSitePull({
   async function ended(key, before, f, upload) {
     if (f.answer) return f.answer;
     const v = runVerdict(f.run, f.jobs);
-    if (upload) return afterUpload(key, before, f, v);
+    const readJobs = () => jobsOf(key, f.runId);
+    if (upload) return afterUpload(before, f.run, v, readJobs);
     if (!v.ok) return fail(`cloud pull: ${v.why}`);
-    return afterSuccess(key, before, f.run, f.runId);
+    return afterSuccess(before, f.run, readJobs);
   }
 
   /**
@@ -475,7 +490,7 @@ export function createSitePull({
       else
         line(
           answer.reason ?? answer.note ?? (answer.ok ? "Cloud pull done." : "Cloud pull did not finish."),
-          actions(),
+          relayPull && !upload && !lastKeyProblem ? [] : actions(), // through the relay nothing is said of keys, unless a kept one was used and refused
         );
       return answer;
     } finally {
@@ -514,6 +529,11 @@ export function createSitePull({
    * the data's read. Never throws.
    */
   async function status() {
+    // The visit is noted once per page load, at the first status read: the header is drawn by then. It returns at once and never throws.
+    if (relayPull && !visited) {
+      visited = true;
+      relayPull.noteVisit();
+    }
     if (pressing) return { ok: true, running: { by: "press" }, last: null };
     const kept = said.peek(); // what the last page's upload did, said once the pull line is on screen
     if (kept && line(kept)) said.drop();
@@ -541,6 +561,25 @@ export function createSitePull({
         }
       : { ok: true, running: null, data, last: { atMs: data.atMs, result: "ok" } };
   }
+
+  // The relay's press, judged by this module's own reading of the published site, with its key press as the way back (relay-pull.js).
+  const relayPull =
+    relay &&
+    createRelayPull({
+      relay,
+      now,
+      sleep,
+      tell: (words) => tell(words),
+      uploads: relayUploads,
+      host: {
+        siteMeta,
+        shownMeta: async () => shownMeta(),
+        keep: (words) => said.keep(words),
+        afterSuccess,
+        afterUpload,
+        oldWay: async (upload) => (store.get() ? keyRun(upload) : null),
+      },
+    });
 
   return { press, status, actions, hasKey: () => Boolean(store.get()) };
 }
@@ -675,6 +714,7 @@ export function sitePull() {
       pagesMeta: async () => (await fetch(`${META_FILE}?t=${Date.now()}`, { cache: "no-cache" })).json(),
       shownMeta: publishMeta,
       busy: buttonMarker(),
+      relay: globalThis.document ? siteRelay() : null, // only a page reaches the relay: a test that imports the site's api must not
     });
   }
   return shared;

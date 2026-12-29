@@ -7,17 +7,17 @@
 // app: never on the public site (desktop only), in sample mode or for a Cash lineup.
 // One request per lineup and board: answers are kept by the lineup, the board build and the dials, so a redraw asks nothing;
 // the working lineup asks when it fills, a card when it comes into view; one request is out at a time.
-import { escapeHtml } from "../format.js?v=226085ac73";
-import { isSampleMode } from "../api.js?v=226085ac73";
-import { postShowdownGppHint } from "./api.js?v=226085ac73";
-import { optimizerState, optimizerLive } from "./optimizer.js?v=226085ac73";
-import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=226085ac73";
-import { copiesText } from "./field-explain.js?v=226085ac73";
-import { requestFailureText } from "./read-json.js?v=226085ac73";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=226085ac73";
-import { lineupModeOf } from "../lineup-cash.js?v=226085ac73";
-import { requestStacks, stacksProblem } from "./stacks-view.js?v=226085ac73";
-import { requestRules } from "./rules-view.js?v=226085ac73"; // the GPP tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { escapeHtml } from "../format.js?v=e8f5f9a0d9";
+import { isSampleMode } from "../api.js?v=e8f5f9a0d9";
+import { postShowdownGppHint } from "./api.js?v=e8f5f9a0d9";
+import { optimizerState, optimizerLive } from "./optimizer.js?v=e8f5f9a0d9";
+import { parseGppCopies, teamLimitsOf, teamLimitProblem } from "./optimizer-state.js?v=e8f5f9a0d9";
+import { copiesText } from "./field-explain.js?v=e8f5f9a0d9";
+import { requestFailureText } from "./read-json.js?v=e8f5f9a0d9";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=e8f5f9a0d9";
+import { lineupModeOf } from "../lineup-cash.js?v=e8f5f9a0d9";
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=e8f5f9a0d9";
+import { requestRules } from "./rules-view.js?v=e8f5f9a0d9"; // the GPP tab's group limits and if-then rules (Adam 8:22 PM 12-24)
 
 const KEEP = 300; // answers kept; the oldest go first past this
 const entries = new Map(); // sig -> entry { id, sig, key, body, status: "idle"|"loading"|"ok"|"error", data, message, place }
