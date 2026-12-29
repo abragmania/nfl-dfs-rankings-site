@@ -7,6 +7,9 @@
 .nl .mg-row .chip { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
 .nl .mg-row .chip small { opacity: 0.8; }
 .mg-sort { display: none; }
+/* What only a phone draws: the figure inside a colour chip, the ownership beside the name, the Filters line. */
+.mg-num, .mg-own, .mg-ff { display: none; }
+.mg-fold { display: contents; }
 .mg-logo { width: 1.125rem; height: 1.125rem; object-fit: contain; flex: 0 0 auto; }
 .nl .mg-search, .nl .mg-sal input, .nl .mg-sort select { font-size: 0.75rem; color: var(--tx); background: var(--p); border: 1px solid var(--ln); padding: 0.25rem 0.5rem; }
 .mg-search { width: 11rem; }
@@ -62,6 +65,16 @@
   .nl .mg-table:not(.mg-vs) td.mg-player { grid-column: 1 / 4; grid-row: 1; flex-direction: row; justify-content: flex-start; }
   .nl .mg-table:not(.mg-vs) td.mg-cmp { grid-column: 4; grid-row: 1; justify-content: center; }
   .nl .mg-table:not(.mg-vs) td.mg-player::before, .nl .mg-table:not(.mg-vs) td.mg-cmp::before { content: none; }
+  .mg-num { display: inline; }
+  .mg-chip { padding: 0 0.25rem; white-space: nowrap; font-size: 0.75rem; }
+  .mg-own { display: inline; color: var(--blue, #6aa5ff); font-size: 0.8125rem; font-weight: 700; }
+  .nl .mg-table:not(.mg-vs) td.mg-own-cell { display: none; }
+  .mg-vs th .mg-own { display: none; }
+  .nl .mg-ff { display: flex; flex: 1 1 100%; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--ln); background: var(--p); color: var(--tx); font: inherit; font-size: 0.8125rem; font-weight: 700; }
+  .mg-ff b { color: var(--am); }
+  .mg-ff span { margin-left: auto; color: var(--mu); }
+  .mg-fold { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+  .mg-wrap:not(.ffopen) :is(.mg-fold, .mg-more), .nl .mg-wrap:not(.ffopen) .mg-sort { display: none; }
   .mg-pick-vs { display: none; }
   .mg-pick-word { display: inline; }
   .mg-who { flex-wrap: wrap; }

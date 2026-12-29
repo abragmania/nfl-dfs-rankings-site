@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=61ab9b5570";
-import { teamLogoHtml } from "./player-row.js?v=61ab9b5570";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=61ab9b5570";
-import { STATUS_INFO } from "./table.js?v=61ab9b5570";
+import { escapeHtml } from "./format.js?v=6fd8a813df";
+import { teamLogoHtml } from "./player-row.js?v=6fd8a813df";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=6fd8a813df";
+import { STATUS_INFO } from "./table.js?v=6fd8a813df";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
@@ -456,13 +456,14 @@ export function logView(rows, filters = {}, minimum = new Set()) {
 
 function timeHtml(iso) {
   const [day, ...clock] = timeText(iso, true).split(" ");
+  // The seconds stand in a span of their own: a phone and an iPad leave them off, so a row is one line.
   return clock.length
-    ? `${escapeHtml(day)} <span class="lg-clk">${escapeHtml(clock.join(" "))}</span>`
+    ? `${escapeHtml(day)} <span class="lg-clk">${escapeHtml(clock.join(" ")).replace(/^(\d+:\d+)(:\d+)/, '$1<span class="lg-sec">$2</span>')}</span>`
     : escapeHtml(day);
 }
 
 const toHtml = (f) =>
-  `<span class="lg-to ${f.back ? "" : dirOf(f)}">${f.back ? "back to " : ""}${cellHtml(f, f.to, "to")}</span>`;
+  `<span class="lg-to ${f.back ? "" : dirOf(f)}">${f.back ? '<span class="lg-back">back to </span>' : ""}${cellHtml(f, f.to, "to")}</span>`;
 
 /** The What changed, From, To and Move cells of one figure. */
 function figureCells(f) {

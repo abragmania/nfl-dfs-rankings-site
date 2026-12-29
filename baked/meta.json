@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2026-12-29T15:49:19.282Z",
+  "publishedAt": "2026-12-29T16:00:28.425Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2026-12-29T04:18:06.411Z",
@@ -11,9 +11,9 @@
     "2026-w16-WASMIN",
     "2026-w16-JAXDAL"
   ],
-  "sourceCommit": "e26af00ab029ea097e584bd8ff354bb940d31fa4",
+  "sourceCommit": "4b344cbadbba3a2519b0482b32e04b318f7c15af",
   "appCommit": "d8a599de6092d22b2618bc15c1e0e77ffae82b1f",
   "machine": "laptop",
-  "siteVersion": "4966bae231",
+  "siteVersion": "d780099ec5",
   "matchups": false
 }

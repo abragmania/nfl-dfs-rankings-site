@@ -2511,6 +2511,7 @@ tr.cmp-held > td.ex-f { opacity: 1; }
 .sp-table :is(th:nth-child(n+3):nth-child(-n+7), td.sp-c-weight, td.sp-c-share, td.sp-c-pulled, td.sp-c-posted, td.sp-c-cov) { text-align: right; font-variant-numeric: tabular-nums; }
 /* Last pulled in tabular figures, so the times line up down the column (👁 finding 11). */
 .sp-table td.sp-c-pulled { font-variant-numeric: tabular-nums; }
+.sp-et { display: none; }
 .sp-c-name { font-weight: 600; color: var(--text); }
 .sp-row.is-off .sp-c-name { color: var(--text-muted); font-weight: 500; }
 /* The status cell's saved check sits inside the cell's right edge (it stuck out 7px past the row, and so past its table: 👁 round 2, finding 3). */
@@ -2952,7 +2953,8 @@ tr.cmp-held > td.ex-f { opacity: 1; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel) .source-value-table th[data-short] .sort-arrow { font-size: 0.7188rem; }
   .sp-table th { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0; vertical-align: bottom; }
   .sp-table td { height: auto; padding-top: 0.25rem; padding-bottom: 0.25rem; }
-  .sp-table td.sp-c-name, .sp-table td.sp-c-posted { white-space: normal; overflow: visible; }
+  .sp-table td:is(.sp-c-name, .sp-c-pulled, .sp-c-posted) { white-space: normal; overflow: visible; }
+  .sp-et { display: inline; } /* both time columns name their zone; a desktop says it on the hover */
   .st-table th, .st-table td { white-space: normal; padding-left: 0.3125rem; padding-right: 0.3125rem; }
   .st-table td { height: auto; padding-top: 0.25rem; padding-bottom: 0.25rem; }
   .st-table .sp-seg-btn { padding: 0.125rem 0.4375rem; }

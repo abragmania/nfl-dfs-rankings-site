@@ -1,10 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=84f050c310";
-import { SOURCE_TABS } from "./tabs.js?v=84f050c310";
-import { sourceName } from "./source-labels.js?v=84f050c310";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=84f050c310"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=2acf1c7822";
+import { SOURCE_TABS } from "./tabs.js?v=2acf1c7822";
+import { sourceName } from "./source-labels.js?v=2acf1c7822";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=2acf1c7822"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -85,7 +85,9 @@ const clockText = (ts) => {
   return `${s.monthDay}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 const pulledHtml = (ts) =>
-  clockText(ts) ? `<span title="Eastern time (ET)">${esc(clockText(ts))}</span>` : muted("never");
+  clockText(ts)
+    ? `<span title="Eastern time (ET)">${esc(clockText(ts))}<span class="sp-et"> ET</span></span>`
+    : muted("never");
 // The source's own stamp as it reads, up to its first " (": a stamp that explains itself in brackets ("Mon, Oct 19, 6:07 PM CT (the
 // Ceiling Board's UPDATED stamp ...)", 👁 round 2, V2) shows the stamp and keeps the brackets for the hover, which carries all of it and
 // where it was read from. A plain string cut, no time read (D30); the stamp stays on one line (style.css td.sp-c-posted).

@@ -1,13 +1,13 @@
 // The Matchups tab: one table per position of coloured chips (matchup-grid-core.js), filters, and two players side
 // by side. Read only and visual: it changes no projection. Every figure is a chip's title, which opens on a tap
 // (tap-tip.js).
-import { getMatchupGrid } from "./api.js?v=4966bae231";
-import { escapeHtml, kickoffClockPart } from "./format.js?v=4966bae231";
-import { activeSlateGames, activeSlateRows, passesProjFloor, sortRows } from "./state.js?v=4966bae231";
-import { teamLogoHtml } from "./player-row.js?v=4966bae231";
-import { outTagHtml, statusTagsHtml, sortArrowHtml } from "./table.js?v=4966bae231";
-import { showAllToggleHtml } from "./filterbar.js?v=4966bae231";
-import { POSITIONS, gridFor, columnsFor, betterSide, sortValue } from "./matchup-grid-core.js?v=4966bae231";
+import { getMatchupGrid } from "./api.js?v=d780099ec5";
+import { escapeHtml, kickoffClockPart } from "./format.js?v=d780099ec5";
+import { activeSlateGames, activeSlateRows, passesProjFloor, sortRows } from "./state.js?v=d780099ec5";
+import { teamLogoHtml } from "./player-row.js?v=d780099ec5";
+import { outTagHtml, statusTagsHtml, sortArrowHtml } from "./table.js?v=d780099ec5";
+import { showAllToggleHtml } from "./filterbar.js?v=d780099ec5";
+import { POSITIONS, gridFor, columnsFor, betterSide, sortValue } from "./matchup-grid-core.js?v=d780099ec5";
 
 let panel = null;
 let lastBoard = null;
@@ -26,6 +26,7 @@ const view = {
 const fetched = new Map(); // board time -> answer, or null while it is being read
 // The game and team chips fold on a phone, where they would push the first player off the screen; open elsewhere.
 let moreOpen = typeof window === "undefined" || !window.matchMedia?.("(max-width: 599px)").matches;
+let foldOpen = false; // a phone's one Filters line over role, salary, sort, games and teams; every other screen shows them all
 
 function gridData(board) {
   const key = `${board.slate?.season}/${board.slate?.week}/${board.generatedAt ?? ""}`;
@@ -53,16 +54,24 @@ function gridOf(pos, data, board, rows) {
 function chipHtml(cell, numbered = false) {
   const tip = cell.hover ? ` title="${escapeHtml(cell.hover)}"` : "";
   const text = numbered ? cell.full || cell.text || "no data" : cell.text;
-  return `<span class="mg-chip mg-${cell.tone}${cell.hover ? " tap-tip" : ""}"${tip}${cell.hover ? ` aria-label="${escapeHtml(cell.hover)}"` : ""}>${escapeHtml(text)}</span>`;
+  // A phone has no room for a hover hunt: a chip that is only a colour elsewhere prints its figure there (a forecast its wind alone).
+  const phone = text
+    ? ""
+    : `<span class="mg-num">${escapeHtml((cell.full || "no data").split(",")[0].replace(/ pts$/, ""))}</span>`;
+  return `<span class="mg-chip mg-${cell.tone}${cell.hover ? " tap-tip" : ""}"${tip}${cell.hover ? ` aria-label="${escapeHtml(cell.hover)}"` : ""}>${escapeHtml(text)}${phone}</span>`;
 }
 
 function nameHtml(row) {
-  return `<span class="mg-who">${teamLogoHtml(row.team, "mg-logo", 18)}<span class="mg-name" data-card-id="${escapeHtml(String(row.id))}">${escapeHtml(row.name)}</span>${outTagHtml(row) || statusTagsHtml(row)}<span class="mg-opp">${escapeHtml(row.team)} v ${escapeHtml(row.opp ?? "")}</span></span>`;
+  return `<span class="mg-who">${teamLogoHtml(row.team, "mg-logo", 18)}<span class="mg-name" data-card-id="${escapeHtml(String(row.id))}">${escapeHtml(row.name)}</span>${outTagHtml(row) || statusTagsHtml(row)}<span class="mg-opp">${escapeHtml(row.team)} v ${escapeHtml(row.opp ?? "")}</span>${Number.isFinite(row.own) ? `<span class="mg-own">${row.own.toFixed(1)}% own</span>` : ""}</span>`;
 }
 
 // The Optimizer's own filter buttons (look.css: .nl .chip, filled amber when chosen).
 const chip = (attr, value, on, html, cls = "") =>
   `<button type="button" class="chip${cls}${on ? " on" : ""}" ${attr}="${escapeHtml(value)}" aria-pressed="${on}">${html}</button>`;
+
+/** How many of the folded choices narrow the list, for a phone's closed Filters line. */
+const filtersOn = () =>
+  [view.role, view.salMin || view.salMax, view.gameId, view.teams.size, view.showAll].filter(Boolean).length;
 
 function filtersHtml(games) {
   const posTabs = POSITIONS.map((p) => chip("data-mg-pos", p, view.pos === p, p)).join("");
@@ -90,9 +99,9 @@ function filtersHtml(games) {
   ]
     .map(([v, label]) => chip("data-mg-role", v, view.role === v, label))
     .join("");
-  return `<div class="mg-row mg-pos">${posTabs}<input type="search" class="mg-search" id="mg-search" name="mg-search" placeholder="Player name" value="${escapeHtml(view.search)}" />${roles}
+  return `<div class="mg-row mg-pos">${posTabs}<input type="search" class="mg-search" id="mg-search" name="mg-search" placeholder="Player name" value="${escapeHtml(view.search)}" /><button type="button" class="mg-ff" data-mg-fold aria-expanded="${foldOpen}">Filters${filtersOn() ? ` <b>${filtersOn()} on</b>` : ""}<span>${foldOpen ? "▾" : "▸"}</span></button><div class="mg-fold">${roles}
     <label class="mg-sal">Salary <input type="number" step="100" min="0" id="mg-sal-min" name="mg-sal-min" data-mg-sal="salMin" placeholder="min" value="${escapeHtml(view.salMin)}" /><input type="number" step="100" min="0" id="mg-sal-max" name="mg-sal-max" data-mg-sal="salMax" placeholder="max" value="${escapeHtml(view.salMax)}" /></label>
-    ${showAllToggleHtml(view.showAll, "data-mg-all")}<button type="button" class="chip" data-mg-clear>Clear</button></div>
+    ${showAllToggleHtml(view.showAll, "data-mg-all")}<button type="button" class="chip" data-mg-clear>Clear</button></div></div>
     <details class="mg-more"${moreOpen ? " open" : ""}><summary>Games and teams</summary><div class="mg-row">${gameChips}</div><div class="mg-row">${teams}</div></details>`;
 }
 
@@ -151,7 +160,10 @@ function tableHtml(grid, shown) {
       const id = String(r.id);
       const on = view.compare.includes(id);
       const tds = grid.columns
-        .map((c) => `<td data-label="${escapeHtml(c.label)}">${chipHtml(cells.get(r.id)[c.key])}</td>`)
+        .map(
+          (c) =>
+            `<td${c.key === "own" ? ' class="mg-own-cell"' : ""} data-label="${escapeHtml(c.label)}">${chipHtml(cells.get(r.id)[c.key])}</td>`,
+        )
         .join("");
       // "vs" under its Compare heading; on a phone's card there is no heading, so the button says it.
       const pick = `<button type="button" class="chip mg-pick${on ? " on" : ""}" data-mg-pick="${escapeHtml(id)}" aria-pressed="${on}" title="Compare"><span class="mg-pick-vs">vs</span><span class="mg-pick-word">Compare</span></button>`;
@@ -202,7 +214,7 @@ function draw() {
   const onSlate = new Set(games.flatMap((g) => [g.away, g.home]));
   for (const t of view.teams) if (!onSlate.has(t)) view.teams.delete(t);
   if (view.gameId && !games.some((g) => g.id === view.gameId)) view.gameId = "";
-  panel.innerHTML = `<div class="mg-wrap"><div class="mg-filters">${filtersHtml(games)}</div><div class="mg-body">${body()}</div></div>`;
+  panel.innerHTML = `<div class="mg-wrap${foldOpen ? " ffopen" : ""}"><div class="mg-filters">${filtersHtml(games)}</div><div class="mg-body">${body()}</div></div>`;
 }
 
 // Typing redraws only what is under the filters, so the box keeps its caret.
@@ -222,6 +234,7 @@ function onClick(e) {
   else if ((v = hit("data-mg-team")) !== null) view.teams.has(v) ? view.teams.delete(v) : view.teams.add(v);
   else if ((v = hit("data-mg-game")) !== null) view.gameId = view.gameId === v ? "" : v;
   else if ((v = hit("data-mg-role")) !== null) view.role = v;
+  else if (hit("data-mg-fold") !== null) foldOpen = !foldOpen;
   else if (hit("data-mg-all") !== null) view.showAll = !view.showAll;
   else if (hit("data-mg-unpick") !== null) view.compare = [];
   else if (hit("data-mg-clear") !== null)

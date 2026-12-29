@@ -301,3 +301,9 @@
   html body:not([data-view="showdown"]) #classic-header .top>.vtabs>nav>a{grid-column:span 1}
   html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is([data-tab="cashranks"],[data-tab="matchups"],.site-matchups-tab){white-space:normal;line-height:1.1;text-align:center;justify-content:center}
 }
+/* Adam's phone picks. Lineups: the four figures and each build's In the lineup line sit behind one line that opens on a tap. */
+@media (max-width:599px){
+  .nl #lineups .lt-sumtog{display:flex;align-items:center;justify-content:space-between;min-height:2.5rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p);color:var(--tx);font:inherit;font-size:0.8125rem;font-weight:700}
+  .nl #lineups .lt-sumtog span{color:var(--mu)}
+  .nl #lineups .lt-sumtog[aria-expanded="false"]+.lt-sum,.nl #lineups:has(.lt-sumtog[aria-expanded="false"]) .lt-binl{display:none}
+}

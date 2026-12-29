@@ -30,6 +30,7 @@
 .nl .set.two{grid-template-columns:repeat(2,1fr)}
 /* The summary strip, the switch / filter / sort row, the body. */
 .nl #lineups .lt-top{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin:0.5rem 0 0.5rem}
+.nl #lineups .lt-sumtog{display:none}
 .nl #lineups .lt-sum{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ln);background:var(--p)}
 .nl #lineups .lt-sum div{padding:0.25rem 1.125rem 0.25rem 0.75rem;border-right:1px solid var(--ln)}
 .nl #lineups .lt-sum div:last-child{border-right:0}

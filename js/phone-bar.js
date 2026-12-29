@@ -1,8 +1,8 @@
 // The phone view (under 600 px wide): a tab bar along the bottom (Build, Players, Lineups, ...) and a More sheet over it. At 600 px and up nothing is shown.
 // Nothing here has a copy of any action: every press clicks the header's own control, and the lit button is read back from the header, however the tab changed.
 // Build and Players are the one Optimizer tab split by a body class (look/phone.css).
-import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=4966bae231";
-import { escapeHtml } from "./format.js?v=4966bae231";
+import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=d780099ec5";
+import { escapeHtml } from "./format.js?v=d780099ec5";
 
 const SPLIT_KEY = "nfldfs.phScreen";
 const THEMES = [
@@ -85,7 +85,7 @@ export function wirePhoneBar() {
         return `<button type="button" class="ph-item${gap}" data-ph-item="${e.key}"${e.disabled ? ' aria-disabled="true"' : ""}>${escapeHtml(e.label)}</button>${why}`;
       })
       .join("");
-    sheet.innerHTML = `<div class="ph-themes" role="group" aria-label="Theme">${themes}</div>${html}`;
+    sheet.innerHTML = `${html}<div class="ph-themes" role="group" aria-label="Theme">${themes}</div>`;
   }
 
   function closeSheet() {
