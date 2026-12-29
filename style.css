@@ -1664,12 +1664,12 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 /* Key figures (Adam 6:39 PM 12-24: "make the key numbers stand out clearly"; "percentages falling out of cells"): each figure has
    its own fixed column, its label tiny and muted over a large bold tabular number in the app's colour (Proj amber, Own blue); the
    number shrinks with the block (cqw) so it always fits its column at iPad widths, never cut and never past the card's edge. */
-.lt-figs { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: 0 0.375rem; }
+.lt-figs { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: 0 0.375rem; }
 .lt-fig { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .lt-fig i { font-style: normal; font-size: 0.5625rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-dim); }
 .lt-fig b { font: 800 min(1.125rem, 5.2cqw) "Space Grotesk", sans-serif; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lt-fig:nth-child(3) b:not(.lt-dash) { color: var(--am, var(--amber)); }
-.lt-fig:nth-child(4) b:not(.lt-dash) { color: var(--bl, var(--accent-text)); }
+.lt-fig:nth-child(2) b:not(.lt-dash) { color: var(--am, var(--amber)); }
+.lt-fig:nth-child(3) b:not(.lt-dash) { color: var(--bl, var(--accent-text)); }
 .lt-fig b.lt-dash { color: var(--text-dim); cursor: help; }
 .lt-over b { color: var(--danger); }
 .lt-extra { font-size: 0.75rem; color: var(--text-dim); }

@@ -1,5 +1,5 @@
 // Classic lineup facts only (STACK, RUNBACK, MINI, PAIR tags and the QB's stack chip); nothing scores or filters by them.
-import { escapeHtml } from "./format.js?v=b63b409e2f";
+import { escapeHtml } from "./format.js?v=4e50c263d3";
 
 const STACK_POS = new Set(["RB", "WR", "TE"]); // a DST (or K) never takes a tag or counts in a stack
 const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven"];

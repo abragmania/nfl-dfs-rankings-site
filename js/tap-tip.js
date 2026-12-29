@@ -12,7 +12,6 @@ export const TAP_SELECTOR = [
   "#lineups .lt-bh b[title]",
   ".ent .mh .t[title]",
   ".sp-asof-stamps tr[title]",
-  "#lineups .gdot[title]",
   // Not the Showdown list's Proj and Own figures: a tap on a row adds the player, and that tap stays his.
 ].join(",");
 

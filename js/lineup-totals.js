@@ -2,8 +2,8 @@
 // read `Salary used`, `Salary left`, `Proj` and `Own` through these two functions, from the first man in. An empty lineup reads `$0`, the
 // full cap and dashes; a lineup that is not loaded reads dashes with the reason. A missing figure is a dash with its reason, never zero.
 // Pure: tests/optimizer-round2.test.mjs.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=6ffaea4a16";
-import { shownTotal } from "./totals.js?v=6ffaea4a16";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=389f84742c";
+import { shownTotal } from "./totals.js?v=389f84742c";
 
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -59,7 +59,6 @@ export function lineupTotalsHtml(t, { cap = 50000, extra = "", line = "", bar = 
     : "";
   return (
     `<div class="lt" data-lineup-totals${attrs}>${barHtml}<div class="lt-figs">` +
-    fig("Salary used", t.used === null ? null : money(t.used), t.reasons.used) +
     fig("Salary left", left, t.reasons.left, t.over ? " lt-over" : "") +
     fig("Proj", t.proj === null ? null : dec1(t.proj), t.reasons.proj) +
     fig("Own", t.own === null ? null : pct1(t.own), t.reasons.own) +

@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=b63b409e2f";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=b63b409e2f";
-import { teamColours } from "./lineup-card.js?v=b63b409e2f";
-import { liftForDark } from "./team-palette.js?v=b63b409e2f";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=b63b409e2f";
-import { TAG_TITLE } from "./card-gone.js?v=b63b409e2f";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=b63b409e2f";
+import { escapeHtml, money } from "./format.js?v=4e50c263d3";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=4e50c263d3";
+import { teamColours } from "./lineup-card.js?v=4e50c263d3";
+import { liftForDark } from "./team-palette.js?v=4e50c263d3";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=4e50c263d3";
+import { TAG_TITLE } from "./card-gone.js?v=4e50c263d3";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=4e50c263d3";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -74,7 +74,6 @@ export const logo = (team) =>
  * One row. `man`: look-adapter.js lookMan; `slot`: the roster slot's name; `kind`: "card" (a built or saved lineup) or "work" (the working lineup); `locked`: the padlock's green;
  * `palette`: the slate's team colours; `swap`: the swap button's markup (only where a screen has one); `ctl`: the padlock cell (working lineup only); `attrs`, `cls`: the row's own hooks and extra classes; `note`: a short word beside the name ("not on slate", "WANT");
  * `noteHtml`: the same place with markup already made (the Showdown's slot notes carry a hover), which wins over `note`; `showPos`: the man's position chip after his name;
- * `dot`: a GPP card's game-stack dot (stack-dots.js gameDotHtml), drawn inside the slot box.
  */
 export function lookRowHtml(
   man,
@@ -90,7 +89,6 @@ export function lookRowHtml(
     note = "",
     noteHtml = "",
     showPos = false,
-    dot = "",
   },
 ) {
   const valueFig = kind === "work" ? fig("sv", valueText(man.value), MISSING_WHY.value) : ""; // NBA's per-row Value, on the working lineup only (the board row's own Val, a dash when it has none)
@@ -100,7 +98,7 @@ export function lookRowHtml(
     kind === "work"
       ? `crow wkr tm${locked ? " locked" : " hand"}${cls ? ` ${cls}` : ""}`
       : `crow lead tm lr${locked ? " locked" : ""}${cls ? ` ${cls}` : ""}`; // a row with a swap button takes its column by :has(>.swp) (optimizer-rows.css), so the row's classes stay as they were
-  return `<div class="${classes}"${cardId} style="${teamVars(man.team, palette)}"${attrs ? ` ${attrs}` : ""}><span class="sl${dot ? " hasdot" : ""}" title="Roster slot ${escapeHtml(slot)}">${escapeHtml(slot)}${dot}</span>${logo(man.team)}${nameCell(man, note, noteHtml, showPos)}${figures}</div>`;
+  return `<div class="${classes}"${cardId} style="${teamVars(man.team, palette)}"${attrs ? ` ${attrs}` : ""}><span class="sl" title="Roster slot ${escapeHtml(slot)}">${escapeHtml(slot)}</span>${logo(man.team)}${nameCell(man, note, noteHtml, showPos)}${figures}</div>`;
 }
 
 /** A card's tiny muted title row over its seat rows: Sal, Proj and Own over the three figure columns, in the rows' own columns (Adam's iPad walk of 12-24). `swap`: the card's rows carry a swap button, so the row keeps its column. */
@@ -119,7 +117,8 @@ export function lookEmptyRowHtml(slot, word = "Empty", { kind = "work", attrs = 
 }
 
 /**
- * The working lineup's totals line (the approved look, one copy for the classic and the Showdown panel): the cap bar, then Salary used (of the cap), Salary left, Proj, Own, Per seat and Value at card-footer size.
+ * The working lineup's totals line (the approved look, one copy for the classic and the Showdown panel): the cap bar, then Salary left, Proj, Own, Per seat and Value at card-footer size.
+ * Salary used is not shown (Adam 12-29); its hidden first span stays, because the look's CSS seats the figures by position.
  * `t`: look-adapter.js lookTotals' figures ({used, left, proj, own, value, over, fillPct}; a figure a man lacks is null and draws a dash with `why`, never 0); `cap`: DraftKings' cap;
  * `perOpen`: the words for Per seat (null draws none), `perOpenTitle` its hover; `attrs`: the block's own hooks.
  */
@@ -134,7 +133,7 @@ export function lookCapHtml(t, { cap = 50000, why = "", perOpen = null, perOpenT
     t.used === 0
       ? `<span${attrs}></span>`
       : `<span${attrs}>${label} <b>${value === null ? dash() : text(value)}</b></span>`;
-  return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span>Salary used <b>${money0(t.used)}</b><em class="of">of ${money(cap)}</em></span>${left}${figure("Proj", t.proj, (v) => escapeHtml(projText(v)))}${figure("Own", t.own, (v) => escapeHtml(ownText(v)))}${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per seat <b>${escapeHtml(perOpen)}</b></span>` : ""}${figure("Value", t.value, (v) => v.toFixed(2), ` class="tval" title="Projection per $1,000 of salary used"`)}</div></div>`;
+  return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span style="display:none"></span>${left}${figure("Proj", t.proj, (v) => escapeHtml(projText(v)))}${figure("Own", t.own, (v) => escapeHtml(ownText(v)))}${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per seat <b>${escapeHtml(perOpen)}</b></span>` : ""}${figure("Value", t.value, (v) => v.toFixed(2), ` class="tval" title="Projection per $1,000 of salary used"`)}</div></div>`;
 }
 
 /** The working lineup's padlock: green while locked (a click unlocks, D70), else a plain padlock (a click locks him in). Lineup.js wires data-action="row-lock" as the pool's. */

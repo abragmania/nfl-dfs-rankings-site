@@ -8,7 +8,7 @@
 // name: QB ... FLEX, or CPT), cpt (true in a Showdown Captain seat), salary, proj, own (the figures of his seat in this lineup, as its card
 // shows them), fig: { salary, proj, own } (the figures his grid row shows: classic the same, Showdown his FLEX ones), game (a label, or null) }.
 // A figure a lineup or a man does not carry is null and shows as a dash with its reason, never 0 (router Data rules).
-import { lookTotals } from "./look-adapter.js?v=d9df091c53";
+import { lookTotals } from "./look-adapter.js?v=01bb536e5c";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -85,7 +85,6 @@ export const COLS = Object.freeze([
   { k: "mode", label: "Mode", text: true, v: (s, l) => l.mode ?? null },
   { k: "proj", label: "Proj", best: 1, dp: 1, v: (s) => s.proj },
   { k: "gap", label: "Gap to top", v: (s) => s.gap },
-  { k: "sal", label: "Salary used", best: 1, v: (s) => s.sal },
   { k: "left", label: "Salary left", best: -1, v: (s) => s.left },
   { k: "own", label: "Total own", best: -1, dp: 1, v: (s) => s.own },
   { k: "lo", label: "Lowest own man", text: true, v: (s) => s.lo?.v ?? null },

@@ -406,14 +406,14 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html .nl #sd-left > #sd-left-tabs { position: static; margin: 0 0 0.25rem; }
   html .nl #sd-left[data-view="swaps"] > .sd-left-swaps { padding-top: 0; }
 }
-/* Beside the list the totals follow the last seat and never lie over one, in two rows of three. */
+/* Beside the list the totals follow the last seat and never lie over one, all on one row. */
 @media (min-width: 1180px) and (pointer: fine) {
   html body .nl .work > .opt .lu.wk > .cap { position: static; box-shadow: none; }
-  html body .nl .work > .opt .lu.wk .cap .capt { display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; row-gap: 1.5rem; } /* room for "of $50,000" under Salary used */
-  html body .nl .work > .opt .lu.wk .cap .capt > span:empty { display: none; } /* with nobody in, Left, Used and Per seat share one row */
+  html body .nl .work > .opt .lu.wk .cap .capt { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; grid-template-columns: none; justify-content: space-between; column-gap: 0.25rem; padding-bottom: 0.5rem; }
+  html body .nl .work > .opt .lu.wk .cap .capt > span:empty { display: none; } /* with nobody in, Left and Per seat share one row */
   html body .nl .work > .opt .lu.wk .cap .capt > :is(span, .tval, .perop, .overcap):is(:nth-child(n)) { grid-column: auto; grid-row: auto; justify-self: start; align-items: flex-start; }
-  /* Salary left, Salary used, Per seat; then Value, Own, Proj: the money together, and what is left for each open seat beside it. */
-  html body .nl .work > .opt .lu.wk .cap .capt > .perop:is(:nth-child(n)) { order: 3; }
+  /* Salary left, Per seat; then Value, Own, Proj: the money together, and what is left for each open seat beside it. */
+  html body .nl .work > .opt .lu.wk .cap .capt > .perop:is(:nth-child(n)) { order: 3; line-height: inherit; }
   html body .nl .work > .opt .lu.wk .cap .capt > span:nth-child(3):not(.perop) { order: 7; }
 }
 @media (min-width: 1831px) and (pointer: fine) {
@@ -668,8 +668,8 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
   html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr:not(.empty) .slt { position: static; margin: 0; font-size: 0.6875rem; line-height: 0.8125rem; color: color-mix(in srgb, var(--tx) 78%, transparent); }
   html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr:not(.empty) > :is(.lkb, .lkd) { grid-column: 8; justify-self: end; align-self: center; }
   html body .nl .work:not(.sd-work) > .opt .lu.wk > .cap { background: none; }
-  html body .nl .work:not(.sd-work) > .opt .lu.wk .cap .capt { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; column-gap: 0.25rem; padding: 0.375rem 0.25rem 1.25rem; background: none; }
-  html body .nl .work:not(.sd-work) > .opt .lu.wk .cap .capt:has(> .perop:not(:empty)) b { font-size: 1.1875rem; } /* with a seat open Per seat makes six figures: they keep one row */
+  html body .nl .work:not(.sd-work) > .opt .lu.wk .cap .capt { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; column-gap: 0.25rem; padding: 0.375rem 0.25rem 0.5rem; background: none; }
+  html body .nl .work:not(.sd-work) > .opt .lu.wk .cap .capt:has(> .perop:not(:empty)) b { font-size: 1.1875rem; } /* with a seat open Per seat makes five figures: they keep one row */
   html body .nl .work:not(.sd-work) > .opt > .act { margin: 0; padding: 0.5rem 1rem; }
 }
 @media (min-width: 1500px) and (pointer: fine) {
@@ -712,10 +712,6 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl #filterbar .fil > .tchips > .tchip { min-width: 0; padding: 0; gap: 0.125rem; justify-content: center; }
   /* The Showdown filter's hint whole. */
   html body #sd-lineups-panel .sdl-bar .sdl-filter { width: 12.5rem; flex-basis: 12.5rem; }
-}
-/* An empty Showdown lineup has one row of totals: "of $50,000" hangs under it and needs the room above the box's edge. */
-@media (min-width: 1400px) and (pointer: fine) {
-  html body .nl .work.sd-work > .opt .lu.wk:not(:has(.crow.wkr:not(.empty))) .cap .capt { padding-bottom: 1.25rem; }
 }
 /* A tablet: "DST" clear of the salary, and the Matchup grid's search hint whole. */
 @media (pointer: coarse) and (min-width: 600px) and (max-width: 1180px) {
