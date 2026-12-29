@@ -1,9 +1,9 @@
 {
-  "publishedAt": "2026-12-29T01:01:13.960Z",
+  "publishedAt": "2026-12-29T02:46:24.977Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2026-12-29T01:00:40.633Z",
-  "latestBoardAt": "2026-12-29T01:00:51.695Z",
+  "latestBoardAt": "2026-12-29T01:07:22.359Z",
   "dataReadAt": "2026-12-29T01:00:40.637Z",
   "defaultMode": "twogun",
   "showdowns": [
@@ -11,7 +11,7 @@
     "2026-w16-WASMIN",
     "2026-w16-JAXDAL"
   ],
-  "sourceCommit": "8cc6cebca326627053c63cec6dbade21c87a9974",
+  "sourceCommit": "79246345163908bd536f56ada27e263238c7971e",
   "appCommit": "32b8c74f5a3f889afb9f49044c60c24b57f5fa02",
   "machine": "laptop",
   "siteVersion": "02005c49e0",
