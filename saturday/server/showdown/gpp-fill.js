@@ -12,6 +12,7 @@
 // offered keeps them (the build's own stacksGate); when none can around his seats, the answer names the stack rule.
 // lineupRules: the tab's group limits and if-then rules (Adam 8:22 PM 12-24, ../lineup/showdown-rules.js), each man and set held to a seat: every finish offered
 // keeps them, his locked seats winning over a rule as in a build (a note each); when none can, the answer says the rules are what his start cannot keep.
+// frontier: true, with no locks, is the lineup meter's map asking for the whole walk around nobody (./gpp-open-frontier.js); its answer is { kind, points, stoppedBy }.
 // The search is the Optimizer's own (../lineup/showdown.js exactSearch), with a copies check on each finished lineup as
 // ./gpp-hint.js and GPP build mode run it. Pure apart from the curves, which come in through loadCurves.
 import {
@@ -27,21 +28,22 @@ import {
   stackName,
   stackSentence,
   joinGates,
-} from "../lineup/showdown.js?v=23712d2902";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=23712d2902";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=23712d2902";
-import { buildPool } from "../lineup/showdown-pool.js?v=23712d2902";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=23712d2902";
-import { readIncludes } from "../lineup/showdown-includes.js?v=23712d2902";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=23712d2902"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=23712d2902";
-import { checkMeterField, halvesOf } from "./meter-answer.js?v=23712d2902";
-import { bestLegalProjection } from "../lineup/sd-field-model.js?v=23712d2902"; // the meter's best (its bestFor caches this one copy)
-import { lineupRows } from "./lineup-rows.js?v=23712d2902";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=23712d2902";
-import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=23712d2902"; // percent off best, the GPP build cards' one copy (crawl F23)
-import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=23712d2902"; // a blocked fill names its blocker (crawl D7)
-import { cashBasis } from "../lineup/cash.js?v=23712d2902"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
+} from "../lineup/showdown.js?v=60946b4146";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=60946b4146";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=60946b4146";
+import { buildPool } from "../lineup/showdown-pool.js?v=60946b4146";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=60946b4146";
+import { readIncludes } from "../lineup/showdown-includes.js?v=60946b4146";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=60946b4146"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=60946b4146";
+import { checkMeterField, halvesOf } from "./meter-answer.js?v=60946b4146";
+import { bestLegalProjection } from "../lineup/sd-field-model.js?v=60946b4146"; // the meter's best (its bestFor caches this one copy)
+import { lineupRows } from "./lineup-rows.js?v=60946b4146";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=60946b4146";
+import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=60946b4146"; // percent off best, the GPP build cards' one copy (crawl F23)
+import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=60946b4146"; // a blocked fill names its blocker (crawl D7)
+import { openFrontier } from "./gpp-open-frontier.js?v=60946b4146"; // the same walk with no seat held, for the lineup meter's map (Adam 12-29)
+import { cashBasis } from "../lineup/cash.js?v=60946b4146"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
 
 const FILL_FIELDS = [
   "locks",
@@ -53,6 +55,7 @@ const FILL_FIELDS = [
   "teamLimits",
   "stacks",
   "lineupRules",
+  "frontier",
 ];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const hasId = (v) => (typeof v === "string" && v !== "") || (typeof v === "number" && Number.isFinite(v));
@@ -72,7 +75,7 @@ export const FILL_BUDGET_MS = 2500;
  * locks: one to five candidate ids (a Captain id for his Captain lock, a FLEX id for a FLEX lock), each on the board and not
  * excluded, one Captain at most, no man twice; includes and excludes as the Optimizer's (excludes by FLEX or Captain id,
  * includes through readIncludes); withinPct: the GPP build mode's Within % of best, 0 to 100 (where the walk stops); field:
- * the meter's field size.
+ * the meter's field size. `frontier: true` (GPP only) asks for the walk around nobody: it takes no lock and no include.
  */
 export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body))
@@ -81,7 +84,7 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
   if (unknown) return { error: `Unknown field "${unknown}"; send {locks, includes, excludes, withinPct, field}.` };
   // Cash finishes are ranked by projection alone (rule R102: never pooled with GPP), so the GPP dials are refused there.
   const cash = kind === "cash";
-  const gppOnly = cash ? ["withinPct", "field"].find((k) => Object.hasOwn(body, k)) : undefined;
+  const gppOnly = cash ? ["withinPct", "field", "frontier"].find((k) => Object.hasOwn(body, k)) : undefined;
   if (gppOnly) return { error: `${gppOnly} is a GPP setting; a Cash fill is ranked by projection alone.` };
   const list = Array.isArray(rows) ? rows : [];
   let excludes = [];
@@ -99,10 +102,16 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
     excludes = [...new Set(body.excludes.map(String))];
   }
   const board = showdownBoard(list, excludes);
-  if (!Array.isArray(body.locks) || !body.locks.every(hasId))
+  if (body.frontier !== undefined && typeof body.frontier !== "boolean")
+    return { error: "frontier must be true or false." };
+  const open = body.frontier === true;
+  if (open && (body.locks?.length || body.includes?.length))
+    return { error: "The open frontier holds nobody: send no locks and no includes." };
+  const locks = open ? [] : body.locks;
+  if (!Array.isArray(locks) || !locks.every(hasId))
     return { error: "locks must be an array of player ids: lock the seats you want kept first." };
-  const lockIds = body.locks.map(String);
-  if (lockIds.length === 0) return { error: "Lock at least one seat first; the rest is filled around it." };
+  const lockIds = locks.map(String);
+  if (lockIds.length === 0 && !open) return { error: "Lock at least one seat first; the rest is filled around it." };
   if (lockIds.length >= 6) return { error: "Every seat is locked, so there is nothing to fill." };
   if (new Set(lockIds).size !== lockIds.length) return { error: "locks names a player twice." };
   const cands = [];
@@ -149,6 +158,7 @@ export function validateFillBody(body, rows, { kind = "gpp" } = {}) {
     noNotes: no.notes,
     // The ids NO added to his excludes: a blocked fill names them as NO, not as excludes.
     noIds: no.excludes.filter((id) => !own.has(id)),
+    ...(open ? { frontier: true } : {}),
   };
 }
 
@@ -378,7 +388,8 @@ function fillBlocker(args, { names, noIds = [] }) {
  * GPP: the copies walk below. Cash (tester's crawl F18; rule R102, never pooled with GPP): the MAX_SHOWN highest-scoring
  * distinct finishes, best first, no copies and no uniqueness ordering. lost: points under the highest-scoring finish;
  * copiesDropped: copies under the first step's; offBestPct: `offBestOf(six)` (the route's meterOffBest: percent under the
- * screen's one best figure), null when it has none. A blocked fill's reason names its blocker.
+ * screen's one best figure), null when it has none. A blocked fill's reason names its blocker. `minCopies`: the walk also
+ * ends at the first finish with fewer copies than this (none by default); `maxShown`: how many steps thinFrontier keeps.
  */
 export function fillFrontier({
   rows,
@@ -396,6 +407,8 @@ export function fillFrontier({
   kind = "gpp",
   objective = "proj",
   cap = SHOWDOWN_CAP,
+  minCopies = 0,
+  maxShown = MAX_SHOWN,
   budgetMs = FILL_BUDGET_MS,
   now = Date.now,
 }) {
@@ -522,7 +535,7 @@ export function fillFrontier({
       break;
     }
     const limit = walk[walk.length - 1].copies * WALK_RATIO;
-    if (!(limit > 0)) break; // no copies at all: nothing can be more unique
+    if (!(limit > 0) || walk[walk.length - 1].copies < minCopies) break; // no copies at all: nothing can be more unique
     const m = search((six) => copiesDial(copiesOf(six), limit), floor);
     if (!m) {
       if (ranOut()) stoppedBy = "time";
@@ -530,7 +543,7 @@ export function fillFrontier({
     }
     walk.push(finish(m));
   }
-  const shown = thinFrontier(walk);
+  const shown = thinFrontier(walk, maxShown);
   // Why a finish has no copies figure: the seats with no ownership or no projection (./gpp-copies.js copiesBlanksOf, the
   // measurer's own reading), named with their seat; a locked one is said first, as no finish around him can have a figure.
   const blankSeats = new Set(copiesBlanksOf(rows).map((b) => `${b.personId}|${b.seat}`));
@@ -655,8 +668,17 @@ export function gppFillAnswer(board, body, { loadCurves, now = Date.now, tab = "
         ok: true,
         result: { steps: [], unknownTop: null, frontierSize: 0, floor: null, stoppedBy: "floor", reason: m.error },
       };
+    const { noNotes, frontier, ...frontierArgs } = checked;
+    if (frontier) {
+      const result = openFrontier(fillFrontier, { rows, ...frontierArgs, measure: m.measure, now });
+      // Ran out of time: the page draws no line, and the log says so.
+      const log =
+        result.stoppedBy === "time"
+          ? { log: { message: "showdown gpp frontier: out of time", extra: { points: result.points.length } } }
+          : {};
+      return { ok: true, result, ...log };
+    }
     const blanks = copiesBlanksOf(rows);
-    const { noNotes, ...frontierArgs } = checked;
     const off = meterOffBest(board, rows, checked.excludes);
     const found = fillFrontier({ rows, ...frontierArgs, measure: m.measure, offBestOf: off.offBestOf, now });
     return {

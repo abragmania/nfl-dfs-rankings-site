@@ -6,15 +6,15 @@
 // The request is the Build's own (lineup-optimizer.js classicBuildRequest), so every finish obeys every setting a Build obeys. GPP and CASH are
 // labelled apart (rule R102). Shown on the app and the public site (site-src/api.js postLineupFill); never in sample mode.
 // One request per request body and board: answers are kept by both, so a redraw asks nothing; a change to his men or settings shows nothing old.
-import { escapeHtml, money } from "./format.js?v=23712d2902";
-import { isSampleMode, postLineupFill } from "./api.js?v=23712d2902";
-import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=23712d2902";
-import { lookRowHtml } from "./look-row.js?v=23712d2902";
-import { paletteForRows } from "./team-palette.js?v=23712d2902";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=23712d2902";
-import { stepOffBestWords } from "./showdown/meter-face.js?v=23712d2902"; // percent off best in Showdown's fill words: "Best", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=23712d2902";
-import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=23712d2902";
+import { escapeHtml, money } from "./format.js?v=60946b4146";
+import { isSampleMode, postLineupFill } from "./api.js?v=60946b4146";
+import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=60946b4146";
+import { lookRowHtml } from "./look-row.js?v=60946b4146";
+import { paletteForRows } from "./team-palette.js?v=60946b4146";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=60946b4146";
+import { stepOffBestWords } from "./showdown/meter-face.js?v=60946b4146"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=60946b4146";
+import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=60946b4146";
 
 export const FILL_COUNT = 8; // server/lineup/classic-fill.js FILL_COUNT (the browser cannot import server files)
 const KEEP = 30; // answers kept; the oldest go first past this
@@ -155,7 +155,7 @@ function cardHtml(e, finish, i, rowById, palette, held) {
   const off =
     offWords === null
       ? `<span class="sd-gpp-fill-lost">—</span>`
-      : `<span class="${offWords === "Best" ? "sd-gpp-fill-top" : "sd-gpp-fill-lost"}">${escapeHtml(offWords)}</span>`;
+      : `<span class="${offWords === "Top" ? "sd-gpp-fill-top" : "sd-gpp-fill-lost"}">${escapeHtml(offWords)}</span>`;
   const scoreTitle = finish.boost
     ? `Raised or cut by ${(finish.boost.rules ?? []).join(", ")}; plain projection ${projText(finish.proj)}`
     : "";
@@ -167,7 +167,7 @@ function cardHtml(e, finish, i, rowById, palette, held) {
     state.confirm === confirmKey ? confirmHtml(REPLACE_QUESTION, { data: confirmKey }) : "",
     { align: "right" },
   );
-  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillScoreLabel(e.data), score, scoreTitle)}${figHtml("Off best", off, offTitle)}${figHtml("Own", own, t.own === null ? "A man in this finish has no published ownership" : "")}${load}</div>`;
+  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillScoreLabel(e.data), score, scoreTitle)}${figHtml("Off top proj", off, offTitle)}${figHtml("Own", own, t.own === null ? "A man in this finish has no published ownership" : "")}${load}</div>`;
   return `<div class="sd-gpp-fill-card${i === 0 ? " sd-gpp-fill-best" : ""}" data-cl-fill-card="${escapeHtml(id)}">${head}<div class="sd-gpp-fill-rows nl sd-look">${rowsHtml(finish, rowById, palette, held)}</div>${foot}</div>`;
 }
 

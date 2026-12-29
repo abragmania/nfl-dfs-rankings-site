@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=1cf9b52677";
-import { asOfText, figureLine } from "./figures-label.js?v=1cf9b52677";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=1cf9b52677";
+import { escapeHtml, dec1 } from "../format.js?v=25e10d405b";
+import { asOfText, figureLine } from "./figures-label.js?v=25e10d405b";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=25e10d405b";
 import {
   copiesText,
   scaleAnchors,
@@ -19,7 +19,7 @@ import {
   goodVerdict,
   aloneText,
   soloText,
-} from "./field-explain.js?v=1cf9b52677"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=25e10d405b"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -45,7 +45,7 @@ function uniqueFraction(copies, scale = null) {
   return (hi - Math.log10(c)) / (hi - lo);
 }
 
-/** Marker position on the track, 0..100 (percent from the left, chalky left): log scale in expected copies, clamped at both ends.
+/** A lineup's place on the copies scale, 0..100 (percent from the left, chalky left): log scale in expected copies, clamped at both ends.
  *  `scale`: the answer's { uniqueEnd, chalkyEnd } (uniqueness.scale); none falls back to 1 and 100 copies. */
 export function markerPosition(copies, scale = null) {
   const f = uniqueFraction(copies, scale);
@@ -65,12 +65,6 @@ export function scaleColour(copies, scale = null) {
   return `rgb(${ch[0]}, ${ch[1]}, ${ch[2]})`;
 }
 
-/** The CSS gradient the track paints; same stops as scaleColour so the marker's colour matches the track under it. */
-export function scaleGradientCss() {
-  const stops = SCALE_STOPS.map(([at, c]) => `rgb(${c[0]}, ${c[1]}, ${c[2]}) ${at * 100}%`);
-  return `linear-gradient(90deg, ${stops.join(", ")})`;
-}
-
 /** "-14.2 (-12.6%)" with a real minus sign; null when the gap is missing. */
 export function gapText(gapPts, gapPct) {
   if (typeof gapPts !== "number" || !Number.isFinite(gapPts)) return null;
@@ -81,7 +75,7 @@ export function gapText(gapPts, gapPct) {
 }
 
 /**
- * "Projection 98.4 · best possible 112.6 · -14.2 (-12.6%)" (a batch card's line and the meter's plain sentence when there is no
+ * "Projection 98.4 · top projection 112.6 · -14.2 (-12.6%)" (a batch card's line and the meter's plain sentence when there is no
  * verdict). Pieces the server did not send are left out; no projections posted from the ticked sources says so with no numbers,
  * a refused file shows the refusal; a lineup with an unprojected player says that.
  */
@@ -91,7 +85,7 @@ export function projectionLineText(d) {
   if (!d || typeof d.proj !== "number" || !Number.isFinite(d.proj))
     return "Projection unknown (a player has no projection)";
   const parts = [`Projection ${dec1(d.proj)}`];
-  if (typeof d.bestProj === "number" && Number.isFinite(d.bestProj)) parts.push(`best possible ${dec1(d.bestProj)}`);
+  if (typeof d.bestProj === "number" && Number.isFinite(d.bestProj)) parts.push(`top projection ${dec1(d.bestProj)}`);
   const gap = gapText(d.gapPts, d.gapPct);
   if (gap) parts.push(gap);
   return parts.join(" · ");
@@ -193,13 +187,13 @@ export function offBestPctText(gapPct) {
   return `${v < 0 ? MINUS : v > 0 ? "+" : ""}${dec1(Math.abs(v))}%`;
 }
 
-/** A fill step's percent off the slate's best lineup, as the rest of the screen shows it (crawl F23): "Best" at it, "−1.4%" under it; null
+/** A fill step's percent off the slate's best lineup, as the rest of the screen shows it (crawl F23): "Top" at it, "−1.4%" under it; null
  *  when the server had no slate best. Here, not in gpp-fill.js, so Classic's fill (lineup-fill.js) can use it without loading the Showdown page. */
 export function stepOffBestWords(step) {
   const pct = step?.offBestPct;
   if (typeof pct !== "number" || !Number.isFinite(pct)) return null;
   const text = offBestPctText(-pct);
-  return text === "0.0%" ? "Best" : text;
+  return text === "0.0%" ? "Top" : text;
 }
 
 /** "−14.2" (a real minus) for points under the best, "+0.4" over it, "0.0" at it; null when the gap is missing. */
@@ -211,22 +205,22 @@ export function offBestText(gapPts) {
 
 /** One key figure: the number big and bold, its tiny muted label under it (Adam 6:39 PM 12-24: "make the key numbers stand out clearly"). */
 export function keyFigHtml(cls, numHtml, label, { title = "", style = "", tail = "" } = {}) {
-  // the best lineup itself reads "Best" in the plain text colour, never a red "0.0 pts off best" (iPad walk, item 15); the meter and the cards' strip both come here
+  // the best lineup itself reads "Top" in the plain text colour, never a red "0.0" (iPad walk, item 15); the meter and the cards' strip both come here
   if (cls === "sd-kf-off" && (numHtml === "0.0" || numHtml === "0.0%")) {
     cls = "sd-kf-off sd-kf-best";
-    numHtml = "Best";
-    label = String(label).replace(/^(pts )?off best/, "top proj");
+    numHtml = "Top";
+    label = String(label).replace(/^off top proj/, "projection");
   }
   return `<span class="sd-kf ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}><b${style ? ` style="${style}"` : ""}>${numHtml}</b><i>${label}${tail}</i></span>`;
 }
 
 /**
  * The meter's key figures, one row (Adam 6:39 PM 12-24: "the number of copies thing is HARD to read"): the expected copies as
- * one big figure in the scale's colour with "copies / 100k" under it (the usual range on hover), the points off the best
- * possible in red, and the chance a win is not shared as a smaller figure. Two-word labels, no tags (the tester's D9). A half
+ * one big figure in the scale's colour with "copies / 100k" under it (the usual range on hover), the percent off the best
+ * possible in the plain text colour (Adam 12-29: far off and unique can be the better lineup; `cash`, graded on projection alone, keeps it red), and the chance a win is not shared as a smaller figure. Two-word labels, no tags (the tester's D9). A half
  * the answer lacks is left out.
  */
-export function keyFiguresHtml(d, u = null) {
+export function keyFiguresHtml(d, u = null, { cash = false } = {}) {
   const figs = [];
   if (u) {
     const likely = likelyFactText(u.copies, u.spread);
@@ -239,21 +233,11 @@ export function keyFiguresHtml(d, u = null) {
   }
   const off = d?.projection?.posted === false ? null : (offBestPctText(d?.gapPct) ?? offBestText(d?.gapPts));
   if (off !== null) {
-    figs.push(keyFigHtml("sd-kf-off", escapeHtml(off), "off best", { title: projectionLineText(d) }));
+    figs.push(keyFigHtml("sd-kf-off", escapeHtml(off), "off top proj", { title: projectionLineText(d) }));
   }
   const solo = u ? soloText(u.aloneChance) : null;
   if (solo) figs.push(keyFigHtml("sd-kf-solo", escapeHtml(solo), "solo win"));
-  return figs.length ? `<div class="sd-kf-row">${figs.join("")}</div>` : "";
-}
-
-/** The scale under the key figures: the coloured track with the lineup's marker. */
-export function scaleHtml(u) {
-  return `
-      <div class="sd-meter-scale" role="img" aria-label="Uniqueness scale in expected copies, chalky to unique">
-        <div class="sd-meter-track" style="background:${scaleGradientCss()}">
-          <span class="sd-meter-marker" style="left:${markerPosition(u.copies, u.scale)}%;background:${scaleColour(u.copies, u.scale)}"></span>
-        </div>
-      </div>`;
+  return figs.length ? `<div class="sd-kf-row${cash ? " sd-kf-cash" : ""}">${figs.join("")}</div>` : "";
 }
 
 /**
@@ -266,6 +250,6 @@ export function goodHtml(d) {
   const pr = d?.projection;
   const v = pr?.posted === false ? null : goodVerdict(d ?? {});
   if (v)
-    return `${verdictHtml(v, "good")}${v.word && isNum(d.bestProj) ? `<div class="sd-verdict-sub">Best possible lineup ${escapeHtml(dec1(d.bestProj))}</div>` : ""}`;
+    return `${verdictHtml(v, "good")}${v.word && isNum(d.bestProj) ? `<div class="sd-verdict-sub">Top projection ${escapeHtml(dec1(d.bestProj))}</div>` : ""}`;
   return `<div class="sd-meter-proj${pr?.posted === false && pr.error ? " sd-meter-error" : ""}">${escapeHtml(projectionLineText(d))}</div>`;
 }

@@ -3,7 +3,7 @@
 // "estimate" label with the basis it carries on hover, and the panel's two verdict lines. Pure and browser-safe, its own file to keep
 // lineup-meter.js and meter-face.js under the 600-line ceiling. Every figure here comes from the server's answer (`parts`, `left`, `gap`, `scale`, `model`); nothing is a
 // number typed in by hand except the two fall-back ends of the scale and the 10-copy line below which a figure is an estimate.
-import { escapeHtml, money, dec1 } from "../format.js?v=a7472dc82f";
+import { escapeHtml, money, dec1 } from "../format.js?v=ff7d904233";
 
 export const COPIES_FLOOR = 0.01; // below this a figure reads "<0.01"
 
@@ -55,9 +55,9 @@ export function goodVerdict({ proj = null, gapPts = null, gapPct = null } = {}) 
     return isNum(proj)
       ? { word: null, text: `Projection ${dec1(proj)}; no best-possible figure to compare`, tone: null }
       : null;
-  const under = `${dec1(Math.abs(gapPts))} points under the best possible (${dec1(Math.abs(gapPct))}%)`;
+  const under = `${dec1(Math.abs(gapPts))} points under the top projection (${dec1(Math.abs(gapPct))}%)`;
   const shown = Number(gapPct.toFixed(1)); // the percent as the panel shows it
-  if (shown >= -5) return { word: "Strong", text: "within 5% of the best possible lineup", tone: "green" };
+  if (shown >= -5) return { word: "Strong", text: "within 5% of the top projection", tone: "green" };
   if (shown >= -10) return { word: "Solid", text: under, tone: "yellowgreen" };
   if (shown >= -15) return { word: "Below par", text: under, tone: "amber" };
   return { word: "Weak", text: under, tone: "red" };

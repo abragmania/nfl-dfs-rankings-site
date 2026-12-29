@@ -17,21 +17,21 @@
 // no copies, and every word says CASH (rule R102). Each card's "Off best" is percent off the slate's best lineup (crawl F23).
 // Shown on the live app only: never on the public site (desktop only) or in sample mode.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=a7472dc82f";
-import { isSampleMode } from "../api.js?v=a7472dc82f";
-import { postShowdownGppFill } from "./api.js?v=a7472dc82f";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=a7472dc82f";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=a7472dc82f";
-import { stacksProblem } from "./stacks-view.js?v=a7472dc82f"; // the tab's stacks: a box out of range, said as Build says it
-import { requestRules } from "./rules-view.js?v=a7472dc82f"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=a7472dc82f";
-import { stepOffBestWords } from "./meter-face.js?v=a7472dc82f"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
-import { requestFailureText } from "./read-json.js?v=a7472dc82f";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=a7472dc82f";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=a7472dc82f";
-import { showdownPalette } from "./lineup-look.js?v=a7472dc82f";
-import { slotPlayerHtml } from "./lineup-slots.js?v=a7472dc82f";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=a7472dc82f";
+import { escapeHtml, money } from "../format.js?v=ff7d904233";
+import { isSampleMode } from "../api.js?v=ff7d904233";
+import { postShowdownGppFill } from "./api.js?v=ff7d904233";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=ff7d904233";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=ff7d904233";
+import { stacksProblem } from "./stacks-view.js?v=ff7d904233"; // the tab's stacks: a box out of range, said as Build says it
+import { requestRules } from "./rules-view.js?v=ff7d904233"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=ff7d904233";
+import { stepOffBestWords } from "./meter-face.js?v=ff7d904233"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
+import { requestFailureText } from "./read-json.js?v=ff7d904233";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=ff7d904233";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=ff7d904233";
+import { showdownPalette } from "./lineup-look.js?v=ff7d904233";
+import { slotPlayerHtml } from "./lineup-slots.js?v=ff7d904233";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=ff7d904233";
 
 export const FILL_TITLE = "finishes"; // after the tab's label: "GPP finishes", "CASH finishes"
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -59,6 +59,35 @@ export function fillKind(ks) {
 const kindLabel = (kind) => (kind === "cash" ? "CASH" : "GPP");
 
 /**
+ * The tab's rules as the fill route takes them, one copy for Fill the rest and the meter map's frontier (frontier-body.js):
+ * { rules: { excludes, no?, teamLimits?, stacks?, lineupRules? } } (each sent only while it is on), or { problem }, a sentence:
+ * team limits no lineup could keep, or a stack box out of range.
+ */
+export function tabRules(g, board) {
+  // The tab's team limits hold on every finish; limits no lineup could keep say why.
+  const limitProblem = teamLimitProblem(g, board);
+  if (limitProblem) return { problem: limitProblem };
+  const teamLimits = teamLimitsOf(g, board);
+  // The tab's stacks hold on every finish; a stack box out of range says why, as for Build.
+  const stackProblem = stacksProblem(g.stacks);
+  if (stackProblem) return { problem: stackProblem };
+  const stacks = stacksSettings(g.stacks);
+  // The tab's NO men, obeyed by the server as Build obeys them (sent only when someone is on NO, as Build sends it); an
+  // id this board lacks is named in the answer's foot by the server.
+  const no = [...(g.no ?? [])].map(String);
+  const lineupRules = requestRules(g); // the tab's group limits and if-then rules, every finish keeps them (Adam 8:22 PM 12-24)
+  return {
+    rules: {
+      excludes: [...(g.excludes ?? [])].map(String),
+      ...(no.length ? { no } : {}),
+      ...(teamLimits ? { teamLimits } : {}),
+      ...(stacks ? { stacks } : {}),
+      ...(lineupRules ? { lineupRules } : {}),
+    },
+  };
+}
+
+/**
  * The fill body from the tab's settings: { kind, body } ({ locks, includes, excludes, no?, withinPct (GPP only), teamLimits?,
  * stacks? }), { kind, problem } (a sentence: the Within % dial is not a number, team limits no lineup could keep, or a stack
  * box out of range), or null when no fill
@@ -78,28 +107,15 @@ export function fillBody(ks, board, seated = []) {
   const withinPct = cash ? null : parseGppWithin(g.gppWithin);
   if (Number.isNaN(withinPct))
     return { kind, problem: "Tracked players' shapes: Max % below best must be a number from 0 to 100." };
-  // The tab's team limits hold on every finish (sent only when a team has one); limits no lineup could keep say why.
-  const limitProblem = teamLimitProblem(g, board);
-  if (limitProblem) return { kind, problem: `${kindLabel(kind)} fill the rest: ${limitProblem}` };
-  const teamLimits = teamLimitsOf(g, board);
-  // The tab's stacks hold on every finish (sent only while one is on); a stack box out of range says why, as for Build.
-  const stackProblem = stacksProblem(g.stacks);
-  if (stackProblem) return { kind, problem: `${kindLabel(kind)} fill the rest: ${stackProblem}` };
-  const stacks = stacksSettings(g.stacks);
-  // The tab's NO men, obeyed by the server as Build obeys them (sent only when someone is on NO, as Build sends it); an
-  // id this board lacks is named in the answer's foot by the server.
-  const no = [...(g.no ?? [])].map(String);
+  const { rules, problem } = tabRules(g, board);
+  if (problem) return { kind, problem: `${kindLabel(kind)} fill the rest: ${problem}` };
   return {
     kind,
     body: {
       locks,
       includes: [...(g.includes ?? [])].map(String),
-      excludes: [...(g.excludes ?? [])].map(String),
-      ...(no.length ? { no } : {}),
+      ...rules,
       ...(cash ? {} : { withinPct }),
-      ...(teamLimits ? { teamLimits } : {}),
-      ...(stacks ? { stacks } : {}),
-      ...(requestRules(g) ? { lineupRules: requestRules(g) } : {}), // the tab's group limits and if-then rules, every finish keeps them (Adam 8:22 PM 12-24)
     },
   };
 }
@@ -218,7 +234,7 @@ export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(1)}` : "top";
 }
 
-export { stepOffBestWords } from "./meter-face.js?v=a7472dc82f"; // its one copy lives there, so Classic's fill need not load this file
+export { stepOffBestWords } from "./meter-face.js?v=ff7d904233"; // its one copy lives there, so Classic's fill need not load this file
 
 /** The card's score label: "Median" for a TwoGun Cash fill, which ranks by TwoGun's median (the answer's `basis`), else "Proj". */
 export function fillFigureLabel(data) {
@@ -230,7 +246,7 @@ const figHtml = (label, valueHtml) =>
   `<span class="sd-gpp-fill-fig"><span class="sd-gpp-fill-fig-l">${escapeHtml(label)}</span>${valueHtml}</span>`;
 
 /** One finish as a whole vertical lineup card (Adam 7:19 PM 12-24: "SHOW ME LINEUPS. VERTICAL"): its number (the chart dot's)
- *  and the salary it leaves, the six men one per row, then the foot: projection, points off the top (red), copies per 100k,
+ *  and the salary it leaves, the six men one per row, then the foot: projection, percent off best (plain on GPP, where far off is no fault by itself, Adam 12-29), copies per 100k,
  *  Load. The top card is amber; `n` is the number shown ("?" for the set-apart top with no copies figure). */
 function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = rowTitle(step)) {
   // Percent off the slate's best, never raw points (crawl F23); the points off this fill's own top are on hover.
@@ -240,9 +256,9 @@ function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = row
   const off =
     offWords === null
       ? `<span class="sd-gpp-fill-lost"${offTitle}>—</span>`
-      : offWords === "Best"
-        ? `<span class="sd-gpp-fill-top"${offTitle}>Best</span>`
-        : `<span class="sd-gpp-fill-lost"${offTitle}>${escapeHtml(offWords)}</span>`;
+      : offWords === "Top"
+        ? `<span class="sd-gpp-fill-top"${offTitle}>Top</span>`
+        : `<span class="${e.kind === "cash" ? "sd-gpp-fill-lost" : "sd-gpp-fill-proj"}"${offTitle}>${escapeHtml(offWords)}</span>`;
   const id = `${e.id}:${which}`;
   const left = typeof step.salary === "number" ? `${money(SALARY_CAP - step.salary)} left` : "";
   const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${escapeHtml(String(n))}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}</div>`;
@@ -260,7 +276,7 @@ function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = row
           `<span class="sd-gpp-fill-proj" title="${escapeHtml(`Raised or cut by ${b.rules.map((r) => `"${r}"`).join(", ")}`)}">${escapeHtml(b.proj.toFixed(1))}</span>`,
         )
       : "";
-  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillFigureLabel(e.data), `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${adj}${figHtml("Off best", off)}${copies}${loadHtml(e, which, confirm)}</div>`;
+  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillFigureLabel(e.data), `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${adj}${figHtml("Off top proj", off)}${copies}${loadHtml(e, which, confirm)}</div>`;
   return `<div class="sd-gpp-fill-card${extraCls}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(title)}">${head}<div class="sd-gpp-fill-rows ${SD_LOOK_ROWS}">${sixRowsHtml(step, board)}</div>${foot}</div>`;
 }
 

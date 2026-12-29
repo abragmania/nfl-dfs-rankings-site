@@ -2,33 +2,34 @@
 // unique is more important than any projection optimization"). When Captain plus five FLEX are all placed it asks
 // POST /api/showdown/<key>/lineup/meter once and shows two verdicts (Adam 2026-10-29 5:08 PM: "is this a good lineup / is
 // this a unique lineup, get down to the point of it"): Unique (from the expected copies) and Good (from the gap to the best
-// possible), then the copies figure on a log colour scale. Every figure is this game's served board's (Adam 2026-10-20 10:03 AM:
+// possible); since 12-29 they are one verdict over two coloured tiles with their limits marked (spot-verdict.js). Every figure is this game's served board's (Adam 2026-10-20 10:03 AM:
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
 // exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
-import { escapeHtml } from "../format.js?v=23712d2902";
-import { isSampleMode } from "../api.js?v=23712d2902";
-import { onSitePage } from "../tabs.js?v=23712d2902"; // the one is-site check
-import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=23712d2902"; // the one JSON reader's sentences (🔵 866b0ce B4)
-import { postShowdownLineupMeter, getShowdownModes, supports } from "./api.js?v=23712d2902"; // the requests; on the public site its stand-in answers them in the browser (D71)
-import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=23712d2902";
-import { twogunTicked } from "./figures-label.js?v=23712d2902";
-import { sigFig2, copiesText } from "./field-explain.js?v=23712d2902"; // the field model's words (D82)
-import { projectionLineText, keyFiguresHtml, offBestText, scaleHtml, meterHover } from "./meter-face.js?v=23712d2902"; // the panel's face (split out at the 600-line ceiling)
+import { escapeHtml } from "../format.js?v=60946b4146";
+import { isSampleMode } from "../api.js?v=60946b4146";
+import { onSitePage } from "../tabs.js?v=60946b4146"; // the one is-site check
+import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=60946b4146"; // the one JSON reader's sentences (🔵 866b0ce B4)
+import { postShowdownLineupMeter, postShowdownGppFill, getShowdownModes, supports } from "./api.js?v=60946b4146"; // the requests; on the public site its stand-in answers them in the browser (D71)
+import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=60946b4146";
+import { twogunTicked } from "./figures-label.js?v=60946b4146";
+import { sigFig2, copiesText } from "./field-explain.js?v=60946b4146"; // the field model's words (D82)
+import { spotHtml } from "./spot-verdict.js?v=60946b4146"; // too chalky, too far off, or a good spot (Adam 12-29)
+import { frontierFor } from "./frontier-keep.js?v=60946b4146"; // the "just as unique at" figure's line, asked for once per board and rules
+import { projectionLineText, keyFiguresHtml, offBestText, meterHover } from "./meter-face.js?v=60946b4146"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
 export {
   markerPosition,
   scaleColour,
-  scaleGradientCss,
   gapText,
   projectionLineText,
   sourceLineText,
   sourceTitle,
   toneColour,
   meterHover,
-} from "./meter-face.js?v=23712d2902";
+} from "./meter-face.js?v=60946b4146";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";
@@ -159,11 +160,11 @@ function notPostedHtml(modesInfo) {
  * incomplete, why a placed man's ownership is blank, one plain line each), live (the meter runs: with nothing measured yet the
  * strip says what the ticked sources have not posted) }. A measured lineup reads (Adam 2026-10-29 5:08 PM: "more 'is this a
  * good lineup / is this a unique lineup', get down to the point of it"): the Unique verdict with its small line, the Good
- * verdict with its figures, then the copies figure on its scale (./meter-face.js); the sources (each half's own source line,
+ * verdict with its figures, as one answer (./spot-verdict.js; `frontier`: the walk's points, or null); the sources (each half's own source line,
  * as-of and refusal), the calculation and the model's note are on the panel's hover only (meterHover).
  */
 export function meterHtml(m, v = {}) {
-  const { modesInfo = null, modesNote = null, notes = [], live = false, cash = false } = v;
+  const { modesInfo = null, modesNote = null, notes = [], live = false, cash = false, frontier = null } = v;
   const note =
     (modesNote ? `<div class="sd-meter-error">${escapeHtml(modesNote)}</div>` : "") +
     notes.map((t) => `<div class="sd-meter-none">${reasonHtml(t, 120)}</div>`).join("");
@@ -172,13 +173,13 @@ export function meterHtml(m, v = {}) {
     return idle ? `<div class="sd-meter" aria-live="polite">${idle}</div>` : "";
   }
   if (m.status === "loading")
-    return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-none">${cash ? "Grading by projection…" : "Measuring uniqueness…"}</div></div>`;
+    return `<div class="sd-meter${cash ? "" : " sd-meter-wait"}" aria-live="polite">${note}<div class="sd-meter-none">${cash ? "Grading by projection…" : "Measuring uniqueness…"}</div></div>`;
   if (m.status === "error")
     return `<div class="sd-meter" aria-live="polite">${note}<div class="sd-meter-error">${escapeHtml(m.message || "Could not measure this lineup.")}</div></div>`;
   const d = m.data;
   // A Cash lineup is graded on its projection alone (tester's crawl F22): no copies, solo-win or uniqueness scale.
   if (cash) {
-    const off = keyFiguresHtml(d, null);
+    const off = keyFiguresHtml(d, null, { cash: true });
     const cashProj =
       off === "" || d?.projection?.posted === false
         ? `<div class="sd-meter-proj${d?.projection?.posted === false && d.projection.error ? " sd-meter-error" : ""}">${escapeHtml(projectionLineText(d))}</div>`
@@ -189,7 +190,7 @@ export function meterHtml(m, v = {}) {
   const none = noUniquenessText(d);
   const u = d?.uniqueness;
   // Adam 6:39 PM 12-24: the figures, big, with tiny labels; no sentences around them. A half with nothing to show says why in one quiet line.
-  const figs = keyFiguresHtml(d, none ? null : u);
+  const spot = spotHtml(d, none ? null : u, frontier);
   const noneLine = none
     ? `<div class="${d?.ownership?.error ? "sd-meter-error" : "sd-meter-none"}">${escapeHtml(none)}</div>`
     : "";
@@ -200,10 +201,9 @@ export function meterHtml(m, v = {}) {
   const hover = meterHover(d);
   return `
     <div class="sd-meter" aria-live="polite"${hover ? ` title="${escapeHtml(hover)}"` : ""}>
-      ${figs}
+      ${spot}
       ${noneLine}
       ${projLine}
-      ${none ? "" : scaleHtml(u)}
       ${offBoard ? `<div class="sd-meter-none">${escapeHtml(offBoard)}</div>` : ""}
       ${note}
     </div>`;
@@ -295,15 +295,43 @@ function reasonNotes() {
   return notes;
 }
 
+let drawnFrontier = null; // the line on the strip as last drawn
+
 /** The current strip html (call inside the panel draw, after syncMeter). */
 export function meterStripHtml() {
+  drawnFrontier = currentFrontier();
   return meterHtml(m, {
     modesInfo,
     modesNote: modesNoteText(),
     notes: reasonNotes(),
     live: isLive(),
     cash: last?.tab === "cash",
+    frontier: drawnFrontier,
   });
+}
+
+/**
+ * The frontier for the lineup on show, or null: asked for once per board and set of rules (frontier-keep.js), only after the
+ * meter's own answer is in, so it never holds the figures up; when it lands the strip alone is repainted.
+ */
+function currentFrontier() {
+  if (onSitePage()) return null; // there the walk would run in the page itself and hold it still for a second or more
+  if (!isLive() || last.tab === "cash" || m.status !== "ok" || noUniquenessText(m.data)) return null;
+  const body = last.frontierBody?.() ?? null;
+  return frontierFor({
+    key: last.key,
+    board: last.board,
+    body,
+    post: last.postFrontier,
+    delayMs: last.frontierDelayMs,
+    onLand: repaintStrip,
+  });
+}
+
+/** One of the tab's rules may have changed with no redraw (optimizer.js refreshLines): the strip is drawn again only when the line on it changes. */
+export function resyncMeterFrontier() {
+  if (m.status !== "ok" || !last) return;
+  if (currentFrontier() !== drawnFrontier) repaintStrip();
 }
 
 let last = null; // the last syncMeter arguments, so an answer landing repaints without a panel draw
@@ -397,7 +425,7 @@ function readModes(key, asked, getModes, tab = undefined) {
  * body (so they are part of the signature: a changed exclude asks again); none by default (🔵 866b0ce B1). `readModes`
  * false (an exclude toggle) skips the modes re-read the new measurement would send, unless one still waiting is replaced.
  * `onModes`: lineup.js's repaint of the slots' figure lines when the modes answer lands. (The strip draws no Sources link: the Showdown
- * header's Sources button opens the Sources page.)
+ * header's Sources button opens the Sources page.) `frontierBody`: gives the frontier's request body for the tab's rules now, or null.
  */
 export function syncMeter({
   board,
@@ -413,8 +441,27 @@ export function syncMeter({
   readModes: wantRead = true,
   onModes = null,
   tab = undefined,
+  frontierBody = null,
+  postFrontier = postShowdownGppFill,
+  frontierDelayMs = undefined,
 }) {
-  last = { board, key, cpt, flex, container, post, getModes, delayMs, enabled, excludes, onModes, tab }; // `tab` (Part F): the Optimizer tab on screen, whose board the meter and the modes read
+  last = {
+    board,
+    key,
+    cpt,
+    flex,
+    container,
+    post,
+    getModes,
+    delayMs,
+    enabled,
+    excludes,
+    onModes,
+    tab,
+    frontierBody,
+    postFrontier,
+    frontierDelayMs,
+  }; // `tab` (Part F): the Optimizer tab on screen, whose board the meter and the modes read
   const live = Boolean(enabled && key);
   if (live && key !== modesKey) {
     modesKey = key; // another showdown: the last one's notes and failure are not this one's
