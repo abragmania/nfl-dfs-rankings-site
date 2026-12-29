@@ -371,7 +371,7 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 .fs-strip .osmsg { color: var(--tx); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fs-strip .osmsg.oserr { color: var(--rd); }
 
-/* ---- Touch screens (an iPad): the row buttons, thumbs and chips are 2.5625rem (36px on a portrait iPad) to tap; a mouse keeps the dense sizes. A phone has its own sizes (look.css). ---- */
+/* ---- Touch screens (an iPad): the row buttons, thumbs and chips are 2.5625rem (36px on a portrait iPad) to tap; a mouse keeps the dense sizes. A phone has its own sizes (look-phone.css). ---- */
 @media (pointer: coarse) and (min-width: 901px) {
   .nl .ctl button, .nl .ctl .row-ico, .nl .ctl .star-btn { width: 2.5625rem; height: 2.5625rem; }
   .nl .bump-btn { min-width: 2.5625rem; height: 2.5625rem; }

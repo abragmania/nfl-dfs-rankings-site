@@ -1,0 +1,303 @@
+/* The look's rules for a phone alone (under 600 wide), split from look.css. */
+/* Linked directly after look-ipad.css: a phone's block must follow the plain rules and the shared iPad and phone blocks. */
+/* A phone's header one row shorter: the theme switch fits on the brand line (the tabs stay four to a row, nothing behind a sideways swipe). */
+@media (max-width:599px){
+  .nl .top .brand .et-clock{font-size:0.6875rem}
+  .nl .top .themes button{padding:0.125rem 0.375rem;font-size:0.625rem;min-height:1.75rem}
+}
+/* The card rows are a phone's only (under 600): a portrait iPad (768, 820) gets the real table, so each title sits over its column (Adam 6:39 PM 12-24). The Showdown pool is a real table at every width. */
+@media (max-width:599px){
+  /* Phone: no sideways scroll. Each pool row is a grid: star, the man, salary, projection, ownership, then Lock and Exclude, or (Cash) Exclude with the Lock, Want and Fine chips on a line of their own; the other columns are for a wider screen. */
+  .nl .tbl:not(#sd-pool-tbl){position:static;overflow:visible;max-height:none}
+  .nl .tbl:not(#sd-pool-tbl) table,.nl .tbl:not(#sd-pool-tbl) thead,.nl .tbl:not(#sd-pool-tbl) tbody{display:block;width:100%;min-width:0}
+  .nl #thead th.k-val,.nl #thead th.k-pos,.nl #thead th.k-tg,.nl #thead th.k-tags,.nl #thead th.k-thumbs,.nl #thead th.k-lim,.nl #tbody td.val,.nl #tbody td.k-pos,.nl #tbody td.tg-col,.nl #tbody td.tags-cell,.nl #tbody td.bmp,.nl #tbody td.lim{display:none}
+  .nl #thead tr,.nl #tbody tr[data-id]{display:grid;grid-template-columns:2.125rem minmax(0,1fr) 3.5rem 2.625rem 2.875rem 2.125rem 2.125rem;align-items:center;column-gap:0.125rem}
+  .nl #thead tr:has(.k-cash),.nl #tbody tr[data-id]:has(td.cs){grid-template-columns:2.125rem minmax(0,1fr) 3.5rem 2.625rem 2.875rem 2.125rem}
+  .nl #thead th.k-cash{display:none}
+  .nl #thead th,.nl #tbody td{display:block;width:auto!important;min-width:0;padding-left:0;padding-right:0;position:static;background-color:var(--p);box-sizing:border-box}
+  .nl #thead th.k-val,.nl #thead th.k-pos,.nl #thead th.k-tg,.nl #thead th.k-tags,.nl #thead th.k-thumbs,.nl #thead th.k-lim,.nl #tbody td.val,.nl #tbody td.k-pos,.nl #tbody td.tg-col,.nl #tbody td.tags-cell,.nl #tbody td.bmp,.nl #tbody td.lim{display:none!important}
+  .nl #tbody td.own .b{display:none}
+  .nl #tbody td.own{text-align:right}
+  .nl #tbody td.ctl button{width:2rem;height:2rem}
+  .nl #thead th.ctl:not(:first-child),.nl #tbody td.ctl:not(:first-child){order:1} /* the desktop's NBA order puts Lock, NO and Exclude before the name; a phone row keeps them at its end */
+  .nl #tbody td.cs{grid-column:1/-1;grid-row:2;padding:0 0 0.25rem 2.125rem}
+  .nl #tbody td.cs .tabs button{min-height:2rem;padding:0 0.625rem;font-size:0.75rem}
+  .nl #tbody tr[data-id]{border-bottom:1px solid var(--ln);padding:0.125rem 0}
+  /* Every man carries his team logo wherever men are listed, the phone too (rules repo 3:23 AM 12-25). */
+  .nl #tbody td.pl .logo{flex:none;width:1.5rem;height:1.5rem}
+  .nl #tbody td.pl .who{gap:0.375rem}
+  /* The injury letter and his own In / Out label sit small, right after the name (the position tag has its own place on line two, list-look.css). */
+  .nl #tbody td.pl .l1>:is(.status-badge,.out-tag,.st-pill){font-size:0.5938rem;line-height:0.75rem;padding:0 0.1875rem}
+  .nl #tbody td.pl .l1>.st-pill{height:0.75rem;min-width:0}
+  .nl .tbl #thead th{box-shadow:none}
+  .nl .tbl:not(#sd-pool-tbl) .lineup-pool-empty{display:block}
+}
+@media (max-width:599px){
+  .nl .fbar{display:contents}
+  .nl .lus{position:sticky;top:0;z-index:3}
+}
+/* An upright phone: the Showdown game line wraps instead of running past the screen's edge (seen at 390 wide, 2:05 AM 12-25). */
+@media (max-width:599px){.nl .sd-gl{margin-left:0;white-space:normal;flex-wrap:wrap;row-gap:0.125rem}}
+/* An upright phone: the header's three groups (tabs; slates and Upload; Pull now, status and the rest) wrap onto as many rows as they need, so
+   nothing is behind a sideways swipe. The tabs are small, four to a row; Pull now and the status lead their row. */
+@media (max-width:599px) and (orientation:portrait){
+  html body .nl .top>:is(.vtabs,#top-slates,.header-actions){flex:1 1 100%;max-width:100%;min-width:0;overflow:visible}
+  html body .nl .top>.vtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px}
+  html body .nl .top>.vtabs>:is(button,a),html body .nl .top>.vtabs>nav>*{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0.25rem 0.125rem;font-size:0.6875rem;border:1px solid var(--ln);white-space:normal}
+  html body .nl .top #top-slates .mode-row,html body .nl .top #top-slates .mode-row-inner{width:auto;max-width:100%;flex-wrap:wrap;overflow:visible}
+  html body .nl .top>.vtabs>nav>a{grid-column:span 2}
+  html body .nl .top{row-gap:0.25rem}
+  html body .nl .top>.header-actions{flex-wrap:wrap;gap:0.25rem}
+  html body .nl .top>.header-actions>.pull-group{order:-1;flex:1 1 100%;flex-wrap:nowrap;align-items:stretch;min-width:0}
+  html body .nl .top>.header-actions>.pull-group>.chip{flex:0 0 auto}
+  html body .nl .top>.header-actions>.pull-group>.upload-info{flex:1 1 0;min-width:0;white-space:normal}
+  html body .nl .top>.header-actions>.pull-group>.upload-info *{white-space:normal;font-size:0.6875rem}
+  html body .nl .top :is(.header-actions button,.header-actions .chip,#top-slates button,.vtabs button,.vtabs a,.themes button){min-height:2rem;padding-top:0.125rem;padding-bottom:0.125rem;font-size:0.6875rem}
+  html body .nl .top>.header-actions>:is(.chip,button){flex:1 1 auto;justify-content:center;text-align:center;padding-left:0.375rem;padding-right:0.375rem}
+  html body .nl .top>.header-actions>:has(>.sp-pub-short){flex:1 1 100%;font-size:0.6875rem} /* its own line, so the buttons share one */
+  html body .nl .top>.vtabs>#sd-tabs>button:last-of-type{grid-column:span 2} /* a Showdown has no Log tab: Entries fills its cell */
+  html body .nl .sd-left #sd-pool-tabs{width:max-content;padding-right:0;border-right:0} /* the Captain | FLEX box ends at its buttons */
+}
+/* An upright phone's header, shorter (rules repo 5:05 PM 12-25): the Projections switch shares the slate row when it fits; the site's Published time
+   sits on the Pull now line; Upload, Tracked and Refresh show only on the tabs that use them. */
+@media (max-width:599px) and (orientation:portrait){
+  html body .nl .top>#top-slates{flex:1 1 auto}
+  html body .nl .top>.header-actions>.site-published{order:-1;flex:0 0 auto;align-self:center}
+  html body .nl .top>.header-actions>.pull-group{flex:1 1 16rem}
+  body:not([data-view="showdown"]):is([data-tab="injuries"],[data-tab="cashranks"],[data-tab="log"],[data-tab="sources"]) .nl .top>.header-actions>:is(.upload-btn,#tracked-btn,#refresh-btn,#sd-tracked-btn,#sd-refresh-btn,#sd-salary-btn){display:none}
+  /* Salary used, Tracked, Refresh and Upload fold into the data status menu (Adam 6:35 PM 12-25): a tap on the status shows them under it, and the
+     menu's panel drops below them. With no status to tap they stay out, so none of them is ever unreachable. */
+  html body .nl .top>.header-actions:has(>.pull-group .pnsum):not(:has(.pnpanel:not([hidden])))>:is(.upload-btn,#tracked-btn,#refresh-btn,#sd-tracked-btn,#sd-refresh-btn,#sd-salary-btn){display:none}
+  html body .nl .top .pnpanel{top:calc(100% + 2.5rem)}
+  /* A Showdown's tabs (and the site's Matchups link) take one row, and the Optimizer's closed bar is slim. */
+  html body[data-view="showdown"] .nl .top>.vtabs{display:flex;flex-wrap:nowrap}
+  html body[data-view="showdown"] #classic-header .top>.vtabs :is(button,a){flex:1 1 auto;width:auto;min-width:0;padding-left:0.125rem;padding-right:0.125rem;font-size:0.6875rem;white-space:nowrap}
+  html body[data-view="showdown"] #classic-header .top>.vtabs:has(.site-matchups-tab) :is(button,a){font-size:0.625rem} /* the site's sixth tab */
+  html body .nl .opt .opt-phone-toggle{min-height:1.875rem;padding:0.25rem 0.625rem;font-size:0.6875rem;letter-spacing:-0.03em}
+}
+/* The narrowest phones keep the same header shape: the theme switch stays on the brand line, the status beside the published time. */
+@media (max-width:389px) and (orientation:portrait){
+  html body .nl .top .brand .et-clock{font-size:0.625rem}
+  html body #classic-header .top .themes button{padding-left:0.25rem;padding-right:0.25rem}
+  html body .nl .top>.header-actions>.pull-group{flex-basis:14rem}
+}
+/* An upright phone's Showdown list top: Players | Swaps and Captain | FLEX share a row, then Filters and the game line. */
+@media (max-width:599px){
+  .nl #sd-left:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;column-gap:0.375rem}
+  .nl #sd-left>[data-sd-bar-slot]:not([hidden]),.nl #sd-left>[data-sd-bar-slot]>#sd-filterbar:not([hidden]){display:contents}
+  .nl #sd-left>*{flex:1 1 100%;min-width:0;order:6}
+  .nl #sd-left>#sd-left-tabs{flex:0 0 auto;order:1;margin:0 0 0.25rem}
+  html body .nl #sd-left #sd-pool-tabs{order:1;flex:0 0 auto;margin:0 0 0.25rem auto}
+  .nl #sd-left #sd-filterbar>.ffold.chip{order:2;flex:0 0 auto;width:auto;min-height:2rem;margin:0}
+  html body .nl #sd-left :is(#sd-left-tabs,#sd-pool-tabs) button{min-height:2rem}
+  .nl #sd-stamps .stamps-line{margin:0}
+  .nl #sd-left #sd-filterbar>.fil{order:2;flex:1 1 0;min-width:0;margin:0;justify-content:flex-end}
+  .nl #sd-left #sd-filterbar>.tools{order:3;flex:1 1 100%}
+  .nl #sd-left #sd-filterbar.ffopen>.ffold.chip{flex:1 1 100%}
+  .nl #sd-left #sd-filterbar.ffopen>.fil{order:4;flex:1 1 100%;justify-content:flex-start}
+  .nl #sd-left .lus{order:5;flex:1 1 100%}
+  .nl #sd-left #sd-filterbar:not(.ffopen) .sd-gl{font-size:0.6875rem;gap:0.1875rem;flex-wrap:nowrap;white-space:nowrap}
+  .nl #sd-left #sd-filterbar:not(.ffopen) .sd-gl-logo{width:1rem;height:1rem}
+}
+@media (max-width:599px){
+  .nl .ffold.chip{display:flex;align-items:center;gap:0.5rem;box-sizing:border-box;width:100%;min-height:2.25rem;text-align:left}
+  .nl .ffold b{margin:0}
+  .nl .ffold-on{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--am)}
+  .nl .ffold::after{content:"▸";color:var(--dim)}
+  .nl .ffopen>.ffold::after{content:"▾"}
+  .nl :is(#filterbar,#sd-filterbar):not(.ffopen)>.tools>:not(#sd-pool-tabs,#pos-chips,#sd-pos-chips),
+  .nl :is(#filterbar,#sd-filterbar):not(.ffopen)>.fil>:not(.sd-gl){display:none}
+  .nl :is(#filterbar,#sd-filterbar):not(.ffopen)>:is(.tools,.fil):not(:has(>.sd-gl,>#sd-pool-tabs,>#pos-chips,>#sd-pos-chips)){display:none}
+  /* The positions are never folded away (Adam 10:07 PM 12-26: he could not find how to change position): one full-width row of finger-size buttons over the list, as NBA's phone has them. */
+  html body .nl :is(#filterbar,#sd-filterbar)>.tools>:is(#pos-chips,#sd-pos-chips){display:flex;flex:1 1 100%;max-width:none;flex-wrap:nowrap;gap:0.25rem;margin:0.125rem 0;border:0}
+  html body .nl :is(#filterbar,#sd-filterbar)>.tools>:is(#pos-chips,#sd-pos-chips)>button{flex:1 1 0;min-width:0;min-height:2.75rem;padding:0;border:1px solid var(--ln);font-size:0.8125rem;font-weight:700;text-align:center}
+  /* An iPhone zooms the page in when a box with type under 16px is tapped, and leaves it zoomed with the right side cut off (Adam's screenshot, 10:07 PM 12-26). */
+  html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="button"],[type="file"]),select,textarea){font-size:16px!important}
+  .nl #sd-filterbar .fil #sd-min-proj{width:5rem}
+  .nl :is(#filterbar,#sd-filterbar) .reset-btn:disabled{display:none}
+  /* The nine empty seats of the strip fit one line. */
+  .nl .lus-chips{gap:0.125rem}
+  .nl .lus-chip:not(.on){gap:0.125rem;padding:0 0.1875rem}
+  .nl .lus-chip:not(.on),.nl .lus-chip:not(.on) i{font-size:0.625rem}
+  /* An empty strip above the list was a blank band pushing the first player down. */
+  .nl .poolstrip:empty{display:none}
+  /* With no seat filled the strip and its Left/Proj line say nothing the Optimizer bar does not: folded away until a man is seated (rules repo 3:12 AM 12-25). */
+  .nl .lus:not(:has(.lus-chip.on)){display:none}
+  .nl .sd-gl .sd-gl-mu:last-child{display:none}
+  /* The opened filters in as few rows as they fill (the labels and counts give way, the long buttons read short, as on a tablet), so more men show. */
+  .nl :is(#filterbar,#sd-filterbar) .fil{gap:0.25rem}
+  .nl :is(#filterbar,#sd-filterbar) .fil label{font-size:0;gap:0}
+  .nl :is(#filterbar,#sd-filterbar) .fil .salb{width:4rem;font-size:0.75rem;padding-left:0.25rem;padding-right:0.25rem}
+  .nl :is(#filterbar,#sd-filterbar) :is(.filter-count,.sd-every-count.zero){display:none}
+  .nl :is(#filterbar,#sd-filterbar) :is(#clear-filters-btn,#sd-clear-filters-btn,[data-action="show-all"],#show-all-toggle,#starred-qb-toggle){font-size:0}
+  .nl :is(#filterbar,#sd-filterbar) :is(#clear-filters-btn,#sd-clear-filters-btn)::after{content:"Clear";font-size:0.75rem}
+  .nl :is(#filterbar,#sd-filterbar) :is([data-action="show-all"],#show-all-toggle)::after{content:"All players";font-size:0.75rem}
+  .nl #filterbar #starred-qb-toggle::after{content:"\2605 QBs";font-size:0.75rem}
+  /* The rule that parts the positions from Locked stands alone once the chips wrap onto their own line. */
+  .nl :is(#filterbar,#sd-filterbar) .tools>.chips{border-left:0;padding-left:0}
+}
+@media (max-width:599px) and (orientation:portrait){
+  html body .nl .top .stamps>span:not(.sample-tag),html body .nl .top .stamps:not(:has(.sample-tag)){display:none}
+}
+@media (max-width:599px){.nl .built{display:none}} /* a phone goes to the Lineups tab after a Build */
+/* A phone's Showdown seats: no Value and no lock button, so their two tracks go and the name takes the room; a long name wraps, never cut. */
+@media (max-width:599px){
+  html .nl .sd-work .opt .lu.wk .wkh,html .nl .sd-work .opt .lu.wk .wkr{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 3.875rem 2.75rem 3rem}
+  html .nl .sd-work .opt .lu.wk .wkh>span:last-child{display:none}
+  html .nl .sd-work .opt .lu.wk .crow.wkr:not(.empty){height:auto;min-height:2.25rem}
+  html .nl .sd-work .opt .lu.wk .wkr .sn1{flex-wrap:wrap}
+  html .nl .sd-work .opt .lu.wk .wkr .pn{white-space:normal;overflow:visible;line-height:1.15;text-align:left}
+}
+@media (max-width:599px){#sd-lineups-panel .sdl-group{flex-wrap:wrap}}
+/* An upright phone, the first player higher (12-25). app.js moves the stale line and the Projections switch into the header here. */
+@media (max-width:599px) and (orientation:portrait){
+  /* The classic tabs in two even rows, in the Showdown tabs' type; the site's Matchups link takes two cells of five. */
+  html body:not([data-view="showdown"]) .nl .top>.vtabs:has(>nav>a){grid-template-columns:repeat(5,minmax(0,1fr))}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is(button,a){font-size:0.6875rem;white-space:nowrap}
+  /* Shorter header rows and Filters bar. */
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button){min-height:1.75rem}
+  html body #classic-header .top .themes button{min-height:1.625rem}
+  .nl #filterbar>.ffold.chip{min-height:1.875rem}
+  html body #classic-header .header-actions>.site-published{font-size:0.625rem}
+  html body #classic-header .header-actions .tg-mode-btn{padding-left:0.4375rem;padding-right:0.4375rem}
+  html body #classic-header .header-actions>.pull-group>.chip{padding-left:0.4375rem;padding-right:0.4375rem}
+  /* The switch shares the Pull now row, under the site's Published time where there is one (its label gives way there). */
+  html body #classic-header .top>.header-actions:has(>#tg-mode){display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:center;column-gap:0.25rem;row-gap:0.125rem}
+  html body #classic-header .header-actions>.site-published{grid-column:1;grid-row:1}
+  html body #classic-header .header-actions>#tg-mode{grid-column:1;grid-row:1 / span 2;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center;gap:0.125rem}
+  html body #classic-header .header-actions:has(>.site-published)>#tg-mode{grid-row:2}
+  html body #classic-header .header-actions>#tg-mode[hidden]{display:none}
+  html body #classic-header .header-actions:has(>.site-published) .tg-mode-label{display:none}
+  html body[data-view="showdown"] #classic-header .header-actions>.site-published{grid-row:1 / span 2}
+  html body #classic-header .header-actions>.pull-group{grid-column:2 / -1;grid-row:1 / span 2}
+  html body #classic-header .header-actions>.upload-info:not(:empty){grid-column:1 / -1}
+  /* One notice place under the header. */
+  #classic-header .header-sub:has(>.own-banner:not([hidden])){display:flex}
+  #classic-header .header-sub>.own-banner{margin:0;padding:0;border:0;background:none;font-size:0.625rem;line-height:1.4;white-space:normal}
+  #classic-header .header-sub>.own-banner.stale-line{color:var(--am)}
+  body:not([data-tab="lineup"],[data-tab="lineups"]) #classic-header .header-sub>.own-banner{display:none}
+  body:is([data-tab="lineup"],[data-tab="lineups"]) #classic-header .header-sub:has(>.own-banner.has-notice:not([hidden]))>#tg-pill{display:none}
+  .nl .updline:empty{display:none}
+  /* The game strip, tighter; hidden through its own link, the games leave and the link stays. */
+  /* "html" here: optimizer-rows.css loads later and gives the weather its own line at every other size. */
+  html .nl #gamestrip .games{margin:0.25rem 0 0.125rem}
+  html .nl #gamestrip .games:not(:has(.gh2)){display:none}
+  html .nl #gamestrip .game{flex-basis:13.5rem;padding:0.125rem 0.4375rem}
+  html .nl #gamestrip .gh{margin:0}
+  html .nl #gamestrip .side{margin-top:1px;padding-top:0;padding-bottom:0}
+  html .nl #gamestrip .side .logo.lg{width:1.125rem;height:1.125rem}
+  html .nl #gamestrip .popbar{margin-top:0.125rem}
+  html .nl #gamestrip .gh2{flex-direction:row;align-items:center;column-gap:0.5rem;margin:0.125rem 0 0;font-size:0.5938rem}
+  html .nl #gamestrip .gs-toggle{margin:0}
+  /* The bars above the list sit close. */
+  html body #lineup-mount .work{row-gap:0.125rem}
+  html body .nl .opt .opt-phone-toggle{padding-left:0.3125rem;padding-right:0.3125rem}
+  html body #classic-header .top{padding-top:0.25rem}
+  html body #classic-header #top-slates .mode-row-inner>*{min-height:1.75rem;height:1.75rem;padding-top:0;padding-bottom:0}
+  html body #classic-header #top-slates .mode-row-inner>.mode-upload-tile{display:flex;align-items:center}
+  html body #classic-header .header-actions>.pull-group>.upload-info *{font-size:0.625rem}
+}
+/* A phone's Optimizer and Columns list: a finger's height (32px as drawn). */
+@media (max-width:599px){
+  .nl .opt .opt-switch{width:2.75rem;height:1.5rem}
+  .nl .opt .opt-switch::after{width:1.125rem;height:1.125rem}
+  .nl .opt .opt-switch.on::after,.nl .opt .opt-toggle input:checked+.opt-switch::after{transform:translateX(1.25rem)}
+  .nl .opt .set4:is(.set4)>.setc,.nl .opt .set4:is(.set4)>.setc .seg{height:auto}
+  html body .nl .opt .seg.opt-chips button,html body .nl .opt .sw button{min-height:2rem;height:auto}
+  html body .nl .opt :is(.tgl-box,.sd-tl .tgl-box){height:2.25rem}
+  html body .nl .opt .tgl-top button.ol{min-height:2rem}
+  .nl .colpop .colrow label{min-height:2.25rem}
+  .nl .colpop .colrow input{width:1.5rem;height:1.5rem}
+  .nl .colpop .hnd{width:2rem;height:2.25rem}
+}
+/* A phone's opened panel puts the working lineup after the settings; its Save row follows the lineup, as on the other screens. */
+@media (max-width:599px){
+  .nl .opt.phone-open>.act,.nl .opt.phone-open>.act-status{order:2}
+}
+/* A phone's header buttons take a full tap; the rows close up, so the header is no taller. */
+@media (max-width:599px) and (orientation:portrait){
+  html body #classic-header .top{padding-top:0.125rem;padding-bottom:0.125rem;row-gap:1px}
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.themes button){min-height:2.125rem}
+  html body #classic-header #top-slates .mode-row-inner>*{min-height:2.125rem;height:2.125rem}
+  html body #classic-header .top>.themes{margin-top:-0.125rem;margin-bottom:-0.125rem}
+  html body #classic-header .header-actions>.pull-group>.upload-info *{line-height:1.2;padding-top:0;padding-bottom:0}
+}
+/* An upright phone, the first player higher again (12-26): finger-sized rows of 2rem; Published, the Projections switch, Pull now and the data
+   status share one line, the status in the tablet's short words (the age stays where there is room for it, a Showdown and the app without the
+   switch); the game tiles put their two teams side by side, and the game-details link is a narrow column beside them instead of a line under them. */
+@media (max-width:599px) and (orientation:portrait){
+  html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.themes button){min-height:2rem}
+  html body #classic-header #top-slates .mode-row-inner>*{min-height:2rem;height:2rem}
+  html body #classic-header .top>.header-actions:is(:has(>#tg-mode),:has(>.site-published)){display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem}
+  html body #classic-header .header-actions>.site-published{order:-3;flex:0 0 auto;max-width:3.25rem;white-space:normal;font-size:0.5625rem;line-height:1.2}
+  html body #classic-header .header-actions>#tg-mode{order:-2;flex:0 0 auto;flex-direction:row;margin:0}
+  html body #classic-header .header-actions>#tg-mode .tg-mode-label{display:none}
+  html body #classic-header .header-actions .tg-mode-btn{min-height:2rem;padding-left:0.1875rem;padding-right:0.1875rem}
+  html body #classic-header .header-actions:has(>#tg-mode:not([hidden]))>.pull-group>.chip{padding-left:0.25rem;padding-right:0.25rem}
+  html body #classic-header .header-actions .pnsum{gap:0.25rem}
+  html body #classic-header .header-actions>.pull-group{order:-1;flex:1 1 calc(100% - 3.75rem);min-width:0}
+  html body #classic-header .header-actions:has(>#tg-mode:not([hidden]))>.pull-group{flex-basis:0;min-width:11.5rem}
+  html body #classic-header .header-actions .pnsum{min-height:1.875rem}
+  html body .nl .top .pn-full:first-child{display:none}
+  html body .nl .top .pn-short{display:inline}
+  html body #classic-header .header-actions:has(>#tg-mode:not([hidden])) .pn-full{display:none}
+  html .nl:not(.lineups-only) #gamestrip{display:flex;align-items:stretch;gap:0.25rem}
+  html .nl #gamestrip .games{flex:1 1 0;min-width:0;margin:0}
+  html body .nl #gamestrip .gs-toggle{flex:0 0 3.25rem;margin:0;padding:0;font-size:0.6875rem;line-height:1.2;text-align:center;white-space:normal}
+  html body .nl #gamestrip .games:not(:has(.gh2))+.gs-toggle{flex:1 1 auto;min-height:1.25rem;text-align:left}
+  html .nl #gamestrip .game.game-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0.1875rem;align-content:start;flex-basis:calc(100% - 3.5rem);width:auto} /* one game, and enough of the next (its time and first team) to read as more to swipe to */
+  /* The next game fades out at the strip's edge, so it reads as more to swipe to rather than a cut box; at the strip's end nothing fades. */
+  @supports (animation-timeline:scroll()){
+    html .nl #gamestrip .games:has(.gh2){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);animation:strip-more linear;animation-timeline:scroll(self inline)}
+  }
+  html .nl #gamestrip .game>:not(.side){grid-column:1 / -1}
+  html .nl #gamestrip .side{grid-template-columns:1.125rem auto auto auto;gap:0.25rem;padding-left:0.3125rem;padding-right:0.125rem}
+}
+/* A phone's Compare: the filter strip scrolls away with the page, never over the grids' headings. */
+@media (max-width:599px){
+  html .nl #lineups:has(.cp) .lt-bar{position:static}
+  html #sd-lineups-panel:has(.cp) :is(.sdl-bar,.sdl-actions,.dk-download){position:static}
+}
+@media (max-width:599px){
+  /* A phone's classic lineup card: rows are one line each; a long name takes its short form (look-row.js fitNames), and wraps only if that will not fit either. */
+  html .nl #lineups .crow.lead .sn{min-width:0}
+  html .nl #lineups .crow.lead .sn1 .tagw{flex:0 0 auto;overflow:visible}
+  /* The swap arrows keep their look and take a finger. */
+  html .nl #lineups .crow .swp{position:relative}
+  html .nl #lineups .crow .swp::after{content:"";position:absolute;inset:-0.375rem -0.3125rem}
+  /* A Showdown's filter strip scrolls away with the page too. */
+  html #sd-lineups-panel :is(.sdl-bar,.sdl-actions,.dk-download){position:static}
+  /* A finger's height for the controls of the classic Lineups tab, the Optimizer's box, the player card, Cash ranks and Sources. */
+  html body #lineups :is(button.sm,button.ol,button.rn,.lt-tabs button,.lt-sort button,input.lt-label,input.lt-q){min-height:2rem}
+  html body #lineups button.rn{min-width:2rem}
+  html body #lineups .dk-pick{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;min-height:2rem}
+  html body #lineups .dk-pick input{width:1.25rem;height:1.25rem}
+  html body .nl .opt :is(.oh button,.opt-chip,input.opt-input){min-height:2rem}
+  html body .pc-dialog :is(.pc-close,.pc-ctl,input.pc-limit){min-height:2rem;min-width:2rem}
+  html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun){min-height:2rem;min-width:2rem}
+  html body .sp-seg-btn,html body .sp-linkbtn,html body input.sp-weight-input{min-height:2rem}
+  html body input.sp-tick-box{width:1.5rem;height:1.5rem}
+  /* The open filters sit close, so more of the list shows under them. */
+  html body .nl :is(#filterbar,#sd-filterbar) .tabs button{min-height:2rem;height:2rem}
+  html body .nl :is(#filterbar,#sd-filterbar) :is(.tools,.tabs,.chips,.fil,.tchips,.colslot){margin-top:0;margin-bottom:0;row-gap:0.125rem}
+  html body .source-unmatched summary{line-height:2rem}
+  /* The Lineups filter strip is a third of a phone's screen: it scrolls away with the page, never stays over the cards. */
+  html .nl #lineups .lt-bar{position:static}
+}
+/* A phone's Showdown screens: every control takes a finger (32px as drawn), the FLEX half of the Captain switch keeps its right edge, and an empty seat's label stays clear of its dashed outline. */
+@media (max-width:599px){
+  html body .nl .sd-pool-tabs button:last-child{border-right:1px solid var(--am)}
+  html body .nl .sd-opt .lu.wk .wkr.empty{outline-offset:-0.125rem}
+  html body .nl .sd-opt .lu.wk .wkr.empty>.sl{padding-left:0.5rem}
+  html body #sd-lineups-panel :is(button.sdl-btn,button.sdl-mini,button.saved-lineup-btn,button.saved-lineup-name-btn,button.link-btn,button.cp-back,input.sdl-filter){box-sizing:border-box;min-height:2rem}
+  html body #sd-lineups-panel .opt-exp-table :is(button.opt-filter-btn,button.opt-wo-btn),
+  html body #sd-lineups-panel button.opt-exp-chip{min-width:2.5rem;min-height:2rem}
+  html body #sd-lineups-panel .cp-l thead th button{min-height:2rem;min-width:2rem}
+  html body #sd-lineups-panel :is(.dk-pick input,.cp-l td.pk input){width:1.25rem;height:1.25rem}
+}
+/* A phone, main slate: five to a row keeps the tabs on two rows with Matchup grid among them; a long label takes two lines. */
+@media (max-width:599px){
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs>nav>a{grid-column:span 1}
+  html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is([data-tab="cashranks"],[data-tab="matchups"],.site-matchups-tab){white-space:normal;line-height:1.1;text-align:center;justify-content:center}
+}
