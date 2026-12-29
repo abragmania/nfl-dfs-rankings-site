@@ -8,6 +8,7 @@
 import {
   validateLineupRules,
   compileLineupRules,
+  noOwnNote,
   liftLineupRules,
   lrMembership,
   lrCounts,
@@ -22,9 +23,9 @@ import {
   isPaced,
   isForbid,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=32e86ca8d4";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=32e86ca8d4";
-import { rowIsOut, statusSetting } from "../rank/sidelined.js?v=32e86ca8d4"; // pure: the public site runs this engine in the browser (D69)
+} from "./if-rules.js?v=a8d571907d";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=a8d571907d";
+import { rowIsOut, statusSetting } from "../rank/sidelined.js?v=a8d571907d"; // pure: the public site runs this engine in the browser (D69)
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });
@@ -186,7 +187,10 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
     const row = board.rowOfPerson.get(person);
     return outWord(row) !== null || noProjection(row);
   };
+  // For the price and ownership sets: each seat with its own figures, from the board itself, so a finished lineup handed in without them (the swaps') is judged the same.
+  const seatsOf = (list) => list.map((c) => ({ ...stackMan(c, codes.code), price: c.salary, own: c.own }));
   const compiled = compileLineupRules(oneGame(on, codes), {
+    men: seatsOf(board.candidates),
     keyOf: (id) => board.personOf.get(String(id)),
     poolKeys: poolPeople,
     offWhy,
@@ -205,6 +209,8 @@ export function prepareShowdownRules(rules, { board, pool, locked = [], nameOf =
   const notes = compiled.off.map(({ rule, why }) => `The rule "${rule.name}" is off for these lineups: ${why}.`);
   notes.push(...compiled.dropped.map(droppedNote));
   const { sets } = compiled;
+  const bare = noOwnNote(sets, seatsOf(pool), SHOWDOWN_FORMAT);
+  if (bare) notes.push(bare);
   const S = sets.length;
   const memo = new Map();
   const inOf = (c) => {

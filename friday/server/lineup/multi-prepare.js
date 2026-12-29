@@ -1,14 +1,15 @@
 // The Optimizer engine's candidate pool and bound-table preparation (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=32e86ca8d4"; // pure: the public site runs this engine in the browser (D69)
-import { countsTowardStack } from "./stack-rules.js?v=32e86ca8d4"; // pure leaf; one copy of the stack predicate
-import { qbStackPrepare } from "./qb-stacks.js?v=32e86ca8d4"; // pure; per-QB stack settings
-import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=32e86ca8d4"; // pure; Min % and soft rules
-import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=32e86ca8d4"; // pure; cash mode job 1, 2026-10-17
-import { medianOf } from "./cash.js?v=32e86ca8d4"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { membership, poolShortfalls, skipsStack } from "./count-rules.js?v=32e86ca8d4"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=a8d571907d"; // pure: the public site runs this engine in the browser (D69)
+import { countsTowardStack } from "./stack-rules.js?v=a8d571907d"; // pure leaf; one copy of the stack predicate
+import { qbStackPrepare } from "./qb-stacks.js?v=a8d571907d"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=a8d571907d"; // pure; Min % and soft rules
+import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=a8d571907d"; // pure; cash mode job 1, 2026-10-17
+import { medianOf } from "./cash.js?v=a8d571907d"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { membership, poolShortfalls, skipsStack } from "./count-rules.js?v=a8d571907d"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   compileLineupRules,
+  noOwnNote,
   lrMembership,
   liftLineupRules,
   leastSets,
@@ -17,8 +18,8 @@ import {
   boostBound,
   droppedNote,
   isPaced,
-} from "./if-rules.js?v=32e86ca8d4"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups (stage three)
-import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=32e86ca8d4"; // pure; R88 Max total own
+} from "./if-rules.js?v=a8d571907d"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups (stage three)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=a8d571907d"; // pure; R88 Max total own
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -40,8 +41,8 @@ import {
   keptSidelinedNote,
   noSourceProjectionNote,
   pctToLineups,
-} from "./multi-settings.js?v=32e86ca8d4";
-import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=32e86ca8d4";
+} from "./multi-settings.js?v=a8d571907d";
+import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=a8d571907d";
 
 /** prepare() for one lineup: `forced` Min players are locks for it alone; the spread-defense cap stays the batch's. */
 function prepareLineup(rows, o, forced, spreadCap, notes) {
@@ -330,6 +331,7 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
     const row = st.byId.get(id);
     return row ? { team: upper(row.team), opp: upper(row.opp), game: upper(row.gameId) } : null;
   };
+  const men = all.map((c) => ({ key: c.key, pos: c.pos, price: c.salary, own: c.own })); // for the price and ownership sets
   const compiled = compileLineupRules(opts.lineupRules, {
     keyOf: (id) => st.keyOfId.get(id),
     poolKeys: new Set(all.map((c) => c.key)),
@@ -340,9 +342,12 @@ function applyLineupRules(st, opts, all, lockCands, forcedIds, notes) {
     games,
     nameOf,
     manOf,
+    men,
   });
   for (const { rule, why } of compiled.off) notes.push(`The rule "${rule.name}" is off for this build: ${why}.`);
   notes.push(...compiled.dropped.map(droppedNote));
+  const bare = noOwnNote(compiled.sets, men);
+  if (bare) notes.push(bare);
   for (const c of all) {
     c.inLr = lrMembership(compiled.sets, c);
     c.lrAny = c.inLr.some((f) => f === 1);

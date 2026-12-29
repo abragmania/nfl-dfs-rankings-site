@@ -26,8 +26,8 @@
 // objective is "proj" (default) or "median": TwoGun's figure per man, the Captain's at 1.5x of it, scored as
 // classic does (objective.js). settings.mode "cash" is showdown-cash.js: the X best distinct lineups by the basis it picks.
 // The board, the checker and their helpers are in showdown-multi-board.js (R87 split, moved not edited); this file keeps the build.
-import { pctToLineups, minLineups } from "./multi.js?v=32e86ca8d4";
-import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=32e86ca8d4";
+import { pctToLineups, minLineups } from "./multi.js?v=a8d571907d";
+import { mustAppear, listNames, unmetMinNotes, percentNote } from "./soft.js?v=a8d571907d";
 import {
   exactSearch,
   SHOWDOWN_SLOTS,
@@ -45,15 +45,23 @@ import {
   stacksKept,
   stacksShortNote,
   stacksLockedNote,
-} from "./showdown.js?v=32e86ca8d4";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=32e86ca8d4";
-import { paceTracker, pacedRulesFor, recordPaced, pacedNotes, giveWayDue, impossibleIds } from "./if-rules.js?v=32e86ca8d4"; // pure; share of lineups and maximum exposure (stage three)
-import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=32e86ca8d4";
-import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=32e86ca8d4";
-import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=32e86ca8d4"; // the search pool and its notes
-import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=32e86ca8d4"; // includes (Adam 2026-10-19)
-import { warn } from "../lib/log.js?v=32e86ca8d4";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=32e86ca8d4"; // pure leaf: the ten minute limit's sentence
+} from "./showdown.js?v=a8d571907d";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules, rulesShortNote } from "./showdown-rules.js?v=a8d571907d";
+import {
+  paceTracker,
+  pacedRulesFor,
+  recordPaced,
+  pacedNotes,
+  giveWayDue,
+  impossibleIds,
+  isGppOnlyRule,
+} from "./if-rules.js?v=a8d571907d"; // pure; share of lineups and maximum exposure (stage three)
+import { showdownCashSettings, cashRanOutNote } from "./showdown-cash.js?v=a8d571907d";
+import { figureOf, FIGURE_BUILDS, NO_MEDIAN_GPP_SENTENCE } from "./objective.js?v=a8d571907d";
+import { outReason, rosterTest, buildPool } from "./showdown-pool.js?v=a8d571907d"; // the search pool and its notes
+import { readIncludes, noIncludeFitSentence, roleMax, captainSteer, solveSteered } from "./showdown-includes.js?v=a8d571907d"; // includes (Adam 2026-10-19)
+import { warn } from "../lib/log.js?v=a8d571907d";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=a8d571907d"; // pure leaf: the ten minute limit's sentence
 import {
   resolveVariance,
   varianceIgnoredNotes,
@@ -64,8 +72,8 @@ import {
   variedPool,
   realMen,
   byRealTotal,
-} from "./sd-variance.js?v=32e86ca8d4";
-import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=32e86ca8d4"; // R88 Max total own
+} from "./sd-variance.js?v=a8d571907d";
+import { readMaxTotalOwn, ownUnits, showdownOwnGate, limitShortNote, bentUnderLimit } from "./max-own.js?v=a8d571907d"; // R88 Max total own
 import {
   readGppMode,
   gppRanOutNote,
@@ -76,9 +84,9 @@ import {
   seatKey,
   shapeKeyWords,
   GPP_VARIANCE_SENTENCE,
-} from "./showdown-gpp.js?v=32e86ca8d4"; // the GPP build mode (Adam 12-24)
-import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=32e86ca8d4";
-import { fastShowdownSearch } from "./sd-fast.js?v=32e86ca8d4"; // the GPP build's Fast option
+} from "./showdown-gpp.js?v=a8d571907d"; // the GPP build mode (Adam 12-24)
+import { drawPlan, shapeGate, leafGate, scoreFloor, copiesDial } from "./sd-gpp-shapes.js?v=a8d571907d";
+import { fastShowdownSearch } from "./sd-fast.js?v=a8d571907d"; // the GPP build's Fast option
 // The board, the hard-rule checker and the small pieces they share (R87 split, 2026-11-30); the public ones are re-exported here.
 import {
   SHOWDOWN_CAP,
@@ -96,7 +104,7 @@ import {
   roleWord,
   projTotal,
   exposureOf,
-} from "./showdown-multi-board.js?v=32e86ca8d4";
+} from "./showdown-multi-board.js?v=a8d571907d";
 export {
   SHOWDOWN_CAP,
   MAX_PER_TEAM_SENTENCE,
@@ -357,7 +365,16 @@ function build(
     notes.push(`${ruleRead.error} No lineups were made.`);
     return none();
   }
-  const ruleList = rulesByPerson(ruleRead.rules, board.personOf);
+  // Cash keeps the rules it always had; what was added for GPP only is left out of a Cash build, said by name.
+  const gppOnly = s.mode === "cash" ? ruleRead.rules.filter((r) => r.on && isGppOnlyRule(r)) : [];
+  for (const r of gppOnly)
+    notes.push(
+      `The rule "${r.name}" is off in Cash: "exactly" in an IF, a group by price or ownership, and requiring or forbidding a player's teammates or opponents are for GPP.`,
+    );
+  const ruleList = rulesByPerson(
+    ruleRead.rules.filter((r) => !gppOnly.includes(r)),
+    board.personOf,
+  );
 
   // R88 Max total own (max-own.js): GPP only, hard, never bent; while set a seat with no ownership figure cannot be picked (named in a note),
   // a held one, or held men already past it, build nothing. Every solve below, bends and diagnoses included, carries it.

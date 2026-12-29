@@ -2,14 +2,14 @@
 // list read again after an already-saved answer, and a card's Discard. Moved out of lineup-optimizer.js unchanged when that file
 // passed the 600-line cap (RULES.md R87, 2026-11-30); lineup-optimizer.js re-exports the public ones and wires the buttons.
 // `state`, `opt` and commit are lineup.js's; this file holds no state of its own.
-import { store } from "./state.js?v=1ac50c01cf";
-import { batchBuild } from "./lineup-builds.js?v=1ac50c01cf";
-import { postLineup, getLineups } from "./api.js?v=1ac50c01cf";
-import { saveOutcome, isAlreadySavedAnswer } from "./save-outcome.js?v=1ac50c01cf"; // Save and Save all never refuse a lineup already saved (Adam 6:30 PM 11-09)
-import { state, opt, commit } from "./lineup.js?v=1ac50c01cf";
-import { cardIsSaved, savedOfActiveSlate } from "./lineup-view.js?v=1ac50c01cf";
-import { discardClassicLineups } from "./classic-kept-builds.js?v=1ac50c01cf"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
-import { savedSetKeys, uniqueSavedName, slotsForSave } from "./lineup-optimizer-request.js?v=1ac50c01cf";
+import { store } from "./state.js?v=fbfcf83460";
+import { batchBuild } from "./lineup-builds.js?v=fbfcf83460";
+import { postLineup, getLineups } from "./api.js?v=fbfcf83460";
+import { saveOutcome, isAlreadySavedAnswer } from "./save-outcome.js?v=fbfcf83460"; // Save and Save all never refuse a lineup already saved (Adam 6:30 PM 11-09)
+import { state, opt, commit } from "./lineup.js?v=fbfcf83460";
+import { cardIsSaved, savedOfActiveSlate } from "./lineup-view.js?v=fbfcf83460";
+import { discardClassicLineups } from "./classic-kept-builds.js?v=fbfcf83460"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
+import { savedSetKeys, uniqueSavedName, slotsForSave } from "./lineup-optimizer-request.js?v=fbfcf83460";
 
 /** The tab (gpp, cash) whose batch holds card `uid`: the Lineups screen shows both tabs' builds. */
 export function tabOfUid(uid) {
