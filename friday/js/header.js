@@ -1,12 +1,13 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=6d16bad344";
-import { uploadCsv, isSampleMode } from "./api.js?v=6d16bad344";
-import { routeDkUpload } from "./dk-csv-kind.js?v=6d16bad344";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=6d16bad344";
-import { slateTileText } from "./state.js?v=6d16bad344";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=6d16bad344";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=04c8080c63";
+import { wireSlateDrawer } from "./slate-drawer.js?v=04c8080c63";
+import { uploadCsv, isSampleMode } from "./api.js?v=04c8080c63";
+import { routeDkUpload } from "./dk-csv-kind.js?v=04c8080c63";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=04c8080c63";
+import { slateTileText } from "./state.js?v=04c8080c63";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=04c8080c63";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -531,8 +532,7 @@ export function shortSlateText(text) {
 /** One slate tile: its short words, with the full text as the hover. `attrs` is trusted markup. */
 function tileHtml(cls, attrs, full) {
   const short = shortSlateText(full);
-  const hover = short === full ? "" : ` title="${escapeHtml(full)}"`;
-  return `<button type="button" class="mode-tile${cls}" ${attrs}${hover}>${escapeHtml(short)}</button>`;
+  return `<button type="button" class="mode-tile${cls}" ${attrs} title="${escapeHtml(full)}">${escapeHtml(short)}</button>`;
 }
 
 // Second slates (D57): `slates` is the board's list (a missing list is empty), one tile each, "Afternoon · 4 games",
@@ -602,7 +602,8 @@ export function renderModeRow(
     .join("");
   container.innerHTML = `
     <div class="mode-row-inner">
-      ${tilesHtml}
+      <button type="button" class="slate-now" aria-expanded="false"><span></span> ▾</button>
+      <div class="slate-drawer">${tilesHtml}<button type="button" class="slate-go" disabled>Go</button></div>
       <label class="mode-tile mode-upload-tile">
         Upload Showdown
         <input type="file" id="sd-csv-input" accept=".csv,text/csv" hidden />
@@ -618,6 +619,7 @@ export function renderModeRow(
   container.querySelectorAll("[data-sd-key]").forEach((el) => {
     el.addEventListener("click", () => onSelectShowdown?.(el.dataset.sdKey));
   });
+  wireSlateDrawer(container);
   const fileInput = container.querySelector("#sd-csv-input");
   fileInput?.addEventListener("change", async () => {
     const file = fileInput.files?.[0];

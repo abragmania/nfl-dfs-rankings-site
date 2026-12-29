@@ -4,15 +4,15 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=d0c04f91bb";
-import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=d0c04f91bb";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=d0c04f91bb";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=d0c04f91bb";
-import { playerLineHtml } from "./player-row.js?v=d0c04f91bb";
-import { posPillHtml } from "./showdown/table.js?v=d0c04f91bb"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=d0c04f91bb";
-import { sourceIsTicked } from "./sources-page-html.js?v=d0c04f91bb"; // the one tick predicate (the Sources page and the Showdown tables use it too)
-import { newMarkHtml } from "./new-lineups.js?v=d0c04f91bb";
+import { escapeHtml, dec1 } from "./format.js?v=9a06880300";
+import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=9a06880300";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=9a06880300";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=9a06880300";
+import { playerLineHtml } from "./player-row.js?v=9a06880300";
+import { posPillHtml } from "./showdown/table.js?v=9a06880300"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=9a06880300";
+import { sourceIsTicked } from "./sources-page-html.js?v=9a06880300"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { newMarkHtml } from "./new-lineups.js?v=9a06880300";
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -403,6 +403,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=d0c04f91bb"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=9a06880300"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=d0c04f91bb";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=9a06880300";

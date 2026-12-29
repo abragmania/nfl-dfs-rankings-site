@@ -149,7 +149,7 @@
   .nl .top #top-slates::-webkit-scrollbar{display:none}
   .nl .top #top-slates .mode-row{display:block}
   .nl .top #top-slates .mode-row-inner{display:flex;flex-wrap:nowrap;width:max-content}
-  .nl .top #top-slates .mode-row-inner>*{flex:0 0 auto;white-space:nowrap}
+  .nl .top #top-slates .mode-row-inner .mode-tile{flex:0 0 auto;white-space:nowrap}
   .nl .top .header-actions{order:4;flex:1 1 100%;flex-wrap:nowrap;min-width:0;align-items:center}
   #classic-header .top>.header-actions{order:4} /* outranks the wide screen's order:1 (an id rule), so the buttons row sits under the slates */
   .nl .top .header-actions>*{flex:0 0 auto}

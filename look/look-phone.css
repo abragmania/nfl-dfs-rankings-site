@@ -193,8 +193,8 @@
   html body #lineup-mount .work{row-gap:0.125rem}
   html body .nl .opt .opt-phone-toggle{padding-left:0.3125rem;padding-right:0.3125rem}
   html body #classic-header .top{padding-top:0.25rem}
-  html body #classic-header #top-slates .mode-row-inner>*{min-height:1.75rem;height:1.75rem;padding-top:0;padding-bottom:0}
-  html body #classic-header #top-slates .mode-row-inner>.mode-upload-tile{display:flex;align-items:center}
+  html body #classic-header #top-slates .mode-row-inner .mode-tile{min-height:1.75rem;height:1.75rem;padding-top:0;padding-bottom:0}
+  html body #classic-header #top-slates .mode-row-inner .mode-upload-tile{display:flex;align-items:center}
   html body #classic-header .header-actions>.pull-group>.upload-info *{font-size:0.625rem}
 }
 /* A phone's Optimizer and Columns list: a finger's height (32px as drawn). */
@@ -214,7 +214,7 @@
 @media (max-width:599px) and (orientation:portrait){
   html body #classic-header .top{padding-top:0.125rem;padding-bottom:0.125rem;row-gap:1px}
   html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.themes button){min-height:2.125rem}
-  html body #classic-header #top-slates .mode-row-inner>*{min-height:2.125rem;height:2.125rem}
+  html body #classic-header #top-slates .mode-row-inner .mode-tile{min-height:2.125rem;height:2.125rem}
   html body #classic-header .top>.themes{margin-top:-0.125rem;margin-bottom:-0.125rem}
   html body #classic-header .header-actions>.pull-group>.upload-info *{line-height:1.2;padding-top:0;padding-bottom:0}
 }
@@ -223,7 +223,7 @@
    switch); the game tiles put their two teams side by side, and the game-details link is a narrow column beside them instead of a line under them. */
 @media (max-width:599px) and (orientation:portrait){
   html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.themes button){min-height:2rem}
-  html body #classic-header #top-slates .mode-row-inner>*{min-height:2rem;height:2rem}
+  html body #classic-header #top-slates .mode-row-inner .mode-tile{min-height:2rem;height:2rem}
   html body #classic-header .top>.header-actions:is(:has(>#tg-mode),:has(>.site-published)){display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem}
   html body #classic-header .header-actions>.site-published{order:-3;flex:0 0 auto;max-width:3.25rem;white-space:normal;font-size:0.5625rem;line-height:1.2}
   html body #classic-header .header-actions>#tg-mode{order:-2;flex:0 0 auto;flex-direction:row;margin:0}

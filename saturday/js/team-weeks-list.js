@@ -1,7 +1,7 @@
 // The team list at the left of the "Team by week" screen: every team's weeks in small bars, its season and last-three
 // ranks, and the change between them.
-import { escapeHtml } from "./format.js?v=d0c04f91bb";
-import { teamLogoHtml } from "./player-row.js?v=d0c04f91bb";
+import { escapeHtml } from "./format.js?v=9a06880300";
+import { teamLogoHtml } from "./player-row.js?v=9a06880300";
 import {
   MEASURE,
   barPosition,
@@ -11,8 +11,8 @@ import {
   teamsOf,
   total,
   unitRows,
-} from "./team-weeks-core.js?v=d0c04f91bb";
-import { figure, rankTone, tone } from "./team-weeks-parts.js?v=d0c04f91bb";
+} from "./team-weeks-core.js?v=9a06880300";
+import { figure, rankTone, tone } from "./team-weeks-parts.js?v=9a06880300";
 
 // What the list ranks by.
 const LIST_METRICS = {
