@@ -5,10 +5,10 @@
 //
 // The controller (createPlayerCardController) is DOM-free: it takes a `view` and the data calls as arguments, so
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
-import { getPlayerCard } from "./api.js?v=30d55486c1";
-import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=30d55486c1";
-import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=30d55486c1";
-import { crossedNoteHtml } from "./limit-cross.js?v=30d55486c1";
+import { getPlayerCard } from "./api.js?v=75f062520b";
+import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=75f062520b";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=75f062520b";
+import { crossedNoteHtml } from "./limit-cross.js?v=75f062520b";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
@@ -149,6 +149,12 @@ function buildView() {
   let whoNow = null;
   let returnTo = null; // the name that opened the card, and its player id for when a list redraw has replaced the element
   let returnId = null;
+  // The older games stay open through a redraw of the same card, and close with it.
+  content.addEventListener("click", (e) => {
+    if (!e.target?.closest?.("[data-card-log]")) return;
+    dialog.classList.add("pc-all");
+    dialog.focus({ preventScroll: true });
+  });
   // A photo that does not load becomes the initials badge (error does not bubble, so it is caught on the way down).
   content.addEventListener(
     "error",
@@ -169,6 +175,7 @@ function buildView() {
       whoNow = who;
       const wasShown = !backdrop.hidden;
       if (!wasShown) {
+        dialog.classList.remove("pc-all");
         returnTo = document.activeElement;
         returnId = who?.id ?? null;
       }
@@ -286,7 +293,9 @@ export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf, controls = 
         e.stopPropagation();
         controller.close();
       } else if (e.key === "Tab") {
-        const stops = [...view.dialog.querySelectorAll("button:not([disabled]), a[href], input")];
+        const stops = [...view.dialog.querySelectorAll("button:not([disabled]), a[href], input, summary")].filter(
+          (el) => el.tagName === "SUMMARY" || !el.closest?.("details:not([open])"),
+        );
         if (!stops.length) return;
         const first = stops[0];
         const last = stops[stops.length - 1];

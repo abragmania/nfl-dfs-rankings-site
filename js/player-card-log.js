@@ -3,7 +3,7 @@
 // gameLogTableHtml), a read-only copy under D6 as amended 2026-10-18. Differences: the rows come already built by
 // server/playercard/build.js (so DraftKings points arrive as `dk`, not computed here), a game with no box score is a
 // dash rather than a row of zeros, and only the three DraftKings families exist.
-import { escapeHtml } from "./format.js?v=fbfcf83460";
+import { escapeHtml } from "./format.js?v=11c6bff6e3";
 
 const dash = "—";
 const col = (c) => (s) => s[c] ?? 0; // the log keeps only non-zero numbers, so a stat missing from a played game's line is a real 0
@@ -45,6 +45,9 @@ export const GAMELOG_FAMILIES = {
   ],
 };
 
+/** How many games he played show before the rest are asked for (design review C2); a missed game between them shows too. */
+export const RECENT_GAMES = 5;
+
 const one = (n) => Number(n).toFixed(1);
 
 function totalsRowHtml(cols, log) {
@@ -62,7 +65,7 @@ function totalsRowHtml(cols, log) {
   const partial = short
     ? ` title="${escapeHtml(`Counts the ${t.dkGames} of his ${t.games} games that have a box score on file`)}"`
     : "";
-  return `<tfoot><tr class="pc-log-total"><td>Total</td><td${partial}>${short ? `${t.dkGames} of ${t.games}` : t.games} G</td><td title="Season snap share, NFLDepthCharts team file">${snap}</td>${cells}<td class="pc-log-dk"${partial}>${dk}</td></tr></tfoot>`;
+  return `<tfoot><tr class="pc-log-total"><td>Total</td><td${partial}>${short ? `${t.dkGames} of ${t.games}` : t.games} G</td><td class="pc-log-dk"${partial}>${dk}</td><td title="Season snap share, NFLDepthCharts team file">${snap}</td>${cells}</tr></tfoot>`;
 }
 
 /** The table for `log` (data.gameLog of the player-card answer); a sentence when he has no games on file. */
@@ -71,25 +74,32 @@ export function gameLogTableHtml(log) {
   if (!cols) return `<div class="pc-empty">No game log for this position.</div>`;
   if (!log.entries.length)
     return `<div class="pc-empty">No ${escapeHtml(log.season)} regular-season games on file for him yet.</div>`;
-  const head = `<th>Wk</th><th>Opp</th><th title="Share of his team's snaps in the game">Snap %</th>${cols.map(([h]) => `<th>${escapeHtml(h)}</th>`).join("")}<th class="pc-log-dk" title="${escapeHtml(DK_TITLE)}">${DK_HEADING}</th>`;
+  const head = `<th>Wk</th><th>Opp</th><th class="pc-log-dk" title="${escapeHtml(DK_TITLE)}">${DK_HEADING}</th><th title="Share of his team's snaps in the game">Snap %</th>${cols.map(([h]) => `<th>${escapeHtml(h)}</th>`).join("")}`;
+  const fifth = log.entries.filter((g) => g.played)[RECENT_GAMES - 1];
+  const shown = fifth ? log.entries.indexOf(fifth) + 1 : log.entries.length;
   const clubOf = (g) => g.withTeam ?? log.club;
   const body = log.entries
     .map((g, i) => {
+      const old = i >= shown ? " pc-log-old" : "";
       const newer = i > 0 ? clubOf(log.entries[i - 1]) : null;
       const move =
         newer && clubOf(g) && newer !== clubOf(g)
-          ? `<tr class="pc-log-trade"><td colspan="${4 + cols.length}">Traded from ${escapeHtml(clubOf(g))} to ${escapeHtml(newer)}</td></tr>`
+          ? `<tr class="pc-log-trade${old}"><td colspan="${4 + cols.length}">Traded from ${escapeHtml(clubOf(g))} to ${escapeHtml(newer)}</td></tr>`
           : "";
       const club = g.opponent === "LA" ? "LAR" : g.opponent; // the stats files call the Rams LA; every other screen says LAR
       const opp = club ? `${g.away ? "@ " : "vs "}${club}` : dash;
       const lead = `<td>${escapeHtml(g.week)}</td><td>${escapeHtml(opp)}</td>`;
       if (!g.played)
-        return `${move}<tr class="pc-log-dnp">${lead}<td colspan="${2 + cols.length}">did not play</td></tr>`;
+        return `${move}<tr class="pc-log-dnp${old}">${lead}<td colspan="${2 + cols.length}">did not play</td></tr>`;
       const snap = `<td>${g.snapPct == null ? dash : escapeHtml(g.snapPct)}</td>`;
       const cells = cols.map(([, get]) => `<td>${g.stats ? escapeHtml(get(g.stats)) : dash}</td>`).join("");
-      return `${move}<tr>${lead}${snap}${cells}<td class="pc-log-dk">${g.dk == null ? dash : one(g.dk)}</td></tr>`;
+      return `${move}<tr${old ? ` class="${old.trim()}"` : ""}>${lead}<td class="pc-log-dk">${g.dk == null ? dash : one(g.dk)}</td>${snap}${cells}</tr>`;
     })
     .join("");
+  const more =
+    log.entries.length > shown
+      ? `<button type="button" class="pc-ctl pc-log-more" data-card-log>Show all ${log.entries.length} games</button>`
+      : "";
   const wide = cols.length >= 8 ? " pc-log-wide" : "";
-  return `<table class="pc-log-table${wide}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${totalsRowHtml(cols, log)}</table>`;
+  return `<table class="pc-log-table${wide}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${totalsRowHtml(cols, log)}</table>${more}`;
 }
