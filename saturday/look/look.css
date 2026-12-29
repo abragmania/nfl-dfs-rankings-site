@@ -950,3 +950,19 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 @keyframes strip-more{0%,96%{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent)}100%{-webkit-mask-image:none;mask-image:none}}
 /* A tablet's header buttons carry short words, so each row holds one line of text and the header stays two rows; the full words are the desktop's. */
 .nl .top .pn-short{display:none}
+/* Showdown Lineups: on a wide desktop the exposure list stands beside the cards and scrolls on its own, as the main slate's does. */
+@media (min-width:1181px){
+  #sd-lineups-panel.nl .sdl-exposure{max-height:calc(100dvh - var(--tabs-h,0px) - var(--sdl-bar-h,0px) - 0.75rem);overflow-y:auto;overscroll-behavior:contain}
+}
+/* Compare: the phone's Sort drop-down (look-phone.css shows it); and Top two right of the Summary where stacked lineups leave room (lineup-compare-wire.js). */
+:is(#lineups,.cp-sd) .cp-sort{display:none}
+html :is(#lineups,.cp-sd) .cp.cp-beside{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:1.25rem;align-items:start;justify-items:start}
+html :is(#lineups,.cp-sd) .cp.cp-beside .cp-row.cp-stack{display:contents}
+html :is(#lineups,.cp-sd) .cp.cp-beside .cp-tsec{grid-area:1/1}
+html :is(#lineups,.cp-sd) .cp.cp-beside .cp-hsec{grid-area:1/2}
+html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-self:stretch}
+/* ...and its table whole in that column: less room round the box and after each cell, or Value was cut behind a sideways scroll. */
+@media (min-width:1181px){
+  #sd-lineups-panel.nl .sdl-exposure .opt-exp-box{padding-left:0.25rem;padding-right:0.25rem}
+  #sd-lineups-panel.nl .opt-exp-table :is(th,td){padding-right:0.1875rem}
+}

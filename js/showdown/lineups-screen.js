@@ -1,19 +1,19 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=9db12abd54";
-import { nextExpSort } from "../lineup-exposure.js?v=9db12abd54";
-import { heightVar } from "../pin-list.js?v=9db12abd54";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=9db12abd54";
-import { uniqueSavedName } from "../lineup.js?v=9db12abd54";
-import { postShowdownLineup } from "./api.js?v=9db12abd54";
-import { requestFailureText } from "./read-json.js?v=9db12abd54";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=9db12abd54";
-import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=9db12abd54";
-import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=9db12abd54";
-import { cardMeterHtml } from "./optimizer-view.js?v=9db12abd54";
-import { saveExp } from "./view-memory.js?v=9db12abd54";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=9db12abd54";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=a0e751344f";
+import { nextExpSort, screenIs, onScreenChange, EXPOSURE_BESIDE, TABLET_SIDEWAYS } from "../lineup-exposure.js?v=a0e751344f";
+import { heightVar } from "../pin-list.js?v=a0e751344f";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=a0e751344f";
+import { uniqueSavedName } from "../lineup.js?v=a0e751344f";
+import { postShowdownLineup } from "./api.js?v=a0e751344f";
+import { requestFailureText } from "./read-json.js?v=a0e751344f";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=a0e751344f";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=a0e751344f";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=a0e751344f";
+import { cardMeterHtml } from "./optimizer-view.js?v=a0e751344f";
+import { saveExp } from "./view-memory.js?v=a0e751344f";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=a0e751344f";
 import {
   keptBuilds,
   keptNote,
@@ -26,8 +26,8 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=9db12abd54";
-import { takeWantedView } from "./lineups-nav.js?v=9db12abd54";
+} from "./lineups-store.js?v=a0e751344f";
+import { takeWantedView } from "./lineups-nav.js?v=a0e751344f";
 import {
   freshUi,
   controlBarHtml,
@@ -35,22 +35,22 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=9db12abd54";
-import { statusLineHtml } from "../row-message.js?v=9db12abd54";
-import { fitNames } from "../look-row.js?v=9db12abd54"; // NBA parity batch 7
-import { nextSort, wireSortFold } from "../lineup-sort.js?v=9db12abd54"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { openSetops } from "../lineup-view.js?v=9db12abd54";
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=9db12abd54";
+} from "./lineups-view.js?v=a0e751344f";
+import { statusLineHtml } from "../row-message.js?v=a0e751344f";
+import { fitNames } from "../look-row.js?v=a0e751344f"; // NBA parity batch 7
+import { nextSort, wireSortFold } from "../lineup-sort.js?v=a0e751344f"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { openSetops } from "../lineup-view.js?v=a0e751344f";
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=a0e751344f";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=9db12abd54"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=9db12abd54";
-import { wireSpots } from "../saved-spots.js?v=9db12abd54";
-import { showdownSpots } from "./sd-spots.js?v=9db12abd54"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=a0e751344f"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=a0e751344f";
+import { wireSpots } from "../saved-spots.js?v=a0e751344f";
+import { showdownSpots } from "./sd-spots.js?v=a0e751344f"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -88,6 +88,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   globalThis.window?.addEventListener?.("pagehide", flushGone);
 }
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
+onScreenChange([EXPOSURE_BESIDE, TABLET_SIDEWAYS], redraw);
 onPullFacts((kind) => {
   if (kind === "showdown") redraw();
 }); // NBA parity batch 8: a build header's "Built on the earlier pull" follows the last pull status
@@ -136,6 +137,7 @@ function viewData(hands) {
   return {
     board,
     ui,
+    wide: screenIs(EXPOSURE_BESIDE),
     builds: keptBuilds(key),
     note: keptNote(key),
     saved,
@@ -226,12 +228,16 @@ function paintBody() {
   fitNames(container);
 }
 
-/** The body's Save all (Recently generated) or ticked-lineups row (Saved) rides in the bar, wired already, so it never sits on a row of its own; the one of the last draw goes first. */
+/** The body's Save all (Recently generated) or ticked-lineups row (Saved) rides in the bar, wired already, so it never sits on a row of its own; the one of the last draw goes first.
+ *  On a sideways tablet Save all and Download all go on the line that names the build, when one build is on show (with more, they act on all of them and stay in the bar). */
 function seatActions(container) {
   const bar = container.querySelector("#sdl-bar");
   bar?.querySelectorAll?.(".sdl-actions, .dk-download").forEach((el) => el.remove());
   const actions = container.querySelector("#sdl-body")?.querySelector?.(".sdl-actions, .dk-download");
-  if (actions) bar?.append?.(actions);
+  if (!actions) return;
+  const heads = screenIs(TABLET_SIDEWAYS) ? container.querySelectorAll("#sdl-body .sdl-build-head") : [];
+  const onBuild = heads.length === 1 && actions.classList.contains("sdl-actions");
+  (onBuild ? heads[0] : bar)?.append?.(actions);
 }
 
 function wireBar(container, hands) {
@@ -300,7 +306,7 @@ function wireBody(body, hands) {
   body.querySelectorAll("[data-sdl-exposure]").forEach((btn) =>
     btn.addEventListener("click", () => {
       const open = btn.getAttribute?.("aria-pressed") === "true";
-      ui.expOpen = !open;
+      if (!screenIs(EXPOSURE_BESIDE)) ui.expOpen = !open; // beside the cards it never closes: the button only chooses the build
       ui.exposureBuild = btn.dataset.sdlExposure;
       paintBody();
     }),

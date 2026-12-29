@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=9db12abd54";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=9db12abd54";
-import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=9db12abd54";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=9db12abd54";
+import { escapeHtml } from "../format.js?v=a0e751344f";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=a0e751344f";
+import { optNotesHtml, bendsLineHtml } from "../lineup.js?v=a0e751344f";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=a0e751344f";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=9db12abd54"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=9db12abd54";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=9db12abd54";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=9db12abd54";
-import { numberLineups } from "../lineup-tags.js?v=9db12abd54";
-import { lineupModeOf } from "../lineup-cash.js?v=9db12abd54";
-import { lineupTotals } from "../lineup-totals.js?v=9db12abd54";
-import { statusLineHtml } from "../row-message.js?v=9db12abd54";
-import { playerFigures } from "./lineup-meter.js?v=9db12abd54";
-import { findRow } from "./lineup-saved.js?v=9db12abd54";
-import { noLineHtml } from "../no-picks.js?v=9db12abd54"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=a0e751344f"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=a0e751344f";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=a0e751344f";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=a0e751344f";
+import { numberLineups } from "../lineup-tags.js?v=a0e751344f";
+import { lineupModeOf } from "../lineup-cash.js?v=a0e751344f";
+import { lineupTotals } from "../lineup-totals.js?v=a0e751344f";
+import { statusLineHtml } from "../row-message.js?v=a0e751344f";
+import { playerFigures } from "./lineup-meter.js?v=a0e751344f";
+import { findRow } from "./lineup-saved.js?v=a0e751344f";
+import { noLineHtml } from "../no-picks.js?v=a0e751344f"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=9db12abd54"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=a0e751344f"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,9 +44,9 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=9db12abd54";
-import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=9db12abd54";
-import { openSetops } from "../lineup-view.js?v=9db12abd54";
+} from "./lineups-store.js?v=a0e751344f";
+import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=a0e751344f";
+import { openSetops } from "../lineup-view.js?v=a0e751344f";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -223,9 +223,11 @@ export function drawnNotes(notes) {
   ];
 }
 
-function buildHeadHtml(b, ui, exposureOn, discarded = 0, shownCount = b.lineups.length - discarded) {
+function buildHeadHtml(b, ui, exposureOn, discarded = 0, shownCount = b.lineups.length - discarded, pick = true) {
   const n = b.lineups.length - discarded;
-  const expBtn = `<button type="button" class="sdl-mini sdl-exp-btn${exposureOn ? " active" : ""}" data-sdl-exposure="${escapeHtml(b.id)}" aria-pressed="${exposureOn}" title="Show this build's exposure in the column on the left">Exposure</button>`;
+  const expBtn = pick
+    ? `<button type="button" class="sdl-mini sdl-exp-btn${exposureOn ? " active" : ""}" data-sdl-exposure="${escapeHtml(b.id)}" aria-pressed="${exposureOn}" title="Show this build's exposure in the column on the left">Exposure</button>`
+    : "";
   const remove =
     ui.confirmRemove === b.id
       ? `<span class="sdl-remove-ask" role="alertdialog" aria-label="${escapeHtml(REMOVE_QUESTION(n))}"><span>${escapeHtml(REMOVE_QUESTION(n))}</span><button type="button" class="sdl-mini danger" data-sdl-remove-yes="${escapeHtml(b.id)}">Remove</button><button type="button" class="sdl-mini" data-sdl-remove-no>Cancel</button></span>`
@@ -318,7 +320,9 @@ function recentBodyHtml(v) {
     of.items.length === of.build.lineups.length &&
     of.build.lineups.length === of.build.made &&
     of.build.made >= (of.build.marks?.asked ?? Infinity);
-  const exposure = ui.expOpen
+  const open = v.wide || ui.expOpen; // a wide desktop has the list beside the cards always, as the main slate
+  const pickable = !v.wide || shown.length > 1; // there, a build's button only chooses between builds
+  const exposure = open
     ? exposureHtml(
         kept(of.items),
         board,
@@ -359,7 +363,7 @@ function recentBodyHtml(v) {
         .join("");
       const bends =
         items.length === b.lineups.length && b.lineups.length === b.made ? bendsLineHtml(b.bends, b.made) : "";
-      return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, ui.expOpen && b.id === of.build.id, b.lineups.length - kept(b.lineups).length, kept(items).length)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
+      return `<section class="sdl-build" data-build="${escapeHtml(b.id)}">${buildHeadHtml(b, ui, open && b.id === of.build.id, b.lineups.length - kept(b.lineups).length, kept(items).length, pickable)}${buildInfoHtml(b)}<div class="opt-cards sdl-cards">${cards}</div>${bends}</section>`;
     })
     .join("");
   const unsaved = shown.reduce((n, { build: b, items }) => n + kept(items).filter((l) => !savedHere(b, l)).length, 0);
@@ -371,7 +375,7 @@ function recentBodyHtml(v) {
   const toast = gone.size
     ? `<div class="sdl-toast" role="status">${gone.size} discarded<button type="button" class="sdl-btn" data-sdl-undo>Undo</button></div>`
     : "";
-  return `${saveAllHtml(unsaved, v.busy, kept(all).length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}${moreCardsHtml(all.length - Math.min(all.length, v.cardCap ?? Infinity), v.cardStep)}</div></div>${toast}`;
+  return `${saveAllHtml(unsaved, v.busy, kept(all).length)}${barOf(ui, all.length, beforePick)}${stars}<div class="sdl-grid${open ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main">${blocks}${moreCardsHtml(all.length - Math.min(all.length, v.cardCap ?? Infinity), v.cardStep)}</div></div>${toast}`;
 }
 
 /** Save all unsaved (N, the shown cards not yet saved), moved into the bar once drawn (lineups-screen.js seatActions): each in its own build's mode (classic's Lineups button, Adam yes 6:30 PM 11-09), none when every shown card is saved; and Download all, every shown lineup in one file Adam uploads (rules repo 3:12 AM 12-25). Each build's header also has its own Download. */
@@ -432,8 +436,12 @@ function savedBodyHtml(v) {
     index,
     saved.lineups.filter((l) => modeMatches(lineupModeOf(l), ui.mode)).map((l) => l.slots),
   );
-  const exposure = `<button type="button" class="sdl-mini sdl-exp-btn${ui.expOpen ? " active" : ""}" data-sdl-exp-toggle aria-pressed="${Boolean(ui.expOpen)}">Exposure</button>${
-    ui.expOpen
+  const open = v.wide || ui.expOpen;
+  const toggle = v.wide
+    ? ""
+    : `<button type="button" class="sdl-mini sdl-exp-btn${ui.expOpen ? " active" : ""}" data-sdl-exp-toggle aria-pressed="${Boolean(ui.expOpen)}">Exposure</button>`;
+  const exposure = `${toggle}${
+    open
       ? exposureHtml(
           shown.map((l) => savedView(l, index)),
           board,
@@ -450,7 +458,7 @@ function savedBodyHtml(v) {
     total: shown.length,
     status: v.dk.status,
   });
-  return `${spTop}${dk}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid${ui.expOpen ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups"><div class="saved-lineups-list sdl-cards">${shown
+  return `${spTop}${dk}${barOf(ui, shown.length, typed.length)}${stars}<div class="sdl-grid${open ? "" : " sdl-exp-closed"}"><aside class="sdl-exposure">${exposure}</aside><div class="sdl-main" id="sd-saved-lineups"><div class="saved-lineups-list sdl-cards">${shown
     .slice(0, v.cardCap ?? Infinity)
     .map(cardOf)
     .join(

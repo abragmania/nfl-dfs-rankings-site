@@ -2,15 +2,30 @@
 // (`Seat` in Showdown, whose men have a `CPT` and a `FLEX` column, counted apart and never summed). It replaces classic's five boxes, one per position, and Showdown's two tables. A man's
 // name opens his player card (A7) and the small `Filter` button beside it is the only-lineups-with filter. The sort and the filter are the optimizer's page state (`opt.exp`, kept in the browser
 // by memory.js, A9). Pure helpers first (tests/exposure-table.test.mjs), then the markup.
-import { escapeHtml, pct1 } from "./format.js?v=539e145b6d";
-import { store } from "./state.js?v=539e145b6d";
-import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=539e145b6d";
-import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=539e145b6d";
-import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=539e145b6d"; // NBA parity batch 2 item 2: classic's figure formats
+import { escapeHtml, pct1 } from "./format.js?v=98e1831b84";
+import { store } from "./state.js?v=98e1831b84";
+import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=98e1831b84";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=98e1831b84";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=98e1831b84"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
 const LOOK_FIGURE_KEYS = ["salary", "proj", "value"];
+
+// The Lineups screens' layouts that move a control (both slates): a desktop wide enough for the exposure list beside the cards, and a tablet either way up.
+export const EXPOSURE_BESIDE = "(min-width: 1181px)";
+export const TABLET_SIDEWAYS =
+  "(pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: landscape)";
+export const TABLET_UPRIGHT =
+  "(pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: portrait)";
+
+export const screenIs = (query) => typeof matchMedia === "function" && matchMedia(query).matches;
+
+/** Runs `run` when the page crosses any of `queries` (the tablet turns, the window is widened), so what was placed for one layout is drawn again for the other. */
+export function onScreenChange(queries, run) {
+  if (typeof matchMedia !== "function") return;
+  for (const q of queries) matchMedia(q).addEventListener?.("change", run);
+}
 const FIG_TITLE = Object.freeze({
   salary: "Salary",
   proj: "Projected DraftKings points",

@@ -1,9 +1,9 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=f355ab60d8";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=f355ab60d8";
-import { logo } from "./look-row.js?v=f355ab60d8";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=43e5234ff8";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=43e5234ff8";
+import { logo } from "./look-row.js?v=43e5234ff8";
 import {
   shownCols,
   sortedRows,
@@ -14,7 +14,8 @@ import {
   headToHead,
   tagsOf,
   freshCompare,
-} from "./lineup-compare.js?v=f355ab60d8";
+  SORT_REVERSE,
+} from "./lineup-compare.js?v=43e5234ff8";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
@@ -81,7 +82,15 @@ function tableHtml(lineups, state, tags, opts) {
       return `<tr class="${state.col === r.l.key ? "hl" : ""}${picked ? " pk-on" : ""}" data-cmp="col" data-key="${escapeHtml(r.l.key)}"><td class="pk"><input type="checkbox" data-cmp="pick" data-key="${escapeHtml(r.l.key)}"${picked ? " checked" : ""} aria-label="Pick ${escapeHtml(r.l.name)} for head to head" title="Pick for head to head"></td>${tds}</tr>`;
     })
     .join("");
-  return `<div class="cp-scroll cp-tbox"><table class="cp-t cp-l"><thead><tr><th class="pk"></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  // A phone shows this in place of the row of sort words (look-phone.css).
+  const options = cols
+    .map(
+      (c) =>
+        `<option value="${c.k}"${state.sort === c.k ? " selected" : ""}>${escapeHtml(c.label)}${state.sort === c.k ? (state.dir < 0 ? " ▼" : " ▲") : ""}</option>`,
+    )
+    .join("");
+  const sortBox = `<label class="cp-sort">Sort <select data-cmp-sort>${options}<option value="${SORT_REVERSE}">Reverse order</option></select></label>`;
+  return `${sortBox}<div class="cp-scroll cp-tbox"><table class="cp-t cp-l"><thead><tr><th class="pk"></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 /** The man's cells shared by the grid and head to head: logo and name (sticky), then his Salary, Proj and Own (a dash with its reason when missing). */

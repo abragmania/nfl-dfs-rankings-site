@@ -6,20 +6,20 @@
 // cards' Save, Discard and Remove build in lineup-optimizer-saves.js, the exposure panel's sort and pick buttons in
 // lineup-optimizer-picks.js; this file keeps cash mode's basis and summary, Build, Stop, the notice and wireOptimizer, and
 // re-exports the moved public names so every caller still imports from here.
-import { store, activeSlate, activeSlateRows, activeSlateGames, slateDisplayName } from "./state.js?v=9db12abd54";
-import { newBuildId } from "./lineup-builds.js?v=9db12abd54";
-import { revealBuilt } from "./look-lineups.js?v=9db12abd54";
-import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js?v=9db12abd54"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
-import { compareState } from "./lineup-filter.js?v=9db12abd54";
-import { wireQbStacks } from "./lineup-qb-stacks.js?v=9db12abd54";
-import { postLineupGenerate, stopLineupGenerate, canStopLineupGenerate } from "./api.js?v=9db12abd54";
-import { afterBuildingDelay, goSitsBelow, stopFailure, goWordsFor } from "./lineup-stop.js?v=9db12abd54";
-import { createNoticeController } from "./build-notice.js?v=9db12abd54"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Build row is off screen
-import { ruleOn, countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "./lineup-settings.js?v=9db12abd54";
-import { answerTone } from "./row-message.js?v=9db12abd54";
-import { wireLimitBox, flushOpenLimit, limitRefusals } from "./limit-box.js?v=9db12abd54"; // A3: the Min % and Max % boxes
-import { limitsCrossed } from "./limit-cross.js?v=9db12abd54"; // item 18: the row says `Min is above Max`
-import { boardHasMedians, buildCashSettings, CASH_NO_MEDIAN_TEXT, CASH_UNKNOWN_BASIS_TEXT } from "./lineup-cash.js?v=9db12abd54";
+import { store, activeSlate, activeSlateRows, activeSlateGames, slateDisplayName } from "./state.js?v=a0e751344f";
+import { newBuildId } from "./lineup-builds.js?v=a0e751344f";
+import { revealBuilt } from "./look-lineups.js?v=a0e751344f";
+import { nextSort, LOOK_SORT_KEYS } from "./lineup-sort.js?v=a0e751344f"; // Adam 2026-10-17: sort options; the `Popularity` key is stored as "geo"
+import { compareState } from "./lineup-filter.js?v=a0e751344f";
+import { wireQbStacks } from "./lineup-qb-stacks.js?v=a0e751344f";
+import { postLineupGenerate, stopLineupGenerate, canStopLineupGenerate } from "./api.js?v=a0e751344f";
+import { afterBuildingDelay, goSitsBelow, stopFailure, goWordsFor } from "./lineup-stop.js?v=a0e751344f";
+import { createNoticeController } from "./build-notice.js?v=a0e751344f"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Build row is off screen
+import { ruleOn, countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "./lineup-settings.js?v=a0e751344f";
+import { answerTone } from "./row-message.js?v=a0e751344f";
+import { wireLimitBox, flushOpenLimit, limitRefusals } from "./limit-box.js?v=a0e751344f"; // A3: the Min % and Max % boxes
+import { limitsCrossed } from "./limit-cross.js?v=a0e751344f"; // item 18: the row says `Min is above Max`
+import { boardHasMedians, buildCashSettings, CASH_NO_MEDIAN_TEXT, CASH_UNKNOWN_BASIS_TEXT } from "./lineup-cash.js?v=a0e751344f";
 import {
   state,
   opt,
@@ -39,7 +39,7 @@ import {
   qbStacksForRequest,
   qbGlobals,
   setMode,
-} from "./lineup.js?v=9db12abd54";
+} from "./lineup.js?v=a0e751344f";
 import {
   heldSplit,
   optSummaryText,
@@ -48,10 +48,10 @@ import {
   varianceLine,
   STACK_INERT_TITLE,
   openSetops,
-} from "./lineup-view.js?v=9db12abd54";
-import { requestTab } from "./lineup-tabs.js?v=9db12abd54"; // Part F: the GPP | Cash click's gate
-import { variancePosProblem, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=9db12abd54"; // GPP variance per position (Adam 2026-11-11)
-import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js?v=9db12abd54"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+} from "./lineup-view.js?v=a0e751344f";
+import { requestTab } from "./lineup-tabs.js?v=a0e751344f"; // Part F: the GPP | Cash click's gate
+import { variancePosProblem, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=a0e751344f"; // GPP variance per position (Adam 2026-11-11)
+import { slateParts, splitLive, wireCountRules } from "./lineup-count-rules.js?v=a0e751344f"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   usableLineupRules,
   incompleteNotes,
@@ -59,9 +59,9 @@ import {
   playerView,
   markRulesOff,
   lrUi,
-} from "./lineup-if-rules.js?v=9db12abd54"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
-import { noForRequest, noNamesOf } from "./no-picks.js?v=9db12abd54"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
-import { keepClassicBuild } from "./classic-kept-builds.js?v=9db12abd54"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
+} from "./lineup-if-rules.js?v=a0e751344f"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { noForRequest, noNamesOf } from "./no-picks.js?v=a0e751344f"; // Monday 11-23 item 4: NBA's NO; NBA parity batch 3: the batch keeps its NO names
+import { keepClassicBuild } from "./classic-kept-builds.js?v=a0e751344f"; // NBA parity batch 11 (rules repo 1:17 PM 11-29): builds kept on the server
 // The R87 split's three files (see the head): imported last, so every module above loads in the order it did before the split.
 import {
   parsePct,
@@ -82,9 +82,9 @@ import {
   pctsOf,
   buildGeneratePayload,
   slateKeyOf,
-} from "./lineup-optimizer-request.js?v=9db12abd54";
-import { saveGenerated, discardGenerated } from "./lineup-optimizer-saves.js?v=9db12abd54";
-import { wireExposureSort, wirePickButtons, currentRowById } from "./lineup-optimizer-picks.js?v=9db12abd54";
+} from "./lineup-optimizer-request.js?v=a0e751344f";
+import { saveGenerated, discardGenerated } from "./lineup-optimizer-saves.js?v=a0e751344f";
+import { wireExposureSort, wirePickButtons, currentRowById } from "./lineup-optimizer-picks.js?v=a0e751344f";
 export {
   parseWhole,
   parsePct,
@@ -119,8 +119,8 @@ export {
   buildGenerateSettings,
   buildGeneratePayload,
   slotsForSave,
-} from "./lineup-optimizer-request.js?v=9db12abd54";
-export { tabOfUid, removeBuild, saveGeneratedUids, rereadSavedLineups } from "./lineup-optimizer-saves.js?v=9db12abd54";
+} from "./lineup-optimizer-request.js?v=a0e751344f";
+export { tabOfUid, removeBuild, saveGeneratedUids, rereadSavedLineups } from "./lineup-optimizer-saves.js?v=a0e751344f";
 export { currentRowById };
 
 // ---- Cash mode job 3b, 2026-10-17 (PROJECT.md Part 4 "Cash mode"; the pure pieces are in lineup-cash.js) ----

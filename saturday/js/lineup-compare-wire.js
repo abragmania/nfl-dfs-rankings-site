@@ -1,8 +1,8 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's wiring, for classic's Lineups tab and Showdown's. One delegated click
 // listener per screen box (the box keeps it across redraws, which replace only its markup) routes every data-cmp control through
 // lineup-compare.js compareClick; Escape goes back to the cards from whichever Compare screen is on show. Browser only.
-import { compareClick } from "./lineup-compare.js?v=539e145b6d";
-import { remPx } from "./rem-scale.js?v=539e145b6d"; // G71: the fixed gaps grow with the page's root size
+import { compareClick, sortChoice } from "./lineup-compare.js?v=98e1831b84";
+import { remPx } from "./rem-scale.js?v=98e1831b84"; // G71: the fixed gaps grow with the page's root size
 
 const wired = new WeakSet();
 const screens = new Set(); // { isOpen(), close() } of each screen that has a Compare view
@@ -24,7 +24,25 @@ export function wireCompare(root, { get, set, redraw }) {
     set(next);
     redraw();
   });
+  root.addEventListener("change", (ev) => {
+    const el = ev.target?.closest?.("[data-cmp-sort]");
+    if (!el || !root.contains(el)) return;
+    set(sortChoice(el.value, get()));
+    redraw();
+  });
   return true;
+}
+
+/** Stacked lineups (more than STACK_AT) still have Top two right of the Summary where both fit whole side by side (look.css .cp-beside). */
+function placeTopTwo(root) {
+  const cp = root.matches?.("[data-cmp-screen]") ? root : root.querySelector?.("[data-cmp-screen]");
+  if (!cp) return;
+  cp.classList.remove("cp-beside");
+  if (!cp.querySelector(".cp-row.cp-stack")) return;
+  const table = cp.querySelector(".cp-tbox"),
+    two = cp.querySelector(".cp-hbox");
+  if (!table || !two || table.scrollWidth > table.clientWidth + 1) return;
+  if (table.offsetWidth + two.offsetWidth + remPx(20) <= cp.clientWidth) cp.classList.add("cp-beside");
 }
 
 /** Escape closes a Compare screen that is on show, unless a dialog (a player's card) or a typing box has the key. `isOpen()`: on show now; `close()`: back to the cards. */
@@ -72,6 +90,7 @@ function endOnWholeCells(b) {
  *  Sizes again when the window changes size. Browser only; a page with no window does nothing. */
 export function sizeCompareBoxes(root) {
   if (typeof window === "undefined" || typeof root?.querySelectorAll !== "function") return;
+  placeTopTwo(root); // first: it moves where the grid starts
   for (const b of root.querySelectorAll(".cp-gbox")) {
     // head to head is short (two lineups' men and three totals): the stylesheet's height holds it
     if (!b.getBoundingClientRect) continue;

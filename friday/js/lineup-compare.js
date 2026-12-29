@@ -8,7 +8,7 @@
 // name: QB ... FLEX, or CPT), cpt (true in a Showdown Captain seat), salary, proj, own (the figures of his seat in this lineup, as its card
 // shows them), fig: { salary, proj, own } (the figures his grid row shows: classic the same, Showdown his FLEX ones), game (a label, or null) }.
 // A figure a lineup or a man does not carry is null and shows as a dash with its reason, never 0 (router Data rules).
-import { lookTotals } from "./look-adapter.js?v=f355ab60d8";
+import { lookTotals } from "./look-adapter.js?v=43e5234ff8";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -235,6 +235,15 @@ export function headToHead(sel) {
     shared: rows.filter((r) => r.shared).length,
     differ: rows.filter((r) => !r.shared).length,
   };
+}
+
+/** The phone's Sort drop-down value that stands for tapping the lit sort word again. */
+export const SORT_REVERSE = "reverse";
+
+/** The drop-down's choice as the sort word it stands for: another column is a click on its word, SORT_REVERSE a second click on the lit one. */
+export function sortChoice(value, state) {
+  const s = state ?? freshCompare();
+  return compareClick({ cmp: "sort", k: value === SORT_REVERSE ? s.sort : value }, s);
 }
 
 /** A click on a Compare control (its dataset: cmp = show | sort | pick | col | clear, with v, k or key); the new state, the same object when not ours. */
