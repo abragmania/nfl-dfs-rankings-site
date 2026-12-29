@@ -4,10 +4,10 @@
 // The fit is not touched: the curves come in as loaded. Built in the build's worker (../lib/build-worker.js) from plain
 // data, since a function cannot cross into a worker: the engine's rows (lineupRows of the served board, the same rows
 // the meter reads), the board's game line, the checked curves and the field size. Pure: no files.
-import { ownershipHalf, projectionHalf, zFor } from "./meter-answer.js?v=01bb536e5c";
-import { swapMeasurer } from "./field-figures.js?v=01bb536e5c";
-import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=01bb536e5c";
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=01bb536e5c";
+import { ownershipHalf, projectionHalf, zFor } from "./meter-answer.js?v=e0b86793a9";
+import { swapMeasurer } from "./field-figures.js?v=e0b86793a9";
+import { SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=e0b86793a9";
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=e0b86793a9";
 
 /**
  * The engine's arguments for a GPP-mode run, from the plain ones that crossed into the worker: args.gpp ({ curves, field,
