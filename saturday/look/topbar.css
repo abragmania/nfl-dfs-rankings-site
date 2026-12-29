@@ -1,8 +1,28 @@
 /* The top bar on a desktop, one row as NBA's board has it (Adam 12-29): the slates, the two pages he works in as big buttons, the rest as small groups under a
    label, and freshness beside Pull now. A phone, a tablet and a narrow window keep the bar the older sheets draw. */
 .nl .top .tab-grp, .nl .top .more, .nl .top .more-menu { display: contents; }
-.nl .top .slate-drawer { display: contents; }
-.nl .top :is(#more-btn, .more-only, .slate-now, .slate-go) { display: none; }
+.nl .top :is(#more-btn, .more-only) { display: none; }
+
+/* The slates: the one on screen, and a drawer where a press only picks and Go changes it (js/slate-drawer.js). */
+html body #classic-header .top .mode-row-inner { display: block; position: relative; padding: 0; }
+html body #classic-header .top .slate-now { display: block; height: 1.875rem; padding: 0 0.625rem; border: 1px solid var(--am); border-radius: 0.375rem; background: color-mix(in srgb, var(--am) 18%, var(--p)); font: 700 0.8125rem/1 "Space Grotesk", sans-serif; color: var(--am); white-space: nowrap; cursor: pointer; }
+html body #classic-header .top .slate-now:hover { background: color-mix(in srgb, var(--am) 30%, var(--p)); }
+html body #classic-header .top .slate-drawer { display: none; position: absolute; left: 0; top: calc(100% + 0.5rem); z-index: 40; min-width: 15rem; flex-direction: column; gap: 0.25rem; padding: 0.375rem; border: 1px solid var(--ln); border-radius: 0.5rem; background: var(--p2); box-shadow: 0 0.75rem 1.5rem #0008; }
+html body #classic-header .top .slate-drawer.open { display: flex; }
+html body #classic-header .top .slate-drawer .mode-tile { display: flex; margin: 0; padding: 0 0.625rem; border: 1px solid; border-radius: 0.375rem; font: 600 0/1 "Space Grotesk", sans-serif; color: var(--tx); cursor: pointer; align-items: center; width: 100%; height: 2.125rem; border-color: transparent; background: none; text-align: left; white-space: nowrap; }
+html body #classic-header .top .slate-drawer .mode-tile::before { content: attr(title); font-size: 0.875rem; }
+html body #classic-header .top .slate-drawer .mode-tile:hover { background: color-mix(in srgb, var(--tx) 9%, transparent); border-color: transparent; }
+html body #classic-header .top .slate-drawer .mode-tile.active { color: var(--am); }
+html body #classic-header .top .slate-drawer .mode-tile.active::after { content: "on screen"; margin-left: auto; padding-left: 1rem; font: 500 0.6875rem/1 "JetBrains Mono", monospace; color: var(--mu); }
+html body #classic-header .top .slate-drawer .mode-tile.picked { border-color: var(--am); background: color-mix(in srgb, var(--am) 18%, transparent); color: var(--tx); }
+html body #classic-header .top .slate-go { display: block; height: 2.25rem; margin-top: 0.25rem; border: 0; border-radius: 0.375rem; background: var(--am); color: var(--bg); font: 700 0.9375rem/1 "Space Grotesk", sans-serif; cursor: pointer; }
+html body #classic-header .top .slate-go:disabled { background: color-mix(in srgb, var(--tx) 11%, var(--p)); color: var(--mu); cursor: default; }
+/* A finger needs taller rows, and the drawer hangs below a strip that used to scroll sideways. */
+@media (pointer: coarse), (max-width: 599px) {
+  html body #classic-header .top #top-slates#top-slates .slate-drawer :is(.mode-tile, .slate-go) { height: 2.75rem; min-height: 2.75rem; }
+}
+html body #classic-header .top #top-slates#top-slates .slate-drawer .mode-tile { font-size: 0; } /* its full name is drawn from the title */
+html body #classic-header .top #top-slates { overflow: visible; }
 
 @media (min-width: 1400px) and (pointer: fine) {
   html body #classic-header .top { flex-wrap: wrap; align-items: flex-end; gap: 0.375rem 0.75rem; padding: 0.5rem 0; }
@@ -36,21 +56,7 @@
   }
   html body #classic-header .top :is(.tab-btn, .tg-mode-btn, .themes button, #more-btn):hover { border-color: var(--am); color: var(--tx); }
 
-  /* The slates: the one on screen, and a drawer where a press only picks and Go changes it (js/slate-drawer.js). */
   html body #classic-header .top > #top-slates { order: 2; }
-  html body #classic-header .top .mode-row-inner { display: block; position: relative; padding: 0; }
-  html body #classic-header .top .slate-now { display: block; height: 1.875rem; padding: 0 0.625rem; border: 1px solid var(--am); border-radius: 0.375rem; background: color-mix(in srgb, var(--am) 18%, var(--p)); font: 700 0.8125rem/1 "Space Grotesk", sans-serif; color: var(--am); white-space: nowrap; cursor: pointer; }
-  html body #classic-header .top .slate-now:hover { background: color-mix(in srgb, var(--am) 30%, var(--p)); }
-  html body #classic-header .top .slate-drawer { display: none; position: absolute; left: 0; top: calc(100% + 0.5rem); z-index: 40; min-width: 15rem; flex-direction: column; gap: 0.25rem; padding: 0.375rem; border: 1px solid var(--ln); border-radius: 0.5rem; background: var(--p2); box-shadow: 0 0.75rem 1.5rem #0008; }
-  html body #classic-header .top .slate-drawer.open { display: flex; }
-  html body #classic-header .top .slate-drawer .mode-tile { display: flex; margin: 0; padding: 0 0.625rem; border: 1px solid; border-radius: 0.375rem; font: 600 0/1 "Space Grotesk", sans-serif; color: var(--tx); cursor: pointer; align-items: center; width: 100%; height: 2.125rem; border-color: transparent; background: none; text-align: left; white-space: nowrap; }
-  html body #classic-header .top .slate-drawer .mode-tile::before { content: attr(title); font-size: 0.875rem; }
-  html body #classic-header .top .slate-drawer .mode-tile:hover { background: color-mix(in srgb, var(--tx) 9%, transparent); border-color: transparent; }
-  html body #classic-header .top .slate-drawer .mode-tile.active { color: var(--am); }
-  html body #classic-header .top .slate-drawer .mode-tile.active::after { content: "on screen"; margin-left: auto; padding-left: 1rem; font: 500 0.6875rem/1 "JetBrains Mono", monospace; color: var(--mu); }
-  html body #classic-header .top .slate-drawer .mode-tile.picked { border-color: var(--am); background: color-mix(in srgb, var(--am) 18%, transparent); color: var(--tx); }
-  html body #classic-header .top .slate-go { display: block; height: 2.25rem; margin-top: 0.25rem; border: 0; border-radius: 0.375rem; background: var(--am); color: var(--bg); font: 700 0.9375rem/1 "Space Grotesk", sans-serif; cursor: pointer; }
-  html body #classic-header .top .slate-go:disabled { background: color-mix(in srgb, var(--tx) 11%, var(--p)); color: var(--mu); cursor: default; }
   html body #classic-header .top .mode-upload-tile { display: none; } /* in More */
 
   /* The two pages he works in. */

@@ -1,6 +1,5 @@
 // The slates as one button and a drawer (Adam 12-29: "more like a drawer with a go button so no accidental clicks"). A press in the drawer only picks; Go is what
-// changes the slate. On a phone, a tablet or a narrow window the tiles are drawn as before (look/topbar.css hides the button and Go) and a press goes straight there.
-import { isDeskBar } from "./more-menu.js?v=3355562cc7";
+// changes the slate, on every screen.
 
 let open = false;
 let picked = null; // the picked tile's slate, by its own link or key, so a redraw of the row keeps it
@@ -44,7 +43,7 @@ export function wireSlateDrawer(row) {
     "click",
     (e) => {
       const tile = e.target.closest(".mode-tile");
-      if (!tile || goingThere || !isDeskBar()) return;
+      if (!tile || goingThere) return;
       e.stopPropagation();
       e.preventDefault();
       picked = idOf(tile);
@@ -65,7 +64,7 @@ export function wireSlateDrawer(row) {
   });
   if (!listening) {
     listening = true;
-    document.addEventListener("mousedown", (e) => {
+    document.addEventListener("pointerdown", (e) => {
       if (open && !row.contains(e.target)) close();
     });
     document.addEventListener("keydown", (e) => {

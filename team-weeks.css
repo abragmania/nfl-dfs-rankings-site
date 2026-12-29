@@ -211,12 +211,36 @@ span.tw-wk { font-weight: 700; }
   .tw-scroll { overflow-x: auto; }
   .tw-grid { min-width: calc(26.25rem + var(--tw-weeks) * 4rem); }
   .tw-heads { position: static; }
+  /* The names stay put while the weeks slide under them. */
+  .tw-row > :first-child { position: sticky; left: 0; z-index: 4; }
+  .nl .tw-row > :is(.tw-name, .tw-cname, .tw-blank), .tw-heads > :first-child { background: var(--p); }
+  .nl .tw-uname { background: var(--p); }
+  .nl .tw-row > :is(.tw-uname, .tw-name) { border-radius: 0; }
   .tw-vsweek { margin-left: 0; }
 }
 @media (max-width: 899px) {
   .tw-body { grid-template-columns: minmax(0, 1fr); }
-  .tw-list { position: static; max-height: 45vh; }
+  .tw-list { position: static; max-height: 38vh; }
   .nl .tw-chip, .nl .tw-item, .nl .tw-listhead button, .nl .tw-uname button, .nl .tw-name, .nl .tw-pairbox { min-height: 2.5rem; }
   .tw-stat .tw-c { height: 2.5rem; }
   .tw-pairbox { flex: 1; }
+}
+@media (max-width: 599px) {
+  .nl .tw-listtop .tw-chip { padding: 0.25rem 0.4375rem; font-size: 0.8125rem; }
+  .nl .tw-metrics .tw-chip { padding-left: 0.25rem; padding-right: 0.25rem; }
+  .tw-row { grid-template-columns: 8.75rem repeat(var(--tw-weeks), minmax(0, 1fr)) 0.25rem 6.5rem 6.5rem; }
+  .tw-grid { min-width: calc(23rem + var(--tw-weeks) * 4rem); }
+  .nl .tw-name { padding-left: 0.625rem; font-size: 0.75rem; line-height: 1rem; white-space: normal; text-align: left; }
+  .tw-uname b { font-size: 0.875rem; }
+  .tw-uname small { font-size: 0.75rem; }
+  .tw-cname { font-size: 0.8125rem; }
+  .nl .tw-uname button { gap: 0.125rem; padding-left: 0; }
+  .tw-info { margin: 0 0.125rem 0 0; width: 1rem; height: 1rem; font-size: 0.75rem; }
+  .nl .tw-uname button { min-width: 0; }
+  .tw-controls { margin-left: auto; }
+  .tw-who h2 { font-size: 1.125rem; line-height: 1.375rem; }
+  .tw-logo-big { width: 2.25rem; height: 2.25rem; }
+  .tw-vsweek { width: 100%; }
+  .tw-vshead { flex: 1 1 100%; flex-direction: row; justify-content: flex-start; gap: 0.5rem; }
+  .nl .tw-pairbox { flex: 1 1 100%; }
 }

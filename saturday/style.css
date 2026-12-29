@@ -1296,10 +1296,15 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .sd-spot { display: flex; flex-direction: column; gap: 0.5rem; }
 .sd-spot-verdict { font: 800 1.5rem/1.1 "Space Grotesk", sans-serif; color: var(--tone); white-space: nowrap; }
 .sd-spot-tiles { display: flex; gap: 0.5rem; }
-.sd-spot-tile { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.625rem 0.375rem; border: 2px solid var(--tone); border-radius: 0.375rem; background: color-mix(in srgb, var(--tone) 16%, var(--bg-elevated)); }
+.sd-spot-tile { container-type: inline-size; flex: 1 1 0; min-width: 0; padding: 0.5rem 0.625rem 0.375rem; border: 2px solid var(--tone); border-radius: 0.375rem; background: color-mix(in srgb, var(--tone) 16%, var(--bg-elevated)); }
 .sd-spot-fig { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
 .sd-spot-fig .sd-kf > i { color: var(--text-muted); }
 .sd-spot-word { font: 700 1rem/1.75rem "Space Grotesk", sans-serif; color: var(--tone); white-space: nowrap; }
+/* A tile too narrow for both (a phone): the word goes over its figure. */
+@container (max-width: 11.75rem) {
+  .sd-spot-fig { flex-direction: column-reverse; gap: 0; }
+  .sd-spot-fig .sd-kf > i { white-space: nowrap; }
+}
 .sd-spot-scale { display: block; margin-top: 0.75rem; }
 .sd-spot-bar { position: relative; display: flex; gap: 2px; }
 .sd-spot-bar > i { flex: 1; height: 0.5rem; background: color-mix(in srgb, var(--tone) 32%, var(--bg-elevated)); }

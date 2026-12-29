@@ -1,15 +1,15 @@
 // The "Team by week" tab: every team in a list at the left, the chosen team's defense (or offense) week by week at
 // the right, the chart and all rows on one set of week columns. Read only. The figures are team-weeks-core.js's; the
 // pieces are team-weeks-list.js, -matchup.js, -chart.js and -rows.js. This file keeps what is chosen and what acts on it.
-import { getTeamWeeks } from "./api.js?v=9a06880300";
-import { outForBuild } from "./out.js?v=9a06880300";
-import { activeSlateGames } from "./state.js?v=9a06880300";
-import { boardQuarterback, weekCells } from "./team-weeks-core.js?v=9a06880300";
-import { UNITS } from "./team-weeks-parts.js?v=9a06880300";
-import { listData, listHtml } from "./team-weeks-list.js?v=9a06880300";
-import { readoutHtml, titleHtml } from "./team-weeks-matchup.js?v=9a06880300";
-import { chartHtml } from "./team-weeks-chart.js?v=9a06880300";
-import { headsHtml, unitsHtml } from "./team-weeks-rows.js?v=9a06880300";
+import { getTeamWeeks } from "./api.js?v=74dec596f9";
+import { outForBuild } from "./out.js?v=74dec596f9";
+import { activeSlateGames } from "./state.js?v=74dec596f9";
+import { boardQuarterback, weekCells } from "./team-weeks-core.js?v=74dec596f9";
+import { UNITS } from "./team-weeks-parts.js?v=74dec596f9";
+import { listData, listHtml } from "./team-weeks-list.js?v=74dec596f9";
+import { readoutHtml, titleHtml } from "./team-weeks-matchup.js?v=74dec596f9";
+import { chartHtml } from "./team-weeks-chart.js?v=74dec596f9";
+import { headsHtml, unitsHtml } from "./team-weeks-rows.js?v=74dec596f9";
 
 // Kept for the visit.
 const view = {
@@ -77,7 +77,7 @@ function draw() {
 
   const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.f : null;
   const scrolled = panel.querySelector(".tw-items")?.scrollTop ?? 0;
-  const across = panel.querySelector(".tw-scroll")?.scrollLeft ?? 0;
+  const across = panel.querySelector(".tw-scroll")?.scrollLeft ?? null;
   const down = window.scrollY;
 
   let detail = "";
@@ -105,9 +105,17 @@ function draw() {
   light();
   panel.querySelector(".tw-items").scrollTop = scrolled;
   const box = panel.querySelector(".tw-scroll");
-  if (box) box.scrollLeft = across;
+  if (box) box.scrollLeft = across ?? latestWeeks(box);
   if (window.scrollY !== down) window.scrollTo(window.scrollX, down);
   if (focus) panel.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
+}
+
+/** Where the week columns start when they do not all fit: a tablet at the far end, a phone at the newest weeks, just short of the season's figures. */
+function latestWeeks(box) {
+  const end = box.scrollWidth - box.clientWidth;
+  if (end <= 0 || box.clientWidth > 600) return end;
+  const last = [...box.querySelectorAll(".tw-head[data-w]")].at(-1);
+  return last ? end - (box.scrollWidth - (last.getBoundingClientRect().right - box.getBoundingClientRect().left)) : end;
 }
 
 function chooseTeam(team) {
