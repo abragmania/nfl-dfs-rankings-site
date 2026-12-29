@@ -1,7 +1,7 @@
 // The one player row (RULES.md D80): every list that names a player draws him with these functions and never builds its own cell.
-import { escapeHtml, textColourFor, logoFor } from "./format.js?v=74dec596f9";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=74dec596f9";
-import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=74dec596f9";
+import { escapeHtml, textColourFor, logoFor } from "./format.js?v=0daf12fb35";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=0daf12fb35";
+import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=0daf12fb35";
 
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
@@ -138,23 +138,6 @@ export const fitsChipHtml = (pickAction, seatedCount) =>
   fitsChipShown(pickAction, seatedCount)
     ? `<span class="pbadge fitchip tap-tip" title="Fits an open seat within the salary you have left">Fits</span>`
     : "";
-
-/** The highest ownership on the slate's rows (percent), or null when no row has one: the Own bar's full width. */
-export function ownScaleMax(rows) {
-  let max = null;
-  for (const r of rows ?? []) {
-    const own = typeof r?.own === "number" && Number.isFinite(r.own) ? r.own : null;
-    if (own !== null && (max === null || own > max)) max = own;
-  }
-  return max !== null && max > 0 ? max : null;
-}
-
-/** The Own bar's width in percent of the cell: null for a missing ownership (no bar), 0 when it is 0 (or the slate has no figure). */
-export function ownBarPct(own, max) {
-  if (typeof own !== "number" || !Number.isFinite(own)) return null;
-  if (max == null || !(max > 0)) return 0;
-  return Math.max(0, Math.min(100, (own / max) * 100));
-}
 
 /** The men whose typed projection differs from TwoGun's number for him (at the one decimal both are shown to): [{id, name, typed, twogun}], none when TwoGun's number is not on the row. Pure. */
 export function checkListOf(rows) {

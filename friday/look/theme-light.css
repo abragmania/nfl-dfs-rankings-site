@@ -20,8 +20,8 @@ html[data-theme="light"] .nl .ip.t-solo,html[data-theme="light"] .nl .tot b.t-so
 html[data-theme="light"] .nl .ip.t-lit,html[data-theme="light"] .nl .tot b.t-lit{color:color-mix(in srgb,var(--tc) 45%,#000);text-shadow:none}
 html[data-theme="light"] .nl .ip.t-soft,html[data-theme="light"] .nl .tot b.t-soft{color:color-mix(in srgb,var(--tc) 45%,#000)}
 html[data-theme="light"] .nl .game.sel{background:linear-gradient(180deg,#fff3d6,var(--p))}
-html[data-theme="light"] .nl td.bar .b,html[data-theme="light"] .nl .capbar{background:#00000012}
-html[data-theme="light"] .nl td.val .b i,html[data-theme="light"] .nl td.own .b i,html[data-theme="light"] .nl .capbar i{box-shadow:none}
+html[data-theme="light"] .nl .capbar{background:#00000012}
+html[data-theme="light"] .nl .capbar i{box-shadow:none}
 html[data-theme="light"] .nl .logo{filter:drop-shadow(0 0 1px #00000059)}
 html[data-theme="light"] .nl .chipx{background:#0000000f}
 /* Tints written at dark strength. */

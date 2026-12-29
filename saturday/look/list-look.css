@@ -63,7 +63,6 @@
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj :is(.bump-fig, .editable-cell) { font-size: 0.9313rem; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td :is(.row-reset, .reset-icon) { position: static; transform: none; width: auto; height: auto; margin-left: 0.0625rem; padding: 0; font-size: 0.6875rem; } /* the x sits after a typed figure, never over its digits */
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj .bump-fig { min-width: 0; margin-right: 0; padding-right: 0.125rem; } /* so the x stays inside its column */
-  .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.own .b { display: none; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.own .v { min-width: 0; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.tags-cell { overflow: hidden; }
   .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.tags-cell * { white-space: nowrap; }
@@ -144,7 +143,6 @@
   .nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own),.nl #sd-pool-tbl #sd-tbody td:is(.sal, .proj, .own) :is(.v, .bump-fig, .editable-cell) { font-size: 0.8125rem; }
   .nl #sd-pool-tbl #sd-tbody td.proj :is(.bump-fig, .editable-cell) { min-width: 0; margin: 0; padding: 0; }
   .nl #sd-pool-tbl #sd-tbody td:has(.row-reset) { position: relative; } /* unanchored, the reset x landed up beside the filters */
-  .nl #sd-pool-tbl #sd-tbody td.own .b { display: none; }
   .nl #sd-pool-tbl #sd-thead th:not(.pl, .k-sal, .k-proj, .k-own) { display: none; }
   .nl #sd-pool-tbl #sd-tbody td:is(.k-pos, .bmp, .lim, .val), .nl #sd-pool-tbl #sd-tbody td.ctl:has(> button + button) { display: none; } /* the last is the Captain pair: the Captain list has both */
   .nl #sd-pool-tbl #sd-tbody td.ctl button { width: 100%; height: 2.125rem; min-width: 0; min-height: 0; margin: 0; padding: 0; font-size: 0.75rem; }
@@ -395,7 +393,6 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 /* A portrait tablet: the figures sit closer, so the bigger buttons do not push the last columns off the screen. */
 @media (pointer: coarse) and (min-width: 901px) and (max-width: 1100px) {
   .nl #thead th.num, .nl #tbody td.num, .nl #sd-thead th.num, .nl #sd-tbody td.num { padding-left: 0.125rem; padding-right: 0.125rem; }
-  .nl td.own .b { width: 1.25rem; margin-right: 0.1875rem; }
 }
 
 /* ===== The Optimizer's lineup slots on a desktop: narrower and taller (Adam 11:58 PM 12-26: the cells were too wide and not tall enough). Classic GPP, Cash and Showdown.

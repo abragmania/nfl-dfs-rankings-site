@@ -2,9 +2,9 @@
 // td.ctl, td.pl with .who / .l1 / .l2, td.num.sal, td.num.proj, td.num.bar.own, td.num.bar.val, td.bmp, td.lim), so the one look sheet (public/look/) draws both pools. Same columns as before
 // (no Lev, standard A2): Player, Sal, CPT Sal, Proj, CPT Proj, Own, CPT Own, Val (one column: Captain value is identical to FLEX value since Captain price and points are both 1.5x);
 // words per optimizer standard D1, 2026-11-03. The pool's cells carry the star and the typed Proj and Own editors through `hooks` (B2, B3; showdown/pool-edit.js).
-import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=03934bbbf4";
-import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=03934bbbf4";
-import { adamTouched } from "../out.js?v=03934bbbf4"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
+import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=ca73a24ca9";
+import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=ca73a24ca9";
+import { adamTouched } from "../out.js?v=ca73a24ca9"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
 import {
   playerLineHtml,
   showPos,
@@ -13,11 +13,11 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "../player-row.js?v=03934bbbf4";
-import { cardNameHtml } from "../lineup-card.js?v=03934bbbf4";
-import { chipTime } from "../card-gone.js?v=03934bbbf4"; // the one kickoff text
-import { sdShowAll } from "./show-all.js?v=03934bbbf4";
-import { rowWithGame } from "./lineup-slots.js?v=03934bbbf4";
+} from "../player-row.js?v=ca73a24ca9";
+import { cardNameHtml } from "../lineup-card.js?v=ca73a24ca9";
+import { chipTime } from "../card-gone.js?v=ca73a24ca9"; // the one kickoff text
+import { sdShowAll } from "./show-all.js?v=ca73a24ca9";
+import { rowWithGame } from "./lineup-slots.js?v=ca73a24ca9";
 
 /** The rows a Showdown list shows: every man with the Showdown's own `Show all players` on (C24: not classic's switch), else without the men listed out (D45). */
 export function shownRows(rows, showAll = sdShowAll(), { keepTouched = false } = {}) {
@@ -143,15 +143,8 @@ function hookedOwnHtml(row, isCpt, h) {
   return `<span title="${escapeHtml(title)}">${inner}</span>`;
 }
 
-/** The Own cell: the classic cell (the figure under a small bar, scaled as classic's: 30% fills it); a missing figure has no bar. */
-function ownBarCellHtml(valueNum, innerHtml) {
-  const n = typeof valueNum === "number" && Number.isFinite(valueNum) ? valueNum : null;
-  const bar =
-    n === null
-      ? `<span class="b off"></span>`
-      : `<span class="b"><i style="width:${Math.min(100, (n / 30) * 100).toFixed(0)}%"></i></span>`;
-  return `<td class="num bar own">${bar}<span class="v">${innerHtml}</span></td>`;
-}
+/** The Own cell: the classic cell. */
+const ownCellTd = (innerHtml) => `<td class="num bar own"><span class="v">${innerHtml}</span></td>`;
 
 /** G68: the classic pool's small dot (table.js markerHtml) after a figure TwoGun's copy joined by close match, `cell` "proj" (Proj, CPT Proj) or "own"
  *  (Own, CPT Own), drawn where row.tgClose (server/showdown/board-view.js withCloseMarks) says his figures of that kind are ticked; its hover names his spelling. */
@@ -182,12 +175,12 @@ function cellHtml(row, key, h) {
       return `<td class="num bar val"><span class="v">${h.valueCell ? h.valueCell(row) : gradedValueHtml(row)}</span></td>`;
     case "ownFlex":
       return hooked
-        ? ownBarCellHtml(h.figures(row, false).own, hookedOwnHtml(row, false, h) + closeMatchMarkHtml(row, "own"))
-        : ownBarCellHtml(row.ownFlex, ownCellHtml(row.ownFlex, row.ownHow) + closeMatchMarkHtml(row, "own"));
+        ? ownCellTd(hookedOwnHtml(row, false, h) + closeMatchMarkHtml(row, "own"))
+        : ownCellTd(ownCellHtml(row.ownFlex, row.ownHow) + closeMatchMarkHtml(row, "own"));
     case "ownCpt":
       return hooked
-        ? ownBarCellHtml(h.figures(row, true).own, hookedOwnHtml(row, true, h) + closeMatchMarkHtml(row, "own"))
-        : ownBarCellHtml(row.ownCpt, ownCellHtml(row.ownCpt, row.ownHow) + closeMatchMarkHtml(row, "own"));
+        ? ownCellTd(hookedOwnHtml(row, true, h) + closeMatchMarkHtml(row, "own"))
+        : ownCellTd(ownCellHtml(row.ownCpt, row.ownHow) + closeMatchMarkHtml(row, "own"));
     default:
       return h.ctlCell ? h.ctlCell(row, key) : "<td></td>"; // the pool's row controls (pool.js controlCellHtml)
   }

@@ -16,7 +16,6 @@
   .nl #thead th.k-cash{display:none}
   .nl #thead th,.nl #tbody td{display:block;width:auto!important;min-width:0;padding-left:0;padding-right:0;position:static;background-color:var(--p);box-sizing:border-box}
   .nl #thead th.k-val,.nl #thead th.k-pos,.nl #thead th.k-tg,.nl #thead th.k-tags,.nl #thead th.k-thumbs,.nl #thead th.k-lim,.nl #tbody td.val,.nl #tbody td.k-pos,.nl #tbody td.tg-col,.nl #tbody td.tags-cell,.nl #tbody td.bmp,.nl #tbody td.lim{display:none!important}
-  .nl #tbody td.own .b{display:none}
   .nl #tbody td.own{text-align:right}
   .nl #tbody td.ctl button{width:2rem;height:2rem}
   .nl #thead th.ctl:not(:first-child),.nl #tbody td.ctl:not(:first-child){order:1} /* the desktop's NBA order puts Lock, NO and Exclude before the name; a phone row keeps them at its end */

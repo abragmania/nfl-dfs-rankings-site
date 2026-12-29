@@ -2,11 +2,11 @@
 // (`Seat` in Showdown, whose men have a `CPT` and a `FLEX` column, counted apart and never summed). It replaces classic's five boxes, one per position, and Showdown's two tables. A man's
 // name opens his player card (A7) and the small `Filter` button beside it is the only-lineups-with filter. The sort and the filter are the optimizer's page state (`opt.exp`, kept in the browser
 // by memory.js, A9). Pure helpers first (tests/exposure-table.test.mjs), then the markup.
-import { escapeHtml, pct1 } from "./format.js?v=03934bbbf4";
-import { store } from "./state.js?v=03934bbbf4";
-import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=03934bbbf4";
-import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=03934bbbf4";
-import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=03934bbbf4"; // NBA parity batch 2 item 2: classic's figure formats
+import { escapeHtml, pct1 } from "./format.js?v=ca73a24ca9";
+import { store } from "./state.js?v=ca73a24ca9";
+import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=ca73a24ca9";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=ca73a24ca9";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=ca73a24ca9"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
@@ -159,10 +159,10 @@ export function nextExpSort(state, col, kind) {
   return { ...state, col, dir: expColumns(kind).find((c) => c.key === col)?.dir ?? "desc" };
 }
 
-/** The entries the filter keeps: a position (classic) or a seat (Showdown: the men who sit in it in some lineup). */
+/** The entries the filter keeps: a position (classic) or a seat (Showdown: the men who sit in it in some lineup, and a `w/o` man, who sits in neither). */
 export function filterExposure(entries, filter, kind) {
   if (filter === "All" || !filter) return entries;
-  if (kind === "seats") return entries.filter((e) => (filter === "CPT" ? e.cpt : e.flex));
+  if (kind === "seats") return entries.filter((e) => e.without || (filter === "CPT" ? e.cpt : e.flex));
   return entries.filter((e) => String(e.pos ?? "").toUpperCase() === filter);
 }
 
@@ -192,7 +192,7 @@ export function sortExposureEntries(entries, state, kind) {
     .map((x) => x.e);
 }
 
-/** The rows the table draws: only the men the Pos / Seat chip keeps (Adam 2026-11-15: on TE, no RB or WR, chosen or locked or not), the men the only-lineups-with filter has chosen first, then the rest,
+/** The rows the table draws: only the men the Pos / Seat chip keeps (Adam 2026-11-15: on TE, no RB or WR, chosen or locked or not), the men the only-lineups-with filter has chosen first, then the `w/o` men, then the rest,
  *  each group in the sort of `state`, nobody twice. `isChosen(key)` is the pick's test (keys: classic = the id, seats = "cpt:<id>" / "flex:<id>" where that seat exists); none = nothing chosen. */
 export function shownExposureEntries(entries, state, kind, isChosen = null) {
   const sorted = sortExposureEntries(entries ?? [], state, kind);
@@ -204,7 +204,16 @@ export function shownExposureEntries(entries, state, kind, isChosen = null) {
   };
   const kept = new Set(filterExposure(entries ?? [], state.filter, kind));
   const rows = sorted.filter((e) => kept.has(e));
-  return [...rows.filter(chosen), ...rows.filter((e) => !chosen(e))];
+  const rank = (e) => (chosen(e) ? 0 : e.without ? 1 : 2);
+  return [0, 1, 2].flatMap((n) => rows.filter((e) => rank(e) === n));
+}
+
+/** The entries with every `w/o` man kept in the list (Adam 12-28): no lineup on show holds him, so he is added at none, and his lit `w/o` button turns it off there. `keys`: the Without side;
+ *  `keyOf(entry)`: an entry's key on that side; `entryOf(key)`: his entry from the board (id, name, team...). Pure. */
+export function withWithoutMen(entries, keys, keyOf, entryOf) {
+  const held = new Set(entries.map((e) => String(keyOf(e))));
+  const added = [...new Set((keys ?? []).map(String))].filter((k) => !held.has(k));
+  return [...entries, ...added.map((k) => ({ ...entryOf(k), without: true }))];
 }
 
 /** Classic's entries: the per-position lists of exposureOfLineups, one flat list, each carrying his position. */

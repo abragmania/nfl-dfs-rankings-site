@@ -685,7 +685,6 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .sd-opt .opt-results .opt-note{font-size:0.6875rem;color:var(--mu)}
 /* The pool's column widths and row height are list-look.css's (fixed columns, NBA's sizes). */
 @media (min-width:600px){
-  .nl td.bar .b.off{display:none}
   .nl td.bar .v{min-width:2.25rem}
 }
 /* NBA parity batch 8 (rules repo 1:17 PM 11-29; NBA lineups.css at b430e7c, "Starred men", Adam 11-13): the star strip above the cards (every starred man, "in N of M lineups"; "in 0" red) and a starred man's row lit gold on each card.

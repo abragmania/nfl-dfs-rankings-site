@@ -2,7 +2,7 @@
 // beside that row or slot; one with no clicked row sits where it always sat. Red is for errors only (a lost connection, a build or save that
 // failed outright): a notice or a refusal (a slot that is full, a lineup with nobody in it, a bad Max % box, a blocked Cash basis, the server
 // refusing the settings or a build already running) is amber or plain, never red. The classic and Showdown optimizers both draw their messages here.
-import { escapeHtml } from "./format.js?v=067ff4aa1c";
+import { escapeHtml } from "./format.js?v=b95d5078ea";
 
 export const TONE_ERROR = "error";
 export const TONE_WARN = "warn";

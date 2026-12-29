@@ -6,17 +6,17 @@
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
 // exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
-import { escapeHtml } from "../format.js?v=067ff4aa1c";
-import { isSampleMode } from "../api.js?v=067ff4aa1c";
-import { onSitePage } from "../tabs.js?v=067ff4aa1c"; // the one is-site check
-import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=067ff4aa1c"; // the one JSON reader's sentences (🔵 866b0ce B4)
-import { postShowdownLineupMeter, postShowdownGppFill, getShowdownModes, supports } from "./api.js?v=067ff4aa1c"; // the requests; on the public site its stand-in answers them in the browser (D71)
-import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=067ff4aa1c";
-import { twogunTicked } from "./figures-label.js?v=067ff4aa1c";
-import { sigFig2, copiesText } from "./field-explain.js?v=067ff4aa1c"; // the field model's words (D82)
-import { spotHtml } from "./spot-verdict.js?v=067ff4aa1c"; // too chalky, too far off, or a good spot (Adam 12-29)
-import { frontierFor } from "./frontier-keep.js?v=067ff4aa1c"; // the "just as unique at" figure's line, asked for once per board and rules
-import { projectionLineText, keyFiguresHtml, offBestText, meterHover } from "./meter-face.js?v=067ff4aa1c"; // the panel's face (split out at the 600-line ceiling)
+import { escapeHtml } from "../format.js?v=b95d5078ea";
+import { isSampleMode } from "../api.js?v=b95d5078ea";
+import { onSitePage } from "../tabs.js?v=b95d5078ea"; // the one is-site check
+import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=b95d5078ea"; // the one JSON reader's sentences (🔵 866b0ce B4)
+import { postShowdownLineupMeter, postShowdownGppFill, getShowdownModes, supports } from "./api.js?v=b95d5078ea"; // the requests; on the public site its stand-in answers them in the browser (D71)
+import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=b95d5078ea";
+import { twogunTicked } from "./figures-label.js?v=b95d5078ea";
+import { sigFig2, copiesText } from "./field-explain.js?v=b95d5078ea"; // the field model's words (D82)
+import { spotHtml } from "./spot-verdict.js?v=b95d5078ea"; // too chalky, too far off, or a good spot (Adam 12-29)
+import { frontierFor } from "./frontier-keep.js?v=b95d5078ea"; // the "just as unique at" figure's line, asked for once per board and rules
+import { projectionLineText, keyFiguresHtml, offBestText, meterHover } from "./meter-face.js?v=b95d5078ea"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
@@ -29,7 +29,7 @@ export {
   sourceTitle,
   toneColour,
   meterHover,
-} from "./meter-face.js?v=067ff4aa1c";
+} from "./meter-face.js?v=b95d5078ea";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";
