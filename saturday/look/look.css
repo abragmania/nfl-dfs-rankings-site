@@ -344,6 +344,8 @@ html[data-theme="light"] .nl .opt .lch button.sm,html[data-theme="light"] .nl #l
 .nl .opt-phone-toggle,.nl #lineups .lt-extog{display:none}
 .nl .seelu{display:block;width:100%;margin:0.375rem 0 0.125rem;padding:0.5625rem 0.75rem;background:transparent;border:2px solid var(--am);color:var(--am);font:800 0.875rem "Space Grotesk",sans-serif;cursor:pointer}
 .nl .seelu:hover{background:color-mix(in srgb,var(--am) 16%,transparent)}
+/* NEW on freshly built lineups (new-lineups.js): the Lineups tab's count, the phone bar's and the build's heading. The negative margin keeps the row's height. */
+html .new-mark{display:inline-block;margin-block:-0.125rem;padding:0 0.375rem;border-radius:0.1875rem;background:var(--am,#ffb000);color:var(--bg,#050506);font:800 0.875rem/1.2 "Space Grotesk",sans-serif;font-style:normal;white-space:nowrap}
 .nl .lt-readnote{margin-top:0.125rem;font-size:0.6875rem;color:var(--mu)}
 .nl #lineups .lt-legend{grid-column:1/-1;margin:0 0 0.5rem;font-size:0.75rem;line-height:1.45;color:var(--mu)}
 .nl #lineups .lt-tagl{display:inline-flex;align-items:center;gap:0.25rem;font-size:0.6875rem;color:var(--mu)}
@@ -966,3 +968,5 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   #sd-lineups-panel.nl .sdl-exposure .opt-exp-box{padding-left:0.25rem;padding-right:0.25rem}
   #sd-lineups-panel.nl .opt-exp-table :is(th,td){padding-right:0.1875rem}
 }
+/* A man in every lineup reads "100% (20)", wider than the 41rem the column stops at (style.css): it takes what the table needs, and the cards stay three across. */
+@media (min-width:1700px){#sd-lineups-panel.nl .sdl-grid:not(.sdl-exp-closed){grid-template-columns:fit-content(44rem) minmax(0,1fr)}}

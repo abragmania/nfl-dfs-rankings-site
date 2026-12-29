@@ -1,19 +1,19 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=98e1831b84";
-import { nextExpSort, screenIs, onScreenChange, EXPOSURE_BESIDE, TABLET_SIDEWAYS } from "../lineup-exposure.js?v=98e1831b84";
-import { heightVar } from "../pin-list.js?v=98e1831b84";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=98e1831b84";
-import { uniqueSavedName } from "../lineup.js?v=98e1831b84";
-import { postShowdownLineup } from "./api.js?v=98e1831b84";
-import { requestFailureText } from "./read-json.js?v=98e1831b84";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=98e1831b84";
-import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=98e1831b84";
-import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=98e1831b84";
-import { cardMeterHtml } from "./optimizer-view.js?v=98e1831b84";
-import { saveExp } from "./view-memory.js?v=98e1831b84";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=98e1831b84";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=d9df091c53";
+import { nextExpSort, screenIs, onScreenChange, EXPOSURE_BESIDE, TABLET_SIDEWAYS } from "../lineup-exposure.js?v=d9df091c53";
+import { heightVar } from "../pin-list.js?v=d9df091c53";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=d9df091c53";
+import { uniqueSavedName } from "../lineup.js?v=d9df091c53";
+import { postShowdownLineup } from "./api.js?v=d9df091c53";
+import { requestFailureText } from "./read-json.js?v=d9df091c53";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=d9df091c53";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=d9df091c53";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=d9df091c53";
+import { cardMeterHtml } from "./optimizer-view.js?v=d9df091c53";
+import { saveExp } from "./view-memory.js?v=d9df091c53";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=d9df091c53";
 import {
   keptBuilds,
   keptNote,
@@ -26,8 +26,9 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=98e1831b84";
-import { takeWantedView } from "./lineups-nav.js?v=98e1831b84";
+} from "./lineups-store.js?v=d9df091c53";
+import { takeWantedView } from "./lineups-nav.js?v=d9df091c53";
+import { markSeen } from "../new-lineups.js?v=d9df091c53";
 import {
   freshUi,
   controlBarHtml,
@@ -35,22 +36,22 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=98e1831b84";
-import { statusLineHtml } from "../row-message.js?v=98e1831b84";
-import { fitNames } from "../look-row.js?v=98e1831b84"; // NBA parity batch 7
-import { nextSort, wireSortFold } from "../lineup-sort.js?v=98e1831b84"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { openSetops } from "../lineup-view.js?v=98e1831b84";
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=98e1831b84";
+} from "./lineups-view.js?v=d9df091c53";
+import { statusLineHtml } from "../row-message.js?v=d9df091c53";
+import { fitNames } from "../look-row.js?v=d9df091c53"; // NBA parity batch 7
+import { nextSort, wireSortFold } from "../lineup-sort.js?v=d9df091c53"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { openSetops } from "../lineup-view.js?v=d9df091c53";
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=d9df091c53";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=98e1831b84"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=98e1831b84";
-import { wireSpots } from "../saved-spots.js?v=98e1831b84";
-import { showdownSpots } from "./sd-spots.js?v=98e1831b84"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=d9df091c53"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=d9df091c53";
+import { wireSpots } from "../saved-spots.js?v=d9df091c53";
+import { showdownSpots } from "./sd-spots.js?v=d9df091c53"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -211,6 +212,13 @@ function draw() {
   }
   restoreScroll(container);
   fitNames(container); // NBA parity batch 7: a card row that holds the red tag shows the short name where the whole one does not fit (classic's rows do, look-row.js)
+  seeDrawn(container);
+}
+
+/** A build is seen once its heading is drawn on the tab he has open (the Compare screen draws none). */
+function seeDrawn(container) {
+  if (container.closest?.("[hidden]")) return;
+  for (const build of container.querySelectorAll(".sdl-build[data-build]")) markSeen(build.dataset.build, "showdown");
 }
 
 /** Draws the body only (the player box keeps the keyboard while he types). */
@@ -226,6 +234,7 @@ function paintBody() {
   seatActions(container);
   restoreScroll(container);
   fitNames(container);
+  seeDrawn(container);
 }
 
 /** The body's Save all (Recently generated) or ticked-lineups row (Saved) rides in the bar, wired already, so it never sits on a row of its own; the one of the last draw goes first.

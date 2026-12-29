@@ -1,8 +1,8 @@
 // The phone view (under 600 px wide): a tab bar along the bottom (Build, Players, Lineups, ...) and a More sheet over it. At 600 px and up nothing is shown.
 // Nothing here has a copy of any action: every press clicks the header's own control, and the lit button is read back from the header, however the tab changed.
 // Build and Players are the one Optimizer tab split by a body class (look/phone.css).
-import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=43e5234ff8";
-import { escapeHtml } from "./format.js?v=43e5234ff8";
+import { PHONE_QUERY, barButtons, barTarget, litButton, moreEntries } from "./phone-bar-core.js?v=b63b409e2f";
+import { escapeHtml } from "./format.js?v=b63b409e2f";
 
 const SPLIT_KEY = "nfldfs.phScreen";
 const THEMES = [
@@ -97,11 +97,13 @@ export function wirePhoneBar() {
   }
 
   function drawBar(showdown, lit) {
-    const count = document.querySelector(`#${showdown ? "sd-" : ""}tabs [data-tab="lineups"] b`)?.textContent ?? "";
+    const tabCount = document.querySelector(`#${showdown ? "sd-" : ""}tabs [data-tab="lineups"] b`);
+    const count = tabCount?.textContent ?? "";
+    const mark = tabCount?.classList.contains("new-mark") ? ' class="new-mark"' : ""; // the tab's NEW state comes with its count
     const html = barButtons(showdown)
       .map(
         (b) =>
-          `<button type="button" data-ph-tab="${b.key}"${b.key === lit ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${b.icon}</i><span>${b.label}${b.key === "lineups" && count ? ` <b>${escapeHtml(count)}</b>` : ""}</span></button>`,
+          `<button type="button" data-ph-tab="${b.key}"${b.key === lit ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${b.icon}</i><span>${b.label}${b.key === "lineups" && count ? ` <b${mark}>${escapeHtml(count)}</b>` : ""}</span></button>`,
       )
       .join("");
     if (bar.dataset.drawn !== html) {
