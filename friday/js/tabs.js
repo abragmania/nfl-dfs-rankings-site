@@ -4,15 +4,15 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=ff7d904233";
-import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=ff7d904233";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=ff7d904233";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=ff7d904233";
-import { playerLineHtml } from "./player-row.js?v=ff7d904233";
-import { posPillHtml } from "./showdown/table.js?v=ff7d904233"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=ff7d904233";
-import { sourceIsTicked } from "./sources-page-html.js?v=ff7d904233"; // the one tick predicate (the Sources page and the Showdown tables use it too)
-import { countHtml } from "./new-lineups.js?v=ff7d904233";
+import { escapeHtml, dec1 } from "./format.js?v=616a498748";
+import { store, passesProjFloor, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=616a498748";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=616a498748";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=616a498748";
+import { playerLineHtml } from "./player-row.js?v=616a498748";
+import { posPillHtml } from "./showdown/table.js?v=616a498748"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=616a498748";
+import { sourceIsTicked } from "./sources-page-html.js?v=616a498748"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { countHtml } from "./new-lineups.js?v=616a498748";
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -41,7 +41,7 @@ export const CASH_RANKS_TAB = "cashranks";
 /** The GM tab's key (gm-tab.js). */
 export const GM_TAB = "gm";
 
-/** The Matchups tab's key (matchup-grid-tab.js). */
+/** The Team by week tab's key (team-weeks-tab.js). */
 export const MATCHUPS_TAB = "matchups";
 
 const TABS = [
@@ -51,7 +51,7 @@ const TABS = [
   { key: "log", label: "Log" }, // Adam 12-14: every projection-related change on the loaded main slate (public/js/log-tab.js); app and site alike (the site reads the baked log)
   { key: CASH_RANKS_TAB, label: "Cash ranks" }, // Adam, NBA port 2: each man's share of the near-best cash lineups (cash-ranks-tab.js); app and site alike; last, so every older tab keeps its place
   { key: GM_TAB, label: "GM" }, // Adam 12-24: one game's two offenses by depth chart (gm-tab.js); app and site alike
-  { key: MATCHUPS_TAB, label: "Matchup grid" }, // Adam 12-26: how good each man's matchup is, as coloured chips (matchup-grid-tab.js); app and site alike
+  { key: MATCHUPS_TAB, label: "Team by week" }, // Adam 12-29: a team's defense, or offense, week by week (team-weeks-tab.js); app and site alike
 ];
 
 // The Showdown tab is no longer drawn (2026-11-13: the Main slate / Showdown switch in the one top bar is the door, the same order on both screens: Optimizer | Lineups | Entries | Sources);
@@ -386,6 +386,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=ff7d904233"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=616a498748"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=ff7d904233";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=616a498748";

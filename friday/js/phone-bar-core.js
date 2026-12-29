@@ -38,7 +38,7 @@ const CLASSIC_MORE = Object.freeze([
   ENTRY("entries", "Entries", '#tabs [data-tab="entries"]', "screens"),
   ENTRY("cashranks", "Cash ranks", '#tabs [data-tab="cashranks"]', "screens"),
   ENTRY("gm", "GM", '#tabs [data-tab="gm"]', "screens"),
-  ENTRY("matchups", "Matchup grid", '#tabs [data-tab="matchups"]', "screens"),
+  ENTRY("matchups", "Team by week", '#tabs [data-tab="matchups"]', "screens"),
   ENTRY("matchups-page", "Matchups page ↗", "#tabs .site-matchups-tab", "screens"),
   ENTRY("sources", "Sources", "#sources-btn", "screens"),
   ENTRY("tracked", "Tracked", "#tracked-btn", "tools"),

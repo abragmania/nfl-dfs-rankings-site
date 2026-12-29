@@ -470,7 +470,7 @@
   html body #classic-header .top :is(.vtabs button,.vtabs a,#top-slates button,.mode-upload-tile,.themes button,.header-actions .chip,.header-actions button,#tg-mode button){box-sizing:border-box;min-height:2.25rem}
   html body #classic-header .top :is(.vtabs a,.mode-upload-tile,.header-actions>.upload-btn){display:inline-flex;align-items:center}
 }
-/* A tablet, main slate: the tab row holds Matchup grid and the site's Matchups page link too, so the two-word labels take two lines inside their
+/* A tablet, main slate: the tab row holds Team by week and the site's Matchups page link too, so the two-word labels take two lines inside their
    buttons' height and the theme buttons stay on the row. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
   html body:not([data-view="showdown"]) #classic-header .top>.vtabs :is([data-tab="cashranks"],[data-tab="matchups"],.site-matchups-tab){white-space:normal;max-width:6rem;line-height:1.1;text-align:center;justify-content:center}

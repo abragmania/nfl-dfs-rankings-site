@@ -291,7 +291,7 @@
   html body #sd-lineups-panel .cp-l thead th button{min-height:2rem;min-width:2rem}
   html body #sd-lineups-panel :is(.dk-pick input,.cp-l td.pk input){width:1.25rem;height:1.25rem}
 }
-/* A phone, main slate: five to a row keeps the tabs on two rows with Matchup grid among them; a long label takes two lines. */
+/* A phone, main slate: five to a row keeps the tabs on two rows with Team by week among them; a long label takes two lines. */
 @media (max-width:599px){
   html body:not([data-view="showdown"]) #classic-header .top>.vtabs{grid-template-columns:repeat(5,minmax(0,1fr))}
   html body:not([data-view="showdown"]) #classic-header .top>.vtabs>nav>a{grid-column:span 1}

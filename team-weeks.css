@@ -1,0 +1,222 @@
+/* The "Team by week" tab (team-weeks-*.js): the team list at the left, the chosen team at the right. Every week is one
+   shaded block from its head card to the last row; rows are told apart by spacing, not rules. Colours are the look's own
+   (.nl), so Dark, Light and Navy follow. Amber is the one accent: what is chosen. */
+#matchups-panel { font-variant-numeric: tabular-nums; padding-top: 0.5rem; --blk: color-mix(in srgb, var(--tx) 6%, var(--p)); --side: color-mix(in srgb, var(--tx) 10%, var(--p)); }
+.tw-mu { color: var(--mu); }
+.tw-chips { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--blk); border-radius: 0.375rem; }
+.nl .tw-chip { margin: 0; min-height: 0; background: none; border: 0; border-radius: 0.25rem; box-shadow: none; padding: 0.25rem 0.75rem; font-size: 0.875rem; font-weight: 700; color: var(--mu); cursor: pointer; }
+.nl .tw-chip:hover { color: var(--tx); }
+.nl .tw-chip.on { background: var(--am); color: #000; }
+html[data-theme="light"] .nl .tw-chip.on { color: #fff; }
+.tw-none { padding: 1rem 0; font-weight: 700; font-size: 0.9375rem; }
+
+.tw-body { display: grid; grid-template-columns: 22rem minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+
+/* ---------- the list ---------- */
+.tw-list { position: sticky; top: var(--tabs-h, 0px); max-height: calc(100vh - var(--tabs-h, 0px) - 0.5rem); display: flex; flex-direction: column; background: var(--p); border-radius: 0.5rem; overflow: hidden; }
+.tw-listtop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.375rem; padding: 0.5rem; }
+.tw-metrics { display: flex; width: 100%; }
+.nl .tw-metrics .tw-chip { flex: 1 0 auto; padding-left: 0.375rem; padding-right: 0.375rem; }
+.tw-listhead, .nl .tw-item { display: grid; grid-template-columns: 3.875rem minmax(0, 1fr) 3.75rem 3.25rem 3.75rem; align-items: center; column-gap: 0.4375rem; padding: 0 0.5rem; }
+.tw-listhead { font-size: 0.875rem; color: var(--mu); scrollbar-gutter: stable; overflow: hidden; flex: 0 0 auto; }
+.nl .tw-listhead button { margin: 0; min-height: 0; padding: 0.25rem 0; background: none; border: 0; border-radius: 0; box-shadow: none; font-size: 0.875rem; font-weight: 700; color: var(--mu); text-align: right; white-space: nowrap; cursor: pointer; }
+.nl .tw-listhead button:first-child { text-align: left; }
+.nl .tw-listhead button.on { color: var(--am); }
+.tw-listhead span { text-align: center; }
+.tw-items { overflow-y: auto; scrollbar-gutter: stable; min-height: 0; }
+.nl .tw-item { width: 100%; margin: 0; min-height: 2.25rem; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; box-shadow: none; color: var(--tx); font-size: 0.875rem; cursor: pointer; }
+.nl .tw-item:nth-child(odd) { background: color-mix(in srgb, var(--tx) 3%, transparent); }
+.nl .tw-item:hover { background: var(--blk); }
+.nl .tw-item.on { background: color-mix(in srgb, var(--am) 16%, var(--p)); border-left-color: var(--am); }
+.tw-team { display: inline-flex; align-items: center; gap: 0.375rem; }
+.tw-logo { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+.tw-n { text-align: right; font-weight: 700; }
+.tw-spark { display: grid; grid-template-columns: repeat(var(--tw-n), minmax(0, 1fr)); gap: 1px; height: 1.75rem; }
+.tw-spark i { position: relative; }
+.tw-spark em { position: absolute; left: 0; right: 0; border-radius: 1px; }
+.tw-spark em.tw-up { bottom: 50%; }
+.tw-spark em.tw-down { top: 50%; }
+.tw-spark em.tw-good { background: var(--gr); }
+.tw-spark em.tw-bad { background: var(--rd); }
+.tw-spark em.tw-style { background: var(--mu); }
+.nl .tw-n.tw-good { color: var(--gr); }
+.nl .tw-n.tw-bad { color: var(--rd); }
+
+/* ---------- title, this week, the line under them ---------- */
+.tw-detail { min-width: 0; background: var(--p); border-radius: 0.5rem; padding: 0 0.625rem 0.625rem; }
+.tw-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.875rem; padding: 0.5rem 0 0.375rem; }
+.tw-logo-big { width: 3rem; height: 3rem; }
+.tw-who h2 { margin: 0; font: 700 1.5rem/1.75rem "Space Grotesk", sans-serif; color: var(--tx); }
+.tw-who span { font-size: 0.9375rem; color: var(--mu); }
+.tw-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: 0.5rem; }
+.tw-vsweek { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.375rem; margin-left: auto; }
+.tw-vshead { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding-right: 0.25rem; font-size: 0.875rem; font-weight: 700; }
+.tw-vshead small { font-size: 0.875rem; color: var(--am); white-space: nowrap; }
+.tw-vshead span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.nl .tw-pairbox { display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; min-width: 12.5rem; margin: 0; padding: 0.25rem 0.625rem; background: var(--blk); border: 0; border-bottom: 3px solid transparent; border-radius: 0.375rem; box-shadow: none; color: var(--tx); font-size: 0.875rem; cursor: pointer; }
+.nl .tw-pairbox:hover { background: var(--side); }
+.nl .tw-pairbox.tw-edge-mine { border-bottom-color: var(--gr); }
+.nl .tw-pairbox.tw-edge-theirs { border-bottom-color: var(--rd); }
+.tw-pairname { display: flex; justify-content: space-between; gap: 0.75rem; color: var(--mu); white-space: nowrap; }
+.tw-pairranks { display: flex; justify-content: space-between; align-items: center; }
+.tw-pairranks i { font-style: normal; color: var(--mu); }
+
+.tw-badge { display: inline-block; padding: 0 0.3125rem; border-radius: 0.25rem; background: color-mix(in srgb, var(--mu) 18%, transparent); font-size: 0.875rem; font-weight: 700; line-height: 1.25rem; white-space: nowrap; color: var(--tx); }
+.tw-badge.tw-good { background: color-mix(in srgb, var(--gr) 22%, transparent); color: var(--gr); }
+.tw-badge.tw-bad { background: color-mix(in srgb, var(--rd) 22%, transparent); color: var(--rd); }
+
+.tw-readout { display: flex; align-items: stretch; min-height: 3rem; margin-bottom: 0.375rem; font-size: 0.9375rem; }
+.tw-readline { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; padding: 0 0.75rem; background: var(--blk); border-radius: 0.375rem; }
+.tw-fact { white-space: nowrap; }
+.tw-gamecard { display: flex; flex: 1; flex-wrap: wrap; gap: 0.375rem; }
+.tw-box { display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 0.125rem 0.625rem; background: var(--blk); border-radius: 0.375rem; font-size: 0.875rem; white-space: nowrap; }
+.tw-box small { font-size: 0.875rem; color: var(--mu); }
+.tw-box > span { display: flex; align-items: center; gap: 0.375rem; }
+.tw-box-game { flex: 0 0 auto; background: color-mix(in srgb, var(--am) 18%, var(--p)); }
+.nl .tw-result.tw-good { color: var(--gr); }
+.nl .tw-result.tw-bad { color: var(--rd); }
+
+/* ---------- the grid ---------- */
+.tw-row { display: grid; grid-template-columns: 12.25rem repeat(var(--tw-weeks), minmax(0, 1fr)) 0.25rem 6.5rem 6.5rem; column-gap: 0.25rem; }
+.tw-c { position: relative; min-width: 0; background: var(--blk); }
+.tw-c.tw-bye { background: color-mix(in srgb, var(--tx) 2%, var(--p)); }
+.tw-row .tw-c.tw-lit { background: color-mix(in srgb, var(--am) 9%, var(--p)); }
+.tw-row .tw-c.tw-pinned { background: color-mix(in srgb, var(--am) 9%, var(--p)); box-shadow: inset 2px 0 0 var(--am), inset -2px 0 0 var(--am); }
+.tw-c.tw-next { border-left: 1px dashed var(--am); border-right: 1px dashed var(--am); }
+.tw-s { display: flex; align-items: center; justify-content: flex-end; gap: 0.3125rem; padding: 0 0.375rem; background: var(--side); font-size: 0.875rem; white-space: nowrap; }
+.tw-s-last { margin-left: -0.25rem; }
+
+.tw-heads { position: sticky; top: var(--tabs-h, 0px); z-index: 5; background: var(--p); }
+.tw-head { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; padding: 0.125rem 0 0.25rem; border-top: 3px solid transparent; border-radius: 0.375rem 0.375rem 0 0; font-size: 0.875rem; line-height: 1.125rem; white-space: nowrap; cursor: pointer; }
+.tw-head.tw-W { border-top-color: var(--gr); }
+.tw-head.tw-L { border-top-color: var(--rd); }
+.tw-head.tw-T { border-top-color: var(--mu); }
+.tw-head.tw-next { border-top: 3px dashed var(--am); }
+.tw-head.tw-bye { justify-content: center; cursor: default; color: var(--mu); }
+.tw-head.tw-pinned .tw-wk { color: var(--am); }
+.nl .tw-head button { margin: 0; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0.25rem; box-shadow: none; cursor: pointer; }
+.nl .tw-head .tw-wk { display: inline-flex; gap: 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.125rem; color: var(--tx); white-space: nowrap; }
+span.tw-wk { font-weight: 700; }
+.tw-at { display: inline-flex; align-items: center; gap: 0.0625rem; color: var(--mu); }
+.tw-head .tw-opp { display: block; width: 2rem; height: 2rem; object-fit: contain; }
+.nl .tw-head .tw-jump { line-height: 0; transition: transform 120ms; }
+.nl .tw-head .tw-jump:hover { transform: scale(1.18); background: color-mix(in srgb, var(--am) 25%, transparent); }
+.tw-score { font: 700 0.875rem/1.125rem "Space Grotesk", sans-serif; color: var(--mu); }
+.tw-W .tw-score { color: var(--gr); }
+.tw-L .tw-score { color: var(--rd); }
+/* The quarterbacks: a narrow face, into the gap beside the column, two lines kept for every week so the heads match. */
+.tw-qb.tw-long { letter-spacing: -0.04em; }
+.tw-qb { align-self: stretch; min-height: 2.25rem; margin: 0 -3px;font: 600 0.875rem/1.125rem "Bahnschrift", "Space Grotesk", sans-serif; font-stretch: condensed; text-align: center; white-space: normal; overflow-wrap: anywhere; color: var(--tx); }
+.tw-sumhead { flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 0; padding-bottom: 0.25rem; border-radius: 0.375rem 0 0 0; font: 700 0.9375rem/1.25rem "Space Grotesk", sans-serif; }
+.tw-sumhead.tw-s-last { border-radius: 0 0.375rem 0 0; }
+.tw-sumhead span { font-size: 0.875rem; font-weight: 500; color: var(--mu); }
+
+/* ---------- the big chart ---------- */
+.tw-cname { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.25rem; padding-right: 0.5rem; font-size: 0.875rem; }
+.tw-cname b { font: 700 1.125rem/1.375rem "Space Grotesk", sans-serif; }
+.tw-key::before { content: ""; display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.375rem; border-radius: 2px; }
+.tw-run-key::before { background: var(--or); }
+.tw-pass-key::before { background: var(--bl); }
+.tw-usual-key::before { width: 0.5rem; height: 0.5rem; margin-left: 0.125rem; margin-right: 0.5rem; background: var(--tx); transform: rotate(45deg); }
+.nl .tw-cname .tw-chip { padding: 0.25rem 0.375rem; background: var(--blk); color: var(--am); white-space: nowrap; }
+.tw-chart { display: flex; height: 11.5rem; }
+.tw-chart.tw-bye::before { display: none; }
+.tw-chart::before { content: ""; position: absolute; left: -0.25rem; right: -0.25rem; top: 50%; height: 1px; background: color-mix(in srgb, var(--mu) 70%, transparent); }
+.tw-single .tw-chart::before { height: 0; background: none; border-top: 1px dashed var(--mu); }
+.tw-lane { position: relative; flex: 1 1 0; min-width: 0; }
+.tw-plot { position: absolute; left: 0; right: 0; top: 1.375rem; bottom: 1.375rem; }
+.tw-cbar { position: absolute; left: 12%; right: 12%; min-height: 2px; }
+.tw-single .tw-cbar { left: 18%; right: 18%; }
+.tw-cbar.tw-up { bottom: 50%; border-radius: 3px 3px 0 0; }
+.tw-cbar.tw-down { top: 50%; border-radius: 0 0 3px 3px; }
+.tw-cbar.tw-run { background: var(--or); }
+.tw-cbar.tw-pass { background: var(--bl); }
+.tw-cbar.tw-good { background: var(--gr); }
+.tw-cbar.tw-bad { background: var(--rd); }
+.tw-cbar.tw-style { background: var(--mu); }
+.tw-dot { position: absolute; left: 50%; width: 0.4375rem; height: 0.4375rem; margin: 0 0 -0.21875rem -0.21875rem; background: var(--tx); outline: 1px solid var(--p); transform: rotate(45deg); }
+.tw-cval { position: absolute; left: 50%; transform: translateX(-50%); font: 700 0.875rem/1rem "Space Grotesk", sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+.tw-lane:first-child .tw-cval { transform: translateX(-56%); }
+.tw-lane:last-child .tw-cval { transform: translateX(-44%); }
+.tw-lane:only-child .tw-cval { transform: translateX(-50%); }
+.tw-single .tw-cval { font-size: 0.9375rem; }
+.tw-next .tw-cval { color: var(--mu); }
+.tw-hero .tw-s { flex-direction: column; align-items: flex-end; justify-content: center; gap: 0.625rem; }
+.tw-single .tw-s { flex-direction: row; align-items: center; justify-content: flex-end; gap: 0.3125rem; font-size: 1rem; }
+.tw-pair { display: inline-flex; align-items: center; gap: 0.3125rem; padding-bottom: 2px; }
+.tw-pair.tw-run { box-shadow: inset 0 -2px 0 var(--or); }
+.tw-pair.tw-pass { box-shadow: inset 0 -2px 0 var(--bl); }
+.tw-grow .tw-cbar { animation: tw-grow 220ms ease-out; }
+.tw-grow .tw-cbar.tw-up { transform-origin: bottom; }
+.tw-grow .tw-cbar.tw-down { transform-origin: top; }
+@keyframes tw-grow { from { transform: scaleY(0); } }
+
+/* ---------- units and stats ---------- */
+.tw-unit { cursor: pointer; }
+.tw-unit .tw-c { display: flex; align-items: center; justify-content: center; }
+.tw-unit .tw-c, .tw-unit .tw-s { height: 2.75rem; background-color: var(--side); }
+.tw-unit .tw-c.tw-bye { background: color-mix(in srgb, var(--tx) 5%, var(--p)); }
+.tw-unit .tw-s { font-size: 1rem; }
+.tw-unit .tw-s b { font-size: 1.0625rem; }
+.tw-unit:hover .tw-uname { background: var(--side); }
+.tw-uname { display: flex; align-items: center; gap: 0.25rem; border-radius: 0.375rem 0 0 0.375rem; }
+.nl .tw-uname button { display: flex; flex: 1; align-items: center; gap: 0.375rem; min-height: 0; margin: 0; padding: 0 0 0 0.25rem; background: none; border: 0; border-radius: 0.25rem; box-shadow: none; color: var(--tx); text-align: left; cursor: pointer; }
+.tw-uname button i { width: 0.75rem; font-size: 0.875rem;font-style: normal; color: var(--am); }
+.tw-uname button span { display: flex; flex-direction: column; }
+.tw-uname small { font-size: 0.875rem; line-height: 1.125rem; color: var(--mu); white-space: nowrap; }
+.tw-uname b { font: 700 1rem/1.25rem "Space Grotesk", sans-serif; white-space: nowrap; }
+.tw-info { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; margin-left: 0.25rem; border-radius: 50%; background: color-mix(in srgb, var(--mu) 25%, transparent); font: 700 0.875rem/1 "Space Grotesk", sans-serif; vertical-align: middle; cursor: help; }
+.tw-unit .tw-v { font-size: 1rem; }
+.tw-move { font-style: normal; font-size: 0.875rem; }
+.nl .tw-move.tw-good { color: var(--gr); }
+.nl .tw-move.tw-bad { color: var(--rd); }
+
+.tw-stat { cursor: pointer; }
+.nl .tw-name { display: flex; align-items: center; min-height: 0; margin: 0; padding: 0 0 0 1.375rem; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0.25rem 0 0 0.25rem; box-shadow: none; color: var(--tx); font-size: 0.875rem; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+/* The row under the mouse lights from its name to its ranks and the other rows step back, so one stat can be followed across the weeks. */
+.tw-grid :is(.tw-stat, .tw-unit) { transition: opacity 90ms; }
+@media (hover: hover) {
+  .tw-grid:has(:is(.tw-stat, .tw-unit):hover) :is(.tw-stat, .tw-unit):not(:hover) { opacity: 0.38; }
+  :is(.tw-stat, .tw-unit):hover { position: relative; z-index: 2; box-shadow: 0 -2px 0 var(--am), 0 2px 0 var(--am); }
+  :is(.tw-stat, .tw-unit):hover :is(.tw-c, .tw-s) { background-image: linear-gradient(color-mix(in srgb, var(--am) 16%, transparent), color-mix(in srgb, var(--am) 16%, transparent)); }
+  :is(.tw-stat, .tw-unit):hover .tw-v { font-size: 1rem; font-weight: 800; }
+  .nl .tw-stat:hover .tw-name, .nl .tw-unit:hover .tw-uname b { color: var(--am); }
+}
+.nl .tw-stat.on .tw-name { border-left-color: var(--am); background: color-mix(in srgb, var(--am) 18%, var(--p)); color: var(--am); }
+.nl .tw-unit.on .tw-uname b { color: var(--am); }
+:is(.tw-stat, .tw-unit).on .tw-c, :is(.tw-stat, .tw-unit).on .tw-s { background-image: linear-gradient(color-mix(in srgb, var(--am) 13%, transparent), color-mix(in srgb, var(--am) 13%, transparent)); }
+.tw-stat .tw-c { display: flex; align-items: center; justify-content: center; height: 2.125rem; font-size: 0.875rem; }
+.tw-v { position: relative; z-index: 1; font-weight: 700; white-space: nowrap; }
+.tw-next .tw-v { font-weight: 500; color: var(--mu); }
+.tw-bar { position: absolute; left: 0; right: 0; }
+.tw-bar.tw-up { bottom: 50%; }
+.tw-bar.tw-down { top: 50%; }
+.tw-bar.tw-good { --c: var(--gr); }
+.tw-bar.tw-bad { --c: var(--rd); }
+.tw-bar.tw-style { --c: var(--mu); }
+.tw-bar { background: color-mix(in srgb, var(--c) calc(var(--a) * 1%), transparent); }
+.tw-bar.tw-cap.tw-up { border-top: 2px solid var(--c); }
+.tw-bar.tw-cap.tw-down { border-bottom: 2px solid var(--c); }
+.tw-c.tw-hatch { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mu) 25%, transparent) 0 2px, transparent 2px 6px); }
+.tw-hatch .tw-v { font: 600 0.875rem "Space Grotesk", sans-serif; color: var(--mu); }
+.tw-card:last-child .tw-row:last-child .tw-c, .tw-card:last-child .tw-row:last-child .tw-s { border-radius: 0 0 0.375rem 0.375rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-grow .tw-cbar { animation: none; }
+  .nl .tw-head .tw-jump, .tw-grid :is(.tw-stat, .tw-unit) { transition: none; }
+}
+
+/* Narrower than the desktop it is drawn for: the weeks scroll inside their own box. */
+@media (max-width: 1399px) {
+  .tw-scroll { overflow-x: auto; }
+  .tw-grid { min-width: calc(26.25rem + var(--tw-weeks) * 4rem); }
+  .tw-heads { position: static; }
+  .tw-vsweek { margin-left: 0; }
+}
+@media (max-width: 899px) {
+  .tw-body { grid-template-columns: minmax(0, 1fr); }
+  .tw-list { position: static; max-height: 45vh; }
+  .nl .tw-chip, .nl .tw-item, .nl .tw-listhead button, .nl .tw-uname button, .nl .tw-name, .nl .tw-pairbox { min-height: 2.5rem; }
+  .tw-stat .tw-c { height: 2.5rem; }
+  .tw-pairbox { flex: 1; }
+}

@@ -16,8 +16,8 @@
 //   3. past-ceiling: a projection not typed by Adam is not above the row's ceiling (row.ceiling, or TwoGun's row.tg.ceil when his
 //      number is the one shown). A ceiling of 0 is a blank. A man whose own published projection is above his own published ceiling
 //      is the source disagreeing with itself: counted in notes, not a failure.
-import { rowIsOut, statusSetting, rowIsInactive, twogunCallsOut, listWordsOf } from "./sidelined.js?v=ff7d904233";
-import { bumpFactor } from "../overrides/merge.js?v=ff7d904233";
+import { rowIsOut, statusSetting, rowIsInactive, twogunCallsOut, listWordsOf } from "./sidelined.js?v=616a498748";
+import { bumpFactor } from "../overrides/merge.js?v=616a498748";
 
 const TWOGUN = "twogun";
 const TOLERANCE = 0.011; // displayed figures are rounded to hundredths
