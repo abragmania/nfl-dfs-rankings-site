@@ -8,8 +8,8 @@
 // hold millions of lineups but only thousands of builds, so each lineup is only filed under its build (its "class") and
 // the terms are read once per class. A term therefore sees exactly what the class holds, plus the game when one is given.
 // Pure: no files, and nothing imported from ./sd-field-model.js, which imports this file.
-import { fieldRefusal } from "./sd-field-dp.js?v=637664aecc";
-import { forEachLegalLineup, MAX_ENUM_LINEUPS } from "./sd-field-enum.js?v=637664aecc";
+import { fieldRefusal } from "./sd-field-dp.js?v=00733a98db";
+import { forEachLegalLineup, MAX_ENUM_LINEUPS } from "./sd-field-enum.js?v=00733a98db";
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -151,6 +151,12 @@ export const BUILD_TERMS = [
     key: "split33",
     label: "Three men from each team",
     read: (ctx) => (ctx.captainTeamMen === 3 ? 1 : 0),
+  },
+  // Picked on 25 nights by the held-out candidates run (data/showdown-field/fit-log.md, 2026-12-29).
+  {
+    key: "dstWithRB",
+    label: "Defense captain with his own running back",
+    read: (ctx) => (ctx.captain.pos === "DST" && ownMate(ctx, "RB") ? 1 : 0),
   },
 ];
 
