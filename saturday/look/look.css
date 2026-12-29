@@ -458,9 +458,7 @@ html[data-theme="light"] .nl .vtabs button.on,html[data-theme="light"] .nl .vtab
   /* The panel is one closed line above the player list until it is opened. */
   .nl .opt-phone-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:2.5rem;padding:0.5rem 0.75rem;background:var(--p2);border:1px solid var(--am);color:var(--tx);font-weight:700;font-size:0.8125rem;text-align:left;cursor:pointer}
   .nl .opt:not(.phone-open):not(:where(body.ph-on .opt))>:not(.opt-phone-toggle){display:none} /* a phone's Build screen shows the panel open (phone.css) */
-  /* Opened, the working lineup comes last, right above the filter bar and the player list its seats are filled from (walkthrough friction: it sat far from the pool). */
   .nl .opt.phone-open{display:flex;flex-direction:column}
-  .nl .opt.phone-open>.lu.wk{order:1}
   .nl .work{gap:0.5rem}
   /* Lineups: the exposure table behind its switch, the switch above the cards so it is found; buttons and the build line wrap. */
   .nl #lineups .lt-body{display:flex;flex-direction:column;gap:0.5rem}

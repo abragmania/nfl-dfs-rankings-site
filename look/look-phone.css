@@ -210,10 +210,6 @@
   .nl .colpop .colrow input{width:1.5rem;height:1.5rem}
   .nl .colpop .hnd{width:2rem;height:2.25rem}
 }
-/* A phone's opened panel puts the working lineup after the settings; its Save row follows the lineup, as on the other screens. */
-@media (max-width:599px){
-  .nl .opt.phone-open>.act,.nl .opt.phone-open>.act-status{order:2}
-}
 /* A phone's header buttons take a full tap; the rows close up, so the header is no taller. */
 @media (max-width:599px) and (orientation:portrait){
   html body #classic-header .top{padding-top:0.125rem;padding-bottom:0.125rem;row-gap:1px}

@@ -1,8 +1,8 @@
 // The Matchups tab's rules, pure: the role grade, the colour cut points and every
 // cell's figure, colour and hover. It reads the board's rows and the server's grid figures (server/matchups/grid.js)
 // and changes neither. A figure that is not held is a grey "unknown" cell, never a stand-in. Visual only.
-import { rowIsOut } from "./out.js?v=6fd8a813df";
-import { lastName } from "./format.js?v=6fd8a813df";
+import { rowIsOut } from "./out.js?v=996125c294";
+import { lastName } from "./format.js?v=996125c294";
 
 export const POSITIONS = Object.freeze(["QB", "RB", "WR", "TE"]);
 

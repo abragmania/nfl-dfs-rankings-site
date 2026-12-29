@@ -2,7 +2,7 @@
 // D39: classic and showdown never overlap). The only signal used is the Roster Position column: a showdown
 // export lists every player twice, once as "CPT" (Captain) and once as "FLEX"; a classic export lists
 // "QB", "RB/FLEX", "WR/FLEX", "TE/FLEX" and "DST", never a bare "CPT" or "FLEX".
-import { parseCsv } from "../lib/csv.js?v=d780099ec5";
+import { parseCsv } from "../lib/csv.js?v=4c087f05b8";
 
 /**
  * Returns "showdown" when every row's Roster Position is exactly CPT or FLEX and at least one is CPT;
