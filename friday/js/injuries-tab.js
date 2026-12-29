@@ -1,18 +1,17 @@
 // The Injuries tab (Adam 1:08 PM 11-13: "there can be an Injuries area, I can go turn someone from injured to healthy or vice versa"), on classic and Showdown, app and site,
-// laid out as NBA's: a headline with Key / + Rotation / All pills, then a card per game in kickoff order with each team's men.
+// laid out as NBA's: a headline with Key / + Rotation / All pills, then a card per game in kickoff order: the men still in doubt first at full size, then each Out man on one line.
 // Lists every man of the slate on screen whom any injury source tags or hides (ESPN, Sleeper, TwoGun's OUT, a game-day inactive, a ruled-out note; never DraftKings' Status column,
 // Adam 12:13 AM 11-26: only salaries come from the DraftKings upload; injuries come from injury sources) and every man
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=877d46026a";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=877d46026a";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=877d46026a";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=877d46026a";
-import { teamLogoHtml } from "./player-row.js?v=877d46026a";
-import { spreadLabel } from "./gamestrip.js?v=877d46026a";
-import { kickoffClockPart } from "./format.js?v=877d46026a";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=877d46026a";
+import { escapeHtml, money, dec1 } from "./format.js?v=8dfed1ad69";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=8dfed1ad69";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=8dfed1ad69";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=8dfed1ad69";
+import { teamLogoHtml } from "./player-row.js?v=8dfed1ad69";
+import { spreadLabel } from "./gamestrip.js?v=8dfed1ad69";
+import { kickoffClockPart } from "./format.js?v=8dfed1ad69";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -155,14 +154,15 @@ export function projCell(row) {
   };
 }
 
-const weight = (row) => (rowIsOut(row) ? 0 : isTagged(row) ? 1 : 2);
+// The men who still need a decision come first, the Out men last.
+const weight = (row) => (rowIsOut(row) ? 3 : ["q", "d"].includes(badgeOf(row).cls) ? 0 : isTagged(row) ? 1 : 2);
 const plain = (s) =>
   String(s ?? "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-/** The rows the tab lists: every tagged or set man, or with `search` every man whose name (or team code) matches. One row per man; hidden first, then tagged, then the rest, each by salary high to low. */
+/** The rows the tab lists: every tagged or set man, or with `search` every man whose name (or team code) matches. One row per man; Questionable and Doubtful first, then the other tagged men, the untagged, and the Out men last, each by salary high to low. */
 export function injuryRows(rows, { search = "", keepOrder = null } = {}) {
   const q = plain(search).trim();
   const held = keepOrder ? new Map(keepOrder.map((id, i) => [String(id), i])) : null;
@@ -220,9 +220,10 @@ export function tierOf(row) {
   };
 }
 
-/** Whether a listed man shows under a pill. A man Adam set shows under every one, so his setting is never out of sight. */
+/** Whether a listed man shows under a pill. A man Adam set shows under every one, so his setting is never out of sight; one with no report tag needs no decision, so he shows under All only. */
 export function inPill(row, pill) {
   if (pill === "all" || statusSettingOf(row)) return true;
+  if (badgeOf(row).cls === "none") return false;
   const level = tierOf(row)?.level;
   return level === "key" || (pill === "rotation" && level === "rotation");
 }
@@ -277,28 +278,32 @@ export function sourcesTip(row) {
   return [...new Set(lines)].join("\n");
 }
 
-function rowHtml(r, canWrite) {
+/** `slim`: the one line an Out man gets, his badge left to the red edge and its hover to his name. */
+function rowHtml(r, canWrite, slim) {
   const p = projCell(r);
   const b = badgeOf(r);
   const tier = tierOf(r);
   const part = bodyPart(r);
-  // The depth tag stands where the position was, so every man stays on two lines.
+  // The depth tag stands where the position was, so a man in doubt stays on two lines.
   const facts = [
     tier
       ? `<span class="inj-tier inj-tier-${tier.level} tap-tip" title="${attr(tier.title)}">${escapeHtml(tier.label)}</span>`
       : escapeHtml(r.pos ?? ""),
     r.salary == null ? DASH : `<b>${escapeHtml(money(r.salary))}</b>`,
-    part ? escapeHtml(part) : "",
-    `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from && p.from !== "TwoGun" ? ` ${escapeHtml(p.from)}` : ""}</span>`,
+    part && !slim ? escapeHtml(part) : "", // one line has no room for it; the hover on his name says it
+    // An Out man has no projection to show.
+    rowIsOut(r)
+      ? ""
+      : `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from && p.from !== "TwoGun" ? ` ${escapeHtml(p.from)}` : ""}</span>`,
   ].filter(Boolean);
-  const nameCls = String(r.name ?? "").length > 20 ? "inj-name inj-name-long" : "inj-name";
+  const nameCls = String(r.name ?? "").length > (slim ? 16 : 20) ? "inj-name inj-name-long" : "inj-name";
   return (
-    `<div class="inj-row inj-row-${b.cls}" data-id="${attr(r.id)}">` +
-    (b.word
-      ? `<div class="inj-who"><span class="${nameCls}">${escapeHtml(r.name ?? "")}</span>` +
+    `<div class="inj-row inj-row-${b.cls}${slim ? " inj-slim" : ""}" data-id="${attr(r.id)}">` +
+    (b.word && !slim
+      ? `<div class="inj-who">${logo(r.team)}<span class="${nameCls}">${escapeHtml(r.name ?? "")}</span>` +
         `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(b.word)}</span>`
-      : `<div class="inj-who"><span class="${nameCls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
-    `</div><div class="inj-facts">${facts.join(`<i>·</i>`)}</div>` +
+      : `<div class="inj-who">${logo(r.team)}<span class="${nameCls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
+    `</div><div class="inj-facts">${facts.join(slim ? "" : `<i>·</i>`)}</div>` +
     `<div class="inj-set">${statusSegHtml(r, canWrite)}</div></div>`
   );
 }
@@ -306,15 +311,8 @@ function rowHtml(r, canWrite) {
 const logo = (team) => teamLogoHtml(team, "inj-logo", 24);
 const matchup = (g) => `${g.away} @ ${g.home}`;
 
-function cardHtml(game, list, canWrite) {
-  const teams = game ? [game.away, game.home] : [...new Set(list.map((r) => r.team))];
-  const sections = teams
-    .map((team) => {
-      const men = list.filter((r) => r.team === team);
-      if (!men.length) return "";
-      return `<div class="inj-team"><div class="inj-team-h">${logo(team)}<span>${escapeHtml(TEAM_BY_ABBR[team]?.nickname ?? team ?? "")}</span></div>${men.map((r) => rowHtml(r, canWrite)).join("")}</div>`;
-    })
-    .join("");
+function cardHtml(game, list, canWrite, isSlim) {
+  const men = list.map((r) => rowHtml(r, canWrite, isSlim(r))).join("");
   let head = `<span class="inj-when">Game not listed</span>`;
   if (game) {
     const spread = spreadLabel(game, game.favorite).replace(/[()]/g, "");
@@ -329,7 +327,7 @@ function cardHtml(game, list, canWrite) {
       `<span class="inj-match">${logo(game.away)}<b>${escapeHtml(game.away)}</b><span>@</span>${logo(game.home)}<b>${escapeHtml(game.home)}</b></span>` +
       `<span class="inj-line">${line}</span>`;
   }
-  return `<section class="inj-card"><header class="inj-card-h">${head}</header>${sections}</section>`;
+  return `<section class="inj-card"><header class="inj-card-h">${head}</header>${men}</section>`;
 }
 
 /** The slate's games that have a man on it, in kickoff order. */
@@ -343,11 +341,14 @@ function slateGames(rows, games) {
 /** The headline, its count line, the game cards and the games with none, for `rows` (the slate on screen's board rows) and its `games`. */
 export function injuriesBoardHtml(
   rows,
-  { games = [], pill = "key", search = "", canWrite = true, keepOrder = null } = {},
+  { games = [], pill = "key", search = "", canWrite = true, keepOrder = null, keepSlim = [] } = {},
 ) {
   const set = PILLS.find((p) => p.key === pill) ?? PILLS[0];
   const q = String(search ?? "").trim();
   const held = new Set((keepOrder ?? []).map(String));
+  // A man already on screen keeps the height he has, for the same reason he keeps his place (Q74).
+  const slimHeld = new Set(keepSlim.map(String));
+  const isSlim = (r) => (held.has(String(r.id)) ? slimHeld.has(String(r.id)) : rowIsOut(r));
   const found = injuryRows(rows, { search, keepOrder });
   // A search finds anyone, whatever the pill; a man already on screen stays on it (Q74).
   const list = q ? found : found.filter((r) => held.has(String(r.id)) || inPill(r, set.key));
@@ -376,9 +377,9 @@ export function injuriesBoardHtml(
   const cards = shown
     .map((g) => [g, list.filter((r) => inGame(r, g))])
     .filter(([, men]) => men.length)
-    .map(([g, men]) => cardHtml(g, men, canWrite));
+    .map(([g, men]) => cardHtml(g, men, canWrite, isSlim));
   const loose = list.filter((r) => !shown.some((g) => inGame(r, g)));
-  if (loose.length) cards.push(cardHtml(null, loose, canWrite));
+  if (loose.length) cards.push(cardHtml(null, loose, canWrite, isSlim));
   const quiet = q ? [] : shown.filter((g) => !list.some((r) => inGame(r, g)));
   const quietLine = quiet.length
     ? `<div class="inj-quiet"><b>${quiet.length} ${quiet.length === 1 ? "game" : "games"} with no ${set.none}</b><span>${quiet.map((g) => escapeHtml(matchup(g))).join(" · ")}</span></div>`
@@ -429,7 +430,7 @@ export function renderInjuriesPanel(container, rows, { games = [], canWrite = tr
   draw(container, host, drawnOf.get(container));
 }
 
-const orderOf = new WeakMap(); // container -> { view, ids } last drawn: a redraw of the same view keeps those rows in place (Q74)
+const orderOf = new WeakMap(); // container -> { view, ids, slim } last drawn: a redraw of the same view keeps those rows in place (Q74)
 
 function draw(container, host, { rows, games, canWrite }) {
   const search = searchOf.get(container) ?? "";
@@ -438,9 +439,17 @@ function draw(container, host, { rows, games, canWrite }) {
   const last = orderOf.get(container);
   // Held only while the tab is on screen: a redraw behind another tab sorts afresh, so a new Out still comes back to the top next time he opens it.
   const onScreen = container.offsetParent !== null;
-  const keepOrder = onScreen && last && last.view === view ? last.ids : null;
-  host.innerHTML = injuriesBoardHtml(rows, { games, pill, search, canWrite, keepOrder });
-  orderOf.set(container, { view, ids: [...host.querySelectorAll(".inj-row[data-id]")].map((el) => el.dataset.id) });
+  const kept = onScreen && last && last.view === view ? last : null;
+  host.innerHTML = injuriesBoardHtml(rows, {
+    games,
+    pill,
+    search,
+    canWrite,
+    keepOrder: kept?.ids,
+    keepSlim: kept?.slim,
+  });
+  const idsOf = (sel) => [...host.querySelectorAll(sel)].map((el) => el.dataset.id);
+  orderOf.set(container, { view, ids: idsOf(".inj-row[data-id]"), slim: idsOf(".inj-slim[data-id]") });
   for (const btn of container.querySelectorAll("[data-inj-pill]")) {
     const active = btn.dataset.injPill === pill;
     btn.classList.toggle("active", active);
