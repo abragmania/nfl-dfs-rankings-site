@@ -5,28 +5,28 @@
 // pure settings and request rules, optimizer-view.js the markup. lineup.js calls syncOptimizer before each draw, puts the pieces
 // in its panel and calls wireOptimizer after; the player pool (pool.js) asks poolControls for each row's boxes and buttons.
 // Live app only (as the meter): the published site and sample mode have no generate route, so nothing here is drawn there.
-import { isSampleMode } from "../api.js?v=230d03f2ef";
-import { bumpControlHtml, bumpFigureOnlyHtml, wireBumpButtons, bumpPatch } from "../bump-control.js?v=230d03f2ef"; // Adam 2026-10-22: ± bump on the pool rows' projection (its own column since A1)
-import { rowResetPatch } from "../row-reset.js?v=230d03f2ef"; // B12 (round 3): the row's reset
-import { resetXHtml } from "../typed-proj.js?v=230d03f2ef";
-import { limitsCrossed } from "../limit-cross.js?v=230d03f2ef"; // item 18
-import { wireLimitBox, flushOpenLimit, limitRefusals } from "../limit-box.js?v=230d03f2ef"; // A3 (round 4): the pool's Min % and Max % boxes save when they close, as classic's do
-import { projEditHtml, ownEditHtml, isTyped, starHtml } from "./pool-edit.js?v=230d03f2ef"; // B2, B3: the star, the typed Proj and Own
-import { statusSwitchHtml } from "../status-switch.js?v=230d03f2ef"; // Adam 2026-11-12: In / Out / Auto
-import { onSitePage } from "../tabs.js?v=230d03f2ef"; // the one is-site check
-import { parsePct } from "../lineup.js?v=230d03f2ef";
-import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js?v=230d03f2ef";
-import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=230d03f2ef";
-import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js?v=230d03f2ef"; // A10: the one exposure table's sort and Seat filter
-import { rememberedExp, saveExp } from "./view-memory.js?v=230d03f2ef"; // A9: kept per game in the browser's one memory
+import { isSampleMode } from "../api.js?v=d758a21a95";
+import { bumpControlHtml, bumpFigureOnlyHtml, wireBumpButtons, bumpPatch } from "../bump-control.js?v=d758a21a95"; // Adam 2026-10-22: ± bump on the pool rows' projection (its own column since A1)
+import { rowResetPatch } from "../row-reset.js?v=d758a21a95"; // B12 (round 3): the row's reset
+import { resetXHtml } from "../typed-proj.js?v=d758a21a95";
+import { limitsCrossed } from "../limit-cross.js?v=d758a21a95"; // item 18
+import { wireLimitBox, flushOpenLimit, limitRefusals } from "../limit-box.js?v=d758a21a95"; // A3 (round 4): the pool's Min % and Max % boxes save when they close, as classic's do
+import { projEditHtml, ownEditHtml, isTyped, starHtml } from "./pool-edit.js?v=d758a21a95"; // B2, B3: the star, the typed Proj and Own
+import { statusSwitchHtml } from "../status-switch.js?v=d758a21a95"; // Adam 2026-11-12: In / Out / Auto
+import { onSitePage } from "../tabs.js?v=d758a21a95"; // the one is-site check
+import { parsePct } from "../lineup.js?v=d758a21a95";
+import { countBelowMin, syncCountNote, COUNT_MIN_SENTENCE, fullLineupText } from "../lineup-settings.js?v=d758a21a95";
+import { toggleMustHave, nextSides, bulkUids, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=d758a21a95";
+import { defaultExpState, nextExpSort, cleanExpState } from "../lineup-exposure.js?v=d758a21a95"; // A10: the one exposure table's sort and Seat filter
+import { rememberedExp, saveExp } from "./view-memory.js?v=d758a21a95"; // A9: kept per game in the browser's one memory
 const persistExp = () => saveExp(opt.key, opt.exp);
-import { getShowdowns, supports, stopShowdownLineupGenerate, canStopShowdownLineupGenerate } from "./api.js?v=230d03f2ef"; // supports: D71, what the public site implements
-import { afterBuildingDelay, goSitsBelow, stopFailure } from "../lineup-stop.js?v=230d03f2ef";
-import { createNoticeController } from "../build-notice.js?v=230d03f2ef"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Make row is off screen
-import { answerTone } from "../row-message.js?v=230d03f2ef";
-import { resyncMeterExcludes, resyncMeterFrontier } from "./lineup-meter.js?v=230d03f2ef";
-import { resyncSwapsExcludes } from "./lineup-swaps.js?v=230d03f2ef";
-import { requestFailureText } from "./read-json.js?v=230d03f2ef"; // the one JSON reader (🔵 866b0ce B3, B4)
+import { getShowdowns, supports, stopShowdownLineupGenerate, canStopShowdownLineupGenerate } from "./api.js?v=d758a21a95"; // supports: D71, what the public site implements
+import { afterBuildingDelay, goSitsBelow, stopFailure } from "../lineup-stop.js?v=d758a21a95";
+import { createNoticeController } from "../build-notice.js?v=d758a21a95"; // A15: `Building...`, `Build finished.` and a failure under the filter bar while the Make row is off screen
+import { answerTone } from "../row-message.js?v=d758a21a95";
+import { resyncMeterExcludes, resyncMeterFrontier } from "./lineup-meter.js?v=d758a21a95";
+import { resyncSwapsExcludes } from "./lineup-swaps.js?v=d758a21a95";
+import { requestFailureText } from "./read-json.js?v=d758a21a95"; // the one JSON reader (🔵 866b0ce B3, B4)
 import {
   postShowdownGenerate,
   putShowdownOverrides,
@@ -34,18 +34,18 @@ import {
   resultsFromAnswer,
   savedKeysOf,
   saveBody,
-} from "./optimizer-requests.js?v=230d03f2ef"; // the requests and plain shapes, moved out in round 4
-import * as S from "./optimizer-state.js?v=230d03f2ef";
-import * as V from "./optimizer-view.js?v=230d03f2ef";
-import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js?v=230d03f2ef"; // each tab's own batch and messages
-import { keepBuild, newestKept, savedKeySet, isSaved } from "./lineups-store.js?v=230d03f2ef"; // the Lineups tab's kept builds: a finished build goes there, not onto this screen
-import { openLineupsRecent } from "./lineups-nav.js?v=230d03f2ef";
-import { markBuilt, unseenCount } from "../new-lineups.js?v=230d03f2ef";
-import { wireStacks, stacksProblem, openFold } from "./stacks-view.js?v=230d03f2ef";
-import { wireRules, markBuildRulesOff, sdRulesUi } from "./rules-view.js?v=230d03f2ef"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { addToRuleHtml, toggleQuickMan } from "../lineup-if-rules.js?v=230d03f2ef";
-import { repaintFillHolder } from "./gpp-fill.js?v=230d03f2ef"; // a stack change empties a Fill the rest panel asked under the old stacks
-import { clearStaleHints } from "./gpp-hint.js?v=230d03f2ef"; // and the hint lines // the Stacks block (Adam 8:25 PM 12-24)
+} from "./optimizer-requests.js?v=d758a21a95"; // the requests and plain shapes, moved out in round 4
+import * as S from "./optimizer-state.js?v=d758a21a95";
+import * as V from "./optimizer-view.js?v=d758a21a95";
+import { newTabs, tabName, bindTabFields } from "./optimizer-tabs.js?v=d758a21a95"; // each tab's own batch and messages
+import { keepBuild, newestKept, savedKeySet, isSaved } from "./lineups-store.js?v=d758a21a95"; // the Lineups tab's kept builds: a finished build goes there, not onto this screen
+import { openLineupsRecent } from "./lineups-nav.js?v=d758a21a95";
+import { markBuilt, unseenCount } from "../new-lineups.js?v=d758a21a95";
+import { wireStacks, stacksProblem, openFold } from "./stacks-view.js?v=d758a21a95";
+import { wireRules, markBuildRulesOff, sdRulesUi } from "./rules-view.js?v=d758a21a95"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { addToRuleHtml, toggleQuickMan, showQuickForm } from "../lineup-if-rules.js?v=d758a21a95";
+import { repaintFillHolder } from "./gpp-fill.js?v=d758a21a95"; // a stack change empties a Fill the rest panel asked under the old stacks
+import { clearStaleHints } from "./gpp-hint.js?v=d758a21a95"; // and the hint lines // the Stacks block (Adam 8:25 PM 12-24)
 
 const browserStorage = () => window.localStorage;
 const BUSY_TEXT = "Lineups are already being made; try again when that finishes.";
@@ -696,6 +696,7 @@ export function pressAddToRule(id, ctx) {
   openFold("settings");
   openFold("rules");
   ctx.commit();
+  showQuickForm(sdRulesUi);
 }
 
 /** One Min % or Max % text (`field` flexMin, flexMax, cptMin or cptMax) into the tab's settings; "" removes the limit. */

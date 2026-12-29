@@ -12,8 +12,8 @@
 // groups and the IF man's teammates or opponents in a count are offered here too. A view with `cash` (Showdown's Cash tab) shows none of them.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=d22f5a3b64";
-import { teamLogoHtml } from "./player-row.js?v=d22f5a3b64";
+import { escapeHtml } from "./format.js?v=1405937708";
+import { teamLogoHtml } from "./player-row.js?v=1405937708";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -30,7 +30,7 @@ import {
   MAX_UNLESS,
   impossibleWords,
   COUNT_REL_KINDS,
-} from "../server/lineup/if-rules.js?v=d22f5a3b64";
+} from "../server/lineup/if-rules.js?v=1405937708";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };
@@ -314,11 +314,24 @@ export function toggleQuickMan(ui, id) {
   ui.msg = "";
 }
 
+/** After a man goes in: the Optimizer panel, where it scrolls on its own, moves just far enough to show the form. The page never moves. */
+export function showQuickForm(ui) {
+  if (ui.quick?.x == null || typeof document === "undefined") return;
+  requestAnimationFrame(() => {
+    const form = [...document.querySelectorAll(".opt .lr-quick")].find((el) => el.offsetParent !== null);
+    const panel = form?.closest(".opt");
+    if (!panel || panel.scrollHeight <= panel.clientHeight) return;
+    const below =
+      form.getBoundingClientRect().bottom - Math.min(panel.getBoundingClientRect().bottom, window.innerHeight);
+    if (below > 0) panel.scrollTop += below + 48; // clear of the fade at the panel's foot
+  });
+}
+
 /** The `Add to a rule` button on a name's line in a player list, after his tags, lit while he is in the form; its zero-width holder moves nothing in the row (look/rules.css). */
 export function addToRuleHtml(ui, id) {
   const on = inQuickForm(ui, String(id));
   const title = on ? "In the rule. Click to take him out" : "Add to a rule";
-  return `<span class="lr-at"><button type="button" class="lr-addto" data-action="add-to-rule" data-id="${escapeHtml(String(id))}" aria-pressed="${on}" title="${title}" aria-label="${title}">+</button></span>`;
+  return `<span class="lr-plus"><button type="button" class="lr-addto" data-action="add-to-rule" data-id="${escapeHtml(String(id))}" aria-pressed="${on}" title="${title}" aria-label="${title}">+</button></span>`;
 }
 
 /** The ordinary if-then rule the short form saves, added to `rules`: { rules, id } or { msg }. `op`: "raise" or "cut". */
@@ -737,12 +750,8 @@ function setHtml(rid, path, set, view, rel = null) {
   if (kind === "posteam" || kind === "posgame" || kind === "pos")
     out.push(grp(out.pop(), sel(rid, path, "pos", posChoices, (set.pos ?? ["WR"]).join("/"), "Position")));
   if (isRel || ranged)
-    out.push(
-      grp(
-        out.pop(),
-        sel(rid, path, "pos", [[ANY_POS, "any position"], ...posChoices], (set.pos ?? []).join("/"), "Position"),
-      ),
-    );
+    // Not held to the group's dropdown: held, the pair left "exactly 1 of" alone on its line.
+    out.push(sel(rid, path, "pos", [[ANY_POS, "any position"], ...posChoices], (set.pos ?? []).join("/"), "Position"));
   if (ranged) {
     const box = (f, label) =>
       `<input class="lr-n lr-pct" ${field(rid, path, f)} inputmode="decimal" maxlength="6" autocomplete="off" value="${escapeHtml(set[kind][f] ?? "")}" placeholder="${f}" aria-label="${label}" />`;

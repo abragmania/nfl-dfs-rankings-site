@@ -53,7 +53,7 @@
 .nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip)>.lr-name{flex-basis:4rem;padding:0 0.125rem;font-size:0.8125rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-head:has(>.lr-unfinished.tap-tip)>.lr-btn{padding:0.125rem 0.25rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-part{display:block;padding:0.5rem 0 0}
-.nl .opt :is(.setopb,.sd-rules) .lr-key{display:block;color:var(--dim);font-size:0.875rem;font-weight:700;letter-spacing:0.0375rem}
+.nl .opt :is(.setopb,.sd-rules) .lr-key{display:block;color:var(--mu);font-size:0.875rem;font-weight:700;letter-spacing:0.0375rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-line{display:flex;align-items:center;flex-wrap:wrap;gap:0.375rem;padding:0.1875rem 0;color:var(--mu)}
 .nl .opt :is(.setopb,.sd-rules) .lr-kids{padding-left:0.625rem;border-left:1px solid var(--ln);margin-left:0.25rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-rule select,.nl .opt :is(.setopb,.sd-rules) .lr-rule input:not([type="checkbox"]){height:2rem;max-width:100%;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:0;padding:0 0.3125rem;font:inherit;font-size:0.875rem;box-sizing:border-box}
@@ -98,6 +98,8 @@
 .nl .opt :is(.setopb,.sd-rules) .lr-msg{padding:0.125rem 0;font-size:0.875rem}
 /* An open editor is taller than the pinned panel's own scroll box: the panel then takes its whole height and scrolls with the page, the list beside it still tappable. A closed fold's editor does not count. */
 .nl .work>.opt:has(.lr-open:not([hidden] *)),.nl .work.sd-work>.opt:has(.lr-open:not([hidden] *)){position:relative;top:auto;max-height:none;overflow:visible}
+/* The panel's own pinned title and Build row then scroll with it: pinned to the page they slid under its header. */
+.nl .work>.opt:has(.lr-open:not([hidden] *))>:is(.oh,.sd-opt-head,.topgo):not(#x){position:static}
 /* A phone: a named man's seat picker takes the line under his chip and ×, so his name is never broken to fit all three. */
 @media (max-width:599px){
   .nl .opt :is(.setopb,.sd-rules) .lr-man{flex-wrap:wrap}
@@ -144,11 +146,11 @@
 .nl .opt .ovc.cr-off{border-style:dashed;border-color:var(--ln);color:var(--dim)}
 .nl .opt :is(.setopb,.sd-rules) .lr-num{color:var(--mu);margin-right:0.25rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-quick :is([data-lr-op="q-raise"],[data-lr-op="q-cut"]){color:var(--am);font-weight:700}
-.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-btn.lr-text{color:var(--dim)}
+.nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-btn.lr-text{color:var(--mu)}
 /* "Add to a rule" beside a player name in a list: a holder of no width (it takes back the line gap) with the button laid over it, so the row never moves or grows.
    Seen on the row the mouse is on, with the keyboard focus, and while he is in the form; a touch screen has no hover and uses the player card. */
-.nl .lr-at{flex:none;width:0;margin-left:-0.3125rem;position:relative;align-self:stretch}
+.nl .lr-plus{flex:none;width:0;margin-left:-0.3125rem;position:relative;align-self:stretch}
 .nl .lr-addto{position:absolute;left:0.25rem;top:0;width:1rem;height:1rem;min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--p2);color:var(--tx);border:1px solid var(--mu);border-radius:0.125rem;font:700 0.875rem/1 "Space Grotesk",sans-serif;cursor:pointer;opacity:0}
 .nl tr:hover .lr-addto,.nl .lr-addto:focus-visible,.nl .lr-addto[aria-pressed="true"]{opacity:1}
 .nl .lr-addto[aria-pressed="true"]{color:var(--am);border-color:var(--am)}
-@media (hover:none){.nl .lr-at{display:none}}
+@media (hover:none){.nl .lr-plus{display:none}}
