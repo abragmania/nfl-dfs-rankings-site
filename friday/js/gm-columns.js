@@ -1,7 +1,7 @@
 // The GM tab's six columns for one club (QB, RB, WR1, WR2, WR3, TE), from its NFLDepthCharts team file and the board's
 // rows. Pure, no DOM: gm-tab.js draws it. The depth order is theirs; salary, projection and Out are the app's board's.
-import { resolvePlayer } from "../server/playercard/resolve.js?v=8dfed1ad69";
-import { outForBuild } from "./out.js?v=8dfed1ad69";
+import { resolvePlayer } from "../server/playercard/resolve.js?v=5aae76a5a1";
+import { outForBuild } from "./out.js?v=5aae76a5a1";
 
 export const GM_COLUMNS = Object.freeze(["QB", "RB", "WR1", "WR2", "WR3", "TE"]);
 const SKILL = new Set(["QB", "RB", "WR", "TE"]);
@@ -34,8 +34,9 @@ function manOf(p, row) {
 
 /**
  * `teamFile`: the club's NFLDepthCharts team file; `rows`: the board's rows of that club. Answers {columns: [{key, starter,
- * backups}], unplaced}: a column with nobody listed has a null starter; a starter who is out stays where he is and the next
- * man in his column who is not out carries fillInFor (the starter's name). `unplaced`: skill rows that are in no column.
+ * backups}], unplaced}: a column with nobody listed has a null starter. When the listed starter is out, the next man in his
+ * column who is not out is the starter and carries fillInFor (the listed man's name), and the listed man leads the backups;
+ * with nobody left to fill in, he stays the starter. `unplaced`: skill rows that are in no column.
  */
 export function gmColumns(teamFile, rows) {
   const skill = rows.filter((r) => SKILL.has(String(r.pos).toUpperCase()));
@@ -59,12 +60,10 @@ export function gmColumns(teamFile, rows) {
         men.push(manOf(p, row));
       }
     }
-    const [starter = null, ...backups] = men;
-    if (starter?.out) {
-      const next = backups.find((m) => !m.out);
-      if (next) next.fillInFor = starter.name;
-    }
-    return { key, starter, backups };
+    const fillIn = men[0]?.out ? men.find((m) => !m.out) : null;
+    if (fillIn) fillIn.fillInFor = men[0].name;
+    const starter = fillIn ?? men[0] ?? null;
+    return { key, starter, backups: men.filter((m) => m !== starter) };
   });
   return { columns, unplaced: skill.filter((r) => !placed.has(r)) };
 }

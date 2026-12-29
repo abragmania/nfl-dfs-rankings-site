@@ -895,7 +895,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .gm-snaps { display: block; }
 .gm-name[data-card-id] { cursor: pointer; }
 .gm-col ul { list-style: none; margin: 0.375rem 0 0; padding: 0; }
-.gm-col li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 0.5rem; padding: 0.25rem 0.625rem; border-bottom: 1px solid var(--border); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gm-col li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 0.5rem; padding: 0.25rem 0.625rem; border-bottom: 1px solid var(--border); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gm-size { height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
 .gm-size-card { padding: 0 3.5rem 0 0.625rem; border: 1px solid; font-size: 1.125rem; font-weight: 700; } /* the right padding holds the logo and tag beside the name */
 .gm-size-row { display: flex; gap: 0.5rem; padding: 0 3.5rem 0 0.625rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
@@ -922,8 +922,9 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
   .gm-who { gap: 0.25rem; }
   .gm-who img { width: 1rem; height: 1rem; }
   .gm-figs { font-size: 0.75rem; }
+  .gm-chip { font-size: 0.875rem; }
   .gm-col li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0.25rem 0.125rem; font-size: 0.8125rem; }
-  .gm-col li :is(.gm-sal, .gm-chip) { padding-left: 1.25rem; }
+  .gm-col li .gm-sal { padding-left: 1.25rem; }
   /* The team heading stays on one line. */
   .gm-head { gap: 0.25rem 0.5rem; font-size: 0.875rem; }
   .gm-head b { font-size: 1.25rem; margin-right: -0.25rem; }

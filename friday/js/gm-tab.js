@@ -1,20 +1,20 @@
 // The GM tab: one game of the slate, the two offenses one above the other, each in six columns (gm-columns.js). Read
 // only: a club's depth order is NFLDepthCharts' (GET /api/depth/<team>; the site reads the same file itself), and every
 // salary, projection and Out is the board's. Any explanation is a hover that opens on a tap (tap-tip.js), never a line.
-import { getDepth } from "./api.js?v=8dfed1ad69";
-import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=8dfed1ad69";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=8dfed1ad69";
-import { activeSlateGames, activeSlateRows } from "./state.js?v=8dfed1ad69";
-import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=8dfed1ad69";
-import { outTagHtml, statusTagsHtml } from "./table.js?v=8dfed1ad69";
-import { gmColumns } from "./gm-columns.js?v=8dfed1ad69";
+import { getDepth } from "./api.js?v=5aae76a5a1";
+import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=5aae76a5a1";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=5aae76a5a1";
+import { activeSlateGames, activeSlateRows } from "./state.js?v=5aae76a5a1";
+import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=5aae76a5a1";
+import { outTagHtml, statusTagsHtml } from "./table.js?v=5aae76a5a1";
+import { gmColumns } from "./gm-columns.js?v=5aae76a5a1";
 
 let panel = null;
 let lastBoard = null;
 let pickedGame = null;
 const depth = new Map(); // season/team/board time -> {ok, team} or {ok:false, message}; null while it is being read
 
-const money = (v) => (v == null ? "—" : `$${Number(v).toLocaleString("en-US")}`);
+const money = (v) => (v == null ? "No salary" : `$${Number(v).toLocaleString("en-US")}`);
 const hover = (text) => (text ? ` title="${escapeHtml(text)}"` : "");
 
 function depthFor(board, abbr) {
@@ -39,7 +39,9 @@ function figuresHtml(man) {
   let snaps = "";
   if (man.out) bits.push("Out");
   else {
-    bits.push(`Proj ${man.proj == null ? "—" : dec1(man.proj)}`);
+    // A man the salary file does not list has no projection either; "No salary" says it once.
+    if (man.proj != null) bits.push(`Proj ${dec1(man.proj)}`);
+    else if (man.row) bits.push("No projection");
     const s = man.snaps;
     if (s) {
       snaps = `<span class="gm-snaps">${Math.round(s.pct)}% snaps last game</span>`;
@@ -76,12 +78,12 @@ const nameHtml = (man, team) =>
 function columnHtml(col, sizer, team) {
   const s = col.starter;
   const card = s
-    ? `<div class="gm-card${s.out ? " gm-out" : ""}">${nameHtml(s, team)}${figuresHtml(s)}</div>`
-    : `<div class="gm-card"><span class="gm-name">—</span><span class="gm-figs">—</span></div>`;
+    ? `<div class="gm-card${s.out ? " gm-out" : ""}">${nameHtml(s, team)}${figuresHtml(s)}${chipHtml(s)}</div>`
+    : `<div class="gm-card"><span class="gm-figs">Nobody listed</span></div>`;
   const rows = col.backups
     .map(
       (m) =>
-        `<li class="${m.out ? "gm-out" : ""}">${nameHtml(m, team)}<span class="gm-sal">${money(m.salary)}</span>${chipHtml(m)}</li>`,
+        `<li class="${m.out ? "gm-out" : ""}">${nameHtml(m, team)}<span class="gm-sal">${money(m.salary)}</span></li>`,
     )
     .join("");
   return `<section class="gm-col"><h4>${col.key}</h4>${card}<ul>${rows}</ul>${sizer}</section>`;
