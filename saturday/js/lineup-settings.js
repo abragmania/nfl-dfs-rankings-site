@@ -1,6 +1,6 @@
 // The Optimizer's settings panel pieces (lineup.js optimizerControlsHtml): pure markup, titled groups of label-and-control rows.
-import { escapeHtml } from "./format.js?v=ca0268bfbc";
-import { statusToneClass } from "./row-message.js?v=ca0268bfbc";
+import { escapeHtml } from "./format.js?v=230d03f2ef";
+import { statusToneClass } from "./row-message.js?v=230d03f2ef";
 
 /** The Optimizer panel's title and the GPP | Cash switch (each tab keeps its own settings and lineup, Part F), the one copy the classic and the Showdown panel share; a refused Build's sentence (`error`, in `errorTone`) under them. */
 export function panelHeadHtml(mode, { error = null, errorTone } = {}) {
@@ -83,16 +83,6 @@ export function activeRulesSummary(
   const rules = opt.rules ?? {};
   if (ruleOn(rules, "starredQbOnly"))
     parts.push(starredQbCount === 0 ? "starred QBs only (none qualify)" : "starred QBs only");
-  // "0 ... or more" sets nothing and is left out; "exactly 0" is a rule and stays.
-  const side = (n, orMore, noun) =>
-    orMore !== false && Number(n) === 0
-      ? ""
-      : `${orMore === false ? "exactly " : ""}${plural(n, noun)}${orMore === false ? "" : " or more"}`;
-  const stack = [
-    side(opt.stackOwn, opt.stackOwnOrMore, "teammate"),
-    side(opt.stackOpp, opt.stackOppOrMore, "opponent"),
-  ].filter(Boolean);
-  if (stack.length) parts.push(`QB + ${stack.join(", ")}`);
   if (qbOwnCount > 0) parts.push(`custom stacks on ${plural(qbOwnCount, "QB")}`);
   if (ruleOn(rules, "noSameTeamRbs")) parts.push("no same-team RBs");
   if (ruleOn(rules, "noSameGameRbs")) parts.push("no same-game RBs");
@@ -120,13 +110,6 @@ export const FAST_BUILD_TITLE =
 
 export function switchButtonHtml(on, label, attrs) {
   return `<button type="button" class="opt-toggle opt-toggle-btn" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${escapeHtml(label)}" ${attrs}><span class="opt-switch${on ? " on" : ""}"></span></button>`;
-}
-
-export function switchCheckboxHtml(id, on, words, offWords = "") {
-  const text = offWords
-    ? `<span class="opt-toggle-words"><span class="opt-toggle-text opt-text-on">${escapeHtml(words)}</span><span class="opt-toggle-text opt-text-off">${escapeHtml(offWords)}</span></span>`
-    : `<span class="opt-toggle-text">${escapeHtml(words)}</span>`;
-  return `<label class="opt-toggle"><input type="checkbox" id="${escapeHtml(id)}"${on ? " checked" : ""} /><span class="opt-switch" aria-hidden="true"></span>${text}</label>`;
 }
 
 // Lineups to make (round 3 fix batch item 18): a count below 1 is said, not quietly made into 1. One copy for the classic and Showdown Optimizers.

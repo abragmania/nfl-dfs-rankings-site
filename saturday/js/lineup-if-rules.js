@@ -12,8 +12,8 @@
 // groups and the IF man's teammates or opponents in a count are offered here too. A view with `cash` (Showdown's Cash tab) shows none of them.
 // Showdown reuses this editor (Adam 8:22 PM 12-24; public/js/showdown/rules-view.js): with `view.showdown` the check is Showdown's format (six seats, K a position) and every man
 // and every set carries a seat picker (Captain, FLEX or Either); the game sets are left out (a showdown is one game). Without it, classic's editor is exactly as it was.
-import { escapeHtml } from "./format.js?v=ca0268bfbc";
-import { teamLogoHtml } from "./player-row.js?v=ca0268bfbc";
+import { escapeHtml } from "./format.js?v=230d03f2ef";
+import { teamLogoHtml } from "./player-row.js?v=230d03f2ef";
 import {
   validateLineupRules,
   incompleteWhy,
@@ -30,7 +30,7 @@ import {
   MAX_UNLESS,
   impossibleWords,
   COUNT_REL_KINDS,
-} from "../server/lineup/if-rules.js?v=ca0268bfbc";
+} from "../server/lineup/if-rules.js?v=230d03f2ef";
 
 /** Page-only state: the rules open for editing (by id), the armed "Pick from list" ({ id, path, f }), and the last refusal's sentence. */
 export const lrUi = { open: new Set(), pick: null, msg: "", off: new Map() };
@@ -300,6 +300,25 @@ export const quickOf = (ui) => (ui.quick ??= emptyQuick());
 export function quickAdd(quick, id, slot = quick.x === null ? "x" : "men") {
   if (slot === "x") return { ...quick, x: id, men: quick.men.filter((m) => m !== id) };
   return id === quick.x || quick.men.includes(id) ? quick : { ...quick, men: [...quick.men, id] };
+}
+
+/** True when this man is in the short form, as X or as a man to raise or cut. */
+export const inQuickForm = (ui, id) => ui.quick != null && (ui.quick.x === id || ui.quick.men.includes(id));
+
+/** A press on a man's `Add to a rule` (and the form's own ×): in the form he comes out, else he goes in. */
+export function toggleQuickMan(ui, id) {
+  const q = quickOf(ui);
+  ui.quick = inQuickForm(ui, id)
+    ? { ...q, x: q.x === id ? null : q.x, men: q.men.filter((m) => m !== id) }
+    : quickAdd(q, id);
+  ui.msg = "";
+}
+
+/** The `Add to a rule` button on a name's line in a player list, after his tags, lit while he is in the form; its zero-width holder moves nothing in the row (look/rules.css). */
+export function addToRuleHtml(ui, id) {
+  const on = inQuickForm(ui, String(id));
+  const title = on ? "In the rule. Click to take him out" : "Add to a rule";
+  return `<span class="lr-at"><button type="button" class="lr-addto" data-action="add-to-rule" data-id="${escapeHtml(String(id))}" aria-pressed="${on}" title="${title}" aria-label="${title}">+</button></span>`;
 }
 
 /** The ordinary if-then rule the short form saves, added to `rules`: { rules, id } or { msg }. `op`: "raise" or "cut". */
@@ -1017,7 +1036,7 @@ function quickHtml(view, full) {
   const x = q.x === null ? box("x", "a player") : chip(q.x);
   const men = q.men.map(chip).join("");
   const off = full ? " disabled" : "";
-  return `<div class="lr-quick"><div class="lr-line"><span>If</span>${x}<span class="lr-seg">${seg("q-in", "is in", !q.not)}${seg("q-not", "is NOT in", q.not)}</span></div><div class="lr-line">${men}${box("men", "players to raise or cut")}</div><div class="lr-line"><span class="lr-count"><span>by</span><input class="lr-n lr-pct" data-lr-q="pct" inputmode="decimal" maxlength="5" autocomplete="off" value="${escapeHtml(q.pct)}" aria-label="Percent" /><span>%</span></span>${op("q-raise", "Raise", off)}${op("q-cut", "Cut", off)}${pickBtn(QUICK_ID, "", "quick", view)}</div></div>`;
+  return `<div class="lr-quick"><div class="lr-line"><span>If</span>${x}<span class="lr-seg">${seg("q-in", "is in", !q.not)}${seg("q-not", "is NOT in", q.not)}</span></div><div class="lr-line">${men}${box("men", q.men.length ? "add another" : "players to raise or cut")}</div><div class="lr-line"><span class="lr-count"><span>by</span><input class="lr-n lr-pct" data-lr-q="pct" inputmode="decimal" maxlength="5" autocomplete="off" value="${escapeHtml(q.pct)}" aria-label="Percent" /><span>%</span></span>${op("q-raise", "Raise", off)}${op("q-cut", "Cut", off)}${pickBtn(QUICK_ID, "", "quick", view)}</div></div>`;
 }
 
 /**
@@ -1204,9 +1223,7 @@ export function wireLineupRules(root, ctx) {
         quickOf(lrUi).not = op === "q-not";
         ctx.commit();
       } else if (op === "q-del") {
-        const q = quickOf(lrUi);
-        const gone = b.dataset.lrWho;
-        lrUi.quick = { ...q, x: q.x === gone ? null : q.x, men: q.men.filter((m) => m !== gone) };
+        toggleQuickMan(lrUi, b.dataset.lrWho);
         ctx.commit();
       } else if (op === "q-raise" || op === "q-cut") {
         const q = quickOf(lrUi);

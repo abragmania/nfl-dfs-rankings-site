@@ -200,7 +200,7 @@
 @media (max-width:599px){
   .nl .opt .opt-switch{width:2.75rem;height:1.5rem}
   .nl .opt .opt-switch::after{width:1.125rem;height:1.125rem}
-  .nl .opt .opt-switch.on::after,.nl .opt .opt-toggle input:checked+.opt-switch::after{transform:translateX(1.25rem)}
+  .nl .opt .opt-switch.on::after{transform:translateX(1.25rem)}
   .nl .opt .set4:is(.set4)>.setc,.nl .opt .set4:is(.set4)>.setc .seg{height:auto}
   html body .nl .opt .seg.opt-chips button,html body .nl .opt .sw button{min-height:2rem;height:auto}
   html body .nl .opt :is(.tgl-box,.sd-tl .tgl-box){height:2.25rem}

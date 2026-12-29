@@ -1,43 +1,35 @@
 // The Optimizer tab's markup in the approved look (PROJECT.md Part 4 item 5): the pool column beside the Optimizer panel (settings on one row, the working lineup in slot-first rows, the totals, Build, Save). It reads `state` and
 // `opt` (owned by lineup.js) and draws HTML; the Lineups tab is look-lineups.js, the pool is lineup-pool.js. Wiring and actions stay in lineup.js, lineup-optimizer.js and look-lineups.js.
-import { buildingHtml, goLabelHtml, buildingRowClass, goWordsFor } from "./lineup-stop.js?v=371b39fe08";
-import { escapeHtml, money } from "./format.js?v=371b39fe08";
-import { store, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js?v=371b39fe08";
-import { perSpotText } from "./totals.js?v=371b39fe08";
-import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=371b39fe08"; // Adam 2026-11-04: the GPP popularity read
-import { OPT_POSITIONS } from "./lineup-exposure.js?v=371b39fe08";
-import { statusLineHtml, statusToneClass, TONE_WARN, TONE_NOTICE } from "./row-message.js?v=371b39fe08";
-import { paletteForRows } from "./team-palette.js?v=371b39fe08";
+import { buildingHtml, goLabelHtml, buildingRowClass, goWordsFor } from "./lineup-stop.js?v=fd491143b7";
+import { escapeHtml, money } from "./format.js?v=fd491143b7";
+import { store, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js?v=fd491143b7";
+import { perSpotText } from "./totals.js?v=fd491143b7";
+import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=fd491143b7"; // Adam 2026-11-04: the GPP popularity read
+import { OPT_POSITIONS } from "./lineup-exposure.js?v=fd491143b7";
+import { statusLineHtml, statusToneClass, TONE_WARN, TONE_NOTICE } from "./row-message.js?v=fd491143b7";
+import { paletteForRows } from "./team-palette.js?v=fd491143b7";
 import {
   panelHeadHtml as sharedPanelHead,
   settingRowHtml,
   settingChipsRowHtml,
   activeRulesSummary,
   switchButtonHtml,
-  switchCheckboxHtml,
   numberBoxHtml,
   ruleOn,
   countNote,
   FAST_BUILD_TITLE,
-} from "./lineup-settings.js?v=371b39fe08";
-import {
-  listedQbs,
-  qbStacksPayload,
-  qbListHtml,
-  qbPanelsHtml,
-  defaultsApply,
-  SPREAD_HINT,
-} from "./lineup-qb-stacks.js?v=371b39fe08";
-import { cashHeadLine, boardHasMedians } from "./lineup-cash.js?v=371b39fe08";
-import { rightColumnHtml, poolMessageShown } from "./lineup-pool.js?v=371b39fe08"; // the pool: the Optimizer's one player table (C9, C10, C17)
-import { confirmHtml, anchorHtml, CLEAR_QUESTION, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=371b39fe08"; // B13, C11, A12: the confirms beside their buttons
-import { lookMan, lookTotals, projText, ownText, NO_FIGURE } from "./look-adapter.js?v=371b39fe08";
-import { lookRowHtml, lookEmptyRowHtml, padlockHtml, lookCapHtml, workHeadHtml } from "./look-row.js?v=371b39fe08";
-import { lineupsScreenHtml, lineupTotalsOf } from "./look-lineups.js?v=371b39fe08";
-import { fillAskHtml, fillPanelHtml } from "./lineup-fill.js?v=371b39fe08"; // Classic Fill the rest (crawl F19): its line in the working lineup, its finishes under it
-import { kickoffLookup } from "./classic-seat.js?v=371b39fe08";
-import { gameStamp } from "./card-gone.js?v=371b39fe08"; // NBA parity batch 7
-import { varianceRowHtml, variancePosSettings, varianceSummary, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=371b39fe08"; // GPP variance per position (Adam 2026-11-11)
+} from "./lineup-settings.js?v=fd491143b7";
+import { listedQbs, qbStacksPayload, qbListHtml, qbPanelsHtml, SPREAD_HINT } from "./lineup-qb-stacks.js?v=fd491143b7";
+import { cashHeadLine, boardHasMedians } from "./lineup-cash.js?v=fd491143b7";
+import { rightColumnHtml, poolMessageShown } from "./lineup-pool.js?v=fd491143b7"; // the pool: the Optimizer's one player table (C9, C10, C17)
+import { confirmHtml, anchorHtml, CLEAR_QUESTION, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=fd491143b7"; // B13, C11, A12: the confirms beside their buttons
+import { lookMan, lookTotals, projText, ownText, NO_FIGURE } from "./look-adapter.js?v=fd491143b7";
+import { lookRowHtml, lookEmptyRowHtml, padlockHtml, lookCapHtml, workHeadHtml } from "./look-row.js?v=fd491143b7";
+import { lineupsScreenHtml, lineupTotalsOf } from "./look-lineups.js?v=fd491143b7";
+import { fillAskHtml, fillPanelHtml } from "./lineup-fill.js?v=fd491143b7"; // Classic Fill the rest (crawl F19): its line in the working lineup, its finishes under it
+import { kickoffLookup } from "./classic-seat.js?v=fd491143b7";
+import { gameStamp } from "./card-gone.js?v=fd491143b7"; // NBA parity batch 7
+import { varianceRowHtml, variancePosSettings, varianceSummary, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=fd491143b7"; // GPP variance per position (Adam 2026-11-11)
 import {
   slateParts,
   splitLive,
@@ -46,16 +38,18 @@ import {
   limitsBodyHtml,
   limitsSummary,
   ownBodyHtml,
-} from "./lineup-count-rules.js?v=371b39fe08"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+} from "./lineup-count-rules.js?v=fd491143b7"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   lineupRulesHtml,
   lineupRulesSummary,
   lineupRulesRequestText,
   usableLineupRules,
   playerView,
-} from "./lineup-if-rules.js?v=371b39fe08"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
-import { varianceFoldSummary } from "./showdown/stacks-view.js?v=371b39fe08"; // the fold line's words, one copy for both panels
-import { teamLogoHtml } from "./player-row.js?v=371b39fe08";
+  lrUi,
+  toggleQuickMan,
+} from "./lineup-if-rules.js?v=fd491143b7"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { varianceFoldSummary } from "./showdown/stacks-view.js?v=fd491143b7"; // the fold line's words, one copy for both panels
+import { teamLogoHtml } from "./player-row.js?v=fd491143b7";
 import {
   state,
   opt,
@@ -71,12 +65,11 @@ import {
   RULE_GROUPS,
   boardRowMap,
   effectiveObjective,
-  qbGlobals,
   listedQbIds,
   lineupsCountNow,
   lineupsNewNow,
-} from "./lineup.js?v=371b39fe08";
-import { seeNewWords } from "./new-lineups.js?v=371b39fe08";
+} from "./lineup.js?v=fd491143b7";
+import { seeNewWords } from "./new-lineups.js?v=fd491143b7";
 import {
   slateKeyOf,
   parsePct,
@@ -93,7 +86,7 @@ import {
   cashBasisInfo,
   cashSummaryText,
   currentRowById,
-} from "./lineup-optimizer.js?v=371b39fe08";
+} from "./lineup-optimizer.js?v=fd491143b7";
 
 export {
   savedLineupCardHtml,
@@ -107,7 +100,7 @@ export {
   lineupTotalsOf,
   optNotesHtml,
   bendsLineHtml,
-} from "./look-lineups.js?v=371b39fe08";
+} from "./look-lineups.js?v=fd491143b7";
 export { DELETE_QUESTION, REPLACE_QUESTION };
 
 // --------------------------------------------------------------------------------------------------------
@@ -176,7 +169,6 @@ export const QB_FOLD_STORAGE_KEY = "nfldfs.qbStacksOpen";
 // Every other block's open or closed is remembered the same way (Adam 12:04 AM 12-25); a fold is a view choice, never a setting.
 const BLOCK_KEYS = [
   "var",
-  "stack",
   "rules",
   "team-game",
   "lineup-rules",
@@ -229,6 +221,13 @@ export const openSetops = new SetopSet(); // which of the panel's collapsed sett
 for (const [key, storageKey] of Object.entries(REMEMBERED))
   if (readFoldOpen(storageKey)) Set.prototype.add.call(openSetops, key);
 
+/** `Add to a rule` pressed on a row or the card: he goes into the short form or comes out, and the form is opened. The caller redraws. */
+export function addToRule(id) {
+  toggleQuickMan(lrUi, String(id));
+  openSetops.add(FOLD_KEY);
+  openSetops.add("lineup-rules");
+}
+
 /** The Build settings fold: one row ("Build settings ▸") over everything a Build rarely needs changed; `bodyHtml` is drawn always, hidden while folded (its ids and wiring stay in the page).
  *  `set`: what is switched on inside, said on the folded line. */
 const foldHtml = (bodyHtml, set = []) => {
@@ -245,18 +244,7 @@ const setopHtml = (key, label, summary, bodyHtml) =>
 
 const selectHtml = (id, label, values, current, text = (v) => String(v)) =>
   `<select id="${id}" class="opt-input" aria-label="${escapeHtml(label)}">${values.map((v) => `<option value="${escapeHtml(String(v))}"${String(current) === String(v) ? " selected" : ""}>${escapeHtml(text(v))}</option>`).join("")}</select>`;
-const upTo = (max) => Array.from({ length: max + 1 }, (_, i) => i);
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
-
-/** "QB + 1 teammate or more · 0 opponents or more", the Stack group's closed line (D73: an unticked number is exact). */
-export function stackSummary(o = opt) {
-  // "0 or more" sets nothing, so it is not described
-  const side = (n, more, word) =>
-    Number(n) === 0 && more !== false ? "" : `${plural(n, word)}${more === false ? " exactly" : " or more"}`;
-  const parts = [side(o.stackOwn, o.stackOwnOrMore, "teammate"), side(o.stackOpp, o.stackOppOrMore, "opponent")];
-  const said = parts.filter(Boolean).join(" · ");
-  return said ? `QB + ${said}` : "none";
-}
 
 function capsSummary(board) {
   const caps = OPT_POSITIONS.map((pos) => [pos, parsePct(opt.maxExp[pos])])
@@ -310,8 +298,6 @@ function gppSettingsHtml(rowById, board) {
       <label title="The lineups are built by projection">Objective<input value="Projection" readonly tabindex="-1" /></label>
       <label class="tap-tip" title="${escapeHtml(FAST_BUILD_TITLE)}">Build${speedSelect}</label>
     </div>`;
-  const defaultsLive = stackDefaultsApply(board);
-  const stackBody = `<div class="opt-stack-rows${defaultsLive ? "" : " opt-row-inert"}"${defaultsLive ? "" : ` title="${STACK_INERT_TITLE}" aria-label="${STACK_INERT_TITLE}"`}>${settingRowHtml("Teammates", `${selectHtml("opt-stack-own", "Teammates to stack with the quarterback", upTo(OPT_STACK_OWN_MAX), opt.stackOwn)}${switchCheckboxHtml("opt-stack-own-more", opt.stackOwnOrMore, "or more", "exactly")}`)}${settingRowHtml("Opponents", `${selectHtml("opt-stack-opp", "Opponents to stack with the quarterback", upTo(OPT_STACK_OPP_MAX), opt.stackOpp)}${switchCheckboxHtml("opt-stack-opp-more", opt.stackOppOrMore, "or more", "exactly")}`)}</div>`;
   const ruleRows = ruleRowsHtml(opt.rules, RULE_GROUPS.build);
   const capRow = `<div class="opt-subtitle">Max %</div><div class="opt-cap-row">${OPT_POSITIONS.map((pos) => `<label class="opt-cap"><span class="opt-cap-pos">${pos}</span>${numberBoxHtml(`type="text" inputmode="decimal" class="opt-input opt-input-pct" data-opt-exp="${pos}" value="${escapeHtml(opt.maxExp[pos])}" placeholder="no cap" aria-label="${pos} maximum exposure percent"`, "%")}</label>`).join("")}</div>`;
   const spreadRow = settingRowHtml(
@@ -327,15 +313,7 @@ function gppSettingsHtml(rowById, board) {
         .map(
           (qb) =>
             qbListHtml([qb], opt.qb, lockedList) +
-            qbPanelsHtml(
-              [qb],
-              opt.qb,
-              qbGlobals(),
-              activeSlateRows(board),
-              OPT_STACK_OWN_MAX,
-              OPT_STACK_OPP_MAX,
-              lockedList,
-            ),
+            qbPanelsHtml([qb], opt.qb, activeSlateRows(board), OPT_STACK_OWN_MAX, OPT_STACK_OPP_MAX, lockedList),
         )
         .join("")
     : qbListHtml([], opt.qb, lockedList);
@@ -363,7 +341,6 @@ function gppSettingsHtml(rowById, board) {
     settings: foldHtml(
       `${row1}
     ${setopHtml("var", "Variance %", varianceLine(opt.variancePos), varianceRow)}
-    ${setopHtml("stack", "Stack", stackSummary(), stackBody)}
     ${setopHtml("rules", "Rules", activeRuleNames(), ruleRows)}
     ${setopHtml("team-game", "Team limits", limitsWords, limitsBodyHtml(countRules, parts, opt.maxPerTeam))}
     ${setopHtml("lineup-rules", "Lineup rules", ruleWords || "none", `<div class="opt-rule-list" data-rule-list>${ruleList}</div>`)}
@@ -375,7 +352,6 @@ function gppSettingsHtml(rowById, board) {
         String(opt.maxTotalOwn ?? "").trim() ? `max total own ${String(opt.maxTotalOwn).trim()}%` : "",
         opt.fast ? "fast build" : "",
         unlessNone(varianceLine(opt.variancePos)) && `variance ${varianceLine(opt.variancePos)}`,
-        defaultsLive ? unlessNone(stackSummary()) : "",
         unlessNone(activeRuleNames()),
         unlessNone(limitsWords) && `team limits ${limitsWords}`,
         unlessNone(ruleWords),
@@ -619,17 +595,6 @@ export function starredQbQualifiers(rows, pool) {
     .length;
 }
 
-/** Adam 2026-10-18 1:50 AM: the ids of the QBs a build can pick, for "do the Default stack rows still apply". A locked QB is the only usable one; otherwise every slate QB the same minRowOut test leaves in the pool, with "starred QBs only" as the rule is set. Per-lineup bends are ignored here: a bent lineup names its bend on its card (D73), so the grey state need not track them (🔵 2026-10-18). */
-export function usableQbIds(rows, pool, starredOnly, lockedIdList) {
-  const locked = new Set((lockedIdList ?? []).map(String));
-  const qbs = (rows ?? []).filter((r) => upperOf(r?.pos) === "QB");
-  const lockedQbs = qbs.filter((r) => locked.has(String(r.id)));
-  if (lockedQbs.length) return lockedQbs.map((r) => String(r.id));
-  return qbs
-    .filter((r) => !minRowOut(r, r.id, { ...pool, starredQbOnly: Boolean(starredOnly) }))
-    .map((r) => String(r.id));
-}
-
 /** The line under the "starred QBs only" rule: "3 starred QBs qualify". At 0 it warns (nothing can be built) unless a QB is locked, which the build uses instead. */
 export function starredQbNote(count, lockedQb) {
   const words = `${count} starred QB${count === 1 ? "" : "s"} ${count === 1 ? "qualifies" : "qualify"}`;
@@ -656,18 +621,6 @@ export function heldSplit(rowById) {
 function starredQbPool() {
   return { excludes: state.excludes, avoid: new Set([...opt.avoid].map((g) => String(g).toUpperCase())) };
 }
-
-export const STACK_INERT_TITLE = "Every QB in play has his own numbers, so these do not apply";
-// 🔵 2026-10-18: only the entries the build sends count (listed QBs, as qbStacksPayload); an unstarred QB keeps his saved entry but is built under the defaults.
-export const stackDefaultsApply = (board) => {
-  const rows = activeSlateRows(board);
-  const listed = listedQbIds(rows);
-  const sent = Object.fromEntries(Object.entries(opt.qb.entries).filter(([id]) => listed.has(id)));
-  return defaultsApply(
-    usableQbIds(rows, starredQbPool(), ruleOn(opt.rules, "starredQbOnly"), lockedIds(state.slots, state.locks)),
-    sent,
-  );
-};
 
 /** ChatGPT wish i, Adam 2026-10-17: the one-line summary of the settings in effect, beside Build, from the same `opt` the controls edit; count and unique as the request parses them, the objective as the build will use it. */
 export function optSummaryText(board) {
@@ -754,4 +707,4 @@ export {
   classicPickAction,
   poolColumnSetup,
   poolColumnKeys,
-} from "./lineup-pool.js?v=371b39fe08";
+} from "./lineup-pool.js?v=fd491143b7";

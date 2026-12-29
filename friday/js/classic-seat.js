@@ -2,8 +2,8 @@
 // (the Download CSV's own function, server/lineup/dk-entries.js assignSlots, called here, never a second copy), on the file ids and prices of the slate on screen (D56, D57).
 // Pure; no DOM, no state. A lineup that is not nine men, has a man off the board, with no id in that slate's file, with no salary or no kickoff for a man's game is returned
 // as it came (never guessed at): a partly filled working lineup is never moved while the user is seating men, and a stored record is re-seated when drawn, never rewritten.
-import { assignSlots } from "../server/lineup/dk-entries.js?v=6fc9d2947f";
-import { classicFileIds } from "./entries-plan.js?v=6fc9d2947f";
+import { assignSlots } from "../server/lineup/dk-entries.js?v=d22f5a3b64";
+import { classicFileIds } from "./entries-plan.js?v=d22f5a3b64";
 
 const NINE = 9;
 

@@ -382,7 +382,7 @@
   .nl .opt .set4:is(.set4)>.setc,.nl .opt .set4:is(.set4)>.setc .seg{height:auto}
   .nl .opt .opt-switch{width:2.5rem;height:1.375rem}
   .nl .opt .opt-switch::after{width:1rem;height:1rem}
-  .nl .opt .opt-switch.on::after,.nl .opt .opt-toggle input:checked+.opt-switch::after{transform:translateX(1.125rem)}
+  .nl .opt .opt-switch.on::after{transform:translateX(1.125rem)}
   html body .nl .opt :is(.tgl-box,.sd-tl .tgl-box){height:2.25rem;border-color:color-mix(in srgb,var(--mu) 60%,transparent)}
   html body .nl .opt .tgl-top button.ol{min-height:2.25rem}
 }

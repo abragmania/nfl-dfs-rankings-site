@@ -1,14 +1,13 @@
 // What the classic Optimizer remembers in the browser's one memory (memory.js, optimizer standard A9, round 5), per slate (the season, week and the main slate or a second slate): its settings (how many lineups,
-// minimum unique, the position caps, the four rules, max per team, the default stack, Spread defenses, the Variance % boxes, the avoided games of GPP and of Cash, Cash's count and max per team, the per-QB stack panels,
+// minimum unique, the position caps, the four rules, max per team, Spread defenses, the Variance % boxes, the avoided games of GPP and of Cash, Cash's count and max per team, the per-QB stack panels,
 // the exposure table's sort and filter). The pure cleaners are here
 // (tests/lineup-memory.test.mjs); lineup-memory-sync.js reads and writes through them. A remembered setting that is not valid reads as the default, never as an error.
-import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js?v=371b39fe08";
-import { cleanStoredRules } from "./lineup-count-rules.js?v=371b39fe08"; // GPP team, game and ownership rules (items 8 and 9)
-import { cleanStoredLineupRules } from "./lineup-if-rules.js?v=371b39fe08"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { cleanExpState, OPT_POSITIONS } from "./lineup-exposure.js?v=fd491143b7";
+import { cleanStoredRules } from "./lineup-count-rules.js?v=fd491143b7"; // GPP team, game and ownership rules (items 8 and 9)
+import { cleanStoredLineupRules } from "./lineup-if-rules.js?v=fd491143b7"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const text = (v, fallback) => (typeof v === "string" ? v : fallback);
-const intWithin = (v, lo, hi, fallback) => (Number.isInteger(v) && v >= lo && v <= hi ? v : fallback);
 
 /** The settings as stored: only what a person set by hand, as typed (a box keeps its text). `opt` is lineup.js's page state. */
 export function settingsToStore(opt) {
@@ -20,10 +19,6 @@ export function settingsToStore(opt) {
     maxExp: { ...opt.maxExp },
     rules: { ...opt.rules },
     maxPerTeam: opt.maxPerTeam,
-    stackOwn: opt.stackOwn,
-    stackOwnOrMore: opt.stackOwnOrMore,
-    stackOpp: opt.stackOpp,
-    stackOppOrMore: opt.stackOppOrMore,
     spreadDst: opt.spreadDst === true,
     variancePos: { ...opt.variancePos }, // GPP Variance % per position, as typed
     countRules: (opt.countRules ?? []).map((r) => ({ ...r })), // GPP team, game and ownership rules (items 8 and 9), per slate
@@ -67,10 +62,6 @@ export function cleanSettings(
   if (isObject(raw.rules))
     for (const key of ruleKeys) if (typeof raw.rules[key] === "boolean") out.rules[key] = raw.rules[key];
   out.maxPerTeam = teamOptions.includes(raw.maxPerTeam) ? raw.maxPerTeam : out.maxPerTeam;
-  out.stackOwn = intWithin(raw.stackOwn, 0, stackOwnMax, out.stackOwn);
-  out.stackOpp = intWithin(raw.stackOpp, 0, stackOppMax, out.stackOpp);
-  if (typeof raw.stackOwnOrMore === "boolean") out.stackOwnOrMore = raw.stackOwnOrMore;
-  if (typeof raw.stackOppOrMore === "boolean") out.stackOppOrMore = raw.stackOppOrMore;
   if (typeof raw.spreadDst === "boolean") out.spreadDst = raw.spreadDst;
   if (out.variancePos && isObject(raw.variancePos))
     for (const pos of Object.keys(out.variancePos))

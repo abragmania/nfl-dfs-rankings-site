@@ -4,7 +4,7 @@
 // has nothing remembered starts from the defaults, so a new week builds at once (C12) and a cap set last week is not this week's. A man who is gone or off the slate on screen is dropped and NAMED, never
 // replaced; a loaded saved lineup, an open confirm and the Undo of Cash's Make them Must belong to the slate they were made on and go with it. Storage that is blocked or damaged only loses the convenience.
 // This module reads and writes lineup.js's `state` and `opt` (lineup.js imports it back: the two are one cycle, used only at call time).
-import { store, activeSlateRows, activeSlateGames } from "./state.js?v=ca0268bfbc";
+import { store, activeSlateRows, activeSlateGames } from "./state.js?v=230d03f2ef";
 import {
   readMemory,
   updateMemory,
@@ -14,20 +14,20 @@ import {
   restoreClassicLineup,
   storableClassicLineup,
   setOnScreen,
-} from "./memory.js?v=ca0268bfbc";
-import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=ca0268bfbc";
+} from "./memory.js?v=230d03f2ef";
+import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=230d03f2ef";
 import {
   COUNT_DEFAULTS_VERSION,
   CASH_DEFAULTS_BROWSER,
   countAfterDefaultsChange,
   cleanCashState,
-} from "./lineup-cash.js?v=ca0268bfbc";
-import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=ca0268bfbc";
-import { FLEX_POSITIONS } from "./lineup-fit.js?v=ca0268bfbc";
-import { defaultExpState } from "./lineup-exposure.js?v=ca0268bfbc";
-import { ruleOn } from "./lineup-settings.js?v=ca0268bfbc";
-import { rowIsOut } from "./table.js?v=ca0268bfbc";
-import { slateKeyOf } from "./lineup-optimizer.js?v=ca0268bfbc";
+} from "./lineup-cash.js?v=230d03f2ef";
+import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=230d03f2ef";
+import { FLEX_POSITIONS } from "./lineup-fit.js?v=230d03f2ef";
+import { defaultExpState } from "./lineup-exposure.js?v=230d03f2ef";
+import { ruleOn } from "./lineup-settings.js?v=230d03f2ef";
+import { rowIsOut } from "./table.js?v=230d03f2ef";
+import { slateKeyOf } from "./lineup-optimizer.js?v=230d03f2ef";
 import {
   state,
   opt,
@@ -35,12 +35,11 @@ import {
   OPT_RULES,
   OPT_DEFAULT_COUNT,
   OPT_DEFAULT_UNIQUE,
-  OPT_DEFAULT_STACK,
   MAX_TEAM_OPTIONS,
   OPT_STACK_OWN_MAX,
   OPT_STACK_OPP_MAX,
   clearLoaded,
-} from "./lineup.js?v=ca0268bfbc";
+} from "./lineup.js?v=230d03f2ef";
 
 let memoryKey = null; // the slate the working lineup and the settings on screen belong to (memory.js classicMemoryKey)
 let legacyPending = null; // the lineups an older browser kept in lineup.js's own storage key, {gpp, cash}: waiting for the main slate (see migrateLegacyLineups)
@@ -58,7 +57,6 @@ export function defaultSettings() {
     maxExp: { QB: "", RB: "", WR: "", TE: "", DST: "" },
     rules: Object.fromEntries(OPT_RULES.map((r) => [r.key, ruleOn({}, r.key)])), // Starred QBs only starts off (C12); the others on
     maxPerTeam: "",
-    ...OPT_DEFAULT_STACK,
     spreadDst: false,
     variancePos: { QB: "", RB: "", WR: "", TE: "", DST: "" }, // every Variance % box blank: none
     countRules: [], // no team, game or ownership rule
@@ -95,10 +93,6 @@ export function applySettings(raw, board) {
     maxExp: s.maxExp,
     rules: s.rules,
     maxPerTeam: s.maxPerTeam,
-    stackOwn: s.stackOwn,
-    stackOwnOrMore: s.stackOwnOrMore,
-    stackOpp: s.stackOpp,
-    stackOppOrMore: s.stackOppOrMore,
     spreadDst: s.spreadDst,
     variancePos: s.variancePos,
     countRules: s.countRules,

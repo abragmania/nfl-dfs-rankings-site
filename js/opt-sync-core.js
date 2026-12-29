@@ -132,10 +132,6 @@ const CLASSIC_DEFAULTS = {
   count: "5",
   minUnique: "1",
   rules: { noSameTeamRbs: true, noSameGameRbs: true, noDstVsOwnPlayers: true },
-  stackOwn: 1,
-  stackOwnOrMore: true,
-  stackOpp: 0,
-  stackOppOrMore: true,
   cashCount: "5",
 };
 // The stacks' fresh value (public/js/showdown/optimizer-state.js defaultStacks): without it every new page's N box "1" read as a choice and was sent.
@@ -170,7 +166,8 @@ function differs(v, d) {
  */
 export function isUntouched(data) {
   const memory = data?.memory ?? {};
-  const { exp, countsV, ...settings } = memory.settings ?? {};
+  // The slate-wide stack numbers an older page saved are no longer read (lineup-memory.js), so they are no choice either.
+  const { exp, countsV, stackOwn, stackOwnOrMore, stackOpp, stackOppOrMore, ...settings } = memory.settings ?? {};
   const { mode, countsV: stateCountsV, gpp, cash, ...state } = data?.state ?? {};
   return !(
     differs(settings, CLASSIC_DEFAULTS) ||

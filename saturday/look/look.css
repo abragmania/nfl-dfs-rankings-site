@@ -829,8 +829,8 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl .opt .set4:is(.set4)>label .opt-numbox,.nl .opt .set4:is(.set4)>.setc .seg{margin:0}
 .nl .opt .setopb .opt-set-main{justify-content:flex-start}
 .nl .opt .setopb .opt-set-label{flex:0 0 11rem}
-.nl .opt .setopb:has(>.opt-set):not([hidden]),.nl .opt .setopb .opt-stack-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));column-gap:1.5rem;align-content:start}
-.nl .opt .setopb:has(>.opt-set)>:not(.opt-set),.nl .opt .setopb .opt-stack-rows{grid-column:1/-1}
+.nl .opt .setopb:has(>.opt-set):not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));column-gap:1.5rem;align-content:start}
+.nl .opt .setopb:has(>.opt-set)>:not(.opt-set){grid-column:1/-1}
 .nl .opt .setopb .opt-set + .opt-set{border-top:0}
 .nl .work>.opt .act .two{flex-wrap:wrap} /* Save as, Save and Open Lineups: the last one ran past the desktop panel's edge */
 /* ===== The folded blocks (Adam 12:04 AM 12-25): each is one line that says what is set; open, its controls are only as wide as what they hold. ===== */

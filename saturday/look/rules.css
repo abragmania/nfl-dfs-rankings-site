@@ -145,3 +145,10 @@
 .nl .opt :is(.setopb,.sd-rules) .lr-num{color:var(--mu);margin-right:0.25rem}
 .nl .opt :is(.setopb,.sd-rules) .lr-quick :is([data-lr-op="q-raise"],[data-lr-op="q-cut"]){color:var(--am);font-weight:700}
 .nl .opt :is(.setopb,.sd-rules) .lr-offrule .lr-btn.lr-text{color:var(--dim)}
+/* "Add to a rule" beside a player name in a list: a holder of no width (it takes back the line gap) with the button laid over it, so the row never moves or grows.
+   Seen on the row the mouse is on, with the keyboard focus, and while he is in the form; a touch screen has no hover and uses the player card. */
+.nl .lr-at{flex:none;width:0;margin-left:-0.3125rem;position:relative;align-self:stretch}
+.nl .lr-addto{position:absolute;left:0.25rem;top:0;width:1rem;height:1rem;min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--p2);color:var(--tx);border:1px solid var(--mu);border-radius:0.125rem;font:700 0.875rem/1 "Space Grotesk",sans-serif;cursor:pointer;opacity:0}
+.nl tr:hover .lr-addto,.nl .lr-addto:focus-visible,.nl .lr-addto[aria-pressed="true"]{opacity:1}
+.nl .lr-addto[aria-pressed="true"]{color:var(--am);border-color:var(--am)}
+@media (hover:none){.nl .lr-at{display:none}}

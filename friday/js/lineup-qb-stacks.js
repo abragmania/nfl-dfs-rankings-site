@@ -1,9 +1,9 @@
 // RULES.md D73 (amended 2026-10-17): per-QB stack settings, entry { min, max, oppMin, oppMax, players }; null = blank = follow the global (server/lineup/qb-stacks.js).
-import { escapeHtml, money, dec1 } from "./format.js?v=6fc9d2947f";
-import { rowIsOut, opponentLabel } from "./table.js?v=6fc9d2947f";
-import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=6fc9d2947f";
-import { hasRealProjection } from "./state.js?v=6fc9d2947f";
-import { LOCK_ICON, EXCLUDE_ICON, shortName } from "./look-row.js?v=6fc9d2947f"; // the player list's own two icons, so a lock reads the same here
+import { escapeHtml, money, dec1 } from "./format.js?v=d22f5a3b64";
+import { rowIsOut, opponentLabel } from "./table.js?v=d22f5a3b64";
+import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=d22f5a3b64";
+import { hasRealProjection } from "./state.js?v=d22f5a3b64";
+import { LOCK_ICON, EXCLUDE_ICON, shortName } from "./look-row.js?v=d22f5a3b64"; // the player list's own two icons, so a lock reads the same here
 
 export const SKILL_POS = Object.freeze(["RB", "WR", "TE"]);
 export const SPREAD_HINT = "Max 20% per DST";
@@ -57,31 +57,12 @@ export function editEntry(entries, qbId, edit) {
 
 const sideIsSet = (e, side) => (side === "own" ? isNum(e?.min) || isNum(e?.max) : isNum(e?.oppMin) || isNum(e?.oppMax));
 
-/** Adam 2026-10-18 1:50 AM: do the Default stack rows still decide anything? True when at least one usable QB has no own
- *  number on a side (no entry, or both of that side's boxes blank, which follows the default, D73); false when every usable
- *  QB carries his own teammate and opponent numbers. No usable QB at all: true (nothing to claim, the rows look as usual).
- *  `entries` = only the ones the build sends (listed QBs, qbStacksPayload); a saved entry of an unstarred QB must not be passed (🔵 2026-10-18). */
-export function defaultsApply(usableQbIds, entries) {
-  const ids = [...(usableQbIds ?? [])].map(String);
-  if (!ids.length) return true;
-  return ids.some((id) => !sideIsSet(entries?.[id], "own") || !sideIsSet(entries?.[id], "opp"));
-}
-
-const sideWords = (n, orMore) => (orMore === false ? `exactly ${n}` : `${n} or more`);
-
-/** RULES.md D73 (amended 2026-10-17): blank-box placeholders and hint; side "own"/"opp", set = the QB has his own number there. */
-export function sideBlankView(g, side, set) {
-  const n = Number.isFinite(g?.[side === "own" ? "stackOwn" : "stackOpp"])
-    ? g[side === "own" ? "stackOwn" : "stackOpp"]
-    : side === "own"
-      ? 1
-      : 0;
-  const orMore = g?.[side === "own" ? "stackOwnOrMore" : "stackOppOrMore"] !== false;
-  if (set) return { minPh: "0", maxPh: "any", hint: "Blank = 0 for the minimum, no limit for the maximum" };
+/** RULES.md D73: blank-box placeholders and hint; `set` = the QB has his own number on that side. */
+export function sideBlankView(set) {
   return {
-    minPh: String(n),
-    maxPh: orMore ? "any" : String(n),
-    hint: `Blank = your ${side === "own" ? "Teammates" : "Opponents"} setting (${sideWords(n, orMore)})`,
+    minPh: "0",
+    maxPh: "any",
+    hint: set ? "Blank = 0 for the minimum, no limit for the maximum" : "Blank = no stack rule",
   };
 }
 
@@ -280,7 +261,7 @@ const BOXES = Object.freeze({
   omax: { field: "oppMax", top: "oppMax" },
 });
 
-export function qbPanelsHtml(qbRows, qbs, g, rows, ownMax, oppMax, lockedIdList) {
+export function qbPanelsHtml(qbRows, qbs, rows, ownMax, oppMax, lockedIdList) {
   return qbRows
     .filter((qb) => qbs.open.has(String(qb.id)) && !qbIsOut(qb, lockedIdList))
     .map((qb) => {
@@ -298,7 +279,7 @@ export function qbPanelsHtml(qbRows, qbs, g, rows, ownMax, oppMax, lockedIdList)
         : "";
       const sideHtml = (side, title, minKey, maxKey, top) => {
         const [minField, maxField] = [BOXES[minKey].field, BOXES[maxKey].field];
-        const view = sideBlankView(g, side, sideIsSet(e, side));
+        const view = sideBlankView(sideIsSet(e, side));
         const noun = side === "own" ? "teammates" : "opponents";
         const box = (which, value, placeholder, word) =>
           `<span class="opt-numbox"><input type="number" min="0" max="${top}" class="opt-input opt-input-num qbs-num" data-qbs="${which}" data-qb="${id}" value="${value ?? ""}" placeholder="${placeholder}" aria-label="${word} ${noun} for ${escapeHtml(qb.name)}" /></span>`;
@@ -327,7 +308,7 @@ export function wireQbStacks(root, ctx) {
       el.hidden = !e;
     });
     for (const side of ["own", "opp"]) {
-      const view = sideBlankView(ctx.globals(), side, sideIsSet(e, side));
+      const view = sideBlankView(sideIsSet(e, side));
       const [minKind, maxKind] = side === "own" ? ["min", "max"] : ["omin", "omax"];
       root.querySelectorAll(`[data-qbs="${minKind}"][data-qb="${qbId}"]`).forEach((el) => {
         el.placeholder = view.minPh;

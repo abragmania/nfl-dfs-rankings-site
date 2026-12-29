@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=6fc9d2947f";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=6fc9d2947f";
+import { escapeHtml } from "../format.js?v=d22f5a3b64";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=d22f5a3b64";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -73,6 +73,9 @@ function keepFold(key, open) {
     console.warn("nfldfs: the fold choice could not be remembered", e);
   }
 }
+
+/** Opens a fold for him (a player's `Add to a rule` shows its form); the next draw of the panel wears it. */
+export const openFold = (key) => keepFold(key, true);
 
 /** One fold: classic's setting row (`.setop`) over `bodyHtml`, which is always drawn and only hidden, so its boxes and wiring stay in the page. */
 export function foldHtml(key, label, summary, bodyHtml) {

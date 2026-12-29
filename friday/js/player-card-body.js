@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=6fc9d2947f";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=6fc9d2947f";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=6fc9d2947f";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=6fc9d2947f";
-import { refusalNoteHtml } from "./limit-box.js?v=6fc9d2947f";
-import { crossedNoteHtml } from "./limit-cross.js?v=6fc9d2947f";
-import { gameLogTableHtml } from "./player-card-log.js?v=6fc9d2947f";
-import { twogunCallsOut } from "./out.js?v=6fc9d2947f";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=6fc9d2947f";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=d22f5a3b64";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=d22f5a3b64";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=d22f5a3b64";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=d22f5a3b64";
+import { refusalNoteHtml } from "./limit-box.js?v=d22f5a3b64";
+import { crossedNoteHtml } from "./limit-cross.js?v=d22f5a3b64";
+import { gameLogTableHtml } from "./player-card-log.js?v=d22f5a3b64";
+import { twogunCallsOut } from "./out.js?v=d22f5a3b64";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=d22f5a3b64";
 
 const dash = "—";
 
@@ -359,7 +359,12 @@ export function controlsHtml(c) {
       ? `${box("min", "Min %", s.min)}${box("max", "Max %", s.max)}<span class="pc-limit-note">${(s.held ?? s.locked) ? "" : crossedNoteHtml(s.min, s.max, c.parse)}</span>`
       : "";
     const name = seat ? `<span class="pc-ctl-seat">${s.label}</span>` : "";
-    return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${limits}`;
+    // `Add to a rule` is the man's, not a seat's: on a Showdown it stands on the first line only.
+    const rule =
+      c.rule && (!seat || seat === c.seats[0].kind)
+        ? `<button type="button" class="pc-ctl pc-ctl-rule${c.rule.on ? " on" : ""}" data-card-act="rule" aria-pressed="${c.rule.on}" title="${c.rule.on ? "In the rule. Click to take him out" : "Add to a rule"}"><span>Add to a rule</span></button>`
+        : "";
+    return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${rule}${limits}`;
   };
   const message = c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : "";
   if (!c.seats) return `<div class="pc-controls">${line(c, "")}${message}</div>`;
