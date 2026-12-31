@@ -1014,6 +1014,10 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   html body .nl .work>.opt.opt .foldb>:is(#sd-opt-gpp,#sd-opt-fast){flex:1 0 auto;padding-top:0.125rem;padding-bottom:0.125rem}
   /* The menu card: its header, then labelled rows of one height, one size of box, folded blocks with their arrow at the right edge. */
   html body .nl .work>.opt.opt .setop.setop-fold{box-sizing:border-box;width:calc(100% - 1rem);margin:0.25rem 0.5rem 0;min-height:2rem;padding:0.25rem 0.625rem;border:1px solid var(--ln);color:var(--tx)}
+  /* Tucked in, Build settings is one line (Adam 2:27 PM 12-31; visual QA 3:12 PM): the label, what is switched on cut with dots when it is long (whole on hover), and the arrow at the right edge at the label's size, in a box whose edge shows. */
+  html body .nl .work>.opt.opt .setop.setop-fold{display:flex;flex-wrap:nowrap;align-items:center;gap:0.625rem;border-color:color-mix(in srgb,var(--tx) 22%,transparent)}
+  html body .nl .work>.opt.opt .setop.setop-fold>em{order:1;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  html body .nl .work>.opt.opt .setop.setop-fold>span{order:2;float:none;margin-left:auto;font-size:0.875rem;color:var(--tx)}
   html body .nl .work>.opt.opt .setop.setop-fold[aria-expanded="true"]{border-color:var(--am)}
   html body .nl .work>.opt.opt .foldb{margin:0 0.5rem 0.25rem;border:1px solid color-mix(in srgb,var(--tx) 22%,transparent);border-top:0;background:color-mix(in srgb,var(--tx) 5%,var(--p))}
   html body .nl .work>.opt.opt .foldb .setop{display:flex;flex-wrap:nowrap;align-items:center;gap:0.5rem;box-sizing:border-box;width:100%;min-height:1.875rem;margin:0;padding:0.125rem 0.625rem;border:0;border-bottom:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:0;font-size:0.8125rem;color:var(--tx);text-align:left}

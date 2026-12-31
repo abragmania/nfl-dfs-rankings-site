@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=deb279dffb";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=deb279dffb";
+import { escapeHtml } from "../format.js?v=b68f9376cf";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=b68f9376cf";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -87,7 +87,7 @@ export function foldHtml(key, label, summary, bodyHtml) {
  *  `said`: settingsSummary's words. */
 export function settingsFoldHtml(said, bodyHtml) {
   const open = foldOpen("settings");
-  return `<button type="button" class="setop setop-fold" data-sd-fold="settings" aria-expanded="${open}">Build settings<span>${open ? "▾" : "▸"}</span><em>${escapeHtml(said)}</em></button><div class="foldb"${open ? "" : " hidden"}>${bodyHtml}</div>`;
+  return `<button type="button" class="setop setop-fold" data-sd-fold="settings" aria-expanded="${open}">Build settings<span>${open ? "▾" : "▸"}</span><em title="${escapeHtml(said)}">${escapeHtml(said)}</em></button><div class="foldb"${open ? "" : " hidden"}>${bodyHtml}</div>`;
 }
 
 /** What is switched on inside the Build settings fold, or "nothing set". `ms`: the mode state; `lines`: the inner folds' own words {team, variance, stacks, rules}. */
