@@ -621,17 +621,17 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 
 /* Showdown's six seats are the point of the panel, so they do not read as one more table: a gold-edged box on a lifted ground, seats as solid cards in the man's team colour, and the Captain the biggest of them. */
 @media (min-width: 1400px) and (pointer: fine) {
-  html body .nl .work.sd-work > .opt .lu.wk { margin: 0.5rem; padding: 0 0.625rem 0.5rem; border: 2px solid var(--am) !important; background: color-mix(in srgb, var(--am) 5%, var(--p2)) !important; box-shadow: 0 0 1.25rem color-mix(in srgb, var(--am) 18%, transparent); }
+  html body .nl .work.sd-work > .opt .lu.wk { margin: 0.5rem; padding: 0 0.625rem 0.5rem; border: 1px solid var(--am) !important; background: var(--p) !important; box-shadow: none; } /* one thin gold edge on one ground: the Captain's seat is the one loud thing inside it (Adam 3:49 PM 12-31, visual QA) */
   html body .nl .work.sd-work > .opt .lu.wk .luh > span:first-child { font-size: 1.125rem; font-weight: 800; }
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr:is(.empty, :not(.empty)):is(.sd-slot) { height: 2.375rem !important; margin: 0.1875rem 0; border: 1px solid var(--ln2, #34343b); }
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.empty) { grid-template-rows: 2.25rem; border-color: color-mix(in srgb, var(--t1) 70%, var(--tx) 20%); background: linear-gradient(90deg, color-mix(in srgb, var(--t1) 62%, var(--p)) 0, color-mix(in srgb, var(--t1) 26%, var(--p)) 55%, var(--p) 100%); }
-  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot.empty { border: 1px dashed color-mix(in srgb, var(--am) 55%, transparent); background: var(--p); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot.empty { outline: 0; background: var(--p); } /* an empty seat is a quiet solid card, the shape of a filled one: dashed boxes one over another read as doubled dashes down the card (Adam 3:49 PM 12-31) */
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.empty) .pn { font-size: 0.9375rem; font-weight: 800; }
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot > .sl { font-weight: 800; }
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.sd-cpt-slot) > .sl { background: var(--p); color: var(--am); }
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:is(.empty, :not(.empty)) { height: 2.875rem !important; border: 2px solid var(--am); }
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:not(.empty) { grid-template-rows: 2.625rem; }
-  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot > .sl { background: var(--am); color: var(--p); }
+  html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot > .sl { background: var(--am); color: var(--p); box-shadow: -0.375rem 0 0 var(--am); } /* the chip runs to the seat's gold edge, no dark sliver between */
   html body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-cpt-slot:not(.empty) .pn { font-size: 1.0625rem; }
 }
 @media (min-width: 1500px) and (pointer: fine) {
