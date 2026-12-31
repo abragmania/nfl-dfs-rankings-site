@@ -70,6 +70,15 @@
   color: var(--text-dim); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; text-align: left; font-weight: 400;
 }
 .is-site .pull-group .site-pull-line:empty { padding: 0; border-width: 0; }
+/* Desktop header: the stage line stays on the header's one row and gives way before the row does, so a running pull never drops More or the
+   line to a second row and moves the page under Adam's hands (12-31). A result that carries a button (Replace key) keeps its full width. */
+@media (min-width: 1400px) and (pointer: fine) {
+  .is-site #classic-header .top .pull-group { flex-wrap: nowrap; min-width: 0; }
+  .is-site #classic-header .top .pull-group .site-pull-line:not(.has-acts) {
+    flex: 0 1 18rem; min-width: 0; max-width: 18rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .is-site #classic-header .top .pull-group .site-pull-line.has-acts { flex: 0 1 auto; margin: 0; }
+}
 .is-site .site-pull-act { margin-left: var(--sp-2); padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; cursor: pointer; text-decoration: underline; }
 .is-site .site-pull-ask {
   position: fixed; top: 3.5rem; right: var(--sp-4); z-index: 40; display: flex; flex-direction: column; gap: var(--sp-2);

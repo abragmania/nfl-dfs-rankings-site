@@ -11,10 +11,10 @@
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
 // With the pull relay set (./relay-pull.js RELAY_ADDRESS) Pull now and Refresh go through it and ask for no key; the key and what is said of it above are then only for
 // the uploads, and for a press the relay could not serve in a browser that still keeps one.
-import { publishMeta } from "./site-fetch.js?v=85e35461b5";
-import { createRelayPull, siteRelay } from "./relay-pull.js?v=85e35461b5";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=85e35461b5";
-import { checkUpload } from "../server/slate/upload-check.js?v=85e35461b5";
+import { publishMeta } from "./site-fetch.js?v=0f6bb45c0c";
+import { createRelayPull, siteRelay } from "./relay-pull.js?v=0f6bb45c0c";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=0f6bb45c0c";
+import { checkUpload } from "../server/slate/upload-check.js?v=0f6bb45c0c";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
@@ -645,6 +645,8 @@ export function lineWriter(doc = globalThis.document) {
         group.append(el);
       }
       el.replaceChildren(doc.createTextNode(text));
+      el.title = text; // the desktop header shows one line, so the whole sentence is on the hover
+      el.classList?.toggle("has-acts", actions.length > 0);
       for (const a of actions) {
         const b = doc.createElement("button");
         b.type = "button";
