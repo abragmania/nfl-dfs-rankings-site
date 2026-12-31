@@ -1,50 +1,8 @@
 {
  "v": 1,
- "madeAt": "2026-12-29T23:19:35.049Z",
+ "madeAt": "2026-12-31T18:22:38.967Z",
  "workflow": "cloud-pull.yml",
  "due": [
-  {
-   "id": "full-2026-12-29T00:15:00.000Z",
-   "at": "2026-12-29T00:15:00.000Z",
-   "until": "2026-12-29T01:15:00.000Z",
-   "label": "60 minutes before the NYGDET Showdown lock",
-   "ran": "2026-12-29T00:15:09.564Z"
-  },
-  {
-   "id": "full-2026-12-29T01:05:00.000Z",
-   "at": "2026-12-29T01:05:00.000Z",
-   "until": "2026-12-29T01:15:00.000Z",
-   "label": "10 minutes before the NYGDET Showdown lock",
-   "ran": "2026-12-29T01:00:38.559Z"
-  },
-  {
-   "id": "weekly-2026-12-30T15:20:00.000Z",
-   "at": "2026-12-30T15:20:00.000Z",
-   "until": "2026-12-30T15:35:00.000Z",
-   "label": "the weekly Wednesday pull",
-   "ran": null
-  },
-  {
-   "id": "weekly-2026-12-30T15:35:00.000Z",
-   "at": "2026-12-30T15:35:00.000Z",
-   "until": "2026-12-30T16:00:00.000Z",
-   "label": "the weekly Wednesday pull",
-   "ran": null
-  },
-  {
-   "id": "weekly-2026-12-30T16:00:00.000Z",
-   "at": "2026-12-30T16:00:00.000Z",
-   "until": "2026-12-30T17:00:00.000Z",
-   "label": "the weekly Wednesday pull",
-   "ran": null
-  },
-  {
-   "id": "weekly-2026-12-30T17:00:00.000Z",
-   "at": "2026-12-30T17:00:00.000Z",
-   "until": "2026-12-30T19:00:00.000Z",
-   "label": "the weekly Wednesday pull",
-   "ran": null
-  },
   {
    "id": "weekly-2026-12-30T19:00:00.000Z",
    "at": "2026-12-30T19:00:00.000Z",
@@ -105,6 +63,13 @@
    "id": "weekly-2027-01-06T22:00:00.000Z",
    "at": "2027-01-06T22:00:00.000Z",
    "until": "2027-01-07T02:00:00.000Z",
+   "label": "the weekly Wednesday pull",
+   "ran": null
+  },
+  {
+   "id": "weekly-2027-01-07T02:00:00.000Z",
+   "at": "2027-01-07T02:00:00.000Z",
+   "until": "2027-01-07T03:00:00.000Z",
    "label": "the weekly Wednesday pull",
    "ran": null
   }
