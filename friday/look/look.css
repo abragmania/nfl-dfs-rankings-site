@@ -970,3 +970,55 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
 }
 /* A man in every lineup reads "100% (20)", wider than the 41rem the column stops at (style.css): it takes what the table needs, and the cards stay three across. */
 @media (min-width:1700px){#sd-lineups-panel.nl .sdl-grid:not(.sdl-exp-closed){grid-template-columns:fit-content(44rem) minmax(0,1fr)}}
+/* ===== The desktop Optimizer column, both slates (NBA's Build screen fix, Adam 12-31). It is as tall as the window below where it starts (--opt-top, kept by opt-column.js): the
+   Build settings stand over the working lineup as one menu card, and the lineup is what scrolls. An open rule editor still takes its whole height (rules.css). The query is opt-column.js's. ===== */
+@media (min-width:1831px),(pointer:fine) and (min-width:1180px){
+  html body .nl .work>.opt.opt.opt:not(:has(.lr-open:not([hidden] *))){display:flex;flex-direction:column;max-height:calc(100dvh - var(--opt-top,0px) - 0.5rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+  html body .nl .work.sd-work>.opt.opt.opt:not(:has(.lr-open:not([hidden] *))){max-height:calc(100dvh - var(--opt-top,0px) - 1rem)}
+  html body .nl .work>.opt.opt.opt:not(:has(.lr-open:not([hidden] *)))::after{display:none}
+  html body .nl .work>.opt>*{flex:none;order:1}
+  html body .nl .work>.opt>.opt-side>*{order:1}
+  html body .nl .work>.opt>:is(.oh,.sd-opt-head,.opt-phone-toggle,.opt-gl,.topgo,.setop-fold,.foldb,.opt-warn,#sd-opt-panel){order:0}
+  html body .nl .work>.opt.opt.opt:not(:has(.lr-open:not([hidden] *)))>.lu.wk{position:static;box-sizing:border-box;flex:1 1 auto;min-height:6rem;margin:0.25rem 0.5rem;padding-bottom:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+  /* The lineup's head (Clear lineup) and its Salary left strip stay at the box's top and bottom; only the seats scroll between them, cut to whole seats by opt-column.js. */
+  html body .nl .work>.opt.opt>.lu.wk>.luh{position:sticky;top:0;z-index:9;margin:0;padding:0.25rem 0;background:var(--p)}
+  html body .nl .work>.opt.opt .lu.wk .clr{min-height:1.5rem}
+  html body .nl .work>.opt.opt .lu.wk .wkh{height:1.25rem}
+  html body .nl .work>.opt.opt.opt>.lu.wk>.cap{position:sticky;bottom:0;z-index:8;margin:0;background:var(--p);box-shadow:0 -0.5rem 0.625rem -0.25rem #000b}
+  html body .nl .work>.opt.opt.opt .lu.wk .capbar{margin:0;height:0.25rem}
+  html body .nl .work>.opt.opt.opt .lu.wk .cap .capt{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0.25rem 0.5rem;padding:0.25rem 0.25rem}
+  html body .nl .work>.opt.opt.opt .lu.wk .cap .capt>span{flex:0 0 auto;margin:0;gap:0}
+  html body .nl .work>.opt.opt.opt .lu.wk .cap .capt>span:empty{display:none}
+  html body .nl .work>.opt.opt.opt .lu.wk.wk .cap.cap .capt b{font-size:1.0625rem;line-height:1.2}
+  /* Seats one short line each, so Showdown's six and the strip fit a 1920x947 window with no scroll; a main slate seat that holds a man keeps room for his matchup under his name. */
+  html body .nl .work>.opt.opt.opt .lu.wk .crow.wkr.wkr.wkr{height:1.625rem!important;min-height:0!important;margin:1px 0}
+  html body .nl .work.sd-work>.opt.opt.opt .lu.wk .crow.wkr.sd-cpt-slot.sd-cpt-slot{height:1.875rem!important}
+  html body .nl .work>.opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty){grid-template-rows:1.5rem}
+  html body .nl .work.sd-work>.opt.opt.opt .lu.wk .crow.wkr.sd-cpt-slot.sd-cpt-slot:not(.empty){grid-template-rows:1.625rem}
+  html body .nl .work:not(.sd-work)>.opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty){height:2.125rem!important;grid-template-rows:2rem}
+  html body .nl .work:not(.sd-work)>.opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .slt{bottom:0;line-height:0.875rem}
+  html body .nl .work:not(.sd-work)>.opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .sn1{margin-bottom:0.75rem}
+  /* The panel's top rows give up their padding so the lineup has the room. */
+  html body .nl .work>.opt.opt>:is(.oh,.sd-opt-head){height:2.125rem}
+  html body .nl .work>.opt.opt>.topgo{top:2.125rem}
+  html body .nl .work>.opt.opt>.topgo>.cntrow{padding-top:0.125rem;padding-bottom:0.125rem}
+  html body .nl .work>.opt.opt>.topgo .cntrow input{height:1.75rem}
+  html body .nl .work>.opt.opt>.topgo .act .go{height:2.5rem}
+  html body .nl .work>.opt.opt>.act{margin-top:0.25rem;margin-bottom:0.25rem}
+  html body .nl .work>.opt.opt .foldb{display:flex;flex-wrap:wrap}
+  html body .nl .work>.opt.opt .foldb[hidden]{display:none}
+  html body .nl .work>.opt.opt .foldb>*{flex:0 0 100%;min-width:0;box-sizing:border-box}
+  html body .nl .work>.opt.opt .foldb>:is(#sd-opt-gpp,#sd-opt-fast){flex:1 0 auto;padding-top:0.125rem;padding-bottom:0.125rem}
+  /* The menu card: its header, then labelled rows of one height, one size of box, folded blocks with their arrow at the right edge. */
+  html body .nl .work>.opt.opt .setop.setop-fold{box-sizing:border-box;width:calc(100% - 1rem);margin:0.25rem 0.5rem 0;min-height:2rem;padding:0.25rem 0.625rem;border:1px solid var(--ln);color:var(--tx)}
+  html body .nl .work>.opt.opt .setop.setop-fold[aria-expanded="true"]{border-color:var(--am)}
+  html body .nl .work>.opt.opt .foldb{margin:0 0.5rem 0.25rem;border:1px solid color-mix(in srgb,var(--tx) 22%,transparent);border-top:0;background:color-mix(in srgb,var(--tx) 5%,var(--p))}
+  html body .nl .work>.opt.opt .foldb .setop{display:flex;flex-wrap:nowrap;align-items:center;gap:0.5rem;box-sizing:border-box;width:100%;min-height:1.875rem;margin:0;padding:0.125rem 0.625rem;border:0;border-bottom:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:0;font-size:0.8125rem;color:var(--tx);text-align:left}
+  html body .nl .work>.opt.opt .foldb .setop>em{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body .nl .work>.opt.opt .foldb .setop>span{float:none;margin-left:auto;font-size:0.875rem}
+  html body .nl .work>.opt.opt .foldb .set4{gap:0.25rem 1rem;padding:0.25rem 0.625rem;font-size:0.8125rem;color:var(--tx)}
+  html body .nl .work>.opt.opt .foldb .set4>:is(label,.setc){min-height:1.75rem;margin:0;padding:0}
+  html body .nl .work>.opt.opt .foldb .set4 :is(input,select){height:1.75rem;box-sizing:border-box;font-size:0.8125rem;font-weight:700}
+  html body .nl .work>.opt.opt .foldb .hint2{margin:0;padding:0.25rem 0.625rem;font-size:0.8125rem;color:var(--tx)}
+  html body .nl .work>.opt.opt .foldb .hint2:empty{display:none}
+}

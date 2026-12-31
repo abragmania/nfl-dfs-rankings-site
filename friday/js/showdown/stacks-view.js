@@ -1,8 +1,9 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=c39332fe5e";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=c39332fe5e";
+import { escapeHtml } from "../format.js?v=9da14751be";
+import { desktopColumn } from "../opt-column.js?v=9da14751be";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=9da14751be";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -55,6 +56,7 @@ export function requestStacks(st) {
 
 const FOLD_PREFIX = "nfldfs.sdFold.";
 const folds = new Map(); // this page's choice, so a fold still works with storage blocked
+if (desktopColumn()) folds.set("settings", true); // a desktop's Build settings start open, over the lineup (Adam 12-31)
 
 export function foldOpen(key) {
   if (folds.has(key)) return folds.get(key);
