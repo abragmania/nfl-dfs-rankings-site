@@ -1,9 +1,9 @@
-// The Pull status detail panel (NBA parity batch 9, rules repo 1:17 PM 11-29; NBA b430e7c server/board/pull-now.js statHtml and panelHtml): the freshness tag
-// beside Pull now is a button, and pressing it opens this panel under the header: the most recent pull, whether one runs now, what the last cycle did for
-// each source (its own line from the run's state file, or the server's rows of an older cycle's log line, server/pullnow/steps.js), the refresh's own sources,
-// the light check, and at the foot the save, the site and the side files. A failed source is marked, each with its reason (G62); explanations live here, never in the
-// header row. Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp } from "./format.js?v=a6e35e6fc2";
+// The Pull status panel (NBA parity batch 9, rules repo 1:17 PM 11-29; NBA b430e7c server/board/pull-now.js statHtml and panelHtml): the freshness tag
+// beside Pull now is a button, and pressing it opens this panel under the header. On screen (Adam 1:30 PM 12-31): when the last pull finished, then one row per
+// thing he reads for with its time and current, behind, failed or final, a plain sentence only under a row that is behind or failed. Behind "Details": what the
+// last cycle did for each source (the run's state file, or server/pullnow/steps.js rows of an older cycle's log line), the refresh's own sources, the light check,
+// the save, the site and the side files, each failure with its reason (G62). Both headers (classic and Showdown) draw it. Pure.
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=85e35461b5";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {
@@ -157,16 +157,230 @@ function updatesHtml(s) {
   return out.join("");
 }
 
+// ---------- the part that is always on screen: one line on the last pull, then one row per thing he cares about ----------
+
+const RANK = { final: 0, current: 1, behind: 2, failed: 3 };
+const PRESS_AGAIN = "Press Pull now to try again.";
+const NOT_READ = `Could not be read, so the earlier numbers are shown. ${PRESS_AGAIN}`;
+const KEPT = "The last read failed, so the earlier numbers are shown; nothing to do.";
+const NEWER = "TwoGun has newer numbers. Press Pull now.";
+const NOT_POSTED = "TwoGun has not posted these yet; nothing to do.";
+const NO_GAME_COPY = "No TwoGun numbers for this game yet. Press Pull now to check.";
+const STOPPED = new Set(["failed", "blocked", "notReached"]);
+const SLATE_NAME = / slate$/;
+
+const row = (name, state = "current", why = null, at = null) => ({ name, state, why, at });
+/** The row that says the worse of two things, keeping whichever time is known. */
+const worse = (a, b) => (b && RANK[b.state] > RANK[a.state] ? { ...b, at: b.at ?? a.at } : a);
+
+/** A time as "1:27 PM" when it falls on the day of nowMs, else "Dec 27 4:08 PM"; null when it is not a time. Pure. */
+function shortWhen(ms, nowMs) {
+  if (!Number.isFinite(ms)) return null;
+  const t = localStamp(new Date(ms).toISOString());
+  if (!t) return null;
+  const [h, m] = t.clock.split(":").map(Number);
+  const clock = `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  const today = Number.isFinite(nowMs) && localStamp(new Date(nowMs).toISOString())?.day === t.day;
+  return today ? clock : `${t.monthDay} ${clock}`;
+}
+/** A source's own as-of words, its "12-27 " date read as "Dec 27 ". */
+const asOfWords = (v) => (v ? v.replace(/^(\d{2})-(\d{2}) /, (_, m, d) => `${MONTHS[m - 1]} ${Number(d)} `) : null);
+
+/** One read source of a state-file run as a row: read, waiting on him to post, final since kickoff, or failed. Pure. */
+function sourceRow(name, src) {
+  if (!src) return null;
+  const at = asOfWords(src.asOf);
+  if (src.ok) return row(name, "current", null, at);
+  if (src.due === "final") return row(name, "final", null, at);
+  if (src.due === "waiting") return row(name, "behind", NOT_POSTED, at);
+  return row(name, "failed", NOT_READ, at);
+}
+/** A refreshed source of the cycle's record as a row. */
+function refreshRow(name, r, nowMs) {
+  if (!r) return null;
+  const at = shortWhen(Date.parse(r.fetchedAt), nowMs);
+  if (r.mark === "bad") return row(name, "failed", NOT_READ, at);
+  return r.mark ? row(name, "behind", KEPT, at) : row(name, "current", null, at);
+}
+/** A step of the cycle that stopped short, as a row; null for one that did not. */
+const stepRow = (name, steps, why = NOT_READ) =>
+  steps.some((x) => STOPPED.has(x.result)) ? row(name, "failed", why) : null;
+
+/**
+ * One thing he reads for, from everything that speaks of it: the run's own source line first; with none, the cycle's refresh record and step. A source and a record
+ * that disagree keep the worse. Nothing at all to go on is "behind", never current. Pure.
+ */
+function thingRow(name, { source, record, step, nowMs }) {
+  const own = sourceRow(name, source);
+  if (own?.state === "final") return own;
+  const rec = refreshRow(name, record, nowMs);
+  const found = [own, rec, step].filter(Boolean);
+  if (!found.length) return row(name, "behind", `The last pull did not say it read this. ${PRESS_AGAIN}`);
+  const [first, ...rest] = found;
+  return rest.reduce(worse, first);
+}
+
+function saveRow(s, steps, at) {
+  const name = "GitHub save";
+  if (s.block)
+    return row(
+      name,
+      "failed",
+      `Saving has been held up since ${shortWhen(s.block.sinceMs, s.readAtMs) ?? "an earlier pull"}; tell Claude.`,
+      at,
+    );
+  const mine = steps.filter((x) => x.id === "commit" || x.id === "git");
+  if (mine.some((x) => STOPPED.has(x.result)))
+    return row(name, "failed", "The last pull did not save; the next one tries again, nothing to do.", at);
+  if (/^Saving is being tried again|did not finish$/.test(s.saving ?? ""))
+    return row(name, "behind", "The save has not gone through yet; it is tried again by itself, nothing to do.", at);
+  if (mine.some((x) => x.result === "skipped" || x.result === "waiting"))
+    return row(name, "behind", "The last save was put off; the next pull tries again, nothing to do.", at);
+  if (s.sync?.state === "skipped" && !s.running)
+    return row(name, "behind", "Newer data from the other computer is not in yet; tell Claude if this stays.", at);
+  return row(name, "current", null, at);
+}
+
+function siteRow(s, steps, at) {
+  const name = "Public site";
+  const mine = steps.filter((x) => x.id === "publish");
+  const kept = "it still shows the last good data. Nothing to do: the next pull tries again.";
+  if (mine.some((x) => x.result === "failed" || x.result === "blocked"))
+    return row(name, "failed", `The site was not updated; ${kept}`, at);
+  if (
+    /^The site is being tried again/.test(s.saving ?? "") ||
+    mine.some((x) => STOPPED.has(x.result) || ["skipped", "quiet", "waiting"].includes(x.result))
+  )
+    return row(name, "behind", `The site has not been updated yet; ${kept}`, at);
+  return row(name, "current", null, at);
+}
+
+const gameName = (key) => `Showdown ${String(key).replace(/^\d{4}-w(?:\d{2}|XX)-/, "")}`;
+
+/** The rows of the games and the other slates the classic header names: every source of the last run or the light check that is not TwoGun, Injuries or Lines. */
+function otherRows(s, sources) {
+  const rows = new Map();
+  const add = (r) => r && rows.set(r.name, rows.has(r.name) ? worse(rows.get(r.name), r) : r);
+  for (const src of sources) {
+    if (["TwoGun", "Injuries", "Lines"].includes(src.name)) continue;
+    if (src.due === "final" && SLATE_NAME.test(src.name)) continue; // a finished side slate is nothing he acts on
+    add(sourceRow(src.name, src));
+  }
+  for (const x of s.steps ?? []) if (x.id === "sdBoard" && x.key) add(stepRow(gameName(x.key), [x]));
+  for (const c of s.light?.changes ?? []) if (/^Showdown /.test(c.source)) add(row(c.source, "behind", NEWER));
+  for (const u of s.light?.unknown ?? [])
+    if (/^Showdown /.test(u.source) && /no TwoGun copy/.test(u.why ?? "")) add(row(u.source, "behind", NO_GAME_COPY));
+  return [...rows.values()];
+}
+
+/** The Showdown header's own game: its saved copy, its last press and what TwoGun has up since. */
+function gameRow(s, sources, key) {
+  const name = key ? `TwoGun ${String(key).replace(/^\d{4}-w(?:\d{2}|XX)-/, "")}` : "TwoGun this game";
+  const at = shortWhen(s.copy?.atMs, s.readAtMs);
+  if (sources.some((x) => key && x.name === gameName(key) && x.due === "final")) return row(name, "final", null, at);
+  if (s.press && s.press.result !== "ok" && !(s.copy?.atMs > s.press.atMs))
+    return row(name, "failed", `The last pull for this game did not read everything. ${PRESS_AGAIN}`, at);
+  if (!s.copy) return row(name, "behind", NO_GAME_COPY);
+  return s.light?.changes?.length ? row(name, "behind", NEWER, at) : row(name, "current", null, at);
+}
+
+/** The summary's rows for an app answer: [{ name, state: "current" | "behind" | "failed" | "final", why, at }]. Pure. */
+export function summaryRows(s, { kind = "classic", key = null } = {}) {
+  const cycle = kind === "showdown" ? s.cycleLast : s.last;
+  const sources = cycle?.sources ?? [];
+  const steps = rowsFor(s.steps, kind === "showdown" ? key : null);
+  const at = shortWhen(cycle?.atMs, s.readAtMs);
+  const nowMs = s.readAtMs;
+  const source = (name) => sources.find((x) => x.name === name);
+  const records = s.refresh?.rows ?? [];
+  const record = (label, k = null) => records.find((r) => r.label === label && (!k || r.kind === k));
+  const step = (name, id) =>
+    stepRow(
+      name,
+      steps.filter((x) => x.id === id),
+    );
+  const out = [];
+  if (kind === "showdown") out.push(gameRow(s, sources, key));
+  else
+    for (const [name, k] of [
+      ["TwoGun projections", "projection"],
+      ["TwoGun ownership", "ownership"],
+    ]) {
+      let r = thingRow(name, {
+        source: source("TwoGun"),
+        record: record("TwoGun", k),
+        step: step(name, "twogun"),
+        nowMs,
+      });
+      if (r.state !== "final" && (s.light?.changes ?? []).some((c) => !/^Showdown /.test(c.source)))
+        r = worse(r, row(name, "behind", NEWER));
+      out.push(r);
+    }
+  for (const [name, label] of [
+    ["Injuries", "ESPN injuries"],
+    ["Lines", "ESPN scoreboard"],
+  ])
+    out.push(thingRow(name, { source: source(name), record: record(label), step: step(name, "refresh"), nowMs }));
+  if (kind !== "showdown") {
+    out.push(...otherRows(s, sources));
+    for (const [name, id] of [
+      ["Salary files", "slates"],
+      ["Player board", "classic"],
+    ]) {
+      const r = step(name, id);
+      if (r) out.push(r);
+    }
+    const covered = new Set(["TwoGun", "ESPN injuries", "ESPN scoreboard"]);
+    const down = records.filter((r) => r.mark && !covered.has(r.label));
+    if (down.length)
+      out.push(
+        row(down.map((r) => r.label).join(", "), down.some((r) => r.mark === "bad") ? "failed" : "behind", KEPT, at),
+      );
+  }
+  out.push(saveRow(s, steps, at), siteRow(s, steps, at));
+  return out;
+}
+
+const WORD = { current: "current", behind: "behind", failed: "failed", final: "final" };
+const lineHtml = (r) =>
+  `<div class="pnline"><span>${esc(r.name)}</span><small>${esc(r.at ?? "")}</small><b class="pns-${r.state}">${WORD[r.state]}</b></div>${r.why ? `<div class="pnwhy">${esc(r.why)}</div>` : ""}`;
+
+const topHtml = (text) => `<div class="pntop">${esc(text)}</div>`;
+const more = (body) => `<details class="pnmore"><summary>Details</summary>${body}</details>`;
+
+/** The top line and the rows. Pure. */
+function summaryHtml(s, o, error) {
+  const rows = summaryRows(s, o);
+  const count = (state) => rows.filter((r) => r.state === state).length;
+  const bad = [
+    count("failed") ? `${count("failed")} failed` : "",
+    count("behind") ? `${count("behind")} behind` : "",
+  ].filter(Boolean);
+  const when = shortWhen(s.last?.atMs, s.readAtMs);
+  let top = "No pull on record yet";
+  if (s.running) top = `Pulling now · started ${shortWhen(s.running.startedMs, s.readAtMs) ?? "just now"}`;
+  else if (when)
+    top = `Pulled ${when} · ${bad.length ? bad.join(", ") : s.last.result === "problems" ? "failed" : "all current"}`;
+  const note = error
+    ? "The latest check did not answer, so this is the earlier one."
+    : !s.running && s.last?.result === "problems" && !count("failed")
+      ? `The last pull did not finish. ${PRESS_AGAIN}`
+      : null;
+  return `${topHtml(top)}${note ? `<div class="pnwhy">${esc(note)}</div>` : ""}${rows.map(lineHtml).join("")}`;
+}
+
 /** The public site's panel: its data's read time and its publish time, the two facts it has; the cycle's own rows are the app's. Pure. */
 function siteHtml(s) {
   const problem = s.last && s.last.result !== "ok" ? s.last.reason : null;
-  const time = (ms) => [whenText(ms), Number.isFinite(ms) ? "" : "miss"];
-  return `<div class="pnin"><h5>This site's data</h5>${kv("Data as of", ...time(s.data.atMs))}${kv("Published", ...time(s.data.publishedMs))}${det("A check that finds nothing new does not publish, so the data may have been checked since.")}${problem ? kv("Last press here", resultWord(s.last), resultMark(s.last)) + det(problem, resultMark(s.last)) : ""}</div>`;
+  const line = (name, ms) =>
+    lineHtml(row(name, Number.isFinite(ms) ? "current" : "behind", null, shortWhen(ms) ?? "unknown"));
+  return `<div class="pnin">${topHtml("This site's data")}${line("Data as of", s.data.atMs)}${line("Published", s.data.publishedMs)}${problem ? `<div class="pnwhy">${esc(problem)}</div>` : ""}${more(det("A check that finds nothing new does not publish, so the data may have been checked since."))}</div>`;
 }
 
 /**
  * The panel's markup for a status answer. o: { kind: "classic" | "showdown", key (the Showdown game), error (why the last status read failed, or null) }.
- * The classic answer's last pull is the cycle's; the Showdown answer's is the game's copy, with the cycle's in cycleLast. Pure.
+ * The summary is on screen; every per-source line, the light check and the run's own words are behind Details. The classic answer's last pull is the cycle's;
+ * the Showdown answer's is the game's copy, with the cycle's in cycleLast. Pure.
  */
 export function pullPanelHtml(s, { kind = "classic", key = null, error = null } = {}) {
   if (!s)
@@ -204,7 +418,7 @@ export function pullPanelHtml(s, { kind = "classic", key = null, error = null } 
   out.push(
     `<div class="pnread">Status read ${esc(whenText(s.readAtMs))}${error ? esc(`; the latest read failed (${error}), so this is the earlier one`) : ""}</div>`,
   );
-  return `<div class="pnin">${out.join("")}</div>`;
+  return `<div class="pnin">${summaryHtml(s, { kind, key }, error)}${more(out.join(""))}</div>`;
 }
 
 /**
@@ -253,7 +467,12 @@ export function wirePanel(infoEl, { onToggle = () => {} } = {}) {
     draw(html) {
       const p = ensure();
       if (!p) return;
-      if (open && html) p.innerHTML = html;
+      if (open && html) {
+        const wasOpen = p.querySelector?.("details")?.open; // a redraw at the next poll must not fold Details shut
+        p.innerHTML = html;
+        const d = wasOpen ? p.querySelector("details") : null;
+        if (d) d.open = true;
+      }
       p.hidden = !(open && html);
     },
   };

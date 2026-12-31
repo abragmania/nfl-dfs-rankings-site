@@ -874,6 +874,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 @media (min-width:1831px){
   html .nl .poolstrip{position:relative;z-index:4;height:0;overflow:visible;align-items:flex-start} /* the NO chip lies over the band row's blank left: no empty strip over the list */
 }
+.nl #sd-no-holder{padding-left:8.75rem} /* Showdown: the Players and Swaps tabs hold the band row's left, so the NO chip starts past them, never over them */
 /* Desktop Classic, as Showdown (Adam 12-25, wasted space): an empty seat is one short line; a Tags column with no tag on any row is only as wide as its
    title, so the list ends on its last filled column. */
 @media (min-width:1181px){
