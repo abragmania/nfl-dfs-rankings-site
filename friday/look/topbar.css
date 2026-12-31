@@ -100,4 +100,19 @@ html body #classic-header .top #top-slates { overflow: visible; }
   html body #classic-header .top .more-menu .themes button { flex: 1; }
   html body #classic-header .top .more-menu #theme-switch button.on { background: var(--am); border-color: var(--am); color: var(--bg); }
   html body[data-view="showdown"] #classic-header .top .more-menu .chip[data-only="classic"], html body:not([data-view="showdown"]) #classic-header .top .more-menu .chip[data-only="showdown"] { display: none; }
+
+  /* The top row as Adam picked it for NBA (its sketch B, 14dae572f; ordered here 4:57 PM 12-31): Optimizer and Lineups first, then every other tab one size in one even run with no group captions, each in the middle of the row. The colour switch is already in More. */
+  html body #classic-header .top :is(.tab-grp, .data-grp)::before { content: none !important; }
+  html body #classic-header .top > :is(#top-slates, .stamps, #tg-mode) { align-self: center; }
+  html body #classic-header .top { padding-top: 0.75rem; } /* room over the two small labels (visual QA 5:01 PM 12-31) */
+  html body #classic-header .top > .vtabs { order: 2; } /* Optimizer follows the name and never moves when the slate picker's words change; the picker stands after the tabs */
+  html body #classic-header .top > :is(#top-slates, .stamps) { order: 3; }
+  html body #classic-header .top > #top-slates { margin-left: 0.5rem; }
+  html body #classic-header .top .pnsum { white-space: nowrap; } /* the status line is one line */
+  html body #classic-header .top .pull-group .pnsum .pntext { display: block; white-space: nowrap; max-width: 24rem; text-overflow: ellipsis; }
+  html body #classic-header .top #pull-info { width: auto; max-width: none; }
+  html body #classic-header .top > .vtabs { align-items: center; gap: 0.25rem; }
+  html body #classic-header .top .tab-grp.big { margin-right: 0.5rem; }
+  html body:not([data-view="showdown"]) #classic-header .top .data-grp { margin-left: 0; }
+  html body #classic-header .top :is(.tab-grp:not(.big) .tab-btn, .data-grp .tab-btn, .tg-mode-btn) { font-size: 0.75rem !important; font-weight: 600 !important; }
 }
