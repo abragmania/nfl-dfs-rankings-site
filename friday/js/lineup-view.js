@@ -1,13 +1,13 @@
 // The Optimizer tab's markup in the approved look (PROJECT.md Part 4 item 5): the pool column beside the Optimizer panel (settings on one row, the working lineup in slot-first rows, the totals, Build, Save). It reads `state` and
 // `opt` (owned by lineup.js) and draws HTML; the Lineups tab is look-lineups.js, the pool is lineup-pool.js. Wiring and actions stay in lineup.js, lineup-optimizer.js and look-lineups.js.
-import { buildingHtml, goLabelHtml, buildingRowClass, goWordsFor } from "./lineup-stop.js?v=84ba565aba";
-import { escapeHtml, money } from "./format.js?v=84ba565aba";
-import { store, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js?v=84ba565aba";
-import { perSpotText } from "./totals.js?v=84ba565aba";
-import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=84ba565aba"; // Adam 2026-11-04: the GPP popularity read
-import { OPT_POSITIONS } from "./lineup-exposure.js?v=84ba565aba";
-import { statusLineHtml, statusToneClass, TONE_WARN, TONE_NOTICE } from "./row-message.js?v=84ba565aba";
-import { paletteForRows } from "./team-palette.js?v=84ba565aba";
+import { buildingHtml, goLabelHtml, buildingRowClass, goWordsFor } from "./lineup-stop.js?v=a1fd0da091";
+import { escapeHtml, money } from "./format.js?v=a1fd0da091";
+import { store, activeSlateRows, activeSlateGames, isTwoGunMode } from "./state.js?v=a1fd0da091";
+import { perSpotText } from "./totals.js?v=a1fd0da091";
+import { contrarianRead, contrarianHtml, contrarianMan, readBasisFor, ownFor } from "./lineup-contrarian.js?v=a1fd0da091"; // Adam 2026-11-04: the GPP popularity read
+import { OPT_POSITIONS } from "./lineup-exposure.js?v=a1fd0da091";
+import { statusLineHtml, statusToneClass, TONE_WARN, TONE_NOTICE } from "./row-message.js?v=a1fd0da091";
+import { paletteForRows } from "./team-palette.js?v=a1fd0da091";
 import {
   panelHeadHtml as sharedPanelHead,
   settingRowHtml,
@@ -18,18 +18,18 @@ import {
   ruleOn,
   countNote,
   FAST_BUILD_TITLE,
-} from "./lineup-settings.js?v=84ba565aba";
-import { listedQbs, qbStacksPayload, qbListHtml, qbPanelsHtml, SPREAD_HINT } from "./lineup-qb-stacks.js?v=84ba565aba";
-import { cashHeadLine, boardHasMedians } from "./lineup-cash.js?v=84ba565aba";
-import { rightColumnHtml, poolMessageShown } from "./lineup-pool.js?v=84ba565aba"; // the pool: the Optimizer's one player table (C9, C10, C17)
-import { confirmHtml, anchorHtml, CLEAR_QUESTION, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=84ba565aba"; // B13, C11, A12: the confirms beside their buttons
-import { lookMan, lookTotals, projText, ownText, NO_FIGURE } from "./look-adapter.js?v=84ba565aba";
-import { lookRowHtml, lookEmptyRowHtml, padlockHtml, lookCapHtml, workHeadHtml } from "./look-row.js?v=84ba565aba";
-import { lineupsScreenHtml, lineupTotalsOf } from "./look-lineups.js?v=84ba565aba";
-import { fillAskHtml, fillPanelHtml } from "./lineup-fill.js?v=84ba565aba"; // Classic Fill the rest (crawl F19): its line in the working lineup, its finishes under it
-import { kickoffLookup } from "./classic-seat.js?v=84ba565aba";
-import { gameStamp } from "./card-gone.js?v=84ba565aba"; // NBA parity batch 7
-import { varianceRowHtml, variancePosSettings, varianceSummary, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=84ba565aba"; // GPP variance per position (Adam 2026-11-11)
+} from "./lineup-settings.js?v=a1fd0da091";
+import { listedQbs, qbStacksPayload, qbListHtml, qbPanelsHtml, SPREAD_HINT } from "./lineup-qb-stacks.js?v=a1fd0da091";
+import { cashHeadLine, boardHasMedians } from "./lineup-cash.js?v=a1fd0da091";
+import { rightColumnHtml, poolMessageShown } from "./lineup-pool.js?v=a1fd0da091"; // the pool: the Optimizer's one player table (C9, C10, C17)
+import { confirmHtml, anchorHtml, CLEAR_QUESTION, DELETE_QUESTION, REPLACE_QUESTION } from "./confirm-inline.js?v=a1fd0da091"; // B13, C11, A12: the confirms beside their buttons
+import { lookMan, lookTotals, projText, ownText, NO_FIGURE } from "./look-adapter.js?v=a1fd0da091";
+import { lookRowHtml, lookEmptyRowHtml, padlockHtml, lookCapHtml, workHeadHtml } from "./look-row.js?v=a1fd0da091";
+import { lineupsScreenHtml, lineupTotalsOf } from "./look-lineups.js?v=a1fd0da091";
+import { fillAskHtml, fillPanelHtml } from "./lineup-fill.js?v=a1fd0da091"; // Classic Fill the rest (crawl F19): its line in the working lineup, its finishes under it
+import { kickoffLookup } from "./classic-seat.js?v=a1fd0da091";
+import { gameStamp } from "./card-gone.js?v=a1fd0da091"; // NBA parity batch 7
+import { varianceRowHtml, variancePosSettings, varianceSummary, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=a1fd0da091"; // GPP variance per position (Adam 2026-11-11)
 import {
   slateParts,
   splitLive,
@@ -38,7 +38,7 @@ import {
   limitsBodyHtml,
   limitsSummary,
   ownBodyHtml,
-} from "./lineup-count-rules.js?v=84ba565aba"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+} from "./lineup-count-rules.js?v=a1fd0da091"; // GPP team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   lineupRulesHtml,
   lineupRulesSummary,
@@ -47,9 +47,9 @@ import {
   playerView,
   lrUi,
   toggleQuickMan,
-} from "./lineup-if-rules.js?v=84ba565aba"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
-import { varianceFoldSummary } from "./showdown/stacks-view.js?v=84ba565aba"; // the fold line's words, one copy for both panels
-import { teamLogoHtml } from "./player-row.js?v=84ba565aba";
+} from "./lineup-if-rules.js?v=a1fd0da091"; // GPP group limits and if-then rules (Adam 2:13 PM 12-24)
+import { varianceFoldSummary } from "./showdown/stacks-view.js?v=a1fd0da091"; // the fold line's words, one copy for both panels
+import { teamLogoHtml } from "./player-row.js?v=a1fd0da091";
 import {
   state,
   opt,
@@ -68,8 +68,8 @@ import {
   listedQbIds,
   lineupsCountNow,
   lineupsNewNow,
-} from "./lineup.js?v=84ba565aba";
-import { seeNewWords } from "./new-lineups.js?v=84ba565aba";
+} from "./lineup.js?v=a1fd0da091";
+import { seeNewWords } from "./new-lineups.js?v=a1fd0da091";
 import {
   slateKeyOf,
   parsePct,
@@ -86,7 +86,7 @@ import {
   cashBasisInfo,
   cashSummaryText,
   currentRowById,
-} from "./lineup-optimizer.js?v=84ba565aba";
+} from "./lineup-optimizer.js?v=a1fd0da091";
 
 export {
   savedLineupCardHtml,
@@ -100,7 +100,7 @@ export {
   lineupTotalsOf,
   optNotesHtml,
   bendsLineHtml,
-} from "./look-lineups.js?v=84ba565aba";
+} from "./look-lineups.js?v=a1fd0da091";
 export { DELETE_QUESTION, REPLACE_QUESTION };
 
 // --------------------------------------------------------------------------------------------------------
@@ -707,4 +707,4 @@ export {
   classicPickAction,
   poolColumnSetup,
   poolColumnKeys,
-} from "./lineup-pool.js?v=84ba565aba";
+} from "./lineup-pool.js?v=a1fd0da091";

@@ -718,3 +718,12 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
 @media (max-width: 599.98px) {
   html body #sd-lineups-panel .sdl-bar input.sdl-filter { flex: 1 1 13rem; width: auto; min-width: 13rem; padding-left: 0.5rem; padding-right: 0.25rem; }
 }
+
+/* The working lineup never shrinks or scrolls inside itself, with built lineups under it or not: the column does the scrolling. Its Clear confirm always fits, dropping to its own line under the heading when the two are wider than the card (Adam 6:33 and 6:35 PM 12-31: "CANT CLEAR OUT OF THIS", "OFF THE SCREEN"). */
+@media (min-width: 1400px) and (pointer: fine) {
+  html body .nl .work.work > .opt.opt > .lu.wk.wk { flex: 0 0 auto !important; overflow: visible !important; max-height: none !important; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh { flex-wrap: wrap; row-gap: 0.25rem; height: auto; min-height: 2rem; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > span:first-child { flex: 1 1 auto; min-width: 0; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr { flex: 0 1 auto; margin-left: auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: 0.25rem; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh .inline-confirm { white-space: nowrap; }
+}
