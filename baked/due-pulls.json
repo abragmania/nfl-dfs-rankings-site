@@ -1,6 +1,6 @@
 {
  "v": 1,
- "madeAt": "2026-12-31T18:29:59.622Z",
+ "madeAt": "2026-12-31T18:31:13.328Z",
  "workflow": "cloud-pull.yml",
  "due": [
   {
@@ -23,6 +23,20 @@
    "until": "2026-12-31T03:00:00.000Z",
    "label": "the weekly Wednesday pull",
    "ran": "2026-12-31T18:27:38.070Z"
+  },
+  {
+   "id": "full-2027-01-01T00:15:00.000Z",
+   "at": "2027-01-01T00:15:00.000Z",
+   "until": "2027-01-01T01:15:00.000Z",
+   "label": "60 minutes before the BALCIN Showdown lock",
+   "ran": null
+  },
+  {
+   "id": "full-2027-01-01T01:05:00.000Z",
+   "at": "2027-01-01T01:05:00.000Z",
+   "until": "2027-01-01T01:15:00.000Z",
+   "label": "10 minutes before the BALCIN Showdown lock",
+   "ran": null
   },
   {
    "id": "weekly-2027-01-06T15:20:00.000Z",
