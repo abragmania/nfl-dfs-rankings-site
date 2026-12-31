@@ -6,13 +6,14 @@
 // The tag is the header's one clock. In the app it says when the sources were last read, never how the save or the publish after it went (the foot of the
 // panel); on the public site, when the published data was read (site-src/site-pull.js `data`), never when it was published. One rule (updateIsOld) turns
 // both red on a game day. On the site the button starts the cloud pull (D71).
-import { getPullStatus, postPullNow } from "./api.js?v=4e010575f2";
-import { localStamp, escapeHtml } from "./format.js?v=4e010575f2";
-import { store } from "./state.js?v=4e010575f2";
-import { postedOf, postedClock } from "./posted.js?v=4e010575f2";
-import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=4e010575f2";
-import { rememberPull, forgetPull } from "./pull-known.js?v=4e010575f2"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
-import { PULL_FINISHED_EVENT } from "./log-tab.js?v=4e010575f2"; // Adam 12-14: the event the Log tab reloads on
+import { getPullStatus, postPullNow } from "./api.js?v=d33dd9d1ba";
+import { localStamp, escapeHtml } from "./format.js?v=d33dd9d1ba";
+import { store } from "./state.js?v=d33dd9d1ba";
+import { postedOf, postedClock } from "./posted.js?v=d33dd9d1ba";
+import { pullPanelHtml, tagButtonHtml, wirePanel } from "./pull-panel.js?v=d33dd9d1ba";
+import { rememberPull, forgetPull } from "./pull-known.js?v=d33dd9d1ba"; // NBA parity batch 8: the Lineups build headers read the last pull's time and the light check
+import { NEW_VERSION, isTyping, pageCode } from "./page-code.js?v=d33dd9d1ba";
+import { PULL_FINISHED_EVENT } from "./log-tab.js?v=d33dd9d1ba"; // Adam 12-14: the event the Log tab reloads on
 
 export const POLL_IDLE_MS = 30_000;
 export const POLL_RUNNING_MS = 2_000; // the new numbers go on screen this soon after the read
@@ -355,10 +356,7 @@ export function carryBox(el, doc = globalThis.document) {
 /** Runs `fn` now, or, while he is in a box, when he leaves it or `quietMs` after his last key, so a redraw never takes a half-typed number away and never waits long. */
 export function whenNotTyping(fn, doc = globalThis.document, quietMs = 5000) {
   const el = doc?.activeElement;
-  const typing = Boolean(
-    el?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]), textarea"),
-  );
-  if (!typing) return void fn();
+  if (!isTyping(doc)) return void fn();
   let timer = null;
   const go = () => {
     clearTimeout(timer);
@@ -393,6 +391,7 @@ export function wirePullNow(
     slateGames = () => store.get().board?.games,
     shownBoard = () => store.get().board,
     onNewBoard = () => {},
+    code = pageCode,
     panel: panelOpts = { kind: "classic", key: () => null },
   } = {},
 ) {
@@ -420,8 +419,9 @@ export function wirePullNow(
       if (infoEl.offsetParent === null) return;
       infoEl.querySelector?.("[data-pn-toggle]")?.click();
     });
-  const paint = (v) => {
-    lastView = v;
+  const paint = (view) => {
+    lastView = view;
+    const v = code.waiting() ? { ...view, info: NEW_VERSION, title: NEW_VERSION } : view; // a new version waits for him to finish what he is in
     btn.textContent = v.label;
     btn.disabled = v.disabled;
     btn.title = v.title;
@@ -474,6 +474,7 @@ export function wirePullNow(
     try {
       lastStatus = await getStatus();
       lastError = null;
+      code.look(lastStatus);
       const c = clock();
       v = pullView(lastStatus, c);
       drawnFor = judgedBy(c);

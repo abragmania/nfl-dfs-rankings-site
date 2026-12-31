@@ -8,8 +8,8 @@
 //   Optimizer modules hold their settings in memory), as it does when it comes back on screen and finds the app's copy has moved on;
 //   a board or Showdown list of another week runs the comparison again.
 // The app unreachable and sample mode leave the browser's copy working as before; the public site reads the published copy and sends nothing.
-import { getOptSettings, postOptSettings } from "./api.js?v=110a5c2160";
-import { onStoredChange } from "./opt-sync-signal.js?v=110a5c2160";
+import { getOptSettings, postOptSettings } from "./api.js?v=2fd6e955b3";
+import { onStoredChange } from "./opt-sync-signal.js?v=2fd6e955b3";
 import {
   MEMORY_KEY,
   BUILDER_KEY,
@@ -23,7 +23,7 @@ import {
   writeBodies,
   dataHash,
   waitForApp,
-} from "./opt-sync-core.js?v=110a5c2160";
+} from "./opt-sync-core.js?v=2fd6e955b3";
 
 const DEBOUNCE_MS = 1200; // a burst of clicks goes as one write
 let synced = null; // {season, week, showdownWeeks} of the app's copy, once it answered; null keeps every write in the browser only
@@ -190,8 +190,13 @@ function send(scopes, keepalive = false) {
   }
 }
 
-/** Sends what changed since the app last confirmed it; `keepalive` when the page is going away. */
+/** Sends what changed since the app last confirmed it; `keepalive` when the page is going away. Resolves when the writes on the wire have been answered (or have failed). */
 export function flushOptSync(keepalive = false) {
+  sendChanged(keepalive);
+  return Promise.allSettled([...inflight]);
+}
+
+function sendChanged(keepalive) {
   if (timer !== null) {
     clearTimeout(timer);
     timer = null;
