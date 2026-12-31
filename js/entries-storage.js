@@ -3,16 +3,16 @@
 // namespaced, so a second Entries tab (the Showdown game's, "nfldfs.sdentries") keeps its own keys and neither tab's pruning
 // reaches the other's: every key is `${ns}.<kind>.v1:<file>` or `${ns}.sort.v1`, and the classic namespace "nfldfs.entries"
 // gives today's keys byte for byte. Imported by entries-wire.js only; imports only the pure Entries modules.
-import { picksStorageKey, restorePicks, sortStorageKey, restoreSort } from "./entries.js?v=1c76992042";
+import { picksStorageKey, restorePicks, sortStorageKey, restoreSort } from "./entries.js?v=ef1144c920";
 import {
   classesStorageKey,
   restoreClasses,
   groupByContest,
   effectiveAssignments,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=1c76992042";
-import { keepStorageKey, restoreKeep } from "./entries-fill.js?v=1c76992042";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=1c76992042";
+} from "./entries-plan.js?v=ef1144c920";
+import { keepStorageKey, restoreKeep } from "./entries-fill.js?v=ef1144c920";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=ef1144c920";
 
 const KEEP_NAME = "Entries kept rows";
 const CLASSES_NAME = "Entries contest classes";

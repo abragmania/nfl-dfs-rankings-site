@@ -646,11 +646,11 @@ html[data-theme="light"] .fs-strip .osseg button.on { color: #fff; } /* the ligh
 /* The main slate's nine seats stand out as Showdown's six do: the gold-edged box, solid cards in the man's team colour. The matchup stays, under the name, because a classic slate has many games; the totals are one row, so all nine seats and the totals fit a laptop's screen. */
 @media (min-width: 1400px) and (pointer: fine) {
   html body:not(.fs-list) .nl .work:not(.sd-work) { grid-template-columns: minmax(0, 1fr) 30rem; }
-  html body .nl .work:not(.sd-work) > .opt .lu.wk { margin: 0.5rem; padding: 0 0.625rem 0.375rem; border: 2px solid var(--am) !important; background: color-mix(in srgb, var(--am) 5%, var(--p2)) !important; box-shadow: 0 0 1.25rem color-mix(in srgb, var(--am) 18%, transparent); }
+  html body .nl .work:not(.sd-work) > .opt .lu.wk { margin: 0.5rem; padding: 0 0.625rem 0.375rem; border: 1px solid var(--am) !important; background: var(--p) !important; box-shadow: none; } /* one thin gold edge on one ground, as Showdown's card (Adam 4:43 PM 12-31) */
   html body .nl .work:not(.sd-work) > .opt .lu.wk .luh > span:first-child { font-size: 1.125rem; font-weight: 800; }
   html body .nl .work:not(.sd-work) > .opt .lu.wk :is(.wkh, .crow.wkr:not(.empty)) { grid-template-columns: 2.75rem 1.75rem minmax(0, 1fr) 3.5rem 2.375rem 2.375rem 3rem 1.75rem; column-gap: 0.375rem; }
   html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr:is(.empty, :not(.empty)) { height: 2.375rem !important; min-height: 0 !important; margin: 0.125rem 0; border: 1px solid var(--ln2, #34343b); }
-  html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr.empty { border: 1px dashed color-mix(in srgb, var(--am) 55%, transparent); outline: 0; background: var(--p); }
+  html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr.empty { outline: 0; background: var(--p); } /* an empty seat is a quiet solid card, the shape of a filled one, as Showdown's (Adam 4:43 PM 12-31) */
   html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr.empty .sn b { font-size: 0.9375rem; }
   html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr > .sl { margin: 0; font-weight: 800; background: var(--p); color: var(--am); }
   html body .nl .work:not(.sd-work) > .opt .lu.wk .crow.wkr:not(.empty) { grid-template-rows: 2.25rem; border-color: color-mix(in srgb, var(--t1) 70%, var(--tx) 20%); background: linear-gradient(90deg, color-mix(in srgb, var(--t1) 62%, var(--p)) 0, color-mix(in srgb, var(--t1) 26%, var(--p)) 55%, var(--p) 100%); }
