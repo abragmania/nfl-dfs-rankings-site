@@ -1,8 +1,8 @@
 // Showdown ownership consolidation (D41, D40), pure: agreeWithin is passed in from ownership.js (R81). Stokastic's Captain
 // figure is an ordinary source (D40 as amended 2026-10-18); the sim is our estimate wherever its figure shows (D29 as
 // amended); a source whose list is short of the main players is never used (R85, one implementation: this file).
-import { STOKASTIC_ID } from "../sources/selection-core.js?v=5a5f76dfc5";
-import { rowIsSidelined } from "../rank/sidelined.js?v=5a5f76dfc5";
+import { STOKASTIC_ID } from "../sources/selection-core.js?v=36d2e37f29";
+import { rowIsSidelined } from "../rank/sidelined.js?v=36d2e37f29";
 
 export { STOKASTIC_ID };
 export const SIM_ID = "sim";

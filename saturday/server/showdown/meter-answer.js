@@ -14,18 +14,18 @@
 // field table, built once per board object (zFor), weighed by the curves, with the gap measured against the field's best
 // legal lineup (no excludes). Adam's excludes never change the table, Z or any copies (the field does not know them); they
 // change only the displayed best possible lineup, as in the Optimizer.
-import { rowIsOut, statusSetting, statusWordOf } from "../rank/sidelined.js?v=16a0e8da6d";
-import { TWOGUN_ID } from "../sources/selection-core.js?v=16a0e8da6d";
-import { lineupRows, boardTwoGun } from "./lineup-rows.js?v=16a0e8da6d"; // the board path's rows and what this game's ticks say about TwoGun (Adam 2026-10-20)
-import { staleModeError } from "./lineup-checks.js?v=16a0e8da6d"; // the old mode field's refusal, shared with Build and Generate
-import { showdownCandidates, CPT_MULTIPLIER } from "../lineup/showdown.js?v=16a0e8da6d";
-import { SHOWDOWN_CAP, showdownBoard } from "../lineup/showdown-multi.js?v=16a0e8da6d";
-import { noTwoGunProjectionNote } from "../lineup/showdown-pool.js?v=16a0e8da6d";
-import { lockedNoProjectionNote } from "../lineup/optimize.js?v=16a0e8da6d"; // classic's sentence, swapped out below
-import { DEFAULT_FIELD } from "../lineup/sd-uniqueness.js?v=16a0e8da6d";
-import { fieldTable, refusalSentence } from "../lineup/sd-field-dp.js?v=16a0e8da6d";
-import { fieldZ, bestLegalProjection, seatExponents } from "../lineup/sd-field-model.js?v=16a0e8da6d"; // RULES.md D82: the field model, the one copy of the slate's best and the seats' exponents
-import { fieldPool, fieldUniqueness } from "./field-figures.js?v=16a0e8da6d";
+import { rowIsOut, statusSetting, statusWordOf } from "../rank/sidelined.js?v=580e777953";
+import { TWOGUN_ID } from "../sources/selection-core.js?v=580e777953";
+import { lineupRows, boardTwoGun } from "./lineup-rows.js?v=580e777953"; // the board path's rows and what this game's ticks say about TwoGun (Adam 2026-10-20)
+import { staleModeError } from "./lineup-checks.js?v=580e777953"; // the old mode field's refusal, shared with Build and Generate
+import { showdownCandidates, CPT_MULTIPLIER } from "../lineup/showdown.js?v=580e777953";
+import { SHOWDOWN_CAP, showdownBoard } from "../lineup/showdown-multi.js?v=580e777953";
+import { noTwoGunProjectionNote } from "../lineup/showdown-pool.js?v=580e777953";
+import { lockedNoProjectionNote } from "../lineup/optimize.js?v=580e777953"; // classic's sentence, swapped out below
+import { DEFAULT_FIELD } from "../lineup/sd-uniqueness.js?v=580e777953";
+import { fieldTable, refusalSentence } from "../lineup/sd-field-dp.js?v=580e777953";
+import { fieldZ, bestLegalProjection, seatExponents } from "../lineup/sd-field-model.js?v=580e777953"; // RULES.md D82: the field model, the one copy of the slate's best and the seats' exponents
+import { fieldPool, fieldUniqueness } from "./field-figures.js?v=580e777953";
 
 /** The one path's name in every answer (the meter's and the swaps' `mode`, the modes answer's key), so a page reading it is unchanged. */
 export const BOARD_PATH = "current";

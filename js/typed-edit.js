@@ -92,7 +92,7 @@ export function startEdit(cellEl, id, field, currentValue, onCommit, carry = nul
   cellEl.innerHTML = "";
   cellEl.appendChild(wrap);
   focusBox(input, carry); // a box put back by a redraw takes focus without moving the page
-  // The old figure is selected so typing replaces it. The tap that opens a box can itself redraw the list (it also clears the search, search-clear.js), so a box put back before he typed or moved
+  // The old figure is selected so typing replaces it. A redraw can come right after the tap that opens a box (another man's saved number, a board answer), so a box put back before he typed or moved
   // the caret is selected again: unselected, a typed 25 went on the end of 19.6 and saved 19.625. Once he has typed, the text is not selected: his next digit must not replace the first ones.
   if (!carry || carry.untouched) input.select();
   const touched = carry ? !carry.untouched : false;

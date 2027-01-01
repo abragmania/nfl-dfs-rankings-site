@@ -1,6 +1,6 @@
 // The Showdown salary file's reader, with no disk and no network, so the app, the tools and the public site's browser read a file with the same code (server/showdown/parse.js
 // hands all of it on and adds the week, which needs ESPN). The rules it carries over from classic (D13, D27, D4) are listed there.
-import { parseSalaries } from "../slate/parse-salaries.js?v=8cd620fb8a";
+import { parseSalaries } from "../slate/parse-salaries.js?v=275d86ef21";
 
 /** <season>-w<NN|XX>-<AWAY><HOME>, e.g. 2026-w03-ATLGB. */
 export const SHOWDOWN_KEY_RE = /^\d{4}-w(\d{2}|XX)-[A-Z]{2,3}[A-Z]{2,3}$/;

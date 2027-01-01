@@ -1,26 +1,36 @@
-// Adam 11-27 (NBA parity batch 4): after text was typed in the player list's search box, the next click anywhere outside the box empties it and shows the full list; the click still does its own
-// work first (the listener sits on the document, so it runs after the clicked element's own handlers). Typing alone never clears; with nothing typed a click changes nothing and redraws nothing.
-// One listener per screen (classic Optimizer, Showdown Optimizer), installed once. The box is looked up at click time: the Showdown bar is rebuilt on tab switches and board answers, so a held
-// element would go stale. Each screen's `clear` empties the box, drops the box's pending typed patch (filter-debounce.js cancel) and writes the empty search to its own store. Pure apart from the listener.
+// After text was typed in the player list's search box, the next click outside the box (Adam 11-27, NBA parity batch 4) and outside the man he is working on empties it and shows the full list. A click
+// in the list's rows (Adam in NBA, 12-01) or in the player card a name opens (Adam in NBA, 12-17) keeps it, whatever it does there: a typed number, a lock, a NO, a star, a pick. The same rule as NBA's
+// server/board/filters.js. The click still does its own work first. Typing alone never clears; with nothing typed a click changes nothing and redraws nothing.
+// Installed once per screen (classic Optimizer, Showdown Optimizer). The box is looked up at click time: the Showdown bar is rebuilt on tab switches and board answers, so a held
+// element would go stale. Each screen's `clear` empties the box, drops the box's pending typed patch (filter-debounce.js cancel) and writes the empty search to its own store. Pure apart from the listeners.
 
-/** Whether a click on `target` clears the search: never on the box itself or inside it, never with no box on screen, otherwise only when text is there. */
-export function shouldClearSearch(target, input, hasText) {
+/** Where a click keeps the search: the classic list's rows, the Showdown list's rows, the player card (the dimmed page round the card is outside it). */
+const KEEPS_SEARCH = "#tbody, #sd-tbody, .pc-dialog";
+
+/** Whether a click on `target` is an outside click, which clears a search: never on the box itself or inside it, never where KEEPS_SEARCH says, never with no box on screen. */
+export function shouldClearSearch(target, input) {
   if (!input) return false;
   if (target === input || (typeof input.contains === "function" && input.contains(target))) return false;
-  return Boolean(hasText);
+  return !target?.closest?.(KEEPS_SEARCH);
 }
 
 /**
- * Installs the one document click listener. `input()` answers the search box on screen now (null when that screen is not shown), `hasText()` whether a search is typed or applied,
- * `clear()` empties it. Returns the listener (for tests).
+ * Installs the document's click listeners. `input()` answers the search box on screen now (null when that screen is not shown), `hasText()` whether a search is typed or applied, `clear()` empties it.
+ * Where the click landed is read in the capture phase, before any handler runs: a handler that redraws the rows or the card detaches the clicked element, which then no longer finds them around it.
+ * The clearing waits for the bubbling listener, after the click's own handlers.
  */
 export function installSearchClear({ doc, input, hasText, clear }) {
-  const onClick = (e) => {
-    const box = input();
-    if (shouldClearSearch(e?.target, box, box ? hasText() : false)) clear();
-  };
-  doc.addEventListener("click", onClick);
-  return onClick;
+  const outside = new WeakSet(); // the click events that landed outside
+  doc.addEventListener(
+    "click",
+    (e) => {
+      if (shouldClearSearch(e.target, input())) outside.add(e);
+    },
+    true,
+  );
+  doc.addEventListener("click", (e) => {
+    if (outside.has(e) && input() && hasText()) clear();
+  });
 }
 
 /**
