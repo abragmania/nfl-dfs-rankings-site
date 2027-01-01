@@ -35,7 +35,7 @@ export function closeDecision(how, read, start) {
 // The one typed-number box that is open (A3, round 3 fixes): a redraw of the table takes it out first and puts it
 // back, text and focus kept, in the new cell, so replacing the old box never reads as a click away and never writes (a half-typed value saved by
 // the removal's blur was the bug). `released` makes the old box's handlers do nothing.
-let openEditor = null; // {kind: "field", id, field, input, wrap, start, released}
+let openEditor = null; // {kind: "field", id, field, input, wrap, start, released, touched}; `touched`: he has typed in it or moved its caret
 
 /** Focuses a box. One a redraw took out and put back (`carry`) keeps the page where it is (preventScroll): the redraw must not move what he is looking at; a box he just opened may scroll into view as before. */
 export function focusBox(input, carry = null) {
@@ -43,7 +43,7 @@ export function focusBox(input, carry = null) {
   else input.focus();
 }
 
-/** The open box, taken out of the redraw's way: {kind, id, field, text, start} to put back with the table's own reopen, or null when none is open (or it is outside `within`). */
+/** The open box, taken out of the redraw's way: {kind, id, field, text, start, untouched} to put back with the table's own reopen, or null when none is open (or it is outside `within`). */
 export function takeOpenEditor(within) {
   const ed = openEditor;
   if (!ed) return null;
@@ -51,8 +51,18 @@ export function takeOpenEditor(within) {
   ed.released = true;
   openEditor = null;
   if (ed.wrap.isConnected === false) return null; // already gone from the page: nothing to put back
-  return { kind: ed.kind, id: ed.id, field: ed.field, text: ed.input.value, start: ed.start };
+  return {
+    kind: ed.kind,
+    id: ed.id,
+    field: ed.field,
+    text: ed.input.value,
+    start: ed.start,
+    untouched: !ed.touched,
+  };
 }
+
+// The keys that move the caret without changing the text: the whole figure is no longer selected after one.
+const CARET_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
 
 export function startEdit(cellEl, id, field, currentValue, onCommit, carry = null) {
   const wrap = document.createElement("span");
@@ -82,9 +92,17 @@ export function startEdit(cellEl, id, field, currentValue, onCommit, carry = nul
   cellEl.innerHTML = "";
   cellEl.appendChild(wrap);
   focusBox(input, carry); // a box put back by a redraw takes focus without moving the page
-  if (!carry) input.select();
-  const editor = { kind: "field", id, field, input, wrap, start, released: false };
+  // The old figure is selected so typing replaces it. The tap that opens a box can itself redraw the list (it also clears the search, search-clear.js), so a box put back before he typed or moved
+  // the caret is selected again: unselected, a typed 25 went on the end of 19.6 and saved 19.625. Once he has typed, the text is not selected: his next digit must not replace the first ones.
+  if (!carry || carry.untouched) input.select();
+  const touched = carry ? !carry.untouched : false;
+  const editor = { kind: "field", id, field, input, wrap, start, released: false, touched };
   openEditor = editor;
+  const touch = () => {
+    editor.touched = true;
+  };
+  input.addEventListener("input", touch);
+  input.addEventListener("pointerdown", touch); // a press inside the open box places the caret
 
   let done = false;
   const showError = (msg) => {
@@ -120,6 +138,7 @@ export function startEdit(cellEl, id, field, currentValue, onCommit, carry = nul
     }
   };
   input.addEventListener("keydown", (e) => {
+    if (CARET_KEYS.has(e.key)) touch();
     if (e.key === "Enter") close("enter");
     if (e.key === "Escape") close("escape");
   });
