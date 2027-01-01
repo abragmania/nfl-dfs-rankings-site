@@ -1,19 +1,19 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=a9b68ea641";
-import { nextExpSort, screenIs, onScreenChange, EXPOSURE_BESIDE, TABLET_SIDEWAYS } from "../lineup-exposure.js?v=a9b68ea641";
-import { heightVar } from "../pin-list.js?v=a9b68ea641";
-import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=a9b68ea641";
-import { uniqueSavedName } from "../lineup.js?v=a9b68ea641";
-import { postShowdownLineup } from "./api.js?v=a9b68ea641";
-import { requestFailureText } from "./read-json.js?v=a9b68ea641";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=a9b68ea641";
-import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=a9b68ea641";
-import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=a9b68ea641";
-import { cardMeterHtml } from "./optimizer-view.js?v=a9b68ea641";
-import { saveExp } from "./view-memory.js?v=a9b68ea641";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=a9b68ea641";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=20c1d4bc92";
+import { nextExpSort, screenIs, onScreenChange, EXPOSURE_BESIDE, TABLET_SIDEWAYS } from "../lineup-exposure.js?v=20c1d4bc92";
+import { heightVar } from "../pin-list.js?v=20c1d4bc92";
+import { toggleMustHave, nextSides, applyCompare } from "../lineup-filter.js?v=20c1d4bc92";
+import { uniqueSavedName } from "../lineup.js?v=20c1d4bc92";
+import { postShowdownLineup } from "./api.js?v=20c1d4bc92";
+import { requestFailureText } from "./read-json.js?v=20c1d4bc92";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=20c1d4bc92";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=20c1d4bc92";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=20c1d4bc92";
+import { cardMeterHtml } from "./optimizer-view.js?v=20c1d4bc92";
+import { saveExp } from "./view-memory.js?v=20c1d4bc92";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=20c1d4bc92";
 import {
   keptBuilds,
   keptNote,
@@ -26,9 +26,9 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=a9b68ea641";
-import { takeWantedView } from "./lineups-nav.js?v=a9b68ea641";
-import { markSeen } from "../new-lineups.js?v=a9b68ea641";
+} from "./lineups-store.js?v=20c1d4bc92";
+import { takeWantedView } from "./lineups-nav.js?v=20c1d4bc92";
+import { markSeen } from "../new-lineups.js?v=20c1d4bc92";
 import {
   freshUi,
   controlBarHtml,
@@ -36,22 +36,22 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=a9b68ea641";
-import { statusLineHtml } from "../row-message.js?v=a9b68ea641";
-import { fitNames } from "../look-row.js?v=a9b68ea641"; // NBA parity batch 7
-import { nextSort, wireSortFold } from "../lineup-sort.js?v=a9b68ea641"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { openSetops } from "../lineup-view.js?v=a9b68ea641";
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=a9b68ea641";
+} from "./lineups-view.js?v=20c1d4bc92";
+import { statusLineHtml } from "../row-message.js?v=20c1d4bc92";
+import { fitNames } from "../look-row.js?v=20c1d4bc92"; // NBA parity batch 7
+import { nextSort, wireSortFold } from "../lineup-sort.js?v=20c1d4bc92"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { openSetops } from "../lineup-view.js?v=20c1d4bc92";
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=20c1d4bc92";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=a9b68ea641"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=a9b68ea641";
-import { wireSpots } from "../saved-spots.js?v=a9b68ea641";
-import { showdownSpots } from "./sd-spots.js?v=a9b68ea641"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=20c1d4bc92"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=20c1d4bc92";
+import { wireSpots, DESKTOP_SAVED_QUERY } from "../saved-spots.js?v=20c1d4bc92";
+import { showdownSpots } from "./sd-spots.js?v=20c1d4bc92"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -244,6 +244,9 @@ function seatActions(container) {
   bar?.querySelectorAll?.(".sdl-actions, .dk-download").forEach((el) => el.remove());
   const actions = container.querySelector("#sdl-body")?.querySelector?.(".sdl-actions, .dk-download");
   if (!actions) return;
+  // A desktop: the Spot row shares the ticked lineups' line.
+  const spots = screenIs(DESKTOP_SAVED_QUERY) ? container.querySelector("#sdl-body .spbar") : null;
+  if (spots && actions.classList.contains("dk-download")) actions.append(spots);
   const heads = screenIs(TABLET_SIDEWAYS) ? container.querySelectorAll("#sdl-body .sdl-build-head") : [];
   const onBuild = heads.length === 1 && actions.classList.contains("sdl-actions");
   (onBuild ? heads[0] : bar)?.append?.(actions);
@@ -412,7 +415,8 @@ function wireBody(body, hands) {
     (el) => `${el.classList.contains("sd-cpt-slot") ? "cpt" : "flex"}:${el.dataset.cardId}`,
   ); // Compare: the held men's rows grey (page state, off on reload)
   hands.wireSaved(body, () => savedShown(hands.saved.lineups, ui, board, spotsOf(hands, key)));
-  if (viewOf(ui, keptBuilds(key)) === "saved") wireSpots(spotsOf(hands, key), body); // NBA parity batch 12
+  // NBA parity batch 12. The container, not the body: a desktop seats the Spot row up in the bar.
+  if (viewOf(ui, keptBuilds(key)) === "saved") wireSpots(spotsOf(hands, key), body.parentElement ?? body);
   paintSavedMeters(body, hands);
 }
 

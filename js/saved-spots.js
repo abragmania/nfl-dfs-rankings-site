@@ -5,8 +5,8 @@
 //     nameOf(lineup), post({ set, expect }) -> the server's answer, setLineups(list), redraw(), readEntries() -> { inPlay, file } | { none: true } (throws: unreadable) }.
 // The decisions are spots-core.js's; this file draws them and sends each change once, waiting for the server's answer (never shown before it).
 // G64: the main view holds the chips, the Spot filter and Assign in order; the entries file's spot counts and anything unreadable sit at the foot.
-import { escapeHtml } from "./format.js?v=ebef5529bd";
-import { remPx } from "./rem-scale.js?v=ebef5529bd";
+import { escapeHtml } from "./format.js?v=9c055c81a1";
+import { remPx } from "./rem-scale.js?v=9c055c81a1";
 import {
   spotHolders,
   spotOf,
@@ -24,8 +24,8 @@ import {
   spotRangeText,
   spotClassOf,
   inPlayOf as countsOf,
-} from "./spots-core.js?v=ebef5529bd";
-import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=ebef5529bd";
+} from "./spots-core.js?v=9c055c81a1";
+import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=9c055c81a1";
 
 const fresh = () => ({
   key: null,
@@ -125,6 +125,16 @@ function menuHtml(A, lineup, all) {
   return `<div class="spmenu"><div class="splist">${rows || `<div class="spnone">No ${spotClassOf(lineup) === "cash" ? "Cash" : "GPP"} spots yet.</div>`}</div><div class="spfoot">${foot}</div></div>`;
 }
 
+/** A desktop with a mouse: where the Saved view's controls share one row and the spot menu always opens downward. */
+export const DESKTOP_SAVED_QUERY = "(min-width: 1400px) and (pointer: fine)";
+
+// An upload that could not be read is a warning, so it stays on the page; every other note belongs with the counts.
+const unreadNote = (e) => (e.note && e.note.includes("could not be read") ? e.note : "");
+
+/** What the entries file holds, said on the Spot filter's hover (and tap). */
+const spotCountsWords = (e) =>
+  `Spots: your entries file${e.file ? ` ${e.file}` : ""} has ${e.inPlay.gpp} GPP and ${e.inPlay.cash} Cash spot${e.inPlay.gpp + e.inPlay.cash === 1 ? "" : "s"} (its largest contest of each kind); GPP #3 is the third entry of every GPP contest.${e.note && !unreadNote(e) ? ` ${e.note}` : ""}`;
+
 /** The Spot filter and Assign in order (NBA's bar items), one row under the screen's own bar. `classes`: the spot classes of the lineups on show. */
 export function spotBarHtml(A, classes, { order: withOrder = true } = {}) {
   // order false: Compare is on (no cards to take an order from), so only the Spot filter shows
@@ -144,7 +154,7 @@ export function spotBarHtml(A, classes, { order: withOrder = true } = {}) {
     A.writable && withOrder
       ? `<span class="spord"><button type="button" class="on-order" data-spot-op="order" title="Give the saved lineups shown, in this order, the spots in turn (${classes.includes("cash") && !classes.includes("gpp") ? "Cash #1, Cash #2" : "GPP #1, GPP #2"} ...)"${u.busy ? " disabled" : ""}>Assign in order</button><label title="Also give spots other lineups hold, and move lineups that hold a spot"><input type="checkbox" data-spot-op="replace"${u.replace ? " checked" : ""}${u.busy ? " disabled" : ""}> Replace current</label></span>`
       : "";
-  return `<div class="spbar"><span class="spf"><em>Spot</em><span class="spbtns">${btns}</span></span>${order}</div>`;
+  return `<div class="spbar"><span class="spf"><em class="tap-tip" title="${escapeHtml(spotCountsWords(u.entries))}">Spot</em><span class="spbtns">${btns}</span></span>${order}</div>`;
 }
 
 /** The banners over the Saved view: the move-spot offer, the Undo bar after Assign in order or a move, a refusal. */
@@ -167,16 +177,15 @@ export function spotBannersHtml(A) {
   return offer + undo + note;
 }
 
-/** The foot line (G64): how many spots the entries file holds, or that it is unknown; spots that cannot be read or sit on two lineups. */
+/** The foot line (G64): that the entries file's spot counts are unknown, or an upload could not be read; spots that cannot be read or sit on two lineups. */
 export function spotFootHtml(A) {
   if (!A.writable) return "";
   const u = spotUi(A),
     e = u.entries,
     h = spotHolders(A.lineups());
-  const ip = e.inPlay;
   const file =
     e.status === "ok"
-      ? `Spots: your entries file${e.file ? ` ${escapeHtml(e.file)}` : ""} has ${ip.gpp} GPP and ${ip.cash} Cash spot${ip.gpp + ip.cash === 1 ? "" : "s"} (its largest contest of each kind); GPP #3 is the third entry of every GPP contest.${e.note ? ` ${escapeHtml(e.note)}` : ""}`
+      ? escapeHtml(unreadNote(e))
       : e.status === "none"
         ? "" // no file, no sentence (tester's D29, 12-24)
         : e.status === "error"
@@ -417,10 +426,16 @@ export function wireSpots(A, root) {
   });
 }
 
-/** Keeps an open menu inside the cards' box: it opens upward when there is more room above, its list scrolling inside (NBA placeSpotMenu). Browser only. */
+/** Places an open menu. On a desktop it always opens downward and is scrolled into view; elsewhere it stays inside the cards' box, opening upward when there is more room above, its list scrolling inside (NBA placeSpotMenu). Browser only. */
 export function placeSpotMenu(root) {
   const m = root?.querySelector?.(".spmenu");
   if (!m?.getBoundingClientRect || typeof window === "undefined") return;
+  if (window.matchMedia?.(DESKTOP_SAVED_QUERY).matches) {
+    m.classList.remove("up");
+    // after the redraw has put the scroll back where it was
+    window.requestAnimationFrame(() => m.scrollIntoView({ block: "nearest" }));
+    return;
+  }
   const a = m.parentElement.getBoundingClientRect(),
     box = m.closest(".lt-cards, .sdl-main")?.getBoundingClientRect?.();
   const top = Math.max(0, box?.top ?? 0),

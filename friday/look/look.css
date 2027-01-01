@@ -1130,3 +1130,113 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
     column-gap: 0.75rem;
   }
 }
+
+/* The Lineups tab's Saved view, both slates (Adam 12-31: "the cells are super close together"): at most two lines of controls over the cards, the second one holding the ticks, the Label filter and the Spot row, all drawn as ordinary small buttons; the spot picker the size of the card's other select. */
+@media (min-width: 1400px) and (pointer: fine) {
+  .nl #lineups[data-lineups-view="saved"] .lt-tools {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+  }
+  .nl #lineups[data-lineups-view="saved"] .lt-tools :is(.spbar, .lt-lf, .lt-ticked, .lt-bulk) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .nl #lineups[data-lineups-view="saved"] .lt-tools .spbar {
+    gap: 0.5rem 1.25rem;
+  }
+  .nl #lineups[data-lineups-view="saved"] .lt-tools :is(.lt-lf, .lt-ticked) {
+    font-size: 0.75rem;
+  }
+  .nl #lineups[data-lineups-view="saved"] .lt-tools :is(button, select, input.lt-label) {
+    height: 1.625rem;
+    min-height: 0;
+    font-size: 0.75rem;
+  }
+  .nl #lineups[data-lineups-view="saved"] .lt-tools :is(.link-btn, button.sm) {
+    padding: 0 0.75rem;
+    border: 1px solid var(--ln);
+    background: none;
+    color: var(--tx);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #sd-lineups-panel .sdl-bar > .dk-download {
+    flex-basis: 100%;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download :is(.link-btn, .saved-lineup-btn),
+  #sd-lineups-panel .sdl-bar > .dk-download .spbar button {
+    height: 1.625rem;
+    min-height: 0;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download :is(.link-btn, .saved-lineup-btn:not(.danger)) {
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  /* the order of the work: tick, count, download, spots; the one that removes things last and apart */
+  #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-select-all"] {
+    order: 1;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-select-none"] {
+    order: 2;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > .dk-count {
+    order: 3;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-download"] {
+    order: 4;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > .dk-status {
+    order: 5;
+    flex: 0 1 auto;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > .spbar {
+    order: 6;
+    margin: 0 0 0 1.25rem;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > :is(.dk-delete-ask, [data-action^="dk-delete"]) {
+    order: 7;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > :is(.dk-delete-ask, [data-action="dk-delete"]) {
+    margin-left: 2rem;
+  }
+
+  /* every held spot stays in view: no small box scrolling inside the row */
+  .nl #lineups[data-lineups-view="saved"] .spbtns,
+  #sd-lineups-panel .spbtns {
+    max-height: none;
+    overflow: visible;
+  }
+  .nl #lineups[data-lineups-view="saved"] .spchip,
+  #sd-lineups-panel #sd-saved-lineups .spchip {
+    justify-content: space-between;
+    height: 1.4375rem;
+    padding: 0 0.375rem;
+    font-size: 0.8125rem;
+  }
+  /* classic's chip shares the card's title row: no wider than its words, or the row's buttons wrap */
+  #sd-lineups-panel #sd-saved-lineups .spchip {
+    min-width: 6.5rem;
+  }
+  .nl #lineups[data-lineups-view="saved"] .spchip .spt,
+  #sd-lineups-panel #sd-saved-lineups .spchip .spt {
+    font-size: 0.75rem;
+  }
+}
