@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=c12c28333a";
-import { lineupLabel } from "./lineup-tags.js?v=c12c28333a";
-import { shownTotal } from "./totals.js?v=c12c28333a";
+import { escapeHtml, dec1 } from "./format.js?v=766a042af0";
+import { lineupLabel } from "./lineup-tags.js?v=766a042af0";
+import { shownTotal } from "./totals.js?v=766a042af0";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -43,10 +43,10 @@ export function stepStatus(s) {
 }
 
 /** The three numbered steps (NBA's tabs3). `screen`: "upload" | "entries" | "export". */
-export function stepsNavHtml(screen, st) {
+export function stepsNavHtml(screen, st, dl = "") {
   const tab = (k, n, title) =>
     `<button type="button" class="tab3${screen === k ? " on" : ""}${st[k].bad ? " bad" : ""}" data-action="entries-go" data-screen="${k}"${screen === k ? ' aria-current="step"' : ""}><b>${n}</b><span class="tt">${title}</span><small>${esc(st[k].text)}</small></button>`;
-  return `<nav class="tabs3" aria-label="Entries steps">${tab("upload", 1, "Upload file")}${tab("entries", 2, "Entries → Lineups")}${tab("export", 3, "Download")}</nav>`;
+  return `<nav class="tabs3" aria-label="Entries steps">${tab("upload", 1, "Upload file")}${tab("entries", 2, "Entries → Lineups")}${tab("export", 3, "Download")}${dl}</nav>`;
 }
 
 /** The top bar (NBA barHtml): the slate, the figures, the file chooser when the week has two slates' files, New DK file and Download.
@@ -58,7 +58,6 @@ export function barHtml(b) {
       : "";
   const stat = (small, big, sub, cls = "", title = "") =>
     `<div class="bst${cls === "red" ? " entries-locked" : ""}"${title ? ` title="${esc(title)}"` : ""}><small>${small}</small><b class="${cls}">${big}</b><span>${sub}</span></div>`;
-  const off = b.n === 0 || b.busy || Boolean(b.locked);
   return `<div class="bar"><div class="barl"><div class="barr">
 ${stat("SLATE", esc(b.label), "", "", `Your DraftKings entries file: ${b.f.file}`)}
 ${stat("ENTRIES", b.entries, `in ${plural(b.contests, "contest", "contests")}`)}
@@ -66,7 +65,14 @@ ${stat("GPP · CASH", `${b.gpp} · ${b.cash}`, "entries")}
 ${stat("WILL CHANGE", b.n, `of ${b.entries} have a lineup`, b.n ? "pk" : "")}
 ${stat("SUGGESTED", b.waiting, b.waiting ? "not confirmed yet" : "nothing waiting", b.waiting ? "am" : "")}
 ${b.locked ? stat("LOCK", "Locked", "the first game has kicked off", "red", b.locked) : ""}</div>${chips}</div>
-<div class="barx"><button type="button" class="ol" data-action="entries-upload" title="Read a fresh DraftKings entries file; you can also drop it anywhere on this screen">New DK file</button><button type="button" class="go" data-action="entries-download" data-file="${esc(b.f.file)}" title="${esc(b.dlTitle)}"${off ? " disabled" : ""}>${b.busy ? "Preparing…" : `Download for DraftKings (${b.n})`}</button></div></div>`;
+<div class="barx"><button type="button" class="ol" data-action="entries-upload" title="Read a fresh DraftKings entries file; you can also drop it anywhere on this screen">New DK file</button></div></div>`;
+}
+
+/** The Download button, drawn at the end of the steps row beside step 3, where the work ends (Adam 6:54 PM 12-31: "the buttons aren't where
+ *  they should logically be"). `b` as barHtml's. */
+export function downloadBtnHtml(b) {
+  const off = b.n === 0 || b.busy || Boolean(b.locked);
+  return `<button type="button" class="go" data-action="entries-download" data-file="${esc(b.f.file)}" title="${esc(b.dlTitle)}"${off ? " disabled" : ""}>${b.busy ? "Preparing…" : `Download for DraftKings (${b.n})`}</button>`;
 }
 
 /** Screen 1 (NBA uploadHtml): the drop box with the three steps and its one button, and this week's files once there are any (the

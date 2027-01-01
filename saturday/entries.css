@@ -189,3 +189,24 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
   .ent :is(button,select.spsel,.lnk){min-height:2.4375rem}
   .ent .bulk .go,.ent .bulk .ol{height:auto}
 }
+/* The Entries screen in the order of the work (Adam 6:54 PM 12-31: "the buttons aren't where they should logically be....can barely see the select all, cant see where to assign stuff to"): tick boxes that show, a plain Select all, one bright Assign control beside the lineup it gives, and Download at the end of the steps row beside step 3. */
+.ent .cb{width:1.125rem;height:1.125rem;border:0.125rem solid var(--tx);border-radius:0.125rem;background:var(--p)}
+.ent .cb:hover{border-color:var(--am)}
+.ent .cb.on{background:var(--am);border-color:var(--am);box-shadow:inset 0 0 0 0.1875rem var(--p)}
+.ent .bulk{gap:0.625rem;padding:0.625rem 0.875rem;font-size:0.8125rem}
+.ent .bulk .selall{color:var(--tx);font:700 0.875rem "JetBrains Mono";cursor:pointer;white-space:nowrap}
+.ent .bulk .nsel{color:var(--am)}
+.ent .bulk .lab{color:var(--tx);font-weight:700}
+.ent .bulk .go,.ent .bulk .ol{height:2.25rem;font-size:0.8125rem}
+.ent .bulk .go{padding:0 1rem;font-weight:800}
+.ent .bulk .go:disabled{opacity:1;background:transparent;color:var(--mu);border:1px dashed #55555d}
+.ent .tabs3{align-items:stretch}
+.ent .tabs3>button.go{flex:none;align-self:stretch;min-height:2.875rem;padding:0 1.5rem;font:800 0.9375rem "JetBrains Mono";white-space:nowrap}
+.ent .tabs3>button.go:disabled{opacity:1;background:transparent;color:var(--mu);border:1px dashed #55555d}
+@media (max-width:599px){.ent .tabs3>button.go{min-height:2.75rem}}
+@media (min-width:600px){
+  .ent .bulk::after{content:"";flex:0 0 100%;order:2;height:0}
+  .ent .bulk .red{order:1}
+  .ent .bulk :is(.lab,.entries-bulk-lineup,[data-action="entries-bulk-fill"],[data-action="entries-bulk-number"]){order:3}
+  .ent .bulk .entries-bulk-lineup{width:26rem;height:2.25rem}
+}

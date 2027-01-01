@@ -1,9 +1,9 @@
 // The Log tab's place on the page (Adam 12-14), kept out of app.js (at its size cap): the panel, its slate key and the pull-finished reload. app.js calls syncLogPanel on every redraw.
 // "?tab=log" opens the page on the Log tab (the one URL form the app has for a tab; the Log tab is also the fourth button of the top bar).
-import { store, activeSlateGames } from "./state.js?v=3a9b6eba5f";
-import { uniqueTeams } from "./classic-view-memory.js?v=3a9b6eba5f";
-import { createLogTab, PULL_FINISHED_EVENT } from "./log-tab.js?v=3a9b6eba5f";
-import { minimumPriced } from "./log-view.js?v=3a9b6eba5f";
+import { store, activeSlateGames } from "./state.js?v=1c3ac4c7e5";
+import { uniqueTeams } from "./classic-view-memory.js?v=1c3ac4c7e5";
+import { createLogTab, PULL_FINISHED_EVENT } from "./log-tab.js?v=1c3ac4c7e5";
+import { minimumPriced } from "./log-view.js?v=1c3ac4c7e5";
 
 const panel = typeof document === "undefined" ? null : document.getElementById("log-panel");
 const tab = panel

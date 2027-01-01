@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=981ea66658";
+import { escapeHtml } from "./format.js?v=45d885cdf8";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -24,8 +24,8 @@ import {
   classifyContest,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=981ea66658";
-import { lineupLabel } from "./lineup-tags.js?v=981ea66658";
+} from "./entries-plan.js?v=45d885cdf8";
+import { lineupLabel } from "./lineup-tags.js?v=45d885cdf8";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -45,18 +45,19 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=981ea66658";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=981ea66658";
-import { sourceName } from "./source-labels.js?v=981ea66658";
+} from "./entries-fill.js?v=45d885cdf8";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=45d885cdf8";
+import { sourceName } from "./source-labels.js?v=45d885cdf8";
 import {
   barHtml,
+  downloadBtnHtml,
   stepsNavHtml,
   stepStatus,
   uploadScreenHtml,
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=981ea66658";
+} from "./entries-screen.js?v=45d885cdf8";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -486,10 +487,10 @@ function selectBarHtml(s, tab, mine) {
     ? `<div class="fillnote"><span>${escapeHtml(view.undo)}</span><button type="button" class="ol" data-action="entries-undo" data-file="${file}">Undo</button></div>`
     : "";
   return `<div class="bulk entries-select">
-<span class="cb${all ? " on" : nSel ? " part" : ""}" data-action="entries-pick-all" data-file="${file}" role="checkbox" aria-checked="${all}" tabindex="0" title="Select every row of this tab"></span><span class="muted">${nSel} selected</span>
+<span class="cb${all ? " on" : nSel ? " part" : ""}" data-action="entries-pick-all" data-file="${file}" role="checkbox" aria-checked="${all}" tabindex="0" title="Select every row of this tab"></span><b class="selall" data-action="entries-pick-all" data-file="${file}" title="Select every row of this tab">Select all</b><span class="muted nsel">${nSel} selected</span>
 <button type="button" class="ol" data-action="entries-select-empty" data-file="${file}"${empty ? "" : " disabled"}>Select rows with no lineup (${empty})</button><span class="grow"></span>
-<span class="lab">${tab === "cash" ? "Cash" : "GPP"} lineup</span><select class="spsel entries-bulk-lineup" data-file="${file}" title="The lineup Fill gives the selected rows, and where Number in order starts"${list.length ? "" : " disabled"}>${opts || "<option>No complete lineups</option>"}</select>
-<button type="button" class="go" data-action="entries-bulk-fill" data-file="${file}" title="Gives every selected row this lineup, one per contest; a row whose contest already has it is skipped and named"${none}>Fill</button>
+<span class="lab">Give the ticked entries</span><select class="spsel entries-bulk-lineup" data-file="${file}" title="The lineup Fill gives the selected rows, and where Number in order starts"${list.length ? "" : " disabled"}>${opts || "<option>No complete lineups</option>"}</select>
+<button type="button" class="go" data-action="entries-bulk-fill" data-file="${file}" title="Gives every selected row this lineup, one per contest; a row whose contest already has it is skipped and named"${none}>Assign to ticked (${nSel})</button>
 <button type="button" class="ol" data-action="entries-bulk-number" data-file="${file}" title="Gives the selected rows consecutive lineups in the order listed, from the lineup picked"${none}>Number in order</button>
 <button type="button" class="ol red" data-action="entries-reset" data-file="${file}" title="Takes every lineup off every row of this file, both tabs, and opens every row to suggestions again. It asks first.">Reset entries</button>
 </div>${undo}`;
@@ -557,7 +558,7 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       : "Writes your entries file with every confirmed lineup, GPP and Cash");
   const classOf = (e) => (m ? m.classes[contestKey(e)] : classifyContest(e.contestName));
   const gpp = entries.filter((e) => classOf(e) !== "cash").length;
-  const bar = barHtml({
+  const barArgs = {
     f,
     label,
     entries: entries.length,
@@ -570,7 +571,8 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
     busy,
     dlTitle,
     files: view?.files,
-  });
+  };
+  const bar = barHtml(barArgs);
   const screen = view?.screen === "export" || view?.screen === "upload" ? view.screen : "entries";
   // A refused download leaves nothing "ready": the figures say what the answer said.
   const refused = Boolean(result && !result.name && result.errors?.length);
@@ -589,6 +591,7 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       downloaded: result?.name ?? null,
       noLineups: !m,
     }),
+    downloadBtnHtml(barArgs),
   );
   let body;
   if (screen === "upload") body = view?.uploadBody ?? "";
