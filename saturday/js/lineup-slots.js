@@ -2,11 +2,12 @@
 // fill (with its refusals and heads-up), the pool's Lock and Unlock (D70), a slot cleared, a pool-row click (D81), and a
 // saved list placed by slot name. They read and write lineup.js's one `state` and `opt`; lineup.js re-exports every
 // name here, so no caller changed. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
-import { store, FLEX_POS } from "./state.js?v=34bbd59d6b";
-import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js?v=34bbd59d6b"; // D43: the one copy of "vs DAL" / "@ DET"
-import { shownTotal } from "./totals.js?v=34bbd59d6b";
-import { poolPickerNow } from "./lineup-view.js?v=34bbd59d6b";
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js?v=34bbd59d6b";
+import { store, FLEX_POS } from "./state.js?v=5762bb972b";
+import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js?v=5762bb972b"; // D43: the one copy of "vs DAL" / "@ DET"
+import { shownTotal } from "./totals.js?v=5762bb972b";
+import { LINEUP_FULL_TEXT } from "./lineup-fit.js?v=5762bb972b";
+import { poolPickerNow } from "./lineup-view.js?v=5762bb972b";
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js?v=5762bb972b";
 
 // --------------------------------------------------------------------------------------------------------
 // Derived data
@@ -88,7 +89,9 @@ function addPlayer(row, rowById) {
   const idx = legalSlotIndex(row.pos);
   if (idx === -1) {
     const flexNote = FLEX_POS.has(row.pos) ? " or FLEX" : "";
-    state.addError = `No empty ${row.pos}${flexNote} slot is open for ${row.name}.`;
+    state.addError = state.slots.every(Boolean)
+      ? LINEUP_FULL_TEXT
+      : `No empty ${row.pos}${flexNote} slot is open for ${row.name}.`;
     return false;
   }
   state.slots[idx] = { id: rowId, slot: LINEUP_SLOTS[idx] };
@@ -126,7 +129,7 @@ export function lockPool(id) {
   // A18 (round 3 fixes): Lock seats a man by the same rules as a click. A row the pool greys (it does not fit the salary left, no seat is open, no figure)
   // is refused with the greying's own sentence beside his row, and nothing locks.
   const pick = poolPickerNow(rowById)(row);
-  if (pick.action !== "add") {
+  if (pick.action !== "add" || pick.full) {
     state.addErrorId = String(row.id);
     state.addError = pick.reason;
     state.addTone = undefined;

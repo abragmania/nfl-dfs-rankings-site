@@ -10,7 +10,7 @@
 export const MEMORY_KEY = "nfldfs.memory.v1";
 export const BUILDER_KEY = "nfldfs.lineupBuilder.v1";
 export const SHOWDOWN_KEY = "nfldfs.sdOptimizer.v1";
-export const SYNC_KEY = "nfldfs.optSync.v1"; // {v, scopes: {key: {stamp, hash}}}: the app's stamp of each scope this browser last saw and what it held then
+export const SYNC_KEY = "nfldfs.optSync.v1"; // {v, scopes: {key: {stamp, hash, sent?}}}: the app's stamp of each scope this browser last saw, what it held then, and the fingerprints of writes not yet answered
 export const BOX_TEXT_MAX = 20; // server/opt-settings/store.js: a Min % or Max % box's text
 export const ID_MAX = 40;
 
@@ -195,7 +195,7 @@ export function planMerge(local, records, server) {
     const mine = local?.[key];
     const theirs = server?.[key];
     const rec = records?.[key];
-    const synced = isObject(rec);
+    const synced = isObject(rec) && Number.isFinite(rec.stamp);
     const touched = mine !== undefined && !isUntouched(mine);
     if (!theirs) {
       if (synced || touched) push[key] = { base: 0, data: mine };
@@ -208,6 +208,8 @@ export function planMerge(local, records, server) {
     const hash = dataHash(mine);
     const changed = synced && rec.hash !== hash;
     if (hash === dataHash(theirs.data)) same.push(key);
+    // the app holds a write of this browser's own whose answer never came back: not another device's news, so what the browser holds now (a Clear) goes on top
+    else if (rec?.sent?.includes(dataHash(theirs.data))) push[key] = { base: theirs.stamp, data: mine };
     else if (changed && rec.stamp === theirs.stamp) push[key] = { base: theirs.stamp, data: mine };
     else if (touched && (!synced || changed) && isUntouched(theirs.data))
       push[key] = { base: theirs.stamp, data: mine };
@@ -227,7 +229,8 @@ export function changedScopes(scopes, records, now, onWire = new Set()) {
   const out = {};
   for (const [key, data] of Object.entries(scopes)) {
     const rec = records?.[key];
-    if (isObject(rec) && rec.hash === dataHash(data)) continue;
+    // with a write still unanswered the app may hold that one, so even a return to the confirmed data is sent
+    if (isObject(rec) && !rec.sent && rec.hash === dataHash(data)) continue;
     if (!isObject(rec) && !onWire.has(key) && isUntouched(data)) continue;
     const base = isObject(rec) && Number.isFinite(rec.stamp) ? rec.stamp : 0;
     out[key] = { stamp: Math.max(now, base + 1), base, data };

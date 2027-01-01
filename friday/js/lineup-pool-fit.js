@@ -6,7 +6,7 @@
 // The order of reasons: he is in the lineup (an unlocked man stays clickable and the click takes him out; a locked man is greyed, unlock him first),
 // he is excluded, he has no salary, no open seat can take his position, his salary is more than the salary left less the cheapest
 // legal fill of the other open seats (lineup-fit.js; positions and salaries only).
-import { classicFit, fillPool, fitReasonText, fitShortText, FLEX_POSITIONS } from "./lineup-fit.js?v=155ff14dfa";
+import { classicFit, fillPool, fitReasonText, fitShortText, FLEX_POSITIONS, LINEUP_FULL_TEXT } from "./lineup-fit.js?v=6b002f78cc";
 
 /** True when a row has the two figures a click needs: a salary and a projection (ownership is never one). */
 const hasFigures = (r) => Number.isFinite(r.salary) && r.proj != null;
@@ -93,8 +93,9 @@ export function poolPicker({ rows, rowById, slotNames, slots, locks, excludes, c
       openSlots: seatsAfter(others),
       pool,
     });
-    return fit.fits
-      ? { action: "add", reason: "" }
-      : { action: null, reason: fitReasonText(fit, row), short: fitShortText(fit, row) };
+    if (fit.fits) return { action: "add", reason: "" };
+    // Every seat filled: the row is not greyed, and the click or Lock says the lineup is full (`full`).
+    if (fit.why === "noSeat" && openSlots.length === 0) return { action: "add", reason: LINEUP_FULL_TEXT, full: true };
+    return { action: null, reason: fitReasonText(fit, row), short: fitShortText(fit, row) };
   };
 }

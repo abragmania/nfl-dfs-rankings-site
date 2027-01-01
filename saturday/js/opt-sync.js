@@ -8,8 +8,8 @@
 //   Optimizer modules hold their settings in memory), as it does when it comes back on screen and finds the app's copy has moved on;
 //   a board or Showdown list of another week runs the comparison again.
 // The app unreachable and sample mode leave the browser's copy working as before; the public site reads the published copy and sends nothing.
-import { getOptSettings, postOptSettings } from "./api.js?v=34bbd59d6b";
-import { onStoredChange } from "./opt-sync-signal.js?v=34bbd59d6b";
+import { getOptSettings, postOptSettings } from "./api.js?v=5762bb972b";
+import { onStoredChange } from "./opt-sync-signal.js?v=5762bb972b";
 import {
   MEMORY_KEY,
   BUILDER_KEY,
@@ -23,7 +23,7 @@ import {
   writeBodies,
   dataHash,
   waitForApp,
-} from "./opt-sync-core.js?v=34bbd59d6b";
+} from "./opt-sync-core.js?v=5762bb972b";
 
 const DEBOUNCE_MS = 1200; // a burst of clicks goes as one write
 let synced = null; // {season, week, showdownWeeks} of the app's copy, once it answered; null keeps every write in the browser only
@@ -171,8 +171,19 @@ function noteNotSent(sent, why) {
   renderFoot();
 }
 
+/** Notes what is about to be sent, before it goes: an answer that never comes back must not make the app's copy of our own write look like another device's. The app's answer replaces the record. */
+function noteSending(scopes) {
+  const st = browserStorage();
+  if (!st || !synced) return;
+  const records = readRecords(st, synced);
+  for (const [key, entry] of Object.entries(scopes))
+    records[key] = { ...records[key], sent: [...(records[key]?.sent ?? []), dataHash(entry.data)].slice(-5) };
+  writeRecords(st, records); // a refusal is logged there; the write still goes
+}
+
 /** Sends scopes ({key: {stamp, base, data}}) to the app. */
 function send(scopes, keepalive = false) {
+  noteSending(scopes);
   for (const body of writeBodies(scopes)) {
     const sent = JSON.parse(body).scopes;
     for (const [key, entry] of Object.entries(sent)) pending.set(key, entry);

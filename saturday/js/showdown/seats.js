@@ -2,11 +2,12 @@
 // Captain, the five FLEX seats and the messages a click leaves), the rules for a click on a pool row (add, remove, the Captain swap of C19), the Lock that
 // seats a man and the Unlock that takes him out (D3), Clear all, and the question "is the working lineup saved" (C11). DOM-free apart from the Optimizer's
 // lock reads. lineup.js owns the panel and hands this the board it is drawing (setSeatBoard).
-import { poolPickAction } from "./pool.js?v=34bbd59d6b";
-import { poolControls, optimizerLocks, releaseSeatLock, releaseAllLocks, setSeatedSource } from "./optimizer.js?v=34bbd59d6b";
-import { seatPicker, placeCaptain, oldCaptainCanFlex, removedCaptainText } from "./seat-picker.js?v=34bbd59d6b"; // A18, C19: what a click on a pool row may do, and the Captain rule
-import { addMessageOf } from "./lineup-status.js?v=34bbd59d6b";
-import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=34bbd59d6b";
+import { poolPickAction } from "./pool.js?v=5762bb972b";
+import { poolControls, optimizerLocks, releaseSeatLock, releaseAllLocks, setSeatedSource } from "./optimizer.js?v=5762bb972b";
+import { seatPicker, placeCaptain, oldCaptainCanFlex, removedCaptainText } from "./seat-picker.js?v=5762bb972b"; // A18, C19: what a click on a pool row may do, and the Captain rule
+import { addMessageOf } from "./lineup-status.js?v=5762bb972b";
+import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=5762bb972b";
+import { LINEUP_FULL_TEXT } from "../lineup-fit.js?v=5762bb972b";
 
 export const state = {
   cpt: null, // {id} or null
@@ -116,7 +117,7 @@ function addFlex(row) {
   }
   const idx = state.flex.findIndex((s) => !s);
   if (idx === -1) {
-    state.addError = "All five FLEX slots are full.";
+    state.addError = state.cpt ? LINEUP_FULL_TEXT : "All five FLEX slots are full.";
     return;
   }
   state.flex[idx] = { id: String(row.id) };
@@ -188,7 +189,7 @@ export function lockSeat(row, kind) {
   const placement = listPlacement();
   const base = poolPickAction(placement, id, kind);
   const pick = placement.pickOf ? placement.pickOf(row, kind, base) : { action: base, reason: "" };
-  if (!pick.action) {
+  if (!pick.action || pick.full) {
     state.addError = pick.reason || `${row.name} cannot be seated.`;
     return false;
   }
@@ -251,7 +252,7 @@ export function reseatStoredLocks(scope) {
     const pick = placement.pickOf
       ? placement.pickOf(row, kind, poolPickAction(placement, String(id), kind))
       : { action: null, reason: "" };
-    if (pick.action) pickPoolRow(row, pick.action, boardRef);
+    if (pick.action && !pick.full) pickPoolRow(row, pick.action, boardRef);
     else {
       releaseSeatLock(row, kind);
       told.push(`${row.name} was unlocked: ${pick.reason || "he cannot take that seat"}`);

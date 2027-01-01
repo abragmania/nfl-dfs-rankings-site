@@ -1,6 +1,6 @@
 // The Optimizer's settings panel pieces (lineup.js optimizerControlsHtml): pure markup, titled groups of label-and-control rows.
-import { escapeHtml } from "./format.js?v=43e1659ab0";
-import { statusToneClass } from "./row-message.js?v=43e1659ab0";
+import { escapeHtml } from "./format.js?v=c6659b212d";
+import { statusToneClass } from "./row-message.js?v=c6659b212d";
 
 /** The Optimizer panel's title and the GPP | Cash switch (each tab keeps its own settings and lineup, Part F), the one copy the classic and the Showdown panel share; a refused Build's sentence (`error`, in `errorTone`) under them. */
 export function panelHeadHtml(mode, { error = null, errorTone } = {}) {
@@ -118,7 +118,8 @@ export const COUNT_MIN_SENTENCE = "Lineups to make must be at least 1. Type 1 or
 
 /** A Build with every seat held (item 11, both Optimizers): a plain sentence, not the server's refusal of locks that fill the lineup. `seats`: 9 (classic) or 6 (Showdown). */
 export function fullLineupText(seats) {
-  return "Lineup full"; // the tester's D6 (12-24): two words, whatever the seat count (`seats` kept for the callers)
+  const count = seats === 9 ? "nine" : "six";
+  return `All ${count} seats are filled, so there is nothing to build. Press Clear lineup, or empty a seat, then Build.`;
 }
 
 /** True when the count box holds a number below 1 (a 0 or a negative). A blank box (the default) or words are not "below"; they keep their old reading. */
