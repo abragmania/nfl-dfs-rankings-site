@@ -412,6 +412,75 @@
   html body .nl .sd-pool-table .sd-seat-slot:not(:empty){display:inline-flex;align-items:center;gap:0.125rem;margin-right:0.25rem}
   html body .nl .sd-pool-table .sd-lock-ico{box-sizing:border-box;align-self:center;justify-content:center;height:1.125rem;padding:0 1px}
 }
+/* A phone's Optimizer reads at 14px or more (R104), both slates. !important, because the smaller sizes are set by many longer selectors here and in the shared sheets. */
+@media (max-width:599px){
+  /* The header, the notices and the game strip. */
+  html body #classic-header .top .brand .et-clock,
+  html body #classic-header .top :is(.tg-mode-btn,.pull-group>.chip,.upload-info,.upload-info *,#top-slates button,#top-slates button *),
+  html body #classic-header .header-sub>.own-banner,
+  html body .nl .stamps-line,html body .nl .stamps-line .link-btn,
+  html body .nl #gamestrip :is(#gamestrip-toggle,.gh,.gh *,.side .spr),
+  /* Filters, positions, column heads and the list's rows. */
+  html body .nl :is(#filterbar,#sd-filterbar) :is(.ffold,.ffold *,.ffold::after,button.chip,button.chip *,button.pv,button.pv *,.columns-btn),
+  html body .nl .tbl table.lineup-pool-table :is(#thead,#sd-thead) th,
+  html body .nl .tbl table.lineup-pool-table :is(#thead,#sd-thead) th *,
+  html body .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) td,
+  html body .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) td *:not(input),
+  html body .nl :is(.lus-chip,.lus-chip *,.lus-figs,.lus-figs>span),
+  html body .nl :is(#sd-left-tabs,#sd-pool-tabs) button,
+  html body .nl :is(#filterbar,#sd-filterbar) :is(.sd-gl,.sd-gl *),
+  html body .nl .opt .lu.wk :is(.lt-read,.lt-read *),
+  /* The Build screen and the working lineup. */
+  html body .nl .opt :is(.oh .seg button,.cntrow label,.opt-unit,#opt-go-btn,#sd-opt-go-btn,.two button.ol,label.savebox,.setop-fold,.setop-fold *,.opt-lockinfo),
+  html body .nl .opt .lu.wk :is(.luh,.luh *,.wkh>span,.wkr>span,.wkr>span *,.wkr .sn *,.capt,.capt *,.sd-gpp-fill-ask>span,.sd-gpp-fill-btn),
+  html body .nl .opt .sd-gpp-fill-btn.sd-gpp-fill-btn,
+  html body .nl .opt :is(.sd-spot-foot,.sd-spot-foot *,.sd-spot-limits s,.sd-kf i),
+  html body .storage-foot,
+  html body #phBar.nl button :is(span,span b){font-size:0.875rem!important}
+  /* The clear words are drawn by a pseudo element. */
+  html body .nl :is(#filterbar,#sd-filterbar) :is(#clear-filters-btn,#sd-clear-filters-btn,[data-action="show-all"],#show-all-toggle,#starred-qb-toggle)::after{font-size:0.875rem!important}
+  html body .nl :is(#filterbar,#sd-filterbar) :is(#clear-filters-btn,#sd-clear-filters-btn,[data-action="show-all"],#show-all-toggle,#starred-qb-toggle){font-size:0!important;padding-left:0.375rem;padding-right:0.375rem}
+  /* The figure columns are as wide as their longest figure at 14px; the name's column gives the room. */
+  html body .nl .tbl table.lineup-pool-table tr>:is(th.k-sal,td.sal){flex-basis:3.75rem!important}
+  html body .nl .tbl table.lineup-pool-table tr>:is(th.k-proj,td.proj){flex-basis:3.5rem!important}
+  html body .nl .tbl table.lineup-pool-table tr>:is(th.k-val,td.val){flex-basis:2.875rem!important}
+  html body .nl .tbl table.lineup-pool-table tr>:is(th.k-own,td.own){flex-basis:3.375rem!important}
+  html body .nl .tbl table.lineup-pool-table :is(#thead,#sd-thead) th{letter-spacing:0}
+  /* A name with a badge after it takes a second line in its column, never cut. */
+  html body .nl .tbl table.lineup-pool-table td.pl .l1{flex-wrap:wrap;row-gap:0}
+  /* A seat of the strip stands the seat over the name, so the strip stays short at 14px; each is a finger's 40px. */
+  html body .nl .lus-chip.on{flex-direction:column;justify-content:center;gap:0;min-height:2.5rem;padding-top:0;padding-bottom:0;line-height:1.15}
+  /* The Showdown's score line takes two lines beside Filters instead of one small one. */
+  html body .nl #sd-left #sd-filterbar:not(.ffopen) .sd-gl{flex-wrap:wrap;justify-content:flex-end;row-gap:0;line-height:1.2}
+  /* Notices and standing labels are quiet at their larger size. */
+  html body #classic-header .header-sub>.own-banner.stale-line,
+  html body .nl #gamestrip #gamestrip-toggle,
+  html body .nl .opt :is(.cntrow label,.opt-unit-note),
+  html body .nl .opt .lu.wk .luhr{color:var(--mu);font-weight:400}
+  /* The Showdown's notice and its Sources link keep one line, so the seventh player stays on the first screen. */
+  html body #sd-stamps .stamps-line.stale-line{display:block;word-spacing:-0.0625rem;font-weight:400}
+  html body #sd-stamps .stamps-line.stale-line .link-btn{display:inline}
+  /* The totals stand two and two: Salary left and Proj, then Value and Own. */
+  html body .nl .work.work>.opt.opt .lu.wk .cap .capt.capt{display:grid!important;grid-template-columns:repeat(2,max-content)!important;grid-auto-flow:row!important;justify-content:start;column-gap:1rem!important;row-gap:0!important}
+  html body .nl .work.work>.opt.opt .lu.wk .cap .capt.capt>span:nth-child(n):nth-child(n):nth-child(n){grid-area:auto!important;justify-self:start!important;margin:0!important;padding-left:0!important}
+  html body .nl .work.work>.opt.opt .lu.wk .cap .capt.capt>span:empty{display:none}
+  /* Locked, In | Out | All and Starred on one row of the open Filters. */
+  html body .nl #filterbar.ffopen>.tools :is(.chips>button,.pview>.pv){padding-left:0.375rem;padding-right:0.375rem}
+  /* Where the score line wraps, its second line starts at "O/U", with no stray dot. */
+  html body .nl #sd-left #sd-filterbar:not(.ffopen) .sd-gl>span.sd-gl-mu:nth-last-child(3){font-size:0!important}
+  html body .nl #sd-left #sd-filterbar:not(.ffopen) .sd-gl>span.sd-gl-mu:nth-last-child(3)::before{content:"O/U";font-size:0.875rem}
+  /* A full lineup keeps 6px between its figures: the room comes from the name, which shortens itself. */
+  html body .nl .work:not(.sd-work)>.opt.opt.opt .lu.wk :is(.wkh,.crow.wkr.wkr){grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 3.3125rem 2.5rem 3.125rem 1.5rem!important;column-gap:0.1875rem!important}
+  html body .nl .work.sd-work>.opt.opt.opt .lu.wk :is(.wkh,.crow.wkr.wkr){grid-template-columns:2.25rem 1.25rem minmax(0,1fr) 3.875rem 2.75rem 3.5rem!important}
+  html body .nl .opt .lu.wk .wkr>:is(.sp,.so){padding-left:0.25rem}
+  html body .nl .opt.opt .lu.wk .wkr.wkr .sn1.snwrap .pn{min-width:0;white-space:normal;text-align:left;line-height:1.15;overflow:visible}
+  /* The lineup's head fits over its figures without the wide letter spacing. */
+  html body .nl .opt .lu.wk .wkh>span{letter-spacing:0}
+  html body .nl .opt .lu.wk .wkh>span.wkhp{padding-left:0.25rem}
+  /* The bar's six words: each tab is as wide as its word. */
+  html body.ph-on #phBar.nl{display:flex}
+  html body #phBar.nl button{flex:1 1 auto;min-width:0;padding-left:0.3125rem;padding-right:0.3125rem;letter-spacing:-0.02em}
+}
 /* A phone's player card, Log, Sources, Cash ranks, Team by week, Injuries and GM (01-01). */
 @media (max-width:599px){
   /* The card's x stays at the top right while the card scrolls. */

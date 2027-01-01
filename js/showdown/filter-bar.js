@@ -3,7 +3,7 @@
 // screen: the Captain list's price and Captain projection), `Starred only` (B2), the Showdown's own `Show all players` (C24), the count and Clear filters. It writes the pool's filters
 // (pool.js poolState); view.js draws it above #sd-lineup-mount (sticky at the window's top, static on a phone) so a redraw of the Optimizer never replaces a box Adam is typing in.
 // Markup and wiring only: the caller (view.js) passes the typed boxes' pause (classic's 150 ms one), the bar's own redraw and the pool's.
-import { escapeHtml } from "../format.js?v=25f8466f4f";
+import { escapeHtml } from "../format.js?v=ce7f883e8f";
 import {
   showAllToggleHtml,
   wireShowAllButtons,
@@ -14,10 +14,10 @@ import {
   FOLD_BUTTON_HTML,
   wireFold,
   paintFold,
-} from "../filterbar.js?v=25f8466f4f";
-import { askInline, anchorHtml } from "../confirm-inline.js?v=25f8466f4f";
-import { columnsButtonHtml, wireColumns } from "../columns.js?v=25f8466f4f";
-import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=25f8466f4f"; // NBA parity batch 13
+} from "../filterbar.js?v=ce7f883e8f";
+import { askInline, anchorHtml } from "../confirm-inline.js?v=ce7f883e8f";
+import { columnsButtonHtml, wireColumns } from "../columns.js?v=ce7f883e8f";
+import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=ce7f883e8f"; // NBA parity batch 13
 import {
   poolState,
   resetPoolFilters,
@@ -27,10 +27,10 @@ import {
   setPoolOnly,
   poolOnlyView,
   setPoolView,
-} from "./pool.js?v=25f8466f4f";
-import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=25f8466f4f"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
-import { sdShowAllFlag } from "./show-all.js?v=25f8466f4f";
-import { gameTileHtml } from "./game-tile.js?v=25f8466f4f"; // the game's one line, in the bar's empty right half
+} from "./pool.js?v=ce7f883e8f";
+import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=ce7f883e8f"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { sdShowAllFlag } from "./show-all.js?v=ce7f883e8f";
+import { gameTileHtml } from "./game-tile.js?v=ce7f883e8f"; // the game's one line, in the bar's empty right half
 
 // Position chips, same six positions the showdown board actually carries (server/showdown/board.js rows:
 // QB/RB/WR/TE/K/DST — no FLEX chip here, unlike the classic filter bar, since a showdown pool has no FLEX
