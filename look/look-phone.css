@@ -453,7 +453,7 @@
   /* The Showdown's score line takes two lines beside Filters instead of one small one. */
   html body .nl #sd-left #sd-filterbar:not(.ffopen) .sd-gl{flex-wrap:wrap;justify-content:flex-end;row-gap:0;line-height:1.2}
   /* Notices and standing labels are quiet at their larger size. */
-  html body #classic-header .header-sub>.own-banner.stale-line,
+  html body #classic-header .header-sub>.own-banner.stale-line{font-weight:400} /* the stale warning keeps its amber: only its weight is quiet */
   html body .nl #gamestrip #gamestrip-toggle,
   html body .nl .opt :is(.cntrow label,.opt-unit-note),
   html body .nl .opt .lu.wk .luhr{color:var(--mu);font-weight:400}

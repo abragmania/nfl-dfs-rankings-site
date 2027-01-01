@@ -3,26 +3,26 @@
 // tables, and each pool row's Min % / Max % boxes and lock / In / exclude buttons. Markup only, from
 // the classic Optimizer's own helpers and classes (public/js/lineup.js optimizerControlsHtml, cashControlsHtml,
 // optimizerFooterHtml, newLineupsTabHtml, optLineupCardHtml, rightRowHtml); optimizer.js owns the state and the requests.
-import { escapeHtml, dec1 } from "../format.js?v=ce7f883e8f";
-import { buildingHtml, goLabelHtml, buildingRowClass, BUILDING_LABEL } from "../lineup-stop.js?v=ce7f883e8f";
-import { statusLineHtml } from "../row-message.js?v=ce7f883e8f"; // A14: red only for an error
-import { panelHeadHtml, numberBoxHtml, countNote, FAST_BUILD_TITLE, fullLineupText } from "../lineup-settings.js?v=ce7f883e8f";
-import { cashMedianText, builtInTextCash } from "../lineup-cash.js?v=ce7f883e8f";
-import { seeNewWords } from "../new-lineups.js?v=ce7f883e8f";
-import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=ce7f883e8f"; // A11
-import { BUILD_FINISHED, SHOW_RESULTS } from "../build-notice.js?v=ce7f883e8f"; // A15: the words beside the Build button after a build
-import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js?v=ce7f883e8f"; // NBA parity batch 2 items 5 and 6: classic's card row
-import { lookHeadRowHtml } from "../look-row.js?v=ce7f883e8f"; // the cards' Sal / Proj / Own title row, classic's
-import { optExposureHtml, seatEntries, withWithoutMen } from "../lineup-exposure.js?v=ce7f883e8f"; // A10: the one exposure table
-import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js?v=ce7f883e8f";
-import { showdownPalette } from "./lineup-look.js?v=ce7f883e8f";
-import { posPillHtml } from "./table.js?v=ce7f883e8f"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
-import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js?v=ce7f883e8f";
-import { whenText } from "./figures-label.js?v=ce7f883e8f";
-import { poolValue } from "./pool.js?v=ce7f883e8f"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
-import { likelyFactText } from "./likely-copies.js?v=ce7f883e8f";
-import { keyFigHtml, copiesLabel, offBestText, offBestPctText } from "./meter-face.js?v=ce7f883e8f"; // the key figures the meter shows, on the card strip too
-import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js?v=ce7f883e8f"; // the field model's words (D82)
+import { escapeHtml, dec1 } from "../format.js?v=4c8cbf772a";
+import { buildingHtml, goLabelHtml, buildingRowClass, BUILDING_LABEL } from "../lineup-stop.js?v=4c8cbf772a";
+import { statusLineHtml } from "../row-message.js?v=4c8cbf772a"; // A14: red only for an error
+import { panelHeadHtml, numberBoxHtml, countNote, FAST_BUILD_TITLE, fullLineupText } from "../lineup-settings.js?v=4c8cbf772a";
+import { cashMedianText, builtInTextCash } from "../lineup-cash.js?v=4c8cbf772a";
+import { seeNewWords } from "../new-lineups.js?v=4c8cbf772a";
+import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=4c8cbf772a"; // A11
+import { BUILD_FINISHED, SHOW_RESULTS } from "../build-notice.js?v=4c8cbf772a"; // A15: the words beside the Build button after a build
+import { sdCardRowHtml, sdGoneTag, sdBannerHtml, SD_LOOK_ROWS } from "./card-rows.js?v=4c8cbf772a"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { lookHeadRowHtml } from "../look-row.js?v=4c8cbf772a"; // the cards' Sal / Proj / Own title row, classic's
+import { optExposureHtml, seatEntries, withWithoutMen } from "../lineup-exposure.js?v=4c8cbf772a"; // A10: the one exposure table
+import { optNotesHtml, parseMaxTotalOwn } from "../lineup.js?v=4c8cbf772a";
+import { showdownPalette } from "./lineup-look.js?v=4c8cbf772a";
+import { posPillHtml } from "./table.js?v=4c8cbf772a"; // 👁 2026-10-22: the exposure rows wear the lists' coloured position pill, not the grey classic chip
+import { copiesText, gapText, scaleColour, noUniquenessText, sourceLineText, playerFigures } from "./lineup-meter.js?v=4c8cbf772a";
+import { whenText } from "./figures-label.js?v=4c8cbf772a";
+import { poolValue } from "./pool.js?v=4c8cbf772a"; // NBA parity batch 2 item 2: the pool's Val, the exposure table's Value
+import { likelyFactText } from "./likely-copies.js?v=4c8cbf772a";
+import { keyFigHtml, copiesLabel, offBestText, offBestPctText } from "./meter-face.js?v=4c8cbf772a"; // the key figures the meter shows, on the card strip too
+import { calcSentence, modelNote, isEstimate, estimateTitle, estimateLabelHtml } from "./field-explain.js?v=4c8cbf772a"; // the field model's words (D82)
 import {
   OBJECTIVES,
   TEAM_MAX_TOP,
@@ -46,14 +46,14 @@ import {
   isNo,
   parseGppWithin,
   parseGppCopies,
-} from "./optimizer-state.js?v=ce7f883e8f";
-import { noButtonHtml } from "./no-picks.js?v=ce7f883e8f"; // NBA parity batch 2 item 1: classic's NO button
-import { filterLineups } from "../lineup-filter.js?v=ce7f883e8f";
-import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js?v=ce7f883e8f"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
-import { confirmHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=ce7f883e8f"; // A13, C11: Load on a result card asks before replacing unsaved slots
-import { crossedNoteHtml } from "../limit-cross.js?v=ce7f883e8f"; // item 18
-import { refusalNoteHtml } from "../limit-box.js?v=ce7f883e8f"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
-import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js?v=ce7f883e8f"; // the Variance % row, classic's too
+} from "./optimizer-state.js?v=4c8cbf772a";
+import { noButtonHtml } from "./no-picks.js?v=4c8cbf772a"; // NBA parity batch 2 item 1: classic's NO button
+import { filterLineups } from "../lineup-filter.js?v=4c8cbf772a";
+import { LOCK_SVG, rowIconButtonHtml } from "../row-controls.js?v=4c8cbf772a"; // round 3: Lock, In and Exclude are the same small buttons in classic and Showdown
+import { confirmHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=4c8cbf772a"; // A13, C11: Load on a result card asks before replacing unsaved slots
+import { crossedNoteHtml } from "../limit-cross.js?v=4c8cbf772a"; // item 18
+import { refusalNoteHtml } from "../limit-box.js?v=4c8cbf772a"; // A3: a refused Min % / Max % text is drawn beside its box until the next press
+import { varianceRowHtml, SHOWDOWN_VARIANCE_POSITIONS } from "../variance-pos.js?v=4c8cbf772a"; // the Variance % row, classic's too
 import {
   stacksHtml,
   foldHtml,
@@ -62,11 +62,11 @@ import {
   teamLimitsSummary,
   varianceFoldSummary,
   stacksSummary,
-} from "./stacks-view.js?v=ce7f883e8f"; // the Stacks block (Adam 8:25 PM 12-24), GPP and Cash, and the panel's folds
-import { lineupRulesSummary } from "../lineup-if-rules.js?v=ce7f883e8f";
-import { teamLogoHtml } from "../player-row.js?v=ce7f883e8f";
-import { rulesHtml } from "./rules-view.js?v=ce7f883e8f"; // the group limits and if-then rules (Adam 8:22 PM 12-24), GPP and Cash
-import { boostParts } from "../look-lineups.js?v=ce7f883e8f"; // classic's card words for a raise or cut, one copy
+} from "./stacks-view.js?v=4c8cbf772a"; // the Stacks block (Adam 8:25 PM 12-24), GPP and Cash, and the panel's folds
+import { lineupRulesSummary } from "../lineup-if-rules.js?v=4c8cbf772a";
+import { teamLogoHtml } from "../player-row.js?v=4c8cbf772a";
+import { rulesHtml } from "./rules-view.js?v=4c8cbf772a"; // the group limits and if-then rules (Adam 8:22 PM 12-24), GPP and Cash
+import { boostParts } from "../look-lineups.js?v=4c8cbf772a"; // classic's card words for a raise or cut, one copy
 
 // Classic's words (lineup-view.js NO_MATCH_TEXT) for a filter no lineup passes.
 export const NO_MATCH_TEXT = "No lineups here have all of the chosen players."; // the saved section's too (optimizer.js optimizerSavedFilter)

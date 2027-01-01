@@ -5,11 +5,11 @@
 // shaping and the uniqueness meter on every GPP lineup (./meter-answer.js measureBatch, RULES.md D82). Pure and
 // browser-safe: the saved lineups and the field curves come in through the caller's readSaved and loadCurves, nothing is
 // logged here (a failure carries `log` for the caller), and tools/publish.mjs copies this file unchanged to out/server/.
-import { generateBodyError, validateShowdownGenerateSettings, enrichShowdownResult } from "./generate-request.js?v=4e975e520a";
-import { lineupRows } from "./lineup-rows.js?v=4e975e520a"; // the board path's rows (D71)
-import { measureBatch, checkMeterField, ownershipHalf } from "./meter-answer.js?v=4e975e520a"; // the lineup meter's maths (Adam 2026-10-18)
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=4e975e520a";
-import { notOnBoardSeatsNote } from "../lineup/max-own.js?v=4e975e520a"; // R88 Max total own
+import { generateBodyError, validateShowdownGenerateSettings, enrichShowdownResult } from "./generate-request.js?v=eb1947cab4";
+import { lineupRows } from "./lineup-rows.js?v=eb1947cab4"; // the board path's rows (D71)
+import { measureBatch, checkMeterField, ownershipHalf } from "./meter-answer.js?v=eb1947cab4"; // the lineup meter's maths (Adam 2026-10-18)
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=eb1947cab4";
+import { notOnBoardSeatsNote } from "../lineup/max-own.js?v=eb1947cab4"; // R88 Max total own
 
 /** R88 with Q8 (Adam 2026-10-18): a seat not on TwoGun's board counts 0% in the Max total own as in every total; while the limit is set the
  *  build names each such seat its lineups used, once (G62). The test is the meter's own (ownershipHalf isNotOnBoard), slot by slot. Null when none. */

@@ -1,7 +1,7 @@
 // The one player row (RULES.md D80): every list that names a player draws him with these functions and never builds its own cell.
-import { escapeHtml, textColourFor, logoFor } from "./format.js?v=ce7f883e8f";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=ce7f883e8f";
-import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=ce7f883e8f";
+import { escapeHtml, textColourFor, logoFor } from "./format.js?v=4c8cbf772a";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=4c8cbf772a";
+import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=4c8cbf772a";
 
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
