@@ -7,8 +7,8 @@
 // that fails (a bug) is logged and the exact search makes the lineup instead, so a fast lineup that breaks a rule is never shown; a lineup neither
 // search finds is the exact search's, as the exact build makes it. showdown-multi.js then re-proves every lineup as it always has
 // (checkShowdownLineup, stacksKept, the rules' own recount). Repeatable: no random choice and no clock read here. Cash never comes here.
-import { warn } from "../lib/log.js?v=4430e48c4a";
-import { exactSearch, keepsTeamLimits, SHOWDOWN_MAX_FROM_TEAM } from "./showdown.js?v=4430e48c4a";
+import { warn } from "../lib/log.js?v=569209b048";
+import { exactSearch, keepsTeamLimits, SHOWDOWN_MAX_FROM_TEAM } from "./showdown.js?v=569209b048";
 
 // The exact search's first try, in steps: a lineup that finishes inside it is the exact build's own.
 export const SD_FIRST_STEPS = 20_000;
