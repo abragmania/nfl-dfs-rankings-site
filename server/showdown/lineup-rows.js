@@ -2,7 +2,7 @@
 // (./uniqueness-routes.js, ./optimizer-routes.js, ./lineups-routes.js) and the public site's Build
 // (site-src/site-showdown.js, D71). Pure and browser-safe: no node: module, no file, no logging; tools/publish.mjs copies
 // it, unchanged, to out/server/showdown/ by walking the site's imports.
-import { TWOGUN_ID } from "../sources/selection-core.js?v=f77b144cc6";
+import { TWOGUN_ID } from "../sources/selection-core.js?v=cbeb6c9913";
 
 /** What board.mode.ticked says about TwoGun: proj (ticked for Projections), projOnly (the only projection source ticked:
  *  board.mode.cashMode "twogun", modeOf's one reading), own (ticked for FLEX or Captain ownership) and ownOnly (the only
