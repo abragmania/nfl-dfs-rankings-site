@@ -222,6 +222,20 @@ export function planMerge(local, records, server) {
 }
 
 /**
+ * The public site's published scopes that may go into this browser: one it holds no copy of or never synced, and one published since the publish its record
+ * names (stamps are milliseconds that only move forward, per slate or game). The same publish, or an older file still in a cache, is left out, so what was
+ * built on this device stays. Pure.
+ */
+export function newerPublished(local, records, published) {
+  return Object.fromEntries(
+    Object.entries(published).filter(([key, entry]) => {
+      const stamp = records?.[key]?.stamp;
+      return !local?.[key] || !Number.isFinite(stamp) || entry.stamp > stamp;
+    }),
+  );
+}
+
+/**
  * The scopes changed since the app last confirmed them: {key: {stamp, base, data}}, base the app's stamp last seen (0 for none), stamp now or one past
  * base so it always moves forward. An untouched scope with no record and no write in `onWire` was never a choice and is not sent. Pure.
  */

@@ -7,9 +7,9 @@
 //   each write names the app's stamp it was made on, so a stale page never replaces newer settings: it loads them instead (a page reload, since the
 //   Optimizer modules hold their settings in memory), as it does when it comes back on screen and finds the app's copy has moved on;
 //   a board or Showdown list of another week runs the comparison again.
-// The app unreachable and sample mode leave the browser's copy working as before; the public site reads the published copy and sends nothing.
-import { getOptSettings, postOptSettings } from "./api.js?v=162be36656";
-import { onStoredChange } from "./opt-sync-signal.js?v=162be36656";
+// The app unreachable and sample mode leave the browser's copy working as before; the public site takes a published copy newer than the last it took and sends nothing.
+import { getOptSettings, postOptSettings } from "./api.js?v=d7c67e23c1";
+import { onStoredChange } from "./opt-sync-signal.js?v=d7c67e23c1";
 import {
   MEMORY_KEY,
   BUILDER_KEY,
@@ -19,11 +19,12 @@ import {
   localScopes,
   applyScope,
   planMerge,
+  newerPublished,
   changedScopes,
   writeBodies,
   dataHash,
   waitForApp,
-} from "./opt-sync-core.js?v=162be36656";
+} from "./opt-sync-core.js?v=d7c67e23c1";
 
 const DEBOUNCE_MS = 1200; // a burst of clicks goes as one write
 let synced = null; // {season, week, showdownWeeks} of the app's copy, once it answered; null keeps every write in the browser only
@@ -269,10 +270,11 @@ function merge(answer, late) {
   const stores = readStores(st);
   const records = readRecords(st, w);
   const local = scopesOf(stores, w);
-  const plan = planMerge(local, records, answer.scopes);
-  // the public site sends nothing, so at load the published copy goes in wherever this browser's would have been sent; a page already drawn keeps its own
-  if (readOnly && !late)
-    for (const key of Object.keys(plan.push)) if (answer.scopes[key]) plan.apply[key] = answer.scopes[key];
+  // on the public site only a publish newer than the one a slate's or game's record names is compared: with no newer one, what was built on this device stays
+  const theirs = readOnly ? newerPublished(local, records, answer.scopes) : answer.scopes;
+  const plan = planMerge(local, records, theirs);
+  // the public site sends nothing, so at load a newer published copy goes in wherever this browser's would have been sent; a page already drawn keeps its own
+  if (readOnly && !late) for (const key of Object.keys(plan.push)) if (theirs[key]) plan.apply[key] = theirs[key];
   const applied = Object.entries(plan.apply);
   if (late && applied.length) return loadNewer();
   for (const [key, entry] of applied) applyScope(stores, key, entry.data);
