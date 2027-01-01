@@ -815,8 +815,7 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl .work.work > .opt.opt .sd-gpp-fill-close { border-color: #55555d; color: var(--tx, #ececec); }
   html body .nl .work.work > .opt.opt .sd-gpp-fill-close:hover { border-color: var(--am, #ffb000); background: transparent; color: var(--am, #ffb000); }
   /* Lineup cards (the Lineups tab, saved cards and the finishes): salary, projection and ownership stand apart, the room taken from the name. */
-  html body :is(.nl #lineups, #sd-lineups-panel .sd-look, .sd-gpp-fill-card .sd-look) .crow.lead.lr:not(.hasswap) { grid-template-columns: 2.125rem 1.25rem minmax(0, 1fr) 3.5rem 2.75rem 3.25rem; column-gap: 0.25rem; }
-  html body .nl #lineups .crow.lead.lr.hasswap { grid-template-columns: 2.125rem 1.25rem minmax(0, 1fr) 1.375rem 3.5rem 2.75rem 3.25rem; }
+  html body :is(#sd-lineups-panel .sd-look, .sd-gpp-fill-card .sd-look) .crow.lead.lr:not(.hasswap) { grid-template-columns: 2.125rem 1.25rem minmax(0, 1fr) 3.5rem 2.75rem 3.25rem; column-gap: 0.25rem; } /* the Showdown only: the main slate's card rows have other columns (a kickoff and a swap mark), and this template wrapped their ownership onto a second line from 7:32 to 8:28 PM 12-31 */
   /* The exposure table beside the lineup cards: its ownership, salary, projection and value figures stand apart, the room taken from the wide share columns. */
   html body .opt-exp-table :is(td.opt-exp-own, td.opt-exp-fig), html body .opt-exp-table thead th:nth-child(n + 5) { padding-left: 0.875rem !important; }
   html body .opt-exp-table thead th:nth-child(3) { padding-left: 0.5rem; }

@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=0309344147";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=0309344147";
+import { escapeHtml } from "../format.js?v=25668d8741";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=25668d8741";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({
@@ -55,9 +55,11 @@ export function requestStacks(st) {
 
 const FOLD_PREFIX = "nfldfs.sdFold.";
 const folds = new Map(); // this page's choice, so a fold still works with storage blocked
+const PAGE_ONLY = "settings"; // D70: Build settings is never stored: closed on every page load, and again after a Build or a Load
 
 export function foldOpen(key) {
   if (folds.has(key)) return folds.get(key);
+  if (key === PAGE_ONLY) return false;
   try {
     return globalThis.localStorage?.getItem(FOLD_PREFIX + key) === "1";
   } catch {
@@ -67,6 +69,7 @@ export function foldOpen(key) {
 
 function keepFold(key, open) {
   folds.set(key, open);
+  if (key === PAGE_ONLY) return;
   try {
     globalThis.localStorage?.setItem(FOLD_PREFIX + key, open ? "1" : "0");
   } catch (e) {
@@ -76,6 +79,9 @@ function keepFold(key, open) {
 
 /** Opens a fold for him (a player's `Add to a rule` shows its form); the next draw of the panel wears it. */
 export const openFold = (key) => keepFold(key, true);
+
+/** A Build or a Load closes Build settings, so the working lineup is not pushed down the page; the next draw of the panel wears it. */
+export const closeSettingsFold = () => keepFold(PAGE_ONLY, false);
 
 /** One fold: classic's setting row (`.setop`) over `bodyHtml`, which is always drawn and only hidden, so its boxes and wiring stay in the page. */
 export function foldHtml(key, label, summary, bodyHtml) {

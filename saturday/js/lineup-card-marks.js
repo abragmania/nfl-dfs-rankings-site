@@ -1,11 +1,11 @@
 // NBA parity batch 8 (rules repo 1:17 PM 11-29; NBA lineups-tab.js sameTag / viewModel, lineups-list.js starredCounts and starStripHtml, buildHeadHtml, read at NBA commit b430e7c).
 // Three compact marks on the Lineups screens, classic and Showdown alike, each a pure decision with a direct test (tests/lineup-card-marks.test.mjs):
 //   sameLabels: a GPP lineup whose men are exactly a Cash lineup's carries "same as Cash N" (marked, never hidden);
-//   starCounts / starStripHtml: the strip above the cards, every starred man with "in N of M lineups", "in 0" in red;
+//   starCounts / starStripHtml: the strip above the cards, every starred man with "in N of M lineups", red when N is 0;
 //   buildStale / staleNoteHtml: a build's header says "Built on the earlier pull" when the data was pulled again since the build, or TwoGun has updated since the last pull.
 // Markup only; the screens (look-lineups.js, showdown/lineups-view.js) decide where each goes. Everything user-facing is escaped.
-import { escapeHtml } from "./format.js?v=4b3cbf4ba7";
-import { lineupPrefix } from "./lineup-tags.js?v=4b3cbf4ba7";
+import { escapeHtml } from "./format.js?v=8a3998f595";
+import { lineupPrefix } from "./lineup-tags.js?v=8a3998f595";
 
 const AUTO_NAME = /^(lineup|cash)\s*\d+$/i;
 
@@ -98,14 +98,14 @@ export function starCounts(starred, lineups) {
   return out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
 
-/** The strip above the cards: every starred man lit, "in N of M lineups"; "in 0" in red for a man in none. "" with nobody starred or no lineups. His name opens his card (data-card-id). Pure. */
+/** The strip above the cards: every starred man lit, "in N of M lineups", red for a man in none (0 of M). "" with nobody starred or no lineups. His name opens his card (data-card-id). Pure. */
 export function starStripHtml(counts) {
   if (!counts?.length || !counts[0].total) return "";
   const chip = (r) => {
     const title = r.count
       ? `${r.name} is in ${r.count} of ${r.total} lineups`
       : `${r.name} is starred and is in none of these lineups`;
-    return `<span class="stc${r.count ? "" : " zero"}" data-card-id="${escapeHtml(String(r.id))}" title="${escapeHtml(title)}"><i>★</i><button type="button" class="pn player-name">${escapeHtml(r.name)}</button><em>${r.count ? `in ${r.count} of ${r.total} lineup${r.total === 1 ? "" : "s"}` : "in 0"}</em></span>`;
+    return `<span class="stc${r.count ? "" : " zero"}" data-card-id="${escapeHtml(String(r.id))}" title="${escapeHtml(title)}"><i>★</i><button type="button" class="pn player-name">${escapeHtml(r.name)}</button><em>in ${r.count} of ${r.total} lineup${r.total === 1 ? "" : "s"}</em></span>`;
   };
   return `<div class="lt-stars">${counts.map(chip).join("")}</div>`;
 }

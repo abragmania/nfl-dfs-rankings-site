@@ -3,17 +3,19 @@
 // copy), Load (asking first over unsaved work, C11) and Clear lineup. They read and write lineup.js's one `state` and
 // `opt`, and read its lastSavedKey and lastContainer; lineup.js re-exports every name here, so no caller changed.
 // Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87); afterSave stays in lineup.js.
-import { store } from "./state.js?v=911658cd5d";
-import { showBand } from "./show-band.js?v=911658cd5d"; // A15: a Load brings the whole band into view
-import { currentMemoryKey } from "./lineup-memory-sync.js?v=911658cd5d"; // A9: the browser's memory of the settings and the working lineups, per slate
-import { handBuild } from "./lineup-builds.js?v=911658cd5d";
-import { postLineup, putLineup, deleteLineup } from "./api.js?v=911658cd5d";
-import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=911658cd5d";
-import { lineupModeOf } from "./lineup-cash.js?v=911658cd5d";
-import { requestTab } from "./lineup-tabs.js?v=911658cd5d"; // Part F: GPP and Cash each keep their own batch, messages and filter
-import { savedOfActiveSlate } from "./lineup-view.js?v=911658cd5d";
-import { clearLineupHasContent, clearedLineup } from "./lineup-clear.js?v=911658cd5d"; // B6: Clear lineup empties the slots and their locks, never the excludes
-import { notDeletedText } from "./delete-words.js?v=911658cd5d"; // A12: the one sentence a failed delete leaves
+import { store } from "./state.js?v=2e16b2be5a";
+import { showBand } from "./show-band.js?v=2e16b2be5a"; // A15: a Load brings the whole band into view
+import { currentMemoryKey } from "./lineup-memory-sync.js?v=2e16b2be5a"; // A9: the browser's memory of the settings and the working lineups, per slate
+import { handBuild } from "./lineup-builds.js?v=2e16b2be5a";
+import { postLineup, putLineup, deleteLineup } from "./api.js?v=2e16b2be5a";
+import { reseatClassic, kickoffLookup } from "./classic-seat.js?v=2e16b2be5a";
+import { lineupModeOf } from "./lineup-cash.js?v=2e16b2be5a";
+import { requestTab } from "./lineup-tabs.js?v=2e16b2be5a"; // Part F: GPP and Cash each keep their own batch, messages and filter
+import { savedOfActiveSlate, openSetops, FOLD_KEY } from "./lineup-view.js?v=2e16b2be5a";
+import { tabOfUid } from "./lineup-optimizer-saves.js?v=2e16b2be5a";
+import { slotsForSave } from "./lineup-optimizer-request.js?v=2e16b2be5a";
+import { clearLineupHasContent, clearedLineup } from "./lineup-clear.js?v=2e16b2be5a"; // B6: Clear lineup empties the slots and their locks, never the excludes
+import { notDeletedText } from "./delete-words.js?v=2e16b2be5a"; // A12: the one sentence a failed delete leaves
 import {
   boardModeOf,
   slateKeyOf,
@@ -21,9 +23,9 @@ import {
   savedSetKeys,
   lineupSetKey,
   rereadSavedLineups,
-} from "./lineup-optimizer.js?v=911658cd5d";
-import { alreadySavedText, loadedText } from "./save-outcome.js?v=911658cd5d"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
-import { placeBySlotName } from "./lineup-slots.js?v=911658cd5d";
+} from "./lineup-optimizer.js?v=2e16b2be5a";
+import { alreadySavedText, loadedText } from "./save-outcome.js?v=2e16b2be5a"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
+import { placeBySlotName } from "./lineup-slots.js?v=2e16b2be5a";
 import {
   state,
   opt,
@@ -35,7 +37,7 @@ import {
   boardRowMap,
   lastSavedKey,
   lastContainer,
-} from "./lineup.js?v=911658cd5d";
+} from "./lineup.js?v=2e16b2be5a";
 
 // --------------------------------------------------------------------------------------------------------
 // Saved lineups
@@ -202,12 +204,21 @@ export async function doDeleteLineup(id) {
   commit();
 }
 
-/** Puts a saved lineup's players back into the builder's slots, replacing whatever is there, via
+/** What a Load's id names: a saved lineup, or a generated card ("new:<uid>"), which goes in as a lineup not yet saved (no id, no name). */
+function loadable(id) {
+  if (!String(id).startsWith("new:")) return state.savedLineups.find((l) => l.id === id);
+  const uid = String(id).slice(4);
+  const results = opt.tabs[tabOfUid(uid)]?.results;
+  const made = results?.lineups.find((l) => l.uid === uid);
+  return made && { id: null, name: "", mode: results.mode, slots: slotsForSave(made.players) };
+}
+
+/** Puts a saved or generated lineup's players back into the builder's slots, replacing whatever is there, via
  *  placeBySlotName() — so an off-slate player (dropped by validateAgainstBoard on the next render) and
  *  totals/locks behave exactly as they do after any other slot change. C11 (round 3): the old locks go with the old lineup, and the slots come into
  *  view (A12), since a saved card can be far below them. */
 export function doLoadLineup(id) {
-  const lineup = state.savedLineups.find((l) => l.id === id);
+  const lineup = loadable(id);
   if (!lineup) return;
   state.confirm = null;
   const mode = lineupModeOf(lineup);
@@ -223,6 +234,7 @@ export function doLoadLineup(id) {
 }
 
 function placeLoadedLineup(lineup) {
+  openSetops.delete(FOLD_KEY); // D70: the lineup he loaded is in view, not under open Build settings
   const board = store.get().board;
   const seated = reseatClassic(
     lineup.slots ?? [],
