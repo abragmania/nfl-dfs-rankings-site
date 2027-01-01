@@ -824,4 +824,10 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl .work.work > .opt.opt > .topgo .seelu.seelu, html body .nl .work.work > .opt.opt :is(.sd-open-lineups, button[data-action="opt-open-lineups"]) { padding: 0 0.375rem; font-size: 0.75rem; letter-spacing: -0.01em; }
   html body .nl .work.work > .opt.opt > .lu.wk .luh .clr { color: #ececec; border: 1px solid #6c6c75; }
   html body .nl .work.work > .opt.opt > .lu.wk .luh .clr:hover { border-color: #ffb000; color: #ffb000; }
+  /* While "Clear the lineup? Yes No" is open it takes the place of "N locked" and the Clear button on the heading row, so no seat moves. */
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr:has(.inline-confirm) { font-size: 0; gap: 0; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr:has(.inline-confirm) .inline-confirm { font-size: 0.75rem; gap: 0.375rem; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr:has(.inline-confirm) .clr { display: none; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] .inline-confirm-text { font-size: 0; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] .inline-confirm-text::before { content: "Clear it?"; font-size: 0.75rem; }
 }

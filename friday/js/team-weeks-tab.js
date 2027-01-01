@@ -1,15 +1,15 @@
 // The "Team by week" tab: every team in a list at the left, the chosen team's defense (or offense) week by week at
 // the right, the chart and all rows on one set of week columns. Read only. The figures are team-weeks-core.js's; the
 // pieces are team-weeks-list.js, -matchup.js, -chart.js and -rows.js. This file keeps what is chosen and what acts on it.
-import { getTeamWeeks } from "./api.js?v=57a0ce7ca7";
-import { outForBuild } from "./out.js?v=57a0ce7ca7";
-import { activeSlateGames } from "./state.js?v=57a0ce7ca7";
-import { boardQuarterback, weekCells } from "./team-weeks-core.js?v=57a0ce7ca7";
-import { UNITS } from "./team-weeks-parts.js?v=57a0ce7ca7";
-import { listData, listHtml } from "./team-weeks-list.js?v=57a0ce7ca7";
-import { readoutHtml, titleHtml } from "./team-weeks-matchup.js?v=57a0ce7ca7";
-import { chartHtml } from "./team-weeks-chart.js?v=57a0ce7ca7";
-import { headsHtml, unitsHtml } from "./team-weeks-rows.js?v=57a0ce7ca7";
+import { getTeamWeeks } from "./api.js?v=88049b08c7";
+import { outForBuild } from "./out.js?v=88049b08c7";
+import { activeSlateGames } from "./state.js?v=88049b08c7";
+import { boardQuarterback, weekCells } from "./team-weeks-core.js?v=88049b08c7";
+import { UNITS } from "./team-weeks-parts.js?v=88049b08c7";
+import { listData, listHtml } from "./team-weeks-list.js?v=88049b08c7";
+import { readoutHtml, titleHtml } from "./team-weeks-matchup.js?v=88049b08c7";
+import { chartHtml } from "./team-weeks-chart.js?v=88049b08c7";
+import { headsHtml, unitsHtml } from "./team-weeks-rows.js?v=88049b08c7";
 
 // Kept for the visit.
 const view = {
