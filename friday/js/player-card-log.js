@@ -3,7 +3,7 @@
 // gameLogTableHtml), a read-only copy under D6 as amended 2026-10-18. Differences: the rows come already built by
 // server/playercard/build.js (so DraftKings points arrive as `dk`, not computed here), a game with no box score is a
 // dash rather than a row of zeros, and only the three DraftKings families exist.
-import { escapeHtml } from "./format.js?v=a1fd0da091";
+import { escapeHtml } from "./format.js?v=31908946b5";
 
 const dash = "—";
 const col = (c) => (s) => s[c] ?? 0; // the log keeps only non-zero numbers, so a stat missing from a played game's line is a real 0
@@ -75,8 +75,7 @@ export function gameLogTableHtml(log) {
   if (!log.entries.length)
     return `<div class="pc-empty">No ${escapeHtml(log.season)} regular-season games on file for him yet.</div>`;
   const head = `<th>Wk</th><th>Opp</th><th class="pc-log-dk" title="${escapeHtml(DK_TITLE)}">${DK_HEADING}</th><th title="Share of his team's snaps in the game">Snap %</th>${cols.map(([h]) => `<th>${escapeHtml(h)}</th>`).join("")}`;
-  const fifth = log.entries.filter((g) => g.played)[RECENT_GAMES - 1];
-  const shown = fifth ? log.entries.indexOf(fifth) + 1 : log.entries.length;
+  const shown = log.entries.length; // every game of the season shows when the card opens, never cut to five (Adam 6:25 PM 12-31)
   const clubOf = (g) => g.withTeam ?? log.club;
   const body = log.entries
     .map((g, i) => {

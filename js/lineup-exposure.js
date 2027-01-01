@@ -2,11 +2,11 @@
 // (`Seat` in Showdown, whose men have a `CPT` and a `FLEX` column, counted apart and never summed). It replaces classic's five boxes, one per position, and Showdown's two tables. A man's
 // name opens his player card (A7) and the small `Filter` button beside it is the only-lineups-with filter. The sort and the filter are the optimizer's page state (`opt.exp`, kept in the browser
 // by memory.js, A9). Pure helpers first (tests/exposure-table.test.mjs), then the markup.
-import { escapeHtml, pct1 } from "./format.js?v=cf2d60faeb";
-import { store } from "./state.js?v=cf2d60faeb";
-import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=cf2d60faeb";
-import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=cf2d60faeb";
-import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=cf2d60faeb"; // NBA parity batch 2 item 2: classic's figure formats
+import { escapeHtml, pct1 } from "./format.js?v=2ad1da7667";
+import { store } from "./state.js?v=2ad1da7667";
+import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=2ad1da7667";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=2ad1da7667";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=2ad1da7667"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];

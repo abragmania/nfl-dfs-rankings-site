@@ -719,6 +719,72 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body #sd-lineups-panel .sdl-bar input.sdl-filter { flex: 1 1 13rem; width: auto; min-width: 13rem; padding-left: 0.5rem; padding-right: 0.25rem; }
 }
 
+/* The Build column as Adam asked at 6:24 PM 12-31 ("the build button is in the middle of nowhere", "the lineup looks like assmeat the cells are super close together"): one Build row from the column's left edge, one typeface, a roomy lineup card whose totals sit under its columns. Both slates. */
+@media (min-width: 1400px) and (pointer: fine) {
+  /* The Build row: the count, Build, then the show-lineups button, one line, one height. The two small notes share a line under it. */
+  html body .nl .work.work > .opt.opt > .topgo.topgo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; padding: 0.625rem 0.5rem 0.5rem; font: 600 0.8125rem/1 "JetBrains Mono", monospace; color: var(--mu); }
+  html body .nl .work.work > .opt.opt > .topgo :is(.cntrow, .cntrow > label, .opt-numbox, .act, .sd-opt-go, .gorun, .opt-done) { display: contents; }
+  html body .nl .work.work > .opt.opt > .topgo::before { content: ""; order: 4; flex: 0 0 100%; height: 0; }
+  html body .nl .work.work > .opt.opt > .topgo .cntrow input { flex: none; box-sizing: border-box; width: 3.75rem; height: 2.25rem; margin: 0; font: 700 1rem/1 "JetBrains Mono", monospace; text-align: center; }
+  html body .nl .work.work > .opt.opt > .topgo .go.go { flex: none; margin: 0; }
+  html body .nl .work.work > .opt.opt > .topgo .seelu.seelu { flex: none; display: inline-flex; align-items: center; box-sizing: border-box; width: auto; height: 2.25rem; margin: 0; padding: 0 0.5rem; border: 1px solid var(--am); border-radius: 0.25rem; font: 700 0.8125rem/1 "JetBrains Mono", monospace; white-space: nowrap; }
+  html body .nl .work.work > .opt.opt > .topgo :is(.opt-unit-note, .sd-replaces, .hint2) { order: 5; flex: none; position: static; margin: 0; padding: 0; min-height: 0; font: 400 0.6875rem/1.2 "JetBrains Mono", monospace; color: var(--mu); text-align: left; }
+
+  /* One typeface in the column: the card, its header and its buttons take the column's JetBrains Mono. */
+  html body .nl .work.work > .opt.opt :is(.oh h3, .lu.wk, .lu.wk *, .seelu, .sd-gpp-fill-ask, .sd-gpp-fill-ask *) { font-family: "JetBrains Mono", monospace !important; letter-spacing: 0; }
+  html body .nl .work.work > .opt.opt .lu.wk .luh > span:first-child { font-size: 0.9375rem; }
+  html body .nl .work.work > .opt.opt .lu.wk .crow.wkr:not(.empty) .pn.pn { font-size: 0.8125rem; font-weight: 700; }
+  html body .nl .work.work > .opt.opt .lu.wk .crow.wkr.sd-cpt-slot:not(.empty) .pn.pn { font-size: 0.875rem; }
+  html body .nl .work.work > .opt.opt .lu.wk .crow.wkr > :is(.ss, .sp, .sv, .so) { font-size: 0.8125rem; text-align: right; white-space: nowrap; }
+  html body .nl .work.work > .opt.opt .lu.wk .crow.wkr.empty .sn b { font-size: 0.8125rem; font-weight: 500; }
+  html body .nl .work.work > .opt.opt .lu.wk .cap .capt b { font-size: 0.8125rem !important; }
+
+  /* Showdown's card: the number columns have room and stand right-aligned under their headers; the rows are a comfortable height; the totals sit under the same columns. */
+  html body .nl .work.sd-work > .opt.opt .lu.wk :is(.wkh, .crow.wkr.sd-slot, .cap .capt) { grid-template-columns: 2.5rem 1.5rem minmax(0, 1fr) 3.5rem 2.125rem 2.125rem 3rem !important; column-gap: 1rem !important; padding-left: calc(0.5rem + 1px) !important; padding-right: calc(0.625rem + 1px) !important; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-slot.sd-slot { padding-left: 0.5rem !important; padding-right: 0.625rem !important; } /* a seat's own 1px edge is counted, so its numbers end under the headers */
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-cpt-slot.sd-cpt-slot { padding-left: calc(0.5rem - 1px) !important; padding-right: calc(0.625rem - 1px) !important; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .wkh > span:nth-child(n + 3) { text-align: right; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-slot:is(.empty, :not(.empty)) { height: 2.5rem !important; min-height: 2.5rem !important; margin: 0.25rem 0 !important; grid-template-rows: 2.375rem; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-cpt-slot:is(.empty, :not(.empty)) { height: 2.875rem !important; min-height: 2.875rem !important; grid-template-rows: 2.625rem; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt.capt { display: grid !important; align-items: end; padding-top: 0.625rem !important; padding-bottom: 0.625rem !important; row-gap: 0; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt > :is(span, .tval, .perop):is(:nth-child(n)) { grid-row: 1 !important; justify-self: end !important; align-items: flex-end !important; margin: 0; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt.capt > span:nth-child(2):nth-child(2) { grid-column: 1 / span 2 !important; justify-self: start !important; align-items: flex-start !important; margin-left: calc(-0.5rem - 1px) !important; padding-left: 0; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt > .perop.perop { grid-column: 3 / span 2 !important; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt > span:nth-child(3) { grid-column: 5 !important; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt > .tval.tval { grid-column: 6 !important; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .cap .capt > span:nth-child(4) { grid-column: 7 !important; }
+
+  /* A note on a seated man sits on its own small line under his name, so the name keeps its room. */
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-slot:not(.empty) .sn1 { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-width: 0; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-slot:not(.empty) .sn1 > .pn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-slot:not(.empty) .sn1 > .slnote { position: static; display: block; max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6875rem; line-height: 1.15; }
+  html body .nl .work.sd-work > .opt.opt .lu.wk .crow.wkr.sd-slot:not(.empty) .sn1 > .pos { display: none; }
+
+  /* The card's header already says how many are locked: the line under Build settings does not say it again. */
+  html body .nl .work.sd-work > .opt.opt #sd-opt-lockinfo { display: none; }
+
+  /* Fill the rest is Build's size, on one tidy line with its note. */
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-ask { display: flex; align-items: center; gap: 0.625rem; margin: 0; padding: 0.5rem 0; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-ask > .sd-gpp-fill-btn { order: -1; flex: none; box-sizing: border-box; width: 9rem; height: 2.25rem; margin: 0; padding: 0 0.75rem; border-radius: 0.25rem; font-size: 0.9375rem !important; font-weight: 700; white-space: nowrap; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-ask > span { font-size: 0.8125rem; color: var(--mu); }
+
+  /* Showdown's standing Show N lineups button stands on the Build row after Build, the size and face of the row; the row under Save as is gone. */
+  html body .nl .work.sd-work > .opt.opt #sd-opt-go-btn { anchor-name: --sd-go; }
+  html body .nl .work.sd-work > .opt.opt #sd-opt-results:not(:has(> :not(.two))), html body .nl .work.sd-work > .opt.opt #sd-opt-results > .two { display: contents; }
+  html body .nl .work.sd-work > .opt.opt #sd-opt-results > .two > .sd-open-lineups { position: absolute; z-index: 9; position-anchor: --sd-go; top: anchor(top); left: calc(anchor(right) + 0.5rem); box-sizing: border-box; width: auto; height: 2.25rem; min-height: 0; margin: 0; padding: 0 0.5rem; border: 1px solid var(--am); border-radius: 0.25rem; background: transparent; color: var(--am); font: 700 0.8125rem/1 "JetBrains Mono", monospace; white-space: nowrap; cursor: pointer; }
+  html body .nl .work.sd-work > .opt.opt #sd-opt-results > .two > .sd-open-lineups:hover { background: color-mix(in srgb, var(--am) 16%, transparent); }
+
+  /* The main slate's the same: its Show N lineups button leaves the Save row for the Build row, and hides while the row's own See N new lineups button is there. */
+  html body .nl .work:not(.sd-work) > .opt.opt #opt-go-btn { anchor-name: --cl-go; }
+  html body .nl .work:not(.sd-work) > .opt.opt > .act .two > button[data-action="opt-open-lineups"] { position: absolute; z-index: 9; position-anchor: --cl-go; top: anchor(top); left: calc(anchor(right) + 0.5rem); box-sizing: border-box; width: auto; height: 2.25rem; min-height: 0; margin: 0; padding: 0 0.5rem; border: 1px solid var(--am); border-radius: 0.25rem; background: transparent; color: var(--am); font: 700 0.8125rem/1 "JetBrains Mono", monospace; white-space: nowrap; cursor: pointer; }
+  html body .nl .work:not(.sd-work) > .opt.opt > .act .two > button[data-action="opt-open-lineups"]:hover { background: color-mix(in srgb, var(--am) 16%, transparent); }
+  html body .nl .work:not(.sd-work) > .opt.opt:has(> .topgo .seelu) > .act .two > button[data-action="opt-open-lineups"] { display: none; }
+
+  /* One left edge down the column: the Save row starts where the Build row, Build settings and the card start. */
+  html body .nl .work.work > .opt.opt > .act:not(.opt-results) { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+  html body .nl .work.work > .opt.opt > .act:not(.opt-results) > .two { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+}
+
 /* The working lineup never shrinks or scrolls inside itself, with built lineups under it or not: the column does the scrolling. Its Clear confirm always fits, dropping to its own line under the heading when the two are wider than the card (Adam 6:33 and 6:35 PM 12-31: "CANT CLEAR OUT OF THIS", "OFF THE SCREEN"). */
 @media (min-width: 1400px) and (pointer: fine) {
   html body .nl .work.work > .opt.opt > .lu.wk.wk { flex: 0 0 auto !important; overflow: visible !important; max-height: none !important; }
