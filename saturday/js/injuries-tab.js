@@ -5,13 +5,13 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=aa1f63875e";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=aa1f63875e";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=aa1f63875e";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=aa1f63875e";
-import { teamLogoHtml } from "./player-row.js?v=aa1f63875e";
-import { spreadLabel } from "./gamestrip.js?v=aa1f63875e";
-import { kickoffClockPart } from "./format.js?v=aa1f63875e";
+import { escapeHtml, money, dec1 } from "./format.js?v=11ce1ace61";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=11ce1ace61";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=11ce1ace61";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=11ce1ace61";
+import { teamLogoHtml } from "./player-row.js?v=11ce1ace61";
+import { spreadLabel } from "./gamestrip.js?v=11ce1ace61";
+import { kickoffClockPart } from "./format.js?v=11ce1ace61";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -288,7 +288,7 @@ function rowHtml(r, canWrite, slim) {
   const facts = [
     tier
       ? `<span class="inj-tier inj-tier-${tier.level} tap-tip" title="${attr(tier.title)}">${escapeHtml(tier.label)}</span>`
-      : escapeHtml(r.pos ?? ""),
+      : `<span class="inj-pos">${escapeHtml(r.pos ?? "")}</span>`,
     // A Showdown man has two salaries (he carries a Captain one), so his figure says which it is.
     r.salary == null ? DASH : `<b>${r.cptSalary == null ? "" : "FLEX "}${escapeHtml(money(r.salary))}</b>`,
     part && !slim ? escapeHtml(part) : "", // one line has no room for it; the hover on his name says it
@@ -299,11 +299,13 @@ function rowHtml(r, canWrite, slim) {
   ].filter(Boolean);
   const nameCls = String(r.name ?? "").length > (slim ? 16 : 20) ? "inj-name inj-name-long" : "inj-name";
   const card = ` data-card-id="${attr(r.id)}"`; // a press on his name opens his player card (player-card.js)
+  // A man no report tags (listed for TwoGun's own call only) says so where the injury word goes, on his one line too.
+  const word = b.word || "no status";
   return (
     `<div class="inj-row inj-row-${b.cls}${slim ? " inj-slim" : ""}" data-id="${attr(r.id)}">` +
-    (b.word && !slim
+    (!slim || b.cls === "none"
       ? `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card}>${escapeHtml(r.name ?? "")}</span>` +
-        `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(b.word)}</span>`
+        `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(word)}</span>`
       : `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card} title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
     `</div><div class="inj-facts">${facts.join(slim ? "" : `<i>·</i>`)}</div>` +
     `<div class="inj-set">${statusSegHtml(r, canWrite)}</div></div>`
@@ -350,7 +352,9 @@ export function injuriesBoardHtml(
   const held = new Set((keepOrder ?? []).map(String));
   // A man already on screen keeps the height he has, for the same reason he keeps his place (Q74).
   const slimHeld = new Set(keepSlim.map(String));
-  const isSlim = (r) => (held.has(String(r.id)) ? slimHeld.has(String(r.id)) : rowIsOut(r));
+  // A man with no status has nothing to decide on, so he takes one line too.
+  const isSlim = (r) =>
+    held.has(String(r.id)) ? slimHeld.has(String(r.id)) : rowIsOut(r) || badgeOf(r).cls === "none";
   const found = injuryRows(rows, { search, keepOrder });
   // A search finds anyone, whatever the pill; a man already on screen stays on it (Q74).
   const list = q ? found : found.filter((r) => held.has(String(r.id)) || inPill(r, set.key));
@@ -360,11 +364,12 @@ export function injuriesBoardHtml(
   const mine = list.filter((r) => statusSettingOf(r)).length;
   const noDepth = found.filter((r) => !r.depth).length;
   const title = q
-    ? `<b>${list.length}</b> found for "${escapeHtml(q)}"`
+    ? `<b>${list.length}</b> found for “${escapeHtml(q)}”`
     : `<b>${list.length}</b> ${list.length === 1 ? set.noun : set.nouns}`;
   const counts = [
-    out ? `<b>${out}</b> out` : "",
-    unsure ? `<b>${unsure}</b> questionable or doubtful` : "",
+    // A count that only repeats the headline's total is not said again.
+    out && out !== list.length ? `<b>${out}</b> out` : "",
+    unsure && unsure !== list.length ? `<b>${unsure}</b> questionable or doubtful` : "",
     // So the counts add up to the total without saying anything new about a man: listed with no report tag.
     none ? `<b>${none}</b> no status` : "",
     mine ? `<b>${mine}</b> set by you` : "",

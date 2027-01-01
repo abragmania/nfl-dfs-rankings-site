@@ -9,7 +9,7 @@
 // for (his salary against the salary left, less the cheapest legal fill of the other open seats, the Captain's 1.5x counted; lineup-fit.js showdownFit) is
 // greyed too. The fill leaves out the men the pool greys for a missing figure and the men excluded (a Captain exclude takes only the Captain seat). It
 // decides clicks only; a Build never reads it.
-import { showdownFit, fitReasonText, fitShortText, LINEUP_FULL_TEXT } from "../lineup-fit.js?v=97158960d4";
+import { showdownFit, fitReasonText, fitShortText, LINEUP_FULL_TEXT } from "../lineup-fit.js?v=ff0c9de2c4";
 
 /**
  * Whether the man who was Captain can take a FLEX seat: he needs a FLEX salary and must not be excluded from FLEX. `row`: his board row; `excluded(row, tab)`:

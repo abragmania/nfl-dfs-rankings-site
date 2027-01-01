@@ -819,6 +819,13 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   /* The exposure table beside the lineup cards: its ownership, salary, projection and value figures stand apart, the room taken from the wide share columns. */
   html body .opt-exp-table :is(td.opt-exp-own, td.opt-exp-fig), html body .opt-exp-table thead th:nth-child(n + 5) { padding-left: 0.875rem !important; }
   html body .opt-exp-table thead th:nth-child(3) { padding-left: 0.5rem; }
+  /* The Showdown Lineups tab's column is narrower than the table was at that spacing: a little less, so Value stays on screen with no sideways scroll. */
+  html body #sd-lineups-panel .sdl-exposure .opt-exp-table :is(td.opt-exp-own, td.opt-exp-fig), html body #sd-lineups-panel .sdl-exposure .opt-exp-table thead th:nth-child(n + 5) { padding-left: 0.625rem !important; }
+  /* There, an empty seat's dash sits under its own CPT or FLEX head, and every figure's head is flush with its numbers. */
+  html body #sd-lineups-panel .sdl-exposure .opt-exp-table td.opt-exp-none { text-align: left; }
+  /* The Player head starts over the names, past the logo. */
+  html body #sd-lineups-panel .sdl-exposure .opt-exp-table thead th.opt-exp-player { padding-left: 1.625rem !important; }
+  html body #sd-lineups-panel .sdl-exposure .opt-exp-table thead th:is(.opt-exp-own, .opt-exp-ownCpt, .opt-exp-salary, .opt-exp-proj, .opt-exp-value) { text-align: right; }
   /* "See 150 new lineups" stays on the Build row (it was one character too wide and dropped under Build), and Clear lineup reads as a button. */
   html body .nl .work.work > .opt.opt > .topgo .seelu.seelu, html body .nl .work.work > .opt.opt :is(.sd-open-lineups, button[data-action="opt-open-lineups"]) { padding: 0 0.375rem; font-size: 0.75rem; letter-spacing: -0.01em; }
   html body .nl .work.work > .opt.opt > .lu.wk .luh .clr { color: #ececec; border: 1px solid #6c6c75; }

@@ -8,26 +8,30 @@
 // Classic's Projections table (public/js/tabs.js renderProjectionsPanel) hard-codes `s.kind === "projection"` and a QB/RB/WR/TE/DST
 // paste box a showdown never needs (it rosters kickers, so only a kicker paste makes sense), and keeps its paste result in a
 // module-level variable shared with the classic page, so this file keeps its own single kicker paste box.
-import { escapeHtml, dec1, localStamp } from "../format.js?v=0351c1a828";
-import { newMarkHtml } from "../new-lineups.js?v=0351c1a828";
-import { shownRows, ownTitleText, sdLine } from "./table.js?v=0351c1a828";
-import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=0351c1a828";
-import { sortRows, defaultDirFor, hasRealProjection } from "../state.js?v=0351c1a828";
-import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=0351c1a828"; // C24: the Showdown's own Show all players, not classic's
+import { escapeHtml, dec1, localStamp } from "../format.js?v=12a0cf204c";
+import { newMarkHtml } from "../new-lineups.js?v=12a0cf204c";
+import { shownRows, ownTitleText, sdLine } from "./table.js?v=12a0cf204c";
+import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=12a0cf204c";
+import { sortRows, defaultDirFor, hasRealProjection } from "../state.js?v=12a0cf204c";
+import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=12a0cf204c"; // C24: the Showdown's own Show all players, not classic's
 import {
   sortableHeadHtml,
   unusedColumn,
   withShortHead,
+  foldSoleSource,
+  UNUSED_COL,
+  placePasteFold,
+  titleCutName,
   NO_NUMBER,
   isSourcesTab,
   INJURIES_TAB,
   groupedTabsHtml,
-} from "../tabs.js?v=0351c1a828"; // the classic sortable header and its dimmed unused-source column
-import { sourceIsTicked } from "../sources-page-html.js?v=0351c1a828"; // the one tick predicate the Sources page and this table share
-import { sourceName } from "../source-labels.js?v=0351c1a828";
-import { injuryUnmatchedHtml } from "../unmatched.js?v=0351c1a828";
-import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=0351c1a828"; // the classic tables' sizing step
-import { remPx } from "../rem-scale.js?v=0351c1a828"; // G71: the fixed 16px bottom reserve grows with the page
+} from "../tabs.js?v=12a0cf204c"; // the classic sortable header and its dimmed unused-source column
+import { sourceIsTicked } from "../sources-page-html.js?v=12a0cf204c"; // the one tick predicate the Sources page and this table share
+import { sourceName } from "../source-labels.js?v=12a0cf204c";
+import { injuryUnmatchedHtml } from "../unmatched.js?v=12a0cf204c";
+import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=12a0cf204c"; // the classic tables' sizing step
+import { remPx } from "../rem-scale.js?v=12a0cf204c"; // G71: the fixed 16px bottom reserve grows with the page
 
 // Fits the table's scroll box to the room below its top edge, as app.js adjustScrollPanels does for classic's tables (the last whole row that
 // fits), so the page does not scroll beside the box. Needed here because the Sources page reads its selection after the first draw and then
@@ -201,10 +205,10 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
     </div>
     <details class="paste-box sd-kicker-paste">
       <summary>Paste the FantasyPros kicker page</summary>
-      <textarea id="sd-kicker-paste-text" rows="8" placeholder="Paste the whole FantasyPros kicker page here"></textarea>
       <div class="paste-box-controls">
-        <button type="button" id="sd-kicker-paste-submit">Submit</button>
+        <button type="button" id="sd-kicker-paste-submit" class="chip">Submit</button>
       </div>
+      <textarea id="sd-kicker-paste-text" rows="8" placeholder="Paste the whole FantasyPros kicker page here"></textarea>
       <div id="sd-kicker-paste-result" class="paste-result">${sdPasteResultText ? escapeHtml(sdPasteResultText) : ""}</div>
     </details>
   `;
@@ -214,9 +218,11 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
     projectionTableParts(rows, sources, sort, selection),
   );
 
-  container.querySelector("#sd-kicker-paste-submit")?.addEventListener("click", async () => {
-    const text = container.querySelector("#sd-kicker-paste-text").value;
-    const resultEl = container.querySelector("#sd-kicker-paste-result");
+  const pasteBox = container.querySelector?.(".paste-box");
+  const inBox = (sel) => container.querySelector(sel) ?? pasteBox?.querySelector(sel);
+  inBox("#sd-kicker-paste-submit")?.addEventListener("click", async () => {
+    const text = inBox("#sd-kicker-paste-text").value;
+    const resultEl = inBox("#sd-kicker-paste-result");
     sdPasteResultText = null;
     resultEl.textContent = "Submitting...";
     try {
@@ -235,9 +241,13 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
       sdPasteResultText = `Paste failed: ${e.message}`;
     }
     // resultEl set via textContent, not innerHTML, so no HTML-escaping is needed for the unmatched names.
-    const freshResultEl = container.querySelector("#sd-kicker-paste-result");
+    const freshResultEl =
+      (typeof document !== "undefined" && document.getElementById?.("sd-kicker-paste-result")) ||
+      inBox("#sd-kicker-paste-result");
     if (freshResultEl) freshResultEl.textContent = sdPasteResultText;
   });
+  placePasteFold("sd-sources-panel", pasteBox);
+  container.addEventListener?.("mouseover", titleCutName);
 }
 
 /** A source's notes as a list: the file's `notes` (array) and its `note` (string, which most ownership files use). */
@@ -407,12 +417,22 @@ function ownershipRowHtml(r, withKinds, ctx, srcCols = []) {
  * `srcCols` the by-source columns (ownSourceColumns).
  */
 export function ownershipTableParts(rows, sort, withKinds, ctx = {}, srcCols = []) {
-  const cols = ownershipColumns(withKinds, srcCols);
+  let cols = ownershipColumns(withKinds, srcCols);
+  for (const [merged, prefix] of [
+    ["ownFlex", "src:f:"],
+    ["ownCpt", "src:c:"],
+  ]) {
+    const feeds = srcCols.filter((c) => c.key.startsWith(prefix) && c.cls !== UNUSED_COL.cls).map((c) => c.key);
+    cols = foldSoleSource(cols, rows, ownershipValueOf, merged, feeds);
+  }
+  // What every figure is (ownershipBasisText) rides on the Own FLEX heading's hover.
+  if (ctx.basis) cols = cols.map((c) => (c.key === "ownFlex" ? { ...c, headTitle: ctx.basis } : c));
+  const drawnSources = cols.filter((c) => c.key.startsWith("src:"));
   const sorted = sortRows(rows, sort.col, sort.dir, ownershipValueOf);
   return {
     cols,
     head: sortableHeadHtml(cols, sort, true),
-    body: sorted.map((r) => ownershipRowHtml(r, withKinds, ctx, srcCols)).join(""),
+    body: sorted.map((r) => ownershipRowHtml(r, withKinds, ctx, drawnSources)).join(""),
   };
 }
 
@@ -489,10 +509,15 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   const kinds = ownKindsPresent(rows);
   const withKinds = kinds.size > 1;
   const srcCols = ownSourceColumns(board, rows, opts.flex, opts.cpt);
-  if (!ownershipColumns(withKinds, srcCols).some((c) => c.key === ownState.sort.col))
+  const basis = ownershipBasisText(board, kinds, rows, [opts.flex ?? [], opts.cpt ?? []]);
+  const ctx = { ...ownTitleContext(board), basis };
+  placePasteFold("sd-sources-panel", null);
+  container.addEventListener?.("mouseover", titleCutName);
+  let parts = ownershipTableParts(rows, ownState.sort, withKinds, ctx, srcCols);
+  if (!parts.cols.some((c) => c.key === ownState.sort.col)) {
     ownState.sort = { col: "ownFlex", dir: "desc" }; // a Kind or source sort left over
-  const ctx = ownTitleContext(board);
-  const parts = ownershipTableParts(rows, ownState.sort, withKinds, ctx, srcCols);
+    parts = ownershipTableParts(rows, ownState.sort, withKinds, ctx, srcCols);
+  }
   const dash =
     allDashNote(rows.length > 0 && rows.every((r) => r.ownFlex == null && r.ownCpt == null), [
       opts.flex ?? [],
@@ -501,7 +526,6 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   const dirFor = numberFirstDir(new Set(["ownFlex", "ownCpt", ...srcCols.map((c) => c.key)])); // a figure starts high to low (classic's Own% does)
   container.innerHTML = `
     ${showAllNoteHtml(board.rows ?? [])}${"" /* item 7: the "Blended from … says more than the number." sentence is deleted */}
-    <p class="tab-note sd-own-basis">${escapeHtml(ownershipBasisText(board, kinds, rows, [opts.flex ?? [], opts.cpt ?? []]))}</p>
     ${dash ? `<p class="tab-note sd-all-dash">${escapeHtml(dash)}</p>` : ""}
     <div class="tab-table-wrap scroll-panel">
       <table class="source-value-table sd-fit">
@@ -514,6 +538,6 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   wireSortHeads(container, ownState, dirFor, (sort) => ownershipTableParts(rows, sort, withKinds, ctx, srcCols));
 }
 
-export { renderShowdownLineupPanel } from "./lineup.js?v=0351c1a828";
-export { renderShowdownEntriesPanel } from "./entries.js?v=0351c1a828";
-export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=0351c1a828";
+export { renderShowdownLineupPanel } from "./lineup.js?v=12a0cf204c";
+export { renderShowdownEntriesPanel } from "./entries.js?v=12a0cf204c";
+export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=12a0cf204c";

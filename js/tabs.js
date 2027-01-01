@@ -4,15 +4,15 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=0351c1a828";
-import { store, passesProjFloor, hasRealProjection, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=0351c1a828";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=0351c1a828";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=0351c1a828";
-import { playerLineHtml } from "./player-row.js?v=0351c1a828";
-import { posPillHtml } from "./showdown/table.js?v=0351c1a828"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=0351c1a828";
-import { sourceIsTicked } from "./sources-page-html.js?v=0351c1a828"; // the one tick predicate (the Sources page and the Showdown tables use it too)
-import { newMarkHtml } from "./new-lineups.js?v=0351c1a828";
+import { escapeHtml, dec1 } from "./format.js?v=12a0cf204c";
+import { store, passesProjFloor, hasRealProjection, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=12a0cf204c";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=12a0cf204c";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=12a0cf204c";
+import { playerLineHtml } from "./player-row.js?v=12a0cf204c";
+import { posPillHtml } from "./showdown/table.js?v=12a0cf204c"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=12a0cf204c";
+import { sourceIsTicked } from "./sources-page-html.js?v=12a0cf204c"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { newMarkHtml } from "./new-lineups.js?v=12a0cf204c";
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -210,8 +210,8 @@ export function renderProjectionsPanel(container, board, callbacks) {
     <details class="paste-box">
       <summary>Paste a FantasyPros table</summary>
       <div class="paste-box-controls">
-        <select id="paste-position">${pasteOptions}</select>
-        <button type="button" id="paste-submit">Submit</button>
+        <select id="paste-position" class="chip">${pasteOptions}</select>
+        <button type="button" id="paste-submit" class="chip">Submit</button>
       </div>
       <textarea id="paste-text" rows="8" placeholder="Paste the whole FantasyPros page for this position here"></textarea>
       <div id="paste-result" class="paste-result">${lastPasteResultText ? escapeHtml(lastPasteResultText) : ""}</div>
@@ -254,10 +254,12 @@ export function renderProjectionsPanel(container, board, callbacks) {
   };
   draw();
 
-  container.querySelector("#paste-submit").addEventListener("click", async () => {
-    const pos = container.querySelector("#paste-position").value;
-    const text = container.querySelector("#paste-text").value;
-    const resultEl = container.querySelector("#paste-result");
+  const pasteBox = container.querySelector(".paste-box");
+  const inBox = (sel) => container.querySelector(sel) ?? pasteBox?.querySelector(sel);
+  inBox("#paste-submit").addEventListener("click", async () => {
+    const pos = inBox("#paste-position").value;
+    const text = inBox("#paste-text").value;
+    const resultEl = inBox("#paste-result");
     lastPasteResultText = null;
     resultEl.textContent = "Submitting...";
     try {
@@ -274,9 +276,24 @@ export function renderProjectionsPanel(container, board, callbacks) {
     // A successful paste triggers a board reload (callbacks.onPaste in app.js), which re-renders this
     // whole panel with a fresh container before this await resolves; the original resultEl reference can
     // already be detached from the document by then, so it's re-queried here rather than reused.
-    const freshResultEl = container.querySelector("#paste-result");
+    const freshResultEl =
+      (typeof document !== "undefined" && document.getElementById?.("paste-result")) || inBox("#paste-result");
     if (freshResultEl) freshResultEl.textContent = lastPasteResultText;
   });
+  placePasteFold("sources-panel", pasteBox);
+  container.addEventListener?.("mouseover", titleCutName);
+}
+
+// A name cut with dots (style.css gives it a fixed column beside a badge) carries the whole of it on its hover. One function, so a redraw adds no second listener.
+export function titleCutName(event) {
+  const name = event.target?.closest?.(".player-name");
+  if (name && name.scrollWidth > name.clientWidth) name.title = name.textContent;
+}
+
+/** The paste fold stands in the Sources page's right-hand column, under Other sources; a null `box` empties it (the Ownership tab has none). */
+export function placePasteFold(panelId, box) {
+  const host = typeof document !== "undefined" ? document.querySelector?.(`#${panelId} .sp-paste-host`) : null;
+  host?.replaceChildren(...(box ? [box] : []));
 }
 
 // The Projected Ownership table's sort, kept here so it survives the re-render that follows a board reload or a
@@ -294,14 +311,36 @@ export function sortDefaultDir(col) {
 // (sortable/sorted classes, ▲/▼ arrow, blanks last either way via state.js sortRows). The scroll wrapper and
 // <table> are rendered once by renderOwnershipPanel; only the thead and tbody are rebuilt on a sort click, so
 // the wrapper keeps the height app.js's adjustScrollPanels gave it and its scroll position.
+// A head too long for one line is shortened, its full words staying in the hover.
+const ownershipHead = (s) =>
+  /percent rostered$/i.test(s.label) ? { label: "FBG rostered", headTitle: s.label } : { label: s.label };
+
 function ownershipColumns(sources, isNotUsed) {
   return [
     { key: "player", label: "Player" },
     { key: "own", label: "Own%" },
-    ...sources.filter((s) => !isNotUsed(s)).map((s) => ({ key: `src:${s.id}`, label: s.label })),
-    ...sources.filter(isNotUsed).map((s) => unusedColumn(`src:${s.id}`, s.label)),
-    { key: "cov", label: "Quoted coverage", short: "Coverage" },
+    ...sources.filter((s) => !isNotUsed(s)).map((s) => ({ key: `src:${s.id}`, ...ownershipHead(s) })),
+    ...sources.filter(isNotUsed).map((s) => {
+      const head = ownershipHead(s);
+      const col = unusedColumn(`src:${s.id}`, head.label);
+      return head.headTitle ? { ...col, headTitle: `${head.headTitle}. ${col.headTitle}` } : col;
+    }),
+    { key: "cov", label: "Coverage", headTitle: "Quoted coverage" },
   ].map(withShortHead);
+}
+
+/**
+ * When one source alone feeds a merged column and its figure is the merged one on every row, its own column is not drawn; the merged
+ * column's hover names it. `feeds`: the keys of the sources in use for that column. A differing figure (a typed override) keeps both. Pure.
+ */
+export function foldSoleSource(cols, rows, valueOf, mergedKey, feeds) {
+  const only = feeds.length === 1 ? cols.find((c) => c.key === feeds[0]) : null;
+  const shown = (v) => (v == null ? null : dec1(v));
+  if (!only || !rows.length || rows.some((r) => shown(valueOf(r, only.key)) !== shown(valueOf(r, mergedKey))))
+    return cols;
+  return cols
+    .filter((c) => c !== only)
+    .map((c) => (c.key === mergedKey ? { ...c, headTitle: `From ${only.headTitle ?? only.label}` } : c));
 }
 
 // `reserveArrow`: the Projections and Projected Ownership tables draw the (hidden) arrow span on every header so a sort click moves no column (D80);
@@ -359,17 +398,16 @@ export function renderOwnershipPanel(container, board, callbacks) {
   };
 
   const rows = activeSlateRows(board); // the whole board, or the active second slate's players (D57)
-  const published = rows.filter((r) => r.ownKind === "quoted").length;
-  const blank = rows.filter((r) => r.own == null).length;
 
   container.innerHTML = `
-    <p class="tab-note">${published} of ${rows.length} players have a published DraftKings ownership number; ${blank} are blank.</p>
     ${tabNotesHtml(board.tabNotes?.ownership, board)}
     ${floorNoteHtml(rows, floorRows(rows))}
     <div class="tab-table-group"><div class="tab-table-wrap scroll-panel"><table class="source-value-table sv-classic"><thead></thead><tbody></tbody></table></div></div>
   `;
 
   wireShowAllButtons(container);
+  placePasteFold("sources-panel", null);
+  container.addEventListener?.("mouseover", titleCutName);
 
   const valueOf = (r, col) => {
     if (col === "player") return r.name ?? null;
@@ -377,7 +415,9 @@ export function renderOwnershipPanel(container, board, callbacks) {
     if (col === "cov") return coverageFn(r);
     return r.ownBySource?.[col.slice(4)] ?? null;
   };
-  const cols = dropEmptySourceColumns(ownershipColumns(sources, isKeptOnly), rows, valueOf);
+  const drawn = dropEmptySourceColumns(ownershipColumns(sources, isKeptOnly), rows, valueOf);
+  const feeds = drawn.filter((c) => c.key.startsWith("src:") && c.cls !== UNUSED_COL.cls).map((c) => c.key);
+  const cols = foldSoleSource(drawn, rows, valueOf, "own", feeds);
   // A sort left over from a source that is no longer a column (a different week's sources) falls back to Own% high to low.
   if (!cols.some((c) => c.key === ownSort.col)) ownSort = { col: "own", dir: "desc" };
 
@@ -403,6 +443,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=0351c1a828"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=12a0cf204c"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=0351c1a828";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=12a0cf204c";

@@ -3,7 +3,7 @@
 // thing he reads for with its time and current, behind, failed or final, a plain sentence only under a row that is behind or failed. Behind "Details": what the
 // last cycle did for each source (the run's state file, or server/pullnow/steps.js rows of an older cycle's log line), the refresh's own sources, the light check,
 // the save, the site and the side files, each failure with its reason (G62). Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=0351c1a828";
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=12a0cf204c";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {
@@ -342,8 +342,24 @@ export function summaryRows(s, { kind = "classic", key = null } = {}) {
 }
 
 const WORD = { current: "current", behind: "behind", failed: "failed", final: "final" };
-const lineHtml = (r) =>
-  `<div class="pnline"><span>${esc(r.name)}</span><small>${esc(r.at ?? "")}</small><b class="pns-${r.state}">${WORD[r.state]}</b></div>${r.why ? `<div class="pnwhy">${esc(r.why)}</div>` : ""}`;
+// A game's saved-copy key ("BALCIN") read as its two teams ("BAL@CIN"), the way the header names the game.
+const TEAM_CODES = new Set(
+  "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAC JAX KC LA LAC LAR LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS WSH".split(
+    " ",
+  ),
+);
+function shownName(name) {
+  return String(name).replace(/\b(TwoGun|Showdown) ([A-Z]{4,6})(?![A-Za-z])/g, (all, word, key) => {
+    for (const n of [3, 2])
+      if (TEAM_CODES.has(key.slice(0, n)) && TEAM_CODES.has(key.slice(n)))
+        return `${word} ${key.slice(0, n)}@${key.slice(n)}`;
+    return all;
+  });
+}
+const lineHtml = (r, why = r.why) =>
+  `<div class="pnline"><span>${esc(shownName(r.name))}</span><small>${esc(r.at ?? "")}</small><b class="pns-${r.state}">${WORD[r.state]}</b></div>${why ? `<div class="pnwhy">${esc(why)}</div>` : ""}`;
+// A sentence several lines in a row share is said once, under the last of them.
+const linesHtml = (rows) => rows.map((r, i) => lineHtml(r, r.why === rows[i + 1]?.why ? null : r.why)).join("");
 
 const topHtml = (text) => `<div class="pntop">${esc(text)}</div>`;
 const more = (body) => `<details class="pnmore"><summary>Details</summary>${body}</details>`;
@@ -366,7 +382,7 @@ function summaryHtml(s, o, error) {
     : !s.running && s.last?.result === "problems" && !count("failed")
       ? `The last pull did not finish. ${PRESS_AGAIN}`
       : null;
-  return `${topHtml(top)}${note ? `<div class="pnwhy">${esc(note)}</div>` : ""}${rows.map(lineHtml).join("")}`;
+  return `${topHtml(top)}${note ? `<div class="pnwhy">${esc(note)}</div>` : ""}${linesHtml(rows)}`;
 }
 
 /** The public site's panel: its data's read time and its publish time, the two facts it has; the cycle's own rows are the app's. Pure. */

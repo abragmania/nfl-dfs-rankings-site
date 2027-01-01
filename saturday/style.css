@@ -874,7 +874,7 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
   .inj-sub { line-height: 1.125rem; }
   .inj-slim { padding-top: 0.1875rem; padding-bottom: 0.1875rem; margin-bottom: 0.25rem; }
   .inj-slim .inj-name { font-size: 0.875rem; }
-  .inj-slim .inj-facts b { display: none; } /* no room beside the buttons; an Out man's price decides nothing */
+  .inj-slim .inj-facts > b { display: none; } /* no room beside the buttons; an Out man's price decides nothing */
   .inj-card-h { padding-top: 0.3125rem; padding-bottom: 0.3125rem; }
 }
 /* The GM tab (gm-tab.js): two offenses, six columns each, every column as wide as the slate's longest name (gm-tab.js sizerHtml) and centred, never stretched; a name is one line, never cut. */
@@ -3144,4 +3144,106 @@ summary > .sp-alarm { color: var(--danger); font-weight: 600; }
 #sd-lineups-panel .sd-card-meter:has(> .lt-same) { grid-template-columns: repeat(3, minmax(0, auto)); }
 #sd-lineups-panel .sd-card-meter > .lt-same { order: 1; grid-column: auto; align-self: end; margin-left: 0; white-space: nowrap; }
 #sd-lineups-panel .saved-lineup-actions > .lt-same { order: 1; margin-left: auto; align-self: center; }
+
+/* ---------- 01-01: the Sources page in use ---------- */
+.sources-panel .sp-asof-stamps .sp-statusline { display: block; padding: 0; }
+/* The paste fold, a card of the right-hand column under Other sources. */
+.sources-panel .sp-paste-host:empty { display: none; }
+.sources-panel:not([hidden]) .sp-paste-host { order: 6; grid-column: 1 / -1; min-width: 0; }
+html body .sources-panel .sp-paste-host .paste-box { margin: 0; padding: 0; border-radius: 0; overflow: hidden; }
+/* Its title is a card heading like Other sources and Notes. */
+html body .sources-panel .sp-paste-host .paste-box summary { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; margin: 0; padding: 0.375rem 1.125rem; list-style: none; background: var(--bg-elevated-2); font-size: var(--fs-md); font-weight: 700; font-family: "JetBrains Mono", monospace; }
+html body .sources-panel .sp-paste-host .paste-box summary::-webkit-details-marker { display: none; }
+html body .sources-panel .sp-paste-host .paste-box summary::before { content: "\25B8"; color: var(--text-muted); font-size: var(--fs-sm); }
+html body .sources-panel .sp-paste-host .paste-box[open] summary::before { content: "\25BE"; }
+html body .sources-panel .sp-paste-host .paste-box summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sources-panel .sp-paste-host .paste-box > :not(summary) { margin-left: 1.125rem; margin-right: 1.125rem; }
+.sources-panel .sp-paste-host .paste-box textarea { box-sizing: border-box; width: calc(100% - 2.25rem); margin-bottom: 0.625rem; }
+html body .sources-panel:not([hidden]) :is(.sp-slim, .sp-slim *, .sp-ch, .sp-ch *, .sp-um-row summary, .sp-notes-more summary, .sp-players-head *),
+html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) :is(summary, .tab-note:has([data-action="show-all"]), .tab-note:has([data-action="show-all"]) *) { font-family: "JetBrains Mono", monospace; }
+@media (min-width: 1181px) {
+  /* The card heads stay one line in the wider face, and the count keeps clear of its button. */
+  html body .sources-panel .sp-top .sp-ch { padding-left: 0.75rem; padding-right: 0.75rem; }
+  html body .sources-panel .sp-top .sp-ch .sp-gaps-label { font-size: 0.6875rem; }
+  html body .sources-panel .sp-top .sp-ch .sp-seg-btn { padding-left: 0.4375rem; padding-right: 0.4375rem; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .tab-note [data-action="show-all"] { margin-left: 0.75rem; }
+  /* The table takes its own height and the page scrolls, the heads holding under the top bar. */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .scroll-panel:not(.is-expanded) { max-height: none !important; min-height: 0; overflow: visible !important; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .scroll-panel:not(.is-expanded) .source-value-table thead th { position: sticky; top: var(--tabs-h, 0px); z-index: 3; background: var(--bg-elevated); padding-bottom: 0.25rem; box-shadow: inset 0 -1px var(--border); }
+  /* The opened unmatched names are a line under the toolbar, pushing the table down, never a box over its heads. */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open] { position: static; contain: none; width: auto; max-width: none; margin: 0; padding: 0 1.125rem; line-height: 2rem; background: none; border: 0; border-bottom: 1px solid var(--border); }
+  /* A list item still, so its triangle stays and it reads as the way to close the line. */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open] summary { display: list-item; float: left; width: max-content; margin-right: 0.75rem; line-height: 2rem; cursor: pointer; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open]::details-content { display: inline; }
+  /* Names in one column, so the position badges and the matchup chips each share a left edge. */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .player-cell > .player-name { flex: 0 0 15rem; min-width: 0; white-space: nowrap; }
+  /* A status badge has one column and the name gives up exactly that much (cut with dots, whole on its hover), so every badge, position and chip starts at one edge; an OUT row keeps the same gaps (the base sheet narrows them). */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .player-cell:has(.out-tag) { gap: var(--sp-2); }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .player-cell > .player-name { overflow: hidden; text-overflow: ellipsis; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .player-cell > .player-name:has(+ :not(.sd-pos, .meta-pill)) { flex: 0 0 10.75rem; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .player-cell > .player-name + :not(.sd-pos, .meta-pill) { flex: 0 0 3.75rem; box-sizing: border-box; margin: 0; padding-left: 0; padding-right: 0; text-align: center; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .player-cell > .sd-pos { flex: 0 0 2.25rem; text-align: center; }
+}
+@media (min-width: 1831px) {
+  /* One fixed share for the players and the side column, on both tabs and through a sort. */
+  html body :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); }
+  html body :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel),
+  html body .sources-panel:not([hidden]) .sp-players-head { grid-column: 1; width: auto; min-width: 0; max-width: none; justify-self: stretch; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) :is(.tab-table-group, .tab-table-wrap:not(.is-expanded)) { width: 100%; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: 100%; table-layout: fixed; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) :is(th, td):not(:first-child) { width: auto; white-space: nowrap; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) th:first-child { width: 27rem; }
+  /* Ownership's two or three figure columns keep to their figures; the rest of the row stays blank. */
+  html body :is(#ownership-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; table-layout: auto; }
+  html body :is(#ownership-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) :is(th, td):not(:first-child) { width: 8rem; min-width: 8rem; }
+  /* The right-hand column stays in view while the players scroll; one taller than the window scrolls with the page (sources-page.js). */
+  html body .sources-panel:not([hidden]) .sp-side { position: sticky; top: calc(var(--tabs-h, 0px) + 0.5rem); }
+  html body .sources-panel:not([hidden]) .sp-side.sp-side-tall { position: static; }
+  .sources-panel:not([hidden]) .sp-paste-host { grid-column: auto; }
+}
+
+/* ---------- 01-01: the Injuries page in use ---------- */
+:is(#injuries-panel, #sd-injuries-panel) .inj-b-none { color: var(--text-muted); font-weight: 600; }
+/* The search box reads as a field. */
+html body :is(#injuries-panel, #sd-injuries-panel) .inj-search { border-color: #6c6c75; }
+html body :is(#injuries-panel, #sd-injuries-panel) .inj-search:focus { border-color: var(--accent); }
+html body :is(#injuries-panel, #sd-injuries-panel) .inj-search::placeholder { color: var(--text-muted); }
+@media (min-width: 1181px) {
+  /* Under the header, edge for edge; a slate with fewer cards keeps the search and the pills at the list's width. */
+  html body :is(#classic-main, #showdown-main):has(> :is(#injuries-panel, #sd-injuries-panel):not([hidden])) { padding-left: clamp(1.25rem, 2.2vw, 3.75rem); padding-right: clamp(1.25rem, 2.2vw, 3.75rem); }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-panel { max-width: none; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-panel:has(.inj-grid[style*="--inj-cols:1"]) { max-width: 42rem; margin-left: 0; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-panel:has(.inj-grid[style*="--inj-cols:2"]) { max-width: 84rem; margin-left: 0; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-grid { grid-template-columns: repeat(var(--inj-cols, 3), minmax(0, 1fr)); }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-panel:has(.inj-grid[style*="--inj-cols:1"]) [data-inj-count-host] { flex: 1 0 100%; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-panel:has(.inj-grid[style*="--inj-cols:1"]) .inj-search { flex: 1 1 0; margin-left: 0; }
+  /* One size for every name, one logo column and one name edge; a name and its injury word stay on one line. */
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row .inj-name { font-size: 1.25rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim .inj-name { font-size: 1rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row .inj-who { flex-wrap: nowrap; white-space: nowrap; gap: 0.5rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row .inj-logo { width: 1.5rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row:not(.inj-slim) .inj-facts { padding-left: 2rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-set { margin-left: 0.5rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-badge { padding: 0 0.125rem; font-size: 0.6875rem; }
+}
+/* In narrower cards (and on a phone) a "no status" man's figures go under his name, where his badge leaves them no room beside it. */
+@media (max-width: 1830px) {
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-none { grid-template-columns: minmax(0, 1fr) auto; }
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-none .inj-facts { grid-column: 1 / -1; grid-row: 2; padding-left: 1.75rem; }
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-none .inj-set { grid-column: 2; }
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-none .inj-facts > b { display: inline; margin-left: 0; }
+}
+@media (min-width: 1831px) {
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim { grid-template-columns: 15.25rem minmax(0, 1fr) auto; margin-left: 0.375rem; margin-right: 0.375rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-set .sp-seg-btn { padding-left: 0.375rem; padding-right: 0.375rem; }
+  /* A card holding a "no status" man keeps a column for the projection, so salaries share one edge down its one-line rows. */
+  :is(#injuries-panel, #sd-injuries-panel) .inj-card:has(.inj-slim.inj-row-none) .inj-slim .inj-facts { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) 6rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-card:has(.inj-slim.inj-row-none) .inj-slim .inj-facts > span:nth-child(3) { text-align: right; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-card:has(.inj-slim.inj-row-none) .inj-slim .inj-facts > b { justify-self: end; }
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-card:has(.inj-slim.inj-row-none) .inj-slim .inj-facts > :is(.inj-tier, .inj-pos) { min-width: 0; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-facts { column-gap: 0.25rem; font-size: 0.8125rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-who { min-width: 0; gap: 0.375rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-facts > :is(.inj-tier, .inj-pos) { box-sizing: border-box; min-width: 2.75rem; text-align: center; }
+}
 #lineups .cap .capt:has(.lt-same) { flex-wrap: wrap; }

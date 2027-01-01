@@ -1,10 +1,10 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=97158960d4";
-import { boardStamps } from "./stamps.js?v=97158960d4";
-import { postedOf } from "./posted.js?v=97158960d4";
-import { sourceName } from "./source-labels.js?v=97158960d4";
+import { escapeHtml } from "./format.js?v=ff0c9de2c4";
+import { boardStamps } from "./stamps.js?v=ff0c9de2c4";
+import { postedOf } from "./posted.js?v=ff0c9de2c4";
+import { sourceName } from "./source-labels.js?v=ff0c9de2c4";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -93,13 +93,14 @@ export function savedCopiesLine(board) {
 }
 
 /** The block: the stamps as label | time rows (a stamp's hover keeps its long reading), then `lines` one per row. `games`: the slate on screen's games (classic). */
-export function dataAsOfHtml(board, { games = null, lines = [] } = {}) {
+export function dataAsOfHtml(board, { games = null, lines = [], statuses = "" } = {}) {
   if (!board) return "";
   const stamps = boardStamps(board, { games });
+  // `statuses`: the statuses line and its way to the Injuries tab (sources-page.js, markup), which rides in the Injuries row.
   const rows = stamps
     .map(
       (s) =>
-        `<tr${s.missing ? ` class="stamp-missing"` : ""} title="${escapeHtml(s.title)}"><th>${escapeHtml(s.label)}</th><td>${escapeHtml(clock12(s.text))}</td></tr>`,
+        `<tr${s.missing ? ` class="stamp-missing"` : ""} title="${escapeHtml(s.title)}"><th>${escapeHtml(s.label)}</th><td>${escapeHtml(clock12(s.text))}${s.label === "Injuries" ? statuses : ""}</td></tr>`,
     )
     .join("");
   const all = lines.flatMap(noteLines);
