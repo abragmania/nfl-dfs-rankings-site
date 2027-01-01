@@ -553,6 +553,9 @@
   html body .cr-panel :is(.cr-btn,.cr-more,.sp-seg-btn,.st-pill,.sd-pos,.status-badge,.cr-who .player-name.cr-name-longer,.cr-chip,.cr-chip>*),
   html body .cr-panel .cr-look .lc :is(.crow>span,.crow .sn *,.capt>span,.lt-med>span){font-size:0.875rem!important}
   html body:has(#cash-ranks-panel:not([hidden]))>.tap-pop{font-size:0.875rem}
+  /* A chosen In or Out is dark text on amber and Auto, the resting state, is only ringed, as on the desktop (9d795472). */
+  html body #cash-ranks-panel .cr-ctl .sp-seg-btn.active[data-next="auto"]{background:var(--bg-elevated-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--text-muted)}
+  html body #cash-ranks-panel .cr-ctl .sp-seg-btn.active:not([data-next="auto"]){background:var(--amber);color:#111}
   /* The best lineup: the card gives its side padding to the rows, the figure columns are as wide as their longest figure, and a name too long ends in an ellipsis. */
   html body .cr-panel .cr-side{padding-left:0.25rem;padding-right:0.25rem}
   html body .cr-panel .cr-side-h{padding:0 0.375rem}

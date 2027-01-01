@@ -6,15 +6,15 @@
 // The request is the Build's own (lineup-optimizer.js classicBuildRequest), so every finish obeys every setting a Build obeys. GPP and CASH are
 // labelled apart (rule R102). Shown on the app and the public site (site-src/api.js postLineupFill); never in sample mode.
 // One request per request body and board: answers are kept by both, so a redraw asks nothing; a change to his men or settings shows nothing old.
-import { escapeHtml, money } from "./format.js?v=f8704aa417";
-import { isSampleMode, postLineupFill } from "./api.js?v=f8704aa417";
-import { lookMan, lookTotals, projText, ownText, missingText } from "./look-adapter.js?v=f8704aa417";
-import { lookRowHtml } from "./look-row.js?v=f8704aa417";
-import { paletteForRows } from "./team-palette.js?v=f8704aa417";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=f8704aa417";
-import { stepOffBestWords, isBentLimitNote, bentLimitHtml } from "./showdown/meter-face.js?v=f8704aa417"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=f8704aa417";
-import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=f8704aa417";
+import { escapeHtml, money } from "./format.js?v=355418967d";
+import { isSampleMode, postLineupFill } from "./api.js?v=355418967d";
+import { lookMan, lookTotals, projText, ownText, missingText } from "./look-adapter.js?v=355418967d";
+import { lookRowHtml } from "./look-row.js?v=355418967d";
+import { paletteForRows } from "./team-palette.js?v=355418967d";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=355418967d";
+import { stepOffBestWords, isBentLimitNote, bentLimitHtml } from "./showdown/meter-face.js?v=355418967d"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=355418967d";
+import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=355418967d";
 
 export const FILL_COUNT = 8; // server/lineup/classic-fill.js FILL_COUNT (the browser cannot import server files)
 const KEEP = 30; // answers kept; the oldest go first past this

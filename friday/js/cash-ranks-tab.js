@@ -5,22 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store, activeSlateRows } from "./state.js?v=f8704aa417";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=f8704aa417";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=f8704aa417";
-import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=f8704aa417";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=f8704aa417";
-import { readMemory } from "./memory.js?v=f8704aa417";
-import { classicBuildRequest } from "./lineup-optimizer.js?v=f8704aa417";
-import { postLineupGenerate } from "./api.js?v=f8704aa417";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=f8704aa417";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=f8704aa417";
-import { posPillHtml } from "./showdown/table.js?v=f8704aa417";
-import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=f8704aa417";
-import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=f8704aa417";
-import { lookHeadRowHtml, fitNames } from "./look-row.js?v=f8704aa417";
-import { lookTotals } from "./look-adapter.js?v=f8704aa417";
-import { paletteForRows } from "./team-palette.js?v=f8704aa417";
+import { store, activeSlateRows } from "./state.js?v=355418967d";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=355418967d";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=355418967d";
+import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=355418967d";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=355418967d";
+import { readMemory } from "./memory.js?v=355418967d";
+import { classicBuildRequest } from "./lineup-optimizer.js?v=355418967d";
+import { postLineupGenerate } from "./api.js?v=355418967d";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=355418967d";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=355418967d";
+import { posPillHtml } from "./showdown/table.js?v=355418967d";
+import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=355418967d";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=355418967d";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=355418967d";
+import { lookTotals } from "./look-adapter.js?v=355418967d";
+import { paletteForRows } from "./team-palette.js?v=355418967d";
 import {
   cashRanksRequest,
   nearBest,
@@ -32,7 +32,7 @@ import {
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-} from "./cash-ranks.js?v=f8704aa417";
+} from "./cash-ranks.js?v=355418967d";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */

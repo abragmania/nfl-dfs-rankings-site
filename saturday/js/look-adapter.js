@@ -1,9 +1,9 @@
 // The NFL adapter of the copied NBA look (PROJECT.md Part 4 item 5, NBA commit a39b37e): the look's drawing code takes only these neutral shapes, filled from NFL's own board rows and lineup figures.
 // Nothing here computes a figure of its own: a number the row or the lineup carries is passed through, a number it does not carry is null, and a null figure is said in words with its reason (router Data rules, G5, R118),
 // never as 0. Pure: no DOM (tests/look-adapter.test.mjs).
-import { money, dec1, dec2, pct1 } from "./format.js?v=de4da3f906";
-import { shownTotal } from "./totals.js?v=de4da3f906";
-import { opponentLabel, rowIsOut } from "./table.js?v=de4da3f906";
+import { money, dec1, dec2, pct1 } from "./format.js?v=f163a9de87";
+import { shownTotal } from "./totals.js?v=f163a9de87";
+import { opponentLabel, rowIsOut } from "./table.js?v=f163a9de87";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
