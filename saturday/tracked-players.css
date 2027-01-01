@@ -35,6 +35,7 @@ html.side-page[data-theme="navy"] { --bg: #070b18; --bg-elevated: #0c1224; --bg-
 .tp-search input { width: 10rem; } /* narrow enough that the chips ("Cash games", the counts), Hide marked and the box fit one 920px row */
 .tp-list-count { margin-left: 0.125rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 .chip.active .tp-list-count { font-weight: 700; }
+#tp-lists .inj-info { align-self: center; margin-left: 0; line-height: 1.25rem; } /* a round mark beside Crossover, not the row's height */
 /* The page's foot (G64): the site note and the source line sit under the table box, which the script sizes to leave room for them. */
 .tp-foot { padding-top: var(--sp-2); }
 .tp-source { margin: 0; }

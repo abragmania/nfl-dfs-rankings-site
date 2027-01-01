@@ -6,14 +6,14 @@
 // On the public site (D71) the page shows the same list and takes the visitor's ticks, kept in this browser only (SITE_MARKS_KEY,
 // laid over the baked registry): tools/publish.mjs rewrites TRACKED_URL to the baked copy, which is how the page knows where it runs.
 // The app is unchanged.
-import "./look-only.js?v=64e0d0f4d6"; // before every other import: under ?look=1 no request may leave without its header
-import { escapeHtml, localStamp } from "./format.js?v=64e0d0f4d6";
-import { sortArrowHtml } from "./table.js?v=64e0d0f4d6";
-import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=64e0d0f4d6";
-import { makeFilterDebounce } from "./filter-debounce.js?v=64e0d0f4d6";
-import { remPx } from "./rem-scale.js?v=64e0d0f4d6"; // G71: the 420px floor on the table box grows with the page's root size
+import "./look-only.js?v=2cd893e295"; // before every other import: under ?look=1 no request may leave without its header
+import { escapeHtml, localStamp } from "./format.js?v=2cd893e295";
+import { sortArrowHtml } from "./table.js?v=2cd893e295";
+import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=2cd893e295";
+import { makeFilterDebounce } from "./filter-debounce.js?v=2cd893e295";
+import { remPx } from "./rem-scale.js?v=2cd893e295"; // G71: the 420px floor on the table box grows with the page's root size
 import {
-  LIST_CHOICES,
+  listChipsHtml,
   DEFAULT_SORT,
   buildModel,
   listCounts,
@@ -27,7 +27,7 @@ import {
   keyStep,
   stepKey,
   cursorAfter,
-} from "./tracked-players-view.js?v=64e0d0f4d6";
+} from "./tracked-players-view.js?v=2cd893e295";
 
 const TRACKED_URL = "baked/tracked-players.json";
 const SITE = TRACKED_URL.startsWith("baked/");
@@ -188,11 +188,7 @@ function renderCounts() {
 }
 
 function renderLists() {
-  els.lists.innerHTML = LIST_CHOICES.map(
-    (l) =>
-      `<button type="button" class="chip toggle-chip tp-list${view.list === l.id ? " active" : ""}" data-list="${l.id}" aria-pressed="${view.list === l.id}">` +
-      `${escapeHtml(l.label)} <span class="tp-list-count">${fmt(counts[l.id])}</span></button>`,
-  ).join("");
+  els.lists.innerHTML = listChipsHtml(view.list, counts, fmt);
 }
 
 function renderToggles() {
@@ -546,7 +542,9 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && els.tbody) {
-  const { wireThemeToggle } = await import("./header.js?v=64e0d0f4d6");
+  const { wireThemeToggle } = await import("./header.js?v=2cd893e295");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
+  const { wireTapTips } = await import("./tap-tip.js?v=2cd893e295");
+  wireTapTips();
   init();
 }

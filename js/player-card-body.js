@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=9c055c81a1";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=9c055c81a1";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=9c055c81a1";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=9c055c81a1";
-import { refusalNoteHtml } from "./limit-box.js?v=9c055c81a1";
-import { crossedNoteHtml } from "./limit-cross.js?v=9c055c81a1";
-import { gameLogTableHtml } from "./player-card-log.js?v=9c055c81a1";
-import { twogunCallsOut } from "./out.js?v=9c055c81a1";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=9c055c81a1";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=178ef21287";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=178ef21287";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=178ef21287";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=178ef21287";
+import { refusalNoteHtml } from "./limit-box.js?v=178ef21287";
+import { crossedNoteHtml } from "./limit-cross.js?v=178ef21287";
+import { gameLogTableHtml } from "./player-card-log.js?v=178ef21287";
+import { twogunCallsOut } from "./out.js?v=178ef21287";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=178ef21287";
 
 const dash = "—";
 
@@ -345,8 +345,11 @@ export function controlsHtml(c) {
   const id = escapeHtml(c.id);
   const line = (s, seat) => {
     const seatAttr = seat ? ` data-card-seat="${seat}"` : "";
-    const button = (act, on, label, icon, disabled) =>
-      `<button type="button" class="pc-ctl pc-ctl-${act}${on ? " on" : ""}" data-card-act="${act}"${seatAttr} aria-pressed="${on}"${disabled ? " disabled" : ""}>${icon}<span>${label}</span></button>`;
+    const button = (act, on, label, icon, disabled, title) =>
+      `<button type="button" class="pc-ctl pc-ctl-${act}${on ? " on" : ""}" data-card-act="${act}"${seatAttr} aria-pressed="${on}"${title ? ` title="${title}"` : ""}${disabled ? " disabled" : ""}>${icon}<span>${label}</span></button>`;
+    // Which lineups this Lock reaches: the Optimizer's mode on screen, never the Cash ranks tab's when that mode is GPP.
+    const builds = `every ${c.mode === "cash" ? "cash" : "GPP"} lineup${seat ? ` at ${seat === "cpt" ? "Captain" : "FLEX"}` : ""}`;
+    const lockTitle = s.locked ? `Locked into ${builds}. Click to unlock him` : `Locks him into ${builds}`;
     // A box wears its pool row box's own attributes, so a refused text is one refusal in both places.
     const box = (field, label, text) => {
       const poolField = `${seat}${field === "min" ? "Min" : "Max"}`;
@@ -364,11 +367,15 @@ export function controlsHtml(c) {
       c.rule && (!seat || seat === c.seats[0].kind)
         ? `<button type="button" class="pc-ctl pc-ctl-rule${c.rule.on ? " on" : ""}" data-card-act="rule" aria-pressed="${c.rule.on}" title="${c.rule.on ? "In the rule. Click to take him out" : "Add to a rule"}"><span>Add to a rule</span></button>`
         : "";
-    return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${rule}${limits}`;
+    return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded, lockTitle)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${rule}${limits}`;
   };
   const message = c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : "";
-  if (!c.seats) return `<div class="pc-controls">${line(c, "")}${message}</div>`;
-  return `${c.seats.map((s) => `<div class="pc-controls">${line(s, s.kind)}</div>`).join("")}${message ? `<div class="pc-controls">${message}</div>` : ""}`;
+  // Where `Add to a rule` put him, and the way back out.
+  const added = c.rule?.on
+    ? `<div class="pc-controls pc-rule-note" role="status"><span>Added to the rule form (Build settings, Lineup rules) as ${c.rule.tested ? 'the "If" player' : "a player to raise or cut"}. It becomes a rule when you press Raise or Cut there.</span> <button type="button" class="pc-ctl" data-card-act="rule">Take him out</button></div>`
+    : "";
+  if (!c.seats) return `<div class="pc-controls">${line(c, "")}${message}</div>${added}`;
+  return `${c.seats.map((s) => `<div class="pc-controls">${line(s, s.kind)}</div>`).join("")}${message ? `<div class="pc-controls">${message}</div>` : ""}${added}`;
 }
 
 /** A Showdown row with its game's line (board.game, as the game tile shows it), for the matchup block; a missing figure stays missing. */

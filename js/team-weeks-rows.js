@@ -1,7 +1,7 @@
 // The week columns of the "Team by week" screen under the chart: the head cards, the unit headers and the stat rows.
 // Every row is drawn on the same grid, one cell a week, so a week is one block from its head to the last row.
-import { escapeHtml } from "./format.js?v=9c055c81a1";
-import { teamLogoHtml } from "./player-row.js?v=9c055c81a1";
+import { escapeHtml } from "./format.js?v=178ef21287";
+import { teamLogoHtml } from "./player-row.js?v=178ef21287";
 import {
   MEASURE,
   barPosition,
@@ -11,7 +11,7 @@ import {
   standings,
   versus,
   versusScale,
-} from "./team-weeks-core.js?v=9c055c81a1";
+} from "./team-weeks-core.js?v=178ef21287";
 import {
   UNITS,
   cellTitle,
@@ -24,7 +24,7 @@ import {
   qbText,
   statName,
   tone,
-} from "./team-weeks-parts.js?v=9c055c81a1";
+} from "./team-weeks-parts.js?v=178ef21287";
 
 // The quarterbacks under the score: a pair breaks after its slash. A man the data names in full (two in the league share
 // his initial and last name) shows the initial, so each keeps to one line; the hover has the full name.
@@ -104,7 +104,7 @@ function unitHtml(ctx, unit) {
   const key = unit.head; // the header is the headline stat's own row, figures and all, so the stat is not drawn again under it
   const scale = ctx.vs ? versusScale(data, side, key) : measureScale(data, key);
   const hint = unit.hint
-    ? `<span class="tw-info tap-tip" title="${escapeHtml(unit.hint)}" aria-label="${escapeHtml(unit.hint)}">i</span>`
+    ? `<span class="tw-info tap-tip tip-press" title="${escapeHtml(unit.hint)}" aria-label="${escapeHtml(unit.hint)}">i</span>`
     : "";
   const head = `<div class="tw-row tw-unit${ctx.stat === key ? " on" : ""}" data-stat="${key}" title="${escapeHtml(`Headline: ${statName(key, side)}`)}"><div class="tw-uname"><button type="button" data-f="fold-${unit.id}" data-fold="${unit.id}" aria-expanded="${!folded}" title="${folded ? "Open" : "Fold"}"><i>${folded ? "▸" : "▾"}</i><span><small>${escapeHtml(unit.over)}</small><b>${escapeHtml(unit.name)}</b></span></button>${hint}</div>${ctx.cells.map((c) => statCell(ctx, key, c, scale)).join("")}${panelHtml(standings(data, side, key).get(team), key, side, true)}</div>`;
   return `<div class="tw-card">${head}${

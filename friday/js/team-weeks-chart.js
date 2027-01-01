@@ -1,5 +1,5 @@
 // The big chart at the top of the "Team by week" screen: run and pass EPA a play, or the one stat clicked below.
-import { escapeHtml } from "./format.js?v=20c1d4bc92";
+import { escapeHtml } from "./format.js?v=0fb6f0dd5d";
 import {
   MEASURE,
   barPosition,
@@ -11,8 +11,8 @@ import {
   standings,
   versus,
   versusScale,
-} from "./team-weeks-core.js?v=20c1d4bc92";
-import { badge, cellTitle, diffFigure, figure, panelHtml, statInfo, statName, tone } from "./team-weeks-parts.js?v=20c1d4bc92";
+} from "./team-weeks-core.js?v=0fb6f0dd5d";
+import { badge, cellTitle, diffFigure, figure, panelHtml, statInfo, statName, tone } from "./team-weeks-parts.js?v=0fb6f0dd5d";
 
 const EPA_SERIES = [
   { key: "runEpa", cls: "tw-run" },
@@ -70,7 +70,7 @@ export function chartHtml(ctx, animate) {
   if (stat) {
     const m = MEASURE[stat];
     const info = statInfo(stat, side);
-    const hint = info.hint ? `<span class="tw-info tap-tip" title="${escapeHtml(info.hint)}">i</span>` : "";
+    const hint = info.hint ? `<span class="tw-info tap-tip tip-press" title="${escapeHtml(info.hint)}">i</span>` : "";
     const line = vs ? "Line: opp. usual" : `Line: league ${figure(leagueAverage(data, stat), m.kind)}`;
     name = `<b>${escapeHtml(statName(stat, side))}${hint}</b><span class="tw-mu">${line}</span>${usual}<span class="tw-mu">${good}</span><button type="button" class="tw-chip" data-f="epa" data-epa="1">Run and pass EPA</button>`;
     panel = panelHtml(standings(data, side, stat).get(team), stat, side, true);

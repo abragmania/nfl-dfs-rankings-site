@@ -18,8 +18,26 @@ export const LIST_CHOICES = [
   { id: "top100", label: "Top 100" },
   { id: "highdollar", label: "Cash games" },
   { id: "doubleup", label: "Double-up" },
-  { id: "crossover", label: "Crossover" },
+  {
+    id: "crossover",
+    label: "Crossover",
+    title:
+      "Names on two or more of these: the top 100, each cash game, the double-up and your marks (as marked when the page opened).",
+  },
 ];
+
+/**
+ * The list chips. A chip with a `title` says it on hover and has an "i" after it that opens it on a tap or press
+ * (tap-tip.js), since a press on the chip itself picks the list.
+ */
+export function listChipsHtml(active, counts, fmt = String) {
+  return LIST_CHOICES.map((l) => {
+    const on = active === l.id;
+    const title = l.title ? ` title="${l.title}"` : "";
+    const chip = `<button type="button" class="chip toggle-chip tp-list${on ? " active" : ""}" data-list="${l.id}" aria-pressed="${on}"${title}>${l.label} <span class="tp-list-count">${fmt(counts[l.id])}</span></button>`;
+    return l.title ? `${chip}<span class="inj-info tap-tip tip-press"${title} aria-label="${l.title}">i</span>` : chip;
+  }).join("");
+}
 
 // The default order is not one column: top-100 men first by rank, then YES in both high-dollar games, then in one, then YES in the
 // double-up, then name. Any header click replaces it with that column alone. Adam 2:19 PM: "I just need a YES if they were in it;

@@ -1,11 +1,11 @@
 // The player card's Lock, Exclude, Min % and Max % on the classic Optimizer: the list's own state and writers, never a copy, so the card
 // and the row cannot differ. app.js hands this to initPlayerCard, which keeps player-card.js free of the Optimizer's modules.
-import { store, activeSlateRows } from "./state.js?v=9c055c81a1";
-import { state, opt, commit, syncLineupState } from "./lineup.js?v=9c055c81a1";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=9c055c81a1";
-import { setPlayerLimit, playerMinFor, playerMaxFor, slateKeyOf, parsePct } from "./lineup-optimizer.js?v=9c055c81a1";
-import { addToRule } from "./lineup-view.js?v=9c055c81a1";
-import { lrUi, inQuickForm, showQuickForm } from "./lineup-if-rules.js?v=9c055c81a1";
+import { store, activeSlateRows } from "./state.js?v=178ef21287";
+import { state, opt, commit, syncLineupState } from "./lineup.js?v=178ef21287";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=178ef21287";
+import { setPlayerLimit, playerMinFor, playerMaxFor, slateKeyOf, parsePct } from "./lineup-optimizer.js?v=178ef21287";
+import { addToRule } from "./lineup-view.js?v=178ef21287";
+import { lrUi, inQuickForm, showQuickForm } from "./lineup-if-rules.js?v=178ef21287";
 
 export const classicCardControls = {
   parse: parsePct,
@@ -25,7 +25,8 @@ export const classicCardControls = {
       max: playerMaxFor(key)[id] ?? "",
       mode: opt.mode,
       message: state.addErrorId === id ? (state.addError ?? "") : "",
-      rule: opt.mode !== "cash" ? { on: inQuickForm(lrUi, id) } : null, // `Add to a rule`: GPP only
+      // `Add to a rule`: GPP only. `tested`: he is the rule form's "If" man, not one of the men it raises or cuts.
+      rule: opt.mode !== "cash" ? { on: inQuickForm(lrUi, id), tested: lrUi.quick?.x === id } : null,
     };
   },
   rule(id) {

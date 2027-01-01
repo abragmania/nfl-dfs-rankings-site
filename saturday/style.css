@@ -2636,7 +2636,9 @@ tr.cmp-held > td.ex-f { opacity: 1; }
    panel, not inside it). Everything else in the <main> spans the row. ---- */
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); column-gap: var(--sp-2); row-gap: var(--sp-2); align-content: start; }
 :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > * { grid-column: 1 / -1; }
-.sources-panel:not([hidden]), .sources-panel:not([hidden]) :is(.sources-page, .sp-controls, .sp-side, .sp-asof-host, .sp-shown-host) { display: contents; }
+/* The screen left behind by a slate switch keeps its Sources tab open; the grid above must not show it again. */
+#classic-main[hidden], #showdown-main[hidden] { display: none !important; }
+.sources-panel:not([hidden]),.sources-panel:not([hidden]) :is(.sources-page, .sp-controls, .sp-side, .sp-asof-host, .sp-shown-host) { display: contents; }
 .sources-panel:not([hidden]) :is(.sp-head, .sp-note, .sp-local) { order: 1; grid-column: 1 / -1; }
 .sources-panel:not([hidden]) .sp-top { order: 2; grid-column: 1 / -1; }
 .sources-panel:not([hidden]) .sp-slim { order: 3; grid-column: 1 / -1; }

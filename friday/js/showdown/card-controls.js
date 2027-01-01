@@ -1,11 +1,11 @@
 // The player card's Lock, Exclude, Min % and Max % on a Showdown: one line for FLEX and one for Captain, each reading and writing the
 // Optimizer state the pool row draws (optimizer.js), through the pool's own press. app.js hands this to initPlayerCard.
-import { cardPoolCtx } from "./lineup.js?v=20c1d4bc92";
-import { optimizerLive, optimizerState, pressPoolControl, pressAddToRule, saveCapFromCard } from "./optimizer.js?v=20c1d4bc92";
-import { sdRulesUi } from "./rules-view.js?v=20c1d4bc92";
-import { inQuickForm } from "../lineup-if-rules.js?v=20c1d4bc92";
-import { isLocked, manLocked, excludeState } from "./optimizer-state.js?v=20c1d4bc92";
-import { parsePct } from "../lineup-optimizer.js?v=20c1d4bc92";
+import { cardPoolCtx } from "./lineup.js?v=0fb6f0dd5d";
+import { optimizerLive, optimizerState, pressPoolControl, pressAddToRule, saveCapFromCard } from "./optimizer.js?v=0fb6f0dd5d";
+import { sdRulesUi } from "./rules-view.js?v=0fb6f0dd5d";
+import { inQuickForm } from "../lineup-if-rules.js?v=0fb6f0dd5d";
+import { isLocked, manLocked, excludeState } from "./optimizer-state.js?v=0fb6f0dd5d";
+import { parsePct } from "../lineup-optimizer.js?v=0fb6f0dd5d";
 
 /** The pool's hands and his board row, or null when the card's game is not the one the Optimizer holds. */
 function find(id, sd) {
@@ -43,7 +43,12 @@ export const showdownCardControls = {
       id: String(row.id),
       parse: parsePct,
       seats: [seat("flex", "FLEX"), ...(row.cptId == null ? [] : [seat("cpt", "Captain")])],
-      rule: ks.mode === "gpp" ? { on: inQuickForm(sdRulesUi, String(row.id)) } : null, // `Add to a rule`: once per man, never per seat
+      mode: ks.mode,
+      // `Add to a rule`: once per man, never per seat. `tested`: he is the rule form's "If" man.
+      rule:
+        ks.mode === "gpp"
+          ? { on: inQuickForm(sdRulesUi, String(row.id)), tested: sdRulesUi.quick?.x === String(row.id) }
+          : null,
       message: ctx.messageFor(row.id),
     };
   },

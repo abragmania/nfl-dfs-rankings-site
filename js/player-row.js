@@ -1,7 +1,7 @@
 // The one player row (RULES.md D80): every list that names a player draws him with these functions and never builds its own cell.
-import { escapeHtml, textColourFor, logoFor } from "./format.js?v=9c055c81a1";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=9c055c81a1";
-import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=9c055c81a1";
+import { escapeHtml, textColourFor, logoFor } from "./format.js?v=178ef21287";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=178ef21287";
+import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=178ef21287";
 
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
@@ -150,7 +150,7 @@ export function checkListOf(rows) {
 export function checkChipHtml(list) {
   if (!list.length) return "";
   const tip = list.map((m) => `${m.name}: yours ${num1(m.typed)}, TwoGun ${num1(m.twogun)}`).join("; ");
-  return `<span class="chkchip tap-tip" title="${escapeHtml(`Your typed projection differs from TwoGun's: ${tip}`)}">Check ${list.length}</span>`;
+  return `<span class="chkchip tap-tip tip-press" title="${escapeHtml(`Your typed projection differs from TwoGun's: ${tip}`)}">Check ${list.length}</span>`;
 }
 
 /** The position chip of a pool row: one class per position (`pos-qb`, `pos-rb`, `pos-wr`, `pos-te`, `pos-dst`, `pos-k`) so look.css can colour each its own. */
