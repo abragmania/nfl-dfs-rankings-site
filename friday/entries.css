@@ -285,7 +285,13 @@ html[data-theme="light"] .ent .noteR{color:var(--rd2)}
   .ent .er.sel{background:color-mix(in srgb,var(--am) 17%,transparent)}
   .ent .entries-tabrow .subtabs button{min-width:15rem}
   .ent .er.gh{position:sticky;top:calc(var(--tabs-h,0px) + var(--ent-band,0px));z-index:4;background:linear-gradient(#ffffff08,#ffffff08),var(--p)}
-  .ent .entries-assign .entries-line .msg.entries-unspent.entries-quiet.warn{max-height:6.5rem;overflow-y:auto}
+  /* The capped box shows five whole lines, never half of one, with room between its text and its scrollbar. */
+  .ent .entries-assign .entries-line .msg.entries-unspent.entries-quiet.warn{max-height:6.25rem;overflow-y:auto;line-height:1.25rem;gap:0;padding-right:0.75rem}
+  /* A lone unspent-salary note is read whole, on a line of its own when it does not fit beside the done sentence. The line's title carries the notes' words. */
+  .ent .entries-line[title*=" unspent."]{flex-wrap:wrap}
+  .ent .entries-line[title*=" unspent."] .msg.entries-quiet.warn:not(.entries-unspent){white-space:normal;overflow:visible}
+  /* Download is as wide as its longest count, so the three step cards do not move when the count changes. */
+  .ent .tabs3>button.go{min-width:calc(29ch + 2rem + 2px)}
 }
 /* Phone: the Assign band stays at the top with the contest's name under it, as on the desktop, and a finger gets 40px. Last in the file, so it wins over the unconditional rules above. */
 @media (max-width:599px){

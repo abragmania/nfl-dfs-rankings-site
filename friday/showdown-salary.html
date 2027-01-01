@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Showdown salary used - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=569209b048" />
+  <link rel="stylesheet" href="style.css?v=ed65ab5dea" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
@@ -71,6 +71,7 @@
     }
     /* A wide desktop: the bars run longer and the notes sit beside them, so the window has no empty half. */
     @media (min-width: 1400px) and (pointer: fine) {
+      html.side-page { scrollbar-gutter: stable; } /* a long night's scrollbar does not move the page sideways */
       .su-wrap { max-width: none; }
       .su-body { display: grid; grid-template-columns: max-content minmax(18rem, 30rem); column-gap: 2.5rem; align-items: start; }
       .su-track { flex-basis: auto; width: 44rem; }
@@ -188,7 +189,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./site/storage-ns.js?v=569209b048","./js/showdown/salary-used.js?v=569209b048"]);
+startPage(["./site/storage-ns.js?v=ed65ab5dea","./js/showdown/salary-used.js?v=ed65ab5dea"]);
 </script>
 </body>
 </html>
