@@ -1,8 +1,8 @@
 // What a Save or a Save all of lineups did, in plain words (PROJECT.md Part 4 item 5, Adam 6:30 PM 11-09): a lineup already saved is never refused and never saved
 // twice. Its card reads Saved ✓, a hand-built one says where it is saved, and Save all says how many it saved, how many it skipped as already saved and which it could not
 // save, with the reason (nothing dropped silently, G62). Classic and Showdown, the app and the public site. Pure; no DOM, no requests.
-import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=76232a48d5";
-import { escapeHtml } from "./format.js?v=76232a48d5";
+import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=81a83cc759";
+import { escapeHtml } from "./format.js?v=81a83cc759";
 
 /** The server's and the site's answer for a lineup whose men are already saved in that mode (server/lineups/duplicate.js DUPLICATE_CODE). */
 export const ALREADY_SAVED_CODE = "DUPLICATE_LINEUP";
@@ -45,12 +45,13 @@ export function loadedText(released = []) {
   return ["Loaded.", ...released.map((r) => `${r.name}'s lock was released: ${r.why}.`)].join(" ");
 }
 
-/** The working lineup's head with a Load's released-lock sentence where "N locked" stands, while `note` ({text, sig}) is still about these seats (`sig`). Returns {head, note}: a
- *  changed lineup drops the note for good, so the same seats filled again later do not bring it back. */
+/** The working lineup's head with its status line under the heading row ("N locked" stays on that row): a Load's released-lock sentence while `note` ({text, sig}) is still about
+ *  these seats (`sig`), else an empty line that holds its height so the seats never move. Returns {head, note}: a changed lineup drops the note for good, so the same seats filled
+ *  again later do not bring it back. */
 export function releasedInHead(head, note, sig) {
-  if (!note || note.sig !== sig) return { head, note: null };
-  const said = `<span class="luhr"><span class="lu-released" role="status">${escapeHtml(note.text)}</span>`;
-  return { head: head.replace(/<span class="luhr">\d+ locked/, () => said), note };
+  const kept = note && note.sig === sig ? note : null;
+  const line = `<span class="lu-released" role="status">${kept ? escapeHtml(kept.text) : ""}</span>`;
+  return { head: head.replace("</span></div>", () => `</span>${line}</div>`), note: kept };
 }
 
 /** A hand-built lineup's Save that found it already saved: where it is, never a refusal. `name` the saved twin's name when the list has it. */

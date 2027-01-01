@@ -6,15 +6,15 @@
 // The request is the Build's own (lineup-optimizer.js classicBuildRequest), so every finish obeys every setting a Build obeys. GPP and CASH are
 // labelled apart (rule R102). Shown on the app and the public site (site-src/api.js postLineupFill); never in sample mode.
 // One request per request body and board: answers are kept by both, so a redraw asks nothing; a change to his men or settings shows nothing old.
-import { escapeHtml, money } from "./format.js?v=a86a05a114";
-import { isSampleMode, postLineupFill } from "./api.js?v=a86a05a114";
-import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=a86a05a114";
-import { lookRowHtml } from "./look-row.js?v=a86a05a114";
-import { paletteForRows } from "./team-palette.js?v=a86a05a114";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=a86a05a114";
-import { stepOffBestWords } from "./showdown/meter-face.js?v=a86a05a114"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=a86a05a114";
-import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=a86a05a114";
+import { escapeHtml, money } from "./format.js?v=0b415eb701";
+import { isSampleMode, postLineupFill } from "./api.js?v=0b415eb701";
+import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=0b415eb701";
+import { lookRowHtml } from "./look-row.js?v=0b415eb701";
+import { paletteForRows } from "./team-palette.js?v=0b415eb701";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=0b415eb701";
+import { stepOffBestWords, isBentLimitNote, bentLimitHtml } from "./showdown/meter-face.js?v=0b415eb701"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=0b415eb701";
+import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=0b415eb701";
 
 export const FILL_COUNT = 8; // server/lineup/classic-fill.js FILL_COUNT (the browser cannot import server files)
 const KEEP = 30; // answers kept; the oldest go first past this
@@ -151,7 +151,7 @@ function refusalHtml(why) {
   const info = rest
     ? `<details class="cl-fill-why"><summary aria-label="What to do">i</summary><div class="cl-fill-why-text">${escapeHtml(rest)}</div></details>`
     : "";
-  return `${closeHtml}<b class="cl-fill-no" role="status" title="${escapeHtml(first)}">${escapeHtml(line)}</b>${info}`;
+  return `${closeHtml}<b class="cl-fill-no" role="status" title="${escapeHtml(first)}">${escapeHtml(line)}</b>${info.replace("Take one out of the lineup, or ", "Take one out, or ")}`;
 }
 
 /** The card's score label: "Median" on a Cash median board (the answer's basis), else "Proj". */
@@ -222,7 +222,8 @@ export function fillFootLines(d, n, slateNotes = []) {
   if (d.stoppedBy === "all" && n > 0 && n < FILL_COUNT)
     lines.push(`Only ${n} finish${n === 1 ? "" : "es"} keep${n === 1 ? "s" : ""} your settings.`);
   if (d.stoppedBy === "time") lines.push("The search ended early: more finishes may exist.");
-  for (const note of Array.isArray(d.notes) ? d.notes : []) if (typeof note === "string" && note) lines.push(note);
+  for (const note of Array.isArray(d.notes) ? d.notes : [])
+    if (typeof note === "string" && note && !isBentLimitNote(note)) lines.push(note); // a bent team limit is said above the cards
   return lines;
 }
 
@@ -241,7 +242,8 @@ function panelInner(e, board) {
   const palette = paletteForRows(rowById);
   const held = new Set((e.sent?.settings?.locks ?? []).map(String));
   const cards = finishes.map((f, i) => cardHtml(e, f, i, rowById, palette, held)).join("");
-  return `${head}<div class="sd-gpp-fill-cards">${cards}</div>${footHtml(d, finishes.length, e.slateNotes)}`;
+  const bent = bentLimitHtml(d.notes, [...state.locks].map((id) => rowById.get(String(id))?.team).filter(Boolean));
+  return `${head}${bent}<div class="sd-gpp-fill-cards">${cards}</div>${footHtml(d, finishes.length, e.slateNotes)}`;
 }
 
 /** The panel's holder under the working lineup: empty until Fill the rest is pressed for this lineup and these settings. */

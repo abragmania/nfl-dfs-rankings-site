@@ -3,10 +3,10 @@
 // colour, copies and percent off the top projection, each with its own scale and the limits marked on it. No headline over them:
 // it repeated the tile's own word and pushed Save off a 947-pixel window (the 👁 look, 12-31). Pure html; meterHtml
 // (lineup-meter.js) puts it at the top of the strip.
-import { escapeHtml } from "../format.js?v=46d78a3dae";
-import { keyFigHtml, offBestPctText, copiesLabel, projectionLineText } from "./meter-face.js?v=46d78a3dae";
-import { likelyFactText, likelyBasisText } from "./likely-copies.js?v=46d78a3dae";
-import { copiesText, soloText } from "./field-explain.js?v=46d78a3dae";
+import { escapeHtml } from "../format.js?v=1b5ed619de";
+import { keyFigHtml, offBestPctText, copiesLabel, projectionLineText } from "./meter-face.js?v=1b5ed619de";
+import { likelyFactText, likelyBasisText } from "./likely-copies.js?v=1b5ed619de";
+import { copiesText, soloText } from "./field-explain.js?v=1b5ed619de";
 
 /** How far off the top projection the frontier's walk looks (frontier-body.js). */
 export const FRONTIER_MAX_OFF = 30;

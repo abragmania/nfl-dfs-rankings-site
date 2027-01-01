@@ -6,17 +6,17 @@
 // "change sources to anything for any game ... make it uniform across everything"); the sources and the calculation are on the
 // panel's hover (meterHover), and the Sources page is the Showdown header's Sources button. Pure helpers are
 // exported for tests; lineup.js only calls syncMeter (before a draw) and meterStripHtml (inside the draw).
-import { escapeHtml } from "../format.js?v=46d78a3dae";
-import { isSampleMode } from "../api.js?v=46d78a3dae";
-import { onSitePage } from "../tabs.js?v=46d78a3dae"; // the one is-site check
-import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=46d78a3dae"; // the one JSON reader's sentences (🔵 866b0ce B4)
-import { postShowdownLineupMeter, postShowdownGppFill, getShowdownModes, supports } from "./api.js?v=46d78a3dae"; // the requests; on the public site its stand-in answers them in the browser (D71)
-import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=46d78a3dae";
-import { twogunTicked } from "./figures-label.js?v=46d78a3dae";
-import { sigFig2, copiesText } from "./field-explain.js?v=46d78a3dae"; // the field model's words (D82)
-import { spotHtml } from "./spot-verdict.js?v=46d78a3dae"; // too chalky, too far off, or a good spot (Adam 12-29)
-import { frontierFor } from "./frontier-keep.js?v=46d78a3dae"; // the "just as unique at" figure's line, asked for once per board and rules
-import { projectionLineText, keyFiguresHtml, offBestText, meterHover } from "./meter-face.js?v=46d78a3dae"; // the panel's face (split out at the 600-line ceiling)
+import { escapeHtml } from "../format.js?v=1b5ed619de";
+import { isSampleMode } from "../api.js?v=1b5ed619de";
+import { onSitePage } from "../tabs.js?v=1b5ed619de"; // the one is-site check
+import { requestFailureText, notJsonText, NOT_JSON } from "./read-json.js?v=1b5ed619de"; // the one JSON reader's sentences (🔵 866b0ce B4)
+import { postShowdownLineupMeter, postShowdownGppFill, getShowdownModes, supports } from "./api.js?v=1b5ed619de"; // the requests; on the public site its stand-in answers them in the browser (D71)
+import { likelyCopies, POISSON_BASIS } from "./likely-copies.js?v=1b5ed619de";
+import { twogunTicked } from "./figures-label.js?v=1b5ed619de";
+import { sigFig2, copiesText } from "./field-explain.js?v=1b5ed619de"; // the field model's words (D82)
+import { spotHtml, offBand } from "./spot-verdict.js?v=1b5ed619de"; // too chalky, too far off, or a good spot (Adam 12-29)
+import { frontierFor } from "./frontier-keep.js?v=1b5ed619de"; // the "just as unique at" figure's line, asked for once per board and rules
+import { projectionLineText, offBestPctText, offBestText, meterHover } from "./meter-face.js?v=1b5ed619de"; // the panel's face (split out at the 600-line ceiling)
 
 export { likelyCopies }; // the most-likely count and its usual range (likely-copies.js)
 // The face's public names, handed on so every importer of this file (optimizer-view.js, the tests) is unchanged.
@@ -29,7 +29,7 @@ export {
   sourceTitle,
   toneColour,
   meterHover,
-} from "./meter-face.js?v=46d78a3dae";
+} from "./meter-face.js?v=1b5ed619de";
 
 /** The retired Figures switch's remembered choice: cleared once at load, so no old pick lingers in the browser (the board's ticks decide now). */
 export const RETIRED_MODE_KEY = "nfldfs-sd-meter-mode";
@@ -154,6 +154,18 @@ function notPostedHtml(modesInfo) {
   return line(d.ownership, () => noUniquenessText(d)) + line(d.projection, () => projectionLineText(d));
 }
 
+/** The Cash grade, one line in the totals' size: "Off top projection −15.6%", or "Top projection" with the lineup's figure at it; coloured as the GPP tile's band. "" when there is no figure. */
+function cashOffHtml(d) {
+  if (d?.projection?.posted === false) return "";
+  const off = offBestPctText(d?.gapPct) ?? offBestText(d?.gapPts);
+  if (off === null) return "";
+  const top = off === "0.0%" || off === "0.0";
+  const pct = d?.gapPct;
+  const band = top ? offBand(0) : typeof pct === "number" ? offBand(Math.max(0, -pct)) : null;
+  const figure = top ? (typeof d.proj === "number" ? d.proj.toFixed(1) : "") : off;
+  return `<div class="sd-cash-off${band ? ` sd-t-${band.tone}` : ""}"><span>${top ? "Top projection" : "Off top projection"}</span> <b>${escapeHtml(figure)}</b></div>`;
+}
+
 /**
  * The strip's html for one meter state ({status: "loading"|"error"|"ok", data, message}). `v` = { modesInfo (GET .../modes),
  * modesNote (the one line saying the modes answer could not be read), notes (the server's reasons: TwoGun's list looks
@@ -179,12 +191,12 @@ export function meterHtml(m, v = {}) {
   const d = m.data;
   // A Cash lineup is graded on its projection alone (tester's crawl F22): no copies, solo-win or uniqueness scale.
   if (cash) {
-    const off = keyFiguresHtml(d, null, { cash: true });
+    const off = cashOffHtml(d);
     const cashProj =
       off === "" || d?.projection?.posted === false
         ? `<div class="sd-meter-proj${d?.projection?.posted === false && d.projection.error ? " sd-meter-error" : ""}">${escapeHtml(projectionLineText(d))}</div>`
         : "";
-    return `<div class="sd-meter" aria-live="polite" title="${escapeHtml(`CASH: graded by projection. ${projectionLineText(d)}`)}">${off}${cashProj}${note}</div>`;
+    return `<div class="sd-meter sd-meter-cash" aria-live="polite" title="${escapeHtml(`CASH: graded by projection. ${projectionLineText(d)}`)}">${off}${cashProj}${note}</div>`;
   }
   const offBoard = notOnBoardText(d);
   const none = noUniquenessText(d);

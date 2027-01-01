@@ -1439,8 +1439,6 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .sd-kf { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
 .sd-kf > b { font: 800 1.75rem "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
 .sd-kf > i { font-style: normal; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-dim); }
-.sd-kf-cash .sd-kf-off > b { color: var(--rd, var(--danger)); } /* Cash is graded on projection alone; on GPP Off top proj is plain (Adam 12-29) */
-.sd-kf-cash .sd-kf-off.sd-kf-best > b { color: var(--text); } /* the top projection itself: "Top", no alarm colour */
 .sd-kf-solo > b { font-size: 1.125rem; color: var(--text-muted); }
 .sd-kf-tag { font-style: normal; font-weight: 800; }
 .sd-kf .sd-est { text-transform: none; letter-spacing: 0; }

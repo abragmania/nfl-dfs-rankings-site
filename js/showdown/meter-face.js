@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=a86a05a114";
-import { asOfText, figureLine } from "./figures-label.js?v=a86a05a114";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=a86a05a114";
+import { escapeHtml, dec1 } from "../format.js?v=0b415eb701";
+import { asOfText, figureLine } from "./figures-label.js?v=0b415eb701";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=0b415eb701";
 import {
   copiesText,
   scaleAnchors,
@@ -18,8 +18,7 @@ import {
   uniqueVerdict,
   goodVerdict,
   aloneText,
-  soloText,
-} from "./field-explain.js?v=a86a05a114"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=0b415eb701"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -214,30 +213,34 @@ export function keyFigHtml(cls, numHtml, label, { title = "", style = "", tail =
   return `<span class="sd-kf ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}><b${style ? ` style="${style}"` : ""}>${numHtml}</b><i>${label}${tail}</i></span>`;
 }
 
+/** A server note saying his held men bent a team or group limit for these finishes. */
+const BENT_LIMIT = /; (?:they|your locks) win, so .*in these lineups/;
+export const isBentLimitNote = (n) => typeof n === "string" && BENT_LIMIT.test(n);
+
 /**
- * The meter's key figures, one row (Adam 6:39 PM 12-24: "the number of copies thing is HARD to read"): the expected copies as
- * one big figure in the scale's colour with "copies / 100k" under it (the usual range on hover), the percent off the best
- * possible in the plain text colour (Adam 12-29: far off and unique can be the better lineup; `cash`, graded on projection alone, keeps it red), and the chance a win is not shared as a smaller figure. Two-word labels, no tags (the tester's D9). A half
- * the answer lacks is left out.
+ * A bent-limit note as the page says it: "locked men / players" reads "men / players in your lineup" when none of the men the note is about is padlocked
+ * (the server counts every seated man as locked). `padlocked`: the teams of the men he has padlocked. The note is about the named team's men past a
+ * Max, the other team's under a Min, and any man for a rule with no single team.
  */
-export function keyFiguresHtml(d, u = null, { cash = false } = {}) {
-  const figs = [];
-  if (u) {
-    const likely = likelyFactText(u.copies, u.spread);
-    figs.push(
-      keyFigHtml("sd-kf-copies", escapeHtml(copiesText(u.copies)), escapeHtml(copiesLabel(u.field)), {
-        title: likely ? `${likely}. ${likelyBasisText(u.spread)}` : "",
-        style: `color:${scaleColour(u.copies, u.scale)}`,
-      }),
-    );
-  }
-  const off = d?.projection?.posted === false ? null : (offBestPctText(d?.gapPct) ?? offBestText(d?.gapPts));
-  if (off !== null) {
-    figs.push(keyFigHtml("sd-kf-off", escapeHtml(off), "off top proj", { title: projectionLineText(d) }));
-  }
-  const solo = u ? soloText(u.aloneChance) : null;
-  if (solo) figs.push(keyFigHtml("sd-kf-solo", escapeHtml(solo), "solo win"));
-  return figs.length ? `<div class="sd-kf-row${cash ? " sd-kf-cash" : ""}">${figs.join("")}</div>` : "";
+export function bentLimitWords(note, padlocked = []) {
+  const team = /from (\S+), (past|under)/.exec(note);
+  const about = !team ? padlocked : padlocked.filter((t) => (t === team[1]) === (team[2] === "past"));
+  if (about.length) return note;
+  return note
+    .replace(
+      /\bof your locked( and included)? (men|players)\b/,
+      (m, inc, who) => `of the ${who} in your lineup${inc ?? ""}`,
+    )
+    .replace(/\bYour locked( and included)? (men|players)\b/, (m, inc, who) => `The ${who} in your lineup${inc ?? ""}`)
+    .replace(/\b(\d+) locked (player|players)\b/, "$1 $2 in your lineup")
+    .replace("your locks win", "they win");
+}
+
+/** The bent-limit notes as the finishes' warning, above the cards, each said once; "" when none. */
+export function bentLimitHtml(notes, padlocked = []) {
+  const lines = [...new Set((Array.isArray(notes) ? notes : []).filter(isBentLimitNote))];
+  if (!lines.length) return "";
+  return `<div class="sd-gpp-fill-bent" role="status">${lines.map((n) => escapeHtml(bentLimitWords(n, padlocked))).join("<br>")}</div>`;
 }
 
 /**
