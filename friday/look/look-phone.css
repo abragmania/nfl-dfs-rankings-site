@@ -260,10 +260,11 @@
   html body #lineups .dk-pick{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;min-height:2rem}
   html body #lineups .dk-pick input{width:1.25rem;height:1.25rem}
   html body .nl .opt :is(.oh button,.opt-chip,input.opt-input){min-height:2rem}
-  html body .pc-dialog :is(.pc-close,.pc-ctl,input.pc-limit){min-height:2rem;min-width:2rem}
-  html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun){min-height:2rem;min-width:2rem}
-  html body .sp-seg-btn,html body .sp-linkbtn,html body input.sp-weight-input{min-height:2rem}
-  html body input.sp-tick-box{width:1.5rem;height:1.5rem}
+  html body .pc-dialog :is(.pc-close,.pc-ctl,input.pc-limit){min-height:2.5rem;min-width:2.5rem}
+  html body .cr-panel :is(.cr-btn,.cr-more,.cr-rerun){min-height:2.5rem;min-width:2.5rem}
+  html body .sp-seg-btn,html body .sp-linkbtn,html body input.sp-weight-input{min-height:2.5rem}
+  html body .sp-seg-btn{min-width:2.5rem}
+  html body input.sp-tick-box{width:2.5rem;height:2.5rem}
   /* The open filters sit close, so more of the list shows under them. */
   html body .nl :is(#filterbar,#sd-filterbar) .tabs button{min-height:2rem;height:2rem}
   html body .nl :is(#filterbar,#sd-filterbar) :is(.tools,.tabs,.chips,.fil,.tchips,.colslot){margin-top:0;margin-bottom:0;row-gap:0.125rem}
@@ -410,4 +411,103 @@
   /* A Showdown row's lock badge is level with its seat chip and stands clear of the salary. */
   html body .nl .sd-pool-table .sd-seat-slot:not(:empty){display:inline-flex;align-items:center;gap:0.125rem;margin-right:0.25rem}
   html body .nl .sd-pool-table .sd-lock-ico{box-sizing:border-box;align-self:center;justify-content:center;height:1.125rem;padding:0 1px}
+}
+/* A phone's player card, Log, Sources, Cash ranks, Team by week, Injuries and GM (01-01). */
+@media (max-width:599px){
+  /* The card's x stays at the top right while the card scrolls. */
+  html body .pc-dialog .pc-close{position:sticky;top:calc(0.25rem - var(--sp-4));right:auto;z-index:3;display:block;width:2.5rem;height:2.5rem;margin:calc(0.375rem - var(--sp-4)) 0 calc(var(--sp-4) - 2.875rem) auto}
+  html body .pc-dialog .pc-head{padding-right:2.75rem}
+  html body .pc-dialog .pc-ctl{justify-content:center;white-space:nowrap}
+  html body .pc-dialog button.pc-ctl.pc-ctl-lock{min-width:5rem}
+  html body .pc-dialog button.pc-ctl.pc-ctl-exclude{min-width:6.5rem}
+  html body .pc-dialog input.pc-limit{width:2.5rem}
+  /* Six figures with a missing one go three by two, never five and one. */
+  html body .pc-dialog .pc-leads+.pc-strip:has(.pc-none){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* The Log: fixed columns, so From, To and Move are always on the screen. */
+  html body #log-panel .lg-t{table-layout:fixed;width:100%}
+  html body #log-panel .lg-t col.c-at{width:5.75rem}
+  html body #log-panel .lg-t col.c-tm{width:1.75rem}
+  html body #log-panel .lg-t col.c-nm{width:auto}
+  html body #log-panel .lg-t :is(col.c-fr,col.c-to,col.c-mv){width:2.75rem}
+  html body #log-panel .lg-t td:is(.lg-nm,.lg-fr,.lg-tt){white-space:normal}
+  html body #log-panel .lg-t td:is(.lg-nm,.lg-fr,.lg-tt){overflow-wrap:anywhere}
+  html body #log-panel .lg-t tbody tr[data-lgline] td{height:2.5rem}
+  html body #log-panel :is(input.lg-search,.ffold,.lg-by){box-sizing:border-box;min-height:2.5rem}
+  html body #log-panel .lg-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(4rem,1fr))}
+  html body #log-panel .lg-teams .tchip{justify-content:center;min-height:2.5rem}
+  /* Sources: each column title over its figures, at 12px. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child){padding-left:0;text-align:right;font-size:0.75rem;letter-spacing:0}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table.sv-classic th[data-short]:not(:first-child){font-size:0}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table.sv-classic th[data-short]:not(:first-child)::before{font-size:0.75rem}
+  /* An unsorted column's hidden arrow takes no width, and the sorted one's sits left of its title: every title ends where its figures end. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th .sort-arrow.is-idle{display:none}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child):has(>.sort-arrow:not(.is-idle)){display:flex;flex-direction:row-reverse;align-items:baseline}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child)>.sort-arrow{margin:0 1px 0 -0.375rem}
+  /* Coverage, the widest title, stands clear of the title before it. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic :is(th,td):last-child:not(:first-child){flex-grow:1.1}
+  /* The Use tick is a finger's 40px, with its own room left of the source's name. */
+  html body .sp-table tr:not(.sp-err-row,.sp-um-row){padding-left:3.25rem}
+  html body .sp-table td.sp-c-tick{flex:0 0 2.5rem;margin-left:-3rem}
+  /* The tick keeps its 40px to tap and is drawn as a 24px box. */
+  html body input.sp-tick-box{appearance:none;position:relative;margin:0}
+  html body input.sp-tick-box::before{content:"";position:absolute;inset:0.5rem;border:2px solid var(--text-muted);border-radius:0.25rem}
+  html body input.sp-tick-box:checked::before{border-color:var(--accent);background:var(--accent)}
+  html body input.sp-tick-box:checked::after{content:"";position:absolute;top:0.75rem;left:1rem;width:0.375rem;height:0.75rem;border:solid var(--bg);border-width:0 0.1875rem 0.1875rem 0;transform:rotate(45deg)}
+  /* Show all players and Expand share the count's row. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .tab-note:has([data-action="show-all"]){display:flex;align-items:center;gap:0.375rem;min-height:2.5rem;margin:0 0.5rem}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .tab-note .toggle-chip{min-height:2.5rem;margin:0;padding-left:0.5rem;padding-right:0.5rem}
+  html body .tab-note:has([data-action="show-all"])+.tab-table-group>.expand-bar:not(.is-expanded){position:relative;z-index:2;justify-content:flex-end;height:2.5rem;margin:-2.5rem 0 0;pointer-events:none}
+  html body .expand-bar .expand-btn{min-height:2.5rem;pointer-events:auto}
+  html body .tab-note:has([data-action="show-all"])+.tab-table-group>.expand-bar:not(.is-expanded) .expand-btn{padding-left:0.5rem;padding-right:0.5rem}
+  /* Lines: a source's name, switch, date and chip make one block, a rule between blocks. */
+  html body .sp-slim-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0.125rem 0.5rem;width:100%}
+  html body .sp-slim-item+.sp-slim-item{border-top:1px solid var(--border);padding-top:0.375rem}
+  html body .sp-slim-item>.sp-slim-title{grid-column:1}
+  html body .sp-slim-item>.sp-slim-meta{grid-column:1}
+  html body .sp-slim-item>.sp-slim-src{grid-column:2;grid-row:1 / span 2}
+  html body .sp-slim-item:first-child>.sp-slim-meta{grid-column:2;grid-row:1;justify-self:end}
+  html body .sp-slim-item:first-child>.sp-slim-src{grid-column:1 / -1;grid-row:2}
+  html body .sp-slim-item:has(.sp-slim-name)>.sp-slim-title{grid-column:1 / -1}
+  html body .sp-slim-item>.sp-slim-src:has(>.sp-slim-name){display:contents}
+  html body .sp-slim-item .sp-slim-name{grid-column:1}
+  html body .sp-slim-item .sp-slim-name+.sp-seg{grid-column:2;justify-self:end}
+  html body .sp-slim-item>.sp-slim-src:has(+.sp-slim-meta)>.sp-slim-name+.sp-seg{grid-row:span 2}
+  /* Cash ranks: Lock holds "Locked"; a small row's three figures have their titles. */
+  html body .cr-panel .cr-ctl .cr-lock{min-width:4.5rem}
+  html body .cr-panel .cr-rctl .st-sw{display:inline-flex;align-items:center;justify-content:center;min-width:2.5rem;min-height:2.5rem}
+  html body .cr-panel :is(.cr-rh,.cr-col .cr-row2){display:grid;grid-template-columns:3.75rem 2.5rem 3rem minmax(0,1fr);column-gap:0.375rem}
+  html body .cr-panel .cr-rh{padding:0 calc(0.625rem + 1px) 0.1875rem;font-size:0.875rem;color:var(--text-muted)}
+  html body .cr-panel .cr-rh:empty{display:none}
+  html body .cr-panel .cr-rh-share{justify-self:end;white-space:nowrap}
+  html body .cr-panel .cr-col .cr-rctl{grid-column:4;justify-self:end}
+  /* Team by week: a narrower label column so more weeks show, the team list whole, the season one stat a line. */
+  html body #matchups-panel .tw-row{grid-template-columns:7.25rem repeat(var(--tw-weeks),minmax(0,1fr)) 0.25rem 6.5rem 6.5rem}
+  html body #matchups-panel .tw-grid{min-width:calc(21.5rem + var(--tw-weeks) * 4rem)}
+  html body #matchups-panel .tw-uname :is(b,small){white-space:normal;text-align:left}
+  /* A label stands clear of the first week's figure, and a unit's name keeps one line. */
+  html body #matchups-panel .tw-row>:is(.tw-uname,.tw-name){box-sizing:border-box;padding-right:0.25rem}
+  html body #matchups-panel .tw-uname b{white-space:nowrap}
+  html body #matchups-panel .tw-list{max-height:none}
+  html body #matchups-panel .tw-items{overflow:visible;scrollbar-gutter:auto}
+  html body #matchups-panel .tw-readline:has(>.tw-fact){flex-direction:column;align-items:flex-start;gap:0.25rem}
+  /* Injuries: a finger's 40px, and the no-status row's second line set as the Q row's, dots between. */
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-set .sp-seg-btn{min-height:2.5rem;min-width:2.5rem}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-pill{min-height:2.5rem}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-none .inj-facts{display:flex;padding-left:0}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-none .inj-facts>*+*::before{content:"\00b7";margin-right:0.25rem;color:var(--text-muted)}
+  /* A ruled-out man: his name on the first line, his word and position on the second, so neither runs under the buttons. */
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out{grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:0.375rem;row-gap:0;align-items:center}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-who{display:contents}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-logo{grid-column:1;grid-row:1 / span 2}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-name{grid-column:2 / 4;grid-row:1;white-space:nowrap}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-badge{grid-column:2;grid-row:2;justify-self:start}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-facts{grid-column:3;grid-row:2}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-set{grid-column:4;grid-row:1 / span 2}
+  /* GM: the games four across; a backup's name takes a finger. */
+  html body #gm-panel .gm-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  html body #gm-panel .gm-game{padding-left:0;padding-right:0}
+  html body #gm-panel .gm-col li .gm-name[data-card-id]{position:relative}
+  html body #gm-panel .gm-col li .gm-name[data-card-id]::after{content:"";position:absolute;inset:-0.6875rem 0}
+  html body #gm-panel .gm-foot>.gm-who{min-height:2.5rem}
+  html body #gm-panel .gm-foot [data-card-id]{display:inline-flex;align-items:center;min-height:2.5rem}
 }

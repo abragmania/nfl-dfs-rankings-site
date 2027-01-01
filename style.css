@@ -3227,8 +3227,16 @@ html body :is(#injuries-panel, #sd-injuries-panel) .inj-search::placeholder { co
   :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-set { margin-left: 0.5rem; }
   :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-badge { padding: 0 0.125rem; font-size: 0.6875rem; }
 }
-/* A narrow screen's one-line Out row has no room for his word; his name keeps the hover. */
-@media (max-width: 1180px) { :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-badge { display: none; } }
+/* A narrow screen's one-line Out row shows his word too; a long name gives up the room, never the word. */
+@media (max-width: 1180px) {
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-who { min-width: 0; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-badge { flex: none; }
+}
+/* Above a phone the row shows his price: position and price take their own width, so the name is what cuts and the price stays clear of the buttons. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-out { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
 /* In narrower cards (and on a phone) a "no status" man's figures go under his name, where his badge leaves them no room beside it. */
 @media (max-width: 1830px) {
   html body :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-none { grid-template-columns: minmax(0, 1fr) auto; }

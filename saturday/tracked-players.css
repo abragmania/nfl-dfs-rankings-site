@@ -17,7 +17,7 @@ html.side-page[data-theme="navy"] { --bg: #070b18; --bg-elevated: #0c1224; --bg-
 .side-page .title { font-size: 1.1875rem; }
 .side-page :is(.sources-btn, .theme-toggle-btn, .chip, .filter-search input) { box-sizing: border-box; height: 1.875rem; border-radius: 0; font-size: 0.75rem; font-weight: 700; line-height: 1; }
 .side-page .sources-btn { display: inline-flex; align-items: center; padding: 0 0.625rem; text-decoration: none; }
-.side-page .theme-toggle-btn { width: 1.875rem; padding: 0; }
+.side-page .theme-toggle-btn { width: auto; padding: 0 0.625rem; } /* holds the theme's word */
 .side-page .chip { background: none; padding: 0 0.625rem; color: var(--text); border-color: color-mix(in srgb, var(--text) 24%, var(--bg)); }
 .side-page .chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .side-page .filter-search input { border: 1px solid color-mix(in srgb, var(--text) 24%, var(--bg)); }
@@ -149,4 +149,25 @@ html.side-page[data-theme="navy"] { --bg: #070b18; --bg-elevated: #0c1224; --bg-
   .tp-narrow { display: inline; }
   .tp-table td.tp-name { white-space: normal; overflow-wrap: anywhere; }
   .tp-sep { display: none; }
+  /* 40px to tap: the buttons and chips, and every row, whose whole Mark cell marks. */
+  .side-page :is(.sources-btn, .theme-toggle-btn, .chip, .filter-search input) { height: 2.5rem; min-height: 2.5rem; }
+  .tp-table td { height: 2.5rem; }
+  .tp-table .tp-col-mark { width: 2.5rem; }
+  .tp-mark input { width: 1.25rem; height: 1.25rem; }
+  /* "Top 100" on one line; its chip above carries the count. */
+  .tp-table .tp-col-top100 { width: 4rem; }
+  .tp-table th.tp-col-top100 { font-size: 0; white-space: nowrap; }
+  .tp-table th.tp-col-top100::after { content: "Top 100"; font-size: var(--fs-sm); }
+}
+/* An iPad: the table stops at its cap, so a name and its rank stay together, and the column titles wrap instead of being cut. */
+@media (pointer: coarse) and (min-width: 701px) and (max-width: 1400px) {
+  .tp-wrap { max-width: 60rem; margin: 0; } /* wide enough that the search box stays on the chips' row */
+  .tp-table th { white-space: normal; }
+  .tp-table .tp-col-yes { width: 7.5rem; }
+}
+/* An iPad upright: the theme button stays on the title's row, and the search box shares the second filter row with Hide marked. */
+@media (pointer: coarse) and (min-width: 701px) and (max-width: 920px) {
+  .side-page .header-top { flex-wrap: nowrap; }
+  .side-page .slate-line { flex: 1 1 0; min-width: 0; white-space: normal; }
+  .tp-sep { flex-basis: 100%; height: 0; margin: 0; }
 }

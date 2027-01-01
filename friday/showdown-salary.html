@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Showdown salary used - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=c0aaa09b72" />
+  <link rel="stylesheet" href="style.css?v=4430e48c4a" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
@@ -35,7 +35,7 @@
     .side-page .sd-band-text { font-size: 1.1875rem; font-weight: 700; }
     .side-page :is(.sources-btn, .theme-toggle-btn, .chip, #su-night) { box-sizing: border-box; height: 1.875rem; border-radius: 0; font-size: 0.75rem; font-weight: 700; line-height: 1; }
     .side-page .sources-btn { display: inline-flex; align-items: center; padding: 0 0.625rem; text-decoration: none; }
-    .side-page .theme-toggle-btn { width: 1.875rem; padding: 0; }
+    .side-page .theme-toggle-btn { width: auto; padding: 0 0.625rem; } /* holds the theme's word */
     .side-page .chip { background: none; padding: 0 0.625rem; color: var(--text); border-color: color-mix(in srgb, var(--text) 24%, var(--bg)); }
     .side-page .chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     /* The night select, drawn as the app's slate picker: amber border, tint, text and caret. */
@@ -53,6 +53,12 @@
     .su-pct { color: var(--text); }
     .su-head { margin: var(--sp-4) 0 var(--sp-2); }
     .su-source { margin: var(--sp-3) 0 0; }
+    /* The two figure columns' titles: a phone only, on the row's own grid. */
+    .su-cols { display: none; }
+    @media (max-width: 700px) {
+      .su-cols { display: grid; grid-template-columns: 10.625rem minmax(0, 1fr) 5rem 3.75rem; gap: var(--sp-3); color: var(--text-muted); font-size: var(--fs-base); text-align: right; }
+      .side-page :is(.sources-btn, .theme-toggle-btn, .chip, #su-night) { height: 2.5rem; min-height: 2.5rem; }
+    }
     /* Desktop: each bar's figures sit right after it; the all-nights view has no counts, so that column takes no room. */
     @media (min-width: 701px) {
       .su-row { display: flex; }
@@ -182,7 +188,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./site/storage-ns.js?v=c0aaa09b72","./js/showdown/salary-used.js?v=c0aaa09b72"]);
+startPage(["./site/storage-ns.js?v=4430e48c4a","./js/showdown/salary-used.js?v=4430e48c4a"]);
 </script>
 </body>
 </html>

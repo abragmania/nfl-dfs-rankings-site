@@ -5,7 +5,7 @@
 // the Showdown Optimizer (./optimizer.js, Adam 2026-10-19) and drive its one Build (optimizer standard A13, round 3: the old one-lineup Build, which ignored
 // locks and excludes and replaced the placed men, is folded into it). The Optimizer's band heads the left column, its Build row ends it, and its batch is
 // drawn full width below both columns, above the saved lineups.
-import { getShowdownLineups, postShowdownLineup, deleteShowdownLineup } from "./api.js?v=b7cce0846d";
+import { getShowdownLineups, postShowdownLineup, deleteShowdownLineup } from "./api.js?v=a7255a0152";
 import {
   poolHtml,
   poolVisibleRows,
@@ -17,9 +17,9 @@ import {
   poolMarksLive,
   poolViewFor,
   poolOutIds,
-} from "./pool.js?v=b7cce0846d";
-import { watchPoolMoves } from "../toast.js?v=b7cce0846d"; // NBA parity batch 5: the `Moved to Out` / `Moved to In` toast // the one player pool, the Rankings table with both roles on each row (Adam 2026-10-26)
-import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "../pick-rows.js?v=b7cce0846d"; // click-to-pick, the one wiring classic's Optimizer shares (D81)
+} from "./pool.js?v=a7255a0152";
+import { watchPoolMoves } from "../toast.js?v=a7255a0152"; // NBA parity batch 5: the `Moved to Out` / `Moved to In` toast // the one player pool, the Rankings table with both roles on each row (Adam 2026-10-26)
+import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "../pick-rows.js?v=a7255a0152"; // click-to-pick, the one wiring classic's Optimizer shares (D81)
 // The Showdown Optimizer (Adam 2026-10-19, sketch A): its band over the builder, its Make row under it, its batch full width below, its controls on the pool rows.
 import {
   syncOptimizer,
@@ -41,35 +41,35 @@ import {
   refreshBuildNotice,
   optimizerTabFor,
   dropFullRefusal,
-} from "./optimizer.js?v=b7cce0846d";
-import { closeSettingsFold } from "./stacks-view.js?v=b7cce0846d";
-import { findKept, newestKept, onKeptChange } from "./lineups-store.js?v=b7cce0846d"; // the Lineups tab's kept builds: a built card's Load reads its lineup from here
-import { gameTileHtml } from "./game-tile.js?v=b7cce0846d"; // an iPad shows the game's line at the panel's head: the filter bar has no room for it in two rows
-import { openShowdownTabKey } from "./lineups-nav.js?v=b7cce0846d"; // a Load goes back to the Optimizer tab, where the working lineup is
-import { lineupModeOf } from "../lineup-cash.js?v=b7cce0846d";
-import { loadModeSwitch } from "./lineups-load-mode.js?v=b7cce0846d";
-import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./pool-edit.js?v=b7cce0846d"; // B2, B3: the star, the typed Proj and Own
-import { editCtxFor, rowErrorIn } from "./pool-edit-ctx.js?v=b7cce0846d"; // what those cells write through, and a row's red message
+} from "./optimizer.js?v=a7255a0152";
+import { closeSettingsFold } from "./stacks-view.js?v=a7255a0152";
+import { findKept, newestKept, onKeptChange } from "./lineups-store.js?v=a7255a0152"; // the Lineups tab's kept builds: a built card's Load reads its lineup from here
+import { gameTileHtml } from "./game-tile.js?v=a7255a0152"; // an iPad shows the game's line at the panel's head: the filter bar has no room for it in two rows
+import { openShowdownTabKey } from "./lineups-nav.js?v=a7255a0152"; // a Load goes back to the Optimizer tab, where the working lineup is
+import { lineupModeOf } from "../lineup-cash.js?v=a7255a0152";
+import { loadModeSwitch } from "./lineups-load-mode.js?v=a7255a0152";
+import { wirePoolEdits, takePoolEdit, restorePoolEdit } from "./pool-edit.js?v=a7255a0152"; // B2, B3: the star, the typed Proj and Own
+import { editCtxFor, rowErrorIn } from "./pool-edit-ctx.js?v=a7255a0152"; // what those cells write through, and a row's red message
 import {
   takeOpenLimit,
   restoreOpenLimit,
   limitRefusals,
   dropOlderLimitRefusals,
   noteLimitPress,
-} from "../limit-box.js?v=b7cce0846d"; // A3: the pool's Min % and Max % boxes survive a redraw; a refused text is held
-import { handBuild } from "../lineup-builds.js?v=b7cce0846d";
-import { panelOnlyText } from "../row-message.js?v=b7cce0846d";
-import { statusBlockHtml, messageRowShown as messageRowShownIn, BUILD_STATUS_ID } from "./lineup-status.js?v=b7cce0846d"; // A14: the status block and the click's message beside its pool row
-import { requestFailureText } from "./read-json.js?v=b7cce0846d";
-import { lineupHeadHtml, saveRowHtml } from "./lineup-look.js?v=b7cce0846d"; // the working lineup's head and the Save row, the classic panel's (2026-11-13)
-import { slotsHtml as slotsMarkup, repaintSlots } from "./lineup-slots.js?v=b7cce0846d"; // the six slots' markup and figure repaint (Adam 2026-10-21 Q3 option A split)
-export { slotPlayerHtml } from "./lineup-slots.js?v=b7cce0846d"; // tests import it from here
+} from "../limit-box.js?v=a7255a0152"; // A3: the pool's Min % and Max % boxes survive a redraw; a refused text is held
+import { handBuild } from "../lineup-builds.js?v=a7255a0152";
+import { panelOnlyText } from "../row-message.js?v=a7255a0152";
+import { statusBlockHtml, messageRowShown as messageRowShownIn, BUILD_STATUS_ID } from "./lineup-status.js?v=a7255a0152"; // A14: the status block and the click's message beside its pool row
+import { requestFailureText } from "./read-json.js?v=a7255a0152";
+import { lineupHeadHtml, saveRowHtml } from "./lineup-look.js?v=a7255a0152"; // the working lineup's head and the Save row, the classic panel's (2026-11-13)
+import { slotsHtml as slotsMarkup, repaintSlots } from "./lineup-slots.js?v=a7255a0152"; // the six slots' markup and figure repaint (Adam 2026-10-21 Q3 option A split)
+export { slotPlayerHtml } from "./lineup-slots.js?v=a7255a0152"; // tests import it from here
 // The saved-lineups view lives in ./lineup-saved.js (state stays here); the two pure helpers keep their old exports from this module.
-import { findRow, FLEX_COUNT, savedLineupCardHtml as savedCardHtml, cardPutGuard } from "./lineup-saved.js?v=b7cce0846d";
-import { computeTotals, workingTotalsHtml } from "./working-totals.js?v=b7cce0846d"; // A11: the working lineup's totals (moved out to keep this file under its cap)
+import { findRow, FLEX_COUNT, savedLineupCardHtml as savedCardHtml, cardPutGuard } from "./lineup-saved.js?v=a7255a0152";
+import { computeTotals, workingTotalsHtml } from "./working-totals.js?v=a7255a0152"; // A11: the working lineup's totals (moved out to keep this file under its cap)
 export { computeTotals, workingTotalsHtml }; // tests import them from here
-import { onSitePage } from "../tabs.js?v=b7cce0846d"; // the public site marks the page is-site: only a card saved on this device draws a letter select there (an app lineup's letter is changed in the app)
-export { savedLineupSlotHtml, savedProjTotal } from "./lineup-saved.js?v=b7cce0846d";
+import { onSitePage } from "../tabs.js?v=a7255a0152"; // the public site marks the page is-site: only a card saved on this device draws a letter select there (an app lineup's letter is changed in the app)
+export { savedLineupSlotHtml, savedProjTotal } from "./lineup-saved.js?v=a7255a0152";
 import {
   syncSwaps,
   swapsPanelHtml,
@@ -79,11 +79,11 @@ import {
   setSwapsRefusal,
   swapsBetterCount,
   swapsButtonHtml,
-} from "./lineup-swaps.js?v=b7cce0846d"; // the uniqueness swaps, in the left column beside the lineup (Adam 12-24); C22: a click on a swap makes it
-import { leftColumnHtml, paintLeftView, lineupKey, seatsFilled, nextLeftView, pickLeftView } from "./left-view.js?v=b7cce0846d";
-import { syncMeter, meterStripHtml, playerFigures } from "./lineup-meter.js?v=b7cce0846d"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
-import { workingHintHtml, cardHintHtml, observeHints, hintLineup, onHintLoad } from "./gpp-hint.js?v=b7cce0846d"; // the GPP hint: a better lineup of the same shape, only told (Adam 12:55 PM 12-24)
-import { openFrontierBody } from "./frontier-body.js?v=b7cce0846d"; // the meter's "just as unique at" line: the GPP tab's rules with nobody held (Adam 12-29)
+} from "./lineup-swaps.js?v=a7255a0152"; // the uniqueness swaps, in the left column beside the lineup (Adam 12-24); C22: a click on a swap makes it
+import { leftColumnHtml, paintLeftView, lineupKey, seatsFilled, nextLeftView, pickLeftView } from "./left-view.js?v=a7255a0152";
+import { syncMeter, meterStripHtml, playerFigures } from "./lineup-meter.js?v=a7255a0152"; // uniqueness / projection strip under the slots; every figure on the screen is the served board's (Adam 2026-10-20)
+import { workingHintHtml, cardHintHtml, observeHints, hintLineup, onHintLoad } from "./gpp-hint.js?v=a7255a0152"; // the GPP hint: a better lineup of the same shape, only told (Adam 12:55 PM 12-24)
+import { openFrontierBody } from "./frontier-body.js?v=a7255a0152"; // the meter's "just as unique at" line: the GPP tab's rules with nobody held (Adam 12-29)
 import {
   fillAskHtml,
   fillPanelHtml,
@@ -92,17 +92,17 @@ import {
   fillModeOf,
   onFillClicks,
   setFillContext,
-} from "./gpp-fill.js?v=b7cce0846d"; // GPP fill the rest: optimal to unique around his locks (Adam 1:30 PM 12-24)
-import { lineupReadHtml } from "./lineup-read.js?v=b7cce0846d"; // the "Lineup read" sentences under the meter (Adam 2026-10-29 5:10 PM: "just make it not suck")
-import { showBand } from "../show-band.js?v=b7cce0846d"; // A12, A15: a Load brings the whole band into view
-import { focusOpenRename } from "../rename-focus.js?v=b7cce0846d"; // the rename box: focused and selected on open
-import { saveView } from "./view-memory.js?v=b7cce0846d"; // A9: the pool's filters and sort, per game
-import { loadTabSeats, showTabSeats, dropGoneFromTabs, saveTabSeats } from "./tab-seats.js?v=b7cce0846d"; // the GPP and Cash tabs' own lineups: the seats on screen are the tab on screen's
-import { onConfirmDismiss } from "../confirm-inline.js?v=b7cce0846d"; // B13, C11: Esc and a click outside close an open confirm
-import { notDeletedText, canDeleteSaved } from "../delete-words.js?v=b7cce0846d"; // A12: the one sentence a failed delete leaves, the classic Optimizer's words; the site's app lineups have no Delete
-import { isAlreadySavedAnswer, alreadySavedText, loadedText, releasedInHead } from "../save-outcome.js?v=b7cce0846d"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
-import { wireStaleMessages } from "../stale-messages.js?v=b7cce0846d"; // item 17: a one-shot message goes at the next click on any control
-import { wireSavedActions } from "./lineups-saved-wire.js?v=b7cce0846d"; // A12: Download DK CSV for the saved lineups ticked, rename, the letter, Delete and Load: the saved cards' wiring, on the Lineups tab
+} from "./gpp-fill.js?v=a7255a0152"; // GPP fill the rest: optimal to unique around his locks (Adam 1:30 PM 12-24)
+import { lineupReadHtml } from "./lineup-read.js?v=a7255a0152"; // the "Lineup read" sentences under the meter (Adam 2026-10-29 5:10 PM: "just make it not suck")
+import { showBand } from "../show-band.js?v=a7255a0152"; // A12, A15: a Load brings the whole band into view
+import { focusOpenRename } from "../rename-focus.js?v=a7255a0152"; // the rename box: focused and selected on open
+import { saveView } from "./view-memory.js?v=a7255a0152"; // A9: the pool's filters and sort, per game
+import { loadTabSeats, showTabSeats, dropGoneFromTabs, saveTabSeats } from "./tab-seats.js?v=a7255a0152"; // the GPP and Cash tabs' own lineups: the seats on screen are the tab on screen's
+import { onConfirmDismiss } from "../confirm-inline.js?v=a7255a0152"; // B13, C11: Esc and a click outside close an open confirm
+import { notDeletedText, canDeleteSaved } from "../delete-words.js?v=a7255a0152"; // A12: the one sentence a failed delete leaves, the classic Optimizer's words; the site's app lineups have no Delete
+import { isAlreadySavedAnswer, alreadySavedText, loadedText, releasedInHead } from "../save-outcome.js?v=a7255a0152"; // a Save of a lineup already saved says where it is, never refuses (Adam 6:30 PM 11-09)
+import { wireStaleMessages } from "../stale-messages.js?v=a7255a0152"; // item 17: a one-shot message goes at the next click on any control
+import { wireSavedActions } from "./lineups-saved-wire.js?v=a7255a0152"; // A12: Download DK CSV for the saved lineups ticked, rename, the letter, Delete and Load: the saved cards' wiring, on the Lineups tab
 // The working lineup, its click rules, Lock/Unlock, Clear lineup and the saved-or-not question: ./seats.js (split out to keep this file under its cap).
 import {
   state,
@@ -121,9 +121,9 @@ import {
   rowIdOf,
   lockedSeatPositions,
   swapLockRefusal,
-} from "./seats.js?v=b7cce0846d";
+} from "./seats.js?v=a7255a0152";
 export { pickPoolRow, lineupPicks };
-import { paintLineupStrip, parkSdBar, seatSdBar, watchBarWidth, switchOverList } from "../lineup-strip.js?v=b7cce0846d";
+import { paintLineupStrip, parkSdBar, seatSdBar, watchBarWidth, switchOverList } from "../lineup-strip.js?v=a7255a0152";
 
 // The tablet layout's pieces outside the redraw: the filter bar (moved onto the list up to 1830 wide), its lineup strip, and whether
 // the stacked Optimizer panel is open (closed until he opens it, so the list comes first).

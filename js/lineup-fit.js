@@ -6,7 +6,7 @@
 //
 // Classic: slots QB, RB, RB, WR, WR, WR, TE, FLEX, DST (FLEX takes an RB, WR or TE). Showdown: one Captain (1.5x salary) and five FLEX,
 // any man in any seat.
-import { money } from "./format.js?v=b7cce0846d";
+import { money } from "./format.js?v=a7255a0152";
 
 export const FLEX_POSITIONS = Object.freeze(["RB", "WR", "TE"]);
 /** The one refusal of seating a man when every seat is filled. His row stays live (not greyed): only the seating is refused. */

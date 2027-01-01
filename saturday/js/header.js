@@ -1,13 +1,13 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=44594d3926";
-import { wireSlateDrawer } from "./slate-drawer.js?v=44594d3926";
-import { uploadCsv, isSampleMode } from "./api.js?v=44594d3926";
-import { routeDkUpload } from "./dk-csv-kind.js?v=44594d3926";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=44594d3926";
-import { slateTileText } from "./state.js?v=44594d3926";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=44594d3926";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=0e2f00d534";
+import { wireSlateDrawer } from "./slate-drawer.js?v=0e2f00d534";
+import { uploadCsv, isSampleMode } from "./api.js?v=0e2f00d534";
+import { routeDkUpload } from "./dk-csv-kind.js?v=0e2f00d534";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=0e2f00d534";
+import { slateTileText } from "./state.js?v=0e2f00d534";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=0e2f00d534";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -641,12 +641,11 @@ function currentTheme() {
   return themeOrDefault(document.documentElement.getAttribute("data-theme")); // NBA parity batch 13: Dark, Light or Navy; anything else reads as Dark
 }
 
-// NBA parity batch 13: the one-button toggle (Salary used and Tracked pages) goes round the three themes; its glyph is the theme a click goes to (sun = Light, moon = Navy, dot = Dark).
-const TOGGLE_GLYPH = Object.freeze({ dark: "●", light: "☀", navy: "☽" });
-
+// NBA parity batch 13: the one-button toggle (Salary used and Tracked pages) goes round the three themes; it names the theme a click goes to,
+// in the app switch's words (a sun glyph at the button's size read as an asterisk).
 function paintThemeToggle(btn) {
   const next = nextTheme(currentTheme());
-  btn.textContent = TOGGLE_GLYPH[next];
+  btn.textContent = themeLabel(next);
   btn.title = `Switch to the ${themeLabel(next)} theme`;
 }
 

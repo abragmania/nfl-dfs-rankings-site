@@ -1,10 +1,10 @@
 // The top of the chosen team's side of the "Team by week" screen: who it is, this week's matchup pairs, and the line
 // under them that says a hovered week in plain figures, or the card of a pinned one.
-import { escapeHtml } from "./format.js?v=b7cce0846d";
-import { teamLogoHtml } from "./player-row.js?v=b7cce0846d";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=b7cce0846d";
-import { MEASURE, betterFor, cellFigure, matchups, standings, unitRows, versus } from "./team-weeks-core.js?v=b7cce0846d";
-import { UNITS, badge, diffFigure, figure, ordinal, place, qbLine, qbText, statInfo } from "./team-weeks-parts.js?v=b7cce0846d";
+import { escapeHtml } from "./format.js?v=a7255a0152";
+import { teamLogoHtml } from "./player-row.js?v=a7255a0152";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=a7255a0152";
+import { MEASURE, betterFor, cellFigure, matchups, standings, unitRows, versus } from "./team-weeks-core.js?v=a7255a0152";
+import { UNITS, badge, diffFigure, figure, ordinal, place, qbLine, qbText, statInfo } from "./team-weeks-parts.js?v=a7255a0152";
 
 function thisWeekHtml(ctx) {
   const week = matchups(ctx.data, ctx.team, ctx.side);
@@ -23,7 +23,7 @@ function thisWeekHtml(ctx) {
       return `<button type="button" class="tw-pairbox${lit}" data-f="pair-${p.key}" data-pair="${p.key}" title="${escapeHtml(`${ctx.team} ${p.unit} against ${next.opp} ${p.their}, ${said}. Season ranks, 1st is best`)}"><span class="tw-pairname"><span>${p.unit}</span><span>${p.their}</span></span><span class="tw-pairranks">${rank(p.mine, mine)}<i>v</i>${rank(p.theirs, theirs)}</span></button>`;
     })
     .join("");
-  return `<div class="tw-vsweek"><div class="tw-vshead"><small>This week</small><span>${next.home ? "vs" : "@"} ${teamLogoHtml(next.opp, "tw-logo", 32) || escapeHtml(next.opp)}</span></div>${items}</div>`;
+  return `<div class="tw-vsweek"><div class="tw-vshead"><small>Week ${next.week}</small><span>${next.home ? "vs" : "@"} ${teamLogoHtml(next.opp, "tw-logo", 32) || escapeHtml(next.opp)}</span></div>${items}</div>`;
 }
 
 export function titleHtml(ctx, canGoBack) {
