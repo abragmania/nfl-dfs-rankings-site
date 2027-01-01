@@ -1,10 +1,10 @@
 // The working lineup's totals (moved unchanged out of ./lineup.js to keep that file under its cap, PROJECT.md Watch "SPLITS"; lineup.js re-exports both).
-import { lookTotals } from "../look-adapter.js?v=e7a95eea8e";
-import { lookCapHtml } from "../look-row.js?v=e7a95eea8e"; // the classic working lineup's totals line, the one copy (2026-11-13)
-import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=e7a95eea8e";
-import { showdownPerSpotText, shownTotal } from "../totals.js?v=e7a95eea8e";
-import { playerFigures } from "./lineup-meter.js?v=e7a95eea8e";
-import { state } from "./seats.js?v=e7a95eea8e";
+import { lookTotals } from "../look-adapter.js?v=6e12ecb4ab";
+import { lookCapHtml } from "../look-row.js?v=6e12ecb4ab"; // the classic working lineup's totals line, the one copy (2026-11-13)
+import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=6e12ecb4ab";
+import { showdownPerSpotText, shownTotal } from "../totals.js?v=6e12ecb4ab";
+import { playerFigures } from "./lineup-meter.js?v=6e12ecb4ab";
+import { state } from "./seats.js?v=6e12ecb4ab";
 
 /**
  * Salary used, salary left and total projection of the placed players (`picked` = {cpt, flex}, the panel's state by

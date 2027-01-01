@@ -580,3 +580,96 @@
   html body #gm-panel .gm-foot>.gm-who{min-height:2.5rem}
   html body #gm-panel .gm-foot [data-card-id]{display:inline-flex;align-items:center;min-height:2.5rem}
 }
+/* A phone's Lineups tab reads at 14px or more (R104), both slates. !important, as in the Optimizer's block above. */
+@media (max-width:599px){
+  /* The bar over the cards: the summary line, views, Sort, Mode, the ticked and bulk buttons, starred players, Exposure. */
+  html body #lineups :is(.lt-top button,.lt-top button span,.lt-lf,.lt-bar button,.lt-bar button b,.lt-bar em,.lt-ticked span,.lt-stars .stc,.lt-stars .stc>*,.lt-stars .stc button,button.lt-extog,button.lt-more),
+  html body #lineups .lt-sum :is(small,b),
+  html body #lineups .lt-bh>:is(b,button),
+  /* The cards: head, column heads, rows, totals, the swap list. */
+  html body #lineups .lc :is(.lch,.lch *,.lt-at,.lt-at>*:not(input,select),.crow>span,.crow>span *,.crow .sn *,.capt>span,.lt-med>span,.lt-read,.lt-read *,.swl,.swl *),
+  html body #sd-lineups-panel :is(.sdl-bar button,.sdl-bar button b,.sdl-bar span,.sdl-bar em,.spbar em,.spbar button,.spbar label),
+  html body #sd-lineups-panel :is(.sdl-mini,.sdl-build-title,.saved-lineup-card-head>*:not(input,select),.saved-lineup-card-head button),
+  html body #sd-lineups-panel :is(.saved-lineup-actions,.opt-card-actions) :is(button,span,i,.saved-lineup-confirm),
+  html body #sd-lineups-panel .sd-look :is(.crow>span,.crow>span *,.crow .sn *),
+  html body #sd-lineups-panel :is(.lt-fig>i,.sd-kf>i,.spmenu button,.spmenu button *),
+  /* Exposure. */
+  html body #lineups .lt-ex *,
+  html body #sd-lineups-panel .opt-exposure :is(.opt-sub,.opt-exp-filter span,.opt-exp-filter button,th,td,td *),
+  /* Compare. */
+  html body :is(#lineups,#sd-lineups-panel) .cp :is(h3,.cp-n,.cp-clear,th,th *,td,td *,.cp-cap,.cp-cap *,.cp-all,.cp-all *),
+  html body :is(#lineups,#sd-lineups-panel) .cp td::before{font-size:0.875rem!important}
+  /* The views' words fit on one row at 14px. */
+  html body #lineups .lt-bar .lt-tabs>button{padding-left:0.5rem;padding-right:0.5rem}
+  /* A card row: the figure columns are as wide as their longest figure and the name gives the room. */
+  html body .nl #lineups .lc{padding-left:0.1875rem;padding-right:0.1875rem}
+  html body #lineups .lc .crow.lead.lr{grid-template-columns:2rem 1.125rem minmax(0,1fr) 3rem 2.125rem 3.125rem!important;column-gap:0.0625rem!important}
+  html body #lineups .lc .crow.lead.lr:has(>.swp){grid-template-columns:2rem 1.125rem minmax(0,1fr) 1.125rem 3rem 2.125rem 3.125rem!important}
+  html body #lineups .lc .crow.lead.lr>.sl{letter-spacing:-0.04em}
+  html body #lineups .lc .crow.lead .logo{width:1.125rem;height:1.125rem}
+  /* The name stands clear of its logo, and the SAL title of PROJ. */
+  html body #lineups .lc .crow.lead>.sn{padding-left:0.125rem}
+  html body #lineups .lc .lrh.crow.lead>.ss{padding-right:0.25rem}
+  html body .nl #lineups .lc .crow.lead.lr .sn1{column-gap:0.1875rem}
+  html body .nl #lineups .lc .crow.lead.lr .sn1 :is(.pn,.gmx){letter-spacing:-0.025em}
+  html body #lineups .lc .crow.lead .sn1 .gmx{margin-left:auto;padding-left:0}
+  html body #lineups .lc .crow.lead .so .miss{margin-left:0.25rem;letter-spacing:-0.04em}
+  /* The note on how a lineup was made is quiet words, not a chip. */
+  html body .nl #lineups .lt-at .lt-badge[title="How this lineup was made"]{border:0;padding:0}
+  /* Compare: the logo and its name stay together (a name too long wraps beside the logo), in a column wide enough for both; the stack and the difference span two columns, so each label is one line. */
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l tbody tr{grid-template-columns:2.375rem 9rem 6.25rem minmax(0,1fr)}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-scroll.cp-tbox{width:100%}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l tbody td.c-lo{grid-column:2;padding-right:0;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;column-gap:0.125rem}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l tbody td:is(.c-stack,.c-diff){grid-column:3 / -1}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l tbody td.c-q{grid-column:2}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l td:is(.c-lo)::before{flex:0 0 100%}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l td.c-lo>.logo{flex:0 0 auto}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l td.c-lo>.cp-nm{flex:0 1 auto;min-width:0;max-width:calc(100% - 1.5rem)}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l td.c-lo .pn{white-space:normal;text-align:left}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l td.c-lo>.cp-pc{flex:0 0 100%}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-l td::before{font-weight:400;letter-spacing:-0.04em}
+  /* A Showdown Sort or Mode chip stays a finger wide with its padding taken in. */
+  html body #sd-lineups-panel .sdl-group button{min-width:2.5rem}
+  html body #sd-lineups-panel .sd-look .crow.lead.lr{grid-template-columns:2.125rem 1.25rem minmax(0,1fr) 3.625rem 2.25rem 3.125rem!important;column-gap:0.125rem!important}
+  /* Every card row is one line: a name that does not fit shows its short form (fitNames), never a second line. */
+  html body :is(#lineups,#sd-lineups-panel .sd-look) .crow.lead.lr .sn1{flex-wrap:nowrap;column-gap:0.25rem;line-height:1.15}
+  html body :is(#lineups,#sd-lineups-panel .sd-look) .crow.lead.lr .sn1 .pn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;line-height:1.15}
+  html body :is(#lineups,#sd-lineups-panel .sd-look) .crow.lead>:is(.ss,.sp,.so){white-space:nowrap}
+  html body :is(#lineups,#sd-lineups-panel .sd-look) .lrh.crow.lead>span{letter-spacing:0}
+  /* A saved card's header wraps rather than runs off. */
+  html body #sd-lineups-panel .saved-lineup-card-head{flex-wrap:wrap;row-gap:0.25rem}
+  /* The Showdown's Sort chips and the tick bar's buttons keep their rows at 14px. */
+  html body #sd-lineups-panel :is(.sdl-group button,.dk-download button){padding-left:0.25rem;padding-right:0.25rem}
+  /* The bulk buttons, the swap list's, Clear ticks, the spot chip and its menu take a finger; Compare's heading wraps, so Clear ticks stays on the screen. */
+  html body .nl #lineups .lt-bulk button.sm,
+  html body .nl #lineups .lc .swl button.sm,
+  html body :is(#lineups,#sd-lineups-panel) .cp button.ol.sm.cp-clear,
+  html body #sd-lineups-panel :is(button.spchip,.spmenu button){box-sizing:border-box;min-height:2.5rem}
+  html body :is(#lineups,#sd-lineups-panel) .cp .cp-h3{flex-wrap:wrap;row-gap:0.25rem}
+  /* The swap list stays inside its card (its left margin pushed Close and Pick past the edge). */
+  html body .nl #lineups .lc .swl{margin-left:0;margin-right:0;min-width:0}
+  /* The swap list: its salary and projection stand over their differences. */
+  html body #lineups .lc .swr{grid-template-columns:minmax(0,1fr) 3.75rem 3rem auto}
+  html body #lineups .lc .swr>:is(.sws,.swp2){white-space:normal;text-align:right}
+  html body #lineups .lc .swr>:is(.sws,.swp2)>em{display:block}
+  /* Exposure: the first column holds "Exposure" and a count at 14px. */
+  html body #lineups .lt-ex .ext tr{grid-template-columns:minmax(0,1.8fr) repeat(4,minmax(0,1fr))}
+  /* The Showdown's: the name and its Salary, Proj and Value on one line, the shares under it, each on its own widths so no figure touches the next. */
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr{display:flex;flex-wrap:wrap;row-gap:0}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr::after{content:"";order:2;flex:0 0 100%}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:nth-child(3){order:1;flex:1 1 0}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:is(.opt-exp-salary,.ex-fig){order:1;flex:0 0 auto;padding-left:0.5rem!important;padding-right:0}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:nth-child(7){width:4.25rem}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:nth-child(8){width:2.625rem}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:nth-child(9){width:2.875rem}
+  /* A name too long beside its w/o wraps, so the Salary keeps its room. */
+  html body #sd-lineups-panel .opt-exp-table td.opt-exp-name .player-cell{gap:0.25rem;min-width:0}
+  html body #sd-lineups-panel .opt-exp-table td.opt-exp-name .player-name{min-width:0;white-space:normal;line-height:1.15;letter-spacing:-0.04em}
+  html body #sd-lineups-panel .opt-exp-table td.opt-exp-name .opt-wo-btn{margin-left:0}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:is(:nth-child(1),:nth-child(2)){order:3;flex:0 0 7.625rem;padding-right:0;letter-spacing:-0.04em}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:is(:nth-child(5),:nth-child(6)){order:3;flex:1 1 0;padding-left:0!important;padding-right:0}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) tr>:nth-child(6){flex:0 0 3.5rem;letter-spacing:-0.04em}
+  html body #sd-lineups-panel .opt-exp-table td.opt-exp-none:nth-child(1){padding-right:0.5rem}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) thead th:nth-child(5){padding-right:0.25rem!important}
+  html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) td.opt-exp-pct .opt-pick.opt-filter-btn{margin-left:0.5rem;padding:0;letter-spacing:-0.04em}
+}

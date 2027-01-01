@@ -1,8 +1,8 @@
 // The GM tab's six columns for one club (QB, RB, WR1, WR2, WR3, TE), from its NFLDepthCharts team file and the board's
 // rows. Pure, no DOM: gm-tab.js draws it. The depth order is theirs; salary, projection and Out are the app's board's.
-import { resolvePlayer } from "../server/playercard/resolve.js?v=e7a95eea8e";
-import { outForBuild } from "./out.js?v=e7a95eea8e";
-import { outReasonText } from "./table.js?v=e7a95eea8e";
+import { resolvePlayer } from "../server/playercard/resolve.js?v=6e12ecb4ab";
+import { outForBuild } from "./out.js?v=6e12ecb4ab";
+import { outReasonText } from "./table.js?v=6e12ecb4ab";
 
 export const GM_COLUMNS = Object.freeze(["QB", "RB", "WR1", "WR2", "WR3", "TE"]);
 const SKILL = new Set(["QB", "RB", "WR", "TE"]);
