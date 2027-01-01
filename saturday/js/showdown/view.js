@@ -13,10 +13,10 @@ import {
   postShowdownProjectionsPaste,
   supports,
   isShowdownSampleMode,
-} from "./api.js?v=ed73adc5a0";
-import { resetAllEnabled } from "../row-reset.js?v=ed73adc5a0";
-import { stickyHeights } from "../build-notice.js?v=ed73adc5a0"; // A15: the sticky stack's heights, the notice a layer of it
-import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=ed73adc5a0";
+} from "./api.js?v=16a0e8da6d";
+import { resetAllEnabled } from "../row-reset.js?v=16a0e8da6d";
+import { stickyHeights } from "../build-notice.js?v=16a0e8da6d"; // A15: the sticky stack's heights, the notice a layer of it
+import { stackPins, isUnboxed, pinHeads } from "../pin-list.js?v=16a0e8da6d";
 import {
   deleteShowdownOverrides,
   putShowdownOverrides,
@@ -24,21 +24,21 @@ import {
   optimizerTabFor,
   setTabSwitchGate,
   setBuildFinishedHook,
-} from "./optimizer.js?v=ed73adc5a0";
-import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=ed73adc5a0"; // Adam 2026-11-12: the Sources page's Player status card
-import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=ed73adc5a0"; // Part F: the GPP and Cash tabs' own boards
-import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=ed73adc5a0";
-import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=ed73adc5a0";
-import { renderInjuriesPanel } from "../injuries-tab.js?v=ed73adc5a0"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
-import { renderSourcesPage, sectionSources } from "../sources-page.js?v=ed73adc5a0";
-import { escapeHtml } from "../format.js?v=ed73adc5a0";
-import { store } from "../state.js?v=ed73adc5a0";
-import { sdShowAll, onSdShowAllChange } from "./show-all.js?v=ed73adc5a0"; // C24: the Showdown's own Show all players
-import { staleLineText, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=ed73adc5a0"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
-import { makeFilterDebounce } from "../filter-debounce.js?v=ed73adc5a0"; // the typed boxes wait out classic's 150 ms pause
-import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=ed73adc5a0"; // Adam 11-27 (NBA parity batch 4)
-import { syncExpandUi } from "../expand.js?v=ed73adc5a0";
-import { adjustScrollPanels } from "../scroll-panels.js?v=ed73adc5a0";
+} from "./optimizer.js?v=16a0e8da6d";
+import { delegateStatusClicks, statusPatch } from "../status-switch.js?v=16a0e8da6d"; // Adam 2026-11-12: the Sources page's Player status card
+import { makeTabBoards, otherTab, tabWord } from "./tab-boards.js?v=16a0e8da6d"; // Part F: the GPP and Cash tabs' own boards
+import { renderPills, renderSlateLine, paintSourcesLink, wireSourcesLink, modePillHtml } from "../header.js?v=16a0e8da6d";
+import { isSourcesTab, sourcesTabToOpen, onSitePage, INJURIES_TAB } from "../tabs.js?v=16a0e8da6d";
+import { renderInjuriesPanel } from "../injuries-tab.js?v=16a0e8da6d"; // Adam 1:08 PM 11-13: the Injuries tab, as classic's
+import { renderSourcesPage, sectionSources } from "../sources-page.js?v=16a0e8da6d";
+import { escapeHtml } from "../format.js?v=16a0e8da6d";
+import { store } from "../state.js?v=16a0e8da6d";
+import { sdShowAll, onSdShowAllChange } from "./show-all.js?v=16a0e8da6d"; // C24: the Showdown's own Show all players
+import { staleLineText, savedCopiesLine, selfCheckLines } from "../data-as-of.js?v=16a0e8da6d"; // item 7: one short stale line under the game line; Board, Injuries, Pulled and Lock are on the Sources page
+import { makeFilterDebounce } from "../filter-debounce.js?v=16a0e8da6d"; // the typed boxes wait out classic's 150 ms pause
+import { installSearchClear, searchClearParts, afterBuildClear } from "../search-clear.js?v=16a0e8da6d"; // Adam 11-27 (NBA parity batch 4)
+import { syncExpandUi } from "../expand.js?v=16a0e8da6d";
+import { adjustScrollPanels } from "../scroll-panels.js?v=16a0e8da6d";
 import {
   renderShowdownTabs,
   renderShowdownProjectionsPanel,
@@ -47,12 +47,12 @@ import {
   renderShowdownEntriesPanel,
   renderShowdownLineupsPanel,
   shownShowdownTab,
-} from "./tabs.js?v=ed73adc5a0";
-import { keptBuilds, onKeptChange } from "./lineups-store.js?v=ed73adc5a0"; // the Lineups tab's count and its redraw when a build is kept
-import { unseenCount, onNewChange } from "../new-lineups.js?v=ed73adc5a0";
-import { setTabOpener } from "./lineups-nav.js?v=ed73adc5a0";
-import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=ed73adc5a0";
-import { wireBarShowsPlayers } from "./left-view.js?v=ed73adc5a0";
+} from "./tabs.js?v=16a0e8da6d";
+import { keptBuilds, onKeptChange } from "./lineups-store.js?v=16a0e8da6d"; // the Lineups tab's count and its redraw when a build is kept
+import { unseenCount, onNewChange } from "../new-lineups.js?v=16a0e8da6d";
+import { setTabOpener } from "./lineups-nav.js?v=16a0e8da6d";
+import { repaintShowdownPool, showPlayersView, paintSdStrip } from "./lineup.js?v=16a0e8da6d";
+import { wireBarShowsPlayers } from "./left-view.js?v=16a0e8da6d";
 import {
   poolState,
   poolCountText,
@@ -61,8 +61,8 @@ import {
   poolMarkCounts,
   poolMarksLive,
   poolOnlyView,
-} from "./pool.js?v=ed73adc5a0";
-import { restoreView } from "./view-memory.js?v=ed73adc5a0"; // A9: the pool's filters and sort per game
+} from "./pool.js?v=16a0e8da6d";
+import { restoreView } from "./view-memory.js?v=16a0e8da6d"; // A9: the pool's filters and sort per game
 import {
   filterBarHtml,
   wireFilterBar,
@@ -71,10 +71,10 @@ import {
   restoreBarFocus,
   tabResetQuestion,
   paintMarkChips,
-} from "./filter-bar.js?v=ed73adc5a0"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
-import { figuresPillHtml } from "./figures-label.js?v=ed73adc5a0"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
-import { normalizeBoard } from "./board-shape.js?v=ed73adc5a0"; // the board's pure shaping (moved for the 600-line cap)
-import { wireShowdownPullNow } from "./pull-now.js?v=ed73adc5a0"; // NBA parity batch 2 item 4
+} from "./filter-bar.js?v=16a0e8da6d"; // the filter bar above the builder (the classic bar's rows: pool switch, team and position chips, search, salary range, Min Proj)
+import { figuresPillHtml } from "./figures-label.js?v=16a0e8da6d"; // the pill naming the sources this game's board reads (Adam 2026-10-20), kept in the header's hidden source-state box
+import { normalizeBoard } from "./board-shape.js?v=16a0e8da6d"; // the board's pure shaping (moved for the 600-line cap)
+import { wireShowdownPullNow } from "./pull-now.js?v=16a0e8da6d"; // NBA parity batch 2 item 4
 
 const state = {
   activeTab: "lineup", // the Optimizer (the Rankings tab is retired, tabs.js RETIRED_SHOWDOWN_TABS)
@@ -130,9 +130,9 @@ let boardShownHook = null;
 export function setBoardShownHook(fn) {
   boardShownHook = typeof fn === "function" ? fn : null;
 }
-/** The game of the board on screen as the switch names it ("WAS@NYG"), or null before a board is read. */
-export const showdownGameLabel = () => {
-  const g = state.board?.game;
+/** The game `key` as the switch names it ("WAS@NYG"), or null while its board is not the one held (the last game's teams are never put on another key). */
+export const showdownGameLabel = (key) => {
+  const g = state.boardKey === key ? state.board?.game : null;
   return g?.gameId ?? (g?.away && g?.home ? `${g.away}@${g.home}` : null);
 };
 export const showdownBoardAsOf = () => state.board?.generatedAt ?? null;
@@ -160,20 +160,13 @@ const els = {
   entriesPanel: document.getElementById("sd-entries-panel"),
   lineupsPanel: document.getElementById("sd-lineups-panel"), // the Lineups tab (lineups-screen.js)
   emptyState: document.getElementById("sd-empty-state"),
-  foot: document.getElementById("sd-foot-note"), // the page's foot: the details of a board the site could not read (G64)
 };
 
-const MISSING_ON_SITE = "This game's board is not on the site.";
-/** The site has no copy of this game's board: a hash for a game that was never published reads a baked file that is not there (status 404). The app's own errors are never this. */
-const boardMissingOnSite = (message) => onSitePage() && /\(status 404\)/.test(String(message ?? ""));
-const footLines = [];
-function setFoot(text) {
-  // "" clears; a sentence is added once (the GPP read and the Cash read of one game can both fail)
-  if (!els.foot) return;
-  if (!text) footLines.length = 0;
-  else if (!footLines.includes(text)) footLines.push(text);
-  els.foot.textContent = footLines.length ? `Details: ${footLines.join(" · ")}` : "";
-  els.foot.hidden = !footLines.length;
+/** The main view's words for a game whose board could not be read; the technical detail goes to the console. No board at all is the app's NO_SLATE answer, or on the site a baked file that is not there (status 404). */
+function unreadSentence(key, code, message, fallback) {
+  console.error(`showdown: the board of ${key} could not be read`, message);
+  const missing = code === "NO_SLATE" || (onSitePage() && /\(status 404\)/.test(String(message ?? "")));
+  return missing ? "This game's board is not here. Pick another slate." : fallback;
 }
 
 // --------------------------------------------------------------------------------------------------------
@@ -238,13 +231,9 @@ function renderEmpty() {
     if (p) p.hidden = true;
   if (els.stamps) els.stamps.innerHTML = "";
   if (els.slateLine) els.slateLine.textContent = "";
-  const missing = !state.loading && boardMissingOnSite(state.error);
   els.emptyState.textContent = state.loading
     ? "Loading the showdown board…"
-    : missing
-      ? MISSING_ON_SITE
-      : (state.error ?? "Could not load this showdown.");
-  if (missing) setFoot(state.error);
+    : (state.error ?? "Could not load this showdown.");
 }
 
 // Drawn on a board load, a tab switch, a chip click or Clear filters, never on a keystroke: the typed boxes only patch the pool
@@ -380,14 +369,13 @@ const tabBoards = makeTabBoards({
     state.boardKey = key;
     state.error = null;
     state.loading = false;
-    setFoot(""); // a board landed: the earlier read details are over
     render();
     if (first) boardShownHook?.(key); // a game's first board: the shared top bar's switch names it (app-showdown.js)
   },
   fail: (text) => {
-    if (!state.board && onSitePage()) {
-      // no board on screen on the site (a game never published): the read errors go to the foot, never the main view
-      setFoot(text);
+    if (!state.board) {
+      // no board on screen: the main view already says so in plain words (unreadSentence), and a switch to the other tab reads it again and says its own failure
+      console.error("showdown:", text);
       return;
     }
     els.status.textContent = text;
@@ -463,7 +451,6 @@ async function loadBoard(key) {
   if (state.boardKey !== key) {
     state.board = null;
     state.error = null;
-    setFoot("");
   }
   state.loading = true;
   render();
@@ -479,7 +466,8 @@ async function loadBoard(key) {
         els.status.className = "status error";
         render();
       } else {
-        state.error = raw?.error?.message ?? "Could not load this showdown.";
+        const said = raw?.error?.message;
+        state.error = unreadSentence(key, raw?.error?.code, said, said ?? "Could not load this showdown.");
         render();
       }
       return raw?.error?.message ?? "the server did not return the board";
@@ -497,7 +485,7 @@ async function loadBoard(key) {
       els.status.className = "status error";
       render();
     } else {
-      state.error = e.message;
+      state.error = unreadSentence(key, null, e.message, "This game's board could not be read. Reload the page.");
       render();
     }
     return e.message;

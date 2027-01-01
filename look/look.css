@@ -632,7 +632,7 @@ body.fs-list .nl .sd-left .sd-left-swaps,body.fs-list .nl .sd-left-tabs{display:
 .nl #sd-tbody .l2,.nl #sd-tbody .pos,.nl #sd-tbody .st{font-family:"Space Grotesk",sans-serif}
 .nl #sd-tbody tr.pk td.pl .l2{white-space:nowrap}
 .nl .sd-pool-table td.lineup-pool-empty{white-space:normal}
-/* The Showdown landing (showdown-tab.js) and the empty states (a board loading, or one the site does not have), in the classic look; the page's foot note (#sd-foot-note) is the quiet line at the bottom. */
+/* The Showdown landing (showdown-tab.js) and the empty states (a board loading, or one that is not here), in the classic look. */
 .nl#showdown-panel{padding:0.875rem 0}
 .nl#showdown-panel .opt-title{display:block;margin:0 0 0.25rem;font:700 1rem "Space Grotesk",sans-serif;color:var(--tx)}
 .nl#showdown-panel .tab-note{margin:0 0 0.5rem;font-size:0.7188rem;color:var(--mu)}

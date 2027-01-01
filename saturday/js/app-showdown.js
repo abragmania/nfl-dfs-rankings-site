@@ -1,7 +1,7 @@
 // The mode row, the Showdown list and upload, and applyMode (moved out of public/app.js unchanged; app.js calls configureShowdown first).
-import { store, slateKeyFromHashString } from "./state.js?v=ed73adc5a0";
-import { renderModeRow, sideSlateHrefs } from "./header.js?v=ed73adc5a0";
-import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=ed73adc5a0";
+import { store, slateKeyFromHashString } from "./state.js?v=16a0e8da6d";
+import { renderModeRow, sideSlateHrefs } from "./header.js?v=16a0e8da6d";
+import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=16a0e8da6d";
 import {
   renderShowdownView,
   showdownKeyFromHash,
@@ -10,13 +10,13 @@ import {
   openShowdownTab,
   setBoardShownHook,
   showdownGameLabel,
-} from "./showdown/view.js?v=ed73adc5a0";
-import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=ed73adc5a0";
-import { renderShowdownTab } from "./showdown-tab.js?v=ed73adc5a0";
-import { shownTab, onSitePage } from "./tabs.js?v=ed73adc5a0";
-import { syncExpandUi } from "./expand.js?v=ed73adc5a0";
-import { setListedGames } from "./pull-now.js?v=ed73adc5a0";
-import { noteShowdownGames } from "./opt-sync.js?v=ed73adc5a0";
+} from "./showdown/view.js?v=16a0e8da6d";
+import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=16a0e8da6d";
+import { renderShowdownTab } from "./showdown-tab.js?v=16a0e8da6d";
+import { shownTab, onSitePage } from "./tabs.js?v=16a0e8da6d";
+import { syncExpandUi } from "./expand.js?v=16a0e8da6d";
+import { setListedGames } from "./pull-now.js?v=16a0e8da6d";
+import { noteShowdownGames } from "./opt-sync.js?v=16a0e8da6d";
 
 // What the moved code used to close over in app.js: the element map and three app.js functions.
 let el;
@@ -37,7 +37,7 @@ export function configureShowdown(ctx) {
 // owns everything drawn inside the showdown header/main once a key is active.
 // ---------------------------------------------------------------------------------------------------
 let showdownList = [];
-let showdownPlayed = []; // GET /api/showdown's `played`: this week's played games, which the live list leaves out (D30)
+let showdownPlayed = []; // GET /api/showdown's `played`: the played games of this week or a later one, which the live list leaves out (D30)
 let showdownListError = null; // 🔵 2026-10-17: a failed list read is "unknown" (the message), never an empty list shown as "none loaded"
 let showdownListRead = false; // 🔵 2026-10-17 (cold read is unknown): false until the first list read returns, so the tab says "reading", not "none loaded"
 
@@ -122,11 +122,11 @@ export function slateHrefsNow() {
 
 export function renderModeRowNow() {
   const activeKey = showdownKeyFromHash();
-  // The live list leaves out a played game (D30), and a game of another week is in neither list, but the one on screen always has its tile in the switch, so the switch shows where he is.
+  // The live list leaves out a played game (D30), and a game of an earlier week is in neither list, but the one on screen always has its tile in the switch, so the switch shows where he is.
   const onScreen =
     !activeKey || showdownList.some((s) => s.key === activeKey)
       ? []
-      : [showdownPlayed.find((p) => p?.key === activeKey) ?? { key: activeKey, gameId: showdownGameLabel() }];
+      : [showdownPlayed.find((p) => p?.key === activeKey) ?? { key: activeKey, gameId: showdownGameLabel(activeKey) }];
   renderModeRow(el.modeRow, {
     mainLabel: mainSlateLabel(),
     showdowns: store.get().board?.mainSlate?.showdowns ?? [...showdownList, ...onScreen],
@@ -177,7 +177,7 @@ export async function loadShowdownList() {
     const data = await getShowdowns();
     if (data?.ok) {
       showdownList = data.showdowns ?? [];
-      showdownPlayed = Array.isArray(data.played) ? data.played : []; // this week's played games: off the list, named by the tab when all loaded ones are played
+      showdownPlayed = Array.isArray(data.played) ? data.played : []; // the played games of this week or a later one: off the list, named by the tab when all loaded ones are played
       showdownListError = null;
     } else {
       showdownList = [];

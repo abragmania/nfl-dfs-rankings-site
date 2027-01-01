@@ -1,8 +1,8 @@
 // The Showdown tab on the classic page (ChatGPT wish t, Adam 2026-10-17): a second door to the Showdown boards beside
 // the mode row. One chip per game (this week's main-slate games plus every loaded showdown), a loaded game opens its
 // board, a game with none gets the upload empty state. Reachable before any main-slate upload (app.js renderDynamic).
-import { escapeHtml } from "./format.js?v=ed73adc5a0";
-import { kickoffDateAndClock } from "./header.js?v=ed73adc5a0";
+import { escapeHtml } from "./format.js?v=16a0e8da6d";
+import { kickoffDateAndClock } from "./header.js?v=16a0e8da6d";
 
 // 👁 2026-10-17: with no game chips the "Pick a game below" sentence is left out.
 const HINT_SHORT = "One game, six spots, one Captain at 1.5x.";
@@ -79,7 +79,7 @@ export function showdownGameChoices(games = [], showdowns = []) {
   });
 }
 
-/** "" with no played game; else the plain sentence that every showdown loaded this week has been played, naming them (the live list hides played games, D30, so this is the only place they show). */
+/** "" with no played game; else the plain sentence that every loaded showdown (this week's or a later one's) has been played, naming them (the live list hides played games, D30, so this is the only place they show). */
 function playedSentence(played) {
   const names = [
     ...new Set(
@@ -87,7 +87,7 @@ function playedSentence(played) {
     ),
   ];
   return names.length
-    ? `${names.length === 1 ? "The showdown" : "The showdowns"} loaded for this week ${names.length === 1 ? "has" : "have all"} been played: ${names.join(", ")}.`
+    ? `${names.length === 1 ? "The loaded showdown has" : "The loaded showdowns have all"} been played: ${names.join(", ")}.`
     : "";
 }
 
@@ -113,7 +113,7 @@ function emptyHtml(text) {
 }
 
 /**
- * The panel's HTML. model: { games, showdowns, played, listError }; played: this week's played games ([{ key, gameId }], GET /api/showdown's `played`), named when no loaded showdown is left; listError is the message when the loaded-showdown list
+ * The panel's HTML. model: { games, showdowns, played, listError }; played: the played games of this week or a later one ([{ key, gameId }], GET /api/showdown's `played`), named when no loaded showdown is left; listError is the message when the loaded-showdown list
  * could not be read (shown as unknown, never as "none loaded"; 🔵 2026-10-17), else null; selected: a gameId the user picked, or null.
  * listRead is false only before the first list read returns (the same unknown rule); absent or true draws as the list says.
  */
