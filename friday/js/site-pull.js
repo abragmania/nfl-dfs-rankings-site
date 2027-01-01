@@ -11,10 +11,10 @@
 // main slate and for each Showdown not kicked off. An upload's and a Refresh's words go to the page's status line, a pull's to the pull line.
 // With the pull relay set (./relay-pull.js RELAY_ADDRESS) Pull now and Refresh go through it and ask for no key; the key and what is said of it above are then only for
 // the uploads, and for a press the relay could not serve in a browser that still keeps one.
-import { publishMeta } from "./site-fetch.js?v=dab882603f";
-import { createRelayPull, siteRelay } from "./relay-pull.js?v=dab882603f";
-import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=dab882603f";
-import { checkUpload } from "../server/slate/upload-check.js?v=dab882603f";
+import { publishMeta } from "./site-fetch.js?v=4beb300000";
+import { createRelayPull, siteRelay } from "./relay-pull.js?v=4beb300000";
+import { CONTENTS_PERMISSION, randomTag, saidStore, sendUpload, uploadOutcome } from "./site-upload.js?v=4beb300000";
+import { checkUpload } from "../server/slate/upload-check.js?v=4beb300000";
 
 export const DATA_REPO = "abragmania/NFLDFSRankings";
 export const SITE_REPO = "abragmania/nfl-dfs-rankings-site";
