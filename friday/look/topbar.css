@@ -71,7 +71,9 @@ html body #classic-header .top #top-slates { overflow: visible; }
   html body #classic-header .top .tab-grp.big .tab-btn:hover { background: color-mix(in srgb, var(--am) 24%, var(--p)); }
   html body #classic-header .top .vtabs :is(.tab-grp.big, .tab-grp, .data-grp) .tab-btn.tab-btn.active { background: var(--am); border-color: var(--am); color: var(--bg); }
   html body #classic-header .top .tab-grp.big .tab-btn b:not(.new-mark) { font-size: 0.875rem; opacity: 0.75; }
-  html body #classic-header .top .tab-grp.big .new-mark { margin: 0; padding: 0.125rem 0.4375rem; font-size: 0.9375rem; }
+  /* NEW sits on the button's corner, out of the row, so it never shoves the header's other buttons along. */
+  html body #classic-header .top .tab-grp.big .tab-btn:has(> .new-mark) { position: relative; }
+  html body #classic-header .top .tab-grp.big .new-mark { position: absolute; top: -0.5rem; right: -0.5rem; z-index: 1; margin: 0; padding: 0 0.3125rem; font-size: 0.75rem; }
 
   /* Whose numbers. */
   html body #classic-header .top > #tg-mode { order: 4; }

@@ -1,6 +1,6 @@
 // The Optimizer's settings panel pieces (lineup.js optimizerControlsHtml): pure markup, titled groups of label-and-control rows.
-import { escapeHtml } from "./format.js?v=e7fbc5e78f";
-import { statusToneClass } from "./row-message.js?v=e7fbc5e78f";
+import { escapeHtml } from "./format.js?v=c77d8e373f";
+import { statusToneClass } from "./row-message.js?v=c77d8e373f";
 
 /** The Optimizer panel's title and the GPP | Cash switch (each tab keeps its own settings and lineup, Part F), the one copy the classic and the Showdown panel share; a refused Build's sentence (`error`, in `errorTone`) under them. */
 export function panelHeadHtml(mode, { error = null, errorTone } = {}) {

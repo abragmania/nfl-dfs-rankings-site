@@ -7,7 +7,6 @@
 :is(#lineups,.cp-sd) .cp-h3{display:flex;align-items:center;gap:0.75rem;min-height:1.625rem;margin-bottom:0.25rem;white-space:nowrap}
 :is(#lineups,.cp-sd) .cp h3{margin:0;font-size:0.6875rem;letter-spacing:0.05rem;text-transform:uppercase;color:var(--mu);font-weight:700}
 :is(#lineups,.cp-sd) .cp-n{font-size:0.75rem;color:var(--mu)}
-:is(#lineups,.cp-sd) .cp-back{margin-left:auto}
 :is(#lineups,.cp-sd) .cp .ol.sm{background:none;border:1px solid var(--ln);color:var(--mu);font-size:0.6875rem;font-weight:700;padding:0.125rem 0.625rem;line-height:1.25rem}
 :is(#lineups,.cp-sd) .cp .ol.sm:hover{color:var(--tx);border-color:var(--am)}
 :is(#lineups,.cp-sd) .cp-none{padding:1.25rem;color:var(--mu);font-size:0.8125rem}

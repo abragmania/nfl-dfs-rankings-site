@@ -1,10 +1,10 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=1170acd395";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=1170acd395";
-import { logo } from "./look-row.js?v=1170acd395";
-import { copiesText } from "./showdown/field-explain.js?v=1170acd395";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=7726e54421";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=7726e54421";
+import { logo } from "./look-row.js?v=7726e54421";
+import { copiesText } from "./showdown/field-explain.js?v=7726e54421";
 import {
   shownCols,
   sortedRows,
@@ -17,10 +17,11 @@ import {
   tagsOf,
   freshCompare,
   SORT_REVERSE,
-} from "./lineup-compare.js?v=1170acd395";
+} from "./lineup-compare.js?v=7726e54421";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
+const noOwn = (why) => `<span class="miss" title="${escapeHtml(why)}">no own</span>`; // a missing ownership says so in words
 const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
 const nameBtn = (name, cardId) =>
   cardId != null
@@ -32,7 +33,7 @@ export function compareSwitchHtml(state, { wrap = "lt-tabs lt-show", btn = "", o
   const show = state?.show === "compare" ? "compare" : "cards";
   const b = (v, label, title) =>
     `<button type="button" class="${[btn, show === v ? on : ""].filter(Boolean).join(" ")}" data-cmp="show" data-v="${v}" aria-pressed="${show === v}" title="${title}">${label}</button>`;
-  return `<span class="${wrap}" role="group" aria-label="Cards or Compare">${b("cards", "Cards", "The lineups as cards, with the exposure table")}${b("compare", "Compare", "Every lineup shown side by side: a table, a grid of who is in which, head to head")}</span>`;
+  return `<span class="${wrap}" role="group" aria-label="Cards or Compare">${b("cards", "Cards", "The lineups as cards, with the exposure table (Esc comes back here)")}${b("compare", "Compare", "Every lineup shown side by side: a table, a grid of who is in which, head to head")}</span>`;
 }
 
 // The table's cells, by column key; v: the value (never null here), s: the lineup's stats.
@@ -70,7 +71,9 @@ function tableHtml(lineups, state, tags, opts) {
             return `<td class="${c.text ? "tx" : "n"} na"><span title="A GPP figure: a Cash lineup has none">GPP only</span></td>`;
           const cell =
             v == null
-              ? dash(`no ${c.label.toLowerCase()}: a figure is missing for this lineup`)
+              ? (c.k === "own" || c.k === "lo" ? noOwn : dash)(
+                  `no ${c.label.toLowerCase()}: a figure is missing for this lineup`,
+                )
               : FMT[c.k](v, r.s, r.l, tagOf.get(r.l.key));
           return `<td class="${c.text ? "tx" : "n"} c-${c.k}${best.get(c.k) === shownValue(c, v) && v != null ? " best" : ""}${zero.has(c.k) ? " zero" : ""}">${cell}</td>`;
         })
@@ -97,7 +100,7 @@ function manCells(m) {
     `<td class="tx mn"><span class="cp-man">${logo(m.team)}${nameBtn(m.name, m.cardId)}${m.pos ? `<small>${escapeHtml(m.pos)}</small>` : ""}</span></td>` +
     fig(f.salary, money, MISSING_WHY.salary) +
     fig(f.proj, dec1, MISSING_WHY.proj) +
-    fig(f.own, pct1, MISSING_WHY.own)
+    (num(f.own) ? `<td class="n">${pct1(f.own)}</td>` : `<td class="n">${noOwn(MISSING_WHY.own)}</td>`)
   );
 }
 const MAN_HEADS = `<th class="tx mn">Man</th><th class="n">Salary</th><th class="n">Proj</th><th class="n">Own</th>`;
@@ -183,7 +186,8 @@ function h2hHtml(lineups, state, tags) {
       .map((l, i) => {
         const v = tots[i][key],
           d = diffs[i][dkey];
-        if (v == null) return `<td class="n">${dash(`a figure is missing in ${l.name}`)}</td>`;
+        if (v == null)
+          return `<td class="n">${(key === "own" ? noOwn : dash)(`a figure is missing in ${l.name}`)}</td>`;
         return `<td class="n">${fmt(v)}${i > 0 && d != null ? `<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "same" : word[dkey](d)}</em>` : ""}</td>`;
       })
       .join("")}</tr>`;
@@ -222,7 +226,7 @@ export function compareHtml(lineups, state = freshCompare(), opts = {}) {
   const many = lineups.length > STACK_AT; // 👁 finding 1: with many lineups the grid takes the whole width and head to head goes under it
   return (
     `<div class="cp" data-cmp-screen>` +
-    `<section class="cp-tsec"><div class="cp-h3"><h3>Summary</h3><span class="cp-n">${lineups.length} lineup${lineups.length === 1 ? "" : "s"}${picks ? ` · ${picks} ticked` : ""}</span>${helpHtml(opts)}${clear}<button type="button" class="ol sm cp-back" data-cmp="show" data-v="cards" title="Back to the cards (Esc)">Back to cards</button></div>${tableHtml(lineups, state, tags, opts)}</section>` +
+    `<section class="cp-tsec"><div class="cp-h3"><h3>Summary</h3><span class="cp-n">${lineups.length} lineup${lineups.length === 1 ? "" : "s"}${picks ? ` · ${picks} ticked` : ""}</span>${helpHtml(opts)}${clear}</div>${tableHtml(lineups, state, tags, opts)}</section>` +
     `<div class="cp-row${many ? " cp-stack" : ""}"><section class="cp-gsec"><div class="cp-h3"><h3>Grid</h3></div>${gridHtml(lineups, state, tags, opts)}</section>` +
     `<section class="cp-hsec"><div class="cp-h3"><h3>Top two</h3></div>${h2hHtml(lineups, state, tags)}</section></div>` +
     `</div>`

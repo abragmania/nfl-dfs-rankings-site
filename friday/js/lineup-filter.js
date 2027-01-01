@@ -3,7 +3,7 @@
 // or saved, on either screen"). Pure helpers only; public/js/lineup.js holds the state and does the wiring. A player is
 // matched by his DraftKings identity (`identity`, else his id), so a saved lineup and a new lineup holding the same man
 // both match. A lineup must hold EVERY chosen player (AND).
-import { escapeHtml } from "./format.js?v=ff4e60255b";
+import { escapeHtml } from "./format.js?v=9f2abdd402";
 
 /** The key a player is matched on: his DraftKings identity when given, else his id. */
 export function playerKey(p) {
@@ -106,6 +106,20 @@ export function noLineupHtml(heldNames, withoutNames) {
     withoutNames?.length ? `${heldNames?.length ? "and " : ""}leaves out ${list(withoutNames)}` : "",
   ].filter(Boolean);
   return `No lineup ${parts.join(" ")}. <button type="button" class="saved-lineup-btn lt-clear" data-action="opt-pick-clear">Clear all</button>`;
+}
+
+/** A desktop's cards view: the chip bar rides in free room on a line already there (`barSelector`), so pressing Filter or w/o moves no control and does not push the cards down. The last draw's chips go first;
+ *  Clear all shows only with two chips or more (one chip's own × clears it). The chips' listeners move with them. */
+export function seatChips(root, barSelector) {
+  const bar = root.querySelector?.(barSelector);
+  if (!bar) return;
+  bar.querySelectorAll?.(".lt-chips").forEach((el) => el.remove());
+  const chips = root.querySelector(".lt-chips");
+  if (!chips) return;
+  chips.classList.add("in-bar");
+  const clear = chips.querySelector(".lt-clear");
+  if (clear) clear.hidden = chips.querySelectorAll(".lt-chip").length < 2;
+  bar.append(chips);
 }
 
 /** The filter bar (NBA's chip bar): `Holding all of` and a chip per Filter man (× takes him out), `Without` in red and a struck chip per Without man, "K of N lineups", Compare

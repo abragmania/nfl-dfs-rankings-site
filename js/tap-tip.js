@@ -10,6 +10,9 @@ export const TAP_SELECTOR = [
   "td.ex-pct[title]",
   ".sdl-build-title[title]",
   "#lineups .lt-bh b[title]",
+  "#lineups .lt-sum b[title]",
+  ":is(#lineups,#sd-lineups-panel) .cap :is(.cv,.cv-dash)[title]",
+  "#lineups .cap .lt-med [title]",
   ".ent .mh .t[title]",
   ".sp-asof-stamps tr[title]",
   // Not the Showdown list's Proj and Own figures: a tap on a row adds the player, and that tap stays his.

@@ -5,19 +5,23 @@
 // control outside any redrawn panel (the filter bar's Reset all overrides): it opens the same box after the control. Yes and No are real buttons, in the
 // tab order right after the control, and the safe one (No) takes the focus. Esc and a click anywhere outside the box close every kind of confirm alike
 // (onConfirmDismiss: one pair of page listeners serves them all, and each ask removes the last one's). The question's words are the standard's, passed in.
-import { escapeHtml } from "./format.js?v=1170acd395";
+import { escapeHtml } from "./format.js?v=7726e54421";
 
 // The standard's words, one copy for the classic and Showdown Optimizers (B13, C11, A12).
 export const CLEAR_QUESTION = "Clear the lineup?";
 export const REPLACE_QUESTION = "Replace your working lineup?";
 export const DELETE_QUESTION = "Delete this saved lineup?";
 
-/** The confirm's markup. `question`: the words, or {text, title} where `title` is the whole sentence on hover. `data` is added as data-confirm-for so a panel can tell which confirm a button belongs to. */
-export function confirmHtml(question, { data = "", yes = "Yes", no = "No" } = {}) {
+/** The confirm's markup. `question`: the words, or {text, title} where `title` is the whole sentence on hover. `data` is added as data-confirm-for so a panel can
+ *  tell which confirm a button belongs to. `noFirst`: No before Yes, for a question that takes a button row's own place, so a second click where the asking
+ *  button was never lands on Yes. */
+export function confirmHtml(question, { data = "", yes = "Yes", no = "No", noFirst = false } = {}) {
   const forAttr = data ? ` data-confirm-for="${escapeHtml(data)}"` : ""; // on the buttons too, so a click handler needs no lookup of the box around it
   const { text = question, title = "" } = typeof question === "object" ? question : {};
   const hover = title ? ` title="${escapeHtml(title)}"` : "";
-  return `<span class="inline-confirm" role="alertdialog" aria-label="${escapeHtml(title || text)}"${forAttr}><span class="inline-confirm-text"${hover}>${escapeHtml(text)}</span><button type="button" class="saved-lineup-mini-btn danger" data-confirm="yes"${forAttr}>${escapeHtml(yes)}</button><button type="button" class="saved-lineup-mini-btn" data-confirm="no"${forAttr}>${escapeHtml(no)}</button></span>`;
+  const yesBtn = `<button type="button" class="saved-lineup-mini-btn danger" data-confirm="yes"${forAttr}>${escapeHtml(yes)}</button>`;
+  const noBtn = `<button type="button" class="saved-lineup-mini-btn" data-confirm="no"${forAttr}>${escapeHtml(no)}</button>`;
+  return `<span class="inline-confirm" role="alertdialog" aria-label="${escapeHtml(title || text)}"${forAttr}><span class="inline-confirm-text"${hover}>${escapeHtml(text)}</span>${noFirst ? noBtn + yesBtn : yesBtn + noBtn}</span>`;
 }
 
 /** A control and the confirm that may hang under it, in the wrapper the box is positioned against. `buttonHtml`: the control; `boxHtml`: confirmHtml's or "". */

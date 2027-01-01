@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=1170acd395";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=1170acd395";
-import { teamColours } from "./lineup-card.js?v=1170acd395";
-import { liftForDark } from "./team-palette.js?v=1170acd395";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=1170acd395";
-import { TAG_TITLE } from "./card-gone.js?v=1170acd395";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=1170acd395";
+import { escapeHtml, money } from "./format.js?v=7726e54421";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=7726e54421";
+import { teamColours } from "./lineup-card.js?v=7726e54421";
+import { liftForDark } from "./team-palette.js?v=7726e54421";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=7726e54421";
+import { TAG_TITLE } from "./card-gone.js?v=7726e54421";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=7726e54421";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -27,8 +27,8 @@ export function shortName(name) {
   return t.length > 1 ? `${t[0][0]}. ${t.slice(1).join(" ")}` : String(name ?? "");
 }
 
-const fig = (cls, value, why) =>
-  `<span class="${cls}">${value === NO_FIGURE ? `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>` : escapeHtml(value)}</span>`;
+const fig = (cls, value, why, words = NO_FIGURE) =>
+  `<span class="${cls}">${value === NO_FIGURE ? `<span class="miss" title="${escapeHtml(why)}">${escapeHtml(words)}</span>` : escapeHtml(value)}</span>`;
 
 /** The name cell: the name (opens his card, data-card-id on the row), the muted matchup, his status tag. */
 function nameCell(man, note, noteHtml = "", showPos = false) {
@@ -89,10 +89,11 @@ export function lookRowHtml(
     note = "",
     noteHtml = "",
     showPos = false,
+    noOwn = NO_FIGURE, // a screen that says a missing ownership in words passes them
   },
 ) {
   const valueFig = kind === "work" ? fig("sv", valueText(man.value), MISSING_WHY.value) : ""; // NBA's per-row Value, on the working lineup only (the board row's own Val, a dash when it has none)
-  const figures = `${swap}${fig("ss", moneyText(man.salary), MISSING_WHY.salary)}${fig("sp", projText(man.proj), MISSING_WHY.proj)}${valueFig}${fig("so", ownText(man.own), MISSING_WHY.own)}${ctl}`;
+  const figures = `${swap}${fig("ss", moneyText(man.salary), MISSING_WHY.salary)}${fig("sp", projText(man.proj), MISSING_WHY.proj)}${valueFig}${fig("so", ownText(man.own), MISSING_WHY.own, noOwn)}${ctl}`;
   const cardId = man.id != null ? ` data-card-id="${escapeHtml(man.id)}"` : "";
   const classes =
     kind === "work"
@@ -172,7 +173,7 @@ function fitCardNames(roots) {
   }));
   // The whole name goes back before measuring: one shortened in a narrower moment (before the column or the font settled) would stay short.
   for (const { b, line } of names) {
-    line?.classList.remove("snwrap");
+    line?.classList.remove("snwrap", "notime", "nogame");
     if (b.dataset.full) b.textContent = b.dataset.full;
   }
   const long = names.filter(({ b, line }) => spills(b, line));
@@ -181,8 +182,15 @@ function fitCardNames(roots) {
     b.textContent = b.dataset.short;
   }
   const still = long.filter(({ b, line }) => line && spills(b, line));
-  for (const { line } of still) line.classList.add("snwrap");
+  // Recently generated's cards never wrap a row: the kickoff's time goes, then the whole stamp, and the stylesheet ends a name still too long in dots.
+  // A desktop only, where the stylesheet hides what these classes name; a phone and an iPad keep the wrap.
+  const desktop = globalThis.matchMedia?.("(min-width: 1400px) and (pointer: fine)").matches;
+  const oneRow = desktop ? still.filter(({ line }) => line.closest?.(ONE_ROW)) : [];
+  for (const { line } of still) if (!oneRow.some((n) => n.line === line)) line.classList.add("snwrap");
+  for (const { line } of oneRow) line.classList.add("notime");
+  for (const { b, line } of oneRow.filter(({ b, line }) => spills(b, line))) line.classList.add("nogame");
 }
+const ONE_ROW = '#lineups[data-lineups-view="new"] .lt-cards';
 
 /** QB stacks: a name too long for its row steps its type down as the player list's does, then gives way to its short form (`is-short` shows the short copy beside it), so every man keeps one line. */
 function fitStackNames() {

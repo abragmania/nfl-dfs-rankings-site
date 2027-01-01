@@ -1304,3 +1304,161 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
     font-size: 0.75rem;
   }
 }
+
+/* Recently generated, desktop (Adam 12-31: "the cells are super close together"): figures stand apart, the Filter and w/o chips ride on the toolbar
+   line, the Replace question sits in the card's button row, and the card's foot words read as figures rather than grey notes. */
+@media (min-width: 1400px) and (pointer: fine) {
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .lc .crow.lead.lr:has(> .swp) {
+    grid-template-columns: 1.625rem 1.25rem minmax(0, 1fr) 1.125rem 2.75rem 2.5rem 2.75rem;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .lc .crow.lead.lr:not(:has(> .swp)) {
+    grid-template-columns: 1.625rem 1.25rem minmax(0, 1fr) 2.75rem 2.5rem 2.75rem;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lt-ex .ext :is(th, td).ex-fig {
+    padding-left: 0.5rem;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lc .capt .lt-med,
+  html body .nl #lineups[data-lineups-view="new"] .lc .lt-read :is(.cv, .cv-dash),
+  html body #sd-lineups-panel .sdl-build .lt-extra {
+    color: var(--tx);
+    font-size: 0.75rem;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lc .capt b .miss {
+    font-size: 0.875rem;
+  }
+
+  html body .nl #lineups[data-lineups-view="new"] .lc .lcb-ask .inline-confirm,
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm {
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 0.75rem/1.2 "Space Grotesk", sans-serif;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lc .lcb-ask .inline-confirm button,
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm button {
+    box-sizing: border-box;
+    height: 1.4375rem;
+    min-width: 2.5rem;
+    padding: 0 0.5rem;
+  }
+
+  html body .nl #lineups .lt-chips.in-bar,
+  html body #sd-lineups-panel #sdl-bar > .lt-chips.in-bar {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 0.375rem;
+    box-sizing: border-box;
+    min-height: 1.5rem;
+  }
+  html body :is(#lineups, #sd-lineups-panel) .lt-chips.in-bar :is(.lt-chip, button) {
+    box-sizing: border-box;
+    height: 1.25rem;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  html body :is(#lineups, #sd-lineups-panel) .lt-chips.in-bar .lt-chip.wo b {
+    text-decoration: none;
+  }
+  html body :is(#lineups, #sd-lineups-panel) .lt-chips.in-bar > :is(.lt-count, .lt-clear[hidden]) {
+    display: none;
+  }
+
+  /* A card row stays on one line: the kickoff's time goes first, then the whole stamp, then the name ends in dots (look-row.js fitCardNames). */
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1 {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  /* The name does not give way while the stamp is drawn (a fraction of a pixel drew dots beside a shown kickoff): the line runs over and is fitted. */
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1 .pn {
+    flex: 0 0 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1 .gmx {
+    flex-shrink: 0;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1.nogame .pn {
+    flex-shrink: 1;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1.notime .gtm,
+  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1.nogame .gmx {
+    display: none;
+  }
+
+  /* The Replace question's buttons look the same on both slates. */
+  html body .nl #lineups[data-lineups-view="new"] .lc .lcb-ask .inline-confirm button[data-confirm],
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm button[data-confirm] {
+    border: 1px solid var(--border);
+    background: var(--bg-elevated-2);
+    color: var(--text);
+    opacity: 1;
+  }
+  /* The head keeps one line while it asks, "Lineup 10" included. */
+  html body #sd-lineups-panel .opt-card-head:has(> .lcb-ask) {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lc .lcb-ask .inline-confirm-text,
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm-text {
+    margin: 0;
+    font: 600 0.75rem/1.2 "Space Grotesk", sans-serif;
+    white-space: nowrap;
+  }
+  /* A Showdown card is narrower and its title larger: the question and its buttons are a step smaller, so neither wraps. */
+  html body #sd-lineups-panel .opt-card-head:has(> .lcb-ask) > .opt-card-title {
+    white-space: nowrap;
+  }
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm-text.inline-confirm-text {
+    font-size: 0.6875rem;
+  }
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm.inline-confirm button[data-confirm] {
+    min-width: 2rem;
+    padding: 0 0.25rem;
+  }
+  /* The question row is exactly as tall as the button row it replaces, on each slate, so the card's rows do not move. */
+  html body .nl #lineups[data-lineups-view="new"] .lc .lcb-ask .inline-confirm button[data-confirm] {
+    height: 1.5rem;
+  }
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm button[data-confirm] {
+    height: calc(1.375rem + 2px);
+  }
+
+  /* A filter changes the counts in these buttons' words: each keeps one width, so nothing in the toolbar moves. */
+  html body .nl #lineups[data-lineups-view="new"] .lt-bar [data-action="lt-save-all"] {
+    min-width: 11.125rem;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lt-bar [data-lt-dl="new"] {
+    min-width: 10.25rem;
+  }
+  html body #sd-lineups-panel #sdl-bar [data-sdl-save-all] {
+    min-width: 11rem;
+  }
+  html body #sd-lineups-panel #sdl-bar [data-sdl-download-all] {
+    min-width: 10rem;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lc .lcb-ask .inline-confirm button[data-confirm="yes"],
+  html body #sd-lineups-panel .opt-card-actions.lcb-ask .inline-confirm button[data-confirm="yes"] {
+    border-color: var(--danger);
+    background: rgba(var(--danger-rgb), 0.16);
+    color: color-mix(in srgb, var(--danger) 45%, var(--text));
+  }
+
+  /* A seat he never sits in is an empty cell, not a dash. */
+  html body #sd-lineups-panel .opt-exp-table td.opt-exp-none {
+    font-size: 0;
+  }
+  html body .nl #lineups[data-lineups-view="new"] .lc .crow .so .miss {
+    font-size: 0.625rem; /* "no own" keeps its distance from the Proj figure */
+  }
+}
