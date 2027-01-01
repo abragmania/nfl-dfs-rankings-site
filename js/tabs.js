@@ -4,15 +4,15 @@
 // Sources link opens ONE Sources page (public/js/sources-page.js: which sources, their weights, when each was pulled), and the two
 // per-player tables below it are this file's renderProjectionsPanel and renderOwnershipPanel, chosen by a Projections | Ownership
 // switch on that page (Adam 2026-10-18; SOURCE_TABS keeps the two old tab keys, so "?tab=projections" and "?tab=ownership" still land there).
-import { escapeHtml, dec1 } from "./format.js?v=dde66aa315";
-import { store, passesProjFloor, hasRealProjection, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=dde66aa315";
-import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=dde66aa315";
-import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText } from "./table.js?v=dde66aa315";
-import { playerLineHtml } from "./player-row.js?v=dde66aa315";
-import { posPillHtml } from "./showdown/table.js?v=dde66aa315"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
-import { injuryUnmatchedHtml } from "./unmatched.js?v=dde66aa315";
-import { sourceIsTicked } from "./sources-page-html.js?v=dde66aa315"; // the one tick predicate (the Sources page and the Showdown tables use it too)
-import { newMarkHtml } from "./new-lineups.js?v=dde66aa315";
+import { escapeHtml, dec1 } from "./format.js?v=99fdf51928";
+import { store, passesProjFloor, hasRealProjection, CLASSIC_PROJ_FLOOR, activeSlateRows, sortRows } from "./state.js?v=99fdf51928";
+import { showAllToggleHtml, wireShowAllButtons } from "./filterbar.js?v=99fdf51928";
+import { sourceFailedMarkerHtml, sortArrowHtml, sortArrowText, rowIsOut, lineupOutTagHtml } from "./table.js?v=99fdf51928";
+import { playerLineHtml } from "./player-row.js?v=99fdf51928";
+import { posPillHtml } from "./showdown/table.js?v=99fdf51928"; // the coloured position badge the Showdown lists wear, on the classic Players tables too (mock B)
+import { injuryUnmatchedHtml } from "./unmatched.js?v=99fdf51928";
+import { sourceIsTicked } from "./sources-page-html.js?v=99fdf51928"; // the one tick predicate (the Sources page and the Showdown tables use it too)
+import { newMarkHtml } from "./new-lineups.js?v=99fdf51928";
 
 // The classic projection floor (D52) as it applies to the two source tables: the same predicate and the same
 // "Show all players" toggle as the Rankings table, nothing else from the filter bar. These tabs have no search
@@ -359,6 +359,9 @@ export function sortableHeadHtml(cols, sort, reserveArrow = false) {
   return `<tr>${head}</tr>`;
 }
 
+// A hidden man's grey-red "O" and TwoGun's red OUT say one thing here, so both are drawn as the red OUT (its hover says whose word).
+const oneOutTag = (row, tag) => (tag.includes("status-out") && rowIsOut(row) ? lineupOutTagHtml(row) : tag);
+
 // `covMark(row)`: optional extra HTML after the Coverage number (the Projections tab's A1 marker).
 export function sortableBodyHtml(rows, cols, sort, valueOf, covMark = () => "") {
   return sortRows(rows, sort.col, sort.dir, valueOf)
@@ -369,7 +372,7 @@ export function sortableBodyHtml(rows, cols, sort, valueOf, covMark = () => "") 
           // D80: the shared row; "main" keeps the red OUT tag (Adam 2026-10-15). The cell carries data-card-id so the name opens his card (2026-10-18).
           // Adam 2026-10-18 Q10: the full matchup pill shows here too (the shared row's default).
           if (c.key === "player")
-            return `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${playerLineHtml(r, { tag: "main", pos: true, posHtml: posPillHtml })}</span></td>`;
+            return `<td data-card-id="${escapeHtml(String(r.id))}"><span class="player-cell">${playerLineHtml(r, { tag: "main", tagWrap: (tag) => oneOutTag(r, tag), pos: true, posHtml: posPillHtml })}</span></td>`;
           if (c.key === "cov") return `<td>${v == null ? NO_NUMBER : `${Math.round(v * 100)}%`}${covMark(r)}</td>`;
           return `<td${c.cls ? ` class="${escapeHtml(c.cls)}"` : ""}>${v == null ? NO_NUMBER : dec1(v)}</td>`;
         })
@@ -386,15 +389,15 @@ export function renderOwnershipPanel(container, board, callbacks) {
   // board rows also carry. Same definition as the projection blend (server/rank/blend.js): the covering
   // sources' weight as a share of the total weight of the sources that count, where a source counts when it is
   // switched on, its weight is above 0 and it produced records. A source kept at weight 0 is shown in its own
-  // column but never counts here (D35). A player none of the counting sources published a number for, or a
-  // table with no counting source at all, has no coverage to report, so the cell is an em dash.
+  // column but never counts here (D35). A player none of the counting sources published a number for is 0%,
+  // as the Projections tab says it; a table with no counting source at all has no coverage to report.
   const isKeptOnly = (s) => !sourceIsTicked(s);
   const usedSources = sources.filter((s) => !isKeptOnly(s) && Number(s.weight) > 0 && Number(s.recordCount) > 0);
   const usedWeight = usedSources.reduce((sum, s) => sum + Number(s.weight), 0);
   const coverageFn = (r) => {
     if (!usedSources.length || !(usedWeight > 0)) return null;
     const covering = usedSources.reduce((sum, s) => sum + (r.ownBySource?.[s.id] != null ? Number(s.weight) : 0), 0);
-    return covering === 0 ? null : covering / usedWeight;
+    return covering / usedWeight;
   };
 
   const rows = activeSlateRows(board); // the whole board, or the active second slate's players (D57)
@@ -443,6 +446,6 @@ export function renderOwnershipPanel(container, board, callbacks) {
 
 // The Optimizer tab's real implementation lives in lineup.js (its own state: locks, excludes, the
 // nine slots and the option controls); re-exported here so app.js's existing
-// `import { renderLineupPanel } from "./tabs.js?v=dde66aa315"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
+// `import { renderLineupPanel } from "./tabs.js?v=99fdf51928"` keeps working unchanged. The Entries tab (rules repo 2026-10-17) is
 // drawn by lineup.js too, because it reads the same saved lineups.
-export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=dde66aa315";
+export { renderLineupPanel, renderEntriesPanel } from "./lineup.js?v=99fdf51928";

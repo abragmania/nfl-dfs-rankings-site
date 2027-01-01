@@ -3227,6 +3227,8 @@ html body :is(#injuries-panel, #sd-injuries-panel) .inj-search::placeholder { co
   :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-set { margin-left: 0.5rem; }
   :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-badge { padding: 0 0.125rem; font-size: 0.6875rem; }
 }
+/* A narrow screen's one-line Out row has no room for his word; his name keeps the hover. */
+@media (max-width: 1180px) { :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-badge { display: none; } }
 /* In narrower cards (and on a phone) a "no status" man's figures go under his name, where his badge leaves them no room beside it. */
 @media (max-width: 1830px) {
   html body :is(#injuries-panel, #sd-injuries-panel) .inj-row.inj-slim.inj-row-none { grid-template-columns: minmax(0, 1fr) auto; }
@@ -3248,3 +3250,21 @@ html body :is(#injuries-panel, #sd-injuries-panel) .inj-search::placeholder { co
   :is(#injuries-panel, #sd-injuries-panel) .inj-slim .inj-facts > :is(.inj-tier, .inj-pos) { box-sizing: border-box; min-width: 2.75rem; text-align: center; }
 }
 #lineups .cap .capt:has(.lt-same) { flex-wrap: wrap; }
+
+/* ---------- 01-01: Injuries cards packed, the Sources unmatched button and fold edges ---------- */
+@media (min-width: 1400px) and (pointer: fine) {
+  /* Cards run down each column, each right under the one above it, whole. */
+  :is(#injuries-panel, #sd-injuries-panel) .inj-grid { display: block; column-count: var(--inj-cols, 3); column-gap: 1rem; }
+  :is(#injuries-panel, #sd-injuries-panel) .inj-grid > .inj-card { break-inside: avoid; margin-bottom: 1rem; }
+  /* "N unmatched" is a button like Expand beside it. */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched > summary,
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open] > summary { box-sizing: border-box; width: max-content; line-height: normal; padding: 0.1875rem var(--sp-3); background: var(--bg-elevated-2); border: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; }
+  html body .sources-panel .sp-paste-host .paste-box summary { column-gap: 0.5rem; }
+}
+@media (min-width: 1831px) and (pointer: fine) {
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched > summary { margin: 0.5625rem 0; }
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open] > summary { margin: 0.375rem 0.75rem 0.375rem 0; }
+  /* The Ownership card and its header end at its table; the column track, and so the tabs and the right-hand column, stay put. */
+  html body :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#ownership-panel, #sd-ownership-panel) { justify-self: start; width: fit-content; min-width: min(40rem, 100%); max-width: 100%; }
+  html body :is(#classic-main, #showdown-main):has(> :is(#ownership-panel, #sd-ownership-panel):not([hidden])) .sources-panel:not([hidden]) .sp-players-head { justify-self: start; width: var(--sp-card-w, 100%); max-width: 100%; }
+}

@@ -5,13 +5,13 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=dde66aa315";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=dde66aa315";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=dde66aa315";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=dde66aa315";
-import { teamLogoHtml } from "./player-row.js?v=dde66aa315";
-import { spreadLabel } from "./gamestrip.js?v=dde66aa315";
-import { kickoffClockPart } from "./format.js?v=dde66aa315";
+import { escapeHtml, money, dec1 } from "./format.js?v=99fdf51928";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=99fdf51928";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=99fdf51928";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=99fdf51928";
+import { teamLogoHtml } from "./player-row.js?v=99fdf51928";
+import { spreadLabel } from "./gamestrip.js?v=99fdf51928";
+import { kickoffClockPart } from "./format.js?v=99fdf51928";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -278,7 +278,14 @@ export function sourcesTip(row) {
   return [...new Set(lines)].join("\n");
 }
 
-/** `slim`: the one line an Out man gets, his badge left to the red edge and its hover to his name. */
+/** An Out man's own word for his one line: "IR", "PUP", "Out" and the like as the data has it; a doubt word (TwoGun's call holds him) reads Out. */
+function outWord(row) {
+  const s = sourceCells(row);
+  const word = label(row?.status) || bare(s.espn.text) || bare(s.sleeper.text);
+  return !word || /^(q|d|p|questionable|doubtful|probable)$/i.test(word) ? "Out" : word;
+}
+
+/** `slim`: the one line an Out man (or one with no status) gets. */
 function rowHtml(r, canWrite, slim) {
   const p = projCell(r);
   const b = badgeOf(r);
@@ -300,13 +307,18 @@ function rowHtml(r, canWrite, slim) {
   const nameCls = String(r.name ?? "").length > (slim ? 16 : 20) ? "inj-name inj-name-long" : "inj-name";
   const card = ` data-card-id="${attr(r.id)}"`; // a press on his name opens his player card (player-card.js)
   // A man no report tags (listed for TwoGun's own call only) says so where the injury word goes, on his one line too.
-  const word = b.word || "no status";
+  const slimOut = slim && b.cls === "out";
+  const word = slimOut ? outWord(r) : b.word || "no status";
+  // A narrow screen hides the out man's word (style.css), so his name keeps the hover too.
+  const nameTip = slimOut ? ` title="${attr(sourcesTip(r))}"` : "";
+  const badge =
+    !slim || b.cls === "none" || slimOut
+      ? `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(word)}</span>`
+      : "";
   return (
     `<div class="inj-row inj-row-${b.cls}${slim ? " inj-slim" : ""}" data-id="${attr(r.id)}">` +
-    (!slim || b.cls === "none"
-      ? `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card}>${escapeHtml(r.name ?? "")}</span>` +
-        `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(word)}</span>`
-      : `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card} title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
+    `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card}${nameTip}>${escapeHtml(r.name ?? "")}</span>` +
+    badge +
     `</div><div class="inj-facts">${facts.join(slim ? "" : `<i>·</i>`)}</div>` +
     `<div class="inj-set">${statusSegHtml(r, canWrite)}</div></div>`
   );
