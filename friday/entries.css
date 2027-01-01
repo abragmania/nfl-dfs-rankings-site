@@ -210,3 +210,11 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
   .ent .bulk :is(.lab,.entries-bulk-lineup,[data-action="entries-bulk-fill"],[data-action="entries-bulk-number"]){order:3}
   .ent .bulk .entries-bulk-lineup{width:26rem;height:2.25rem}
 }
+/* The 👁 look at Entries, 12-31: Download is a button and not a slab, a disabled button is not a dashed drop zone, one amber button at a time while suggestions wait, Reset is quiet until hovered, and Fee and Entry ID stand apart. */
+.ent .tabs3>button.go{align-self:center;min-height:0;height:2.25rem;padding:0 1rem;font:800 0.8125rem "JetBrains Mono"}
+.ent .tabs3>button.go:disabled,.ent .bulk .go:disabled{border-style:solid}
+.ent:has(.go[data-action="entries-fill-confirm"]) .bulk .go:not(:disabled){background:transparent;color:var(--am);border:1px solid var(--am)}
+.ent .bulk .red{color:var(--mu);border-color:#55555d}
+.ent .bulk .red:hover{color:var(--rd);border-color:var(--rd)}
+.ent .er>:nth-child(4){padding-left:0.75rem}
+@media (max-width:599px){.ent .tabs3>button.go{align-self:stretch;height:2.75rem}.ent .er>:nth-child(4){padding-left:0}}

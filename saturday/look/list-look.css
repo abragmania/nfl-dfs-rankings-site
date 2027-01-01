@@ -805,4 +805,19 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl .work:not(.sd-work) > .opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .sn1 > .pn { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html body .nl .work:not(.sd-work) > .opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .sn1 > .tagw { grid-column: 2; grid-row: 1; }
   html body .nl .work:not(.sd-work) > .opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .sn1 > .slt { grid-column: 1 / -1; grid-row: 2; position: static; }
+  /* Fill the rest: the finishes a man can load come first and the chart after them, so the first finish and its Load are on screen at 1920x947; the cards take the column's typeface and roomier figures; Close sits clear of the lineup box in the column's own grey. */
+  html body .nl .work.work > .opt.opt .sd-gpp-fill { display: flex; flex-direction: column; margin-top: 0.5rem; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill > * { order: 3; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill > .sd-gpp-fill-heading { order: 0; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill > .sd-gpp-fill-cards { order: 1; margin-bottom: 0.5rem; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill > .sd-gpp-fill-chart { order: 2; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill, html body .nl .work.work > .opt.opt .sd-gpp-fill * { font-family: "JetBrains Mono", monospace !important; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-close { border-color: #55555d; color: var(--tx, #ececec); }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-close:hover { border-color: var(--am, #ffb000); background: transparent; color: var(--am, #ffb000); }
+  /* Lineup cards (the Lineups tab, saved cards and the finishes): salary, projection and ownership stand apart, the room taken from the name. */
+  html body :is(.nl #lineups, #sd-lineups-panel .sd-look, .sd-gpp-fill-card .sd-look) .crow.lead.lr:not(.hasswap) { grid-template-columns: 2.125rem 1.25rem minmax(0, 1fr) 3.5rem 2.75rem 3.25rem; column-gap: 0.25rem; }
+  html body .nl #lineups .crow.lead.lr.hasswap { grid-template-columns: 2.125rem 1.25rem minmax(0, 1fr) 1.375rem 3.5rem 2.75rem 3.25rem; }
+  /* The exposure table beside the lineup cards: its ownership, salary, projection and value figures stand apart, the room taken from the wide share columns. */
+  html body .opt-exp-table :is(td.opt-exp-own, td.opt-exp-fig), html body .opt-exp-table thead th:nth-child(n + 5) { padding-left: 0.875rem !important; }
+  html body .opt-exp-table thead th:nth-child(3) { padding-left: 0.5rem; }
 }
