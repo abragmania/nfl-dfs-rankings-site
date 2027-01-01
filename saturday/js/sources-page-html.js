@@ -1,10 +1,10 @@
 // The Sources page's markup (Adam 2026-10-18): pure functions from the server's selection (GET /api/source-selection) to HTML,
 // no DOM and no network, so tests/sources-page.test.mjs can read every sentence. The page itself, its events and its saves are
 // in sources-page.js. One page for classic and Showdown alike.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=fa10b6864f";
-import { SOURCE_TABS } from "./tabs.js?v=fa10b6864f";
-import { sourceName } from "./source-labels.js?v=fa10b6864f";
-import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=fa10b6864f"; // the browser's copy; the server's is in selection-core.js, compared by a test
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=4b3cbf4ba7";
+import { SOURCE_TABS } from "./tabs.js?v=4b3cbf4ba7";
+import { sourceName } from "./source-labels.js?v=4b3cbf4ba7";
+import { WEIGHT_MIN, WEIGHT_MAX } from "./weight-limits.js?v=4b3cbf4ba7"; // the browser's copy; the server's is in selection-core.js, compared by a test
 
 export { WEIGHT_MIN, WEIGHT_MAX };
 export const WEIGHT_STEP = 0.25;
@@ -113,6 +113,11 @@ const postedHtml = (p) =>
     ? `<span class="sp-posted-text" title="${esc(p.where ? `${p.text} (${p.where})` : p.text)}">${esc(postedShown(p.text))}</span>`
     : muted("not given");
 const coverageHtml = (c) => (c ? `${esc(c.matched)} of ${esc(c.total)}` : muted("none"));
+// TwoGun's ownership coverage counts what his file lists, the Ownership table counts what a player on the slate uses: the two can differ.
+const covTitle = (kind, s) =>
+  kind === "ownership" && s.id === "twogun" && s.coverage
+    ? ` title="Players his file gives a number. A man he calls Out, or one not in the salary file, is not counted in the Ownership table."`
+    : "";
 // Why a box cannot be ticked, the server's words as sent (👁 finding 9); on the cell too, since a disabled box gets no hover of its own in every browser.
 const whyNotTitle = (s) => (!s.canTick && s.whyNot ? ` title="${esc(s.whyNot)}"` : "");
 
@@ -140,7 +145,7 @@ function rowHtml(kind, s, share, view) {
     <td class="sp-c-share"><span class="sp-share" data-share="${esc(kind)}/${esc(s.id)}">${share == null ? "" : `${share}%`}</span></td>
     <td class="sp-c-pulled">${pulledHtml(s.lastPulled)}</td>
     <td class="sp-c-posted">${postedHtml(s.posted)}</td>
-    <td class="sp-c-cov">${coverageHtml(s.coverage)}</td>
+    <td class="sp-c-cov"${covTitle(kind, s)}>${coverageHtml(s.coverage)}</td>
     <td class="sp-c-status">${pillHtml(s.status, s.note)}<span class="sp-saved" aria-hidden="true">&#10003;</span></td>
   </tr>`;
   const err = view.errors.get(key);

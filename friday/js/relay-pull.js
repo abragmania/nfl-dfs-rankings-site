@@ -2,9 +2,9 @@
 // can press with no key. site-pull.js uses this in place of its own GitHub calls when RELAY_ADDRESS is set; what a finished run published is judged there, the same way as
 // with a key, and the old way with a key stays there for a service that gives no answer. A press starts a run or joins the one going. The device's id stays inside
 // relay-client.js and never reaches a line or a log. Tested in tests/relay-pull.test.mjs, where the service is a fake.
-import { createRelay } from "./relay-client.js?v=a95fa9ceaa";
-import { MAX_MS, POLL_MS, runVerdict, stageSentence } from "./site-pull.js?v=a95fa9ceaa";
-import { uploadOutcome } from "./site-upload.js?v=a95fa9ceaa";
+import { createRelay } from "./relay-client.js?v=0309344147";
+import { MAX_MS, POLL_MS, runVerdict, stageSentence } from "./site-pull.js?v=0309344147";
+import { uploadOutcome } from "./site-upload.js?v=0309344147";
 
 /** The relay's address, with no path. The one place it is set; empty: the site pulls with a key, as before the relay. */
 export const RELAY_ADDRESS = "https://dfs-pull-relay.abragmania.workers.dev";

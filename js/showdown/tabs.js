@@ -8,12 +8,12 @@
 // Classic's Projections table (public/js/tabs.js renderProjectionsPanel) hard-codes `s.kind === "projection"` and a QB/RB/WR/TE/DST
 // paste box a showdown never needs (it rosters kickers, so only a kicker paste makes sense), and keeps its paste result in a
 // module-level variable shared with the classic page, so this file keeps its own single kicker paste box.
-import { escapeHtml, dec1, localStamp } from "../format.js?v=ed85262910";
-import { newMarkHtml } from "../new-lineups.js?v=ed85262910";
-import { shownRows, ownTitleText, sdLine } from "./table.js?v=ed85262910";
-import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=ed85262910";
-import { sortRows, defaultDirFor } from "../state.js?v=ed85262910";
-import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=ed85262910"; // C24: the Showdown's own Show all players, not classic's
+import { escapeHtml, dec1, localStamp } from "../format.js?v=911658cd5d";
+import { newMarkHtml } from "../new-lineups.js?v=911658cd5d";
+import { shownRows, ownTitleText, sdLine } from "./table.js?v=911658cd5d";
+import { showAllToggleHtml, wireShowAllButtons } from "../filterbar.js?v=911658cd5d";
+import { sortRows, defaultDirFor, hasRealProjection } from "../state.js?v=911658cd5d";
+import { sdShowAll, sdShowAllFlag } from "./show-all.js?v=911658cd5d"; // C24: the Showdown's own Show all players, not classic's
 import {
   sortableHeadHtml,
   unusedColumn,
@@ -22,12 +22,12 @@ import {
   isSourcesTab,
   INJURIES_TAB,
   groupedTabsHtml,
-} from "../tabs.js?v=ed85262910"; // the classic sortable header and its dimmed unused-source column
-import { sourceIsTicked } from "../sources-page-html.js?v=ed85262910"; // the one tick predicate the Sources page and this table share
-import { sourceName } from "../source-labels.js?v=ed85262910";
-import { injuryUnmatchedHtml } from "../unmatched.js?v=ed85262910";
-import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=ed85262910"; // the classic tables' sizing step
-import { remPx } from "../rem-scale.js?v=ed85262910"; // G71: the fixed 16px bottom reserve grows with the page
+} from "../tabs.js?v=911658cd5d"; // the classic sortable header and its dimmed unused-source column
+import { sourceIsTicked } from "../sources-page-html.js?v=911658cd5d"; // the one tick predicate the Sources page and this table share
+import { sourceName } from "../source-labels.js?v=911658cd5d";
+import { injuryUnmatchedHtml } from "../unmatched.js?v=911658cd5d";
+import { snapPanelMaxHeight, sourcesPageBelow } from "../scroll-panels.js?v=911658cd5d"; // the classic tables' sizing step
+import { remPx } from "../rem-scale.js?v=911658cd5d"; // G71: the fixed 16px bottom reserve grows with the page
 
 // Fits the table's scroll box to the room below its top edge, as app.js adjustScrollPanels does for classic's tables (the last whole row that
 // fits), so the page does not scroll beside the box. Needed here because the Sources page reads its selection after the first draw and then
@@ -142,8 +142,16 @@ function projectionColumns(sources, selection = null, rows = []) {
 
 function projectionValueOf(r, col) {
   if (col === "player") return r.name ?? null;
-  if (col === "proj") return r.proj ?? null;
+  if (col === "proj") return hasRealProjection(r) ? r.proj : null; // as classic's: a listed-out man's 0 is missing
   return r.sources?.[col.slice(4)] ?? null;
+}
+
+// Offered only when somebody is hidden, with the count, so a press shows what it added (classic's floor note).
+function showAllNoteHtml(all) {
+  const hidden = all.length - shownRows(all, false).length;
+  if (hidden <= 0) return "";
+  const text = sdShowAll() ? `All ${all.length} shown` : `${all.length - hidden} of ${all.length} shown`;
+  return `<p class="tab-note">${text} ${showAllToggleHtml(sdShowAll(), `data-action="show-all"`)}</p>`;
 }
 
 function projectionRowHtml(r, cols) {
@@ -182,7 +190,7 @@ export function renderShowdownProjectionsPanel(container, board, callbacks) {
   const parts = projectionTableParts(rows, sources, projState.sort, selection);
   const dash = allDashNote(rows.length > 0 && rows.every((r) => r.proj == null), [selection ?? []]);
   container.innerHTML = `
-    <p class="tab-note">${showAllToggleHtml(sdShowAll(), `data-action="show-all"`)}</p>${"" /* item 7: the "Blended from … every column sorts." sentence is deleted */}
+    ${showAllNoteHtml(board.rows ?? [])}${"" /* item 7: the "Blended from … every column sorts." sentence is deleted */}
     ${dash ? `<p class="tab-note sd-all-dash">${escapeHtml(dash)}</p>` : ""}
     ${injuryUnmatchedHtml(board.unmatched?.injuries, escapeHtml)}
     <div class="tab-table-wrap scroll-panel">
@@ -492,7 +500,7 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
     ]) || noTickedOwnershipNote(rows, opts.flex ?? null, opts.cpt ?? null, (board.rows ?? []).length);
   const dirFor = numberFirstDir(new Set(["ownFlex", "ownCpt", ...srcCols.map((c) => c.key)])); // a figure starts high to low (classic's Own% does)
   container.innerHTML = `
-    <p class="tab-note">${showAllToggleHtml(sdShowAll(), `data-action="show-all"`)}</p>${"" /* item 7: the "Blended from … says more than the number." sentence is deleted */}
+    ${showAllNoteHtml(board.rows ?? [])}${"" /* item 7: the "Blended from … says more than the number." sentence is deleted */}
     <p class="tab-note sd-own-basis">${escapeHtml(ownershipBasisText(board, kinds, rows, [opts.flex ?? [], opts.cpt ?? []]))}</p>
     ${dash ? `<p class="tab-note sd-all-dash">${escapeHtml(dash)}</p>` : ""}
     <div class="tab-table-wrap scroll-panel">
@@ -506,6 +514,6 @@ export function renderShowdownOwnershipPanel(container, board, opts = {}) {
   wireSortHeads(container, ownState, dirFor, (sort) => ownershipTableParts(rows, sort, withKinds, ctx, srcCols));
 }
 
-export { renderShowdownLineupPanel } from "./lineup.js?v=ed85262910";
-export { renderShowdownEntriesPanel } from "./entries.js?v=ed85262910";
-export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=ed85262910";
+export { renderShowdownLineupPanel } from "./lineup.js?v=911658cd5d";
+export { renderShowdownEntriesPanel } from "./entries.js?v=911658cd5d";
+export { renderShowdownLineupsPanel } from "./lineups-screen.js?v=911658cd5d";

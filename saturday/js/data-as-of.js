@@ -1,10 +1,10 @@
 // "Data as of" (Adam 2:48 PM 11-11, PROJECT.md Part 4 item 5, item 7): where the board's provenance lives, at the top of the Sources page, classic and Showdown, app and
 // site: the four stamps (Board, Injuries, Pulled, Lock) as a short table, then the Own coverage and the injury report's counts as terse lines (nothing dropped, G62). The
 // main views carry at most one short line, and only when a feed is stale or missing ("Injuries: saved copy"). Pure: html and text builders only.
-import { escapeHtml } from "./format.js?v=fa10b6864f";
-import { boardStamps } from "./stamps.js?v=fa10b6864f";
-import { postedOf } from "./posted.js?v=fa10b6864f";
-import { sourceName } from "./source-labels.js?v=fa10b6864f";
+import { escapeHtml } from "./format.js?v=4b3cbf4ba7";
+import { boardStamps } from "./stamps.js?v=4b3cbf4ba7";
+import { postedOf } from "./posted.js?v=4b3cbf4ba7";
+import { sourceName } from "./source-labels.js?v=4b3cbf4ba7";
 
 /** Classic Own coverage in one line (D29: published DraftKings numbers or blank, never an estimate). `rows`: the slate on screen's rows. */
 export function ownCoverageLine(rows) {
@@ -88,7 +88,8 @@ export function savedCopiesLine(board) {
   const ids = Array.isArray(board?.stale) ? board.stale : [];
   if (!ids.length) return "";
   const label = (id) => sourceName(id, (board.sources ?? []).find((s) => s?.id === id)?.label);
-  return `Saved copies: ${ids.length} (${[...new Set(ids.map(label))].join(", ")}).`;
+  const names = [...new Set(ids.map(label))]; // a source and its kicker card share a name: count what is listed
+  return `Saved copies: ${names.length} (${names.join(", ")}).`;
 }
 
 /** The block: the stamps as label | time rows (a stamp's hover keeps its long reading), then `lines` one per row. `games`: the slate on screen's games (classic). */

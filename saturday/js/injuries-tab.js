@@ -5,13 +5,13 @@
 // Adam set, with what each source says, whether the board hides him now and why (D45, the red OUT tag's reason), his projection now and the In / Out control of status-switch.js
 // (the same control and save path as the Sources page's Player status card; the caller wires delegateStatusClicks on the panel). The app keeps hiding by D45 on its own; this
 // tab is only where Adam overrides it. A search box finds any man of the slate, so a healthy-looking one can be marked Out too. Markup and the search box only.
-import { escapeHtml, money, dec1 } from "./format.js?v=fa10b6864f";
-import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=fa10b6864f";
-import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=fa10b6864f";
-import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=fa10b6864f";
-import { teamLogoHtml } from "./player-row.js?v=fa10b6864f";
-import { spreadLabel } from "./gamestrip.js?v=fa10b6864f";
-import { kickoffClockPart } from "./format.js?v=fa10b6864f";
+import { escapeHtml, money, dec1 } from "./format.js?v=4b3cbf4ba7";
+import { rowIsOut, STATUS_INFO, outReasonText } from "./table.js?v=4b3cbf4ba7";
+import { twogunCallsOut, inNeedsNumber, rowHideKind, untagged, listReason, rowList, listFeedOf } from "./out.js?v=4b3cbf4ba7";
+import { statusSettingOf, listedOut, statusSegHtml } from "./status-switch.js?v=4b3cbf4ba7";
+import { teamLogoHtml } from "./player-row.js?v=4b3cbf4ba7";
+import { spreadLabel } from "./gamestrip.js?v=4b3cbf4ba7";
+import { kickoffClockPart } from "./format.js?v=4b3cbf4ba7";
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 const DASH = "—";
@@ -289,7 +289,8 @@ function rowHtml(r, canWrite, slim) {
     tier
       ? `<span class="inj-tier inj-tier-${tier.level} tap-tip" title="${attr(tier.title)}">${escapeHtml(tier.label)}</span>`
       : escapeHtml(r.pos ?? ""),
-    r.salary == null ? DASH : `<b>${escapeHtml(money(r.salary))}</b>`,
+    // A Showdown man has two salaries (he carries a Captain one), so his figure says which it is.
+    r.salary == null ? DASH : `<b>${r.cptSalary == null ? "" : "FLEX "}${escapeHtml(money(r.salary))}</b>`,
     part && !slim ? escapeHtml(part) : "", // one line has no room for it; the hover on his name says it
     // An Out man has no projection to show.
     rowIsOut(r)
@@ -297,12 +298,13 @@ function rowHtml(r, canWrite, slim) {
       : `<span class="tap-tip${p.missing ? " inj-missing" : ""}" title="${attr(p.title)}">Proj <b>${escapeHtml(p.text)}</b>${p.from && p.from !== "TwoGun" ? ` ${escapeHtml(p.from)}` : ""}</span>`,
   ].filter(Boolean);
   const nameCls = String(r.name ?? "").length > (slim ? 16 : 20) ? "inj-name inj-name-long" : "inj-name";
+  const card = ` data-card-id="${attr(r.id)}"`; // a press on his name opens his player card (player-card.js)
   return (
     `<div class="inj-row inj-row-${b.cls}${slim ? " inj-slim" : ""}" data-id="${attr(r.id)}">` +
     (b.word && !slim
-      ? `<div class="inj-who">${logo(r.team)}<span class="${nameCls}">${escapeHtml(r.name ?? "")}</span>` +
+      ? `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card}>${escapeHtml(r.name ?? "")}</span>` +
         `<span class="inj-badge inj-b-${b.cls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(b.word)}</span>`
-      : `<div class="inj-who">${logo(r.team)}<span class="${nameCls} tap-tip" title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
+      : `<div class="inj-who">${logo(r.team)}<span class="${nameCls}"${card} title="${attr(sourcesTip(r))}">${escapeHtml(r.name ?? "")}</span>`) +
     `</div><div class="inj-facts">${facts.join(slim ? "" : `<i>·</i>`)}</div>` +
     `<div class="inj-set">${statusSegHtml(r, canWrite)}</div></div>`
   );
@@ -370,7 +372,7 @@ export function injuriesBoardHtml(
     .filter(Boolean)
     .join(" · ");
   const unknown = noDepth
-    ? ` <span class="inj-info tap-tip" title="${attr(`${noDepth} listed ${noDepth === 1 ? "player has" : "players have"} no place on the NFL Depth Charts file we hold, so ${noDepth === 1 ? "he shows" : "they show"} under All injuries only.`)}">i</span>`
+    ? ` <span class="inj-info tap-tip tip-press" title="${attr(`${noDepth} listed ${noDepth === 1 ? "player has" : "players have"} no place on the NFL Depth Charts file we hold, so ${noDepth === 1 ? "he shows" : "they show"} under All injuries only.`)}">i</span>`
     : "";
   const shown = slateGames(rows, games);
   const inGame = (r, g) => r.team === g.away || r.team === g.home;

@@ -1,7 +1,8 @@
 // The GM tab's six columns for one club (QB, RB, WR1, WR2, WR3, TE), from its NFLDepthCharts team file and the board's
 // rows. Pure, no DOM: gm-tab.js draws it. The depth order is theirs; salary, projection and Out are the app's board's.
-import { resolvePlayer } from "../server/playercard/resolve.js?v=a95fa9ceaa";
-import { outForBuild } from "./out.js?v=a95fa9ceaa";
+import { resolvePlayer } from "../server/playercard/resolve.js?v=0309344147";
+import { outForBuild } from "./out.js?v=0309344147";
+import { outReasonText } from "./table.js?v=0309344147";
 
 export const GM_COLUMNS = Object.freeze(["QB", "RB", "WR1", "WR2", "WR3", "TE"]);
 const SKILL = new Set(["QB", "RB", "WR", "TE"]);
@@ -27,7 +28,8 @@ function manOf(p, row) {
     proj: row?.proj ?? null,
     snaps: lastSnaps(p),
     out,
-    outWhy: out ? (p.status?.label ?? row?.status?.label ?? null) : null,
+    // The hover says what his player card says; the depth file's word stands in only for a man the salary file lacks.
+    outWhy: out ? (row ? outReasonText(row) : (p.status?.label ?? null)) : null,
     fillInFor: null,
   };
 }

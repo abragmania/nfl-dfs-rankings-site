@@ -58,8 +58,10 @@ export function wireTapTips(doc = document, win = window) {
   doc.addEventListener(
     "click",
     (e) => {
-      if (!touch.matches) return;
-      const tapped = tipOf(e.target);
+      // A mouse keeps the plain hover, except on a mark that is only its title (.tip-press: the "i"), which a press opens too.
+      const hit = tipOf(e.target);
+      const tapped = touch.matches || hit?.matches(".tip-press") ? hit : null;
+      if (!touch.matches && !tapped && !openFor) return;
       const action = tapAction(openFor, tapped);
       if (tapped) {
         e.preventDefault();
