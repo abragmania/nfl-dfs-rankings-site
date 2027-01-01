@@ -2,9 +2,10 @@
 // highlight) is page-only, as the tab's other choices; a new Build resets it (Adam 12:36 PM, ARCHIVE.md "Monday 11-09 orders" item 9). The lineups compared are the
 // ones the tab shows, after the player box and the Filter / Without men (NBA's), of the mode on show: Recently generated as built, Saved off the live board.
 // look-lineups.js calls these with what it already holds, so this file never imports it. Logic: lineup-compare.js; markup: lineup-compare-view.js.
-import { freshCompare, newBuildSeen } from "./lineup-compare.js?v=10090e5266";
-import { compareHtml, compareSwitchHtml } from "./lineup-compare-view.js?v=10090e5266";
-import { wireCompare, escapeClosesCompare, onScreen, sizeCompareBoxes } from "./lineup-compare-wire.js?v=10090e5266";
+import { freshCompare, newBuildSeen } from "./lineup-compare.js?v=162be36656";
+import { compareHtml, compareSwitchHtml } from "./lineup-compare-view.js?v=162be36656";
+import { wireCompare, escapeClosesCompare, onScreen, sizeCompareBoxes } from "./lineup-compare-wire.js?v=162be36656";
+import { STATUS_INFO } from "./table.js?v=162be36656";
 
 export let cmpState = freshCompare();
 let seen = null; // the build ids the screen last drew (lineup-compare.js newBuildSeen)
@@ -47,15 +48,14 @@ function manOf(p, seat, row, identityOf, rowById) {
   };
 }
 
-/** Upgrade C item L5: true when the board lists him Questionable (his status word Q or Questionable) and Adam has not marked him In; undefined (unknown, never
- *  "not Questionable") when he is not on the board. */
+/** Upgrade C item L5: true when the player list badges him Q (table.js statusTagsHtml: the board's status word, or the injury report's when the board has none);
+ *  undefined (unknown, never "not Questionable") when he is not on the board. */
 export function questionableOf(row) {
   if (!row) return undefined;
-  if (row.override?.status === "in") return false;
-  const word = String(row.status ?? "")
-    .trim()
-    .toLowerCase();
-  return word === "q" || word === "questionable";
+  // Adam's own In or Out, and a man his typed number brought back: the list draws no Q for them.
+  if (row.override?.status === "in" || row.override?.status === "out" || row.flags?.includes("revived")) return false;
+  const word = String(row.status ?? "").trim() || String(row.injury?.status ?? "").trim();
+  return STATUS_INFO[word.toLowerCase()]?.short === "Q";
 }
 
 /**
