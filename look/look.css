@@ -1160,9 +1160,11 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   #gm-panel .gm-chip {
     color: var(--text-muted);
   }
+  /* Thin dark figures on the amber read brown, so the time is as heavy as the teams. */
   #gm-panel .gm-game.on span {
     color: #111;
     opacity: 1;
+    font-weight: 700;
   }
   #gm-panel .gm-stale {
     font-size: 0.875em;

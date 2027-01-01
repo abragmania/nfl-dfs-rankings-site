@@ -145,6 +145,10 @@ body.pc-open { overflow: hidden; }
 /* A wide desktop. The pinned head has an edge, Total is set apart, the fold's lines match its source line, and a Showdown card with its rule line fits 947 without a scroll. */
 @media (min-width: 1400px) and (pointer: fine) {
   .pc-dialog .pc-head { border-bottom: 1px solid var(--border); }
+  /* The figures boxes start on the head's edge. */
+  .pc-dialog .pc-leads { margin-top: 0; }
+  /* A Showdown card with its Sources open has the most lines; the fold stands closer so the card does not run past its frame. */
+  .pc-dialog:has(.pc-lead-cpt) .pc-sources[open] { margin-top: var(--sp-1); padding-top: 0.125rem; }
   .pc-dialog .pc-log-table tfoot td { border-top: 2px solid var(--text-muted); }
   .pc-dialog .pc-strip-source { margin-left: 0; margin-right: 0; font-size: 0.75rem; color: var(--text-muted); }
   .pc-dialog .pc-shot-logo { box-sizing: border-box; padding: 0.375rem; object-fit: contain; }
