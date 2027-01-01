@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2027-01-01T11:44:08.597Z",
+  "publishedAt": "2027-01-01T11:57:36.240Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2027-01-01T09:54:41.433Z",
@@ -7,9 +7,9 @@
   "dataReadAt": "2027-01-01T09:54:41.438Z",
   "defaultMode": "twogun",
   "showdowns": [],
-  "sourceCommit": "5172a0a00664c4d41dc81f91bd1cb5a33ff2e948",
+  "sourceCommit": "3a5850d9d6039a1f71d494598e82fcde35cb3fcc",
   "appCommit": "8730994ed541ae4221ec2859aa1d7135a230e5a4",
   "machine": "desktop",
-  "siteVersion": "977fa3affc",
+  "siteVersion": "9e5f9da42a",
   "matchups": false
 }

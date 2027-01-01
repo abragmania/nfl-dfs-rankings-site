@@ -1,15 +1,15 @@
 // The classic Saved view's spots adapter (NBA parity batch 12, rules repo 1:17 PM 11-29): what saved-spots.js needs of the classic page, the slate on
 // screen's saved lineups (lineup.js's state, the server's file), its POST and the Entries tab's file for this slate. On the public site the same calls
 // are answered in the browser (site-src/api.js postLineupSpots, getEntries): the visitor's own lineups take spots there, the published ones keep theirs.
-import { store } from "./state.js?v=c5c938388e";
-import { state, commit } from "./lineup.js?v=c5c938388e";
-import { slateKeyOf } from "./lineup-optimizer.js?v=c5c938388e";
-import { slateLineups } from "./entries.js?v=c5c938388e";
-import { numberLineups } from "./lineup-tags.js?v=c5c938388e";
-import { cardTitleParts } from "./look-lineups.js?v=c5c938388e";
-import { ENTRIES_STORAGE_NS } from "./entries-plan.js?v=c5c938388e";
-import { postLineupSpots, getEntries } from "./api.js?v=c5c938388e";
-import { entriesSpotCounts } from "./saved-spots.js?v=c5c938388e";
+import { store } from "./state.js?v=fa38255227";
+import { state, commit } from "./lineup.js?v=fa38255227";
+import { slateKeyOf } from "./lineup-optimizer.js?v=fa38255227";
+import { slateLineups } from "./entries.js?v=fa38255227";
+import { numberLineups } from "./lineup-tags.js?v=fa38255227";
+import { cardTitleParts } from "./look-lineups.js?v=fa38255227";
+import { ENTRIES_STORAGE_NS } from "./entries-plan.js?v=fa38255227";
+import { postLineupSpots, getEntries } from "./api.js?v=fa38255227";
+import { entriesSpotCounts } from "./saved-spots.js?v=fa38255227";
 
 /** The adapter for the slate on screen now (made at each draw: its key follows the board). */
 export function classicSpots() {
