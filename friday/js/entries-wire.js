@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=4b2bb40d6a";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=0c5a2b48e7";
 import {
   rangeTick,
   clearContest,
@@ -14,9 +14,9 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=4b2bb40d6a";
-import { effectiveAssignments, groupByContest, classifyContest, plural, rowHolds } from "./entries-plan.js?v=4b2bb40d6a";
-import { screenOrder } from "./entries-bulk.js?v=4b2bb40d6a";
+} from "./entries.js?v=0c5a2b48e7";
+import { effectiveAssignments, groupByContest, classifyContest, plural, rowHolds } from "./entries-plan.js?v=0c5a2b48e7";
+import { screenOrder } from "./entries-bulk.js?v=0c5a2b48e7";
 import {
   FILL_DEFAULT,
   handPick,
@@ -29,11 +29,11 @@ import {
   fillClassPreset,
   confirmClassFill,
   leftOutNote,
-} from "./entries-fill.js?v=4b2bb40d6a";
-import { createEntriesStorage } from "./entries-storage.js?v=4b2bb40d6a";
-import { createScreenBindings } from "./entries-wire-screen.js?v=4b2bb40d6a";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=4b2bb40d6a";
-import { store } from "./state.js?v=4b2bb40d6a";
+} from "./entries-fill.js?v=0c5a2b48e7";
+import { createEntriesStorage } from "./entries-storage.js?v=0c5a2b48e7";
+import { createScreenBindings } from "./entries-wire-screen.js?v=0c5a2b48e7";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=0c5a2b48e7";
+import { store } from "./state.js?v=0c5a2b48e7";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 

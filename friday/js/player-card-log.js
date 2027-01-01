@@ -3,7 +3,7 @@
 // gameLogTableHtml), a read-only copy under D6 as amended 2026-10-18. Differences: the rows come already built by
 // server/playercard/build.js (so DraftKings points arrive as `dk`, not computed here), a game with no box score says
 // so rather than showing a row of zeros, and only the three DraftKings families exist.
-import { escapeHtml } from "./format.js?v=4b2bb40d6a";
+import { escapeHtml } from "./format.js?v=0c5a2b48e7";
 
 const col = (c) => (s) => s[c] ?? 0; // the log keeps only non-zero numbers, so a stat missing from a played game's line is a real 0
 

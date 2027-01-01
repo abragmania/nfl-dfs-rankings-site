@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Showdown salary used - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=4b2bb40d6a" />
+  <link rel="stylesheet" href="style.css?v=0c5a2b48e7" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
@@ -81,6 +81,17 @@
       .su-row[data-zero] { opacity: 0.45; }
       #su-night { width: 14rem; }
       .side-page :is(.su-head, .su-source, .su-tail summary) { font-size: 0.875rem; }
+    }
+    /* Salary used on a phone: no text under 14px (R104). */
+    @media (max-width: 599px) {
+      .side-page :is(.sources-btn, .theme-toggle-btn, .chip, #su-night) { font-size: 0.875rem; }
+      .side-page :is(.su-head, .su-source, .su-tail summary) { font-size: 0.875rem; }
+      .su-pick::after { font-size: 0.875rem; }
+      /* the theme button shares the back button's row; the title takes the next one */
+      .side-page .header-actions { order: 0; flex: 0 0 auto; }
+      .side-page .sd-band { order: 1; flex-basis: 100%; }
+      /* narrower figure columns and gaps leave the bars more room */
+      .su-row, .su-cols { grid-template-columns: 10.25rem minmax(0, 1fr) 3.875rem 3.25rem; gap: 0.5rem; }
     }
   </style>
 </head>
@@ -189,7 +200,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./site/storage-ns.js?v=4b2bb40d6a","./js/showdown/salary-used.js?v=4b2bb40d6a"]);
+startPage(["./site/storage-ns.js?v=0c5a2b48e7","./js/showdown/salary-used.js?v=0c5a2b48e7"]);
 </script>
 </body>
 </html>

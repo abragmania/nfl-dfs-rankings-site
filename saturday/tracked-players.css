@@ -172,3 +172,21 @@ html.side-page[data-theme="navy"] { --bg: #070b18; --bg-elevated: #0c1224; --bg-
   .side-page .slate-line { flex: 1 1 0; min-width: 0; white-space: normal; }
   .tp-sep { flex-basis: 100%; height: 0; margin: 0; }
 }
+/* Tracked players on a phone: no text under 14px (R104). */
+@media (max-width: 599px) {
+  .side-page :is(.sources-btn, .theme-toggle-btn, .chip, .filter-search input) { font-size: 0.875rem; }
+  /* the theme button shares the back button's row, so the larger words add no row above the list */
+  .side-page .header-actions { order: 0; flex: 0 0 auto; }
+  .side-page :is(.title, .slate-line) { order: 1; }
+  .side-page .slate-line { flex-basis: 100%; font-size: 0.875rem; }
+  #tp-lists .inj-info { font-size: 0.875rem; }
+  .tp-table th, .tp-table td.tp-yes, .tp-table th.tp-col-top100::after { font-size: 0.875rem; }
+  /* "Top 100" takes two lines like the titles beside it, which frees the width "Mark" needs to stand clear of "Name"; the name column keeps its width */
+  .tp-table :is(th, td).tp-col-mark { width: 3.375rem; }
+  .tp-table :is(th, td).tp-col-top100 { width: 3.125rem; }
+  .tp-table th.tp-col-top100 { white-space: normal; }
+  .tp-table th.tp-col-top100::after { display: inline-block; width: min-content; white-space: normal; line-height: 1.15; text-align: right; }
+  .tp-foot .tab-note, .tp-error { font-size: 0.875rem; }
+  /* a tip keeps the table's edges and the page's typeface */
+  .tap-pop { font-size: 0.875rem; font-family: inherit; left: 0.75rem !important; right: 0.75rem !important; width: auto !important; max-width: none !important; box-sizing: border-box; }
+}

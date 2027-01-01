@@ -1,6 +1,6 @@
 // One saved copy only (Adam 2026-10-18): a duplicate shares the slate (none = "main"), the mode (none = GPP; cash and GPP never
 // compared) and the set of player ids in any slots. Pure, browser-safe, shared by server/server.js and site-src/site-lineups.js.
-import { lineupModeOf } from "./validate.js?v=4b2bb40d6a";
+import { lineupModeOf } from "./validate.js?v=0c5a2b48e7";
 
 export const DUPLICATE_CODE = "DUPLICATE_LINEUP";
 
