@@ -28,22 +28,22 @@ import {
   stackName,
   stackSentence,
   joinGates,
-} from "../lineup/showdown.js?v=65ee95c556";
-import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=65ee95c556";
-import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=65ee95c556";
-import { buildPool } from "../lineup/showdown-pool.js?v=65ee95c556";
-import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=65ee95c556";
-import { readIncludes } from "../lineup/showdown-includes.js?v=65ee95c556";
-import { applySuggestionNo } from "../lineup/showdown-no.js?v=65ee95c556"; // NO, Build's own rule (applyShowdownNo) for one lineup
-import { refusalSentence } from "../lineup/sd-field-dp.js?v=65ee95c556";
-import { checkMeterField, halvesOf } from "./meter-answer.js?v=65ee95c556";
-import { bestLegalProjection } from "../lineup/sd-field-model.js?v=65ee95c556"; // the meter's best (its bestFor caches this one copy)
-import { lineupRows } from "./lineup-rows.js?v=65ee95c556";
-import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=65ee95c556";
-import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=65ee95c556"; // percent off best, the GPP build cards' one copy (crawl F23)
-import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=65ee95c556"; // a blocked fill names its blocker (crawl D7)
-import { openFrontier } from "./gpp-open-frontier.js?v=65ee95c556"; // the same walk with no seat held, for the lineup meter's map (Adam 12-29)
-import { cashBasis } from "../lineup/cash.js?v=65ee95c556"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
+} from "../lineup/showdown.js?v=a95fa9ceaa";
+import { readShowdownRules, rulesByPerson, prepareShowdownRules } from "../lineup/showdown-rules.js?v=a95fa9ceaa";
+import { showdownBoard, SHOWDOWN_CAP } from "../lineup/showdown-multi.js?v=a95fa9ceaa";
+import { buildPool } from "../lineup/showdown-pool.js?v=a95fa9ceaa";
+import { leafGate, scoreFloor, copiesDial } from "../lineup/sd-gpp-shapes.js?v=a95fa9ceaa";
+import { readIncludes } from "../lineup/showdown-includes.js?v=a95fa9ceaa";
+import { applySuggestionNo } from "../lineup/showdown-no.js?v=a95fa9ceaa"; // NO, Build's own rule (applyShowdownNo) for one lineup
+import { refusalSentence } from "../lineup/sd-field-dp.js?v=a95fa9ceaa";
+import { checkMeterField, halvesOf } from "./meter-answer.js?v=a95fa9ceaa";
+import { bestLegalProjection } from "../lineup/sd-field-model.js?v=a95fa9ceaa"; // the meter's best (its bestFor caches this one copy)
+import { lineupRows } from "./lineup-rows.js?v=a95fa9ceaa";
+import { gppCopiesMeasurer, copiesBlanksOf } from "./gpp-copies.js?v=a95fa9ceaa";
+import { gppLineupFacts } from "../lineup/showdown-gpp.js?v=a95fa9ceaa"; // percent off best, the GPP build cards' one copy (crawl F23)
+import { blockerTrials, blockerSentence } from "../lineup/no-lineup-blocker.js?v=a95fa9ceaa"; // a blocked fill names its blocker (crawl D7)
+import { openFrontier } from "./gpp-open-frontier.js?v=a95fa9ceaa"; // the same walk with no seat held, for the lineup meter's map (Adam 12-29)
+import { cashBasis } from "../lineup/cash.js?v=a95fa9ceaa"; // Cash's basis: the projection, or TwoGun's median on a TwoGun board
 
 const FILL_FIELDS = [
   "locks",
@@ -354,6 +354,7 @@ function fillBlocker(args, { names, noIds = [] }) {
     teamLimits: teams,
     excludes: args.excludes.filter((id) => !noSet.has(String(id))).map(nameOf),
     no: args.excludes.filter((id) => noSet.has(String(id))).map(nameOf),
+    lockWord: "in your lineup", // the page sends the men only seated as locks too
   });
   return blockerSentence(trials, (t) => {
     const lifted = { ...args };
@@ -568,7 +569,7 @@ export function fillFrontier({
       ? {}
       : {
           reason: lockedBlank.length
-            ? `Locked ${lockedBlank.map((s) => `${s.name} (${seatWord(s)})`).join(", ")} ${lockedBlank.length === 1 ? "has" : "have"} no ownership or no projection, so no finish around ${lockedBlank.length === 1 ? "him" : "them"} has a copies figure.`
+            ? `${lockedBlank.map((s) => `${s.name} (${seatWord(s)})`).join(", ")}, in your lineup, ${lockedBlank.length === 1 ? "has" : "have"} no ownership or no projection, so no finish around ${lockedBlank.length === 1 ? "him" : "them"} has a copies figure.`
             : `No finish within ${withinPct}% of the top has a copies estimate, so there is no optimal-to-unique ladder.`,
         }),
   };

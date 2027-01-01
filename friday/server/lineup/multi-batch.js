@@ -1,15 +1,15 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=65ee95c556"; // pure: the public site runs this engine in the browser (D69)
-import { assignSlots } from "./dk-entries.js?v=65ee95c556";
-import { warn } from "../lib/log.js?v=65ee95c556";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=65ee95c556"; // pure leaf: the one ten minute limit
-import { countsTowardStack } from "./stack-rules.js?v=65ee95c556"; // pure leaf; one copy of the stack predicate
-import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=65ee95c556"; // pure; per-QB stack settings
-import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=65ee95c556"; // pure; Min % and soft rules
-import { lineupFactors, varianceNote } from "./sd-variance.js?v=65ee95c556"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=65ee95c556"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=65ee95c556"; // pure; R88 Max total own
+import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=a95fa9ceaa"; // pure: the public site runs this engine in the browser (D69)
+import { assignSlots } from "./dk-entries.js?v=a95fa9ceaa";
+import { warn } from "../lib/log.js?v=a95fa9ceaa";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=a95fa9ceaa"; // pure leaf: the one ten minute limit
+import { countsTowardStack } from "./stack-rules.js?v=a95fa9ceaa"; // pure leaf; one copy of the stack predicate
+import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=a95fa9ceaa"; // pure; per-QB stack settings
+import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=a95fa9ceaa"; // pure; Min % and soft rules
+import { lineupFactors, varianceNote } from "./sd-variance.js?v=a95fa9ceaa"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=a95fa9ceaa"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=a95fa9ceaa"; // pure; R88 Max total own
 import {
   brokenRule,
   lrCounts,
@@ -23,7 +23,7 @@ import {
   pacedNotes,
   giveWayDue,
   impossibleIds,
-} from "./if-rules.js?v=65ee95c556"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
+} from "./if-rules.js?v=a95fa9ceaa"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -39,8 +39,8 @@ import {
   stackRuleOf,
   normaliseSettings,
   dkKeyOf,
-} from "./multi-settings.js?v=65ee95c556";
-import { prepareLineup } from "./multi-prepare.js?v=65ee95c556";
+} from "./multi-settings.js?v=a95fa9ceaa";
+import { prepareLineup } from "./multi-prepare.js?v=a95fa9ceaa";
 import {
   configTables,
   cmpCand,
@@ -49,10 +49,10 @@ import {
   availableLists,
   searchOne,
   defenseBans,
-} from "./multi-search.js?v=65ee95c556";
-import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=65ee95c556";
-import { searchFast } from "./multi-fast.js?v=65ee95c556"; // the GPP build's Fast option
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=65ee95c556"; // pure; crawl D7's sentences
+} from "./multi-search.js?v=a95fa9ceaa";
+import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=a95fa9ceaa";
+import { searchFast } from "./multi-fast.js?v=a95fa9ceaa"; // the GPP build's Fast option
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=a95fa9ceaa"; // pure; crawl D7's sentences
 
 function emptyExposure() {
   const out = {};
@@ -259,8 +259,9 @@ function bendOrStop(c, b, n, forced, lst, vary) {
     const blocked = !rulesWhy && !b.lineups.length ? settingBlockerWhy(c) : NO_LEGAL;
     const together = blocked === TOGETHER && !/relaxing/.test(bd.why ?? "");
     if (opts.noBend) {
-      // A fill's start no finish can keep: "No legal lineup" and its blocker, the sentence classic-fill.js shows.
-      notes.push(rulesWhy ? `${NO_LEGAL}: ${rulesWhy}.` : `${blocked}.`);
+      // A fill's start no finish can keep: "No legal lineup" and its blocker, the sentence classic-fill.js shows. Two held men
+      // a rule keeps apart are the plainest blocker, so the rule is named ahead of the lifted-lock search.
+      notes.push(heldClashWhy(st, opts) ?? (rulesWhy ? `${NO_LEGAL}: ${rulesWhy}.` : `${blocked}.`));
       if (opts.maxTotalOwn !== null) notes.push(limitShortNote(opts.maxTotalOwn));
       return null;
     }
@@ -464,6 +465,23 @@ const pairSide = (c) => ({
   never: c.rule?.neverKeys,
 });
 const pairRule = (a, b, opts) => pairBreak(pairSide(a), pairSide(b), opts.rules, opts.allowRbGames);
+
+/** A fill's sentence for two held men (seated or locked) a hard pair rule keeps apart: both men, the rule and what to do; null when no two are. */
+function heldClashWhy(st, opts) {
+  for (const [i, a] of st.lockCands.entries())
+    for (const b of st.lockCands.slice(i + 1)) {
+      const why = pairRule(a, b, opts);
+      if (!why) continue;
+      const rbs = a.pos === "RB" && b.pos === "RB";
+      const how = !rbs ? "" : a.team === b.team ? " play for the same team" : " play in the same game";
+      const subject = how ? `${a.name} and ${b.name}${how} and ` : "";
+      const object = how ? "them together" : `${a.name} and ${b.name} together`;
+      const mine = why.replace(/^the (rule|"no" mark)/, "your $1");
+      const off = why.startsWith("the rule") ? "turn that rule off in Build settings" : "clear that mark";
+      return `${NO_LEGAL}: ${subject}${mine} forbids ${object}. Take one out of the lineup, or ${off}.`;
+    }
+  return null;
+}
 
 /** Why the locked quarterback's stack (`rule`) or the per-team limit with the locks refuses `min` every lineup, or
  *  null. Sides: {pos, team, opp, name, stackOk}. One copy for the engine and the route. `teamCaps`: count-rules.js teamAtMostCaps, a team's own

@@ -298,9 +298,9 @@ export function poolShortfalls(rules, pool, locked = [], where = "can be used", 
  * Why no lineup can be made, in plain words, or null when the rules are not the cause. `probe(subset)` answers whether a lineup exists with only that subset of the rules (true, false,
  * or null when the check ran out of room); it runs every other setting as the failed lineup had it. Tries the pool first, then each rule left out alone, then all of them left out.
  */
-export function explainRules(rules, { pool, locked, probe }) {
+export function explainRules(rules, { pool, locked, probe, heldWord }) {
   if (!rules.length) return null;
-  const short = poolShortfalls(rules, pool, locked);
+  const short = poolShortfalls(rules, pool, locked, undefined, heldWord);
   if (short.length) return joinAnd(short);
   const alone = rules.filter((r) => probe(rules.filter((x) => x !== r)) === true);
   const quote = (list) => joinAnd(list.map((r) => `"${ruleWords(r)}"`));

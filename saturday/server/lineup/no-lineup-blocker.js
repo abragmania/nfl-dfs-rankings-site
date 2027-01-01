@@ -21,7 +21,8 @@ const KIND_WORD = Object.freeze({
  * excludes, then his NO men. `locks`, `includes`, `excludes`, `no`: [{ id, name }]; `teamLimits`: [{ team, min, max }] for
  * the teams with a limit of their own (min above 0 or max under the slate's own, the caller's reading); `settings`: any other
  * single setting the slate has, [{ key, label }] (classic's "max 3 per team"), tried after the team limits. Returns
- * [{ kind, id?, team?, key?, label }]; a man with no name is labelled by his id. Pure.
+ * [{ kind, id?, team?, key?, label }]; a man with no name is labelled by his id. `lockWord`: what a held man is called (a
+ * Fill the rest holds seated men as locks, so it says "in your lineup"). Pure.
  */
 export function blockerTrials({
   locks = [],
@@ -30,9 +31,14 @@ export function blockerTrials({
   settings = [],
   excludes = [],
   no = [],
+  lockWord = KIND_WORD.lock,
 } = {}) {
   const men = (list, kind) =>
-    list.map((m) => ({ kind, id: String(m.id), label: `${m.name || String(m.id)} ${KIND_WORD[kind]}` }));
+    list.map((m) => ({
+      kind,
+      id: String(m.id),
+      label: `${m.name || String(m.id)} ${kind === "lock" ? lockWord : KIND_WORD[kind]}`,
+    }));
   const limits = teamLimits.map((l) => {
     const parts = [];
     if (l.min > 0) parts.push(`min ${l.min}`);

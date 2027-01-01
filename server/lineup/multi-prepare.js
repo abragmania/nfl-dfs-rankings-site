@@ -1,12 +1,12 @@
 // The Optimizer engine's candidate pool and bound-table preparation (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=abcd2541dd"; // pure: the public site runs this engine in the browser (D69)
-import { countsTowardStack } from "./stack-rules.js?v=abcd2541dd"; // pure leaf; one copy of the stack predicate
-import { qbStackPrepare } from "./qb-stacks.js?v=abcd2541dd"; // pure; per-QB stack settings
-import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=abcd2541dd"; // pure; Min % and soft rules
-import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=abcd2541dd"; // pure; cash mode job 1, 2026-10-17
-import { medianOf } from "./cash.js?v=abcd2541dd"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
-import { membership, poolShortfalls, skipsStack } from "./count-rules.js?v=abcd2541dd"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { statusSetting, statusWordOf } from "../rank/sidelined.js?v=ed85262910"; // pure: the public site runs this engine in the browser (D69)
+import { countsTowardStack } from "./stack-rules.js?v=ed85262910"; // pure leaf; one copy of the stack predicate
+import { qbStackPrepare } from "./qb-stacks.js?v=ed85262910"; // pure; per-QB stack settings
+import { MAX_AT, CONFIGS, listNames } from "./soft.js?v=ed85262910"; // pure; Min % and soft rules
+import { objectiveScore, ceilingNotes, keptOutNote, keptOutReason, FIGURE_BUILDS } from "./objective.js?v=ed85262910"; // pure; cash mode job 1, 2026-10-17
+import { medianOf } from "./cash.js?v=ed85262910"; // pure; entered only when settings.mode is "cash" (cash mode job 1, 2026-10-17)
+import { membership, poolShortfalls, skipsStack } from "./count-rules.js?v=ed85262910"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
 import {
   compileLineupRules,
   noOwnNote,
@@ -18,8 +18,8 @@ import {
   boostBound,
   droppedNote,
   isPaced,
-} from "./if-rules.js?v=abcd2541dd"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups (stage three)
-import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=abcd2541dd"; // pure; R88 Max total own
+} from "./if-rules.js?v=ed85262910"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups (stage three)
+import { ownUnits, ownFigure, OWN_SCALE, noOwnLeftOutNote, heldNoOwnSentence, heldOverSentence } from "./max-own.js?v=ed85262910"; // pure; R88 Max total own
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -41,8 +41,8 @@ import {
   keptSidelinedNote,
   noSourceProjectionNote,
   pctToLineups,
-} from "./multi-settings.js?v=abcd2541dd";
-import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=abcd2541dd";
+} from "./multi-settings.js?v=ed85262910";
+import { configTables, usableDsts, cmpCand, playerCapsByKey } from "./multi-search.js?v=ed85262910";
 
 /** prepare() for one lineup: `forced` Min players are locks for it alone; the spread-defense cap stays the batch's. */
 function prepareLineup(rows, o, forced, spreadCap, notes) {
@@ -199,7 +199,7 @@ function scanRows(st, pool, opts, lockSet, figureWord, notes) {
     const twin = pool.byKey.get(cand.key);
     if (twin) {
       if (twin.locked && cand.locked)
-        return `${twin.name} and ${cand.name} are the same DraftKings player, so both cannot be locked.`;
+        return `${twin.name} and ${cand.name} are the same DraftKings player, so both cannot be ${opts.noBend ? "in the lineup" : "locked"}.`;
       const better = cand.locked || (!twin.locked && cmpCand(cand, twin) < 0);
       if (!better) continue;
     }
@@ -261,7 +261,7 @@ function applyCountRules(st, opts, all, lockCands, forcedIds, notes) {
     all,
     lockCands,
     "can be used",
-    forcedIds.size ? "locked or Min %" : "locked",
+    forcedIds.size ? "locked or Min %" : opts.noBend ? "seated or locked" : "locked",
   );
   if (lockedPast.length) return `The rule ${lockedPast[0]}.`;
   // Ownership rules count only men with a figure: say how many have none (G62), once per build (prepare's own notes, not a probe's scratch list).
@@ -528,16 +528,18 @@ function prepare(rows, opts, notes) {
   const forcedIds = opts.forced ?? new Set();
   // Every lineup men (crawl F19) are among the locks here (multi-settings.js heldOf), so the sentences name them too.
   const incl = opts.includes?.size > 0;
+  // A Fill the rest (noBend) holds the men only seated as locks too, so its sentences never call them just "locked".
+  const lockWord = opts.noBend ? "seated or locked" : "locked";
   const held = forcedIds.size
-    ? `locked${incl ? ", every-lineup" : ""} and Min %`
+    ? `${lockWord}${incl ? ", every-lineup" : ""} and Min %`
     : incl
-      ? "locked and every-lineup"
-      : "locked";
+      ? `${lockWord} and every-lineup`
+      : lockWord;
   const heldAre = forcedIds.size
-    ? `locked${incl ? ", in every lineup" : ""} or held by a Min %`
+    ? `${lockWord}${incl ? ", in every lineup" : ""} or held by a Min %`
     : incl
-      ? "locked or in every lineup"
-      : "locked";
+      ? `${lockWord} or in every lineup`
+      : lockWord;
   const early = lockProblem(rows, opts, byId, heldAre);
   if (early) return stop(early);
 
