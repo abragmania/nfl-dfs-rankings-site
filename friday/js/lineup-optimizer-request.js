@@ -4,11 +4,11 @@
 // browser's copies of the route's pool, pair-rule and locked-stack skips, the generate request's settings and payload, and the
 // slots a saved lineup sends. lineup-optimizer.js re-exports every one of them, so callers still import from it. `opt` is
 // lineup.js's (read by playerMaxFor and playerMinFor only); this file holds no state of its own.
-import { FLEX_POS, activeSlate, isTwoGunMode } from "./state.js?v=c236aa146c";
-import { outForBuild } from "./out.js?v=c236aa146c"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
-import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js?v=c236aa146c"; // A10: the one exposure table
-import { ruleOn } from "./lineup-settings.js?v=c236aa146c";
-import { lineupModeOf } from "./lineup-cash.js?v=c236aa146c";
+import { FLEX_POS, activeSlate, isTwoGunMode } from "./state.js?v=3f6aa19611";
+import { outForBuild } from "./out.js?v=3f6aa19611"; // the stamp's Out and the one out-test (Adam 2026-10-15), shared with the pool's Out view (NBA parity batch 5, Adam 1:11 PM 11-29)
+import { OPT_POSITIONS, exposureLimit, minLimit } from "./lineup-exposure.js?v=3f6aa19611"; // A10: the one exposure table
+import { ruleOn } from "./lineup-settings.js?v=3f6aa19611";
+import { lineupModeOf } from "./lineup-cash.js?v=3f6aa19611";
 import {
   opt,
   LINEUP_SLOTS,
@@ -23,8 +23,8 @@ import {
   OPT_DEFAULT_STACK,
   OPT_RULES,
   dkIdentity,
-} from "./lineup.js?v=c236aa146c";
-import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=c236aa146c"; // GPP variance per position (Adam 2026-11-11)
+} from "./lineup.js?v=3f6aa19611";
+import { variancePosSettings, CLASSIC_VARIANCE_POSITIONS } from "./variance-pos.js?v=3f6aa19611"; // GPP variance per position (Adam 2026-11-11)
 
 // ---- Pure helpers (exported for tests/optimizer-ui.test.mjs) ----
 
