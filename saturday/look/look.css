@@ -1073,6 +1073,70 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   #matchups-panel .tw-grid:has(.tw-unit:hover) :is(.tw-stat, .tw-unit):not(:hover) { opacity: 1; }
 }
 
+/* GM on a desktop. Its panel only; style.css keeps the other sizes. */
+@media (min-width: 1400px) and (pointer: fine) {
+  #gm-panel,
+  #gm-panel * {
+    font-family: "JetBrains Mono", monospace;
+  }
+  #gm-panel :is(.gm-name, .player-name, .gm-size-card, .gm-size-row span:first-child) {
+    font-family: "Space Grotesk", sans-serif;
+  }
+  #gm-panel .gm-game {
+    min-width: 7.5rem;
+  }
+  /* The picked game looks as the top bar's lit tab does (topbar.css). */
+  #gm-panel .gm-game.on {
+    background: #ffb000;
+    border-color: #ffb000;
+    color: #111;
+    box-shadow: none;
+  }
+  /* Figures bold, words regular; the saved-chart warning stands apart from the spread. */
+  #gm-panel .gm-head {
+    font-weight: 400;
+  }
+  #gm-panel .gm-head strong {
+    font-weight: 700;
+  }
+  #gm-panel .gm-line {
+    margin-bottom: 1rem;
+  }
+  #gm-panel .gm-stale {
+    margin-left: 0.5rem;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--border);
+    color: var(--status-amber);
+  }
+  /* The unseen sizing row is as wide as a real backup row and no wider: at its phone-wide padding the mono salary pushed six columns into the small layout. */
+  #gm-panel .gm-size-row {
+    gap: 0.75rem;
+    padding-right: 2.25rem;
+  }
+  /* Titles, starter cards and backup rows share their rows across the six columns, so a second line in one card does not drop one column's backups. */
+  #gm-panel .gm-cols {
+    row-gap: 0;
+  }
+  #gm-panel .gm-col {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+    row-gap: 0;
+  }
+  #gm-panel .gm-col ul {
+    align-self: start;
+    margin-bottom: 0.25rem;
+  }
+  #gm-panel .gm-col li {
+    box-sizing: border-box;
+    min-height: 1.875rem;
+    column-gap: 0.75rem;
+  }
+  #gm-panel .gm-out .gm-name {
+    text-decoration-thickness: 1px;
+  }
+}
+
 /* Cash ranks on a desktop. Its panel only; style.css keeps the other sizes. */
 @media (min-width: 1400px) and (pointer: fine) {
   #cash-ranks-panel, #cash-ranks-panel * { font-family: "JetBrains Mono", monospace; }

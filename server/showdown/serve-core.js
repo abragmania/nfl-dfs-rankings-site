@@ -2,17 +2,17 @@
 // ticks' figures block, and servedFrom, the work serveShowdownBoard (./board-view.js) does once it has read the saved choices, the edits, TwoGun's files and the
 // overrides. The public site runs the same code in the visitor's browser on the game's baked engine inputs (site-src/site-sd-sources.js), so a tick made there gives
 // the board the app's route gives for the same choices. These functions were moved here from ./board-view.js without change; that file re-exports every name it had.
-import { applySources, ticksTwoGun } from "../rank/select.js?v=80a7131b8d";
-import { presetOf, backupFor, TWOGUN_ID } from "../sources/selection-core.js?v=80a7131b8d";
-import { twogunUnmatchedNote } from "../sources/selection-view.js?v=80a7131b8d";
-import { centralStampToKickoffHours, centralStampToEasternText } from "../lib/et.js?v=80a7131b8d";
-import { safeErrorText } from "../lib/notes.js?v=80a7131b8d";
+import { applySources, ticksTwoGun } from "../rank/select.js?v=f7b6cc2f37";
+import { presetOf, backupFor, TWOGUN_ID } from "../sources/selection-core.js?v=f7b6cc2f37";
+import { twogunUnmatchedNote } from "../sources/selection-view.js?v=f7b6cc2f37";
+import { centralStampToKickoffHours, centralStampToEasternText } from "../lib/et.js?v=f7b6cc2f37";
+import { safeErrorText } from "../lib/notes.js?v=f7b6cc2f37";
 // withTwoGunFigures (generate-request.js) attaches row.tg, his own {proj, median, ceil}; withTwoGunAsSource below adds him as an ordinary source.
-import { withTwoGunFigures } from "./generate-request.js?v=80a7131b8d";
-import { listNames } from "../lineup/soft.js?v=80a7131b8d";
-import { boardTwoGun } from "./lineup-rows.js?v=80a7131b8d";
-import { withSelfCheck } from "../rank/self-check.js?v=80a7131b8d";
-import { editsMapFor } from "../sources/edits-core.js?v=80a7131b8d";
+import { withTwoGunFigures } from "./generate-request.js?v=f7b6cc2f37";
+import { listNames } from "../lineup/soft.js?v=f7b6cc2f37";
+import { boardTwoGun } from "./lineup-rows.js?v=f7b6cc2f37";
+import { withSelfCheck } from "../rank/self-check.js?v=f7b6cc2f37";
+import { editsMapFor } from "../sources/edits-core.js?v=f7b6cc2f37";
 
 export const NO_OWNERSHIP_FILE_NOTE = "No ownership-sources.json for this game:"; // the start of board.js's note
 

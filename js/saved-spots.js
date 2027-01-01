@@ -5,8 +5,8 @@
 //     nameOf(lineup), post({ set, expect }) -> the server's answer, setLineups(list), redraw(), readEntries() -> { inPlay, file } | { none: true } (throws: unreadable) }.
 // The decisions are spots-core.js's; this file draws them and sends each change once, waiting for the server's answer (never shown before it).
 // G64: the main view holds the chips, the Spot filter and Assign in order; the entries file's spot counts and anything unreadable sit at the foot.
-import { escapeHtml } from "./format.js?v=80a7131b8d";
-import { remPx } from "./rem-scale.js?v=80a7131b8d";
+import { escapeHtml } from "./format.js?v=f7b6cc2f37";
+import { remPx } from "./rem-scale.js?v=f7b6cc2f37";
 import {
   spotHolders,
   spotOf,
@@ -24,8 +24,8 @@ import {
   spotRangeText,
   spotClassOf,
   inPlayOf as countsOf,
-} from "./spots-core.js?v=80a7131b8d";
-import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=80a7131b8d";
+} from "./spots-core.js?v=f7b6cc2f37";
+import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=f7b6cc2f37";
 
 const fresh = () => ({
   key: null,

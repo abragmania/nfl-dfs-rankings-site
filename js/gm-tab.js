@@ -1,13 +1,13 @@
 // The GM tab: one game of the slate, the two offenses one above the other, each in six columns (gm-columns.js). Read
 // only: a club's depth order is NFLDepthCharts' (GET /api/depth/<team>; the site reads the same file itself), and every
 // salary, projection and Out is the board's. Any explanation is a hover that opens on a tap (tap-tip.js), never a line.
-import { getDepth } from "./api.js?v=80a7131b8d";
-import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=80a7131b8d";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=80a7131b8d";
-import { activeSlateGames, activeSlateRows } from "./state.js?v=80a7131b8d";
-import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=80a7131b8d";
-import { outTagHtml, statusTagsHtml } from "./table.js?v=80a7131b8d";
-import { gmColumns } from "./gm-columns.js?v=80a7131b8d";
+import { getDepth } from "./api.js?v=f7b6cc2f37";
+import { escapeHtml, dec1, logoFor, kickoffClockPart } from "./format.js?v=f7b6cc2f37";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=f7b6cc2f37";
+import { activeSlateGames, activeSlateRows } from "./state.js?v=f7b6cc2f37";
+import { teamLogoHtml, playerIdentityHtml } from "./player-row.js?v=f7b6cc2f37";
+import { outTagHtml, statusTagsHtml } from "./table.js?v=f7b6cc2f37";
+import { gmColumns } from "./gm-columns.js?v=f7b6cc2f37";
 
 let panel = null;
 let lastBoard = null;
@@ -93,28 +93,47 @@ function headlineHtml(game, abbr) {
   const home = game.home === abbr;
   const opp = home ? game.away : game.home;
   const logo = logoFor(TEAM_BY_ABBR[abbr]);
-  const facts = [];
-  if (game.total != null && game.lineParsed !== false) facts.push(`O/U ${game.total.toFixed(1)}`);
-  if (game.favorite && game.spread != null) facts.push(`${game.favorite} -${Math.abs(game.spread)}`);
-  else if (game.spread === 0) facts.push("Pick'em");
   const implied = game.impliedTotal?.[home ? "home" : "away"];
-  if (implied != null) facts.push(`implied ${implied.toFixed(1)}`);
-  return `<h3 class="gm-head">${logo ? `<img src="${logo}" alt="" />` : ""}<b>${escapeHtml(abbr)}</b><span>${home ? "vs" : "at"} ${escapeHtml(opp)}</span>${facts.map((f) => `<span>${escapeHtml(f)}</span>`).join("")}</h3>`;
+  const fact = implied != null ? `<span>implied <strong>${implied.toFixed(1)}</strong></span>` : "";
+  return `<h3 class="gm-head">${logo ? `<img src="${logo}" alt="" />` : ""}<b>${escapeHtml(abbr)}</b><span>${home ? "vs" : "at"} ${escapeHtml(opp)}</span>${fact}</h3>`;
 }
 
-function footHtml(unplaced, file) {
-  const bits = [];
-  // Salary-file men the depth chart puts in no column: named, never dropped.
-  if (unplaced.length)
-    bits.push(
-      `<b>Others</b>${unplaced.map((r) => `<span class="gm-who">${playerIdentityHtml(r, { tag: "main" })}</span>`).join("")}`,
-    );
-  // Its own line, so it never reads as one more man; the day is the stamp's own (UTC), worded as other screens word a date.
-  if (file.stale)
-    bits.push(
-      `<span class="gm-saved">Saved depth chart from ${escapeHtml(new Date(file.fetchedAt.slice(0, 10)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }))}</span>`,
-    );
-  return bits.length ? `<div class="gm-foot">${bits.join("")}</div>` : "";
+// The day is the stamp's own (UTC), worded as other screens word a date.
+const savedDay = (file) =>
+  new Date(file.fetchedAt.slice(0, 10)).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+  });
+
+// What belongs to the game rather than to a club, once: its lines, and the warning that a depth chart is a saved copy.
+function gameLineHtml(board, game) {
+  const facts = [];
+  if (game.total != null && game.lineParsed !== false) facts.push(`O/U <strong>${game.total.toFixed(1)}</strong>`);
+  if (game.favorite && game.spread != null)
+    facts.push(`${escapeHtml(game.favorite)} <strong>-${Math.abs(game.spread)}</strong>`);
+  else if (game.spread === 0) facts.push("Pick'em");
+  const clubs = [game.away, game.home];
+  const saved = clubs.flatMap((abbr) => {
+    const answer = depthFor(board, abbr);
+    return answer?.ok && answer.team.stale ? [{ abbr, day: savedDay(answer.team) }] : [];
+  });
+  let warning = "";
+  if (saved.length) {
+    const same = saved.length === clubs.length && saved[0].day === saved[1].day;
+    const text = same
+      ? `Saved depth chart from ${saved[0].day}`
+      : saved.map((s) => `Saved ${s.abbr} depth chart from ${s.day}`).join(", ");
+    warning = `<span class="gm-stale tap-tip"${hover("NFLDepthCharts could not be read, so this is the copy saved that day.")}>${escapeHtml(text)}</span>`;
+  }
+  const spans = facts.map((f) => `<span>${f}</span>`).join("") + warning;
+  return spans ? `<div class="gm-head gm-line">${spans}</div>` : "";
+}
+
+// Salary-file men the depth chart puts in no column: named, never dropped.
+function footHtml(unplaced) {
+  if (!unplaced.length) return "";
+  return `<div class="gm-foot"><b>Others</b>${unplaced.map((r) => `<span class="gm-who">${playerIdentityHtml(r, { tag: "main" })}</span>`).join("")}</div>`;
 }
 
 function teamHtml(board, game, abbr, rows) {
@@ -132,7 +151,7 @@ function teamHtml(board, game, abbr, rows) {
       ...rows.filter((r) => r.pos !== "DST").map((r) => r.name),
       ...columns.flatMap((c) => [c.starter, ...c.backups].filter(Boolean).map((m) => m.name)),
     ]);
-    body = `<div class="gm-cols">${columns.map((c) => columnHtml(c, sizer, abbr)).join("")}</div>${footHtml(unplaced, answer.team)}`;
+    body = `<div class="gm-cols">${columns.map((c) => columnHtml(c, sizer, abbr)).join("")}</div>${footHtml(unplaced)}`;
   }
   return `<section class="gm-team">${headlineHtml(game, abbr)}${body}</section>`;
 }
@@ -152,7 +171,7 @@ function draw() {
     )
     .join("");
   const rows = activeSlateRows(board);
-  panel.innerHTML = `<div class="gm-wrap"><div class="gm-games">${picker}</div>${[game.away, game.home].map((t) => teamHtml(board, game, t, rows)).join("")}</div>`;
+  panel.innerHTML = `<div class="gm-wrap"><div class="gm-games">${picker}</div>${gameLineHtml(board, game)}${[game.away, game.home].map((t) => teamHtml(board, game, t, rows)).join("")}</div>`;
   fitColumns();
 }
 

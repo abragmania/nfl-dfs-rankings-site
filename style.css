@@ -911,7 +911,6 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .gm-chip { grid-column: 1 / -1; width: fit-content; font-weight: 700; color: var(--accent-text); }
 /* No width of its own, so a long Others row never widens the page past its columns. */
 .gm-foot { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; width: 0; min-width: 100%; margin-top: 0.5rem; font-size: 0.875rem; }
-.gm-foot .gm-saved { flex-basis: 100%; }
 .gm-wait { padding: 1rem 0; font-weight: 600; }
 @media (max-width: 599px) {
   .gm-wrap { width: 100%; }
