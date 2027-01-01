@@ -3194,9 +3194,12 @@ html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-o
   html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: 100%; table-layout: fixed; }
   html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) :is(th, td):not(:first-child) { width: auto; white-space: nowrap; }
   html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) th:first-child { width: 27rem; }
-  /* Ownership's two or three figure columns keep to their figures; the rest of the row stays blank. */
-  html body :is(#ownership-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) { width: auto; table-layout: auto; }
-  html body :is(#ownership-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) :is(th, td):not(:first-child) { width: 8rem; min-width: 8rem; }
+  /* Ownership's figure columns keep to their figures, and an empty cell at the end of every row takes the spare width, so the lines still run the whole card. */
+  html body :is(#ownership-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) :is(th, td):not(:first-child) { width: 8rem; }
+  html body :is(#ownership-panel, #sd-ownership-panel) .source-value-table:is(.sd-fit, .sv-classic) tr::after { content: ""; display: table-cell; border-bottom: 1px solid var(--border); }
+  html body :is(#ownership-panel, #sd-ownership-panel) .scroll-panel:not(.is-expanded) .source-value-table thead tr::after { position: sticky; top: var(--tabs-h, 0px); z-index: 3; background: var(--bg-elevated); box-shadow: inset 0 -1px var(--border); }
+  /* A Showdown's rows have no matchup chip, so its names need less room. */
+  html body #sd-ownership-panel .source-value-table:is(.sd-fit, .sv-classic) th:first-child { width: 22rem; }
   /* The right-hand column stays in view while the players scroll; one taller than the window scrolls with the page (sources-page.js). */
   html body .sources-panel:not([hidden]) .sp-side { position: sticky; top: calc(var(--tabs-h, 0px) + 0.5rem); }
   html body .sources-panel:not([hidden]) .sp-side.sp-side-tall { position: static; }
@@ -3271,8 +3274,8 @@ html body :is(#injuries-panel, #sd-injuries-panel) .inj-search::placeholder { co
 }
 @media (min-width: 1831px) and (pointer: fine) {
   html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched > summary { margin: 0.5625rem 0; }
-  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open] > summary { margin: 0.375rem 0.75rem 0.375rem 0; }
-  /* The Ownership card and its header end at its table; the column track, and so the tabs and the right-hand column, stay put. */
-  html body :is(#classic-main, #showdown-main):has(> .sources-panel:not([hidden])) > :is(#ownership-panel, #sd-ownership-panel) { justify-self: start; width: fit-content; min-width: min(40rem, 100%); max-width: 100%; }
-  html body :is(#classic-main, #showdown-main):has(> :is(#ownership-panel, #sd-ownership-panel):not([hidden])) .sources-panel:not([hidden]) .sp-players-head { justify-self: start; width: var(--sp-card-w, 100%); max-width: 100%; }
+  /* Opened, the button's triangle starts on the "Players" heading's edge: it hangs left by its own padding and border. */
+  html body :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .source-unmatched.injury-unmatched[open] > summary { margin: 0.375rem 0.75rem 0.375rem calc(-1 * var(--sp-3) - 1px); }
+  /* A card with a "no status" man: the position box has its own width and the price stands as far from it as on the open rows. */
+  html body :is(#injuries-panel, #sd-injuries-panel) .inj-card:has(.inj-slim.inj-row-none) .inj-slim .inj-facts { grid-template-columns: 2.25rem 3.125rem minmax(0, 1fr); column-gap: 0.5rem; }
 }

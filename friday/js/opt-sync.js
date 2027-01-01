@@ -8,8 +8,8 @@
 //   Optimizer modules hold their settings in memory), as it does when it comes back on screen and finds the app's copy has moved on;
 //   a board or Showdown list of another week runs the comparison again.
 // The app unreachable and sample mode leave the browser's copy working as before; the public site takes a published copy newer than the last it took and sends nothing.
-import { getOptSettings, postOptSettings } from "./api.js?v=ed65ab5dea";
-import { onStoredChange } from "./opt-sync-signal.js?v=ed65ab5dea";
+import { getOptSettings, postOptSettings } from "./api.js?v=465c5e8d14";
+import { onStoredChange } from "./opt-sync-signal.js?v=465c5e8d14";
 import {
   MEMORY_KEY,
   BUILDER_KEY,
@@ -24,7 +24,7 @@ import {
   writeBodies,
   dataHash,
   waitForApp,
-} from "./opt-sync-core.js?v=ed65ab5dea";
+} from "./opt-sync-core.js?v=465c5e8d14";
 
 const DEBOUNCE_MS = 1200; // a burst of clicks goes as one write
 let synced = null; // {season, week, showdownWeeks} of the app's copy, once it answered; null keeps every write in the browser only
