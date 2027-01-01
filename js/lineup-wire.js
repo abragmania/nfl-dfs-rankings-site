@@ -3,20 +3,20 @@
 // Optimizer band to lineup-optimizer.js and the Lineups screen to look-lineups.js. It reads and writes lineup.js's one
 // `state` and `opt`; renderLineupPanel calls wire and focusOpenConfirm. Moved out of lineup.js unchanged when it passed
 // the 600-line cap (RULES.md R87).
-import { store, defaultDirFor } from "./state.js?v=77862291bd";
-import { wireRenameEnter } from "./rename-focus.js?v=77862291bd"; // the rename box: focused and selected on open, Enter saves
-import { poolAvailableKeys } from "./lineup-pool.js?v=77862291bd";
-import { wireNoPicks, noListKey } from "./no-picks.js?v=77862291bd"; // Monday 11-23 item 4: NBA's NO
-import { lrUi, showQuickForm } from "./lineup-if-rules.js?v=77862291bd";
-import { poolStarClick, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups, addToRule } from "./lineup-view.js?v=77862291bd";
-import { wireColumns, columnsButtonHtml } from "./columns.js?v=77862291bd";
-import { installFullScreen } from "./full-screen-list.js?v=77862291bd"; // NBA parity batch 13
-import { wireLineupsScreen } from "./look-lineups.js?v=77862291bd";
-import { wireDkDownload } from "./dk-lineup-ui.js?v=77862291bd"; // A12: Download DK CSV for the saved lineups ticked
-import { onConfirmDismiss } from "./confirm-inline.js?v=77862291bd"; // B13: Esc and a click outside close an open confirm
-import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js?v=77862291bd"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
-import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js?v=77862291bd";
-import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js?v=77862291bd";
+import { store, defaultDirFor } from "./state.js?v=a5c42d4c77";
+import { wireRenameEnter } from "./rename-focus.js?v=a5c42d4c77"; // the rename box: focused and selected on open, Enter saves
+import { poolAvailableKeys } from "./lineup-pool.js?v=a5c42d4c77";
+import { wireNoPicks, noListKey } from "./no-picks.js?v=a5c42d4c77"; // Monday 11-23 item 4: NBA's NO
+import { lrUi, showQuickForm } from "./lineup-if-rules.js?v=a5c42d4c77";
+import { poolStarClick, poolColumnSetup, CLASSIC_POOL_PICK_SKIP, shownSavedLineups, addToRule } from "./lineup-view.js?v=a5c42d4c77";
+import { wireColumns, columnsButtonHtml } from "./columns.js?v=a5c42d4c77";
+import { installFullScreen } from "./full-screen-list.js?v=a5c42d4c77"; // NBA parity batch 13
+import { wireLineupsScreen } from "./look-lineups.js?v=a5c42d4c77";
+import { wireDkDownload } from "./dk-lineup-ui.js?v=a5c42d4c77"; // A12: Download DK CSV for the saved lineups ticked
+import { onConfirmDismiss } from "./confirm-inline.js?v=a5c42d4c77"; // B13: Esc and a click outside close an open confirm
+import { wirePick, wirePickRows, SLOT_PICK_SKIP } from "./pick-rows.js?v=a5c42d4c77"; // click-to-pick, the one wiring the Showdown Optimizer shares (D81)
+import { slateKeyOf, wireOptimizer } from "./lineup-optimizer.js?v=a5c42d4c77";
+import { unlockPool, lockPool, removeSlot, pickPoolRow, toggleExclude } from "./lineup-slots.js?v=a5c42d4c77";
 import {
   doSaveLineup,
   doRenameLineup,
@@ -25,9 +25,9 @@ import {
   requestLoad,
   clearAllHasContent,
   doClearAll,
-} from "./lineup-saved.js?v=77862291bd";
-import { state, opt, commit, boardRowMap } from "./lineup.js?v=77862291bd";
-import { wireFill, loadFill } from "./lineup-fill.js?v=77862291bd"; // Classic Fill the rest (crawl F19)
+} from "./lineup-saved.js?v=a5c42d4c77";
+import { state, opt, commit, boardRowMap } from "./lineup.js?v=a5c42d4c77";
+import { wireFill, loadFill } from "./lineup-fill.js?v=a5c42d4c77"; // Classic Fill the rest (crawl F19)
 
 // --------------------------------------------------------------------------------------------------------
 // Wiring
@@ -40,10 +40,11 @@ function wireConfirmDismiss() {
   if (dismissWired || typeof document === "undefined" || typeof document.addEventListener !== "function") return; // a test's stand-in page has none
   dismissWired = true;
   onConfirmDismiss(() => {
-    if (!state.confirm && !state.deleteConfirmId) return;
+    if (!state.confirm && !state.deleteConfirmId) return false;
     state.confirm = null;
     state.deleteConfirmId = null;
     commit();
+    return true;
   });
 }
 

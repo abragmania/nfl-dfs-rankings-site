@@ -1,15 +1,15 @@
 // The Optimizer engine's batch building, Min % and pair rules, and lineup output (split from multi.js under R87, moved not edited).
 // Internal to multi.js under R87: import through multi.js, never from this file.
-import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=77862291bd"; // pure: the public site runs this engine in the browser (D69)
-import { assignSlots } from "./dk-entries.js?v=77862291bd";
-import { warn } from "../lib/log.js?v=77862291bd";
-import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=77862291bd"; // pure leaf: the one ten minute limit
-import { countsTowardStack } from "./stack-rules.js?v=77862291bd"; // pure leaf; one copy of the stack predicate
-import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=77862291bd"; // pure; per-QB stack settings
-import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=77862291bd"; // pure; Min % and soft rules
-import { lineupFactors, varianceNote } from "./sd-variance.js?v=77862291bd"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
-import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=77862291bd"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
-import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=77862291bd"; // pure; R88 Max total own
+import { statusSetting, statusWordOf, TYPE_A_PROJECTION } from "../rank/sidelined.js?v=a5c42d4c77"; // pure: the public site runs this engine in the browser (D69)
+import { assignSlots } from "./dk-entries.js?v=a5c42d4c77";
+import { warn } from "../lib/log.js?v=a5c42d4c77";
+import { BUILD_CEILING_MS, stopSentence } from "./build-control.js?v=a5c42d4c77"; // pure leaf: the one ten minute limit
+import { countsTowardStack } from "./stack-rules.js?v=a5c42d4c77"; // pure leaf; one copy of the stack predicate
+import { ruleFromEntry, cappedMustNotes } from "./qb-stacks.js?v=a5c42d4c77"; // pure; per-QB stack settings
+import { listNames, slotsFull, lockedSlotWords, forcedSet } from "./soft.js?v=a5c42d4c77"; // pure; Min % and soft rules
+import { lineupFactors, varianceNote } from "./sd-variance.js?v=a5c42d4c77"; // pure; GPP variance per position (PROJECT.md Part 4 item 5, Adam 2026-11-11)
+import { rulesBroken, ruleWords, teamAtMostCaps } from "./count-rules.js?v=a5c42d4c77"; // pure; team, game and ownership rules (items 8 and 9, Adam 2026-11-16)
+import { limitShortNote, ownFigure, ownUnits, bentUnderLimit } from "./max-own.js?v=a5c42d4c77"; // pure; R88 Max total own
 import {
   brokenRule,
   lrCounts,
@@ -23,7 +23,7 @@ import {
   pacedNotes,
   giveWayDue,
   impossibleIds,
-} from "./if-rules.js?v=77862291bd"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
+} from "./if-rules.js?v=a5c42d4c77"; // pure; group limits and if-then rules (Adam 2:13 PM 12-24), raises and cuts (stage two), share of lineups and maximum exposure (stage three)
 import {
   POSITIONS,
   SLOT_COUNT,
@@ -39,8 +39,8 @@ import {
   stackRuleOf,
   normaliseSettings,
   dkKeyOf,
-} from "./multi-settings.js?v=77862291bd";
-import { prepareLineup } from "./multi-prepare.js?v=77862291bd";
+} from "./multi-settings.js?v=a5c42d4c77";
+import { prepareLineup } from "./multi-prepare.js?v=a5c42d4c77";
 import {
   configTables,
   cmpCand,
@@ -49,10 +49,10 @@ import {
   availableLists,
   searchOne,
   defenseBans,
-} from "./multi-search.js?v=77862291bd";
-import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=77862291bd";
-import { searchFast } from "./multi-fast.js?v=77862291bd"; // the GPP build's Fast option
-import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=77862291bd"; // pure; crawl D7's sentences
+} from "./multi-search.js?v=a5c42d4c77";
+import { bendLineup, countRulesWhy, lineupRulesWhy, settingBlockerWhy, mustCapCause } from "./multi-explain.js?v=a5c42d4c77";
+import { searchFast } from "./multi-fast.js?v=a5c42d4c77"; // the GPP build's Fast option
+import { NO_LEGAL, TOGETHER } from "./no-lineup-blocker.js?v=a5c42d4c77"; // pure; crawl D7's sentences
 
 function emptyExposure() {
   const out = {};

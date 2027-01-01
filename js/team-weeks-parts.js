@@ -1,6 +1,6 @@
 // What the pieces of the "Team by week" screen share: the units and their stats, and how a figure is written.
-import { escapeHtml } from "./format.js?v=77862291bd";
-import { MEASURE, betterFor } from "./team-weeks-core.js?v=77862291bd";
+import { escapeHtml } from "./format.js?v=a5c42d4c77";
+import { MEASURE, betterFor } from "./team-weeks-core.js?v=a5c42d4c77";
 
 const PRESSURE_HINT = "Pressure counts everyone who rushed";
 const COVER_HINT =

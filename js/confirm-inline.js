@@ -5,7 +5,7 @@
 // control outside any redrawn panel (the filter bar's Reset all overrides): it opens the same box after the control. Yes and No are real buttons, in the
 // tab order right after the control, and the safe one (No) takes the focus. Esc and a click anywhere outside the box close every kind of confirm alike
 // (onConfirmDismiss: one pair of page listeners serves them all, and each ask removes the last one's). The question's words are the standard's, passed in.
-import { escapeHtml } from "./format.js?v=77862291bd";
+import { escapeHtml } from "./format.js?v=a5c42d4c77";
 
 // The standard's words, one copy for the classic and Showdown Optimizers (B13, C11, A12).
 export const CLEAR_QUESTION = "Clear the lineup?";
@@ -29,27 +29,38 @@ export function anchorHtml(buttonHtml, boxHtml = "", { align = "right" } = {}) {
   return `<span class="confirm-anchor confirm-${align}">${buttonHtml}${boxHtml}</span>`;
 }
 
-const INSIDE = ".inline-confirm, .saved-lineup-confirm";
-const pages = new Map(); // doc -> {fns: Set, onKey, onAway}
+const INSIDE = ".inline-confirm, .saved-lineup-confirm, .lt-confirm"; // .lt-confirm: a classic saved card's Delete question (look-lineups.js)
+const pages = new Map(); // doc -> {fns: Set, clicks, onKey, onAway}
+
+/** A question is on screen: one left behind on a tab that is not showing, or gone with a redraw, must not cost him a click. */
+const questionShown = (doc) =>
+  [...(doc.querySelectorAll?.(INSIDE) ?? [])].some((box) => box.getClientRects?.().length !== 0);
 
 /**
- * Registers `dismiss()` to run when Esc is pressed or the page is clicked outside every open confirm box (the box's own buttons are inside). One pair of
- * page listeners per page serves all registrations and goes when the last one does. Returns the function that unregisters. `doc` is the page (a test passes a stand-in).
+ * Registers `dismiss()` to run when Esc is pressed or the page is clicked outside every open confirm box (the box's own buttons are inside); it returns true when
+ * it closed a question. The click that closes a question on screen does nothing else: it never reaches what is under it, so a stray tap cannot sort, lock or
+ * exclude. It is caught at the window, ahead of every listener on the document. One pair of page listeners per page serves all registrations and goes when the
+ * last one does. Returns the function that unregisters. `doc` is the page (a test passes a stand-in).
  */
 export function onConfirmDismiss(dismiss, doc = document) {
   if (typeof doc?.addEventListener !== "function") return () => {}; // a test's stand-in page has none
   let page = pages.get(doc);
   if (!page) {
-    page = { fns: new Set() };
+    page = { fns: new Set(), clicks: typeof doc.defaultView?.addEventListener === "function" ? doc.defaultView : doc };
     page.onKey = (ev) => {
       if (ev.key === "Escape") for (const fn of [...page.fns]) fn();
     };
     page.onAway = (ev) => {
       if (ev.target?.closest?.(INSIDE)) return;
-      for (const fn of [...page.fns]) fn();
+      const shown = questionShown(doc); // read first: closing takes the box off the page
+      let closed = false;
+      for (const fn of [...page.fns]) if (fn() === true) closed = true;
+      if (!shown || !closed) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
     };
     doc.addEventListener("keydown", page.onKey, true);
-    doc.addEventListener("click", page.onAway, true); // on the click, not the press: a panel that redraws on the press would swallow the click that follows
+    page.clicks.addEventListener("click", page.onAway, true); // on the click, not the press: a panel that redraws on the press would swallow the click that follows
     pages.set(doc, page);
   }
   page.fns.add(dismiss);
@@ -57,7 +68,7 @@ export function onConfirmDismiss(dismiss, doc = document) {
     page.fns.delete(dismiss);
     if (page.fns.size === 0 && pages.get(doc) === page) {
       doc.removeEventListener("keydown", page.onKey, true);
-      doc.removeEventListener("click", page.onAway, true);
+      page.clicks.removeEventListener("click", page.onAway, true);
       pages.delete(doc);
     }
   };
@@ -97,7 +108,10 @@ export function askInline(anchor, question, onYes, { doc = document, yes, no, al
       if (openAsk === mine) openAsk = null;
     },
   };
-  stop = onConfirmDismiss(mine.close, doc);
+  stop = onConfirmDismiss(() => {
+    mine.close();
+    return true;
+  }, doc);
   openAsk = mine;
   box.querySelector("[data-confirm='yes']")?.addEventListener("click", () => {
     mine.close();

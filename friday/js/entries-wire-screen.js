@@ -1,10 +1,10 @@
 // The Entries screen's own controls, NBA's way (NBA lsw-main.js onClick: go, pick, pickGroup, pickAll, selectUnmapped, fill,
 // numberInOrder, undoFill, resetEntries, dismissMsg and the drop; ARCHIVE.md "Monday 11-23 complaints" item 7). Split from
 // entries-wire.js for size; createEntriesWire hands in its state and its own functions, so one tab's controls never reach another's.
-import { FILL_DEFAULT, shortLineupName } from "./entries-fill.js?v=4beb300000";
-import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=4beb300000";
-import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence, bulkShort } from "./entries-bulk.js?v=4beb300000";
-import { lineupLabel } from "./lineup-tags.js?v=4beb300000";
+import { FILL_DEFAULT, shortLineupName } from "./entries-fill.js?v=0ce9bf83d7";
+import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=0ce9bf83d7";
+import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence, bulkShort } from "./entries-bulk.js?v=0ce9bf83d7";
+import { lineupLabel } from "./lineup-tags.js?v=0ce9bf83d7";
 
 /** `d`: { ent, fillNow(file), fileOf(file), fillOf(file), storeClasses(file, classes), refresh(), picksChanged(file), doUpload(file), getFileContext() }. Returns { bindSelect, bindScreen }. */
 export function createScreenBindings(d) {
