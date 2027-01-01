@@ -2,11 +2,11 @@
 // (`Seat` in Showdown, whose men have a `CPT` and a `FLEX` column, counted apart and never summed). It replaces classic's five boxes, one per position, and Showdown's two tables. A man's
 // name opens his player card (A7) and the small `Filter` button beside it is the only-lineups-with filter. The sort and the filter are the optimizer's page state (`opt.exp`, kept in the browser
 // by memory.js, A9). Pure helpers first (tests/exposure-table.test.mjs), then the markup.
-import { escapeHtml, pct1 } from "./format.js?v=3e8c5f5238";
-import { store } from "./state.js?v=3e8c5f5238";
-import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=3e8c5f5238";
-import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=3e8c5f5238";
-import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=3e8c5f5238"; // NBA parity batch 2 item 2: classic's figure formats
+import { escapeHtml, pct1 } from "./format.js?v=43e1659ab0";
+import { store } from "./state.js?v=43e1659ab0";
+import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=43e1659ab0";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=43e1659ab0";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=43e1659ab0"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
@@ -322,7 +322,10 @@ export function optExposureHtml(entries, state, kind, pick = null, marks = null,
   function seatCell(e, seat) {
     const s = e[seat];
     if (!s) return `<td class="opt-exp-pct opt-exp-none${seat === "cpt" ? " sd-cpt-col" : ""}">—</td>`;
-    const mark = exposureMark({ id: s.key, count: s.count }, marks, null);
+    // The FLEX view's Min % and Max % bound the man in both seats together (server/lineup/showdown-multi.js), so his FLEX cell is
+    // judged on his Captain and FLEX lineups together; the Captain cell on his Captain lineups alone.
+    const count = seat === "flex" ? s.count + (e.cpt?.count ?? 0) : s.count;
+    const mark = exposureMark({ id: s.key, count }, marks, null);
     return `<td class="opt-exp-pct${seat === "cpt" ? " sd-cpt-col" : ""}${mark ? " exp-off" : ""}"${mark ? ` title="${escapeHtml(mark.title)}"` : ""}>${pctText(s.pct, s.count)}${filterBtn(s.key, `${e.name ?? ""} (${seat === "cpt" ? "CPT" : "FLEX"})`)}</td>`;
   }
   const rows = shown.map((e) => {
