@@ -572,6 +572,23 @@
   html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-badge{grid-column:2;grid-row:2;justify-self:start}
   html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-facts{grid-column:3;grid-row:2}
   html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-set{grid-column:4;grid-row:1 / span 2}
+  /* The Injuries tab's text at 14px or more (both slates). */
+  html body :is(#injuries-panel,#sd-injuries-panel) :is(.inj-pill,.inj-badge,.inj-facts){font-size:0.875rem}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-set .sp-seg-btn{font-size:0.875rem;padding-left:0.5rem;padding-right:0.5rem}
+  /* A ruled-out man's buttons stay 40px wide and no wider, so a long name beside them is whole. */
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-out .inj-set .sp-seg-btn{padding-left:0.25rem;padding-right:0.25rem}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim .inj-name.inj-name-long{font-size:0.875rem}
+  /* Any row but a ruled-out man's one: name and status word on the whole first line, his facts and the buttons on the second. */
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row:not(.inj-slim.inj-row-out){grid-template-columns:minmax(0,1fr) auto;row-gap:0}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row:not(.inj-slim.inj-row-out) .inj-who{grid-column:1 / -1;grid-row:1}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row:not(.inj-slim.inj-row-out) .inj-facts{grid-column:1;grid-row:2;flex-wrap:wrap;column-gap:0.75rem;padding-left:0}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row:not(.inj-slim.inj-row-out) .inj-set{grid-column:2;grid-row:2}
+  /* The projection has its own line on every such row, beside the buttons; a gap parts the facts, so no line starts or ends on a dot. */
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row:not(.inj-slim.inj-row-out) .inj-facts>span:last-child:not(.inj-tier,.inj-pos){flex-basis:100%}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row:not(.inj-slim.inj-row-out) .inj-facts i{display:none}
+  html body :is(#injuries-panel,#sd-injuries-panel) .inj-row.inj-slim.inj-row-none .inj-facts>*+*::before{content:none}
+  /* The badge's and the depth tag's tip, which hangs off the body. */
+  html body:has(:is(#injuries-panel,#sd-injuries-panel):not([hidden]))>.tap-pop{font-size:0.875rem}
   /* GM: the games four across; a backup's name takes a finger. */
   html body #gm-panel .gm-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
   html body #gm-panel .gm-game{padding-left:0;padding-right:0}
