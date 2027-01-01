@@ -122,9 +122,13 @@ html.side-page[data-theme="navy"] { --bg: #070b18; --bg-elevated: #0c1224; --bg-
 /* A wide desktop: roomier columns, and the chips, table and foot sit centred at the table's width. The foot and the error banner
    take that width and never set it. */
 @media (min-width: 1400px) and (pointer: fine) {
-  .tp-wrap { width: fit-content; max-width: 100%; }
+  .tp-wrap { width: fit-content; max-width: 100%; margin: 0; } /* from the header's left edge, as Salary used is */
   .tp-foot, .tp-error { contain: inline-size; }
-  .tp-source { text-wrap: balance; }
+  /* The DraftKings sentence on one line, the RG rank on the next. */
+  .tp-rg-sep { display: none; }
+  .tp-rg { display: block; }
+  .tp-list-count::before { content: "("; }
+  .tp-list-count::after { content: ")"; }
   .tp-table .tp-col-mark { width: 4.5rem; }
   .tp-table .tp-col-name { width: 16rem; }
   .tp-table .tp-col-top100 { width: 9rem; }

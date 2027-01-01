@@ -198,10 +198,9 @@ html[data-theme="light"] .ent .noteR{color:var(--rd2)}
 @media (min-width:600px){
   .ent .bulk .entries-bulk-lineup{height:2.25rem}
 }
-/* The 👁 look at Entries, 12-31: Download is a button and not a slab, a disabled button is not a dashed drop zone, one amber button at a time while suggestions wait, and Fee and Entry ID stand apart. */
+/* The 👁 look at Entries, 12-31: Download is a button and not a slab, a disabled button is not a dashed drop zone, and Fee and Entry ID stand apart. */
 .ent .tabs3>button.go{align-self:center;min-height:0;height:2.25rem;padding:0 1rem;font:800 0.8125rem "JetBrains Mono"}
 .ent .tabs3>button.go:disabled,.ent .bulk .go:disabled{border-style:solid}
-.ent:has(.go[data-action="entries-fill-confirm"]) .bulk .go:not(:disabled){background:transparent;color:var(--am);border:1px solid var(--am)}
 .ent .er>:nth-child(4){padding-left:0.75rem}
 @media (max-width:599px){.ent .tabs3>button.go{align-self:stretch;height:2.75rem}.ent .er>:nth-child(4){padding-left:0}}
 /* The capped Entries panel sits in the middle of a wide window, as the Optimizer does, and the lineup picker shows its whole line. */
@@ -277,3 +276,14 @@ html[data-theme="light"] .ent .noteR{color:var(--rd2)}
 .ent .msg.entries-not-read{display:block}
 .ent .msg.entries-not-read:focus{max-height:12rem;overflow:auto;white-space:normal}
 @media (min-width:1181px){.ent .entries-assign{border-bottom:1px solid var(--ln)}}
+/* The one box for the entries that leave salary unspent: its count, then an entry to a line, on the result line and on step 3. */
+.ent .msg.entries-unspent,.ent .entries-line .msg.entries-unspent.entries-quiet.warn{display:flex;flex-direction:column;align-items:flex-start;gap:0.125rem;white-space:normal;overflow:visible}
+.ent .entries-line:has(.entries-unspent){flex-wrap:wrap}
+/* Desktop: no band under the Assign row when there is nothing to say, ticked rows a step brighter, the GPP and Cash tabs keep the room of their "to confirm" mark, and the contest whose rows are scrolled under the pinned band stays named under it. */
+@media (min-width:1400px) and (pointer:fine){
+  .ent .entries-line:empty{display:none}
+  .ent .er.sel{background:color-mix(in srgb,var(--am) 17%,transparent)}
+  .ent .entries-tabrow .subtabs button{min-width:15rem}
+  .ent .er.gh{position:sticky;top:calc(var(--tabs-h,0px) + var(--ent-band,0px));z-index:4;background:linear-gradient(#ffffff08,#ffffff08),var(--p)}
+  .ent .entries-assign .entries-line .msg.entries-unspent.entries-quiet.warn{max-height:6.5rem;overflow-y:auto}
+}

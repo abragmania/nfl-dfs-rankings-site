@@ -2,10 +2,10 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js, totals.js and entries-fill.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=2d31635149";
-import { lineupLabel } from "./lineup-tags.js?v=2d31635149";
-import { shortLineupName } from "./entries-fill.js?v=2d31635149";
-import { shownTotal } from "./totals.js?v=2d31635149";
+import { escapeHtml, dec1 } from "./format.js?v=9e02d4304e";
+import { lineupLabel } from "./lineup-tags.js?v=9e02d4304e";
+import { shortLineupName } from "./entries-fill.js?v=9e02d4304e";
+import { shownTotal } from "./totals.js?v=9e02d4304e";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -126,5 +126,5 @@ ${x.resultHtml}
 ${rows || `<div class="rs dim">No entry has a lineup yet.</div>`}</div>
 <div class="mapcol leftout"><div class="mh"><span class="t">Left as they are: no lineup assigned</span><span class="muted">${plural(left.length, "entry", "entries")}, written back exactly as uploaded</span></div>
 ${left.length ? `<div class="lo">${left.map((e) => `<span class="lc"><span>${esc(e.contestName)}</span> <b>${esc(e.entryId)}</b></span>`).join("")}</div>` : `<div class="rs dim">Every entry has a lineup.</div>`}
-${x.locked ? "" : `<div class="fileline">File: ${esc(x.f.file)} · Upload the downloaded file on DraftKings' Upload Lineups page and check DraftKings' confirmation.</div>`}</div>`;
+${x.locked ? "" : `<div class="fileline">File: ${esc(x.f.file)} · Upload the downloaded file${x.downloaded ? ` <b>${esc(x.downloaded)}</b>` : ""} on DraftKings' Upload Lineups page and check DraftKings' confirmation.</div>`}</div>`;
 }

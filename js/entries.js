@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=99fdf51928";
+import { escapeHtml } from "./format.js?v=f176b5f0d4";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -25,8 +25,8 @@ import {
   rowHolds,
   ENTRIES_STORAGE_NS,
   lineupModeOf,
-} from "./entries-plan.js?v=99fdf51928";
-import { lineupLabel } from "./lineup-tags.js?v=99fdf51928";
+} from "./entries-plan.js?v=f176b5f0d4";
+import { lineupLabel } from "./lineup-tags.js?v=f176b5f0d4";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -46,8 +46,8 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=99fdf51928";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=99fdf51928";
+} from "./entries-fill.js?v=f176b5f0d4";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=f176b5f0d4";
 import {
   barHtml,
   downloadBtnHtml,
@@ -57,7 +57,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=99fdf51928";
+} from "./entries-screen.js?v=f176b5f0d4";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -395,8 +395,17 @@ function skippedHtml(skipped, downloaded) {
   return `<div class="${cls} entries-skipped"><b>${head}</b>${rows.join("")}</div>`;
 }
 
+// server/entries plan.js's salary note, one per written entry that spends under $49,000.
+const UNSPENT = /^Entry (\S+ \(.*?\)): The salary is \$[\d,]+, which leaves (\$[\d,]+) unspent\.$/s;
+
+/** Two or more such notes are one box: the count, then each entry with what it leaves. */
+function unspentHtml(found) {
+  const rows = found.map((x) => `<span>Entry ${escapeHtml(x[1])} ${escapeHtml(x[2])}</span>`).join("");
+  return `<div class="msg warn entries-quiet entries-unspent"><b>${found.length} entries leave salary unspent</b>${rows}</div>`;
+}
+
 /** The status lines under a file's Download button: the server's refusal (plainly), then its quiet notes. The entries a
- *  late swap could not write are said together in one box. */
+ *  late swap could not write are said together in one box, as are the entries that leave salary unspent. */
 export function resultHtml(result) {
   if (!result) return "";
   const parts = [];
@@ -407,7 +416,12 @@ export function resultHtml(result) {
   );
   if (result.done) parts.push(`<div class="msg ok entries-quiet">${escapeHtml(result.done)}</div>`);
   if (skipped.length) parts.push(skippedHtml(skipped, Boolean(result.name)));
-  for (const w of loose(result.warnings)) parts.push(`<div class="msg warn entries-quiet">${escapeHtml(w)}</div>`);
+  const notes = loose(result.warnings);
+  const unspent = notes.map((w) => UNSPENT.exec(w)).filter(Boolean);
+  const box = unspent.length > 1;
+  if (box) parts.push(unspentHtml(unspent));
+  for (const w of notes.filter((n) => !box || !UNSPENT.test(n)))
+    parts.push(`<div class="msg warn entries-quiet">${escapeHtml(w)}</div>`);
   // `result.stale` names the board's sources, not anything about the entries file, so it is not said here (a stale injury report comes as a warning).
   return parts.join("");
 }
@@ -620,6 +634,7 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       refused,
       cannot,
       resultHtml: resultHtml(result),
+      downloaded: result?.name ?? null,
       summaryOf: view?.summaryOf ?? currentSummary,
       nameOf: view?.lineupLabelOf ?? lineupLabel,
       classOf,

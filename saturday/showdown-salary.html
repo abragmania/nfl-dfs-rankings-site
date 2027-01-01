@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Showdown salary used - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=2d31635149" />
+  <link rel="stylesheet" href="style.css?v=9e02d4304e" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
@@ -69,6 +69,10 @@
       .su-body { display: grid; grid-template-columns: max-content minmax(18rem, 30rem); column-gap: 2.5rem; align-items: start; }
       .su-track { flex-basis: auto; width: 44rem; }
       .su-notes > .su-source:first-child { margin-top: 0; }
+      /* The count's column is kept in every view, so the notes beside the bars stay put; where there is no count it stands after the share. */
+      .su-count:empty { display: block; order: 1; }
+      .su-row[data-zero] { opacity: 0.45; }
+      #su-night { width: 14rem; }
       .side-page :is(.su-head, .su-source, .su-tail summary) { font-size: 0.875rem; }
     }
   </style>
@@ -178,7 +182,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./site/storage-ns.js?v=2d31635149","./js/showdown/salary-used.js?v=2d31635149"]);
+startPage(["./site/storage-ns.js?v=9e02d4304e","./js/showdown/salary-used.js?v=9e02d4304e"]);
 </script>
 </body>
 </html>
