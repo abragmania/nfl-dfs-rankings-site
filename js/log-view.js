@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=f7b6cc2f37";
-import { teamLogoHtml } from "./player-row.js?v=f7b6cc2f37";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=f7b6cc2f37";
-import { STATUS_INFO } from "./table.js?v=f7b6cc2f37";
+import { escapeHtml } from "./format.js?v=37f65ce30f";
+import { teamLogoHtml } from "./player-row.js?v=37f65ce30f";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=37f65ce30f";
+import { STATUS_INFO } from "./table.js?v=37f65ce30f";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
@@ -484,11 +484,11 @@ function figureCells(f) {
   );
 }
 
-/** The Why cell: the football reason, blank when there is none; a filtered line's count goes ahead of it. */
+/** The Why cell: the football reason, blank when there is none; a filtered line's count follows it. */
 function whyCell(reason, note = "") {
   const why = escapeHtml(reason ?? "");
   const tag = note ? `<span class="lg-flt">${escapeHtml(note)}</span>` : "";
-  return `<td class="lg-why"${why ? ` title="${why}"` : ""}>${tag}${why}</td>`;
+  return `<td class="lg-why"${why ? ` title="${why}"` : ""}>${why}${why && tag ? " " : ""}${tag}</td>`;
 }
 
 /** What a line says it was narrowed by: "2 of 5 · You · “out”", "" with no By filter or search. Pure. */
@@ -530,11 +530,16 @@ export function rowHtml(line, { open = false, note = "" } = {}) {
 }
 
 /** The table of players' lines (at most ROW_CAP); only an open one's changes are drawn. Pure. */
-export function linesHtml(lines, { open = new Set(), q = "", by = "all" } = {}) {
+export function linesHtml(lines, { open = new Set(), q = "", by = "all", tips = {} } = {}) {
   if (!lines.length) return `<div class="lg-empty">No change matches.</div>`;
+  const th = (label, key, cls = "") => {
+    const tip = tips[key];
+    const names = [cls, tip ? "tap-tip" : ""].filter(Boolean).join(" ");
+    return `<th${names ? ` class="${names}"` : ""}${tip ? ` title="${escapeHtml(tip)}"` : ""}>${label}</th>`;
+  };
   return (
     `<table class="lg-t"><colgroup><col class="c-at"><col class="c-tm"><col class="c-nm"><col class="c-ps"><col class="c-wh"><col class="c-fr"><col class="c-to"><col class="c-mv"><col class="c-why"></colgroup>` +
-    `<thead><tr><th>Time (ET)</th><th>Team</th><th>Player</th><th class="h-ps">Pos</th><th class="h-wh">What changed</th><th>From</th><th>To</th><th class="lg-n">Move</th><th class="h-why">Why</th></tr></thead>` +
+    `<thead><tr>${th("Time (ET)", "time")}<th>Team</th>${th("Player", "player")}<th class="h-ps">Pos</th>${th("What changed", "what", "h-wh")}${th("From", "from")}${th("To", "to")}${th("Move", "move", "lg-n")}${th("Why", "why", "h-why")}</tr></thead>` +
     `<tbody>${lines
       .slice(0, ROW_CAP)
       .map((l) => rowHtml(l, { open: open.has(l.key), note: filterNote(l, { q, by }) }))
@@ -550,23 +555,18 @@ const n1 = (v) => v.toFixed(1);
 const pct = (v) => `${Math.round(v * 100)}%`;
 
 /**
- * The foot's lines (G64): rows shown of all, what was not drawn, older lines the answer left out, bad lines with their places, a file that could not be read, when logging began, and the last problem
- * the app kept; then the two explanations (Logged, Highlighted). Pure. data: the route's answer; shown: the changes after the filters; lines: the lines they make; hidden: changes that read the same.
+ * The foot's lines (G64), only what is wrong or left out: lines past the cap, older lines the answer left out, bad lines with their places, salary lines, a file that could not be read, nothing
+ * logged yet, and the last problem the app kept. Usually none. Pure. data: the route's answer; lines: the lines the filters make.
  */
-export function footLines({ shown, lines: players = null, hidden = 0, data = {} }) {
+export function footLines({ lines: players = null, data = {} }) {
   const total = data.total ?? 0,
     bad = data.bad ?? 0,
     older = data.older ?? 0,
     retired = data.retired ?? 0;
-  const on = players === null ? "" : ` on ${players} line${players === 1 ? "" : "s"}`;
-  const lines = [`${shown} of ${total} change${total === 1 ? "" : "s"} shown${on}.`];
+  const lines = [];
   if (players > ROW_CAP)
     lines.push(
       `Only the newest ${ROW_CAP} lines are drawn; ${players - ROW_CAP} more match. Search or pick a team to see them.`,
-    );
-  if (hidden)
-    lines.push(
-      `${hidden} change${hidden === 1 ? " that reads" : "s that read"} the same before and after (IR to IR) ${hidden === 1 ? "is" : "are"} not drawn; the log keeps ${hidden === 1 ? "it" : "them"}.`,
     );
   if (older)
     lines.push(
@@ -585,24 +585,44 @@ export function footLines({ shown, lines: players = null, hidden = 0, data = {} 
     lines.push(
       "Nothing has been logged on this slate yet: the first state the app sees sets the base, and only changes after it are logged.",
     );
-  else if (data.since)
-    lines.push(
-      `Logging began ${timeText(data.since)} ET (${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}): the figures as they stood then are the base.`,
-    );
   if (data.problem) lines.push(`${timeText(data.problem.at)} ET: ${cap(data.problem.why)}.`);
-  if (Number.isInteger(data.week))
-    lines.push(
-      `This is the log for ${Number.isInteger(data.season) ? `the ${data.season} season, ` : ""}week ${data.week} only; each week keeps its own.`,
-    );
-  lines.push(
-    'Logged: each change to a player\'s projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out and every injury status change. Why holds a football reason only: his own status word, and for the biggest step his projection took the way it went, a teammate who shares his work going out or back in (logged in the same update or since his figure before) or \"your change\" for your own edit; a biggest step with no reason passes to the next if at least half its size; otherwise it is blank. A man who is Out now shows In to Out; his projection steps are in his opened list.',
-  );
-  lines.push(
-    `Highlighted: a line is judged by where each figure started and where it is now. A big change (In or Out, or the projection moved ${n1(BIG_POINTS)} points or more, or ${n1(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more of what it was). Muted: a small one (the projection moved under ${n1(SMALL_MOVE)} point).`,
-  );
   return lines;
 }
 
-/** The foot. The two explanations sit last, apart from the counts. Pure. */
+/**
+ * The words behind each column head, opened by a hover or a tap: the counts (Player), when logging began and the week (Time), what is logged (What changed, From), Out men (To), the highlight (Move)
+ * and Why's rule. Pure. shown: the changes after the filters; lines: the lines they make; hidden: changes that read the same.
+ */
+export function headTips({ shown, lines: players = null, hidden = 0, data = {} }) {
+  const total = data.total ?? 0;
+  const on = players === null ? "" : ` on ${players} line${players === 1 ? "" : "s"}`;
+  const counts = [`${shown} of ${total} change${total === 1 ? "" : "s"} shown${on}.`];
+  if (hidden)
+    counts.push(
+      `${hidden} change${hidden === 1 ? " that reads" : "s that read"} the same before and after (IR to IR) ${hidden === 1 ? "is" : "are"} not drawn; the log keeps ${hidden === 1 ? "it" : "them"}.`,
+    );
+  const time = [];
+  if (data.state !== "none" && data.since)
+    time.push(
+      `Logging began ${timeText(data.since)} ET (${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}): the figures as they stood then are the base.`,
+    );
+  if (Number.isInteger(data.week))
+    time.push(
+      `This is the log for ${Number.isInteger(data.season) ? `the ${data.season} season, ` : ""}week ${data.week} only; each week keeps its own.`,
+    );
+  const logged =
+    "Logged: each change to a player's projection (GPP, and Cash where it differs) of 0.5 DK point or more, every In or Out and every injury status change.";
+  return {
+    time: time.join(" "),
+    player: counts.join(" "),
+    what: logged,
+    from: logged,
+    to: "A man who is Out now shows In to Out; his projection steps are in his opened list.",
+    move: `Highlighted: a line is judged by where each figure started and where it is now. A big change (In or Out, or the projection moved ${n1(BIG_POINTS)} points or more, or ${n1(BIG_POINTS_FLOOR)} or more and ${pct(BIG_POINTS_SHARE)} or more of what it was). Muted: a small one (the projection moved under ${n1(SMALL_MOVE)} point).`,
+    why: 'Why holds a football reason only: his own status word, and for the biggest step his projection took the way it went, a teammate who shares his work going out or back in (logged in the same update or since his figure before) or "your change" for your own edit; a biggest step with no reason passes to the next if at least half its size; otherwise it is blank.',
+  };
+}
+
+/** The foot; empty (and not drawn) when there is nothing to say. Pure. */
 export const footHtml = (lines) =>
   `<div class="lg-foot">${lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("")}</div>`;

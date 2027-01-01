@@ -1,7 +1,7 @@
 // The Log tab (Adam 12-14: the Log tab ported from NBA DFS): every projection-related change on the loaded main slate, newest first, with a search, team chips and a By filter. It reads
 // GET /api/change-log (server/changelog/route.js) when it is shown, when the slate changes and after each pull finishes (pull-now.js sends PULL_FINISHED_EVENT); on the public site the same address is
 // the baked copy (tools/publish.mjs rewrites the whole literal below to baked/change-log.json, as it does the Tracked players page's). Nothing here writes. The markup and filters are log-view.js.
-import { escapeHtml } from "./format.js?v=f7b6cc2f37";
+import { escapeHtml } from "./format.js?v=37f65ce30f";
 import {
   barHtml,
   foldWords,
@@ -11,9 +11,10 @@ import {
   readsSame,
   footHtml,
   footLines,
+  headTips,
   chipTeams,
-} from "./log-view.js?v=f7b6cc2f37";
-import { browserStorage } from "./memory.js?v=f7b6cc2f37";
+} from "./log-view.js?v=37f65ce30f";
+import { browserStorage } from "./memory.js?v=37f65ce30f";
 
 export const PULL_FINISHED_EVENT = "nfl-pull-finished";
 const CHANGE_LOG_URL = "baked/change-log.json";
@@ -55,10 +56,9 @@ async function fetchLog() {
 function drawBody(c) {
   const { lines, shown, hidden } = logView(c.data?.rows ?? [], { q: c.q, teams: c.on, by: c.by }, c.minimum());
   c.lines = new Map(lines.map((l) => [l.key, l]));
-  c.el.querySelector(".lg-body").innerHTML = linesHtml(lines, { open: c.open, q: c.q, by: c.by });
-  c.el.querySelector(".lg-foot").outerHTML = footHtml(
-    footLines({ shown, lines: lines.length, hidden, data: c.data ?? {} }),
-  );
+  const said = { shown, lines: lines.length, hidden, data: c.data ?? {} };
+  c.el.querySelector(".lg-body").innerHTML = linesHtml(lines, { open: c.open, q: c.q, by: c.by, tips: headTips(said) });
+  c.el.querySelector(".lg-foot").outerHTML = footHtml(footLines(said));
   for (const b of c.el.querySelectorAll("[data-lgteam]"))
     b.classList.toggle("on", b.dataset.lgteam === "" ? !c.on.size : c.on.has(b.dataset.lgteam));
   for (const b of c.el.querySelectorAll("[data-lgby]")) b.classList.toggle("on", b.dataset.lgby === c.by);
@@ -83,6 +83,15 @@ function toggleLine(c, tr) {
   arrow.textContent = open ? "▾" : "▸";
 }
 
+/** The column heads stick under the bar, so the panel carries the bar's measured height (log.css), again when its chips wrap. */
+function watchBar(c) {
+  if (typeof ResizeObserver === "undefined") return;
+  c.barWatch?.disconnect();
+  const bar = c.el.querySelector(".lg-bar");
+  c.barWatch = new ResizeObserver(() => c.el.style.setProperty("--lg-bar-h", `${bar.offsetHeight}px`));
+  c.barWatch.observe(bar);
+}
+
 function render(c) {
   if (!c.shown) return;
   if (c.err) {
@@ -97,6 +106,7 @@ function render(c) {
   const drawn = c.data.rows?.filter((r) => !readsSame(r)); // a chip for a team with nothing to draw would show nothing
   c.el.innerHTML = `<div class="lg-panel">${barHtml({ q: c.q, teams: chipTeams(c.teams(), drawn), on: c.on, by: c.by, open: readOpen() })}<div class="lg-body"></div><div class="lg-foot"></div></div>`;
   drawBody(c);
+  watchBar(c);
   if (hadFocus) {
     const s = c.el.querySelector("#lgSearch");
     s.focus();
