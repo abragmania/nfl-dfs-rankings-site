@@ -19,7 +19,7 @@ import {
   STORAGE_UNAVAILABLE_MESSAGE,
   storageKey,
   spotDeviceList,
-} from "./site-lineups.js?v=c408a662e0";
+} from "./site-lineups.js?v=d26e1d470e";
 import {
   boardWithEdits,
   putEdits,
@@ -27,13 +27,13 @@ import {
   resetAllEdits,
   classicAdapter,
   effectiveStatus,
-} from "./site-overrides.js?v=c408a662e0";
-import { findDuplicate } from "../server/lineups/duplicate.js?v=c408a662e0";
-import { FILL_COUNT } from "../server/lineup/classic-fill.js?v=c408a662e0";
-import { lineupModeOf } from "../server/lineups/validate.js?v=c408a662e0";
-import { readTab, tabOfMode } from "../server/showdown/override-tabs.js?v=c408a662e0"; // the app routes' tab reading, one copy (optimizer standard Part F)
-import { buildCard, precheck, identityOf } from "../server/playercard/build.js?v=c408a662e0";
-import { ndcAbbr, teamFileUrl, gamelogUrl, teamFileProblem, gamelogProblem } from "../server/playercard/ndc-files.js?v=c408a662e0";
+} from "./site-overrides.js?v=d26e1d470e";
+import { findDuplicate } from "../server/lineups/duplicate.js?v=d26e1d470e";
+import { FILL_COUNT } from "../server/lineup/classic-fill.js?v=d26e1d470e";
+import { lineupModeOf } from "../server/lineups/validate.js?v=d26e1d470e";
+import { readTab, tabOfMode } from "../server/showdown/override-tabs.js?v=d26e1d470e"; // the app routes' tab reading, one copy (optimizer standard Part F)
+import { buildCard, precheck, identityOf } from "../server/playercard/build.js?v=d26e1d470e";
+import { ndcAbbr, teamFileUrl, gamelogUrl, teamFileProblem, gamelogProblem } from "../server/playercard/ndc-files.js?v=d26e1d470e";
 import {
   loadMainEngine,
   visitorMainBoard,
@@ -42,19 +42,19 @@ import {
   carryProjectionToMain,
   clearMainChoices,
   NOT_APPLIED_SENTENCE,
-} from "./site-main-sources.js?v=c408a662e0";
-import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./site-sd-sources.js?v=c408a662e0";
-import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js?v=c408a662e0";
+} from "./site-main-sources.js?v=d26e1d470e";
+import { loadEngine, readBody, changeBody, applyAllBody, BOARD_URL } from "./site-sd-sources.js?v=d26e1d470e";
+import { BAD_SLATE_MESSAGE } from "../server/sources/selection-core.js?v=d26e1d470e";
 import {
   classicFullOf,
   hasCashLineup,
   listClassicEntries,
   uploadClassicEntries,
   exportClassicEntries,
-} from "./site-entries.js?v=c408a662e0";
-import { createWorkerRunner, endedSiteResult } from "./site-worker.js?v=c408a662e0";
-import { sitePull, refreshThroughCloud, uploadThroughCloud } from "./site-pull.js?v=c408a662e0"; // the header's Pull now, Refresh and the salary uploads: the cloud job through GitHub's API
-import { getJson, publishMeta } from "./site-fetch.js?v=c408a662e0"; // Part 4 item 7: every baked read revalidates
+} from "./site-entries.js?v=d26e1d470e";
+import { createWorkerRunner, endedSiteResult } from "./site-worker.js?v=d26e1d470e";
+import { sitePull, refreshThroughCloud, uploadThroughCloud } from "./site-pull.js?v=d26e1d470e"; // the header's Pull now, Refresh and the salary uploads: the cloud job through GitHub's API
+import { getJson, publishMeta } from "./site-fetch.js?v=d26e1d470e"; // Part 4 item 7: every baked read revalidates
 
 export const READ_ONLY_MESSAGE = "Read-only on the live site. Do this in the app on your computer.";
 
@@ -546,11 +546,11 @@ const runGenerate = createWorkerRunner({
   failed: GENERATE_FAILED,
   busy: () => siteError("GENERATE_BUSY", "Lineups are already being made; try again when that finishes."), // the route's own 409, so a Build waits out the quiet Left out build (lineup-left-out-panel.js)
   finish: async (args, partial, reason) =>
-    (await import("./site-generate.js?v=c408a662e0")).classicResponse({
+    (await import("./site-generate.js?v=d26e1d470e")).classicResponse({
       ...args,
       partial: endedSiteResult(partial, reason, args.fill ? FILL_COUNT : (args.body?.settings?.count ?? 1)),
     }),
-  onPage: async (args, deadline) => (await import("./site-generate.js?v=c408a662e0")).classicResponse({ ...args, deadline }),
+  onPage: async (args, deadline) => (await import("./site-generate.js?v=d26e1d470e")).classicResponse({ ...args, deadline }),
 });
 
 // Body and answer as POST /api/lineup/fill (Classic Fill the rest), on the Build's own runner: one search at a time, as the
@@ -626,7 +626,7 @@ export async function postLineupSwaps(payload) {
     const [board, slate] = await Promise.all([bakedVisitorBoard(tabOfMode(payload?.mode)), baked("baked/slate.json")]);
     if (!board || board.ok === false)
       return board?.ok === false ? board : siteError("NO_SLATE", "No slate has been uploaded yet.");
-    const { swapAnswer } = await import("../server/lineup/swap-list.js?v=c408a662e0");
+    const { swapAnswer } = await import("../server/lineup/swap-list.js?v=d26e1d470e");
     const answer = swapAnswer(payload, {
       rows: board.rows ?? [],
       secondSlates: Array.isArray(board.slates) ? board.slates : [],

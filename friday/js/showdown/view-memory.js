@@ -11,10 +11,10 @@ import {
   restoreShowdownLineup,
   storableShowdownLineup,
   goneSentence,
-} from "../memory.js?v=389ab45633";
-import { poolState, DEFAULT_POOL_FILTERS } from "./pool.js?v=389ab45633";
-import { SD_COLUMNS } from "./table.js?v=389ab45633";
-import { rowIsOut } from "../table.js?v=389ab45633";
+} from "../memory.js?v=4b2bb40d6a";
+import { poolState, DEFAULT_POOL_FILTERS } from "./pool.js?v=4b2bb40d6a";
+import { SD_COLUMNS } from "./table.js?v=4b2bb40d6a";
+import { rowIsOut } from "../table.js?v=4b2bb40d6a";
 
 const SORT_COLUMNS = [...SD_COLUMNS.map((c) => c.key), "min_pct", "max_pct", "cpt_min_pct", "cpt_max_pct"]; // the list's typed limits sort too
 const START_SORT = { col: "proj", dir: "desc" };

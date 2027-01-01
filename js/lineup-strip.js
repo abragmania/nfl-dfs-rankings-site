@@ -2,8 +2,8 @@
 // without scrolling away): the slots as small chips with salary left and projection, in the sticky bar over the player list; a tap on
 // a filled chip takes that man out. Pure markup plus its one click listener; both Optimizers hand it their own slots. look.css shows it
 // only at the widths where the Optimizer panel is not beside the list.
-import { escapeHtml, money, dec1 } from "./format.js?v=709e81620b";
-import { missingText } from "./look-adapter.js?v=709e81620b";
+import { escapeHtml, money, dec1 } from "./format.js?v=b7b29bbe55";
+import { missingText } from "./look-adapter.js?v=b7b29bbe55";
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 

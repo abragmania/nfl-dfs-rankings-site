@@ -7,7 +7,7 @@
 //      (tools/cloud_upload.mjs, .github/workflows/cloud-pull.yml);
 //   4. its answer is read from the name of the workflow step that carries it (uploadOutcome).
 // Pure but for the one call sendUpload is handed; tested in tests/site-upload.test.mjs, where every GitHub answer is a fake.
-import { uploadPath } from "../server/slate/upload-check.js?v=c408a662e0";
+import { uploadPath } from "../server/slate/upload-check.js?v=d26e1d470e";
 
 /** The permission an upload needs, as GitHub's page for these keys names it. */
 export const CONTENTS_PERMISSION = "Contents: Read and write";

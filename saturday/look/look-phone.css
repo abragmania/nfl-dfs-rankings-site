@@ -575,6 +575,20 @@
   html body #matchups-panel .tw-list{max-height:none}
   html body #matchups-panel .tw-items{overflow:visible;scrollbar-gutter:auto}
   html body #matchups-panel .tw-readline:has(>.tw-fact){flex-direction:column;align-items:flex-start;gap:0.25rem}
+  /* Team by week's text at 14px or more. The label column widens so a stat's longest word and a unit's measure keep one line;
+     three whole weeks still show beside it. */
+  html body #matchups-panel .tw-row{grid-template-columns:8.5rem repeat(var(--tw-weeks),calc((100vw - 11.5rem) / 3)) 0.25rem 6.5rem 6.5rem}
+  html body #matchups-panel .tw-grid{min-width:0;width:max-content}
+  /* Exactly three whole weeks beside the labels, never a sliver of a fourth: a sideways scroll rests on a week's edge. */
+  html body #matchups-panel .tw-scroll{scroll-snap-type:x proximity;scroll-padding-left:8.75rem}
+  html body #matchups-panel .tw-row>:not(:first-child){scroll-snap-align:start}
+  html body #matchups-panel :is(.tw-chip,.tw-cname,.tw-uname small){font-size:0.875rem}
+  html body #matchups-panel .tw-listtop .tw-chip{padding-left:0.3125rem;padding-right:0.3125rem}
+  html body #matchups-panel .tw-name{padding-left:0.375rem;font-size:0.875rem;line-height:1.0625rem}
+  html body #matchups-panel .tw-info{width:1.125rem;height:1.125rem;font-size:0.875rem}
+  /* "Run and pass EPA" breaks to two lines inside its column, not over the first week. */
+  html body #matchups-panel .tw-cname .tw-chip{white-space:normal;text-align:left}
+  html body:has(#matchups-panel:not([hidden]))>.tap-pop{font-size:0.875rem}
   /* Injuries: a finger's 40px, and the no-status row's second line set as the Q row's, dots between. */
   html body :is(#injuries-panel,#sd-injuries-panel) .inj-set .sp-seg-btn{min-height:2.5rem;min-width:2.5rem}
   html body :is(#injuries-panel,#sd-injuries-panel) .inj-pill{min-height:2.5rem}
@@ -612,6 +626,10 @@
   html body #gm-panel .gm-col li .gm-name[data-card-id]::after{content:"";position:absolute;inset:-0.6875rem 0}
   html body #gm-panel .gm-foot>.gm-who{min-height:2.5rem}
   html body #gm-panel .gm-foot [data-card-id]{display:inline-flex;align-items:center;min-height:2.5rem}
+  /* The GM tab's text at 14px or more. */
+  html body #gm-panel :is(.gm-game,.gm-figs,.gm-col li,.gm-size-row,.gm-who>.status-badge,.gm-who>.out-tag){font-size:0.875rem}
+  /* The figures' tip, which hangs off the body. */
+  html body:has(#gm-panel:not([hidden]))>.tap-pop{font-size:0.875rem}
 }
 /* A phone's Lineups tab reads at 14px or more (R104), both slates. !important, as in the Optimizer's block above. */
 @media (max-width:599px){
