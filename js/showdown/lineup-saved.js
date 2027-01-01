@@ -1,17 +1,17 @@
 // The Showdown Lineup Builder's saved-lineups view: the saved card (number, letter, slots, totals), the section around the
 // cards (with the "only lineups with" filter and its exposure tables on the live app, D77), the card buttons' wiring and the
 // one-PUT-per-card guard. The panel's state stays in ./lineup.js, which hands what this reads in as arguments.
-import { escapeHtml, dec1 } from "../format.js?v=9f69194cbc";
-import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.js?v=9f69194cbc"; // the one copy of the number / letter helpers
-import { filterLineups } from "../lineup-filter.js?v=9f69194cbc";
-import { wireRenameEnter } from "../rename-focus.js?v=9f69194cbc"; // C27: Enter in the rename box saves
-import { requestFailureText } from "./read-json.js?v=9f69194cbc";
-import { modeBadgeHtml, lineupModeOf } from "../lineup-cash.js?v=9f69194cbc";
-import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js?v=9f69194cbc"; // A12 (round 3): Download DK CSV for the saved lineups ticked
-import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js?v=9f69194cbc"; // C11: the replace question beside Load
-import { rowMessageHtml } from "../row-message.js?v=9f69194cbc"; // A12: a failed delete, one red sentence on the Load and Delete row
-import { showdownPalette } from "./lineup-look.js?v=9f69194cbc";
-import { lookHeadRowHtml } from "../look-row.js?v=9f69194cbc"; // the cards' Sal / Proj / Own title row, classic's
+import { escapeHtml, dec1 } from "../format.js?v=427310dddb";
+import { TAG_OPTIONS, numberLineups, lineupPrefix, byAge } from "../lineup-tags.js?v=427310dddb"; // the one copy of the number / letter helpers
+import { filterLineups } from "../lineup-filter.js?v=427310dddb";
+import { wireRenameEnter } from "../rename-focus.js?v=427310dddb"; // C27: Enter in the rename box saves
+import { requestFailureText } from "./read-json.js?v=427310dddb";
+import { modeBadgeHtml, lineupModeOf } from "../lineup-cash.js?v=427310dddb";
+import { dkSelectHtml, dkDownloadHtml } from "../dk-lineup-ui.js?v=427310dddb"; // A12 (round 3): Download DK CSV for the saved lineups ticked
+import { confirmHtml, anchorHtml, REPLACE_QUESTION, DELETE_QUESTION } from "../confirm-inline.js?v=427310dddb"; // C11: the replace question beside Load
+import { rowMessageHtml } from "../row-message.js?v=427310dddb"; // A12: a failed delete, one red sentence on the Load and Delete row
+import { showdownPalette } from "./lineup-look.js?v=427310dddb";
+import { lookHeadRowHtml } from "../look-row.js?v=427310dddb"; // the cards' Sal / Proj / Own title row, classic's
 import {
   sdCardRowHtml,
   sdEmptyCardRowHtml,
@@ -20,11 +20,11 @@ import {
   sdGoneTag,
   sdBannerHtml,
   SD_LOOK_ROWS,
-} from "./card-rows.js?v=9f69194cbc"; // NBA parity batch 2 items 5 and 6: classic's card row
-import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=9f69194cbc"; // A11
-import { shownTotal } from "../totals.js?v=9f69194cbc";
-import { playerFigures } from "./lineup-meter.js?v=9f69194cbc";
-import { noLineHtml } from "../no-picks.js?v=9f69194cbc"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
+} from "./card-rows.js?v=427310dddb"; // NBA parity batch 2 items 5 and 6: classic's card row
+import { lineupTotals, lineupTotalsHtml } from "../lineup-totals.js?v=427310dddb"; // A11
+import { shownTotal } from "../totals.js?v=427310dddb";
+import { playerFigures } from "./lineup-meter.js?v=427310dddb";
+import { noLineHtml } from "../no-picks.js?v=427310dddb"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the build's NO line under the heading
 
 export const SALARY_CAP = 50000;
 export const FLEX_COUNT = 5;
@@ -183,8 +183,8 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
     ? ""
     : isConfirmingDelete
       ? `<span class="saved-lineup-confirm">${DELETE_QUESTION}
-        <button type="button" class="saved-lineup-mini-btn danger" data-action="sd-delete-yes" data-id="${escapeHtml(lineup.id)}">Yes</button>
         <button type="button" class="saved-lineup-mini-btn" data-action="sd-delete-no">No</button>
+        <button type="button" class="saved-lineup-mini-btn danger" data-action="sd-delete-yes" data-id="${escapeHtml(lineup.id)}">Yes</button>
       </span>`
       : `<button type="button" class="saved-lineup-btn danger" data-action="sd-delete-start" data-id="${escapeHtml(lineup.id)}">Delete</button>`;
   return `
@@ -201,7 +201,7 @@ export function savedLineupCardHtml(lineup, board, figures = playerFigures, ui =
       <div class="saved-lineup-slots ${SD_LOOK_ROWS}" data-lineup-id="${escapeHtml(lineup.id)}">${lookHeadRowHtml()}${rowsHtml}</div>
       ${totalsBlock}${lineupModeOf(lineup) === "gpp" ? `<div class="sd-saved-meter" data-sd-saved-meter="${escapeHtml(lineup.id)}"></div>` : ""}${hintHtml}
       <div class="saved-lineup-actions">
-        ${anchorHtml(`<button type="button" class="saved-lineup-btn" data-action="sd-load" data-id="${escapeHtml(lineup.id)}">Load</button>`, confirm === `load:saved:${lineup.id}` ? confirmHtml(REPLACE_QUESTION, { data: `load:saved:${lineup.id}` }) : "", { align: "left" })}
+        ${anchorHtml(`<button type="button" class="saved-lineup-btn" data-action="sd-load" data-id="${escapeHtml(lineup.id)}">Load</button>`, confirm === `load:saved:${lineup.id}` ? confirmHtml(REPLACE_QUESTION, { data: `load:saved:${lineup.id}`, noFirst: true }) : "", { align: "left" })}
         ${deleteHtml}${spotHtml}${deleteError ? rowMessageHtml(deleteError, "error") : ""}
       </div>
     </div>`;

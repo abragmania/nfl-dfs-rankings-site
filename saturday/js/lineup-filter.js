@@ -3,7 +3,7 @@
 // or saved, on either screen"). Pure helpers only; public/js/lineup.js holds the state and does the wiring. A player is
 // matched by his DraftKings identity (`identity`, else his id), so a saved lineup and a new lineup holding the same man
 // both match. A lineup must hold EVERY chosen player (AND).
-import { escapeHtml } from "./format.js?v=5b5bc183ab";
+import { escapeHtml } from "./format.js?v=a422599d06";
 
 /** The key a player is matched on: his DraftKings identity when given, else his id. */
 export function playerKey(p) {

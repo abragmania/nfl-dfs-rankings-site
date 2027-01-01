@@ -1499,10 +1499,10 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
 
   /* A filter changes the counts in these buttons' words: each keeps one width, so nothing in the toolbar moves. */
   html body .nl #lineups[data-lineups-view="new"] .lt-bar [data-action="lt-save-all"] {
-    min-width: 11.125rem;
+    min-width: 10.75rem;
   }
   html body .nl #lineups[data-lineups-view="new"] .lt-bar [data-lt-dl="new"] {
-    min-width: 11.125rem;
+    min-width: 10.25rem;
   }
   html body #sd-lineups-panel #sdl-bar [data-sdl-save-all] {
     min-width: 11rem;
@@ -1597,7 +1597,7 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
     min-width: 3ch; /* Cash can hold 100 */
   }
   .nl #lineups[data-lineups-view="saved"] .lt-bar [data-lt-dl="saved"] {
-    min-width: 11.125rem;
+    min-width: 10rem;
   }
 
   /* the exposure column is one width whatever is filtered: a long head or name ends in dots */
@@ -1658,12 +1658,45 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-download"] {
     order: 4;
   }
-  html body #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-delete"] {
+  /* .link-btn named twice over: the bar's `:is(.link-btn, .saved-lineup-btn:not(.danger))` rule outweighs one attribute and painted this white */
+  html body #sd-lineups-panel .sdl-bar > .dk-download > .link-btn.link-btn[data-action="dk-delete"] {
     position: relative;
     margin-left: 2rem;
     border: 1px solid var(--border);
     background: var(--bg-elevated);
     color: var(--danger);
+  }
+  /* the cards' own Delete and Discard are the main slate's muted red (lineups.css paints every card button grey) */
+  html body #sd-lineups-panel.nl .sdl-cards .saved-lineup-btn.danger {
+    color: #c46a74;
+  }
+
+  /* Recently generated and Saved (classic): the buttons before Cards | Compare take one width, so Cards | Compare, the filter box and Sort stand still; Mode keeps the right end */
+  html body .nl #lineups .lt-bar .lt-baracts {
+    min-width: 21.5rem;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  html body .nl #lineups .lt-bar input.lt-q {
+    width: 12rem;
+  }
+  html body .nl #lineups .lt-bar .lt-sort ~ .lt-sort {
+    margin-left: auto;
+  }
+
+  /* Saved: the Label filter rides at the star row's free end, so a mode with labels starts its cards where one without does */
+  html body .nl #lineups[data-lineups-view="saved"] .lt-stars .lt-lf {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0 auto;
+    font-size: 0.75rem;
+  }
+  html body .nl #lineups[data-lineups-view="saved"] .lt-stars .lt-lf select {
+    box-sizing: border-box;
+    height: 1.5rem;
+    min-height: 0;
+    font-size: 0.75rem;
   }
   html body #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-delete"]::before {
     content: "";
