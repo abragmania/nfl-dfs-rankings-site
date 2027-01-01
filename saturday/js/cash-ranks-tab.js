@@ -5,22 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store, activeSlateRows } from "./state.js?v=243012afa7";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=243012afa7";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=243012afa7";
-import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=243012afa7";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=243012afa7";
-import { readMemory } from "./memory.js?v=243012afa7";
-import { classicBuildRequest } from "./lineup-optimizer.js?v=243012afa7";
-import { postLineupGenerate } from "./api.js?v=243012afa7";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=243012afa7";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=243012afa7";
-import { posPillHtml } from "./showdown/table.js?v=243012afa7";
-import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=243012afa7";
-import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=243012afa7";
-import { lookHeadRowHtml, fitNames } from "./look-row.js?v=243012afa7";
-import { lookTotals } from "./look-adapter.js?v=243012afa7";
-import { paletteForRows } from "./team-palette.js?v=243012afa7";
+import { store, activeSlateRows } from "./state.js?v=c5c938388e";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=c5c938388e";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=c5c938388e";
+import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=c5c938388e";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=c5c938388e";
+import { readMemory } from "./memory.js?v=c5c938388e";
+import { classicBuildRequest } from "./lineup-optimizer.js?v=c5c938388e";
+import { postLineupGenerate } from "./api.js?v=c5c938388e";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=c5c938388e";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=c5c938388e";
+import { posPillHtml } from "./showdown/table.js?v=c5c938388e";
+import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=c5c938388e";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=c5c938388e";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=c5c938388e";
+import { lookTotals } from "./look-adapter.js?v=c5c938388e";
+import { paletteForRows } from "./team-palette.js?v=c5c938388e";
 import {
   cashRanksRequest,
   nearBest,
@@ -32,7 +32,7 @@ import {
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-} from "./cash-ranks.js?v=243012afa7";
+} from "./cash-ranks.js?v=c5c938388e";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -124,6 +124,7 @@ const view = {
   errorTone: "error",
   askedBoard: null,
   askedJson: null,
+  slate: null, // the week and slate the answer on screen is for (slateOf)
   open: {},
   stale: false, // the last run failed, so the answer on screen is the one before it, from the earlier settings
   message: null, // {id, text}: the refusal his last Lock here left, beside that man's card
@@ -155,11 +156,22 @@ function resultOf(data, board, ms, askedCount) {
   };
 }
 
+const slateOf = (board, asked) => `${board.slate?.season}-${board.slate?.week}-${asked.slate}`;
+
 /** Runs the cash build when what it would ask (the board on screen and the Cash Optimizer's request) changed since the last run, or when `force`. One at a time: a change made while one runs is asked once it ends. */
 async function run(board, force = false) {
   if (!board) return;
   const asked = cashRanksRequest(withCash(board, () => classicBuildRequest(board).sent));
   const json = JSON.stringify(asked);
+  const slate = slateOf(board, asked);
+  if (slate !== view.slate) {
+    // Another slate: the last one's men never stand in for it, not even when this run is refused.
+    view.slate = slate;
+    view.result = null;
+    view.error = "";
+    view.stale = false;
+    view.message = null;
+  }
   if (!force && board === view.askedBoard && json === view.askedJson) return;
   if (view.running) {
     view.queued = true;
@@ -172,7 +184,9 @@ async function run(board, force = false) {
   const started = Date.now();
   try {
     const data = await postLineupGenerate(asked);
-    if (!data || data.ok === false) {
+    if (slate !== view.slate) {
+      // He went to another slate while this ran: its answer is dropped, and the queued run asks for the slate on screen.
+    } else if (!data || data.ok === false) {
       const refused = data?.error?.code === "LOOK_ONLY";
       view.error = refused ? LOOK_ONLY_LINE : (data?.error?.message ?? "Could not make the cash lineups.");
       view.errorTone =
@@ -371,6 +385,12 @@ function countTitle(r) {
   return [basis + skipped + bent, ...r.notes].join(" ");
 }
 
+const WAIT_HTML = `<div class="cr-wait">Finding the best cash lineups...</div>`;
+
+/** The tab before Cash's board is there: its heading and the line a first run shows, no figure. */
+const waitingPanelHtml = () =>
+  `<div class="cr-panel"><div class="cr-head"><h2 class="cr-title">Cash ranks</h2></div>${WAIT_HTML}</div>`;
+
 function panelHtml(board) {
   const r = view.result;
   // The Cash build's locks and excludes, read without switching the Optimizer (withCash).
@@ -390,7 +410,7 @@ function panelHtml(board) {
     ? `${view.error}${view.stale ? " The ranks below are from the earlier settings." : ""}`
     : "";
   const err = errText ? `<div class="cr-err cr-err-${view.errorTone}" role="status">${escapeHtml(errText)}</div>` : "";
-  const waiting = !r && view.running ? `<div class="cr-wait">Finding the best cash lineups...</div>` : "";
+  const waiting = !r && view.running ? WAIT_HTML : "";
   const must = r?.columns.must ?? [];
   // One name size across a row of large cards, the one its longest name needs, so the share figures line up.
   const rowNameCls = (list) =>
@@ -462,11 +482,16 @@ function onClick(e) {
   redraw();
 }
 
-/** Draws the tab into `container` for the board on screen (the Cash tab's board, app.js shownBoardTab), starting a run when what it would ask changed. */
+/** Draws the tab into `container` for the Cash tab's board, starting a run when what it would ask changed. `board` is null until Cash's own board is on screen (app.js
+ *  boardTab): GPP's carries GPP's typed numbers and bumps, so nothing is run or drawn from it. */
 export function renderCashRanks(container, board) {
   if (panel !== container) {
     panel = container;
     container.addEventListener("click", onClick);
+  }
+  if (!board) {
+    container.innerHTML = waitingPanelHtml();
+    return;
   }
   syncLineupState(board);
   run(board); // sets `running` before its first wait, so this draw already shows it
