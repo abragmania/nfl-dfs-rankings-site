@@ -10,11 +10,11 @@
 // (the server's rule, server/showdown/generate-request.js): a man's Captain id locks him at Captain, his FLEX id at FLEX. An
 // exclude by FLEX id takes the man out of every lineup; by Captain id only his Captain spot. An include (Adam 2026-10-19
 // 10:27 PM) is a man's FLEX id: he must be in the lineup at Captain or FLEX and the optimizer picks the role.
-import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=6181d52a66";
-import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=6181d52a66";
-import { noteStoredChange } from "../opt-sync-signal.js?v=6181d52a66"; // upgrade job D: a saved state is sent on to the app's copy
-import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=6181d52a66"; // item 18: Min % above Max % is refused by name
-import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=6181d52a66";
+import { parsePct, parseWhole, parseMaxTotalOwn, maxTotalOwnProblem } from "../lineup.js?v=87842642be";
+import { noteUnreadable, clearUnreadable } from "../storage-damage.js?v=87842642be";
+import { noteStoredChange } from "../opt-sync-signal.js?v=87842642be"; // upgrade job D: a saved state is sent on to the app's copy
+import { limitsCrossed, crossedSentence } from "../limit-cross.js?v=87842642be"; // item 18: Min % above Max % is refused by name
+import { countAfterDefaultsChange, COUNT_DEFAULTS_VERSION } from "../lineup-cash.js?v=87842642be";
 import {
   SHOWDOWN_VARIANCE_POSITIONS,
   blankVariancePos,
@@ -22,9 +22,9 @@ import {
   variancePosSettings,
   variancePosProblem,
   varianceSummary,
-} from "../variance-pos.js?v=6181d52a66"; // GPP variance per position (Adam 2026-11-11)
-import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=6181d52a66"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
-import { requestRules } from "./rules-view.js?v=6181d52a66"; // imports no other Showdown module, so no loop
+} from "../variance-pos.js?v=87842642be"; // GPP variance per position (Adam 2026-11-11)
+import { cleanStoredLineupRules, lineupRulesRequestText } from "../lineup-if-rules.js?v=87842642be"; // the group limits and if-then rules (Adam 8:22 PM 12-24)
+import { requestRules } from "./rules-view.js?v=87842642be"; // imports no other Showdown module, so no loop
 
 export const STORAGE_KEY = "nfldfs.sdOptimizer.v1";
 export const MAX_COUNT = 150; // server/lineup/showdown-multi.js MAX_LINEUPS
@@ -108,12 +108,13 @@ export function defaultModeState(mode) {
     teamMin: {},
     teamMax: {},
     locks: [],
+    lockSeated: [],
     includes: [],
     excludes: [],
     no: [],
     stacks: defaultStacks(),
     rules: [],
-  }; // no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids); rules: the group limits and if-then rules (Adam 8:22 PM 12-24), each tab its own, in if-rules.js shape with seats
+  }; // lockSeated: the locks (candidate ids) whose Lock put the man in his seat, noteLockSeat; no: NBA parity batch 2 item 1, the mode's NO men (FLEX ids); rules: the group limits and if-then rules (Adam 8:22 PM 12-24), each tab its own, in if-rules.js shape with seats
   return mode === "cash"
     ? base
     : {
@@ -199,6 +200,8 @@ export function cleanModeState(raw, mode, savedVersion = COUNT_DEFAULTS_VERSION)
     no: strList(raw.no),
     stacks: cleanStacks(raw.stacks),
   };
+  // A lock stored with no such record leaves the man seated when it is released, so no older lineup loses a man without a word.
+  out.lockSeated = strList(raw.lockSeated).filter((id) => out.locks.includes(id));
   // The rules as storage gives them back: a malformed one is left out and counted (said under the rules: rulesDropped, only when one was), never thrown.
   const rulesRead = cleanStoredLineupRules(raw.rules, { showdown: true });
   out.rules = rulesRead.rules;
@@ -391,6 +394,19 @@ export function toggleLock(ms, row, kind, board) {
     locks: [...locks, id],
     excludes: kind === "cpt" ? ms.excludes.filter((x) => x !== cpt) : ms.excludes,
   };
+}
+
+/** Records for this list's row's lock whether the Lock is what put him in the lineup (`seated`), which Unlock reads (lockSeatedHim): a man who was in it before, in either seat, keeps his seat. */
+export function noteLockSeat(ms, row, kind, seated) {
+  const id = candIdOf(row, kind);
+  if (id === null) return ms;
+  const others = (ms.lockSeated ?? []).filter((x) => x !== id && ms.locks.includes(x));
+  return { ...ms, lockSeated: seated ? [...others, id] : others };
+}
+
+/** Whether this list's row is locked and his Lock is what put him in the lineup. */
+export function lockSeatedHim(ms, row, kind) {
+  return isLocked(ms, row, kind) && (ms.lockSeated ?? []).includes(candIdOf(row, kind));
 }
 
 /** Include or drop him (any role); a man out of every lineup cannot be included. */

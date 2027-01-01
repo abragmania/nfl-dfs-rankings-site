@@ -4,7 +4,7 @@
 // has nothing remembered starts from the defaults, so a new week builds at once (C12) and a cap set last week is not this week's. A man who is gone or off the slate on screen is dropped and NAMED, never
 // replaced; a loaded saved lineup, an open confirm and the Undo of Cash's Make them Must belong to the slate they were made on and go with it. Storage that is blocked or damaged only loses the convenience.
 // This module reads and writes lineup.js's `state` and `opt` (lineup.js imports it back: the two are one cycle, used only at call time).
-import { store, activeSlateRows, activeSlateGames } from "./state.js?v=237ca287a4";
+import { store, activeSlateRows, activeSlateGames } from "./state.js?v=4e7d430714";
 import {
   readMemory,
   updateMemory,
@@ -14,20 +14,20 @@ import {
   restoreClassicLineup,
   storableClassicLineup,
   setOnScreen,
-} from "./memory.js?v=237ca287a4";
-import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=237ca287a4";
+} from "./memory.js?v=4e7d430714";
+import { settingsToStore, cleanSettings, avoidOnSlate } from "./lineup-memory.js?v=4e7d430714";
 import {
   COUNT_DEFAULTS_VERSION,
   CASH_DEFAULTS_BROWSER,
   countAfterDefaultsChange,
   cleanCashState,
-} from "./lineup-cash.js?v=237ca287a4";
-import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=237ca287a4";
-import { FLEX_POSITIONS } from "./lineup-fit.js?v=237ca287a4";
-import { defaultExpState } from "./lineup-exposure.js?v=237ca287a4";
-import { ruleOn } from "./lineup-settings.js?v=237ca287a4";
-import { rowIsOut } from "./table.js?v=237ca287a4";
-import { slateKeyOf } from "./lineup-optimizer.js?v=237ca287a4";
+} from "./lineup-cash.js?v=4e7d430714";
+import { cleanSavedEntries } from "./lineup-qb-stacks.js?v=4e7d430714";
+import { FLEX_POSITIONS } from "./lineup-fit.js?v=4e7d430714";
+import { defaultExpState } from "./lineup-exposure.js?v=4e7d430714";
+import { ruleOn } from "./lineup-settings.js?v=4e7d430714";
+import { rowIsOut } from "./table.js?v=4e7d430714";
+import { slateKeyOf } from "./lineup-optimizer.js?v=4e7d430714";
 import {
   state,
   opt,
@@ -39,7 +39,7 @@ import {
   OPT_STACK_OWN_MAX,
   OPT_STACK_OPP_MAX,
   clearLoaded,
-} from "./lineup.js?v=237ca287a4";
+} from "./lineup.js?v=4e7d430714";
 
 let memoryKey = null; // the slate the working lineup and the settings on screen belong to (memory.js classicMemoryKey)
 let legacyPending = null; // the lineups an older browser kept in lineup.js's own storage key, {gpp, cash}: waiting for the main slate (see migrateLegacyLineups)
@@ -132,7 +132,7 @@ export function saveClassicMemory() {
     const nameOf = namer(board, entry);
     entry.lineups = {
       ...(entry.lineups ?? {}),
-      [mode]: storableClassicLineup(state.slots, state.locks, state.excludes, nameOf, state.includes),
+      [mode]: storableClassicLineup(state.slots, state.locks, state.excludes, nameOf, state.includes, state.lockSeated),
     };
     entry.settings = currentSettings();
   });
@@ -147,6 +147,7 @@ export function restoreModeLineup(board, entry, mode) {
   });
   state.slots = got.slots.map((id, i) => (id ? { id, slot: LINEUP_SLOTS[i] } : null));
   state.locks = new Set(got.locks);
+  state.lockSeated = new Set(got.lockSeated);
   state.excludes = new Set(got.excludes);
   // Classic has no Every lineup button any more (Adam 11:51 PM 12-26: it did what Lock does). A man saved under it comes back as a Lock in the first open seat he
   // fits; with none open, Cash keeps him as a seatless Lock and GPP, which has no such lock, names him below.
@@ -158,7 +159,10 @@ export function restoreModeLineup(board, entry, mode) {
     const fits = (slot) => slot === pos || (slot === "FLEX" && FLEX_POSITIONS.includes(pos));
     const seated = state.slots.some((s) => s?.id === id);
     const at = LINEUP_SLOTS.findIndex((slot, i) => !state.slots[i] && fits(slot));
-    if (!seated && at >= 0) state.slots[at] = { id, slot: LINEUP_SLOTS[at] };
+    if (!seated && at >= 0) {
+      state.slots[at] = { id, slot: LINEUP_SLOTS[at] };
+      state.lockSeated.add(id); // the lock given below is what seats him
+    }
     if (seated || at >= 0 || mode === "cash") state.locks.add(id);
     else noSeat.push(byId.get(id).name);
   }

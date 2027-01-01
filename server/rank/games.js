@@ -6,7 +6,7 @@
 //
 // No date, kickoff or time-zone arithmetic happens here (D30): the slate's own kickoffEt/kickoffUtc strings are
 // passed through untouched and games are grouped by gameId alone.
-import { toNumber } from "./value-core.js?v=c9b5e679da"; // pure: the public site runs the board maths in a browser (D71)
+import { toNumber } from "./value-core.js?v=4154d3e3e4"; // pure: the public site runs the board maths in a browser (D71)
 
 /**
  * The spread from one team's point of view: negative when that team is favoured, positive when it is the

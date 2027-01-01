@@ -6,12 +6,12 @@
 // On the public site (D71) the page shows the same list and takes the visitor's ticks, kept in this browser only (SITE_MARKS_KEY,
 // laid over the baked registry): tools/publish.mjs rewrites TRACKED_URL to the baked copy, which is how the page knows where it runs.
 // The app is unchanged.
-import "./look-only.js?v=c9b5e679da"; // before every other import: under ?look=1 no request may leave without its header
-import { escapeHtml, localStamp } from "./format.js?v=c9b5e679da";
-import { sortArrowHtml } from "./table.js?v=c9b5e679da";
-import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=c9b5e679da";
-import { makeFilterDebounce } from "./filter-debounce.js?v=c9b5e679da";
-import { remPx } from "./rem-scale.js?v=c9b5e679da"; // G71: the 420px floor on the table box grows with the page's root size
+import "./look-only.js?v=4154d3e3e4"; // before every other import: under ?look=1 no request may leave without its header
+import { escapeHtml, localStamp } from "./format.js?v=4154d3e3e4";
+import { sortArrowHtml } from "./table.js?v=4154d3e3e4";
+import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=4154d3e3e4";
+import { makeFilterDebounce } from "./filter-debounce.js?v=4154d3e3e4";
+import { remPx } from "./rem-scale.js?v=4154d3e3e4"; // G71: the 420px floor on the table box grows with the page's root size
 import {
   listChipsHtml,
   DEFAULT_SORT,
@@ -27,7 +27,7 @@ import {
   keyStep,
   stepKey,
   cursorAfter,
-} from "./tracked-players-view.js?v=c9b5e679da";
+} from "./tracked-players-view.js?v=4154d3e3e4";
 
 const TRACKED_URL = "baked/tracked-players.json";
 const SITE = TRACKED_URL.startsWith("baked/");
@@ -542,9 +542,9 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && els.tbody) {
-  const { wireThemeToggle } = await import("./header.js?v=c9b5e679da");
+  const { wireThemeToggle } = await import("./header.js?v=4154d3e3e4");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
-  const { wireTapTips } = await import("./tap-tip.js?v=c9b5e679da");
+  const { wireTapTips } = await import("./tap-tip.js?v=4154d3e3e4");
   wireTapTips();
   init();
 }

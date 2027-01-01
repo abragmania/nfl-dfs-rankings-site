@@ -1,13 +1,21 @@
 // The Showdown builder's seats (split out of ./lineup.js in the round 3 fix batch to keep that file under its cap): the working lineup (`state`: the
 // Captain, the five FLEX seats and the messages a click leaves), the rules for a click on a pool row (add, remove, the Captain swap of C19), the Lock that
-// seats a man and the Unlock that takes him out (D3), Clear all, and the question "is the working lineup saved" (C11). DOM-free apart from the Optimizer's
+// seats a man and the Unlock that releases him (D3), Clear all, and the question "is the working lineup saved" (C11). DOM-free apart from the Optimizer's
 // lock reads. lineup.js owns the panel and hands this the board it is drawing (setSeatBoard).
-import { poolPickAction } from "./pool.js?v=6181d52a66";
-import { poolControls, optimizerLocks, releaseSeatLock, releaseAllLocks, setSeatedSource } from "./optimizer.js?v=6181d52a66";
-import { seatPicker, placeCaptain, oldCaptainCanFlex, removedCaptainText } from "./seat-picker.js?v=6181d52a66"; // A18, C19: what a click on a pool row may do, and the Captain rule
-import { addMessageOf } from "./lineup-status.js?v=6181d52a66";
-import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=6181d52a66";
-import { LINEUP_FULL_TEXT } from "../lineup-fit.js?v=6181d52a66";
+import { poolPickAction } from "./pool.js?v=87842642be";
+import {
+  poolControls,
+  optimizerLocks,
+  releaseSeatLock,
+  releaseAllLocks,
+  setSeatedSource,
+  seatedByLock,
+  noteSeatedByLock,
+} from "./optimizer.js?v=87842642be";
+import { seatPicker, placeCaptain, oldCaptainCanFlex, removedCaptainText } from "./seat-picker.js?v=87842642be"; // A18, C19: what a click on a pool row may do, and the Captain rule
+import { addMessageOf } from "./lineup-status.js?v=87842642be";
+import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=87842642be";
+import { LINEUP_FULL_TEXT } from "../lineup-fit.js?v=87842642be";
 
 export const state = {
   cpt: null, // {id} or null
@@ -197,15 +205,17 @@ export function lockSeat(row, kind) {
   return true;
 }
 
-/** A pool Unlock takes his lock off and the man out of the seat (classic's unlockPool: a lock is how he is held in the lineup). */
+/** A pool Unlock takes his lock off. A man who was in the lineup before the lock keeps his seat; one the lock itself put there leaves it (classic's unlockPool). */
 export function unlockSeat(row, kind) {
   const id = String(row.id);
-  if (kind === "cpt" && state.cpt && String(state.cpt.id) === id) state.cpt = null;
-  else if (kind === "flex") {
-    const idx = state.flex.findIndex((s) => s && String(s.id) === id);
-    if (idx !== -1) state.flex[idx] = null;
+  if (seatedByLock(row, kind)) {
+    if (kind === "cpt" && state.cpt && String(state.cpt.id) === id) state.cpt = null;
+    else if (kind === "flex") {
+      const idx = state.flex.findIndex((s) => s && String(s.id) === id);
+      if (idx !== -1) state.flex[idx] = null;
+    }
   }
-  releaseSeatLock(row, kind); // the seat is empty now (the tab on screen's lock only)
+  releaseSeatLock(row, kind); // the tab on screen's lock only
   state.addError = null;
   return true;
 }
@@ -252,8 +262,10 @@ export function reseatStoredLocks(scope) {
     const pick = placement.pickOf
       ? placement.pickOf(row, kind, poolPickAction(placement, String(id), kind))
       : { action: null, reason: "" };
-    if (pick.action && !pick.full) pickPoolRow(row, pick.action, boardRef);
-    else {
+    if (pick.action && !pick.full) {
+      pickPoolRow(row, pick.action, boardRef);
+      noteSeatedByLock(row, kind);
+    } else {
       releaseSeatLock(row, kind);
       told.push(`${row.name} was unlocked: ${pick.reason || "he cannot take that seat"}`);
     }

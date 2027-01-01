@@ -4,8 +4,8 @@
 //   starCounts / starStripHtml: the strip above the cards, every starred man with "in N of M lineups", red when N is 0;
 //   buildStale / staleNoteHtml: a build's header says "Built on the earlier pull" when the data was pulled again since the build, or TwoGun has updated since the last pull.
 // Markup only; the screens (look-lineups.js, showdown/lineups-view.js) decide where each goes. Everything user-facing is escaped.
-import { escapeHtml } from "./format.js?v=c9b5e679da";
-import { lineupPrefix } from "./lineup-tags.js?v=c9b5e679da";
+import { escapeHtml } from "./format.js?v=4154d3e3e4";
+import { lineupPrefix } from "./lineup-tags.js?v=4154d3e3e4";
 
 const AUTO_NAME = /^(lineup|cash)\s*\d+$/i;
 

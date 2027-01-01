@@ -2,12 +2,12 @@
 // fill (with its refusals and heads-up), the pool's Lock and Unlock (D70), a slot cleared, a pool-row click (D81), and a
 // saved list placed by slot name. They read and write lineup.js's one `state` and `opt`; lineup.js re-exports every
 // name here, so no caller changed. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
-import { store, FLEX_POS } from "./state.js?v=237ca287a4";
-import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js?v=237ca287a4"; // D43: the one copy of "vs DAL" / "@ DET"
-import { shownTotal } from "./totals.js?v=237ca287a4";
-import { LINEUP_FULL_TEXT } from "./lineup-fit.js?v=237ca287a4";
-import { poolPickerNow } from "./lineup-view.js?v=237ca287a4";
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js?v=237ca287a4";
+import { store, FLEX_POS } from "./state.js?v=4e7d430714";
+import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js?v=4e7d430714"; // D43: the one copy of "vs DAL" / "@ DET"
+import { shownTotal } from "./totals.js?v=4e7d430714";
+import { LINEUP_FULL_TEXT } from "./lineup-fit.js?v=4e7d430714";
+import { poolPickerNow } from "./lineup-view.js?v=4e7d430714";
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js?v=4e7d430714";
 
 // --------------------------------------------------------------------------------------------------------
 // Derived data
@@ -99,14 +99,17 @@ function addPlayer(row, rowById) {
   return true;
 }
 
-// DECISIONS.md D70: pool Lock = in the base lineup, unlock = out of it. Unlock clears his slot too (a pool-only
-// lock from older saved state has no slot and just loses the lock). Lock places him like a click does and then
+// DECISIONS.md D70: pool Lock = in the base lineup. Unlock releases the lock and leaves a man who was in the lineup before
+// it in his slot; one the lock itself put there (state.lockSeated) comes out with it. Lock places him like a click does and then
 // locks him (a click alone never does, D3); already placed (under this id, or the same DraftKings player under another id): lock that
 // placed copy. Excluded or refused: nothing locks, and addPlayer's state.addError sentence shows.
 export function unlockPool(id) {
+  const seatedByLock = state.lockSeated.delete(id);
   state.locks.delete(id);
-  for (let i = 0; i < state.slots.length; i++) {
-    if (state.slots[i] && String(state.slots[i].id) === id) state.slots[i] = null;
+  if (seatedByLock) {
+    for (let i = 0; i < state.slots.length; i++) {
+      if (state.slots[i] && String(state.slots[i].id) === id) state.slots[i] = null;
+    }
   }
   state.addError = null;
 }
@@ -123,7 +126,10 @@ export function lockPool(id) {
     return placedRow && dkIdentity(placedRow) === identity;
   });
   if (placedSlot) {
-    state.locks.add(String(placedSlot.id));
+    const placedId = String(placedSlot.id);
+    // He was in the lineup already, so Unlock leaves him there. One already locked (a man the salary file lists twice, locked from his other row) keeps what his first Lock recorded.
+    if (!state.locks.has(placedId)) state.lockSeated.delete(placedId);
+    state.locks.add(placedId);
     return;
   }
   // A18 (round 3 fixes): Lock seats a man by the same rules as a click. A row the pool greys (it does not fit the salary left, no seat is open, no figure)
@@ -135,7 +141,10 @@ export function lockPool(id) {
     state.addTone = undefined;
     return;
   }
-  if (addPlayer(row, rowById)) state.locks.add(String(row.id));
+  if (addPlayer(row, rowById)) {
+    state.locks.add(String(row.id));
+    state.lockSeated.add(String(row.id));
+  }
 }
 
 /** The pool row's Exclude and the player card's: the one toggle. Excluding takes his lock and his slot; the caller redraws. */

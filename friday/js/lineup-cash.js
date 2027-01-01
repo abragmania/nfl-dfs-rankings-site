@@ -2,9 +2,9 @@
 // Must = the lock, Want = his cash pool, Fine = the default; Want and Fine retired Monday 11-23 item 4 for NBA's Lock, NO and Exclude). No DOM access; lineup.js (job 3b) wires it.
 // lineup.js savePersisted writes playerMax, playerMin, mode, cash (the Want lists only, kept and ignored since 11-23), sort and the count-defaults version; the slots, locks, excludes, stack panels, Spread defenses, avoided games and Cash's
 // lineup count and cap per team live per slate in the browser's one memory (memory.js, lineup-memory-sync.js). loadedId and saveName live in memory (swapModeStash keeps them).
-import { escapeHtml, money, dec1 } from "./format.js?v=237ca287a4";
-import { shownTotal } from "./totals.js?v=237ca287a4";
-import { rowIsOut } from "./out.js?v=237ca287a4";
+import { escapeHtml, money, dec1 } from "./format.js?v=4e7d430714";
+import { shownTotal } from "./totals.js?v=4e7d430714";
+import { rowIsOut } from "./out.js?v=4e7d430714";
 
 const SALARY_CAP = 50000;
 export const UNUSED_CAP_WARN = 400;
@@ -65,6 +65,7 @@ export function lineupModeOf(l) {
 const emptyActive = () => ({
   slots: new Array(SLOT_COUNT).fill(null),
   locks: [],
+  lockSeated: [],
   excludes: [],
   loadedId: null,
   saveName: "",
@@ -75,6 +76,7 @@ function copyActive(p) {
   return {
     slots: Array.isArray(p?.slots) ? p.slots.map((s) => (s ? { ...s } : null)) : base.slots,
     locks: Array.isArray(p?.locks) ? [...p.locks] : base.locks,
+    lockSeated: Array.isArray(p?.lockSeated) ? [...p.lockSeated] : base.lockSeated,
     excludes: Array.isArray(p?.excludes) ? [...p.excludes] : base.excludes,
     loadedId: p?.loadedId ?? null,
     saveName: typeof p?.saveName === "string" ? p.saveName : "",

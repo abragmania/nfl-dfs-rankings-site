@@ -1,5 +1,5 @@
 {
-  "publishedAt": "2027-01-01T07:30:36.296Z",
+  "publishedAt": "2027-01-01T07:51:34.243Z",
   "season": 2026,
   "week": 16,
   "boardGeneratedAt": "2027-01-01T07:30:14.982Z",
@@ -7,15 +7,14 @@
   "dataReadAt": "2027-01-01T07:30:14.987Z",
   "defaultMode": "twogun",
   "showdowns": [
-    "2026-w17-BALCIN",
     "2026-w16-WASMIN",
     "2026-w16-NYGDET",
     "2026-w16-JAXDAL",
     "2026-w16-HOUPHI"
   ],
-  "sourceCommit": "67bfc918b18d8992559acf1100fcfab4d14ca18a",
+  "sourceCommit": "dd7632f39c9419c238f5efbd33e226dda8f0df9c",
   "appCommit": "67bfc918b18d8992559acf1100fcfab4d14ca18a",
   "machine": "desktop",
-  "siteVersion": "c9b5e679da",
+  "siteVersion": "4154d3e3e4",
   "matchups": false
 }

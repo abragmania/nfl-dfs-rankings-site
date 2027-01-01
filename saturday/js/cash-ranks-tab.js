@@ -5,22 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store, activeSlateRows } from "./state.js?v=6181d52a66";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=6181d52a66";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=6181d52a66";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=6181d52a66";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=6181d52a66";
-import { readMemory } from "./memory.js?v=6181d52a66";
-import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=6181d52a66";
-import { postLineupGenerate } from "./api.js?v=6181d52a66";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=6181d52a66";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=6181d52a66";
-import { posPillHtml } from "./showdown/table.js?v=6181d52a66";
-import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=6181d52a66";
-import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=6181d52a66";
-import { lookHeadRowHtml, fitNames } from "./look-row.js?v=6181d52a66";
-import { lookTotals } from "./look-adapter.js?v=6181d52a66";
-import { paletteForRows } from "./team-palette.js?v=6181d52a66";
+import { store, activeSlateRows } from "./state.js?v=87842642be";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=87842642be";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=87842642be";
+import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=87842642be";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=87842642be";
+import { readMemory } from "./memory.js?v=87842642be";
+import { classicBuildRequest } from "./lineup-optimizer.js?v=87842642be";
+import { postLineupGenerate } from "./api.js?v=87842642be";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=87842642be";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=87842642be";
+import { posPillHtml } from "./showdown/table.js?v=87842642be";
+import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=87842642be";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=87842642be";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=87842642be";
+import { lookTotals } from "./look-adapter.js?v=87842642be";
+import { paletteForRows } from "./team-palette.js?v=87842642be";
 import {
   cashRanksRequest,
   nearBest,
@@ -32,7 +32,7 @@ import {
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-} from "./cash-ranks.js?v=6181d52a66";
+} from "./cash-ranks.js?v=87842642be";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -48,6 +48,7 @@ function loadCashBuild(board) {
       ? s.slots.map((x, i) => (x && x.id != null ? { id: String(x.id), slot: LINEUP_SLOTS[i] } : null))
       : new Array(LINEUP_SLOTS.length).fill(null);
   state.locks = new Set((s?.locks ?? []).map(String));
+  state.lockSeated = new Set((s?.lockSeated ?? []).map(String));
   state.excludes = new Set((s?.excludes ?? []).map(String));
   state.includes = new Set();
 }
@@ -72,6 +73,7 @@ function withCash(board, fn, { write = false } = {}) {
   const keep = {
     slots: state.slots,
     locks: state.locks,
+    lockSeated: state.lockSeated,
     excludes: state.excludes,
     includes: state.includes,
     addError: state.addError,
@@ -95,6 +97,7 @@ function withCash(board, fn, { write = false } = {}) {
         cash: {
           slots: state.slots.map((s) => (s ? { ...s } : null)),
           locks: [...state.locks],
+          lockSeated: [...state.lockSeated],
           excludes: [...state.excludes],
           loadedId: stashed.loadedId ?? null,
           saveName: stashed.saveName ?? "",
@@ -197,10 +200,18 @@ async function run(board, force = false) {
 
 const attr = (v) => escapeHtml(String(v ?? ""));
 
-/** The Lock and Exclude buttons of one man, pressed as the Cash Optimizer's pool presses them. */
+/** The Lock and Exclude buttons of one man, pressed as the Cash Optimizer's pool presses them. A man who is only seated is held too, so he reads Seated (a word as short as Locked: a longer one pushed the Out switch off the card), never as one the ranks picked. */
 function lockExcludeHtml(id, name, held, small) {
-  const locked = held.has(id);
-  const lock = `<button type="button" class="cr-btn cr-lock${locked ? " on" : ""}" data-cr="lock" data-id="${attr(id)}" aria-pressed="${locked}" title="${attr(locked ? `Unlock ${name}` : `Lock ${name} into every cash lineup`)}">${small ? "&#128274;" : locked ? "Locked" : "Lock"}</button>`;
+  const how = held.get(id); // "lock", "in" or undefined (panelHtml)
+  const title =
+    how === "lock"
+      ? `Unlock ${name}`
+      : how === "in"
+        ? `${name} is in every lineup here because he is in your Cash lineup. Click to take him out`
+        : `Lock ${name} into every cash lineup`;
+  const icon = how === "in" ? "IN" : "&#128274;";
+  const word = how === "lock" ? "Locked" : how === "in" ? "Seated" : "Lock";
+  const lock = `<button type="button" class="cr-btn cr-lock${how === "lock" ? " on" : ""}" data-cr="lock" data-id="${attr(id)}" aria-pressed="${Boolean(how)}" title="${attr(title)}">${small ? icon : word}</button>`;
   const excl = `<button type="button" class="cr-btn cr-excl" data-cr="exclude" data-id="${attr(id)}" title="${attr(`Exclude ${name} from every cash lineup`)}">${small ? "&#10005;" : "Exclude"}</button>`;
   return `${lock}${excl}`;
 }
@@ -270,12 +281,12 @@ function shownRest(pos, list) {
   return view.open[pos] === true ? rest : rest.slice(0, COMPACT_SHOWN);
 }
 
-/** A must-play or locked man at the top of his position's column, as a small chip (NBA's "L1 Q. Grimes 99%"): LOCK when locked, MUST otherwise. */
+/** A must-play or locked man at the top of his position's column, as a small chip (NBA's "L1 Q. Grimes 99%"): LOCK when locked, IN when only his seat in the Cash lineup holds him, MUST otherwise. */
 function chipHtml(s, held) {
   const row = s.row ?? { id: s.id, name: s.id };
   const id = String(s.id);
-  const locked = held.has(id);
-  return `<span class="cr-chip${locked ? " cr-chip-lock" : ""}" data-card-id="${attr(id)}"><i>${locked ? "LOCK" : "MUST"}</i>${teamLogoHtml(row.team, "cr-logo", 16)}<span>${escapeHtml(row.name ?? id)}</span><b>${Math.round(s.share)}%</b></span>`;
+  const how = held.get(id);
+  return `<span class="cr-chip${how === "lock" ? " cr-chip-lock" : ""}" data-card-id="${attr(id)}"${how === "in" ? ' title="Held because he is in your Cash lineup"' : ""}><i>${how === "lock" ? "LOCK" : how === "in" ? "IN" : "MUST"}</i>${teamLogoHtml(row.team, "cr-logo", 16)}<span>${escapeHtml(row.name ?? id)}</span><b>${Math.round(s.share)}%</b></span>`;
 }
 
 /**
@@ -363,8 +374,12 @@ function countTitle(r) {
 function panelHtml(board) {
   const r = view.result;
   // The Cash build's locks and excludes, read without switching the Optimizer (withCash).
+  // `held`: id to "lock" (padlocked) or "in" (only seated in the Cash lineup); the build holds both (lineup-optimizer.js lockedIds).
   const { held, excludes } = withCash(board, () => ({
-    held: new Set(lockedIds(state.slots, state.locks)),
+    held: new Map([
+      ...state.slots.filter(Boolean).map((s) => [String(s.id), "in"]),
+      ...[...state.locks].map((id) => [String(id), "lock"]),
+    ]),
     excludes: [...state.excludes],
   }));
   const count = r
@@ -436,8 +451,10 @@ function onClick(e) {
   withCash(
     board,
     () => {
+      const seat = state.slots.findIndex((s) => s && String(s.id) === id);
       if (what === "exclude") toggleExclude(id);
-      else if (lockedIds(state.slots, state.locks).includes(id)) unlockPool(id);
+      else if (state.locks.has(id)) unlockPool(id);
+      else if (seat !== -1) removeSlot(seat);
       else lockPool(id);
     },
     { write: true }, // saved where the Cash tab keeps it; the next draw asks the build again
