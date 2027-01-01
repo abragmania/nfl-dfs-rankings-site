@@ -505,13 +505,13 @@
   html body #log-panel .lg-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(4rem,1fr))}
   html body #log-panel .lg-teams .tchip{justify-content:center;min-height:2.5rem}
   /* Sources: each column title over its figures, at 12px. */
-  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child){padding-left:0;text-align:right;font-size:0.75rem;letter-spacing:0}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child){padding-left:0;text-align:right;font-size:0.875rem}
   html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table.sv-classic th[data-short]:not(:first-child){font-size:0}
-  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table.sv-classic th[data-short]:not(:first-child)::before{font-size:0.75rem}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table.sv-classic th[data-short]:not(:first-child)::before{font-size:0.875rem}
   /* An unsorted column's hidden arrow takes no width, and the sorted one's sits left of its title: every title ends where its figures end. */
   html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th .sort-arrow.is-idle{display:none}
-  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child):has(>.sort-arrow:not(.is-idle)){display:flex;flex-direction:row-reverse;align-items:baseline}
-  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic th:not(:first-child)>.sort-arrow{margin:0 1px 0 -0.375rem}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table th:not(:first-child):has(>.sort-arrow:not(.is-idle)){display:flex;flex-direction:row-reverse;align-items:baseline}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table th:not(:first-child)>.sort-arrow{margin:0 1px 0 -0.375rem}
   /* Coverage, the widest title, stands clear of the title before it. */
   html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic :is(th,td):last-child:not(:first-child){flex-grow:1.1}
   /* The Use tick is a finger's 40px, with its own room left of the source's name. */
@@ -723,4 +723,70 @@
   html body #sd-lineups-panel .opt-exp-table td.opt-exp-none:nth-child(1){padding-right:0.5rem}
   html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) thead th:nth-child(5){padding-right:0.25rem!important}
   html body #sd-lineups-panel .opt-exp-table:has(.opt-exp-cpt) td.opt-exp-pct .opt-pick.opt-filter-btn{margin-left:0.5rem;padding:0;letter-spacing:-0.04em}
+  /* Sources: every text 14px, on both slates. */
+  html body :is(.sp-asof,.sp-notes,.sp-notes-more) :is(th,td,li,summary,span,div,button),
+  html body :is(.sp-figures,.sp-gaps) :is(.sp-gaps-label,.sp-seg-btn),
+  html body :is(.sp-note,.sp-players-head,.sp-slim) .sp-seg-btn,
+  html body .sp-head .sp-pill,
+  html body .sources-panel .sp-asof-stamps .sp-statusline,
+  html body .sp-table :is(td,.sp-share,.sp-muted,.sp-et,.sp-posted-text,.sp-pill,.sp-fold-btn),
+  html body .sp-table td:is(.sp-c-pulled,.sp-c-posted)::before,
+  html body .sp-table .source-unmatched,
+  html body .sp-table .source-unmatched summary,
+  html body :is(.sp-slim-title,.sp-slim-name,.sp-slim-meta),
+  html body .sp-slim-meta :is(span,.sp-pill),
+  html body .sp-shown-table :is(td,span),
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) :is(.source-unmatched,.source-unmatched summary,.tab-note,.tab-note .toggle-chip,.expand-btn){font-size:0.875rem}
+  /* Another source's name takes its own line, so every row is two lines. */
+  html body .sp-shown-table tr.sp-shown-item{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+  html body .sp-shown-table tr.sp-shown-item>td.sp-slim-name{flex:0 0 100%}
+  /* The count, Show all players and Expand keep one row. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .tab-note:has([data-action="show-all"]){margin:0 0.25rem;letter-spacing:-0.04em}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) :is(.tab-note .toggle-chip,.expand-btn){letter-spacing:-0.04em}
+  /* A player's line is one line: the name shortens, never wraps. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table td:first-child{white-space:nowrap}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table .player-cell{flex-wrap:nowrap;gap:0.1875rem;min-width:0}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table .player-cell>*{flex-shrink:0;margin-left:0;margin-right:0}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table .player-cell>.player-name{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table .player-cell>.meta-pill{padding:0 0.125rem}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table :is(.player-name,.status-badge,.out-tag,.sd-pos,.meta-pill,.sv-none,td,th,th .sort-arrow){font-size:0.875rem}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table th[data-short]:not(:first-child){font-size:0}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table th[data-short]:not(:first-child)::before{font-size:0.875rem}
+  /* The titles and figures at 14px: Proj and Coverage take what they need, the sources share the rest. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table :is(th,td):not(:first-child){padding-left:0;letter-spacing:-0.04em;white-space:nowrap}
+  html body :is(#projections-panel,#sd-projections-panel) .source-value-table :is(th,td):nth-child(2){flex:0 0 3rem}
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel,#sd-ownership-panel) .source-value-table.sv-classic :is(th,td):last-child:not(:first-child){flex:0 0 4.75rem}
+  /* A short title is drawn by ::before on a zero-size cell, so its spacing is set on it. */
+  html body :is(#projections-panel,#ownership-panel,#sd-projections-panel) .source-value-table th[data-short]:not(:first-child)::before{letter-spacing:-0.07em}
+  /* Main Projections: "no number" stays on one line, 6px clear of its neighbours. Coverage's title goes up to the Player line, so its column
+     is only as wide as 100% and the sources take the rest. */
+  html body #projections-panel .source-value-table .sv-none{letter-spacing:-0.09em;word-spacing:0.04em}
+  html body #projections-panel .source-value-table :is(th,td):nth-child(2){flex:0 0 2.625rem}
+  html body #projections-panel .source-value-table thead th:nth-child(2)>.sort-arrow{margin-left:-0.5rem}
+  /* The title row keeps Coverage's column free, as the figure rows do, so every title shares its figures' width. */
+  html body #projections-panel .source-value-table.sv-classic thead tr{position:relative;box-sizing:border-box;padding-right:2.9375rem}
+  html body #projections-panel .source-value-table.sv-classic :is(th,td):last-child:not(:first-child){flex:0 0 2.9375rem;box-sizing:border-box;padding-right:0.4375rem}
+  html body #projections-panel .source-value-table.sv-classic thead th:last-child:not(:first-child){position:absolute;top:0;right:0;padding-top:0.125rem}
+  /* Show all players brings rows with no Proj either: five "no number" cannot share the row, so that table stacks them, and every row's
+     figure line is two lines high. */
+  html body #projections-panel .source-value-table:has(tbody td:nth-child(2)>.sv-none) :is(th,td):nth-child(2){flex:0 0 3.25rem}
+  html body #projections-panel .source-value-table:has(tbody td:nth-child(2)>.sv-none) tbody td:not(:first-child){display:flex;align-self:flex-start;flex-direction:column;justify-content:center;box-sizing:border-box;min-height:2.5rem;padding-top:0;padding-bottom:0}
+  html body #projections-panel .source-value-table:has(tbody td:nth-child(2)>.sv-none) .sv-none{display:block;align-self:flex-end;width:min-content;line-height:1.0625rem;white-space:normal;overflow-wrap:normal}
+  /* Showdown Projections: Proj holds "no number" too, and every column takes it on one line. */
+  html body #sd-projections-panel .source-value-table .sv-none{letter-spacing:-0.065em}
+  html body #sd-projections-panel .source-value-table :is(th,td):nth-child(2){flex:0 0 4.5rem}
+  /* The paste box's Submit. */
+  html body .sources-page .paste-box-controls .chip{font-size:0.875rem}
+  /* Main Ownership has few columns: they share the row evenly. */
+  html body #ownership-panel .source-value-table.sv-classic :is(th,td):last-child:not(:first-child){flex:1 1 0;min-width:4.75rem;padding-left:0}
+  /* Showdown: an unsorted column's hidden arrow takes no width, so each title ends where its figures end. */
+  html body :is(#sd-projections-panel,#sd-ownership-panel) .source-value-table th:not(:first-child) .sort-arrow.is-idle{display:none}
+  /* Data as of: the link has its own line with no dot before it, and its 40px to tap does not push the lines apart. */
+  html body .sources-panel .sp-asof-stamps .sp-statusline{font-size:0}
+  html body .sources-panel .sp-asof-stamps .sp-statusline>span{display:block;font-size:0.875rem}
+  html body .sources-panel .sp-asof-stamps .sp-statusline>.sp-linkbtn{display:block;position:relative;box-sizing:border-box;width:fit-content;min-height:2.5rem;margin:-0.6875rem 0;padding-top:0;padding-bottom:0;font-size:0.875rem}
+  /* A source's card: Posted under Pulled in every card, so every card has the same lines. */
+  /* The class is doubled to outrank style.css's right-aligned column rule. */
+  html body .sp-table td.sp-c-posted.sp-c-posted{flex:0 0 100%;text-align:left}
+  html body details.source-unmatched{line-height:1.35}
 }
