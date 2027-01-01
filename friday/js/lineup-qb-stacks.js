@@ -1,9 +1,9 @@
 // RULES.md D73 (amended 2026-10-17): per-QB stack settings, entry { min, max, oppMin, oppMax, players }; null = blank = follow the global (server/lineup/qb-stacks.js).
-import { escapeHtml, money, dec1 } from "./format.js?v=b7223d8cc2";
-import { rowIsOut, opponentLabel } from "./table.js?v=b7223d8cc2";
-import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=b7223d8cc2";
-import { hasRealProjection } from "./state.js?v=b7223d8cc2";
-import { LOCK_ICON, EXCLUDE_ICON, shortName } from "./look-row.js?v=b7223d8cc2"; // the player list's own two icons, so a lock reads the same here
+import { escapeHtml, money, dec1 } from "./format.js?v=f2b69b815c";
+import { rowIsOut, opponentLabel } from "./table.js?v=f2b69b815c";
+import { playerLineHtml, teamChipHtml, teamLogoHtml } from "./player-row.js?v=f2b69b815c";
+import { hasRealProjection } from "./state.js?v=f2b69b815c";
+import { LOCK_ICON, EXCLUDE_ICON, shortName } from "./look-row.js?v=f2b69b815c"; // the player list's own two icons, so a lock reads the same here
 
 export const SKILL_POS = Object.freeze(["RB", "WR", "TE"]);
 export const SPREAD_HINT = "Max 20% per DST";

@@ -13,7 +13,7 @@
 
 // isSidelined / rowIsSidelined live in sidelined.js (pure, so the Optimizer's engine also runs in a browser, D69)
 // and are re-exported here for every existing caller.
-import { isSidelined, rowIsSidelined } from "./sidelined.js?v=b7223d8cc2";
+import { isSidelined, rowIsSidelined } from "./sidelined.js?v=f2b69b815c";
 export { isSidelined, rowIsSidelined };
 
 /**

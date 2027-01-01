@@ -6,20 +6,20 @@
 // cards side by side (the better ones first, then trade-offs), and under them one table of every swap. A swap is better when
 // its lineup has at least as many points and fewer copies (Cash: more points); no blended score. Pure helpers are exported
 // for tests; lineup.js calls syncSwaps (before a draw), swapsPanelHtml (inside the draw) and wireSwaps (after it).
-import { escapeHtml, money, dec1 } from "../format.js?v=b7223d8cc2";
-import { meterRequestBody, meterState, lineupSig, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=b7223d8cc2";
-import { copiesText } from "./field-explain.js?v=b7223d8cc2"; // copies written as the meter writes them
-import { posPillHtml } from "./table.js?v=b7223d8cc2";
-import { logo, lookHeadRowHtml, fitNames, shortName, LOCK_ICON } from "../look-row.js?v=b7223d8cc2";
-import { sdCardRowHtml, sdGoneTag, SD_LOOK_ROWS } from "./card-rows.js?v=b7223d8cc2"; // the one Showdown card row (suggested finishes, saved lineups)
-import { shownTotal } from "../totals.js?v=b7223d8cc2";
-import { showdownPalette } from "./lineup-look.js?v=b7223d8cc2";
-import { findRow } from "./lineup-saved.js?v=b7223d8cc2";
-import { requestFailureText } from "./read-json.js?v=b7223d8cc2"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
-import { postShowdownLineupSwaps } from "./api.js?v=b7223d8cc2"; // the request; on the public site its stand-in answers it in the browser (D71)
-import { optimizerState, optimizerLive } from "./optimizer.js?v=b7223d8cc2"; // the tab's stacks, read when a request is made
-import { requestStacks, stacksProblem } from "./stacks-view.js?v=b7223d8cc2";
-import { requestRules } from "./rules-view.js?v=b7223d8cc2"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { escapeHtml, money, dec1 } from "../format.js?v=f2b69b815c";
+import { meterRequestBody, meterState, lineupSig, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=f2b69b815c";
+import { copiesText } from "./field-explain.js?v=f2b69b815c"; // copies written as the meter writes them
+import { posPillHtml } from "./table.js?v=f2b69b815c";
+import { logo, lookHeadRowHtml, fitNames, shortName, LOCK_ICON } from "../look-row.js?v=f2b69b815c";
+import { sdCardRowHtml, sdGoneTag, SD_LOOK_ROWS } from "./card-rows.js?v=f2b69b815c"; // the one Showdown card row (suggested finishes, saved lineups)
+import { shownTotal } from "../totals.js?v=f2b69b815c";
+import { showdownPalette } from "./lineup-look.js?v=f2b69b815c";
+import { findRow } from "./lineup-saved.js?v=f2b69b815c";
+import { requestFailureText } from "./read-json.js?v=f2b69b815c"; // the one JSON reader's sentences (🔵 866b0ce B3, B4)
+import { postShowdownLineupSwaps } from "./api.js?v=f2b69b815c"; // the request; on the public site its stand-in answers it in the browser (D71)
+import { optimizerState, optimizerLive } from "./optimizer.js?v=f2b69b815c"; // the tab's stacks, read when a request is made
+import { requestStacks, stacksProblem } from "./stacks-view.js?v=f2b69b815c";
+import { requestRules } from "./rules-view.js?v=f2b69b815c"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
 
 const MINUS = "−";
 const DELAY_MS = 250; // after the meter's own pause, so a quick run of clicks asks once

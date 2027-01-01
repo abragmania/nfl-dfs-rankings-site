@@ -1,11 +1,11 @@
 // The player card's Lock, Exclude, Min % and Max % on a Showdown: one line for FLEX and one for Captain, each reading and writing the
 // Optimizer state the pool row draws (optimizer.js), through the pool's own press. app.js hands this to initPlayerCard.
-import { cardPoolCtx } from "./lineup.js?v=b7223d8cc2";
-import { optimizerLive, optimizerState, pressPoolControl, pressAddToRule, saveCapFromCard } from "./optimizer.js?v=b7223d8cc2";
-import { sdRulesUi } from "./rules-view.js?v=b7223d8cc2";
-import { inQuickForm } from "../lineup-if-rules.js?v=b7223d8cc2";
-import { isLocked, manLocked, excludeState } from "./optimizer-state.js?v=b7223d8cc2";
-import { parsePct } from "../lineup-optimizer.js?v=b7223d8cc2";
+import { cardPoolCtx } from "./lineup.js?v=f2b69b815c";
+import { optimizerLive, optimizerState, pressPoolControl, pressAddToRule, saveCapFromCard } from "./optimizer.js?v=f2b69b815c";
+import { sdRulesUi } from "./rules-view.js?v=f2b69b815c";
+import { inQuickForm } from "../lineup-if-rules.js?v=f2b69b815c";
+import { isLocked, manLocked, excludeState } from "./optimizer-state.js?v=f2b69b815c";
+import { parsePct } from "../lineup-optimizer.js?v=f2b69b815c";
 
 /** The pool's hands and his board row, or null when the card's game is not the one the Optimizer holds. */
 function find(id, sd) {

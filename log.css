@@ -154,7 +154,8 @@ html:is([data-theme="light"],[data-theme="navy"]) #log-panel .lg-t tbody tr.lg-s
   #log-panel :is(.lg-search,.lg-teams .tchip,.lg-bys){box-sizing:border-box;height:1.625rem;min-height:0;margin-top:0;margin-bottom:0}
   #log-panel .lg-search:not(:focus){border-color:color-mix(in srgb,var(--mu) 65%,transparent)}
   #log-panel .lg-search::placeholder{color:var(--mu);opacity:1}
-  #log-panel .lg-t thead th{border-bottom-color:color-mix(in srgb,var(--mu) 55%,transparent);box-shadow:0 1px 0 color-mix(in srgb,var(--mu) 55%,transparent)}
+  /* The stuck head's lower edge is drawn inside the cell: a collapsed table's border stays behind when the head sticks, and rows seemed to pass through it. */
+  #log-panel .lg-t thead th{border-bottom-color:color-mix(in srgb,var(--mu) 55%,transparent);box-shadow:inset 0 -2px 0 var(--mu)}
   /* The triangle reads as openable, on a dimmed row too: the row's fade moves from its first cell to the time's own colour. */
   #log-panel .lg-open{color:var(--tx);font-size:0.9375rem}
   #log-panel .lg-t tbody tr.lg-line.lg-small td.lg-at{opacity:1;color:color-mix(in srgb,var(--mu) 65%,var(--p))}

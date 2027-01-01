@@ -1058,9 +1058,10 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   /* Three switch rows of one width, and a list drawn full length: it stays in view while it fits the window, else it moves with the page. */
   #matchups-panel .tw-listtop .tw-chips { width: 100%; }
   #matchups-panel .tw-listtop .tw-chip { flex: 1 0 auto; }
-  /* The stat switch in equal widths: four in a row (Offense), or Defense's six as two rows of three. */
+  /* The stat switch is one row on both sides, so the team list starts at the same place: Offense's four in equal widths, Defense's six each as wide as its word. */
   #matchups-panel .tw-listtop .tw-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  #matchups-panel .tw-listtop .tw-metrics:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #matchups-panel .tw-listtop .tw-metrics:has(> :nth-child(5)) { display: flex; flex-wrap: nowrap; }
+  #matchups-panel .tw-listtop .tw-metrics:has(> :nth-child(5)) .tw-chip { padding-left: 0.25rem; padding-right: 0.25rem; }
   #matchups-panel .tw-list { max-height: none; overflow: visible; }
   #matchups-panel .tw-list:has(.tw-item:nth-child(19)) { position: static; }
   #matchups-panel :is(.tw-items, .tw-listhead) { overflow: visible; scrollbar-gutter: auto; }
@@ -1200,6 +1201,8 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   #cash-ranks-panel .cr-ctl .sp-seg { display: inline-flex; }
   #cash-ranks-panel .cr-ctl .sp-seg-btn { padding: 0 0.375rem; }
   #cash-ranks-panel .cr-ctl .sp-seg-btn:not(.active) { color: var(--text); opacity: 1; }
+  /* A chosen In or Out is lit; Auto, the resting state, is only ringed, as the small rows' AUTO is, so no card looks pressed. */
+  #cash-ranks-panel .cr-ctl .sp-seg-btn.active[data-next="auto"] { background: var(--bg-elevated-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--text-muted); }
 
   /* Small rows: salary, projection and ownership each in a column under its word, the buttons at the right. */
   #cash-ranks-panel .cr-row { padding: 0.375rem 0.5rem; }

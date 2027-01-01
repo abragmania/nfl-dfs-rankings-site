@@ -1,7 +1,7 @@
 // The request behind the meter's "just as unique at" figure: the GPP tab's own rules with none of his seats held, to POST .../lineup/gpp-fill.
 // Its own file, imported by lineup.js alone: gpp-fill.js imports the Optimizer, which imports the meter.
-import { tabRules } from "./gpp-fill.js?v=b7223d8cc2";
-import { FRONTIER_MAX_OFF } from "./spot-verdict.js?v=b7223d8cc2";
+import { tabRules } from "./gpp-fill.js?v=f2b69b815c";
+import { FRONTIER_MAX_OFF } from "./spot-verdict.js?v=f2b69b815c";
 
 /** { frontier: true, withinPct, excludes, no?, teamLimits?, stacks?, lineupRules? } from the tab's settings, or null: not the GPP tab,
  *  or a rule box that cannot be read. The line runs FRONTIER_MAX_OFF percent down from the top projection. */
