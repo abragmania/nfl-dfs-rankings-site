@@ -23,9 +23,9 @@ import {
   isPaced,
   isForbid,
   SHOWDOWN_FORMAT,
-} from "./if-rules.js?v=e6b5e7debf";
-import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=e6b5e7debf";
-import { rowIsOut, statusSetting } from "../rank/sidelined.js?v=e6b5e7debf"; // pure: the public site runs this engine in the browser (D69)
+} from "./if-rules.js?v=243012afa7";
+import { stacksGate, stackMan, SHOWDOWN_SLOTS } from "./showdown.js?v=243012afa7";
+import { rowIsOut, statusSetting } from "../rank/sidelined.js?v=243012afa7"; // pure: the public site runs this engine in the browser (D69)
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const OLD_SEATS = Object.freeze({ cpt: "cpt", flex: "flex", any: null });

@@ -353,3 +353,61 @@
   html #phBar button b.new-mark{left:auto;right:0.0625rem;transform:none;padding:0 0.125rem}
   html #phBar button:has(b.new-mark)>i{transform:translateX(-1rem)}
 }
+/* A phone's Lineups tab, Showdown player card and seat strip (01-01). */
+@media (max-width:599px){
+  /* A Showdown player card: the FLEX figures and the Captain's are two full-width boxes of three equal cells, so no figure runs into the next. */
+  html body .pc-dialog .pc-leads:has(.pc-lead-cpt){flex-direction:column}
+  html body .pc-dialog .pc-leads:has(.pc-lead-cpt) .pc-lead{flex:0 0 auto;grid-auto-columns:minmax(0,1fr);justify-content:normal}
+  /* The seat strip's Fill the rest stays on the screen: it takes its own line if it will not fit beside Proj. */
+  html body .nl .sd-left .lus-figs{flex-wrap:wrap;justify-content:flex-end;gap:0.25rem 0.5rem}
+  html body .nl .sd-left .lus-figs .sd-gpp-fill-btn{padding-left:0.5rem;padding-right:0.5rem}
+  /* The tick bar's words are buttons. */
+  html body :is(#lineups,#sd-lineups-panel) button.link-btn{box-sizing:border-box;min-width:3.5rem;min-height:2.5rem;padding:0 0.625rem;border:1px solid var(--ln);background:var(--p);color:var(--tx);text-decoration:none}
+  html body :is(#lineups,#sd-lineups-panel) button.link-btn:disabled{color:var(--dim)}
+  html body #lineups .lt-ticked{display:flex;flex-wrap:wrap;align-items:center;gap:0.25rem}
+  /* A finger's 40px on the Lineups tab. */
+  html body #lineups :is(.lch button.sm,button.lt-top,.lt-tabs button,.lt-sort button,.sort-fold,.lt-extog,.lt-bh button,button.lt-dl,.lt-confirm button,input.lt-q,input.lt-label,.expos button){box-sizing:border-box;min-height:2.5rem}
+  html body #lineups :is(.expos button,.lt-confirm button){min-width:2.5rem}
+  html body .nl #lineups .lt-at button.lt-top{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;min-height:2.5rem} /* optimizer-rows.css holds it at 1.125rem */
+  html body .nl #lineups .lt-lf select{box-sizing:border-box;min-height:2.5rem}
+  html body #lineups .dk-pick{min-width:2.5rem;min-height:2.5rem}
+  html body #sd-lineups-panel :is(button.sdl-btn,button.sdl-mini,button.saved-lineup-btn,button.saved-lineup-mini-btn,.sort-fold,.spbtns button,.spord button,.spord label,select.saved-lineup-tag,input.sdl-filter){box-sizing:border-box;min-height:2.5rem}
+  html body #sd-lineups-panel :is(.spbtns button,button.saved-lineup-mini-btn,button.opt-exp-chip){min-width:2.5rem}
+  html body #sd-lineups-panel button.opt-exp-chip{min-height:2.5rem}
+  html body #sd-lineups-panel .spord label{display:inline-flex;align-items:center;gap:0.5rem}
+  html body #sd-lineups-panel .dk-pick{display:inline-flex;align-items:center;justify-content:center;min-width:2.5rem;min-height:2.5rem}
+  /* The Label list and box in the page's face (16px stays, or an iPhone zooms in on a tap). */
+  html body #sd-lineups-panel select.saved-lineup-tag,html body #lineups input.lt-label{font-family:"JetBrains Mono",monospace}
+  /* The main slate's controls run in the Showdown's order: the views, Cards | Compare, Sort and Mode, then the actions. */
+  html .nl #lineups .lt-bar>.lt-tabs{order:0}
+  html .nl #lineups .lt-bar>:is(.lt-show,.lt-q){order:1}
+  html .nl #lineups .lt-bar>.sort-fold{order:2}
+  html .nl #lineups .lt-bar>.lt-sort,html .nl #lineups .lt-bar>.lt-sort>*{order:3}
+  html .nl #lineups .lt-bar>.lt-baracts{order:4}
+  /* Saved: the one Download CSV sits on the Recently / Saved row. */
+  html .nl #lineups .lt-bar:has(>.lt-tabs:not(.lt-show)>button:last-child.on)>.lt-baracts{order:0}
+  html .nl #lineups .lt-bar:has(>.lt-tabs:not(.lt-show)>button:last-child.on)>.lt-baracts:has(>.lt-dl:only-child){flex:1 1 0;min-width:0}
+  html body #lineups .lt-bar .lt-baracts>.lt-dl:only-child{padding-left:0.25rem;padding-right:0.25rem;line-height:1.15;white-space:normal}
+  /* A saved card's header: the name, mode, Top and time share the first row; the buttons and the Label box the next. */
+  html .nl #lineups .lc.svc{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;column-gap:0.375rem}
+  html .nl #lineups .lc.svc>*{flex:0 0 100%;min-width:0}
+  html .nl #lineups .lc.svc>:is(.lch,.lt-at){display:contents}
+  html .nl #lineups .lc.svc .lt-title{order:-6;flex:0 1 auto;margin-bottom:0.25rem}
+  html .nl #lineups .lc.svc .lt-at>*{order:-1;flex:0 0 auto;margin:0 0 0.25rem}
+  html .nl #lineups .lc.svc .lt-at>.md{order:-5}
+  html .nl #lineups .lc.svc .lt-at>button.lt-top{order:-4;margin:0 0 0.25rem}
+  html .nl #lineups .lc.svc .lt-at>.lt-time{order:-3}
+  html .nl #lineups .lc.svc::after{content:"";order:-3;flex:0 0 100%}
+  html .nl #lineups .lc.svc .lch>.lcb{order:-2;flex:0 1 auto;margin:0 0 0.25rem}
+  html .nl #lineups .lc.svc .lt-at>input.lt-label{order:-1;flex:1 1 5rem;width:5rem}
+  /* A card row's swap button is no scroll box: lineups.css gives its class, shared with the swap list, a sideways scroll. */
+  html .nl #lineups .crow button.swp{overflow:visible}
+  /* While a saved card asks about Delete, its Label box stands aside so the header keeps its rows. */
+  html .nl #lineups .lc.svc:has(.lt-confirm) .lt-at>input.lt-label{display:none}
+  html body #sd-lineups-panel .dk-download button.saved-lineup-btn:not(:disabled):not(.danger){color:var(--tx)}
+  /* The working lineup's OWN title ends where its figures end. */
+  html body .nl .opt .lu.wk .wkh>span:nth-child(6){padding-right:0.4375rem}
+  /* A Showdown row's lock badge is level with its seat chip and stands clear of the salary. */
+  html body .nl .sd-pool-table .sd-seat-slot:not(:empty){display:inline-flex;align-items:center;gap:0.125rem;margin-right:0.25rem}
+  html body .nl .sd-pool-table .sd-lock-ico{box-sizing:border-box;align-self:center;justify-content:center;height:1.125rem;padding:0 1px}
+}

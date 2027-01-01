@@ -2,12 +2,12 @@
 // fill (with its refusals and heads-up), the pool's Lock and Unlock (D70), a slot cleared, a pool-row click (D81), and a
 // saved list placed by slot name. They read and write lineup.js's one `state` and `opt`; lineup.js re-exports every
 // name here, so no caller changed. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
-import { store, FLEX_POS } from "./state.js?v=7b9b35eaaa";
-import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js?v=7b9b35eaaa"; // D43: the one copy of "vs DAL" / "@ DET"
-import { shownTotal } from "./totals.js?v=7b9b35eaaa";
-import { LINEUP_FULL_TEXT } from "./lineup-fit.js?v=7b9b35eaaa";
-import { poolPickerNow } from "./lineup-view.js?v=7b9b35eaaa";
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js?v=7b9b35eaaa";
+import { store, FLEX_POS } from "./state.js?v=9b4db3d18f";
+import { rowIsOut, twoGunOutReason, STATUS_INFO } from "./table.js?v=9b4db3d18f"; // D43: the one copy of "vs DAL" / "@ DET"
+import { shownTotal } from "./totals.js?v=9b4db3d18f";
+import { LINEUP_FULL_TEXT } from "./lineup-fit.js?v=9b4db3d18f";
+import { poolPickerNow } from "./lineup-view.js?v=9b4db3d18f";
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, dkIdentity, clearAddMessage } from "./lineup.js?v=9b4db3d18f";
 
 // --------------------------------------------------------------------------------------------------------
 // Derived data
