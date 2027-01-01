@@ -1368,7 +1368,9 @@ tr:hover .st-ghost, .st-sw:focus-visible .st-ghost { opacity: 0.8; }
 .sd-gpp-fill-btn:hover { filter: brightness(1.08); }
 #sd-gpp-fill-holder:empty { display: none; }
 .sd-gpp-fill { margin: 0 1rem 0.5rem; font-size: var(--fs-sm); } /* the working lineup box's own side padding (.lu.wk), so the cards are its width */
-.sd-gpp-fill-heading { display: flex; flex-direction: column; gap: 0.0625rem; margin-bottom: 0.375rem; }
+.sd-gpp-fill-heading { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.375rem; }
+.sd-gpp-fill-close { height: 2rem; padding: 0 0.75rem; border: 1px solid var(--accent, #ffb000); background: transparent; color: var(--accent, #ffb000); font: 700 0.8125rem "JetBrains Mono", monospace; cursor: pointer; white-space: nowrap; }
+.sd-gpp-fill-close:hover { background: var(--accent, #ffb000); color: #111; }
 .sd-gpp-fill-heading b { font-size: var(--fs-sm); font-weight: 700; color: var(--text); white-space: nowrap; }
 .sd-gpp-fill-around { font-size: 0.6875rem; color: var(--text-dim); }
 .sd-gpp-fill-note { font-size: 0.6875rem; color: var(--text-dim); margin-bottom: 0.25rem; }
