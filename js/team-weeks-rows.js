@@ -1,7 +1,7 @@
 // The week columns of the "Team by week" screen under the chart: the head cards, the unit headers and the stat rows.
 // Every row is drawn on the same grid, one cell a week, so a week is one block from its head to the last row.
-import { escapeHtml } from "./format.js?v=443dbfe5b4";
-import { teamLogoHtml } from "./player-row.js?v=443dbfe5b4";
+import { escapeHtml } from "./format.js?v=b7cce0846d";
+import { teamLogoHtml } from "./player-row.js?v=b7cce0846d";
 import {
   MEASURE,
   barPosition,
@@ -11,7 +11,7 @@ import {
   standings,
   versus,
   versusScale,
-} from "./team-weeks-core.js?v=443dbfe5b4";
+} from "./team-weeks-core.js?v=b7cce0846d";
 import {
   UNITS,
   cellTitle,
@@ -24,7 +24,7 @@ import {
   qbText,
   statName,
   tone,
-} from "./team-weeks-parts.js?v=443dbfe5b4";
+} from "./team-weeks-parts.js?v=b7cce0846d";
 
 // The quarterback under the score, on one line: the one with the most snaps, and "+1" for another (the head's hover names
 // both). A man the data names in full (two in the league share his initial and last name) shows the initial.

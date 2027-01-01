@@ -3,7 +3,7 @@
 // thing he reads for with its time and current, behind, failed or final, a plain sentence only under a row that is behind or failed. Behind "Details": what the
 // last cycle did for each source (the run's state file, or server/pullnow/steps.js rows of an older cycle's log line), the refresh's own sources, the light check,
 // the save, the site and the side files, each failure with its reason (G62). Both headers (classic and Showdown) draw it. Pure.
-import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=443dbfe5b4";
+import { escapeHtml as esc, localStamp, MONTHS } from "./format.js?v=b7cce0846d";
 
 /** A time as "Nov 29 22:07 ET", or "unknown". Pure. */
 export function whenText(ms) {
