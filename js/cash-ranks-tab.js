@@ -5,22 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store, activeSlateRows } from "./state.js?v=12a0cf204c";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=12a0cf204c";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=12a0cf204c";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=12a0cf204c";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=12a0cf204c";
-import { readMemory } from "./memory.js?v=12a0cf204c";
-import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=12a0cf204c";
-import { postLineupGenerate } from "./api.js?v=12a0cf204c";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=12a0cf204c";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=12a0cf204c";
-import { posPillHtml } from "./showdown/table.js?v=12a0cf204c";
-import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=12a0cf204c";
-import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=12a0cf204c";
-import { lookHeadRowHtml, fitNames } from "./look-row.js?v=12a0cf204c";
-import { lookTotals } from "./look-adapter.js?v=12a0cf204c";
-import { paletteForRows } from "./team-palette.js?v=12a0cf204c";
+import { store, activeSlateRows } from "./state.js?v=b0741afae2";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=b0741afae2";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=b0741afae2";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=b0741afae2";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=b0741afae2";
+import { readMemory } from "./memory.js?v=b0741afae2";
+import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=b0741afae2";
+import { postLineupGenerate } from "./api.js?v=b0741afae2";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=b0741afae2";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=b0741afae2";
+import { posPillHtml } from "./showdown/table.js?v=b0741afae2";
+import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=b0741afae2";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=b0741afae2";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=b0741afae2";
+import { lookTotals } from "./look-adapter.js?v=b0741afae2";
+import { paletteForRows } from "./team-palette.js?v=b0741afae2";
 import {
   cashRanksRequest,
   nearBest,
@@ -32,7 +32,7 @@ import {
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-} from "./cash-ranks.js?v=12a0cf204c";
+} from "./cash-ranks.js?v=b0741afae2";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -212,9 +212,9 @@ function messageHtml(id) {
     : "";
 }
 
-/** The card's figures, always in the same cells (two to a line), so every card has one shape; a missing figure is a dash, never 0 (Own only where published). */
+/** The card's figures, always in the same cells (two to a line), so every card has one shape; a missing figure reads "no data", never 0 (Own only where published). */
 function figuresHtml(row, basis) {
-  const fig = (label, value) => `<span class="cr-fig">${label} <b>${value ?? "—"}</b></span>`;
+  const fig = (label, value) => `<span class="cr-fig">${label} <b>${value ?? "no data"}</b></span>`;
   return [
     fig("Proj", dec1(row?.proj)),
     basis === "median" ? fig("Median", dec1(row?.tg?.median)) : "",
@@ -259,7 +259,7 @@ function rowHtml(s, r, held) {
   const own = pct1(row.own);
   return `<div class="cr-row" data-id="${attr(id)}">
     <div class="cr-row1"><span class="cr-rwho" data-card-id="${attr(id)}">${teamLogoHtml(row.team, "cr-logo", 20)}<span class="cr-rname">${escapeHtml(row.name ?? id)}</span></span><b class="cr-rshare" title="${attr(shareText(s.share, r.near.within.length, r.near.capped, r.near.incomplete))}">${Math.round(s.share)}%</b></div>
-    <div class="cr-row2"><b>${escapeHtml(money(row.salary))}</b><span>${escapeHtml(dec1(row.proj) ?? "—")}</span>${own ? `<span>${escapeHtml(own)}</span>` : ""}<span class="cr-rctl">${lockExcludeHtml(id, row.name ?? id, held, true)}${statusSwitchHtml(row, AUTO_PILL, { canWrite: true })}</span></div>
+    <div class="cr-row2"><b>${escapeHtml(money(row.salary))}</b><span>${escapeHtml(dec1(row.proj) ?? "no data")}</span>${own ? `<span>${escapeHtml(own)}</span>` : ""}<span class="cr-rctl">${lockExcludeHtml(id, row.name ?? id, held, true)}${statusSwitchHtml(row, AUTO_PILL, { canWrite: true })}</span></div>
     ${messageHtml(id)}
   </div>`;
 }
@@ -319,7 +319,8 @@ function bestHtml(r, board, running) {
     men.map((m) => m.row ?? m.snap),
     { cap: board?.slate?.cap ?? board?.slate?.salaryCap ?? 50000 },
   );
-  const median = r.basis === "median" ? `Median <b>${escapeHtml(dec1(lineupTotal(best, r.basis)) ?? "—")}</b>` : "";
+  const median =
+    r.basis === "median" ? `Median <b>${escapeHtml(dec1(lineupTotal(best, r.basis)) ?? "no data")}</b>` : "";
   return `<aside class="cr-side">${head}
     <div class="nl cr-look"><div class="lc">${lookHeadRowHtml()}${rows}${capShortHtml(totals, median)}</div></div>
   </aside>`;
@@ -380,9 +381,14 @@ function panelHtml(board) {
   const rowNameCls = (list) =>
     nameSizeClass(list.map((s) => String(s.row?.name ?? s.id)).reduce((a, b) => (b.length > a.length ? b : a), ""));
   const mustNameCls = rowNameCls(must);
+  // On a desktop the Excluded and Out chips sit under the Must play heading, not under the best lineup.
+  const out = excludedHtml(board, excludes);
+  const outUp = Boolean(globalThis.window?.matchMedia?.("(min-width: 1400px) and (pointer: fine)").matches);
   const mustHtml = must.length
-    ? `<section class="cr-must"><div class="cr-sec-h"><b>Must play</b> <span>${must.length}</span></div><div class="cr-must-grid">${must.map((s) => bigCardHtml(s, r, held, { must: true, nameCls: mustNameCls })).join("")}</div></section>`
-    : "";
+    ? `<section class="cr-must"><div class="cr-sec-h"><b>Must play</b> <span>${must.length}</span></div>${outUp ? out : ""}<div class="cr-must-grid">${must.map((s) => bigCardHtml(s, r, held, { must: true, nameCls: mustNameCls })).join("")}</div></section>`
+    : outUp
+      ? out
+      : "";
   const depth = r ? Math.max(0, ...CASH_RANK_POSITIONS.map((p) => shownRest(p, r.columns.byPos[p] ?? []).length)) : 0;
   const chipsOf = (p) => must.filter((s) => String(s.row?.pos ?? "").toUpperCase() === p);
   const topNameCls = rowNameCls(CASH_RANK_POSITIONS.map((p) => r?.columns.byPos[p]?.[0]).filter(Boolean));
@@ -394,9 +400,16 @@ function panelHtml(board) {
     ${err}${waiting}
     <div class="cr-body">
       <div class="cr-main">${mustHtml}${cols}</div>
-      <div class="cr-right">${bestHtml(r, board, view.running)}${excludedHtml(board, excludes)}</div>
+      <div class="cr-right">${bestHtml(r, board, view.running)}${outUp ? "" : out}</div>
     </div>
   </div>`;
+}
+
+/** An exclude redraws the columns, and the next man's Exclude slides under the pointer: nothing is focused or outlined until he moves the mouse (style: .cr-still). */
+function holdStill(btn) {
+  btn.blur?.();
+  panel.classList?.add("cr-still");
+  panel.addEventListener("mousemove", () => panel.classList?.remove("cr-still"), { once: true });
 }
 
 function onClick(e) {
@@ -419,6 +432,7 @@ function onClick(e) {
   if (what !== "lock" && what !== "exclude") return;
   syncLineupState(board); // a board pulled since the draw must not load over what he just pressed
   view.message = null;
+  if (what === "exclude") holdStill(btn);
   withCash(
     board,
     () => {

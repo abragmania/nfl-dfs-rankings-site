@@ -1,15 +1,15 @@
 // The "Team by week" tab: every team in a list at the left, the chosen team's defense (or offense) week by week at
 // the right, the chart and all rows on one set of week columns. Read only. The figures are team-weeks-core.js's; the
 // pieces are team-weeks-list.js, -matchup.js, -chart.js and -rows.js. This file keeps what is chosen and what acts on it.
-import { getTeamWeeks } from "./api.js?v=12a0cf204c";
-import { outForBuild } from "./out.js?v=12a0cf204c";
-import { activeSlateGames } from "./state.js?v=12a0cf204c";
-import { boardQuarterback, weekCells } from "./team-weeks-core.js?v=12a0cf204c";
-import { UNITS } from "./team-weeks-parts.js?v=12a0cf204c";
-import { listData, listHtml } from "./team-weeks-list.js?v=12a0cf204c";
-import { readoutHtml, titleHtml } from "./team-weeks-matchup.js?v=12a0cf204c";
-import { chartHtml } from "./team-weeks-chart.js?v=12a0cf204c";
-import { headsHtml, unitsHtml } from "./team-weeks-rows.js?v=12a0cf204c";
+import { getTeamWeeks } from "./api.js?v=b0741afae2";
+import { outForBuild } from "./out.js?v=b0741afae2";
+import { activeSlateGames } from "./state.js?v=b0741afae2";
+import { boardQuarterback, weekCells } from "./team-weeks-core.js?v=b0741afae2";
+import { UNITS } from "./team-weeks-parts.js?v=b0741afae2";
+import { listData, listHtml } from "./team-weeks-list.js?v=b0741afae2";
+import { readoutHtml, titleHtml } from "./team-weeks-matchup.js?v=b0741afae2";
+import { chartHtml } from "./team-weeks-chart.js?v=b0741afae2";
+import { headsHtml, unitsHtml } from "./team-weeks-rows.js?v=b0741afae2";
 
 // Kept for the visit.
 const view = {
@@ -204,6 +204,8 @@ function walkTeams(step) {
   const item = items.querySelector(".tw-item.on");
   if (!item) return;
   item.focus({ preventScroll: true });
+  // A list drawn full length (a desktop) moves the page, not itself.
+  if (items.scrollHeight <= items.clientHeight) return item.scrollIntoView({ block: "nearest" });
   const box = items.getBoundingClientRect();
   const own = item.getBoundingClientRect();
   if (own.top < box.top) items.scrollTop -= box.top - own.top;

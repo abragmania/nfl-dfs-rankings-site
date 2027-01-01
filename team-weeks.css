@@ -168,6 +168,7 @@ span.tw-wk { font-weight: 700; }
 .tw-info { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; margin-left: 0.25rem; border-radius: 50%; background: color-mix(in srgb, var(--mu) 25%, transparent); font: 700 0.875rem/1 "Space Grotesk", sans-serif; vertical-align: middle; cursor: help; }
 .tw-unit .tw-v { font-size: 1rem; }
 .tw-move { font-style: normal; font-size: 0.875rem; }
+#matchups-panel .tw-move-none { display: none; } /* the desktop's empty arrow slot (look.css) */
 .nl .tw-move.tw-good { color: var(--gr); }
 .nl .tw-move.tw-bad { color: var(--rd); }
 

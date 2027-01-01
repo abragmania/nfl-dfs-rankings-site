@@ -1,6 +1,6 @@
 // What the pieces of the "Team by week" screen share: the units and their stats, and how a figure is written.
-import { escapeHtml } from "./format.js?v=12a0cf204c";
-import { MEASURE, betterFor } from "./team-weeks-core.js?v=12a0cf204c";
+import { escapeHtml } from "./format.js?v=b0741afae2";
+import { MEASURE, betterFor } from "./team-weeks-core.js?v=b0741afae2";
 
 const PRESSURE_HINT = "Pressure counts everyone who rushed";
 const COVER_HINT =
@@ -171,7 +171,8 @@ export function diffFigure(value, kind) {
   const scaled = kind === "pct" || kind === "pct1" ? value * 100 : value;
   const size = Math.abs(scaled).toFixed(kind === "pct" ? 0 : kind === "per" ? 2 : 1);
   if (Number(size) === 0) return size;
-  return `${scaled > 0 ? "+" : "-"}${size}`;
+  // Written as figure() writes it: no leading zero on a per-play difference.
+  return `${scaled > 0 ? "+" : "-"}${kind === "per" ? size.replace(/^0/, "") : size}`;
 }
 
 export const place = (cell) => `${cell.home ? "vs" : "@"} ${cell.opp}`;
@@ -198,7 +199,8 @@ export function panelHtml(entry, key, side, arrow = false) {
   const m = MEASURE[key];
   const better = betterFor(m, side);
   const { season, last3 } = entry;
-  let move = "";
+  // The arrow has a slot of its own, empty when there is none, so every figure in a column ends at one edge (desktop).
+  let move = `<i class="tw-move tw-move-none"></i>`;
   if (arrow && better && season.rank != null && last3.rank != null && season.rank !== last3.rank)
     move =
       last3.rank < season.rank

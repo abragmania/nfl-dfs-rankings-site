@@ -1,7 +1,7 @@
 // The week columns of the "Team by week" screen under the chart: the head cards, the unit headers and the stat rows.
 // Every row is drawn on the same grid, one cell a week, so a week is one block from its head to the last row.
-import { escapeHtml } from "./format.js?v=12a0cf204c";
-import { teamLogoHtml } from "./player-row.js?v=12a0cf204c";
+import { escapeHtml } from "./format.js?v=b0741afae2";
+import { teamLogoHtml } from "./player-row.js?v=b0741afae2";
 import {
   MEASURE,
   barPosition,
@@ -11,7 +11,7 @@ import {
   standings,
   versus,
   versusScale,
-} from "./team-weeks-core.js?v=12a0cf204c";
+} from "./team-weeks-core.js?v=b0741afae2";
 import {
   UNITS,
   cellTitle,
@@ -24,7 +24,7 @@ import {
   qbText,
   statName,
   tone,
-} from "./team-weeks-parts.js?v=12a0cf204c";
+} from "./team-weeks-parts.js?v=b0741afae2";
 
 // The quarterbacks under the score: a pair breaks after its slash. A man the data names in full (two in the league share
 // his initial and last name) shows the initial, so each keeps to one line; the hover has the full name.
@@ -32,7 +32,9 @@ function qbHtml(qbs = []) {
   const label = (q) =>
     q.last === q.name && q.name.includes(" ") ? `${q.name[0]}.\u00a0${q.name.slice(q.name.indexOf(" ") + 1)}` : q.last;
   const long = qbs.some((q) => label(q).length > 9) ? " tw-long" : "";
-  return `<span class="tw-qb${long}">${qbs.map((q) => escapeHtml(label(q))).join("/<wbr>")}</span>`;
+  // Each name in its own span, so a desktop keeps each on one line and sets a long one smaller.
+  const one = (q) => `<span class="tw-q${label(q).length > 8 ? " tw-q-long" : ""}">${escapeHtml(label(q))}`;
+  return `<span class="tw-qb${long}">${qbs.map(one).join("/</span><wbr>")}${qbs.length ? "</span>" : ""}</span>`;
 }
 
 function headHtml(cell, side) {
@@ -48,7 +50,7 @@ function headHtml(cell, side) {
     return `<div class="tw-c tw-head tw-next" data-w="${cell.week}"${said ? ` title="${escapeHtml(said)}"` : ""}>${week}${jump}<span class="tw-score">Next</span>${qbHtml(qbs)}</div>`;
   const { pointsFor: f, pointsAgainst: a } = cell;
   const result = f > a ? "W" : f < a ? "L" : "T";
-  return `<div class="tw-c tw-head tw-${result}" data-w="${cell.week}" title="${escapeHtml(`Wk ${cell.week} ${place(cell)}, ${result} ${f}-${a}${said ? `. ${said}` : ""}`)}">${week}${jump}<span class="tw-score">${result} ${f}-${a}</span>${qbHtml(qbs)}</div>`;
+  return `<div class="tw-c tw-head tw-${result}" data-w="${cell.week}" title="${escapeHtml(`Wk ${cell.week} ${place(cell)}, ${result} ${f}-${a}${said ? `. ${said}` : ""}`)}">${week}${jump}<span class="tw-score"><span class="tw-res">${result} </span>${f}-${a}</span>${qbHtml(qbs)}</div>`;
 }
 
 export function headsHtml(ctx) {

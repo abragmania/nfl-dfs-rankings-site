@@ -1,7 +1,7 @@
 // The team list at the left of the "Team by week" screen: every team's weeks in small bars, its season and last-three
 // ranks, and the change between them.
-import { escapeHtml } from "./format.js?v=11ce1ace61";
-import { teamLogoHtml } from "./player-row.js?v=11ce1ace61";
+import { escapeHtml } from "./format.js?v=d15b2a9747";
+import { teamLogoHtml } from "./player-row.js?v=d15b2a9747";
 import {
   MEASURE,
   barPosition,
@@ -11,8 +11,8 @@ import {
   teamsOf,
   total,
   unitRows,
-} from "./team-weeks-core.js?v=11ce1ace61";
-import { figure, rankTone, tone } from "./team-weeks-parts.js?v=11ce1ace61";
+} from "./team-weeks-core.js?v=d15b2a9747";
+import { figure, rankTone, tone } from "./team-weeks-parts.js?v=d15b2a9747";
 
 // What the list ranks by.
 const LIST_METRICS = {
@@ -99,11 +99,13 @@ export function listHtml(view, { rows, better, metric }) {
     ["last3", "Last 3"],
     ["change", "Change"],
   ]
-    .map(([col, label]) =>
-      col
-        ? `<button type="button" data-f="sort-${col}" data-sort="${col}" class="${view.sort.col === col ? "on" : ""}">${label}${view.sort.col === col ? (view.sort.dir > 0 ? "▲" : "▼") : ""}</button>`
-        : `<span>${label}</span>`,
-    )
+    .map(([col, label]) => {
+      if (!col) return `<span>${label}</span>`;
+      const arrow = view.sort.col === col ? (view.sort.dir > 0 ? "▲" : "▼") : "";
+      // A number column's heading ends where its figures end, so its arrow goes before the word.
+      const words = col === "team" ? `${label}${arrow}` : `${arrow}${label}`;
+      return `<button type="button" data-f="sort-${col}" data-sort="${col}" class="${view.sort.col === col ? "on" : ""}">${words}</button>`;
+    })
     .join("");
   const items = rows
     .map((r) => {
