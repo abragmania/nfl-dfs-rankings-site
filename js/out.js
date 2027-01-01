@@ -12,7 +12,7 @@ import {
   listMeaningOf,
   listWordsOf,
   listFeedOf,
-} from "../server/rank/sidelined.js?v=10fcc29404";
+} from "../server/rank/sidelined.js?v=2d647e8540";
 
 export {
   twogunCallsOut,
