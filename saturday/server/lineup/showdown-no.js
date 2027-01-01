@@ -6,7 +6,7 @@
 // Captain seat is closed (his Captain id excluded).
 // Every other NO man joins this build's excludes by his FLEX id (his saved exclude is not changed) and a Max % on him is left out of this build's
 // settings only. Ids the board lacks are the caller's to drop and name (G62). Pure and browser-safe (the site copies it).
-import { minLineups } from "./multi-settings.js?v=1c3ac4c7e5";
+import { minLineups } from "./multi-settings.js?v=720f2a34fe";
 
 /**
  * in: { noIds (persons, FLEX ids), lockPersons, includePersons (Sets or arrays of person ids), cptIdOf(person) (his Captain id or null), excludes,
