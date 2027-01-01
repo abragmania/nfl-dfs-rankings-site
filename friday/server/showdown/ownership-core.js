@@ -1,8 +1,8 @@
 // Showdown ownership consolidation (D41, D40), pure: agreeWithin is passed in from ownership.js (R81). Stokastic's Captain
 // figure is an ordinary source (D40 as amended 2026-10-18); the sim is our estimate wherever its figure shows (D29 as
 // amended); a source whose list is short of the main players is never used (R85, one implementation: this file).
-import { STOKASTIC_ID } from "../sources/selection-core.js?v=0fb6f0dd5d";
-import { rowIsSidelined } from "../rank/sidelined.js?v=0fb6f0dd5d";
+import { STOKASTIC_ID } from "../sources/selection-core.js?v=237ca287a4";
+import { rowIsSidelined } from "../rank/sidelined.js?v=237ca287a4";
 
 export { STOKASTIC_ID };
 export const SIM_ID = "sim";
@@ -33,6 +33,18 @@ const replacedWord = (kind) => (kind === "estimate" ? "our estimate" : "the publ
 /** A source's name in a sentence. A label that already ends "(our estimate)" (the sim's) drops it: wordOf adds those words, so they are said once per figure. */
 export const ownLabel = (src) =>
   src.id === STOKASTIC_ID ? "Stokastic" : String(src.label ?? src.id).replace(/\s*\(our estimate\)\s*$/, "");
+
+// A hit marked `offBoard` is a man TwoGun's posted board has no row for: he counts 0%, and nothing was published for him, so no sentence says so.
+const OFF_BOARD_ALONE = "Not on TwoGun's board: counted 0%.";
+const OFF_BOARD_IN_LIST = " (not on TwoGun's board)";
+
+/** The figures behind a number as a sentence's end: one word for them all, or one each when a man not on TwoGun's board is among them. */
+function figuresText(hits, valueOf) {
+  const figure = (h) => `${ownLabel(h.src)} ${pct(valueOf(h))}`;
+  if (!hits.some((h) => h.offBoard)) return `${hits.map(figure).join(" and ")} (${wordOf(hits)}).`;
+  if (hits.length === 1) return OFF_BOARD_ALONE;
+  return `${hits.map((h) => `${figure(h)}${h.offBoard ? OFF_BOARD_IN_LIST : ` (${wordOf([h])})`}`).join(" and ")}.`;
+}
 
 function weightedMean(hits, valueOf, weightOf) {
   let acc = 0;
@@ -124,15 +136,14 @@ export function judgeCoverage(rows, namedBySource, labelOf, { basis } = {}) {
 export function flexOwnership(hits, { agreeWithin, method = "d41", weightOf = one } = {}) {
   const published = (hits ?? []).filter((h) => isNum(h.rec?.flexOwn));
   if (!published.length) return null;
-  const words = (list) => list.map((h) => `${ownLabel(h.src)} ${pct(h.rec.flexOwn)}`).join(" and ");
+  const text = (list) => figuresText(list, (h) => h.rec.flexOwn);
   if (method === "weighted") {
     const kind = kindOf(published);
-    if (published.length === 1)
-      return { value: published[0].rec.flexOwn, kind, how: `FLEX: ${words(published)} (${wordOf(published)}).` };
+    if (published.length === 1) return { value: published[0].rec.flexOwn, kind, how: `FLEX: ${text(published)}` };
     return {
       value: round2(weightedMean(published, (h) => h.rec.flexOwn, weightOf)),
       kind,
-      how: `FLEX: weighted average of ${words(published)} (${wordOf(published)}).`,
+      how: `FLEX: weighted average of ${text(published)}`,
     };
   }
   if (!isNum(agreeWithin)) throw new Error("flexOwnership: agreeWithin is required for the D41 method (R81)");
@@ -144,7 +155,10 @@ export function flexOwnership(hits, { agreeWithin, method = "d41", weightOf = on
     const d = Math.abs(stFlex - otherVal);
     // These two sentences carry no wordOf, so each sim figure there is marked itself (D29 as amended).
     const marked = others
-      .map((h) => `${ownLabel(h.src)} ${pct(h.rec.flexOwn)}${isSim(h) ? " (our estimate)" : ""}`)
+      .map(
+        (h) =>
+          `${ownLabel(h.src)} ${pct(h.rec.flexOwn)}${h.offBoard ? OFF_BOARD_IN_LIST : isSim(h) ? " (our estimate)" : ""}`,
+      )
       .join(" and ");
     if (d < agreeWithin) {
       return {
@@ -162,21 +176,21 @@ export function flexOwnership(hits, { agreeWithin, method = "d41", weightOf = on
   if (st)
     return { value: st.rec.flexOwn, kind: "published", how: `FLEX: Stokastic ${pct(st.rec.flexOwn)} (published).` };
   return others.length === 1
-    ? { value: others[0].rec.flexOwn, kind: kindOf(others), how: `FLEX: ${words(others)} (${wordOf(others)}).` }
-    : { value: round2(otherVal), kind: kindOf(others), how: `FLEX: average of ${words(others)} (${wordOf(others)}).` };
+    ? { value: others[0].rec.flexOwn, kind: kindOf(others), how: `FLEX: ${text(others)}` }
+    : { value: round2(otherVal), kind: kindOf(others), how: `FLEX: average of ${text(others)}` };
 }
 
 export function captainOwnership(hits, { weightOf = one } = {}) {
   const field = (hits ?? []).filter((h) => isNum(h.rec?.cptOwn));
   if (!field.length) return null;
-  const words = field.map((h) => `${ownLabel(h.src)} ${pct(h.rec.cptOwn)}`).join(" and ");
+  const text = figuresText(field, (h) => h.rec.cptOwn);
   const kind = kindOf(field);
   return field.length === 1
-    ? { value: field[0].rec.cptOwn, kind, how: `Captain: ${words} (${wordOf(field)}).` }
+    ? { value: field[0].rec.cptOwn, kind, how: `Captain: ${text}` }
     : {
         value: round2(weightedMean(field, (h) => h.rec.cptOwn, weightOf)),
         kind,
-        how: `Captain: average of ${words} (${wordOf(field)}).`,
+        how: `Captain: average of ${text}`,
       };
 }
 

@@ -2,24 +2,25 @@
 // ticks' figures block, and servedFrom, the work serveShowdownBoard (./board-view.js) does once it has read the saved choices, the edits, TwoGun's files and the
 // overrides. The public site runs the same code in the visitor's browser on the game's baked engine inputs (site-src/site-sd-sources.js), so a tick made there gives
 // the board the app's route gives for the same choices. These functions were moved here from ./board-view.js without change; that file re-exports every name it had.
-import { applySources, ticksTwoGun } from "../rank/select.js?v=178ef21287";
-import { presetOf, backupFor, TWOGUN_ID } from "../sources/selection-core.js?v=178ef21287";
-import { twogunUnmatchedNote } from "../sources/selection-view.js?v=178ef21287";
-import { centralStampToKickoffHours, centralStampToEasternText } from "../lib/et.js?v=178ef21287";
-import { safeErrorText } from "../lib/notes.js?v=178ef21287";
+import { applySources, ticksTwoGun } from "../rank/select.js?v=c9b5e679da";
+import { presetOf, backupFor, TWOGUN_ID } from "../sources/selection-core.js?v=c9b5e679da";
+import { twogunUnmatchedNote } from "../sources/selection-view.js?v=c9b5e679da";
+import { centralStampToKickoffHours, centralStampToEasternText } from "../lib/et.js?v=c9b5e679da";
+import { safeErrorText } from "../lib/notes.js?v=c9b5e679da";
 // withTwoGunFigures (generate-request.js) attaches row.tg, his own {proj, median, ceil}; withTwoGunAsSource below adds him as an ordinary source.
-import { withTwoGunFigures } from "./generate-request.js?v=178ef21287";
-import { listNames } from "../lineup/soft.js?v=178ef21287";
-import { boardTwoGun } from "./lineup-rows.js?v=178ef21287";
-import { withSelfCheck } from "../rank/self-check.js?v=178ef21287";
-import { editsMapFor } from "../sources/edits-core.js?v=178ef21287";
+import { withTwoGunFigures } from "./generate-request.js?v=c9b5e679da";
+import { listNames } from "../lineup/soft.js?v=c9b5e679da";
+import { boardTwoGun } from "./lineup-rows.js?v=c9b5e679da";
+import { withSelfCheck } from "../rank/self-check.js?v=c9b5e679da";
+import { editsMapFor } from "../sources/edits-core.js?v=c9b5e679da";
 
 export const NO_OWNERSHIP_FILE_NOTE = "No ownership-sources.json for this game:"; // the start of board.js's note
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** The rows with TwoGun's figures added where he has them: his FLEX projection, and his FLEX and Captain ownership (a man
- *  his posted board has no row for is 0% in both slots, Q8; a blank stays missing, D29). Nothing is added for a file not posted. */
+ *  his posted board has no row for is 0% in both slots, Q8; a blank stays missing, D29). Nothing is added for a file not posted.
+ *  `offTwoGunBoard` marks the man with no row, for the hover's words only: ownershipStep (rank/select-showdown.js) reads it and takes it off the row. */
 export function withTwoGunAsSource(rows, tp, tg) {
   return rows.map((r) => {
     const id = String(r.id);
@@ -34,6 +35,7 @@ export function withTwoGunAsSource(rows, tp, tg) {
       projBySource: proj === null ? r.projBySource : { ...r.projBySource, [TWOGUN_ID]: proj },
       ownFlexBySource: flex === null ? r.ownFlexBySource : { ...r.ownFlexBySource, [TWOGUN_ID]: flex },
       ownCptBySource: cpt === null ? r.ownCptBySource : { ...r.ownCptBySource, [TWOGUN_ID]: cpt },
+      ...(off ? { offTwoGunBoard: true } : {}),
     };
   });
 }

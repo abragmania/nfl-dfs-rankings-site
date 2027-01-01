@@ -3,9 +3,9 @@
 // Pick that replaces the man on that card (look-lineups.js says what a pick does: a built card changes on the page, a saved one saves through PUT).
 // One list is open at a time; its state is page-only and goes when the card or the board it was asked on goes. What the server passed over is counted
 // at the list's foot (G62). Markup and the request only: look-lineups.js hands in what to send and what a pick does.
-import { escapeHtml, money, dec1 } from "./format.js?v=178ef21287";
-import { postLineupSwaps } from "./api.js?v=178ef21287";
-import { logo } from "./look-row.js?v=178ef21287";
+import { escapeHtml, money, dec1 } from "./format.js?v=c9b5e679da";
+import { postLineupSwaps } from "./api.js?v=c9b5e679da";
+import { logo } from "./look-row.js?v=c9b5e679da";
 
 /** The open list: `key` "n:<card uid>" (a built card) or "s:<saved id>", `seat` 0-8, then loading, the answer or the error; `asked` the request's own stamp. */
 export const swapState = {

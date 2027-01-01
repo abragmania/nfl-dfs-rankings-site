@@ -5,9 +5,9 @@
 //   avgPointsPerGame, avgPoints, flags (source flags only), projBySource ({ <id>: points }; a kicker's holds TwoGun's
 //   alone), kickerRecords (kickers: { <id>: kickers.js record }), ownFlexBySource, ownCptBySource }]; inputs.twogun
 //   and opts as select.js says. Kicker records are scored (kickers-core.js scoreKickers) over the ticked sources only.
-import { blendProjections } from "./blend.js?v=178ef21287";
-import { mergeOverridesIntoRows, EMPTY_OVERRIDES } from "../overrides/merge.js?v=178ef21287";
-import { overrideHow } from "../overrides/how.js?v=178ef21287";
+import { blendProjections } from "./blend.js?v=c9b5e679da";
+import { mergeOverridesIntoRows, EMPTY_OVERRIDES } from "../overrides/merge.js?v=c9b5e679da";
+import { overrideHow } from "../overrides/how.js?v=c9b5e679da";
 import {
   zeroOutRows,
   rowIsOut,
@@ -17,19 +17,19 @@ import {
   rowList,
   listWordsOf,
   listHoldHow,
-} from "./sidelined.js?v=178ef21287";
-import { valueOf, toNumber } from "./value-core.js?v=178ef21287";
-import { combineKickerPoints, scoreKickers } from "../sources/projections/kickers-core.js?v=178ef21287";
+} from "./sidelined.js?v=c9b5e679da";
+import { valueOf, toNumber } from "./value-core.js?v=c9b5e679da";
+import { combineKickerPoints, scoreKickers } from "../sources/projections/kickers-core.js?v=c9b5e679da";
 import {
   flexOwnership,
   captainOwnership,
   ownershipEntry,
   ownLabel,
   judgeCoverage,
-} from "../showdown/ownership-core.js?v=178ef21287";
-import { upper, fmt, offenceHow, showdownRecipe } from "../showdown/offence-how.js?v=178ef21287";
-import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords, listHeldWords } from "../twogun/overlay.js?v=178ef21287";
-import { TWOGUN_ID, APPLIES_TO_SHOWDOWN, ANY, decide, ticksOnlyTwoGunProjection } from "../sources/selection-core.js?v=178ef21287";
+} from "../showdown/ownership-core.js?v=c9b5e679da";
+import { upper, fmt, offenceHow, showdownRecipe } from "../showdown/offence-how.js?v=c9b5e679da";
+import { TWOGUN_LABEL, currentSrc, normStatus, ruledOutHeldWords, listHeldWords } from "../twogun/overlay.js?v=c9b5e679da";
+import { TWOGUN_ID, APPLIES_TO_SHOWDOWN, ANY, decide, ticksOnlyTwoGunProjection } from "../sources/selection-core.js?v=c9b5e679da";
 import {
   kindsOf,
   tickedWeights,
@@ -45,7 +45,7 @@ import {
   ticksTwoGun,
   staleWith,
   dropsHisFigure,
-} from "./select.js?v=178ef21287";
+} from "./select.js?v=c9b5e679da";
 
 const sumOf = (ids, w) => ids.reduce((s, id) => s + (w[id] ?? 0), 0);
 const isK = (r) => upper(r.pos) === "K";
@@ -474,10 +474,14 @@ function ownershipStep(c, r, ownOverrides, { fx, cp }) {
     id !== null && id !== undefined && Object.hasOwn(ownOverrides, id) ? toNumber(ownOverrides[id]) : null;
   const t = { flex: typedOwn(r.id), cpt: typedOwn(r.cptId) };
   r.override = { ...r.override, own: t.flex, ownCpt: t.cpt };
-  const side = (values, key, kind, fn) => {
+  // A man not on TwoGun's board counts 0% and his sentence says so; a number Adam edited in TwoGun's place is no longer that 0. The mark never reaches the served row.
+  const offBoard = r.offTwoGunBoard === true;
+  delete r.offTwoGunBoard;
+  const side = ({ values, edited }, key, kind, fn) => {
+    const off = (id) => offBoard && id === TWOGUN_ID && !edited.some((e) => e.sourceId === id);
     const hits = Object.entries(values)
       .filter(([id]) => !c.partial.has(id))
-      .map(([id, v]) => ({ src: ownSrc(c, id), rec: { [key]: v } }));
+      .map(([id, v]) => ({ src: ownSrc(c, id), rec: { [key]: v }, ...(off(id) ? { offBoard: true } : {}) }));
     const ids = hits.map((h) => h.src.id);
     for (const w of [tickedWeights(c.kinds, kind, ids), c.backupOf(kind)?.(ids)]) {
       if (!w) continue;
@@ -490,10 +494,10 @@ function ownershipStep(c, r, ownOverrides, { fx, cp }) {
     return { out: null, used: [] };
   };
   const method = c.kinds.sdOwnFlex?.method ?? "d41";
-  const flex = side(fx.values, "flexOwn", "sdOwnFlex", (hits, weightOf) =>
+  const flex = side(fx, "flexOwn", "sdOwnFlex", (hits, weightOf) =>
     flexOwnership(hits, { agreeWithin: c.agreeWithin, method, weightOf }),
   );
-  const cpt = side(cp.values, "cptOwn", "sdOwnCpt", (hits, weightOf) => captainOwnership(hits, { weightOf }));
+  const cpt = side(cp, "cptOwn", "sdOwnCpt", (hits, weightOf) => captainOwnership(hits, { weightOf }));
   if (!c.ownershipUsable) {
     Object.assign(r, { ownFlex: null, ownCpt: null, ownKind: null, ownKindFlex: null, ownKindCpt: null, ownHow: null });
     if (t.flex !== null || t.cpt !== null) {

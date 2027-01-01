@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=0fb6f0dd5d";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=0fb6f0dd5d";
-import { optNotesHtml, bendsLineHtml, unmetLineHtml } from "../lineup.js?v=0fb6f0dd5d";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=0fb6f0dd5d";
+import { escapeHtml } from "../format.js?v=237ca287a4";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=237ca287a4";
+import { optNotesHtml, bendsLineHtml, unmetLineHtml } from "../lineup.js?v=237ca287a4";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=237ca287a4";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=0fb6f0dd5d"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=0fb6f0dd5d";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=0fb6f0dd5d";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=0fb6f0dd5d";
-import { numberLineups } from "../lineup-tags.js?v=0fb6f0dd5d";
-import { lineupModeOf } from "../lineup-cash.js?v=0fb6f0dd5d";
-import { lineupTotals } from "../lineup-totals.js?v=0fb6f0dd5d";
-import { statusLineHtml } from "../row-message.js?v=0fb6f0dd5d";
-import { playerFigures } from "./lineup-meter.js?v=0fb6f0dd5d";
-import { findRow } from "./lineup-saved.js?v=0fb6f0dd5d";
-import { noLineHtml } from "../no-picks.js?v=0fb6f0dd5d"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=237ca287a4"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=237ca287a4";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=237ca287a4";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=237ca287a4";
+import { numberLineups } from "../lineup-tags.js?v=237ca287a4";
+import { lineupModeOf } from "../lineup-cash.js?v=237ca287a4";
+import { lineupTotals } from "../lineup-totals.js?v=237ca287a4";
+import { statusLineHtml } from "../row-message.js?v=237ca287a4";
+import { playerFigures } from "./lineup-meter.js?v=237ca287a4";
+import { findRow } from "./lineup-saved.js?v=237ca287a4";
+import { noLineHtml } from "../no-picks.js?v=237ca287a4"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=0fb6f0dd5d"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=237ca287a4"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,9 +44,9 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=0fb6f0dd5d";
-import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=0fb6f0dd5d";
-import { openSetops } from "../lineup-view.js?v=0fb6f0dd5d";
+} from "./lineups-store.js?v=237ca287a4";
+import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=237ca287a4";
+import { openSetops } from "../lineup-view.js?v=237ca287a4";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
