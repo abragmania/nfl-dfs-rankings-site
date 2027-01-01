@@ -69,3 +69,6 @@ html[data-theme="light"] .nl .lu.wk .wkr:not(.empty) .sl{color:#fff}
 html[data-theme="light"] .nl .lu.wk .wkr.tm{background-image:linear-gradient(90deg,color-mix(in srgb,var(--t1) 18%,transparent) 0,color-mix(in srgb,var(--t1) 7%,transparent) 42%,color-mix(in srgb,var(--t2) 5%,transparent) 100%)}
 html[data-theme="light"] .nl .lu.wk .wkr{border-bottom-color:#d6d6cf}
 html[data-theme="light"] .nl .lu.wk .wkr.empty{background:#00000008}
+/* The dark look's glow round the brand square, and the slate picker's Go while it has nothing to do. */
+html[data-theme="light"] .nl .brand .mk{box-shadow:none}
+html[data-theme="light"] body #classic-header .top .slate-go:disabled{background:none;border:1px solid #b9b9b2;color:var(--mu)}

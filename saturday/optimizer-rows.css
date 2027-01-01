@@ -136,7 +136,7 @@ html[data-theme="light"] .nl .ctl :is(.row-ico,.star-btn):not(.on):not([aria-pre
 /* Greyed and unavailable controls and rows stay readable: less fade than on the dark page. */
 html[data-theme="light"] body .nl .chip:is(.zero,:disabled){opacity:1;color:var(--dim)}
 html[data-theme="light"] body .nl .chip:is(.zero,:disabled) b{color:inherit}
-html[data-theme="light"] body .nl .opt button.lineup-build-btn:disabled{opacity:1;color:var(--dim);border-color:#d6d6cf}
+html[data-theme="light"] body .nl .opt.opt.opt button.lineup-build-btn.lineup-build-btn:disabled{opacity:1;color:var(--mu);border-color:#b9b9b2}
 html[data-theme="light"] .nl tr.blk td{opacity:0.72}
 html[data-theme="light"] .nl tr.blk td:is(.ctl,.bmp,.lim){opacity:0.92}
 html[data-theme="light"] .nl .tbl :is(.row-reset,.reset-icon){opacity:1}

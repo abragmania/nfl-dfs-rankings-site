@@ -1,7 +1,7 @@
 // The mode row, the Showdown list and upload, and applyMode (moved out of public/app.js unchanged; app.js calls configureShowdown first).
-import { store, slateKeyFromHashString } from "./state.js?v=8338d0c075";
-import { renderModeRow, sideSlateHrefs } from "./header.js?v=8338d0c075";
-import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=8338d0c075";
+import { store, slateKeyFromHashString } from "./state.js?v=ba01958fed";
+import { renderModeRow, sideSlateHrefs } from "./header.js?v=ba01958fed";
+import { getShowdowns, postShowdownUpload } from "./showdown/api.js?v=ba01958fed";
 import {
   renderShowdownView,
   showdownKeyFromHash,
@@ -10,13 +10,13 @@ import {
   openShowdownTab,
   setBoardShownHook,
   showdownGameLabel,
-} from "./showdown/view.js?v=8338d0c075";
-import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=8338d0c075";
-import { renderShowdownTab } from "./showdown-tab.js?v=8338d0c075";
-import { shownTab, onSitePage } from "./tabs.js?v=8338d0c075";
-import { syncExpandUi } from "./expand.js?v=8338d0c075";
-import { setListedGames } from "./pull-now.js?v=8338d0c075";
-import { noteShowdownGames } from "./opt-sync.js?v=8338d0c075";
+} from "./showdown/view.js?v=ba01958fed";
+import { uploadShowdownEntries, setShowdownEntriesUploadRouter } from "./showdown/entries.js?v=ba01958fed";
+import { renderShowdownTab } from "./showdown-tab.js?v=ba01958fed";
+import { shownTab, onSitePage } from "./tabs.js?v=ba01958fed";
+import { syncExpandUi } from "./expand.js?v=ba01958fed";
+import { setListedGames } from "./pull-now.js?v=ba01958fed";
+import { noteShowdownGames } from "./opt-sync.js?v=ba01958fed";
 
 // What the moved code used to close over in app.js: the element map and three app.js functions.
 let el;

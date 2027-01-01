@@ -2,10 +2,10 @@
 // and games (PROJECT.md D13). No network access here; pure parsing plus season derivation from the dates
 // already present in the file (never hard-coded, per CLAUDE.md). Week is always resolved elsewhere (see
 // server/slate/week.js), so the `week` key here is always null; callers fill it in.
-import { parseCsv } from "../lib/csv.js?v=e76b4ad89c";
-import { nameKey, lastKey } from "../lib/names.js?v=e76b4ad89c";
-import { seasonFromDate } from "../lib/season-date.js?v=e76b4ad89c";
-import { kickoffStrings } from "../lib/et.js?v=e76b4ad89c";
+import { parseCsv } from "../lib/csv.js?v=dde66aa315";
+import { nameKey, lastKey } from "../lib/names.js?v=dde66aa315";
+import { seasonFromDate } from "../lib/season-date.js?v=dde66aa315";
+import { kickoffStrings } from "../lib/et.js?v=dde66aa315";
 
 const GAME_INFO_RE = /^(\w+)@(\w+)\s+(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})(AM|PM)\s+ET$/i;
 

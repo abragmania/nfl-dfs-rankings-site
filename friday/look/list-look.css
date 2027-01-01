@@ -1020,10 +1020,12 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   /* Team logos stand on a light disc, so a dark one shows. */
   html body .nl #filterbar .tchip img { box-sizing: border-box; width: 1.125rem; height: 1.125rem; padding: 0.0625rem; border-radius: 50%; background: #d8d8dc; opacity: 1; filter: none; }
 
-  /* Reset all: a short question over its own button (the whole sentence is its hover), Yes and No just past the button's right edge, so a double click on the button answers nothing. */
-  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm { box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: center; gap: 0.125rem; top: 0; bottom: 0; left: 0; right: -3rem; width: auto; height: auto; margin: 0; padding: 0 0 0 0.125rem; transform: none; white-space: nowrap; font-size: 0.6875rem; }
-  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > .inline-confirm-text { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
-  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > button { box-sizing: border-box; flex: none; width: 1.375rem; min-width: 0; margin: 0; padding: 0; font-size: 0.6875rem; }
+  /* Reset all: a short question over its own button (the whole sentence is its hover), then No and Yes past the button's right edge, No the nearer, so a double click on the button answers nothing and a slip lands on No. */
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm { box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0.375rem; top: 0; bottom: 0; left: 0; right: -6.75rem; width: auto; height: auto; margin: 0; padding: 0; border: 0; box-shadow: none; background: var(--bg); transform: none; white-space: nowrap; font-size: 0.75rem; }
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > .inline-confirm-text { display: flex; flex: 1 1 0; align-items: center; justify-content: center; min-width: 0; margin: 0; border: 0; color: var(--am); } /* plain words: with an edge it read as a third button */
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > button { box-sizing: border-box; flex: none; width: 3rem; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--ln); background: var(--p); color: var(--tx); font-size: 0.75rem; font-weight: 700; }
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > button[data-confirm="yes"] { border-color: var(--rd); color: var(--rd); }
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > button:hover { border-color: var(--am); }
   /* The Columns list opens beside its button, clear of the list's columns, and every tick shows with no scroll of its own. */
   html body:not(.fs-list) .nl :is(#filterbar, #sd-filterbar) .colslot .colpop { top: 0; left: calc(100% + 0.5rem); right: auto; }
   html body .nl :is(#filterbar, #sd-filterbar) .colpop:not([hidden]) { display: flex; flex-wrap: wrap; }
@@ -1048,7 +1050,7 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   /* A greyed row fades, its "no seat" badge does not. */
   html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr.blk:not(.excl, .row-dimmed) td.pl > :not(.row-msg) { opacity: 1; }
   html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr.blk:not(.excl, .row-dimmed) td.pl :is(.logo, .name, .l2) { opacity: 0.45; }
-  html body .nl .tbl table.lineup-pool-table .pbadge.noseat { border-color: var(--mu); color: var(--tx); font-size: 0.625rem; }
+  html body .nl .tbl table.lineup-pool-table .pbadge.noseat { border-color: var(--mu); color: var(--tx); font-size: 0.6875rem; }
 
   /* Hide game details is a small button, and the stale line shares its row. */
   html body #lineup-panel:not(.lineups-only):has(.work) #gamestrip { padding-bottom: 2rem; }
@@ -1094,4 +1096,63 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl .tbl table.lineup-pool-table td.proj .row-flag-marker ~ .row-flag-marker { right: 0.1875rem; }
   html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj .bump-fig { min-width: 2.75rem; margin-right: 0; padding-right: 0.125rem; }
   html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj :is(.row-reset, .reset-icon) { left: 0.5rem; }
+}
+
+/* ---- The Optimizer's small list, 01-01: the player list, then the Optimizer column, then Full screen. ---- */
+@media (min-width: 1400px) and (pointer: fine) {
+  /* The game details button and the injury line stand 0.25rem clear of the game cards. */
+  html body:not(.fs-list) #lineup-panel:not(.lineups-only):has(.work) #gamestrip { padding-bottom: 1.375rem; }
+  /* A box being typed in has no spin arrows, so its figure ends where the plain ones do. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td input[type="number"] { appearance: textfield; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td .editable-cell input { padding-right: 0; text-align: right; }
+  /* Main slate: Med stands clear of the Min % box. */
+  html body .nl .tbl table.lineup-pool-table :is(#thead th.k-tg, #tbody td.tg-col) { padding-right: 0.6875rem; }
+  /* A figure there is none of, said in words. */
+  html body .nl .tbl table.lineup-pool-table .nofig { color: var(--dim); font-size: 0.6875rem; white-space: nowrap; }
+  /* The thumbs start at one x, with a count beside one or not. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp { padding-left: 0.1875rem; text-align: left; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.bmp .bump-ctl { justify-content: flex-start; }
+  html body .nl #filterbar .fil > .tchips > .tchip { font-size: 0.6875rem; }
+
+  /* Showdown: the seat not shown reads as any unpressed chip. */
+  html body .nl #sd-filterbar .sd-pool-tabs button:not(.on) { border-color: var(--ln); color: var(--mu); }
+  html body .nl #sd-filterbar .sd-pool-tabs button:not(.on):hover { border-color: var(--am); color: var(--tx); }
+  html body #sd-stamps .stamps-line { top: 0.625rem; }
+  /* The Showdown's Reset question is narrower: the game line stands close past its button. */
+  /* The game line starts right after the bar (96 pixels past the Reset button at 1920 when there is no weather figure), so the answers stop 15 pixels short of it. */
+  html body .nl #sd-filterbar .confirm-right > .inline-confirm { right: -5.125rem; gap: 0.25rem; }
+  html body .nl #sd-filterbar .confirm-right > .inline-confirm > .inline-confirm-text { margin-right: -0.1875rem; }
+  html body .nl #sd-filterbar .confirm-right > .inline-confirm > button { width: 2.5rem; }
+  /* Own's dot has its own slot, so every Own figure ends at one edge. */
+  html body .nl .tbl table.sd-pool-table :is(#sd-thead th.k-own, #sd-tbody td.own) { padding-right: 0.75rem; }
+  html body .nl .tbl table.sd-pool-table #sd-tbody td.own { position: relative; }
+  html body .nl .tbl table.sd-pool-table #sd-tbody td.own .row-flag-marker { position: absolute; top: 0.5rem; right: 0.1875rem; margin: 0; font-size: 0.6875rem; }
+  /* A status tag gives up its room before a name steps its type down. */
+  html body .nl .tbl table.sd-pool-table #sd-tbody td.pl .l1:has(.status-badge) { gap: 0.125rem; }
+  html body .nl .tbl table.sd-pool-table #sd-tbody td.pl .l1 .status-badge { margin: 0; padding: 0 0.125rem; letter-spacing: -0.02em; }
+  html body .nl .tbl table.sd-pool-table #sd-thead th.k-lock:not([title^="Every lineup"]) { font-size: 0.6875rem; }
+  /* The Swaps view keeps the list's frame round its one sentence. */
+  html body:not(.fs-list) .nl .sd-left[data-view="swaps"] .sd-swaps-wait { box-sizing: border-box; min-height: 8rem; padding: 1rem; border: 1px solid var(--ln); background: var(--p); }
+
+  /* The column: Own vs field stands inside the lineup box, the heading sits closer to the seats, an empty seat is as tall as a filled one, and Build is the one solid button. */
+  html body .nl .work.work > .opt.opt .lu.wk .lt-read { padding-bottom: 0.375rem; }
+  html body .nl .work.work > .opt.opt > .lu.wk > .luh { padding-bottom: 0; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .lu-released { margin-top: -0.25rem; }
+  html body .nl .work.work > .opt.opt .lu.wk .wkh { align-items: end; height: 0.875rem; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt .lu.wk .crow.wkr.wkr.wkr.empty { height: 2.125rem !important; }
+  html body .nl .work.work > .opt.opt.opt .sd-gpp-fill-btn.sd-gpp-fill-btn { border: 1px solid var(--am); background: none; color: var(--am); }
+  html body .nl .work.work > .opt.opt.opt .sd-gpp-fill-btn.sd-gpp-fill-btn:hover { background: color-mix(in srgb, var(--am) 14%, transparent); filter: none; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-fig-l { font-size: 0.6875rem; }
+
+  /* Full screen: the Optimizer's controls stand on the toolbar's first row and take no band of their own. The way back is the list's own button, at the end of the second row. */
+  html body.fs-list #lineup-panel #fs-strip, html body.fs-list #sd-lineup-panel #sd-fs-strip { position: sticky; top: var(--tabs-h, 0px); z-index: 9; box-sizing: border-box; justify-content: flex-end; gap: 0.5rem; height: 1.625rem; margin: 0 0 -1.625rem; padding: 0 5.25rem 0 0; border: 0; background: none; pointer-events: none; }
+  html body.fs-list #sd-lineup-panel #sd-fs-strip { gap: 0.375rem; margin: -4.0625rem 0 2.4375rem; padding-right: 0; }
+  html body.fs-list :is(#fs-strip, #sd-fs-strip) > * { flex: none; pointer-events: auto; }
+  html body.fs-list :is(#fs-strip, #sd-fs-strip) > :is(.osh, .osgrow, [data-fs-act="back"]) { display: none; }
+  html body.fs-list :is(#fs-strip, #sd-fs-strip) > .osmsg { position: absolute; top: 2.5rem; right: 5.25rem; max-width: 30rem; padding: 0.25rem 0.5rem; border: 1px solid var(--ln); background: var(--p); white-space: normal; }
+  html body.fs-list .nl .fs-btn { visibility: visible; border-color: var(--am); color: var(--am); }
+  html body.fs-list #sd-filterbar #sd-search { width: 7rem; min-width: 0; flex: 0 0 auto; }
+  /* The Showdown's first row is full, so its injury line stands beside the table, where the page is empty. */
+  html body.fs-list #sd-stamps .stamps-line { top: 4.75rem; }
 }

@@ -5,7 +5,7 @@
 // control outside any redrawn panel (the filter bar's Reset all overrides): it opens the same box after the control. Yes and No are real buttons, in the
 // tab order right after the control, and the safe one (No) takes the focus. Esc and a click anywhere outside the box close every kind of confirm alike
 // (onConfirmDismiss: one pair of page listeners serves them all, and each ask removes the last one's). The question's words are the standard's, passed in.
-import { escapeHtml } from "./format.js?v=fdba74898c";
+import { escapeHtml } from "./format.js?v=e06e75f236";
 
 // The standard's words, one copy for the classic and Showdown Optimizers (B13, C11, A12).
 export const CLEAR_QUESTION = "Clear the lineup?";
@@ -75,10 +75,10 @@ let openAsk = null; // the confirm askInline has open: {close}
  * floats against it. A second ask, on any anchor, closes the first with its listeners. Closes on No, Esc or a click outside. Returns the function that
  * closes it. `doc` is the page (a test passes a stand-in). `align`: "right" (the box ends at the control's right edge) or "left".
  */
-export function askInline(anchor, question, onYes, { doc = document, yes, no, align = "right" } = {}) {
+export function askInline(anchor, question, onYes, { doc = document, yes, no, align = "right", noFirst = false } = {}) {
   openAsk?.close();
   const holder = doc.createElement("span");
-  holder.innerHTML = confirmHtml(question, { yes, no });
+  holder.innerHTML = confirmHtml(question, { yes, no, noFirst });
   const box = holder.firstElementChild ?? holder.children?.[0];
   let wrap = anchor.parentNode;
   if (!wrap?.classList?.contains?.("confirm-anchor")) {
