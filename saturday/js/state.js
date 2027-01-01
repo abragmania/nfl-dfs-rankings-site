@@ -10,7 +10,19 @@ const FLEX_POS = new Set(["RB", "WR", "TE"]);
 // sort (optimizer standard D2, 2026-11-03), set once at load rather than from a click. The Lev column is gone (A2); a leftover sort on "lev"
 // reads null for every row and keeps the board's order.
 export const DEFAULT_SORT = Object.freeze({ col: "proj", dir: "desc" });
-const DESC_FIRST_COLUMNS = new Set(["star", "salary", "proj", "own", "value", "tgMed", "tgNuke", "tgP3x", "tgP4x"]);
+const DESC_FIRST_COLUMNS = new Set([
+  "star",
+  "salary",
+  "proj",
+  "own",
+  "value",
+  "tgMed",
+  "tgNuke",
+  "tgP3x",
+  "tgP4x",
+  "min_pct",
+  "max_pct",
+]);
 export function defaultDirFor(col) {
   return DESC_FIRST_COLUMNS.has(col) ? "desc" : "asc";
 }
@@ -27,6 +39,11 @@ export function defaultFilters() {
     showAllPlayers: false, // off = the projection floor below applies
     gameId: null,
   };
+}
+
+/** What Clear filters leaves: every filter at its default, with Show all players as he set it (it says which men are listed at all, and is its own switch). */
+export function clearedFilters(filters) {
+  return { ...defaultFilters(), showAllPlayers: Boolean(filters?.showAllPlayers) };
 }
 
 // Adam's "ONLY show players with a projection of greater than 3 points (in classic)" rule (PROJECT.md D52).

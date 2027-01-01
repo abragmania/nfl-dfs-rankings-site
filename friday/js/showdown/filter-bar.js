@@ -3,7 +3,7 @@
 // screen: the Captain list's price and Captain projection), `Starred only` (B2), the Showdown's own `Show all players` (C24), the count and Clear filters. It writes the pool's filters
 // (pool.js poolState); view.js draws it above #sd-lineup-mount (sticky at the window's top, static on a phone) so a redraw of the Optimizer never replaces a box Adam is typing in.
 // Markup and wiring only: the caller (view.js) passes the typed boxes' pause (classic's 150 ms one), the bar's own redraw and the pool's.
-import { escapeHtml } from "../format.js?v=4e7d430714";
+import { escapeHtml } from "../format.js?v=00eb19abf4";
 import {
   showAllToggleHtml,
   wireShowAllButtons,
@@ -14,10 +14,10 @@ import {
   FOLD_BUTTON_HTML,
   wireFold,
   paintFold,
-} from "../filterbar.js?v=4e7d430714";
-import { askInline, anchorHtml } from "../confirm-inline.js?v=4e7d430714";
-import { columnsButtonHtml, wireColumns } from "../columns.js?v=4e7d430714";
-import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=4e7d430714"; // NBA parity batch 13
+} from "../filterbar.js?v=00eb19abf4";
+import { askInline, anchorHtml } from "../confirm-inline.js?v=00eb19abf4";
+import { columnsButtonHtml, wireColumns } from "../columns.js?v=00eb19abf4";
+import { installFullScreen, fullScreenButtonHtml } from "../full-screen-list.js?v=00eb19abf4"; // NBA parity batch 13
 import {
   poolState,
   resetPoolFilters,
@@ -27,10 +27,10 @@ import {
   setPoolOnly,
   poolOnlyView,
   setPoolView,
-} from "./pool.js?v=4e7d430714";
-import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=4e7d430714"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
-import { sdShowAllFlag } from "./show-all.js?v=4e7d430714";
-import { gameTileHtml } from "./game-tile.js?v=4e7d430714"; // the game's one line, in the bar's empty right half
+} from "./pool.js?v=00eb19abf4";
+import { POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "../pool-view.js?v=00eb19abf4"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { sdShowAllFlag } from "./show-all.js?v=00eb19abf4";
+import { gameTileHtml } from "./game-tile.js?v=00eb19abf4"; // the game's one line, in the bar's empty right half
 
 // Position chips, same six positions the showdown board actually carries (server/showdown/board.js rows:
 // QB/RB/WR/TE/K/DST — no FLEX chip here, unlike the classic filter bar, since a showdown pool has no FLEX
@@ -114,8 +114,8 @@ export function paintMarkChips(
 /**
  * Wires the drawn bar. A chip click sets its filter, redraws the bar (its active chip) and the pool; a typed box (search, salary, Min Proj) goes through the pause
  * (`deps.typed`: one waiting change per box, the last value wins), which writes the filters and redraws the pool, never the bar, so the
- * box keeps its caret; Clear filters cancels anything waiting, resets every filter, turns Show all players off (`deps.clearShowAll`) and
- * redraws both. deps = { typed, rebuild(), repaint(), clearShowAll(), onResetOverrides(), resetQuestion()? }.
+ * box keeps its caret; Clear filters cancels anything waiting, resets every filter (Show all players stays as set) and
+ * redraws both. deps = { typed, rebuild(), repaint(), onResetOverrides(), resetQuestion()? }.
  */
 export function wireFilterBar(bar, deps) {
   wireFold(bar);
@@ -187,11 +187,10 @@ export function wireFilterBar(bar, deps) {
 }
 
 /** The bar's Clear filters (and, Adam 11-27 (NBA parity batch 4), a finished Make): anything typed and waiting is dropped, the pool's filters and the Locked chip go back to their
- *  defaults, Show all players goes off, the bar and the pool are drawn again. The Captain | FLEX switch, the In / Out / All view (NBA's), the sort, the marks and the lineups are not filters and stay. deps as wireFilterBar's. */
+ *  defaults, the bar and the pool are drawn again. Show all players, the Captain | FLEX switch, the In / Out / All view (NBA's), the sort, the marks and the lineups are not filters and stay. deps as wireFilterBar's. */
 export function clearShowdownFilters(deps) {
   deps.typed.cancelAll();
   resetPoolFilters();
-  deps.clearShowAll();
   deps.rebuild();
   deps.repaint();
 }

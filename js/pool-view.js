@@ -3,7 +3,7 @@
 // (default view)", "in should be the default"). In: the men a build in the open mode can use (no excluded man, no man out tonight). Out: only the excluded and Out men.
 // All: everyone. In is the view every time the page opens (never remembered). Locked and Starred stay filters inside any view. One copy for the classic Optimizer
 // (lineup-pool.js) and the Showdown's (showdown/pool.js); each screen says who is Out (outIdsOf with its own tests). Pure but for paintPoolSwitch, which takes the element.
-import { escapeHtml } from "./format.js?v=4154d3e3e4";
+import { escapeHtml } from "./format.js?v=7ecc9c08c1";
 
 export const POOL_VIEWS = Object.freeze(["in", "out", "all"]);
 export const DEFAULT_POOL_VIEW = "in";
@@ -112,6 +112,15 @@ export function holdRows(memory, sig, shown, passing) {
 
 /** The filters and view as one text, for holdRows (a Set in the filters is read as its members). */
 export const holdSig = (parts) => JSON.stringify(parts, (_, v) => (v instanceof Set ? [...v] : v));
+
+/** Whose projections `board` is drawn from, for the hold's signature: a source switch is a filter change, so no row of the previous source's list is held over.
+ *  Showdown names its ticks on board.mode, classic on its source cards. */
+export const sourceSig = (board) => [
+  board?.mode?.active ?? null,
+  (
+    board?.mode?.ticked?.projection?.sources ?? (board?.sources ?? []).filter((c) => c.kind === "projection" && c.use)
+  ).map((s) => [s.id, s.weight]),
+];
 
 /** The short toast for a man his click took out of the view on show: "Moved to Out" or "Moved to In"; null when he stays in view (All, or no move). Pure. */
 export function movedWord(view, wasOut, isOut) {

@@ -7,22 +7,22 @@
 // in the ownership figures shows.
 // The filter bar above the builder (view.js) writes poolState.filters; poolVisibleRows is the ONE call the pool's body and the bar's
 // count both read, so the two always agree. lineup.js owns the lineup and draws this pool in its panel; this file draws, sorts and wires.
-import { escapeHtml, pct1 } from "../format.js?v=87842642be";
-import { rowMessageHtml, messageIsFor } from "../row-message.js?v=87842642be";
-import { statusSwitchHtml } from "../status-switch.js?v=87842642be"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
-import { shortName, cardNameHtml } from "../lineup-card.js?v=87842642be"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
-import { teamVars, fitListNames } from "../look-row.js?v=87842642be"; // the classic pool's team tint (--t1, --t2); a long name steps its type down
-import { sortableHeadHtml } from "../tabs.js?v=87842642be"; // the classic pool's one sortable head cell
-import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=87842642be"; // NBA parity batch 13: the band row over the column heads
-import { showdownPalette } from "./lineup-look.js?v=87842642be";
-import { sdShowAll } from "./show-all.js?v=87842642be";
-import { SHOWDOWN_COLUMNS, loadColumns, shownKeys, colsHtml } from "../columns.js?v=87842642be"; // A17
-import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=87842642be";
-import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=87842642be";
-import { playerFigures } from "./lineup-meter.js?v=87842642be";
-import { readingShortText, halfName, stampText } from "./figures-label.js?v=87842642be";
-import { noTagHtml } from "../no-picks.js?v=87842642be"; // NBA parity batch 2 item 1: classic's NO tag by the name
-import { sdNoChipHtml } from "./no-picks.js?v=87842642be"; // and the red NO chip over the list
+import { escapeHtml, pct1 } from "../format.js?v=0e6b1093f0";
+import { rowMessageHtml, messageIsFor } from "../row-message.js?v=0e6b1093f0";
+import { statusSwitchHtml } from "../status-switch.js?v=0e6b1093f0"; // the status mark as a plain label, never a switch in the pool (Adam 1:35 PM 11-16; the control is on the Injuries tab and the Sources page)
+import { shortName, cardNameHtml } from "../lineup-card.js?v=0e6b1093f0"; // the cards' one name shortener (👁 V-N1: a tagged row's name; 👁 V1: every name on a phone)
+import { teamVars, fitListNames } from "../look-row.js?v=0e6b1093f0"; // the classic pool's team tint (--t1, --t2); a long name steps its type down
+import { sortableHeadHtml } from "../tabs.js?v=0e6b1093f0"; // the classic pool's one sortable head cell
+import { bandRowHtml, SHOWDOWN_BAND_OF } from "../column-bands.js?v=0e6b1093f0"; // NBA parity batch 13: the band row over the column heads
+import { showdownPalette } from "./lineup-look.js?v=0e6b1093f0";
+import { sdShowAll } from "./show-all.js?v=0e6b1093f0";
+import { SHOWDOWN_COLUMNS, loadColumns, shownKeys, colsHtml } from "../columns.js?v=0e6b1093f0"; // A17
+import { SD_COLUMNS, showdownRowHtml, shownRows, playerWhoHtml, gradedValueHtml } from "./table.js?v=0e6b1093f0";
+import { filterRows, sortRows, sortValue, defaultDirFor, joinWords } from "./board-shape.js?v=0e6b1093f0";
+import { playerFigures } from "./lineup-meter.js?v=0e6b1093f0";
+import { readingShortText, halfName, stampText } from "./figures-label.js?v=0e6b1093f0";
+import { noTagHtml } from "../no-picks.js?v=0e6b1093f0"; // NBA parity batch 2 item 1: classic's NO tag by the name
+import { sdNoChipHtml } from "./no-picks.js?v=0e6b1093f0"; // and the red NO chip over the list
 import {
   DEFAULT_POOL_VIEW,
   cleanPoolView,
@@ -33,8 +33,9 @@ import {
   sizerRowsOf,
   holdRows,
   holdSig,
-} from "../pool-view.js?v=87842642be"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
-import { rowIsOut } from "../table.js?v=87842642be"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
+  sourceSig,
+} from "../pool-view.js?v=0e6b1093f0"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch
+import { rowIsOut } from "../table.js?v=0e6b1093f0"; // the Showdown's own out test (left-out.js, table.js shownRows): the men a Make leaves out as not playing
 
 // ---------- the filter bar's state and the one call ----------
 
@@ -205,6 +206,14 @@ export function poolValueHtml(row, figures = playerFigures) {
   return gradedValueHtml({ value: v, valueGrade: agree ? (row.valueGrade ?? null) : null });
 }
 
+// The typed limit columns: which box each sorts by (no seat = the list on show's).
+const LIMIT_COLUMNS = Object.freeze({
+  min_pct: { which: "min" },
+  max_pct: { which: "max" },
+  cpt_min_pct: { seat: "cpt", which: "min" },
+  cpt_max_pct: { seat: "cpt", which: "max" },
+});
+
 /** The value a column sorts by: the figure its cell shows (figures(row, isCpt), the slots' own) for Proj, CPT proj, Own FLEX, Own CPT
  *  and Val, the board row's for the rest (board-shape.js sortValue). */
 export function poolSortValue(row, col, figures = playerFigures) {
@@ -213,6 +222,8 @@ export function poolSortValue(row, col, figures = playerFigures) {
   if (col === "ownFlex") return num(figures(row, false).own);
   if (col === "ownCpt") return num(figures(row, true).own);
   if (col === "value") return poolValue(row, figures);
+  const limit = LIMIT_COLUMNS[col];
+  if (limit) return controls?.capValue?.(row, limit.seat ?? poolTab(), limit.which) ?? null; // what he typed; a blank box goes last
   return sortValue(row, col);
 }
 
@@ -264,7 +275,7 @@ export function poolVisibleRows(board, options = {}) {
   let drawn = filtered(base);
   if (out && options.view === undefined) {
     // the list on screen only (a caller asking for another view is drawing that view's rows): a man a click took out of the view keeps his row until the filters change
-    const sig = holdSig([board?.key, tab, view, only, filters, sdShowAll(), controls?.mode?.()]);
+    const sig = holdSig([board?.key, sourceSig(board), tab, view, only, filters, sdShowAll(), controls?.mode?.()]);
     drawn = holdRows(held, sig, drawn, filtered(all));
   }
   return sortRows(drawn, sort.col, sort.dir, (r, c) => poolSortValue(r, c, figures));
@@ -522,11 +533,16 @@ export function poolHeadHtml(board, sort = poolSort(board), tab = poolTab()) {
   };
   // The list's source line is the table's hover; a touch screen has none, so it opens from this mark by "Player".
   const sourceTip = `<span class="tap-tip tap-only" title="${escapeHtml(poolLegendText(board))}">ⓘ</span>`;
+  const labelOf = (c) => (tab !== "cpt" && c.flexLabel ? c.flexLabel : c.label);
+  const headOf = (c) =>
+    c.ctl
+      ? { key: c.key, label: labelOf(c), cls: CTL_HEAD_CLS[c.key], headTitle: titleOf(c) }
+      : { key: c.key, label: c.label, cls: HEAD_CLS[c.key] };
   const cells = cols
     .map((c) =>
-      c.ctl
-        ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(titleOf(c))}">${escapeHtml(tab !== "cpt" && c.flexLabel ? c.flexLabel : c.label)}</th>`
-        : sortableHeadHtml([{ key: c.key, label: c.label, cls: HEAD_CLS[c.key] }], sort)
+      c.ctl && !LIMIT_COLUMNS[c.key]
+        ? `<th class="${CTL_HEAD_CLS[c.key] ?? "ctl"}" title="${escapeHtml(titleOf(c))}">${escapeHtml(labelOf(c))}</th>`
+        : sortableHeadHtml([headOf(c)], sort)
             .replace(/^<tr>|<\/tr>$/g, "")
             .replace(/ (?=[▲▼])/, " ")
             .replace(/<\/th>$/, c.key === "player" ? `${sourceTip}</th>` : "</th>"),

@@ -10,7 +10,7 @@ import {
   cleanClassicFilters,
   storableClassicFilters,
   cleanSort,
-} from "./memory.js?v=4154d3e3e4";
+} from "./memory.js?v=7ecc9c08c1";
 
 /** The columns a remembered sort may name: the pool's (lineup-pool.js), which every classic list sorts by. */
 export const SORT_COLUMNS = [
@@ -26,6 +26,8 @@ export const SORT_COLUMNS = [
   "tgP3x",
   "tgP4x",
   "tags",
+  "min_pct",
+  "max_pct",
 ];
 
 /** The teams of a list of games, sorted. */
