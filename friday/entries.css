@@ -98,8 +98,6 @@ html[data-theme="light"] .ent .go{color:#fff}html[data-theme="light"] .ent .go:d
 .ent .bulk .lab{color:var(--dim);white-space:nowrap}.ent .bulk .muted{white-space:nowrap}
 .ent .bulk .go,.ent .bulk .ol{height:2.125rem;padding:0 0.75rem}
 .ent .bulk .entries-bulk-lineup{width:28rem;max-width:40vw}
-.ent .entries-fill-go{background:none}
-.ent .entries-fill-notes .rs{border-top:0;border-bottom:1px solid #ffb00044}
 .ent .entries-adjust{padding:0.375rem 0.875rem;border-bottom:1px solid var(--ln)}
 .ent .entries-fill{margin-top:0.375rem;display:flex;flex-direction:column;gap:0.375rem}
 .ent .entries-fill-bar{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;font:600 0.75rem "JetBrains Mono"}
@@ -139,14 +137,8 @@ html[data-theme="light"] .ent .go{color:#fff}html[data-theme="light"] .ent .go:d
 .ent .entries-tag{font:700 0.6875rem "JetBrains Mono";white-space:nowrap}.ent .entries-tag.entries-tag-wrong{white-space:normal}
 .ent .noteR{color:#ff7a88}.ent .noteA{color:var(--am)}.ent .noteG{color:var(--hl)}
 html[data-theme="light"] .ent .noteR{color:var(--rd2)}
-.ent .newbar{padding:0.625rem 0.875rem;font:500 0.8125rem "Space Grotesk"}.ent .newbar.red{border-top:1px solid var(--rd2);background:var(--tint-rd);color:var(--txt-rd)}
-.ent .fillnote{display:flex;align-items:center;gap:0.75rem;padding:0.4375rem 0.875rem;background:#39e58c12;border-bottom:1px solid var(--ln);font:600 0.7813rem "Space Grotesk";color:var(--gr)}.ent .fillnote span{flex:1}
 /* step 3: download */
-.ent .tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0.625rem;margin-bottom:0.625rem}
-.ent .tile{text-align:left;border:1px solid var(--ln);background:var(--p);padding:0.875rem 1.125rem;color:var(--tx);display:flex;flex-direction:column}.ent .tile h2{margin:0 0 0.375rem;font:700 1.5rem "Space Grotesk";white-space:nowrap}.ent .tile p{margin:0;color:var(--mu);font:500 0.7813rem "JetBrains Mono"}
-.ent .tile.am{background:var(--am);color:#111;border-color:var(--am)}.ent .tile.am p{color:#4a3400}.ent .tile.am:disabled{background:#2a2518;color:#c9b27a;border-color:#6a5520;opacity:1}.ent .tile.am:disabled p{color:#a8955f}
-html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent .tile.am p{color:#fff3dc}html[data-theme="light"] .ent .tile.am:disabled{background:#e9e1cf;color:#8a7440;border-color:#cdb98a}html[data-theme="light"] .ent .tile.am:disabled p{color:#8a7440}
-.ent .checks{border:1px solid var(--ln);background:var(--p);padding:0.75rem 0.875rem;display:flex;flex-direction:column;gap:0.375rem;font:500 0.75rem "JetBrains Mono"}.ent .ck.ok{color:var(--gr)}.ent .ck.bad{color:var(--rd2)}.ent .ck.amb{color:var(--am)}
+.ent .checks{margin-bottom:0.625rem;border:1px solid var(--ln);background:var(--p);padding:0.75rem 0.875rem;display:flex;flex-direction:column;gap:0.375rem;font:500 0.75rem "JetBrains Mono"}.ent .ck.ok{color:var(--gr)}.ent .ck.bad{color:var(--rd2)}.ent .ck.amb{color:var(--am)}
 .ent .ck .lnk{font-size:0.75rem}
 .ent .et{display:grid;grid-template-columns:minmax(0,1.2fr) 7rem 3.5rem minmax(0,1fr) 1.5rem minmax(0,1.2fr) 4.375rem;gap:0.625rem;align-items:center;padding:0 1rem;min-height:2.375rem;border-bottom:1px solid var(--row);font:600 0.875rem "Space Grotesk"}
 .ent .et.hd{min-height:1.75rem;font:600 0.625rem "JetBrains Mono";letter-spacing:.1em;color:var(--dim);text-transform:uppercase}.ent .et .r{text-align:right}
@@ -165,7 +157,7 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 @media (max-width:599px){
   /* The page keeps every tab's side padding: Entries' wider one narrowed the header, which took a different shape on this tab. */
   body:has(:is(#entries-panel,#sd-entries-panel):not([hidden]) .ent){padding-left:0.5rem;padding-right:0.5rem}
-  .ent .up-grid,.ent .tiles{grid-template-columns:minmax(0,1fr)}
+  .ent .up-grid{grid-template-columns:minmax(0,1fr)}
   .ent .how,.ent .drop,.ent .cols{grid-column:auto;grid-row:auto}
   .ent .colgrid{grid-template-columns:repeat(4,1fr)}
   .ent .bar{position:static;flex-direction:column}.ent .barr{flex-wrap:wrap}.ent .barx{border-left:0;border-top:1px solid var(--ln)}
@@ -205,26 +197,59 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 .ent .tabs3>button.go:disabled{opacity:1;background:transparent;color:var(--mu);border:1px dashed #55555d}
 @media (max-width:599px){.ent .tabs3>button.go{min-height:2.75rem}}
 @media (min-width:600px){
-  .ent .bulk.entries-select::after{content:"";flex:0 0 100%;order:2;height:0}
-  .ent .bulk .red{order:1}
-  .ent .bulk :is(.lab,.entries-bulk-lineup,[data-action="entries-bulk-fill"],[data-action="entries-bulk-number"]){order:3}
-  .ent .bulk .entries-bulk-lineup{width:26rem;height:2.25rem}
+  .ent .bulk .entries-bulk-lineup{height:2.25rem}
 }
-/* The 👁 look at Entries, 12-31: Download is a button and not a slab, a disabled button is not a dashed drop zone, one amber button at a time while suggestions wait, Reset is quiet until hovered, and Fee and Entry ID stand apart. */
+/* The 👁 look at Entries, 12-31: Download is a button and not a slab, a disabled button is not a dashed drop zone, one amber button at a time while suggestions wait, and Fee and Entry ID stand apart. */
 .ent .tabs3>button.go{align-self:center;min-height:0;height:2.25rem;padding:0 1rem;font:800 0.8125rem "JetBrains Mono"}
 .ent .tabs3>button.go:disabled,.ent .bulk .go:disabled{border-style:solid}
 .ent:has(.go[data-action="entries-fill-confirm"]) .bulk .go:not(:disabled){background:transparent;color:var(--am);border:1px solid var(--am)}
-.ent .bulk .red{color:var(--mu);border-color:#55555d}
-.ent .bulk .red:hover{color:var(--rd);border-color:var(--rd)}
 .ent .er>:nth-child(4){padding-left:0.75rem}
 @media (max-width:599px){.ent .tabs3>button.go{align-self:stretch;height:2.75rem}.ent .er>:nth-child(4){padding-left:0}}
 /* The capped Entries panel sits in the middle of a wide window, as the Optimizer does, and the lineup picker shows its whole line. */
 @media (min-width:1181px){.ent{margin-left:auto;margin-right:auto}}
 @media (min-width:600px){.ent .bulk .entries-bulk-lineup{width:31rem;max-width:45vw}}
-/* Less stacked above the first entry (the 👁 look, 12-31: the first entry started at y=654 of 947): the step cards are one compact line each, and the Confirm row is not drawn while nothing waits to be confirmed. */
+/* Less stacked above the first entry (the 👁 look, 12-31: the first entry started at y=654 of 947): the step cards are one compact line each. */
 @media (min-width:600px){
   .ent .tabs3 .tab3{padding:0.3125rem 0.75rem;min-height:0}
   .ent .tabs3 .tab3>b{width:1.75rem;height:1.75rem;font-size:1rem}
   .ent .tabs3 .tab3 .tt{font-size:1rem}
-  .ent .bulk.entries-fill-go:not(:has(.go)){display:none}
+}
+/* Entries, fewer rows above the entries, 12-31 */
+.ent .entries-tabrow{display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem 1.25rem;padding:0.1875rem 0.875rem;border-bottom:1px solid var(--ln)}
+.ent .entries-tabrow .subtabs{padding:0}
+.ent .entries-tabrow .subtabs button{height:2.25rem;padding:0 1.25rem}
+@media (min-width:600px){.ent .bar,.ent .tabs3{margin-bottom:0.375rem}}
+.ent .entries-fill-go{display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem}
+.ent .entries-fill-go :is(.go,.ol){height:2.25rem;padding:0 0.875rem;font-size:0.8125rem}
+.ent .entries-adjust{padding:0.125rem 0.875rem}
+.ent .entries-adjust>.entries-fill-bar{margin-top:0.375rem}
+.ent .entries-options{display:block;width:100%;text-align:left;background:var(--p);border:1px solid var(--ln);color:var(--tx);padding:0.25rem 0.75rem;font:700 0.8125rem "JetBrains Mono"}
+.ent .entries-options:hover{border-color:var(--am)}
+.ent .entries-adjust :is(.ol,.ol.sm,.fc){height:2.25rem;padding:0 0.75rem;font-size:0.8125rem}
+.ent .entries-adjust .red{color:var(--mu);border-color:#55555d}
+.ent .entries-adjust .red:hover{color:var(--rd);border-color:var(--rd)}
+.ent input[type="checkbox"]{appearance:none;width:1.125rem;height:1.125rem;flex:none;margin:0;position:relative;border:0.125rem solid var(--tx);border-radius:0.125rem;background:var(--p);cursor:pointer}
+.ent input[type="checkbox"]:checked,.ent .cb.on{background:var(--am);border-color:var(--am);box-shadow:none}
+.ent input[type="checkbox"]:checked::before,.ent .cb.on::before{content:"";position:absolute;left:0.25rem;top:0.0625rem;width:0.3125rem;height:0.625rem;border:solid #111;border-width:0 0.125rem 0.125rem 0;transform:rotate(45deg)}
+.ent .cb.part{background:var(--am);border-color:var(--am)}
+.ent .cb.part::before{content:"";position:absolute;left:0.125rem;right:0.125rem;top:0.375rem;height:0.125rem;background:#111}
+.ent .entries-line{display:flex;align-items:center;flex-wrap:wrap;gap:0.25rem 0.75rem;min-height:1.875rem;padding:0.0625rem 0.875rem;border-bottom:1px solid var(--ln);font:600 0.8125rem "Space Grotesk"}
+.ent .entries-line .ol.sm{height:1.625rem}
+.ent .entries-line .entline-done{color:var(--gr)}
+.ent .entries-line .msg{margin:0;border:0;background:none;padding:0;min-width:0}
+.ent .entries-line .msg button{margin-left:0.25rem;padding:0}
+.ent .er.nolu:not(.sel){background:none}
+.ent .er .entries-pick.un{border:1px solid var(--ln);color:var(--tx);background:var(--p2)}
+@media (min-width:600px){
+  /* One line: the done sentence whole, a warning beside it cut with its full text on hover; a refusal still wraps. */
+  .ent .entries-line:not(:has(.err,.entries-skipped)){flex-wrap:nowrap}
+  .ent .entries-line .msg.entries-quiet.warn{display:block;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ent .entries-line .msg.entries-quiet.ok,.ent .entries-line .entline-done{flex:none}
+  .ent .er.gh .gn{flex:1 1 0}
+  .ent .bulk.entries-select{flex-wrap:nowrap;padding:0.25rem 0.875rem}
+  .ent .bulk .entries-bulk-lineup{flex:0 1 31rem;width:31rem;max-width:none;min-width:0}
+  .ent .er{min-height:2.25rem}
+  .ent .er.hd{min-height:1.5rem}
+  .ent .er.gh{min-height:2rem}
+  .ent .er .spsel{padding-top:0.1875rem;padding-bottom:0.1875rem}
 }

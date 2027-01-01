@@ -2,7 +2,7 @@
 // turned from spots to saved lineups; ARCHIVE.md "Monday 11-23 complaints" item 7). Pure: the wire (entries-wire.js) holds the
 // selection and the one-step undo. A bulk fill is a hand pick of every row it fills (D75: the planner never proposes over it), and a
 // row whose contest already holds the lineup is skipped and named, never silently dropped (G62).
-import { lineupBlockedFor, groupByContest, heldLineupKeys, plural } from "./entries-plan.js?v=1b411aff54";
+import { lineupBlockedFor, groupByContest, heldLineupKeys, plural } from "./entries-plan.js?v=8a5f64a798";
 
 /** The ids from `from` to `to` inclusive, in row order, whichever is first; just `to` when `from` is not a row (shift-click). */
 export function rangeBetween(rowIds, from, to) {
@@ -185,11 +185,30 @@ export function bulkSentence(kind, r, entries, { lineupId = null, labelOf = Stri
     const counted = [...perContest].map(([c, n]) => `${n} in ${c}`).join("; ");
     parts.push(`Skipped ${r.skipped.length} (${many ? counted : named}): that contest already has ${what}.`);
   }
-  for (const [id, had] of Object.entries(before)) {
-    if (after[id] != null || r.done.includes(id)) continue;
+  for (const [id, had] of lostSuggestions(r, before, after)) {
     const row = rows.get(id);
     const given = r.done.some((d) => rows.get(d).contest === row.contest && String(r.assign[d]) === String(had));
     parts.push(`${row.name} lost its suggestion of ${labelOf(had)}${given ? ": that contest now has it" : ""}.`);
   }
+  return parts.join(" ");
+}
+
+/** The untouched rows whose suggestion a bulk fill took away: [[entryId, lineupId]]. */
+function lostSuggestions(r, before, after) {
+  return Object.entries(before).filter(([id]) => after[id] == null && !r.done.includes(id));
+}
+
+/** bulkSentence in one line, for the screen: the counts, with the row-by-row sentence left to the line's hover title. */
+export function bulkShort(kind, r, { lineupId = null, labelOf = String, before = {}, after = {} } = {}) {
+  const count = plural(r.done.length, "entry", "entries");
+  const parts = [kind === "number" ? `Numbered ${count} in order.` : `Gave ${labelOf(lineupId)} to ${count}.`];
+  if (r.skipped.length) {
+    const emptied = r.skipped.filter((s) => s.cleared).length;
+    parts.push(
+      `${r.skipped.length} skipped${emptied ? ` (${emptied} now empty)` : ""}: that contest already has ${kind === "number" ? "the lineup" : "it"}.`,
+    );
+  }
+  const lost = lostSuggestions(r, before, after).length;
+  if (lost) parts.push(`${plural(lost, "suggestion", "suggestions")} dropped.`);
   return parts.join(" ");
 }

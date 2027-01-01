@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=bc406b97d3";
+import { escapeHtml } from "./format.js?v=fa587dd581";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -25,8 +25,8 @@ import {
   rowHolds,
   ENTRIES_STORAGE_NS,
   lineupModeOf,
-} from "./entries-plan.js?v=bc406b97d3";
-import { lineupLabel } from "./lineup-tags.js?v=bc406b97d3";
+} from "./entries-plan.js?v=fa587dd581";
+import { lineupLabel } from "./lineup-tags.js?v=fa587dd581";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -46,8 +46,8 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=bc406b97d3";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=bc406b97d3";
+} from "./entries-fill.js?v=fa587dd581";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=fa587dd581";
 import {
   barHtml,
   downloadBtnHtml,
@@ -57,7 +57,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=bc406b97d3";
+} from "./entries-screen.js?v=fa587dd581";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -421,6 +421,7 @@ function rowsHtml(groups, s) {
   const lineups = m ? m.sorted : []; // the pickers list lineups in the Sort order
   const ticked = m && (m.fill.contestIds == null ? null : new Set(m.fill.contestIds.map(String)));
   const sel = view?.sel ?? new Set();
+  // The column heads sit directly above the rows, under the Assign row and its result line.
   const head = `<div class="er hd${m ? "" : " plain"}"><span></span><span>Entry</span><span class="fe">Fee</span><span>Entry ID</span><span>In the file now</span>${m ? "<span>Lineup</span><span>Note</span>" : ""}</div>`;
   const groupOf = (g) => {
     const ctx = m && {
@@ -458,8 +459,8 @@ function rowsHtml(groups, s) {
   return `<div class="entries-table">${head}${groups.map(groupOf).join("")}</div>`;
 }
 
-/** Step 2's selection bar (NBA's .bulk): select all, select the rows with no lineup, one lineup of the tab's class, Fill and Number in
- *  order, Reset entries; the one-step undo under it. */
+/** Step 2's selection bar (NBA's .bulk), one row: select all, select the rows with no lineup, one lineup of the tab's class, Assign
+ *  and Number in order. */
 function selectBarHtml(s, tab, mine) {
   const { f, m, view } = s;
   const file = escapeHtml(f.file);
@@ -485,27 +486,36 @@ function selectBarHtml(s, tab, mine) {
     )
     .join("");
   const none = nSel && list.length ? "" : " disabled";
-  const undo = view?.undo
-    ? `<div class="fillnote"><span>${escapeHtml(view.undo)}</span><button type="button" class="ol" data-action="entries-undo" data-file="${file}">Undo</button></div>`
-    : "";
   return `<div class="bulk entries-select">
 <span class="cb${all ? " on" : nSel ? " part" : ""}" data-action="entries-pick-all" data-file="${file}" role="checkbox" aria-checked="${all}" tabindex="0" title="Select every row of this tab"></span><b class="selall" data-action="entries-pick-all" data-file="${file}" title="Select every row of this tab">Select all</b><span class="muted nsel">${nSel} selected</span>
-<button type="button" class="ol" data-action="entries-select-empty" data-file="${file}"${empty ? "" : " disabled"}>Select rows with no lineup (${empty})</button><span class="grow"></span>
-<span class="lab">Give the ticked entries</span><select class="spsel entries-bulk-lineup" data-file="${file}" title="The lineup Fill gives the selected rows, and where Number in order starts"${list.length ? "" : " disabled"}>${opts || "<option>No complete lineups</option>"}</select>
-<button type="button" class="go" data-action="entries-bulk-fill" data-file="${file}" title="Gives every selected row this lineup, one per contest; a row whose contest already has it is skipped and named"${none}>Assign to ticked (${nSel})</button>
-<button type="button" class="ol" data-action="entries-bulk-number" data-file="${file}" title="Gives the selected rows consecutive lineups in the order listed, from the lineup picked"${none}>Number in order</button>
-<button type="button" class="ol red" data-action="entries-reset" data-file="${file}" title="Takes every lineup off every row of this file, both tabs, and opens every row to suggestions again. It asks first.">Reset entries</button>
-</div>${undo}`;
+<button type="button" class="ol" data-action="entries-select-empty" data-file="${file}" title="Select the rows with no lineup"${empty ? "" : " disabled"}>Select empty (${empty})</button><span class="grow"></span>
+<span class="lab">Give ticked</span><select class="spsel entries-bulk-lineup" data-file="${file}" title="The lineup Assign gives the ticked rows, and where Number in order starts"${list.length ? "" : " disabled"}>${opts || "<option>No complete lineups</option>"}</select>
+<button type="button" class="go" data-action="entries-bulk-fill" data-file="${file}" title="Gives every ticked row this lineup, one per contest; a row whose contest already has it is skipped and named"${none}>Assign (${nSel})</button>
+<button type="button" class="ol" data-action="entries-bulk-number" data-file="${file}" title="Gives the ticked rows consecutive lineups in the order listed, from the lineup picked"${none}>Number in order</button>
+</div>`;
+}
+
+/** The one place that says what happened (Assign, Number in order, Undo, a contest moved, a suggest that left rows out, Download),
+ *  directly under the Assign row; Undo at its left end. Drawn empty when there is nothing to say, so the rows never jump. */
+function resultLineHtml(file, view, result) {
+  const title = (t) => (t ? ` title="${escapeHtml(t)}"` : "");
+  const undo = view?.undo
+    ? `<button type="button" class="ol sm" data-action="entries-undo" data-file="${escapeHtml(file)}">Undo</button><span class="entline-done"${title(view.undoTitle)}>${escapeHtml(view.undo)}</span>`
+    : "";
+  const msg = view?.msg
+    ? `<div class="msg ${view.msg.kind === "ok" ? "ok" : "warn"}"${title(view.msg.title)}>${escapeHtml(view.msg.text)}<button type="button" data-action="entries-dismiss" aria-label="Dismiss">✕</button></div>`
+    : "";
+  // A warning beside the done sentence may be cut to fit; the line's hover has them whole.
+  return `<div class="entries-line" aria-live="polite"${title(result?.warnings?.join(" "))}>${undo}${msg}${resultHtml(result)}</div>`;
 }
 
 /** Step 2 (NBA's "Step 1 · Give each DraftKings entry a spot", turned to lineups). `s`: { f, m, eff, entries, slateKey, fileContext,
- *  view, labels }; `m` null when the slate has no saved lineup (the rows are listed plain, Adam 2026-10-18). */
+ *  view, labels, result }; `m` null when the slate has no saved lineup (the rows are listed plain, Adam 2026-10-18). */
 function stepTwoHtml(s) {
   const { f, m, view } = s;
   const file = escapeHtml(f.file);
-  const intro = `<div class="mh"><span class="t" title="Each contest is suggested your saved lineups 1, 2, 3 in number order, one per entry; Cash contests take your Cash lineups.">Give each DraftKings entry a lineup</span><span class="grow"></span><span class="muted">${s.entries.length} entr${s.entries.length === 1 ? "y" : "ies"} in ${contestCount(s.entries)} contest${contestCount(s.entries) === 1 ? "" : "s"}</span></div>`;
   if (!m) {
-    return `<section class="mapcol">${intro}<div class="rs entries-empty">${escapeHtml(view?.noLineupsText ?? ENTRIES_TAB_DEFAULTS.noLineupsText)}</div>${rowsHtml(groupByContest(s.entries), s)}</section>`;
+    return `${resultHtml(s.result)}<section class="mapcol"><div class="rs entries-empty">${escapeHtml(view?.noLineupsText ?? ENTRIES_TAB_DEFAULTS.noLineupsText)}</div>${rowsHtml(groupByContest(s.entries), s)}</section>`;
   }
   const tab = view?.tab === "cash" ? "cash" : "gpp";
   const inClass = (cls) => m.groups.filter((g) => m.classes[g.contestId] === cls);
@@ -514,21 +524,12 @@ function stepTwoHtml(s) {
     `<button type="button" role="tab" class="${tab === cls ? "on" : ""}" data-action="entries-tab" data-file="${file}" data-tab="${cls}" aria-selected="${tab === cls}">${text} <span class="opt-tab-n">${countOf(cls)}</span></button>`;
   const mine = inClass(tab);
   const open = Boolean(view?.adjust);
-  const adjust = `<div class="entries-adjust"><button type="button" class="lnk" data-action="entries-adjust" data-file="${file}" aria-expanded="${open}">${open ? "▾" : "▸"} Suggestion options: which lineups and contests, Replace, Sort</button>${open ? fillStripHtml(f.file, m, tab) : ""}</div>`;
+  const reset = `<div class="entries-fill-bar"><button type="button" class="ol red" data-action="entries-reset" data-file="${file}" title="Takes every lineup off every row of this file, both tabs, and opens every row to suggestions again. It asks first.">Reset entries</button></div>`;
+  const adjust = `<div class="entries-adjust"><button type="button" class="entries-options" data-action="entries-adjust" data-file="${file}" aria-expanded="${open}" title="Each contest is suggested your saved lineups 1, 2, 3 in number order, one per entry; Cash contests take your Cash lineups.">${open ? "▾" : "▸"} Suggestion options: which lineups and contests, Replace, Sort</button>${open ? fillStripHtml(f.file, m, tab) + reset : ""}</div>`;
   const empty = `<div class="rs dim entries-empty">No ${tab === "cash" ? "Cash" : "GPP"} contests in this file. A contest's GPP | Cash buttons, in the other tab, move it here.</div>`;
-  const unset = mine
-    .flatMap((g) => g.entries)
-    .filter(
-      (e) =>
-        rowHolds({ pick: s.eff[e.entryId], kept: m.kept.has(String(e.entryId)), proposedId: m.proposals[e.entryId] })
-          .state === "none",
-    ).length;
-  const red = unset
-    ? `<div class="newbar red"><b>${unset}</b> ${unset === 1 ? "entry has" : "entries have"} no lineup. ${unset === 1 ? "It is" : "They are"} written back exactly as in your file; give ${unset === 1 ? "it" : "them"} a lineup above or leave ${unset === 1 ? "it" : "them"} as DraftKings has ${unset === 1 ? "it" : "them"}.</div>`
-    : "";
-  return `<section class="mapcol">${intro}
-<div class="subtabs entries-tabs" role="tablist">${tabBtn("gpp", "GPP")}${tabBtn("cash", "Cash")}</div>
-<div class="entries-tab-panel" data-tab="${tab}">${fillTopHtml(f.file, m, tab)}${selectBarHtml(s, tab, mine)}${adjust}${mine.length ? rowsHtml(mine, s) : empty}${red}</div></section>`;
+  return `<section class="mapcol">
+<div class="entries-tabrow"><div class="subtabs entries-tabs" role="tablist">${tabBtn("gpp", "GPP")}${tabBtn("cash", "Cash")}</div>${fillTopHtml(f.file, m, tab)}</div>
+<div class="entries-tab-panel" data-tab="${tab}">${adjust}${selectBarHtml(s, tab, mine)}${resultLineHtml(f.file, view, s.result)}${mine.length ? rowsHtml(mine, s) : empty}</div></section>`;
 }
 
 /** One uploaded file's view: NBA's top bar, the three steps and the screen on show (`view.screen`: "entries", the default, "export" or
@@ -591,6 +592,7 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       waiting,
       locked,
       downloaded: result?.name ?? null,
+      downloadedAt: result?.at ?? null,
       noLineups: !m,
     }),
     downloadBtnHtml(barArgs),
@@ -608,8 +610,6 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       numbers: m?.numbers ?? null,
       waiting,
       locked,
-      busy,
-      dlTitle,
       refused,
       cannot,
       resultHtml: resultHtml(result),
@@ -617,7 +617,7 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
       nameOf: view?.lineupLabelOf ?? lineupLabel,
       classOf,
     });
-  else body = `${resultHtml(result)}${stepTwoHtml({ f, m, eff, entries, slateKey, fileContext, view, labels })}`;
+  else body = stepTwoHtml({ f, m, eff, entries, slateKey, fileContext, view, labels, result });
   return `
     <div class="entries-file" data-file="${escapeHtml(f.file)}">${bar}${nav}${notRead}${body}</div>`;
 }
@@ -634,9 +634,6 @@ export function entriesInnerHtml(m) {
   const input = `<input type="file" id="${escapeHtml(m.fileInputId ?? ENTRIES_TAB_DEFAULTS.fileInputId)}" accept=".csv,text/csv" hidden />`;
   const upErr = m.uploadError
     ? `<div class="msg err lineup-status-error entries-error">${escapeHtml(m.uploadError)}</div>`
-    : "";
-  const note = m.msg
-    ? `<div class="msg ${m.msg.kind === "ok" ? "ok" : "warn"}">${escapeHtml(m.msg.text)}<button type="button" data-action="entries-dismiss" aria-label="Dismiss">✕</button></div>`
     : "";
   let body;
   if (!m.loaded) body = `<div class="rs dim entries-empty">Loading…</div>`;
@@ -660,6 +657,8 @@ export function entriesInnerHtml(m) {
           adjust: m.adjust?.[f.file],
           sel: m.sel?.[f.file],
           undo: m.undo?.[f.file]?.text ?? null,
+          undoTitle: m.undo?.[f.file]?.title ?? null,
+          msg: m.msg,
           bulkLineup: m.bulkLineup?.[f.file],
           screen: m.screen,
           uploadBody: upload,
@@ -672,7 +671,7 @@ export function entriesInnerHtml(m) {
           lockedTextFor: m.lockedTextFor,
         });
   }
-  return `${storage}${upErr}${note}<div class="entries-screen${m.uploading ? " busy" : ""}" data-drop-zone>${body}</div>${input}`;
+  return `${storage}${upErr}<div class="entries-screen${m.uploading ? " busy" : ""}" data-drop-zone>${body}</div>${input}`;
 }
 
 /** The section with its id (`m.sectionId`, classic "entries-section" when absent); `ent` scopes NBA's look (public/entries.css). */

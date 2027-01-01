@@ -2,9 +2,9 @@
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
 // puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=5f16ac276a";
-import { lineupLabel } from "./lineup-tags.js?v=5f16ac276a";
-import { shownTotal } from "./totals.js?v=5f16ac276a";
+import { escapeHtml, dec1 } from "./format.js?v=aa7b7de3eb";
+import { lineupLabel } from "./lineup-tags.js?v=aa7b7de3eb";
+import { shownTotal } from "./totals.js?v=aa7b7de3eb";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -30,7 +30,7 @@ export function stepStatus(s) {
     export: s.locked
       ? { text: "Locked: the first game has kicked off", bad: true }
       : s.downloaded
-        ? { text: `Downloaded ${s.downloaded}`, bad: false }
+        ? { text: s.downloadedAt ? `Downloaded ${s.downloadedAt}` : "Downloaded", bad: false }
         : s.refused
           ? {
               text: s.cannot ? `${plural(s.cannot, "entry", "entries")} cannot be filled` : "The download was refused",
@@ -89,8 +89,8 @@ ${files.length ? `<section class="recent"><h4>Files this week</h4>${files.map((f
 }
 
 /**
- * Screen 3 (NBA exportHtml): the Download tile, the checks, the rows that will change and the rows left as they are. `x`: { f, entries,
- * eff, lineups, numbers, waiting, locked, busy, dlTitle, resultHtml, summaryOf, nameOf, classOf }.
+ * Screen 3 (NBA exportHtml): the checks, the rows that will change and the rows left as they are; its Download is the steps row's.
+ * `x`: { f, entries, eff, lineups, numbers, waiting, locked, resultHtml, summaryOf, nameOf, classOf }.
  */
 export function exportScreenHtml(x) {
   const byId = new Map((x.lineups ?? []).map((l) => [String(l.id), l]));
@@ -98,7 +98,6 @@ export function exportScreenHtml(x) {
   const total = x.entries.length;
   const changing = x.entries.filter((e) => x.eff[e.entryId]);
   const left = x.entries.filter((e) => !x.eff[e.entryId]);
-  const off = n === 0 || x.busy || Boolean(x.locked);
   const nameOf = x.nameOf ?? lineupLabel;
   const projOf = (l) => {
     const p = (l?.slots ?? []).map((s) => s?.proj);
@@ -113,14 +112,12 @@ export function exportScreenHtml(x) {
       return `<div class="et"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span class="cls">${x.classOf(e) === "cash" ? "Cash" : "GPP"}</span><span class="out"${now.title ? ` title="${esc(now.title)}"` : ""}>${esc(now.text)}</span><span>→</span><span class="in">${esc(l ? nameOf(l, x.numbers) : "")}</span><span class="r">${proj ?? "—"}</span></div>`;
     })
     .join("");
-  return `<div class="tiles">
-<button type="button" class="tile am" data-action="entries-download" data-file="${esc(x.f.file)}" title="${esc(x.dlTitle)}"${off ? " disabled" : ""}><h2>${x.busy ? "Preparing…" : `Download for DraftKings (${n})`}</h2><p>${n ? `Your uploaded file with the lineups of ${plural(n, "entry", "entries")} written in; the other ${total - n} ${total - n === 1 ? "row stays" : "rows stay"} byte for byte as uploaded.` : "Give at least one entry a lineup in step 2 first."}</p></button>
-<div class="checks">
+  return `<div class="checks">
 <div class="ck ${n && !x.refused ? "ok" : "bad"}">${n && !x.refused ? "✓" : "✗"} ${n} of ${plural(total, "entry has", "entries have")} a lineup${x.refused ? `; no file was downloaded${x.cannot ? `, ${x.cannot} cannot be filled` : ""}` : " and will change"}</div>
 ${x.waiting ? `<div class="ck amb">⚠ ${plural(x.waiting, "suggestion is", "suggestions are")} not confirmed, so not in the file. <button type="button" class="lnk" data-action="entries-go" data-screen="entries">Confirm in step 2</button></div>` : `<div class="ck ok">✓ No suggestion waiting</div>`}
 <div class="ck ${x.locked ? "bad" : "ok"}">${x.locked ? `✗ ${esc(x.locked)}` : "✓ The kickoff is checked again when you download"}</div>
 <div class="ck ok tap-tip" title="Every lineup is checked when you download: salary cap, positions, players on this slate, never the same lineup twice in a contest. A failed check refuses the file and names the entry.">✓ Every lineup is checked at download</div>
-</div></div>
+</div>
 ${x.resultHtml}
 <div class="mapcol xt"><div class="mh"><span class="t">Will change</span><span class="muted">${plural(n, "entry", "entries")}</span></div>
 <div class="et hd"><span>Contest</span><span>Entry ID</span><span>Type</span><span>In the file now</span><span></span><span>Lineup written</span><span class="r">Proj</span></div>

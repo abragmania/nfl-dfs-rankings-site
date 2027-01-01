@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=bc406b97d3";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=fa587dd581";
 import {
   rangeTick,
   clearContest,
@@ -14,8 +14,9 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=bc406b97d3";
-import { effectiveAssignments, groupByContest, classifyContest, plural } from "./entries-plan.js?v=bc406b97d3";
+} from "./entries.js?v=fa587dd581";
+import { effectiveAssignments, groupByContest, classifyContest, plural, rowHolds } from "./entries-plan.js?v=fa587dd581";
+import { screenOrder } from "./entries-bulk.js?v=fa587dd581";
 import {
   FILL_DEFAULT,
   handPick,
@@ -26,11 +27,12 @@ import {
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
-} from "./entries-fill.js?v=bc406b97d3";
-import { createEntriesStorage } from "./entries-storage.js?v=bc406b97d3";
-import { createScreenBindings } from "./entries-wire-screen.js?v=bc406b97d3";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=bc406b97d3";
-import { store } from "./state.js?v=bc406b97d3";
+  leftOutNote,
+} from "./entries-fill.js?v=fa587dd581";
+import { createEntriesStorage } from "./entries-storage.js?v=fa587dd581";
+import { createScreenBindings } from "./entries-wire-screen.js?v=fa587dd581";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=fa587dd581";
+import { store } from "./state.js?v=fa587dd581";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 
@@ -236,6 +238,20 @@ export function createEntriesWire(config = {}) {
     return s;
   }
 
+  /** Right after a suggest: the rows of the tab on show that it left without a lineup, said once on the result line. */
+  function sayLeftOut(fileName) {
+    const now = fillNow(fileName);
+    if (!now) return;
+    const { f, lineups, model: m } = now;
+    const tab = ent.tab[fileName] === "cash" ? "cash" : "gpp";
+    const eff = effectiveAssignments(f.entries, lineups, ent.assign[fileName]);
+    const unset = screenOrder(f.entries, m.classes, tab).filter(
+      (id) => rowHolds({ pick: eff[id], kept: m.kept.has(id), proposedId: m.proposals[id] }).state === "none",
+    ).length;
+    const note = leftOutNote(m, tab, unset);
+    ent.msg = note ? { kind: "warn", ...note } : null;
+  }
+
   /** Confirm N (D75, plan item 6): write the proposals into the picks. Replace is one-shot, so it goes off again, and the
    *  rows Adam kept stay kept (Adam 2026-10-17: "(leave as is)" is left alone until he reopens it). `cls` (Adam 2026-10-18):
    *  a GPP or Cash tab's Confirm writes only that class's proposals; the other tab's stay proposed, and Replace stays on for
@@ -333,7 +349,10 @@ export function createEntriesWire(config = {}) {
     try {
       const res = await api.exportFile(payload);
       result = exportResultOf(res, payload.assignments.length);
-      if (result.name) saveBlob(res.blob, result.name);
+      if (result.name) {
+        saveBlob(res.blob, result.name);
+        result.at = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      }
     } catch (e) {
       result = { errors: [`Could not reach the server: ${e.message}`] };
     }
@@ -459,7 +478,7 @@ export function createEntriesWire(config = {}) {
       const now = fillNow(file);
       if (!now) return;
       ent.fill[file] = fillClassPreset(ent.fill[file], now.model, btn.dataset.class, true); // scoped: the other tab's ticks stay (Adam 2026-10-18)
-      ent.msg = null;
+      sayLeftOut(file);
       refresh();
     });
     on("[data-action='entries-fill-confirm']", "click", (btn) =>
@@ -467,6 +486,7 @@ export function createEntriesWire(config = {}) {
     );
     on("[data-action='entries-fill-discard']", "click", (btn) => {
       fillOf(btn.dataset.file).dismissed = true;
+      ent.msg = { kind: "ok", text: "Suggestions cleared; the rows stay as they are." };
       refresh();
     });
     on("[data-action='entries-fill-repropose']", "click", (btn) => {
@@ -477,7 +497,7 @@ export function createEntriesWire(config = {}) {
       ent.fill[file] = reproposeFill(ent.fill[file], picks); // the "(leave as is)" rows open again; hand picks stay (Adam 2026-10-18)
       store.storeKeep(btn.dataset.file, ent.fill[btn.dataset.file]?.keep); // 🔵 2026-10-17 (F1): the stored key follows the new keep
       delete ent.undo[file]; // review finding 3 of 11-23: the kept rows changed, so the bulk fill's Undo is gone
-      ent.msg = null;
+      sayLeftOut(file);
       refresh();
     });
   }

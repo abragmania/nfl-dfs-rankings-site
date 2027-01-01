@@ -2,7 +2,7 @@
 // lists, the per-file fill model (planFill plus the proposals still valid), the strip's HTML and each contest's header.
 // Split out of entries.js for size (🔵 2026-10-17); entries.js imports and re-exports every name here. Imports only
 // format.js, entries-plan.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, money, dec1 } from "./format.js?v=1b411aff54";
+import { escapeHtml, money, dec1 } from "./format.js?v=8a5f64a798";
 import {
   groupByContest,
   effectiveClasses,
@@ -13,21 +13,33 @@ import {
   lineupModeOf,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=1b411aff54";
-import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=1b411aff54";
-import { shownTotal } from "./totals.js?v=1b411aff54";
+} from "./entries-plan.js?v=8a5f64a798";
+import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=8a5f64a798";
+import { shownTotal } from "./totals.js?v=8a5f64a798";
 
 /** "Name - 152.3 proj - $49,800": how one saved lineup reads in a picker. With `numbers` (numberLineups) the name part
  *  is the "1 · A · name" label (Adam 2026-10-17, plan item 7a). `nameOf(lineup, numbers)` (the Showdown tab adds the Captain) is that label;
  *  classic's is lineupLabel. */
 export function lineupOptionLabel(lineup, numbers = null, nameOf = lineupLabel) {
-  const name = numbers ? nameOf(lineup, numbers) : String(lineup?.name ?? "").trim() || "Lineup";
+  const name = numbers
+    ? shortLineupName(lineup, numbers, nameOf(lineup, numbers))
+    : String(lineup?.name ?? "").trim() || "Lineup";
   const projs = (lineup?.slots ?? []).map((s) => s?.proj);
   const known = projs.filter((v) => typeof v === "number" && Number.isFinite(v)).length;
   const gap = known > 0 && known < projs.length; // G62: some slots shown and one without a projection makes the total missing, never a partial sum (no slot figure at all: the stored total, as before)
   const proj = gap ? null : dec1(shownTotal(projs) ?? lineup?.totalProj); // ChatGPT wish d, Adam 2026-10-17: the sum of the saved players' shown projections
   const cash = lineupModeOf(lineup) === "cash" ? "$ Cash · " : ""; // Cash mode job 3b, 2026-10-17: the one browser mode rule (lineup-cash.js, through entries-plan.js)
   return `${cash}${name} · ${proj == null ? "no proj" : `${proj} proj`} · ${money(lineup?.salaryUsed)}`;
+}
+
+/** `label` without its leading number when the lineup's own name already says it ("1 · Lineup 1" reads "Lineup 1"). A number and
+ *  a name that differ (a deleted lineup shifts the numbers, the saved name stays) are both kept. */
+export function shortLineupName(lineup, numbers, label) {
+  const n = numbers?.get?.(lineup?.id);
+  const lead = `${n} · `;
+  return String(lineup?.name ?? "").trim() === `Lineup ${n}` && label.startsWith(lead)
+    ? label.slice(lead.length)
+    : label;
 }
 
 /** How many of a contest's entries have a lineup picked in `assigned`. */
@@ -323,42 +335,45 @@ export function confirmClassFill(assign, fill, m, cls) {
   );
 }
 
-/** The suggestion bar at the top of a file's GPP or Cash tab (Adam 2026-10-18; NBA's "Use suggested spots" line, lsw-maps.js): Confirm
- *  suggestions (n) writes only that class's proposals (every proposal with `cls` null), Clear suggestions drops both tabs' (Discard),
- *  Suggest again or Reopen N kept rows opens them again, and the planner's notes for that class sit under it. */
-export function fillTopHtml(file, m, cls = null) {
-  const f = escapeHtml(file);
-  const mine = classProposals(m, cls);
-  const nProp = Object.keys(mine).length;
-  const classOfEntry = new Map(m.groups.flatMap((g) => g.entries.map((e) => [e.entryId, m.classes[g.contestId]])));
-  const nCash = Object.keys(mine).filter((id) => classOfEntry.get(id) === "cash").length;
+/** The planner's notes for one class (all of them with `cls` null); none once the suggestions are cleared. */
+export function tabNotes(m, cls = null) {
+  if (m.fill.dismissed) return [];
   const nameOf = new Map(m.groups.map((g) => [g.contestId, g.displayName]));
   // 👁 2026-10-17: a note names its contest only when it is about one; grouped and general notes carry contestId null.
-  const noteText = (n) =>
-    n.contestId != null && nameOf.has(n.contestId) ? `${nameOf.get(n.contestId)}: ${n.text}` : n.text;
-  const notes = m.fill.dismissed
-    ? ""
-    : m.plan.notes
-        .filter((n) => !cls || n.cls === cls)
-        .map((n) => `<div class="rs">${escapeHtml(noteText(n))}</div>`)
-        .join("");
-  const nAll = Object.keys(m.proposals).length;
+  return m.plan.notes
+    .filter((n) => !cls || n.cls === cls)
+    .map((n) => (n.contestId != null && nameOf.has(n.contestId) ? `${nameOf.get(n.contestId)}: ${n.text}` : n.text));
+}
+
+/** The result line after a suggest that left `unset` rows of the tab without a lineup: { text, title } (every note in the
+ *  title), or null when nothing was left out. */
+export function leftOutNote(m, cls, unset) {
+  const notes = tabNotes(m, cls);
+  if (!unset || !notes.length) return null;
+  const at = notes[0].lastIndexOf(": ");
+  const text =
+    at < 0
+      ? notes[0]
+      : `${unset} ${unset === 1 ? "entry" : "entries"} left as ${unset === 1 ? "it is" : "they are"}: ${notes[0].slice(at + 2)}`;
+  return { text, title: notes.join(" ") };
+}
+
+/** The two suggestion buttons beside a file's GPP | Cash tabs (Adam 2026-10-18; NBA's "Use suggested spots" line, lsw-maps.js):
+ *  Confirm suggestions (n) writes only that class's proposals (every proposal with `cls` null), Clear suggestions drops both tabs'
+ *  (Discard); neither is drawn while nothing waits. Suggest again or Reopen N kept rows opens them again. */
+export function fillTopHtml(file, m, cls = null) {
+  const f = escapeHtml(file);
+  const nProp = Object.keys(classProposals(m, cls)).length;
   const reopen = reopenLabel(m.fill, m.keptOpen);
   const reopenBtn = reopen
     ? `<button type="button" class="ol" data-action="entries-fill-repropose" data-file="${f}" title="Rows you left as they are get suggestions again; rows you set by hand stay">${reopen}</button>`
     : "";
-  const what = cls === "cash" ? "Cash" : cls === "gpp" ? "GPP" : "";
-  const summary = nProp
-    ? cls
-      ? `${nProp} ${what} ${nProp === 1 ? "entry has" : "entries have"} a suggested lineup, not written until you confirm`
-      : `${nProp} suggested (${nCash} cash, ${nProp - nCash} GPP)`
-    : `No ${what ? `${what} ` : ""}suggestions waiting.`;
-  const go = m.fill.dismissed
-    ? `<span class="muted">Suggestions cleared; the rows stay as they are.</span>${reopenBtn}`
-    : `<button type="button" class="${nProp ? "go" : "ol"}" data-action="entries-fill-confirm" data-file="${f}"${cls ? ` data-class="${cls}"` : ""} title="Writes the suggested lineups into these rows; the other tab's suggestions wait for their own Confirm"${nProp ? "" : " disabled"}>Confirm suggestions (${nProp})</button>
-          <button type="button" class="ol" data-action="entries-fill-discard" data-file="${f}" title="Clears the suggestions of both the GPP and the Cash tab; rows already set stay"${nAll ? "" : " disabled"}>Clear suggestions</button>${reopenBtn}
-          <span class="muted">${summary}</span>`;
-  return `<div class="bulk entries-fill-go">${go}</div>${notes ? `<div class="entries-fill-notes">${notes}</div>` : ""}`;
+  const waiting =
+    nProp && !m.fill.dismissed
+      ? `<button type="button" class="go" data-action="entries-fill-confirm" data-file="${f}"${cls ? ` data-class="${cls}"` : ""} title="Writes the suggested lineups into these rows; the other tab's suggestions wait for their own Confirm">Confirm suggestions (${nProp})</button>
+          <button type="button" class="ol" data-action="entries-fill-discard" data-file="${f}" title="Clears the suggestions of both the GPP and the Cash tab; rows already set stay">Clear suggestions</button>`
+      : "";
+  return waiting || reopenBtn ? `<div class="entries-fill-go">${waiting}${reopenBtn}</div>` : "";
 }
 
 /** The fill options under a file's "Suggestion options" fold (D75 as amended 2026-10-17, entries fill plan items 5 and 6): the lineup

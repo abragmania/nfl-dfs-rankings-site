@@ -1,10 +1,10 @@
 // The Entries screen's own controls, NBA's way (NBA lsw-main.js onClick: go, pick, pickGroup, pickAll, selectUnmapped, fill,
 // numberInOrder, undoFill, resetEntries, dismissMsg and the drop; ARCHIVE.md "Monday 11-23 complaints" item 7). Split from
 // entries-wire.js for size; createEntriesWire hands in its state and its own functions, so one tab's controls never reach another's.
-import { FILL_DEFAULT } from "./entries-fill.js?v=5f16ac276a";
-import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=5f16ac276a";
-import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence } from "./entries-bulk.js?v=5f16ac276a";
-import { lineupLabel } from "./lineup-tags.js?v=5f16ac276a";
+import { FILL_DEFAULT, shortLineupName } from "./entries-fill.js?v=aa7b7de3eb";
+import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=aa7b7de3eb";
+import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence, bulkShort } from "./entries-bulk.js?v=aa7b7de3eb";
+import { lineupLabel } from "./lineup-tags.js?v=aa7b7de3eb";
 
 /** `d`: { ent, fillNow(file), fileOf(file), fillOf(file), storeClasses(file, classes), refresh(), picksChanged(file), doUpload(file), getFileContext() }. Returns { bindSelect, bindScreen }. */
 export function createScreenBindings(d) {
@@ -117,17 +117,15 @@ export function createScreenBindings(d) {
     ent.sel[fileName] = new Set();
     const m = t.now.model;
     const nameOf = m.lineupLabelOf ?? lineupLabel;
-    // The sentence is drawn once, in the Undo bar; it names what was skipped (G62) and any suggestion this fill took away.
-    undo.text = bulkSentence(kind, r, t.f.entries, {
-      lineupId: startId,
-      labelOf: (id) =>
-        nameOf(
-          t.now.lineups.find((l) => String(l.id) === String(id)),
-          m.numbers,
-        ),
-      before: m.proposals,
-      after: d.fillNow(fileName).model.proposals,
+    // The sentence is drawn once, on the result line: counted there, and row by row on its hover title (what was skipped, G62,
+    // and any suggestion this fill took away).
+    const byId = (id) => t.now.lineups.find((l) => String(l.id) === String(id));
+    const said = { lineupId: startId, before: m.proposals, after: d.fillNow(fileName).model.proposals };
+    undo.text = bulkShort(kind, r, {
+      ...said,
+      labelOf: (id) => shortLineupName(byId(id), m.numbers, lineupLabel(byId(id), m.numbers)),
     });
+    undo.title = bulkSentence(kind, r, t.f.entries, { ...said, labelOf: (id) => nameOf(byId(id), m.numbers) });
     d.picksChanged(fileName); // drops any older undo (review finding 3 of 11-23), so this fill's is set after it
     ent.undo[fileName] = undo;
     d.refresh();
