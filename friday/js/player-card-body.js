@@ -3,15 +3,15 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=9f2abdd402";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=9f2abdd402";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=9f2abdd402";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=9f2abdd402";
-import { refusalNoteHtml } from "./limit-box.js?v=9f2abdd402";
-import { crossedNoteHtml } from "./limit-cross.js?v=9f2abdd402";
-import { gameLogTableHtml } from "./player-card-log.js?v=9f2abdd402";
-import { twogunCallsOut } from "./out.js?v=9f2abdd402";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=9f2abdd402";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=8388f21d96";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=8388f21d96";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=8388f21d96";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=8388f21d96";
+import { refusalNoteHtml } from "./limit-box.js?v=8388f21d96";
+import { crossedNoteHtml } from "./limit-cross.js?v=8388f21d96";
+import { gameLogTableHtml } from "./player-card-log.js?v=8388f21d96";
+import { twogunCallsOut } from "./out.js?v=8388f21d96";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=8388f21d96";
 
 /** A missing figure's place: two plain words, never a bare dash. */
 const none = (words = "no number") => `<span class="pc-none">${words}</span>`;
@@ -34,6 +34,9 @@ export function initialsBadgeHtml(who) {
 }
 
 function headshotHtml(who, headshot) {
+  // A defense has no face: its team's logo stands in the circle.
+  const logo = who?.pos === "DST" ? logoFor(TEAM_BY_ABBR[who.team]) : null;
+  if (logo) return `<img class="pc-shot pc-shot-logo" src="${escapeHtml(logo)}" alt="" width="72" height="72" />`;
   if (!headshot) return initialsBadgeHtml(who);
   return `<img class="pc-shot" src="${escapeHtml(headshot)}" alt="" width="72" height="72" loading="lazy" referrerpolicy="no-referrer" />`;
 }
@@ -378,7 +381,7 @@ export function controlsHtml(c) {
   const message = c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : "";
   // Where `Add to a rule` put him, and the way back out.
   const added = c.rule?.on
-    ? `<div class="pc-controls pc-rule-note" role="status"><span title="In the rule form (Build settings, Lineup rules) as ${c.rule.tested ? "the &quot;If&quot; player" : "a player to raise or cut"}. It becomes a rule when you press Raise or Cut there.">${c.rule.tested ? 'Added as the "If" player' : "Added to the rule form"}: press Raise or Cut there.</span> <button type="button" class="pc-ctl" data-card-act="rule">Take him out</button></div>`
+    ? `<div class="pc-controls pc-rule-note" role="status"><span title="In the rule form (Build settings, Lineup rules) as ${c.rule.tested ? "the &quot;If&quot; player" : "a player to raise or cut"}. It becomes a rule when you press Raise or Cut there.">${c.rule.tested ? 'Added as the "If" player' : "Added to the rule form"}: press Raise or Cut in Build settings.</span> <button type="button" class="pc-ctl" data-card-act="rule">Take him out</button></div>`
     : "";
   if (!c.seats) return `<div class="pc-controls">${line(c, "")}${message}</div>${added}`;
   return `${c.seats.map((s) => `<div class="pc-controls">${line(s, s.kind)}</div>`).join("")}${message ? `<div class="pc-controls">${message}</div>` : ""}${added}`;
@@ -415,7 +418,12 @@ export function matchupHtml(row, m) {
   }
   const week = m?.week != null ? `Week ${escapeHtml(m.week)} matchup` : "Matchup";
   const source = m && !m.missing ? `<span class="pc-src">Stats through week ${escapeHtml(m.throughWeek)}</span>` : "";
-  const why = m?.missing ? `<div class="pc-empty">${escapeHtml(m.missing)}</div>` : "";
+  // The server names the computer the file is missing from; the card says only what is missing.
+  const missing = m?.missing?.replace(
+    /^No week (\d+) matchup stats on this machine\.$/,
+    "No matchup stats for week $1",
+  );
+  const why = missing ? `<div class="pc-empty">${escapeHtml(missing)}</div>` : "";
   return `<section class="pc-matchup"><h3 class="pc-matchup-title">${week} ${source}</h3><div class="pc-strip">${figs.join("")}</div>${why}</section>`;
 }
 
@@ -495,7 +503,7 @@ export function cardHtml(ctx) {
     return `${top}<div class="pc-note pc-note-error" role="alert">${escapeHtml(ctx.message ?? "The player card could not be loaded.")}</div>${sourcesHtml("", stamps)}`;
   const matchup = matchupHtml(lined, data.matchup);
   if (!data.found)
-    return `${top}<div class="pc-note">${escapeHtml(data.message ?? "No player card.")}</div>${matchup}${sourcesHtml(data.source ? sourceLineHtml(data) : "", stamps)}`;
+    return `${top}<div class="${who.pos === "DST" ? "pc-empty" : "pc-note"}">${escapeHtml(data.message ?? "No player card.")}</div>${matchup}${sourcesHtml(data.source ? sourceLineHtml(data) : "", stamps)}`;
   const log = data.gameLog
     ? `<section class="pc-log"><h3 class="pc-log-title">${escapeHtml(data.gameLog.season)} game log <span class="pc-src">NFLDepthCharts</span></h3><div class="pc-log-wrap">${gameLogTableHtml(data.gameLog)}</div></section>`
     : `<div class="pc-note pc-note-error">${escapeHtml(data.gameLogMissing ?? "The game log is not available.")}</div>`;

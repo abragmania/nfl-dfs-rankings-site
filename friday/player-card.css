@@ -142,6 +142,18 @@ body.pc-open { overflow: hidden; }
   .pc-dialog .pc-log-table th, .pc-dialog .pc-log-table td { padding-left: 0.375rem; padding-right: 0.375rem; }
 }
 
+/* A wide desktop. The pinned head has an edge, Total is set apart, the fold's lines match its source line, and a Showdown card with its rule line fits 947 without a scroll. */
+@media (min-width: 1400px) and (pointer: fine) {
+  .pc-dialog .pc-head { border-bottom: 1px solid var(--border); }
+  .pc-dialog .pc-log-table tfoot td { border-top: 2px solid var(--text-muted); }
+  .pc-dialog .pc-strip-source { margin-left: 0; margin-right: 0; font-size: 0.75rem; color: var(--text-muted); }
+  .pc-dialog .pc-shot-logo { box-sizing: border-box; padding: 0.375rem; object-fit: contain; }
+  .pc-dialog:has(.pc-lead-cpt) .pc-empty { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+  .pc-dialog:has(.pc-lead-cpt) :is(.pc-strip, .pc-note) { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+  .pc-dialog:has(.pc-lead-cpt) .pc-rule-note { margin-top: var(--sp-1); }
+  .pc-dialog:has(.pc-lead-cpt) .pc-log-table :is(th, td) { padding-top: 0.15625rem; padding-bottom: 0.15625rem; }
+}
+
 /* A tablet: the salary line and Lock / Exclude stay in view while the game log scrolls. The top is the dialog's own padding, so nothing shows above them. */
 @media (pointer: coarse) and (min-width: 600px) {
   .pc-pin { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 1; margin: 0 calc(-1 * var(--sp-1)); padding: var(--sp-1) var(--sp-1) var(--sp-2); background: var(--bg-elevated); }

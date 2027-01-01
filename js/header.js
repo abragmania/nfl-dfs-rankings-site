@@ -1,13 +1,13 @@
 // Header strip: title (static in index.html), slate line, upload flow (unchanged network shape),
 // refresh, and the amber pill row: one pill per stale or failed source, plus collapsed CSV warnings. Board
 // notes are never header pills; the few that exist are shown as a quiet line inside their own tab (tabs.js).
-import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=c77d8e373f";
-import { wireSlateDrawer } from "./slate-drawer.js?v=c77d8e373f";
-import { uploadCsv, isSampleMode } from "./api.js?v=c77d8e373f";
-import { routeDkUpload } from "./dk-csv-kind.js?v=c77d8e373f";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=c77d8e373f";
-import { slateTileText } from "./state.js?v=c77d8e373f";
-import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=c77d8e373f";
+import { escapeHtml, localStamp, collapseWarnings, kickoffClockPart } from "./format.js?v=15e431597c";
+import { wireSlateDrawer } from "./slate-drawer.js?v=15e431597c";
+import { uploadCsv, isSampleMode } from "./api.js?v=15e431597c";
+import { routeDkUpload } from "./dk-csv-kind.js?v=15e431597c";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=15e431597c";
+import { slateTileText } from "./state.js?v=15e431597c";
+import { themeOrDefault, nextTheme, themeLabel } from "./theme-choice.js?v=15e431597c";
 
 // The top bar's live clock (upgrade E8): Eastern time and a short date, "Fri 12/25 2:48 PM ET", redrawn each minute on the app and the site alike.
 const ET_CLOCK_PARTS = new Intl.DateTimeFormat("en-US", {

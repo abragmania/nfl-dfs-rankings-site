@@ -1135,6 +1135,40 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   #gm-panel .gm-out .gm-name {
     text-decoration-thickness: 1px;
   }
+  #gm-panel .gm-col li.gm-out .gm-name {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  /* Blue marked nothing here: the column rule is the app's amber, Fill-in starter plain muted words. */
+  #gm-panel {
+    --gm-am: #ffb000;
+  }
+  html[data-theme="light"] #gm-panel {
+    --gm-am: #9a5b00;
+  }
+  #gm-panel .gm-card:not(.gm-out) {
+    border-top-color: var(--gm-am);
+  }
+  #gm-panel .gm-chip {
+    color: var(--text-muted);
+  }
+  #gm-panel .gm-game.on span {
+    color: #111;
+    opacity: 1;
+  }
+  #gm-panel .gm-stale {
+    font-size: 0.875em;
+  }
+  html[data-theme="light"] #gm-panel .gm-stale {
+    color: var(--gm-am);
+  }
+  /* The injury letter a feed only flags: readable, in a solid box. */
+  #gm-panel .status-flag {
+    color: var(--text);
+    border: 1px solid var(--status-grey);
+    font-size: 0.8125rem;
+    line-height: 1rem;
+  }
 }
 
 /* Cash ranks on a desktop. Its panel only; style.css keeps the other sizes. */

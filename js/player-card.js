@@ -5,10 +5,10 @@
 //
 // The controller (createPlayerCardController) is DOM-free: it takes a `view` and the data calls as arguments, so
 // tests/player-card-ui.test.mjs drives it with stand-ins. initPlayerCard builds the real dialog and wires the page.
-import { getPlayerCard } from "./api.js?v=c77d8e373f";
-import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=c77d8e373f";
-import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=c77d8e373f";
-import { crossedNoteHtml } from "./limit-cross.js?v=c77d8e373f";
+import { getPlayerCard } from "./api.js?v=15e431597c";
+import { cardHtml, initialsBadgeHtml } from "./player-card-body.js?v=15e431597c";
+import { wireLimitBox, takeOpenLimit, restoreOpenLimit } from "./limit-box.js?v=15e431597c";
+import { crossedNoteHtml } from "./limit-cross.js?v=15e431597c";
 
 // What counts as a player's name: the Player cell of the Rankings, Favorites, Showdown and Optimizer-pool rows
 // (.player-name, inside a <tr data-id>), the other lists' names (each inside an element carrying data-card-id), and
@@ -183,7 +183,8 @@ function buildView() {
       content.innerHTML = html;
       backdrop.hidden = false;
       document.body.classList.add("pc-open");
-      if (!wasShown) closeBtn.focus({ preventScroll: true });
+      // The dialog itself, not the ✕: a focus ring shows only once he tabs to a control.
+      if (!wasShown) dialog.focus({ preventScroll: true });
     },
     hide() {
       backdrop.hidden = true;
@@ -300,7 +301,8 @@ export function initPlayerCard({ findRow, sdKey, boardAsOf, boardOf, controls = 
         if (!stops.length) return;
         const first = stops[0];
         const last = stops[stops.length - 1];
-        if (e.shiftKey && (document.activeElement === first || !view.dialog.contains(document.activeElement))) {
+        const atStart = document.activeElement === first || document.activeElement === view.dialog;
+        if (e.shiftKey && (atStart || !view.dialog.contains(document.activeElement))) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
