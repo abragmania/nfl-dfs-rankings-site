@@ -1,5 +1,5 @@
 // The big chart at the top of the "Team by week" screen: run and pass EPA a play, or the one stat clicked below.
-import { escapeHtml } from "./format.js?v=07c0a4b108";
+import { escapeHtml } from "./format.js?v=06f1b8ebc5";
 import {
   MEASURE,
   barPosition,
@@ -11,8 +11,8 @@ import {
   standings,
   versus,
   versusScale,
-} from "./team-weeks-core.js?v=07c0a4b108";
-import { badge, cellTitle, diffFigure, figure, panelHtml, statInfo, statName, tone } from "./team-weeks-parts.js?v=07c0a4b108";
+} from "./team-weeks-core.js?v=06f1b8ebc5";
+import { badge, cellTitle, diffFigure, figure, panelHtml, statInfo, statName, tone } from "./team-weeks-parts.js?v=06f1b8ebc5";
 
 const EPA_SERIES = [
   { key: "runEpa", cls: "tw-run" },

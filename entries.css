@@ -205,7 +205,7 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 .ent .tabs3>button.go:disabled{opacity:1;background:transparent;color:var(--mu);border:1px dashed #55555d}
 @media (max-width:599px){.ent .tabs3>button.go{min-height:2.75rem}}
 @media (min-width:600px){
-  .ent .bulk::after{content:"";flex:0 0 100%;order:2;height:0}
+  .ent .bulk.entries-select::after{content:"";flex:0 0 100%;order:2;height:0}
   .ent .bulk .red{order:1}
   .ent .bulk :is(.lab,.entries-bulk-lineup,[data-action="entries-bulk-fill"],[data-action="entries-bulk-number"]){order:3}
   .ent .bulk .entries-bulk-lineup{width:26rem;height:2.25rem}
@@ -221,3 +221,10 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 /* The capped Entries panel sits in the middle of a wide window, as the Optimizer does, and the lineup picker shows its whole line. */
 @media (min-width:1181px){.ent{margin-left:auto;margin-right:auto}}
 @media (min-width:600px){.ent .bulk .entries-bulk-lineup{width:31rem;max-width:45vw}}
+/* Less stacked above the first entry (the 👁 look, 12-31: the first entry started at y=654 of 947): the step cards are one compact line each, and the Confirm row is not drawn while nothing waits to be confirmed. */
+@media (min-width:600px){
+  .ent .tabs3 .tab3{padding:0.3125rem 0.75rem;min-height:0}
+  .ent .tabs3 .tab3>b{width:1.75rem;height:1.75rem;font-size:1rem}
+  .ent .tabs3 .tab3 .tt{font-size:1rem}
+  .ent .bulk.entries-fill-go:not(:has(.go)){display:none}
+}
