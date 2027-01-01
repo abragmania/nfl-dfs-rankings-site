@@ -3,17 +3,18 @@
 // public/js/panel.js (initials, ratingTier, gradeBoxHtml, heightFromInches, draftLine, bioRowHtml), a read-only copy
 // under D6 as amended 2026-10-18; the markup and class names are this app's own. Every figure here is either from
 // this app's board row or from NFLDepthCharts, and the source line says which and as of when (router, Data rules).
-import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=0e6b1093f0";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=0e6b1093f0";
-import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=0e6b1093f0";
-import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=0e6b1093f0";
-import { refusalNoteHtml } from "./limit-box.js?v=0e6b1093f0";
-import { crossedNoteHtml } from "./limit-cross.js?v=0e6b1093f0";
-import { gameLogTableHtml } from "./player-card-log.js?v=0e6b1093f0";
-import { twogunCallsOut } from "./out.js?v=0e6b1093f0";
-import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=0e6b1093f0";
+import { escapeHtml, money, dec1, dec2, pct1, localStamp, textColourFor, logoFor } from "./format.js?v=d7fb32a546";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=d7fb32a546";
+import { opponentLabel, statusTagsHtml, lineupOutTagHtml, TG_COLUMNS } from "./table.js?v=d7fb32a546";
+import { LOCK_ICON, EXCLUDE_ICON } from "./look-row.js?v=d7fb32a546";
+import { refusalNoteHtml } from "./limit-box.js?v=d7fb32a546";
+import { crossedNoteHtml } from "./limit-cross.js?v=d7fb32a546";
+import { gameLogTableHtml } from "./player-card-log.js?v=d7fb32a546";
+import { twogunCallsOut } from "./out.js?v=d7fb32a546";
+import { bumpStepsOf, bumpPctText } from "./bump-control.js?v=d7fb32a546";
 
-const dash = "—";
+/** A missing figure's place: two plain words, never a bare dash. */
+const none = (words = "no number") => `<span class="pc-none">${words}</span>`;
 
 function initialsOf(name) {
   const parts = String(name ?? "")
@@ -71,7 +72,9 @@ export function bioLineHtml(bio, rating = null) {
     ["Experience", exp],
     ["Draft", draftText(bio.draft) === null ? null : `Drafted ${draftText(bio.draft)}`],
   ];
-  return `<div class="pc-bio">${parts.map(([label, v]) => `<span title="${label}">${v == null ? dash : escapeHtml(v)}</span>`).join("")}${madden}</div>`;
+  const held = parts.filter(([, v]) => v != null); // a fact the file does not hold is left out, not marked
+  if (!held.length && !madden) return "";
+  return `<div class="pc-bio">${held.map(([label, v]) => `<span title="${label}">${escapeHtml(v)}</span>`).join("")}${madden}</div>`;
 }
 
 /** The Madden rating (D64) as plain words for the height line: the number, the rank among his position, and on hover which weekly update it is. */
@@ -246,10 +249,11 @@ const isShowdownRow = (row) => row?.cptSalary !== undefined && row?.ownFlex !== 
 const cell = (label, value, title = "") =>
   `<div class="pc-fig"${title ? ` title="${escapeHtml(twelveHour(title))}"` : ""}><span class="pc-fig-label">${label}</span><span class="pc-fig-value">${value}</span></div>`;
 
-const numText = (v, text) => (typeof v === "number" && Number.isFinite(v) ? text(v) : dash);
+const numText = (v, text) => (typeof v === "number" && Number.isFinite(v) ? text(v) : none());
+const salText = (v) => (v == null || Number.isNaN(v) ? none() : money(v));
 const valueCell = (row) => cell("Val", numText(row.value, dec2), "Val: projection per $1,000 of salary");
 
-/** A classic row's TwoGun figures as the pool prints them; a figure the board does not hold is a dash, never 0. */
+/** A classic row's TwoGun figures as the pool prints them; a figure the board does not hold reads `no number`, never 0. */
 function extraFigures(row) {
   return TG_COLUMNS.map((c) =>
     cell(c.key === "tgMed" ? "Median" : c.label, numText(row.tg?.[c.field], dec1), c.title),
@@ -268,19 +272,19 @@ function figuresHtml(row, src) {
   const showdown = isShowdownRow(row);
   const own = showdown ? row.ownFlex : row.own;
   const lead = [
-    cell("Proj", row.proj == null ? "no proj" : dec1(row.proj), row.projNote || src.proj),
-    cell("Sal", money(row.salary), src.sal), // optimizer standard D1: Sal, Proj, Own; the Captain seat's wear CPT
+    cell("Proj", row.proj == null ? none("no proj") : dec1(row.proj), row.projNote || src.proj),
+    cell("Sal", salText(row.salary), src.sal), // optimizer standard D1: Sal, Proj, Own; the Captain seat's wear CPT
     showdown ? "" : valueCell(row),
-    cell("Own", pct1(own) ?? dash, own == null ? "No source has published ownership for him" : src.own),
+    cell("Own", pct1(own) ?? none(), own == null ? "No source has published ownership for him" : src.own),
   ].join("");
   const captain = showdown
     ? `<div class="pc-lead pc-lead-cpt">${[
         cell(
           "CPT Proj",
-          row.cptProj == null ? "no proj" : dec1(row.cptProj),
+          row.cptProj == null ? none("no proj") : dec1(row.cptProj),
           `Captain: 1.5x his projection. ${src.proj}`,
         ),
-        cell("CPT Sal", money(row.cptSalary), src.sal),
+        cell("CPT Sal", salText(row.cptSalary), src.sal),
         row.ownCpt != null ? cell("CPT Own", pct1(row.ownCpt), `Captain ownership. ${src.ownCpt}`) : "",
       ].join("")}</div>`
     : "";
@@ -362,17 +366,19 @@ export function controlsHtml(c) {
       ? `${box("min", "Min %", s.min)}${box("max", "Max %", s.max)}<span class="pc-limit-note">${(s.held ?? s.locked) ? "" : crossedNoteHtml(s.min, s.max, c.parse)}</span>`
       : "";
     const name = seat ? `<span class="pc-ctl-seat">${s.label}</span>` : "";
-    // `Add to a rule` is the man's, not a seat's: on a Showdown it stands on the first line only.
+    // `Add to a rule` is the man's, not a seat's: on a Showdown it stands on the first line only, and the other line holds its place unseen so the boxes line up.
     const rule =
       c.rule && (!seat || seat === c.seats[0].kind)
         ? `<button type="button" class="pc-ctl pc-ctl-rule${c.rule.on ? " on" : ""}" data-card-act="rule" aria-pressed="${c.rule.on}" title="${c.rule.on ? "In the rule. Click to take him out" : "Add to a rule"}"><span>Add to a rule</span></button>`
-        : "";
+        : c.rule
+          ? `<span class="pc-ctl pc-ctl-ghost" aria-hidden="true">Add to a rule</span>`
+          : "";
     return `${name}${button("lock", s.locked, s.locked ? "Locked" : "Lock", LOCK_ICON, s.lockOff ?? s.excluded, lockTitle)}${button("exclude", s.excluded, s.excluded ? "Excluded" : "Exclude", EXCLUDE_ICON, s.excludeOff)}${rule}${limits}`;
   };
   const message = c.message ? `<span class="pc-ctl-msg" role="status">${escapeHtml(c.message)}</span>` : "";
   // Where `Add to a rule` put him, and the way back out.
   const added = c.rule?.on
-    ? `<div class="pc-controls pc-rule-note" role="status"><span>Added to the rule form (Build settings, Lineup rules) as ${c.rule.tested ? 'the "If" player' : "a player to raise or cut"}. It becomes a rule when you press Raise or Cut there.</span> <button type="button" class="pc-ctl" data-card-act="rule">Take him out</button></div>`
+    ? `<div class="pc-controls pc-rule-note" role="status"><span title="In the rule form (Build settings, Lineup rules) as ${c.rule.tested ? "the &quot;If&quot; player" : "a player to raise or cut"}. It becomes a rule when you press Raise or Cut there.">${c.rule.tested ? 'Added as the "If" player' : "Added to the rule form"}: press Raise or Cut there.</span> <button type="button" class="pc-ctl" data-card-act="rule">Take him out</button></div>`
     : "";
   if (!c.seats) return `<div class="pc-controls">${line(c, "")}${message}</div>${added}`;
   return `${c.seats.map((s) => `<div class="pc-controls">${line(s, s.kind)}</div>`).join("")}${message ? `<div class="pc-controls">${message}</div>` : ""}${added}`;
@@ -390,16 +396,19 @@ function withGameLine(row, game) {
   };
 }
 
-/** This week's matchup for a row: the board's opponent and line, and what his opponent's defense has allowed his position (`m`: server/playercard/matchup.js). A missing figure is a dash. */
+/** This week's matchup for a row: the board's opponent and line, and what his opponent's defense has allowed his position (`m`: server/playercard/matchup.js). A missing figure says so in words. */
 export function matchupHtml(row, m) {
   if (!row) return "";
-  const figs = [cell("Opp", escapeHtml(opponentLabel(row) || dash)), cell("Game total", tenth(row.total))];
+  const figs = [
+    cell("Opp", escapeHtml(opponentLabel(row)) || none("no opponent")),
+    cell("Game total", tenth(row.total)),
+  ];
   if (m && !m.missing) {
     figs.push(
       cell(`DK pts a game ${escapeHtml(m.opp)} allows ${escapeHtml(m.pos)}`, tenth(m.ptsPerGame)),
       cell(
         "Rank (1 = most allowed)",
-        m.rank == null ? dash : `${escapeHtml(m.rank)} of ${escapeHtml(m.teams)}`,
+        m.rank == null ? none("no rank") : `${escapeHtml(m.rank)} of ${escapeHtml(m.teams)}`,
         "Raw, not opponent-adjusted",
       ),
     );

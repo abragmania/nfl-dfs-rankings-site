@@ -3,7 +3,7 @@
    complains of), and everything the dark look sets that NBA's Navy does not define (the amber, green, red, blue, orange, the position chips, the team tints) is the dark theme's, which reads on navy as it does on
    black. Navy is a dark theme: the places that branch on `[data-theme="light"]` stay untouched and the places that assume dark (style.css `:is([data-theme="dark"], [data-theme="navy"])`) include it.
    html[data-theme] plus the class beats the earlier sheets' plain rules, so this file needs no !important. The root variables the Showdown salary and Tracked pages use are in style.css. */
-html[data-theme="navy"] .nl{--bg:#070b18;--p:#0c1224;--p2:#111a30;--ln:#1e2942;--mu:#98a1bd;--dim:#7b86a6;color-scheme:dark}
+html[data-theme="navy"] .pc-dialog,html[data-theme="navy"] .nl{--bg:#070b18;--p:#0c1224;--p2:#111a30;--ln:#1e2942;--mu:#98a1bd;--dim:#7b86a6;color-scheme:dark}
 /* The Entries screen sits outside .nl and carries its own copy of the look's palette (entries.css). */
 html[data-theme="navy"] .ent{--bg:#070b18;--p:#0c1224;--p2:#111a30;--ln:#1e2942;--mu:#98a1bd;--dim:#7b86a6;--row:#1e2942}
 html[data-theme="navy"] body.nl-page{background-color:#070b18;background-image:radial-gradient(75rem 31.25rem at 15% -10%,#18235099 0,transparent 60%),linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:auto,3rem 3rem,3rem 3rem}

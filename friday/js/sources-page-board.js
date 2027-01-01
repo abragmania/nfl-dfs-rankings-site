@@ -3,11 +3,11 @@
 // per season and week), and a Showdown game's page the same way (makeSiteShowdownApi -> site-src/site-sd-sources.js, per game); nothing is sent to
 // a server. A slate or game whose inputs were not published, and sample data, get the read-only page built from the board it already holds
 // (selectionFromBoard). Also the names a source gave that matched nobody on the slate (D27), which the rows show as a small expander.
-import { escapeHtml } from "./format.js?v=00eb19abf4";
-import { activeSlateRows } from "./state.js?v=00eb19abf4";
-import { slateTeamSet, unmatchedPartsHtml } from "./unmatched.js?v=00eb19abf4";
-import { sourceIsTicked } from "./sources-page-html.js?v=00eb19abf4";
-import { SHORT_LABEL } from "./source-labels.js?v=00eb19abf4";
+import { escapeHtml } from "./format.js?v=bb11638d90";
+import { activeSlateRows } from "./state.js?v=bb11638d90";
+import { slateTeamSet, unmatchedPartsHtml } from "./unmatched.js?v=bb11638d90";
+import { sourceIsTicked } from "./sources-page-html.js?v=bb11638d90";
+import { SHORT_LABEL } from "./source-labels.js?v=bb11638d90";
 
 export const SAMPLE_NOTE = "This is sample data, so the sources cannot be changed here.";
 export const SHOWDOWN_SITE_NOTE =

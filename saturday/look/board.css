@@ -1,5 +1,5 @@
 /* The NFL app's own copy of NBA's server/board/board.css, pinned at NBA commit a39b37e (never a live link); every rule scoped under .nl, the look's root. Generated once; NFL's own additions are in look.css. */
-.nl{--bg:#050506;--p:#0c0c0e;--p2:#121215;--ln:#222227;--tx:#ececec;--mu:#8a8a93;--dim:#6c6c75;--am:#ffb000;--gr:#39e58c;--rd:#ff4d5e;--bl:#6aa8ff;--or:#ff8a1f}
+.pc-dialog,.nl{--bg:#050506;--p:#0c0c0e;--p2:#121215;--ln:#222227;--tx:#ececec;--mu:#8a8a93;--dim:#6c6c75;--am:#ffb000;--gr:#39e58c;--rd:#ff4d5e;--bl:#6aa8ff;--or:#ff8a1f}
 
 /* Team look (optimizer standard A20): the player list wears a much lighter tint and stripe than a lineup row (.crow.tm), so its rows read alike while scrolling and the team shows only as a small flare of colour at the left edge. */
 .nl tr.team{background:linear-gradient(90deg,color-mix(in srgb,var(--t1) 3%,transparent) 0,transparent 7.5rem)}

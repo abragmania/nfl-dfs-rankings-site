@@ -1,9 +1,9 @@
 // The checks on an uploaded DraftKings salary file, one copy for the app's two upload routes (server/app-upload.js, server/showdown/routes.js), the public site's browser
 // (site-src/site-pull.js, before anything is sent) and the cloud job (tools/cloud_upload.mjs, before anything is saved). Pure: no disk, no network, so the browser loads it
 // as it is (tools/publish.mjs enginePlan). A file is refused only as the app refuses it; dates and kickoffs are taken as the file writes them (D13, D30).
-import { detectSlateType } from "./slate-type.js?v=00eb19abf4";
-import { parseSalaries } from "./parse-salaries.js?v=00eb19abf4";
-import { parseShowdownSalaries } from "../showdown/parse-file.js?v=00eb19abf4";
+import { detectSlateType } from "./slate-type.js?v=bb11638d90";
+import { parseSalaries } from "./parse-salaries.js?v=bb11638d90";
+import { parseShowdownSalaries } from "../showdown/parse-file.js?v=bb11638d90";
 
 /** The largest salary file taken, in the app and from the site. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;

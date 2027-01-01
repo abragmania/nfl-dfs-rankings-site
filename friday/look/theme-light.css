@@ -1,6 +1,6 @@
 /* The NFL app's own copy of NBA's server/board/theme-light.css, pinned at NBA commit a39b37e (never a live link); every rule scoped under .nl, the look's root. Generated once; NFL's own additions are in look.css. */
 /* The light look (optimizer standard D11, theme.js). board.css is written for dark: the shared colours change here, and the colours it spells out as dark-only tints are overridden below. */
-html[data-theme="light"] .nl{--bg:#f4f4f1;--p:#ffffff;--p2:#ecece8;--ln:#c9c9c2;--tx:#17171a;--mu:#55555c;--dim:#66666d;--am:#9a5b00;--gr:#0d7a44;--rd:#c21f30;--bl:#1f5fbf;--or:#b85c00;background-color:var(--bg);background-image:none;color:var(--tx)}
+html[data-theme="light"] .pc-dialog,html[data-theme="light"] .nl{--bg:#f4f4f1;--p:#ffffff;--p2:#ecece8;--ln:#c9c9c2;--tx:#17171a;--mu:#55555c;--dim:#66666d;--am:#9a5b00;--gr:#0d7a44;--rd:#c21f30;--bl:#1f5fbf;--or:#b85c00;background-color:var(--bg);background-image:none;color:var(--tx)}
 
 html[data-theme="light"] .nl .opt .slot.pick:hover{background-color:#0000000a}
 html[data-theme="light"] .nl td{border-bottom-color:#e3e3dd}
