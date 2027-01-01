@@ -2,7 +2,7 @@
 // turned from spots to saved lineups; ARCHIVE.md "Monday 11-23 complaints" item 7). Pure: the wire (entries-wire.js) holds the
 // selection and the one-step undo. A bulk fill is a hand pick of every row it fills (D75: the planner never proposes over it), and a
 // row whose contest already holds the lineup is skipped and named, never silently dropped (G62).
-import { lineupBlockedFor, groupByContest, heldLineupKeys } from "./entries-plan.js?v=3f6aa19611";
+import { lineupBlockedFor, groupByContest, heldLineupKeys, plural } from "./entries-plan.js?v=07c0a4b108";
 
 /** The ids from `from` to `to` inclusive, in row order, whichever is first; just `to` when `from` is not a row (shift-click). */
 export function rangeBetween(rowIds, from, to) {
@@ -152,19 +152,44 @@ export function numberRows({
   );
 }
 
-/** The sentence after a bulk fill: what was written and what was skipped, each skipped row named by its contest's screen name
- *  (groupByContest displayName, review finding 6 of 11-23) and Entry ID, and a skipped row left empty said so (G62). */
-export function bulkSentence(label, r, entries) {
-  const nameOf = new Map(
-    groupByContest(entries).flatMap((g) => g.entries.map((e) => [String(e.entryId), g.displayName])),
+/** The sentences after a bulk fill: what was written, what was skipped and which untouched row lost its suggestion, each row
+ *  named by its contest's screen name (groupByContest displayName, review finding 6 of 11-23) and its place, and a skipped row
+ *  left empty said so (G62). `kind`: "fill" (`lineupId` is the lineup given) or "number". `before` and `after`: the suggestions
+ *  { entryId: lineupId } on either side of the fill. `labelOf(lineupId)`: the lineup's name on screen. */
+export function bulkSentence(kind, r, entries, { lineupId = null, labelOf = String, before = {}, after = {} } = {}) {
+  const rows = new Map(
+    groupByContest(entries).flatMap((g) =>
+      g.entries.map((e, i) => [
+        String(e.entryId),
+        { contest: g.contestId, name: `${g.displayName}, Entry ${i + 1} of ${g.entries.length}` },
+      ]),
+    ),
   );
-  const head = `${label}: ${r.done.length} ${r.done.length === 1 ? "row" : "rows"} set`;
-  if (!r.skipped.length) return `${head}.`;
-  const named = r.skipped
-    .map(
-      (s) =>
-        `${nameOf.get(s.entryId) ?? "Contest"} ${s.entryId}${s.cleared ? " (now empty: its old lineup went to another row of the contest)" : ""}`,
-    )
-    .join("; ");
-  return `${head}; ${r.skipped.length} skipped because ${r.skipped.length === 1 ? "its" : "their"} contest already has that lineup: ${named}.`;
+  const count = plural(r.done.length, "entry", "entries");
+  const parts = [kind === "number" ? `Numbered ${count} in order.` : `Gave ${labelOf(lineupId)} to ${count}.`];
+  if (r.skipped.length) {
+    const named = r.skipped
+      .map(
+        (s) =>
+          `${rows.get(s.entryId).name}${s.cleared ? ", now empty: its old lineup went to another row of the contest" : ""}`,
+      )
+      .join("; ");
+    const what = kind === "number" ? "the lineup" : labelOf(lineupId);
+    // Many skipped rows are counted per contest, never listed one by one (a wall of one contest's name nine times, 12-31).
+    const many = r.skipped.length > 2 && !r.skipped.some((x) => x.cleared);
+    const perContest = new Map();
+    for (const x of r.skipped) {
+      const c = rows.get(x.entryId).name.replace(/, Entry \d+ of \d+$/, "");
+      perContest.set(c, (perContest.get(c) ?? 0) + 1);
+    }
+    const counted = [...perContest].map(([c, n]) => `${n} in ${c}`).join("; ");
+    parts.push(`Skipped ${r.skipped.length} (${many ? counted : named}): that contest already has ${what}.`);
+  }
+  for (const [id, had] of Object.entries(before)) {
+    if (after[id] != null || r.done.includes(id)) continue;
+    const row = rows.get(id);
+    const given = r.done.some((d) => rows.get(d).contest === row.contest && String(r.assign[d]) === String(had));
+    parts.push(`${row.name} lost its suggestion of ${labelOf(had)}${given ? ": that contest now has it" : ""}.`);
+  }
+  return parts.join(" ");
 }

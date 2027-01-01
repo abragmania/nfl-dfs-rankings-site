@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=3dd7c4cf15";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=d44bbd8546";
 import {
   rangeTick,
   clearContest,
@@ -14,8 +14,8 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=3dd7c4cf15";
-import { effectiveAssignments, groupByContest, classifyContest } from "./entries-plan.js?v=3dd7c4cf15";
+} from "./entries.js?v=d44bbd8546";
+import { effectiveAssignments, groupByContest, classifyContest, plural } from "./entries-plan.js?v=d44bbd8546";
 import {
   FILL_DEFAULT,
   handPick,
@@ -26,11 +26,11 @@ import {
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
-} from "./entries-fill.js?v=3dd7c4cf15";
-import { createEntriesStorage } from "./entries-storage.js?v=3dd7c4cf15";
-import { createScreenBindings } from "./entries-wire-screen.js?v=3dd7c4cf15";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=3dd7c4cf15";
-import { store } from "./state.js?v=3dd7c4cf15";
+} from "./entries-fill.js?v=d44bbd8546";
+import { createEntriesStorage } from "./entries-storage.js?v=d44bbd8546";
+import { createScreenBindings } from "./entries-wire-screen.js?v=d44bbd8546";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=d44bbd8546";
+import { store } from "./state.js?v=d44bbd8546";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 
@@ -202,6 +202,7 @@ export function createEntriesWire(config = {}) {
     store.storePicks(fileOf(fileName), ent.assign[fileName]);
     store.storeKeep(fileName, ent.fill[fileName]?.keep); // 🔵 2026-10-17 (F1): a hand pick, Clear or Confirm may have changed the kept rows too
     delete ent.results[fileName]; // the old answer was about different picks
+    ent.msg = null; // and the message was about the action before this one
     delete ent.undo[fileName]; // review finding 3 of 11-23: a bulk fill's Undo is gone once anything else changes the picks or kept rows
     refresh();
   }
@@ -231,6 +232,7 @@ export function createEntriesWire(config = {}) {
     const s = (ent.fill[fileName] ??= { ...FILL_DEFAULT });
     s.dismissed = false;
     s.prior = null;
+    ent.msg = null; // the rows are about to change
     return s;
   }
 
@@ -283,6 +285,7 @@ export function createEntriesWire(config = {}) {
     if (typeof data.file === "string" && data.file) {
       ent.active = data.file; // a fresh file opens at step 2 (NBA: a first upload starts at tab 1 of its rows)
       ent.screen = "entries";
+      ent.msg = null;
     }
     if (key !== null && ent.weekKey === key) await loadFiles(key);
     // notRead (G62): the server's "rows not read" line for the file, or null; the header's status line repeats it.
@@ -323,6 +326,7 @@ export function createEntriesWire(config = {}) {
     if (!payload) return;
     const key = ent.weekKey;
     ent.busyFile = fileName;
+    ent.msg = null;
     delete ent.results[fileName];
     refresh();
     let result;
@@ -418,12 +422,26 @@ export function createEntriesWire(config = {}) {
       const g = groupByContest(f?.entries).find((x) => x.contestId === btn.dataset.contest);
       if (!g) return;
       const o = (ent.classes[file] ??= {});
+      const classes = { ...o };
+      const was = o[g.contestId] ?? classifyContest(g.contestName);
       if (btn.dataset.class === classifyContest(g.contestName))
         delete o[g.contestId]; // back to the automatic call
       else o[g.contestId] = btn.dataset.class;
       store.storeClasses(file, ent.classes[file]);
-      fillOf(file);
+      const { keep } = fillOf(file);
       delete ent.undo[file]; // review finding 3 of 11-23: a class move ends the bulk fill's Undo
+      // The contest leaves the tab on show, so where it went is said, with an Undo for the move.
+      if (btn.dataset.class !== was) {
+        const tabName = (cls) => (cls === "cash" ? "Cash" : "GPP");
+        const { displayName, entries } = g;
+        ent.undo[file] = {
+          assign: { ...(ent.assign[file] ?? {}) },
+          keep: keep ? new Set(keep) : null,
+          classes,
+          text: `Moved ${displayName} to the ${tabName(btn.dataset.class)} tab (${plural(entries.length, "entry", "entries")}).`,
+          undone: `Undone: ${displayName} is back in the ${tabName(was)} tab.`,
+        };
+      }
       refresh();
     });
     on("input[data-fill='overwrite']", "change", (box) => {
@@ -441,6 +459,7 @@ export function createEntriesWire(config = {}) {
       const now = fillNow(file);
       if (!now) return;
       ent.fill[file] = fillClassPreset(ent.fill[file], now.model, btn.dataset.class, true); // scoped: the other tab's ticks stay (Adam 2026-10-18)
+      ent.msg = null;
       refresh();
     });
     on("[data-action='entries-fill-confirm']", "click", (btn) =>
@@ -458,6 +477,7 @@ export function createEntriesWire(config = {}) {
       ent.fill[file] = reproposeFill(ent.fill[file], picks); // the "(leave as is)" rows open again; hand picks stay (Adam 2026-10-18)
       store.storeKeep(btn.dataset.file, ent.fill[btn.dataset.file]?.keep); // 🔵 2026-10-17 (F1): the stored key follows the new keep
       delete ent.undo[file]; // review finding 3 of 11-23: the kept rows changed, so the bulk fill's Undo is gone
+      ent.msg = null;
       refresh();
     });
   }
@@ -490,6 +510,7 @@ export function createEntriesWire(config = {}) {
       btn.addEventListener("click", () => {
         ent.tab[btn.dataset.file] = btn.dataset.tab === "cash" ? "cash" : "gpp";
         delete ent.sel[btn.dataset.file]; // a selection belongs to the tab it was made in
+        ent.msg = null;
         refresh();
       });
     });
@@ -506,6 +527,8 @@ export function createEntriesWire(config = {}) {
     ent,
     fillNow,
     fileOf,
+    fillOf,
+    storeClasses: (file, classes) => store.storeClasses(file, classes),
     refresh,
     picksChanged,
     doUpload,

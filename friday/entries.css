@@ -136,7 +136,7 @@ html[data-theme="light"] .ent .go{color:#fff}html[data-theme="light"] .ent .go:d
 .ent .entries-take-l{font:500 0.6875rem "JetBrains Mono";color:var(--mu);display:inline-flex;align-items:center;gap:0.25rem;white-space:nowrap}
 .ent .spsel{width:100%;font-size:0.75rem;font-weight:700}
 .ent .spsel.un{border:0.0938rem solid var(--rd2);color:var(--txt-rd);background:var(--tint-rd)}
-.ent .entries-tag{font:700 0.6875rem "JetBrains Mono";white-space:nowrap}
+.ent .entries-tag{font:700 0.6875rem "JetBrains Mono";white-space:nowrap}.ent .entries-tag.entries-tag-wrong{white-space:normal}
 .ent .noteR{color:#ff7a88}.ent .noteA{color:var(--am)}.ent .noteG{color:var(--hl)}
 html[data-theme="light"] .ent .noteR{color:var(--rd2)}
 .ent .newbar{padding:0.625rem 0.875rem;font:500 0.8125rem "Space Grotesk"}.ent .newbar.red{border-top:1px solid var(--rd2);background:var(--tint-rd);color:var(--txt-rd)}
@@ -218,3 +218,6 @@ html[data-theme="light"] .ent .tile.am{color:#fff}html[data-theme="light"] .ent 
 .ent .bulk .red:hover{color:var(--rd);border-color:var(--rd)}
 .ent .er>:nth-child(4){padding-left:0.75rem}
 @media (max-width:599px){.ent .tabs3>button.go{align-self:stretch;height:2.75rem}.ent .er>:nth-child(4){padding-left:0}}
+/* The capped Entries panel sits in the middle of a wide window, as the Optimizer does, and the lineup picker shows its whole line. */
+@media (min-width:1181px){.ent{margin-left:auto;margin-right:auto}}
+@media (min-width:600px){.ent .bulk .entries-bulk-lineup{width:31rem;max-width:45vw}}

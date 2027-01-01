@@ -116,3 +116,5 @@ html body #classic-header .top #top-slates { overflow: visible; }
   html body:not([data-view="showdown"]) #classic-header .top .data-grp { margin-left: 0; }
   html body #classic-header .top :is(.tab-grp:not(.big) .tab-btn, .data-grp .tab-btn, .tg-mode-btn) { font-size: 0.75rem !important; font-weight: 600 !important; }
 }
+/* The tab he is on is lit on every page, small tabs as the big ones (in-use pass 12-31: on Entries, Sources and Injuries nothing in the header said where he was). */
+html body :is(#classic-header, #sd-header) .tab-btn.active { background: #ffb000 !important; color: #111 !important; border-color: #ffb000 !important; }

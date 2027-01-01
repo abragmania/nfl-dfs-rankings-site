@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=3f6aa19611";
+import { escapeHtml } from "./format.js?v=07c0a4b108";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -24,8 +24,9 @@ import {
   classifyContest,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=3f6aa19611";
-import { lineupLabel } from "./lineup-tags.js?v=3f6aa19611";
+  lineupModeOf,
+} from "./entries-plan.js?v=07c0a4b108";
+import { lineupLabel } from "./lineup-tags.js?v=07c0a4b108";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -45,9 +46,8 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=3f6aa19611";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=3f6aa19611";
-import { sourceName } from "./source-labels.js?v=3f6aa19611";
+} from "./entries-fill.js?v=07c0a4b108";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=07c0a4b108";
 import {
   barHtml,
   downloadBtnHtml,
@@ -57,7 +57,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=3f6aa19611";
+} from "./entries-screen.js?v=07c0a4b108";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -338,13 +338,17 @@ export function entryRowHtml(
   const heldLabel = held ? nameOf(held, extra?.numbers) : "";
   // 👁 2026-10-17: the tag cell is a fixed width and says only the state; the picker beside it shows the lineup.
   // NBA's row notes (lsw-maps.js entryRow): amber for a suggestion waiting, red for a row with no lineup, muted for the rest.
+  // A hand pick may put a Cash lineup in a GPP contest; it is allowed and said on the row.
+  const cashInGpp = extra?.cls === "gpp" && held && lineupModeOf(held) === "cash";
   const tag = proposed
     ? `<span class="entries-tag entries-tag-proposed noteA" title="Not written until you confirm the suggestions">suggested</span>`
-    : set
-      ? `<span class="entries-tag entries-tag-assigned noteG" title="${escapeHtml(heldLabel)}">${holds.hand ? "set by you" : "confirmed"}</span>`
-      : extra?.kept
-        ? `<span class="entries-tag entries-tag-kept muted" title="${escapeHtml(`Left as DraftKings has it; "${extra.reopen}" opens it again`)}">left as in the file</span>`
-        : `<span class="entries-tag noteR">No lineup assigned</span>`;
+    : cashInGpp
+      ? `<span class="entries-tag entries-tag-wrong noteA" title="${escapeHtml(heldLabel)}">Cash lineup in a GPP contest</span>`
+      : set
+        ? `<span class="entries-tag entries-tag-assigned noteG" title="${escapeHtml(heldLabel)}">${holds.hand ? "set by you" : "confirmed"}</span>`
+        : extra?.kept
+          ? `<span class="entries-tag entries-tag-kept muted" title="${escapeHtml(`Left as DraftKings has it; "${extra.reopen}" opens it again`)}">left as in the file</span>`
+          : `<span class="entries-tag noteR">No lineup assigned</span>`;
   const none = !proposed && !set && !extra?.kept;
   const sel = Boolean(extra?.sel);
   const id = escapeHtml(entry.entryId);
@@ -404,10 +408,7 @@ export function resultHtml(result) {
   if (result.done) parts.push(`<div class="msg ok entries-quiet">${escapeHtml(result.done)}</div>`);
   if (skipped.length) parts.push(skippedHtml(skipped, Boolean(result.name)));
   for (const w of loose(result.warnings)) parts.push(`<div class="msg warn entries-quiet">${escapeHtml(w)}</div>`);
-  if (result.stale?.length)
-    parts.push(
-      `<div class="msg warn entries-quiet">Served from a saved copy: ${escapeHtml(result.stale.map((id) => sourceName(id)).join(", "))}.</div>`,
-    );
+  // `result.stale` names the board's sources, not anything about the entries file, so it is not said here (a stale injury report comes as a warning).
   return parts.join("");
 }
 
@@ -436,6 +437,7 @@ function rowsHtml(groups, s) {
       sel: sel.has(String(e.entryId)),
       ...(m
         ? {
+            cls: m.classes[g.contestId],
             proposedId: m.proposals[e.entryId],
             numbers: m.numbers,
             proposals: m.proposals,

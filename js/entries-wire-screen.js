@@ -1,11 +1,12 @@
 // The Entries screen's own controls, NBA's way (NBA lsw-main.js onClick: go, pick, pickGroup, pickAll, selectUnmapped, fill,
 // numberInOrder, undoFill, resetEntries, dismissMsg and the drop; ARCHIVE.md "Monday 11-23 complaints" item 7). Split from
 // entries-wire.js for size; createEntriesWire hands in its state and its own functions, so one tab's controls never reach another's.
-import { FILL_DEFAULT } from "./entries-fill.js?v=60042bfe78";
-import { effectiveAssignments, rowHolds } from "./entries-plan.js?v=60042bfe78";
-import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence } from "./entries-bulk.js?v=60042bfe78";
+import { FILL_DEFAULT } from "./entries-fill.js?v=cf6dbc06ba";
+import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=cf6dbc06ba";
+import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence } from "./entries-bulk.js?v=cf6dbc06ba";
+import { lineupLabel } from "./lineup-tags.js?v=cf6dbc06ba";
 
-/** `d`: { ent, fillNow(file), fileOf(file), refresh(), picksChanged(file), doUpload(file), getFileContext() }. Returns { bindSelect, bindScreen }. */
+/** `d`: { ent, fillNow(file), fileOf(file), fillOf(file), storeClasses(file, classes), refresh(), picksChanged(file), doUpload(file), getFileContext() }. Returns { bindSelect, bindScreen }. */
 export function createScreenBindings(d) {
   const { ent } = d;
 
@@ -97,25 +98,36 @@ export function createScreenBindings(d) {
     const lineup = list.find((l) => String(l.id) === startId);
     const r = kind === "number" ? numberRows({ ...base, list, startId }) : fillRows({ ...base, lineup });
     if (r.unknown || r.short) {
+      delete ent.undo[fileName]; // an earlier action's Undo bar would read as this press's
+      const rows = plural(ids.length, "row", "rows");
       ent.msg = {
         kind: "warn",
         text: r.short
-          ? `There ${r.short === 1 ? "is 1 lineup" : `are ${r.short} lineups`} too few: ${ids.length} rows from that lineup need ${ids.length} lineups and only ${r.have} follow it. Nothing was changed.`
+          ? `There ${r.short === 1 ? "is 1 lineup" : `are ${r.short} lineups`} too few: ${rows} from that lineup ${ids.length === 1 ? "needs" : "need"} ${plural(ids.length, "lineup", "lineups")} and only ${r.have} ${r.have === 1 ? "is" : "are"} listed from it. Nothing was changed.`
           : "Pick a lineup from the list first.",
       };
       return d.refresh();
     }
-    const label =
-      kind === "number" ? `Numbered ${ids.length} rows in order` : `Filled ${ids.length} rows with one lineup`;
     const undo = {
       assign: { ...(ent.assign[fileName] ?? {}) },
       keep: s.keep ? new Set(s.keep) : null,
-      text: bulkSentence(label, r, t.f.entries),
     };
     ent.assign[fileName] = r.assign;
     s.keep = r.keep;
     ent.sel[fileName] = new Set();
-    ent.msg = r.skipped.length ? { kind: "warn", text: undo.text } : null; // G62: a skipped row is named where Adam looks
+    const m = t.now.model;
+    const nameOf = m.lineupLabelOf ?? lineupLabel;
+    // The sentence is drawn once, in the Undo bar; it names what was skipped (G62) and any suggestion this fill took away.
+    undo.text = bulkSentence(kind, r, t.f.entries, {
+      lineupId: startId,
+      labelOf: (id) =>
+        nameOf(
+          t.now.lineups.find((l) => String(l.id) === String(id)),
+          m.numbers,
+        ),
+      before: m.proposals,
+      after: d.fillNow(fileName).model.proposals,
+    });
     d.picksChanged(fileName); // drops any older undo (review finding 3 of 11-23), so this fill's is set after it
     ent.undo[fileName] = undo;
     d.refresh();
@@ -129,9 +141,15 @@ export function createScreenBindings(d) {
       if (!u) return;
       ent.assign[file] = u.assign;
       (ent.fill[file] ??= { ...FILL_DEFAULT }).keep = u.keep;
+      if (u.classes) {
+        ent.classes[file] = u.classes;
+        d.storeClasses(file, u.classes);
+        d.fillOf(file); // the suggestions start afresh, as after the move itself
+      }
       delete ent.undo[file];
-      ent.msg = { kind: "ok", text: "Undone: every row has the lineup it had before." };
-      d.picksChanged(file);
+      d.picksChanged(file); // clears the message, so this one is set after it
+      ent.msg = { kind: "ok", text: u.undone ?? "Undone: every row has the lineup it had before." };
+      d.refresh();
     });
     on("entries-reset", (btn) => {
       const file = btn.dataset.file;
@@ -153,8 +171,9 @@ export function createScreenBindings(d) {
       ent.fill[file] = { ...FILL_DEFAULT };
       delete ent.undo[file];
       delete ent.sel[file];
-      ent.msg = { kind: "ok", text: "Reset: no row has a lineup now; the suggestions are back." };
       d.picksChanged(file);
+      ent.msg = { kind: "ok", text: "Reset: no row has a lineup now; the suggestions are back." };
+      d.refresh();
     });
   }
 
@@ -166,9 +185,11 @@ export function createScreenBindings(d) {
         .forEach((node) => node.addEventListener("click", () => fn(node)));
     on("entries-go", (btn) => {
       ent.screen = ["upload", "entries", "export"].includes(btn.dataset.screen) ? btn.dataset.screen : "entries";
+      ent.msg = null;
       d.refresh();
     });
     on("entries-open-file", (btn) => {
+      ent.msg = null;
       ent.active = btn.dataset.file;
       ent.screen = "entries";
       d.refresh();
