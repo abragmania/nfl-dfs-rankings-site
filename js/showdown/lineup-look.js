@@ -2,10 +2,10 @@
 // (lineup-slots.js, D81) and the saved rows (lineup-card.js teamColours / teamColourStyle, team-palette.js slatePalette) wear, and the controls laid out in
 // two rows. Markup helpers only; lineup.js owns the lineup. No colour scale of its own: the palette is classic's, built for the two teams of the game on
 // screen so they always read apart.
-import { escapeHtml } from "../format.js?v=f176b5f0d4";
-import { slatePalette } from "../team-palette.js?v=f176b5f0d4";
-import { workHeadHtml } from "../look-row.js?v=f176b5f0d4";
-import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=f176b5f0d4"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
+import { escapeHtml } from "../format.js?v=a5a574ad70";
+import { slatePalette } from "../team-palette.js?v=a5a574ad70";
+import { workHeadHtml } from "../look-row.js?v=a5a574ad70";
+import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=a5a574ad70"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
 
 const palettes = new Map(); // "DAL,GB" to its palette (one entry per game viewed in this page's life, each a small palette of two teams, so it grows slowly and is not pruned)
 

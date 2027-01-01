@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=f176b5f0d4";
-import { teamLogoHtml } from "./player-row.js?v=f176b5f0d4";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=f176b5f0d4";
-import { STATUS_INFO } from "./table.js?v=f176b5f0d4";
+import { escapeHtml } from "./format.js?v=a5a574ad70";
+import { teamLogoHtml } from "./player-row.js?v=a5a574ad70";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=a5a574ad70";
+import { STATUS_INFO } from "./table.js?v=a5a574ad70";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([

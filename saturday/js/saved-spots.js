@@ -5,8 +5,8 @@
 //     nameOf(lineup), post({ set, expect }) -> the server's answer, setLineups(list), redraw(), readEntries() -> { inPlay, file } | { none: true } (throws: unreadable) }.
 // The decisions are spots-core.js's; this file draws them and sends each change once, waiting for the server's answer (never shown before it).
 // G64: the main view holds the chips, the Spot filter and Assign in order; the entries file's spot counts and anything unreadable sit at the foot.
-import { escapeHtml } from "./format.js?v=9e02d4304e";
-import { remPx } from "./rem-scale.js?v=9e02d4304e";
+import { escapeHtml } from "./format.js?v=6b2fabdb0f";
+import { remPx } from "./rem-scale.js?v=6b2fabdb0f";
 import {
   spotHolders,
   spotOf,
@@ -24,8 +24,8 @@ import {
   spotRangeText,
   spotClassOf,
   inPlayOf as countsOf,
-} from "./spots-core.js?v=9e02d4304e";
-import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=9e02d4304e";
+} from "./spots-core.js?v=6b2fabdb0f";
+import { groupByContest, effectiveClasses, restoreClasses, classesStorageKey } from "./entries-plan.js?v=6b2fabdb0f";
 
 const fresh = () => ({
   key: null,
@@ -431,7 +431,11 @@ export function placeSpotMenu(root) {
   const m = root?.querySelector?.(".spmenu");
   if (!m?.getBoundingClientRect || typeof window === "undefined") return;
   if (window.matchMedia?.(DESKTOP_SAVED_QUERY).matches) {
-    m.classList.remove("up");
+    m.classList.remove("up", "side-left");
+    // The main slate's menu opens beside its card (look.css), over the next one; on the last card of a row that would leave the window, so it opens to the left.
+    const card = m.closest(".lc");
+    if (card && card.getBoundingClientRect().right + m.offsetWidth + remPx(4) > document.documentElement.clientWidth)
+      m.classList.add("side-left");
     // after the redraw has put the scroll back where it was
     window.requestAnimationFrame(() => m.scrollIntoView({ block: "nearest" }));
     return;

@@ -1,10 +1,10 @@
 // The Showdown Lineups tab's markup (Adam 2026-11-05, copied from the NBA optimizer's Lineups screen): the control bar, then Recently generated (every kept build, newest first, each under its
 // header) or Saved (this game's saved lineups), each with the exposure table in a narrow column on the left and the cards on the right. What the cards and the exposure table show is the
 // Showdown's own, drawn by optimizer-view.js (cardHtml, exposureHtml) and lineup-saved.js (the saved card): only where they sit is new. Markup only; lineups-screen.js keeps the state and the wiring.
-import { escapeHtml } from "../format.js?v=9e02d4304e";
-import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=9e02d4304e";
-import { optNotesHtml, bendsLineHtml, unmetLineHtml } from "../lineup.js?v=9e02d4304e";
-import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=9e02d4304e";
+import { escapeHtml } from "../format.js?v=6b2fabdb0f";
+import { cardHtml, exposureHtml, provenanceText, provenanceTitle } from "./optimizer-view.js?v=6b2fabdb0f";
+import { optNotesHtml, bendsLineHtml, unmetLineHtml } from "../lineup.js?v=6b2fabdb0f";
+import { boardIndex, sdPlayersOf, sdPersonsOf, sdSetKey } from "./optimizer-state.js?v=6b2fabdb0f";
 import {
   sameMatches,
   sameTagHtml,
@@ -13,17 +13,17 @@ import {
   starCounts,
   starStripHtml,
   staleNoteHtml,
-} from "../lineup-card-marks.js?v=9e02d4304e"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
-import { pullFacts } from "../pull-known.js?v=9e02d4304e";
-import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=9e02d4304e";
-import { dkDownloadHtml } from "../dk-lineup-ui.js?v=9e02d4304e";
-import { numberLineups } from "../lineup-tags.js?v=9e02d4304e";
-import { lineupModeOf } from "../lineup-cash.js?v=9e02d4304e";
-import { lineupTotals } from "../lineup-totals.js?v=9e02d4304e";
-import { statusLineHtml } from "../row-message.js?v=9e02d4304e";
-import { playerFigures } from "./lineup-meter.js?v=9e02d4304e";
-import { findRow } from "./lineup-saved.js?v=9e02d4304e";
-import { noLineHtml } from "../no-picks.js?v=9e02d4304e"; // NBA parity batch 3: the NO line under a built card's heading
+} from "../lineup-card-marks.js?v=6b2fabdb0f"; // NBA parity batch 8: "same as Cash N", the star strip, the stale-pull note
+import { pullFacts } from "../pull-known.js?v=6b2fabdb0f";
+import { filterLineups, filterBarHtml, noLineupHtml } from "../lineup-filter.js?v=6b2fabdb0f";
+import { dkDownloadHtml } from "../dk-lineup-ui.js?v=6b2fabdb0f";
+import { numberLineups } from "../lineup-tags.js?v=6b2fabdb0f";
+import { lineupModeOf } from "../lineup-cash.js?v=6b2fabdb0f";
+import { lineupTotals } from "../lineup-totals.js?v=6b2fabdb0f";
+import { statusLineHtml } from "../row-message.js?v=6b2fabdb0f";
+import { playerFigures } from "./lineup-meter.js?v=6b2fabdb0f";
+import { findRow } from "./lineup-saved.js?v=6b2fabdb0f";
+import { noLineHtml } from "../no-picks.js?v=6b2fabdb0f"; // NBA parity batch 3: the NO line under a built card's heading
 import {
   spotChipHtml,
   spotBarHtml,
@@ -32,7 +32,7 @@ import {
   spotFiltered,
   spotEmptyText,
   spotUi,
-} from "../saved-spots.js?v=9e02d4304e"; // NBA parity batch 12: Spots on Saved
+} from "../saved-spots.js?v=6b2fabdb0f"; // NBA parity batch 12: Spots on Saved
 import {
   SORT_KEYS,
   FIRST_SORT,
@@ -44,9 +44,9 @@ import {
   isSaved,
   countLineups,
   etClock,
-} from "./lineups-store.js?v=9e02d4304e";
-import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=9e02d4304e";
-import { openSetops } from "../lineup-view.js?v=9e02d4304e";
+} from "./lineups-store.js?v=6b2fabdb0f";
+import { SORT_FOLD_KEY, sortFoldHtml } from "../lineup-sort.js?v=6b2fabdb0f";
+import { openSetops } from "../lineup-view.js?v=6b2fabdb0f";
 
 export const EMPTY_RECENT = "No lineups generated yet on this game. Build from the Optimizer tab.";
 export const EMPTY_SAVED = "No saved lineups for this game yet.";
@@ -95,6 +95,9 @@ function sortButtonsHtml(sort) {
   }).join("");
 }
 
+/** The Sort group's room while Compare is on (a desktop keeps every control where it is): an empty spacer of each button's width (look.css). */
+const sortRoomHtml = () => SORT_KEYS.map((k) => `<span class="sr sr-${k.key}" aria-hidden="true"></span>`).join("");
+
 /** The lit Sort button's words, for the phone's fold line. */
 function sortWords(sort) {
   const lit = SORT_KEYS.find((k) => k.key === sort?.key) ?? SORT_KEYS.find((k) => k.key === "built");
@@ -115,8 +118,9 @@ export function controlBarHtml(ui, builds, savedCount, cmp = null, discarded = 0
       <span class="sdl-views"><button type="button" class="sdl-btn${view === "recent" ? " active" : ""}" data-sdl-view="recent">Recently generated <b>${countLineups(builds) - discarded}</b></button><button type="button" class="sdl-btn${view === "saved" ? " active" : ""}" data-sdl-view="saved">Saved <b>${savedCount}</b></button></span>${cmp?.switchHtml ?? ""}
       <input type="text" class="sdl-filter" id="sdl-text" placeholder="Filter by player..." value="${escapeHtml(ui.text)}" aria-label="Filter by player" autocomplete="off" />
       ${sortFoldHtml(openSetops.has(SORT_FOLD_KEY), cmp?.on ? null : sortWords(ui.sort), ui.mode)}
-      ${cmp?.on ? "" : `<span class="sdl-group"><span class="sdl-label">Sort</span>${sortButtonsHtml(ui.sort)}</span>`}
+      <span class="sdl-group${cmp?.on ? " off" : ""}"><span class="sdl-label">Sort</span>${cmp?.on ? sortRoomHtml() : sortButtonsHtml(ui.sort)}</span>
       <span class="sdl-group"><span class="sdl-label">Mode</span>${seg(MODES, ui.mode, "data-sdl-mode")}</span>
+      <div class="sdl-chipline"></div>
     </div>`;
 }
 

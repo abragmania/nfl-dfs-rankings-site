@@ -1364,22 +1364,22 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
 /* Recently generated, desktop (Adam 12-31: "the cells are super close together"): figures stand apart, the Filter and w/o chips ride on the toolbar
    line, the Replace question sits in the card's button row, and the card's foot words read as figures rather than grey notes. */
 @media (min-width: 1400px) and (pointer: fine) {
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .lc .crow.lead.lr:has(> .swp) {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .lc .crow.lead.lr:has(> .swp) {
     grid-template-columns: 1.625rem 1.25rem minmax(0, 1fr) 1.125rem 2.75rem 2.5rem 2.75rem;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .lc .crow.lead.lr:not(:has(> .swp)) {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .lc .crow.lead.lr:not(:has(> .swp)) {
     grid-template-columns: 1.625rem 1.25rem minmax(0, 1fr) 2.75rem 2.5rem 2.75rem;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lt-ex .ext :is(th, td).ex-fig {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-ex .ext :is(th, td).ex-fig {
     padding-left: 0.5rem;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lc .capt .lt-med,
-  html body .nl #lineups[data-lineups-view="new"] .lc .lt-read :is(.cv, .cv-dash),
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lc .capt .lt-med,
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lc .lt-read :is(.cv, .cv-dash),
   html body #sd-lineups-panel .sdl-build .lt-extra {
     color: var(--tx);
     font-size: 0.75rem;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lc .capt b .miss {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lc .capt b .miss {
     font-size: 0.875rem;
   }
 
@@ -1401,7 +1401,7 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   }
 
   html body .nl #lineups .lt-chips.in-bar,
-  html body #sd-lineups-panel #sdl-bar > .lt-chips.in-bar {
+  html body #sd-lineups-panel #sdl-bar .lt-chips.in-bar {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
@@ -1425,26 +1425,26 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   }
 
   /* A card row stays on one line: the kickoff's time goes first, then the whole stamp, then the name ends in dots (look-row.js fitCardNames). */
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1 {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .crow.lead .sn1 {
     flex-wrap: nowrap;
     overflow: hidden;
   }
   /* The name does not give way while the stamp is drawn (a fraction of a pixel drew dots beside a shown kickoff): the line runs over and is fitted. */
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1 .pn {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .crow.lead .sn1 .pn {
     flex: 0 0 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1 .gmx {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .crow.lead .sn1 .gmx {
     flex-shrink: 0;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1.nogame .pn {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .crow.lead .sn1.nogame .pn {
     flex-shrink: 1;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1.notime .gtm,
-  html body .nl #lineups[data-lineups-view="new"] .lt-cards .crow.lead .sn1.nogame .gmx {
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .crow.lead .sn1.notime .gtm,
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lt-cards .crow.lead .sn1.nogame .gmx {
     display: none;
   }
 
@@ -1495,7 +1495,7 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
     min-width: 11.125rem;
   }
   html body .nl #lineups[data-lineups-view="new"] .lt-bar [data-lt-dl="new"] {
-    min-width: 10.25rem;
+    min-width: 11.125rem;
   }
   html body #sd-lineups-panel #sdl-bar [data-sdl-save-all] {
     min-width: 11rem;
@@ -1514,7 +1514,211 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
   html body #sd-lineups-panel .opt-exp-table td.opt-exp-none {
     font-size: 0;
   }
-  html body .nl #lineups[data-lineups-view="new"] .lc .crow .so .miss {
-    font-size: 0.625rem; /* "no own" keeps its distance from the Proj figure */
+  html body .nl #lineups:is([data-lineups-view="new"], [data-lineups-view="saved"]) .lc .crow .so .miss {
+    font-size: 0.7188rem; /* the Own column's own size */
+    color: var(--mu);
+  }
+}
+
+/* Only a desktop holds the room of a sort key that is not offered, or of the Sort group on Compare; elsewhere they are not drawn. */
+@media not all and (min-width: 1400px) and (pointer: fine) {
+  .nl #lineups .lt-sort .sr,
+  .nl #lineups .lt-bar .lt-sort.off,
+  #sd-lineups-panel .sdl-bar .sdl-group.off,
+  #sd-lineups-panel .sdl-chipline {
+    display: none;
+  }
+}
+
+/* The Lineups tab, desktop: nothing moves under the pointer. */
+@media (min-width: 1400px) and (pointer: fine) {
+  .nl #lineups .lt-sort.off,
+  #sd-lineups-panel .sdl-group.off {
+    visibility: hidden;
+  }
+  /* a Sort button and the spacer that stands for it are one width */
+  .nl #lineups .lt-sort .sr,
+  #sd-lineups-panel .sdl-group .sr {
+    display: inline-block;
+    flex: none;
+  }
+  html body .nl #lineups .lt-sort :is([data-key="proj"], [data-key="geo"], .sr-w1) {
+    box-sizing: border-box;
+    width: 6.6rem;
+  }
+  html body .nl #lineups .lt-sort :is([data-key="salary"], [data-key="median"], .sr-w2) {
+    box-sizing: border-box;
+    width: 4.85rem;
+  }
+  html body .nl #lineups .lt-sort :is([data-key="own"], .sr-w3) {
+    box-sizing: border-box;
+    width: 6.15rem;
+  }
+  html body .nl #lineups .lt-sort :is([data-key="built"], .sr-w4) {
+    box-sizing: border-box;
+    width: 4rem;
+  }
+  html body .nl #lineups .lt-sort :is([data-key="label"], .sr-w5) {
+    box-sizing: border-box;
+    width: 4.4rem;
+  }
+  html body #sd-lineups-panel .sdl-group :is([data-sdl-sort="proj"], .sr-proj) {
+    box-sizing: border-box;
+    width: 6.95rem;
+  }
+  html body #sd-lineups-panel .sdl-group :is([data-sdl-sort="salary"], .sr-salary) {
+    box-sizing: border-box;
+    width: 5.2rem;
+  }
+  html body #sd-lineups-panel .sdl-group :is([data-sdl-sort="own"], .sr-own) {
+    box-sizing: border-box;
+    width: 6.5rem;
+  }
+  html body #sd-lineups-panel .sdl-group :is([data-sdl-sort="built"], .sr-built) {
+    box-sizing: border-box;
+    width: 4.3rem;
+  }
+  /* an unlit key keeps the room its arrow will take */
+  .nl #lineups .lt-sort button[data-key]:not(.on):not([data-key="built"])::after,
+  #sd-lineups-panel .sdl-group button[data-sdl-sort]:not(.active):not([data-sdl-sort="built"])::after {
+    content: " ▼";
+    visibility: hidden;
+  }
+  /* counts differ by mode: the tabs and the download keep one width */
+  .nl #lineups .lt-tabs button b {
+    display: inline-block;
+    min-width: 3ch; /* Cash can hold 100 */
+  }
+  .nl #lineups[data-lineups-view="saved"] .lt-bar [data-lt-dl="saved"] {
+    min-width: 11.125rem;
+  }
+
+  /* the exposure column is one width whatever is filtered: a long head or name ends in dots */
+  html body .nl #lineups .lt-body {
+    grid-template-columns: 38.5rem minmax(0, 1fr);
+  }
+  html body .nl #lineups .lt-exh {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html body .nl #lineups .lt-ex .ext {
+    width: 100%;
+  }
+  html body .nl #lineups .lt-ex .ext td.ex-name {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+  }
+  html body .nl #lineups .lt-ex .ext td.ex-name > .exn {
+    min-width: 0;
+  }
+  html body .nl #lineups .lt-ex .ext td.ex-name .exn > .pn {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* the chips' own face and size on the chip strip's two buttons */
+  html body :is(#lineups, #sd-lineups-panel) .lt-chips.in-bar > button.saved-lineup-btn {
+    font: inherit;
+    font-size: 0.7813rem;
+    font-weight: 700;
+  }
+
+  /* Showdown: the chips have a line of their own under the bar, kept with or without one */
+  html body #sd-lineups-panel .sdl-chipline {
+    display: flex;
+    flex-basis: 100%;
+    order: 20;
+    align-items: center;
+    height: 1.5rem;
+  }
+
+  /* The Saved view's controls */
+  .nl #lineups[data-lineups-view="saved"] .lt-tn,
+  #sd-lineups-panel .dk-count {
+    display: inline-block;
+    min-width: 15ch;
+    font-variant-numeric: tabular-nums;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > .dk-count {
+    order: 2;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-select-none"] {
+    order: 3;
+  }
+  #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-download"] {
+    order: 4;
+  }
+  html body #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-delete"] {
+    position: relative;
+    margin-left: 2rem;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--danger);
+  }
+  html body #sd-lineups-panel .sdl-bar > .dk-download > [data-action="dk-delete"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1rem;
+    border-left: 1px solid var(--ln);
+  }
+  html body :is(.nl #lineups, #sd-lineups-panel) .spbtns button:not(.on) {
+    color: var(--mu);
+  }
+  html body :is(.nl #lineups, #sd-lineups-panel) .spchip:not(.locked) {
+    border: 1px solid var(--ln);
+  }
+  html body :is(.nl #lineups, #sd-lineups-panel) .spchip .spt.none {
+    color: var(--tx);
+  }
+  /* the main slate's menu opens beside its card, clear of the rows it belongs to (saved-spots.js turns it left at the window's edge) */
+  .nl #lineups[data-lineups-view="saved"] .lt-cards .lc {
+    position: relative;
+  }
+  html body .nl #lineups[data-lineups-view="saved"] .lt-cards .lc :is(.lcb, .spw) {
+    position: static;
+  }
+  html body .nl #lineups[data-lineups-view="saved"] .spmenu {
+    top: 0.375rem;
+    bottom: auto;
+    right: auto;
+    left: calc(100% + 0.25rem);
+  }
+  html body .nl #lineups[data-lineups-view="saved"] .spmenu.side-left {
+    left: auto;
+    right: calc(100% + 0.25rem);
+  }
+
+  /* Showdown's exposure table: w/o in its own column, the head on one line, the column in view while the cards scroll (lineups-screen.js pins it when it fits) */
+  html body #sd-lineups-panel .sdl-exposure .opt-exp-name .player-cell {
+    display: flex;
+    width: 100%;
+  }
+  html body #sd-lineups-panel .sdl-exposure .opt-exp-name .opt-wo-btn {
+    margin-left: auto;
+  }
+  #sd-lineups-panel .sdl-exposure .opt-title {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html body #sd-lineups-panel .sdl-exposure.pinned {
+    position: sticky;
+    top: calc(var(--tabs-h, 0px) + var(--sdl-bar-h, 0px));
+    align-self: start;
+  }
+}
+@media (min-width: 1700px) and (pointer: fine) {
+  html body #sd-lineups-panel.nl .sdl-grid:not(.sdl-exp-closed) {
+    grid-template-columns: 43.5rem minmax(0, 1fr);
+  }
+  html body #sd-lineups-panel.nl .sdl-exposure :is(.opt-exp-box, .opt-exp-table) {
+    width: 100%;
   }
 }
