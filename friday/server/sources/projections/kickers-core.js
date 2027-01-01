@@ -1,9 +1,9 @@
 // D41: score each source's stat line with DraftKings kicker scoring (borrowing a split for a source without one), then
 // median, 25% outlier drop, and the weighted mean of the rest. Pure (D71): the Showdown selection scores kickers here.
-import { listInWords as listJoin } from "../../rank/ownership-summary.js?v=f6ea339e45";
-import { TWOGUN_ID } from "../selection-core.js?v=f6ea339e45";
-import { TWOGUN_LABEL } from "../../twogun/overlay.js?v=f6ea339e45";
-import { parseCell, kickerPoints, splitFieldGoals } from "../../slate/dk-scoring-core.js?v=f6ea339e45";
+import { listInWords as listJoin } from "../../rank/ownership-summary.js?v=721752d72a";
+import { TWOGUN_ID } from "../selection-core.js?v=721752d72a";
+import { TWOGUN_LABEL } from "../../twogun/overlay.js?v=721752d72a";
+import { parseCell, kickerPoints, splitFieldGoals } from "../../slate/dk-scoring-core.js?v=721752d72a";
 
 export const KICKER_SOURCE_LABELS = Object.freeze({
   sleeper: "Sleeper app",

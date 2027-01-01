@@ -120,12 +120,38 @@ html[data-theme="light"] .nl #lineups :is(.swl,.lt-at,.lt-bulk) button.sm{border
 .nl #lineups .lt-bulk{display:inline-flex;align-items:center;gap:0.25rem}
 .nl #lineups .lt-bulk .lt-label{height:1.5rem}
 .nl #lineups .lt-bulk button.sm{min-height:1.5rem;padding:0 0.5rem;font-size:0.6875rem}
-/* 10. Light theme only: a darker amber and grey for the quiet lines, a heavier green for the locked note, and a faint dark backing and shadow on chip and strip logos so pale crests (DEN, NYG) read on white. */
+/* 10. Light theme only: a darker amber and grey for the quiet lines, a heavier green for the locked note, and a white plate and ring on chip and strip logos so dark crests (NYJ) read; the pale LAC bolt takes a dark plate instead. */
 html[data-theme="light"] .nl .updline .own-banner.stale-line{color:#7a4500}
 html[data-theme="light"] .nl .gs-toggle{color:#45454d}
 html[data-theme="light"] .nl tr.locked td.pl :is(.l3,.l3 .blk-why){color:#0a5f35;font-weight:700}
-html[data-theme="light"] .nl :is(.tchip,.chips,.tchips) .logo{background:#1c1c2220;border-radius:50%;filter:drop-shadow(0 0 1px #000000a0)}
-html[data-theme="light"] .nl .side .logo.lg{background:#1c1c2224;box-shadow:0 0 0 1px #00000038;filter:drop-shadow(0 0 1px #000000a0)}
+html[data-theme="light"] .nl :is(.tchip,.chips,.tchips) .logo{background:#ffffff;border-radius:50%;box-shadow:0 0 0 1px #00000026;filter:drop-shadow(0 0 1px #000000a0)}
+html[data-theme="light"] .nl .side .logo.lg{background:#ffffff;box-shadow:0 0 0 1px #00000038;filter:drop-shadow(0 0 1px #000000a0)}
+html[data-theme="light"] body .nl img.logo.logo[src$="/LAC.png"]{background:#2a2d33;border-radius:50%}
+/* The dark look's grey edges (--ln2 has no value of its own, so its dark fallback showed) and its black shadows. */
+html[data-theme="light"] .nl{--ln2:#c9c9c2;--shade:#0000001a}
+html[data-theme="light"] .nl .top .pnpanel,html[data-theme="light"] .tap-pop{box-shadow:0 0.75rem 2.5rem #00000033}
+html[data-theme="light"] .nl .tbl td.lim input:not(:hover):not(:focus-visible){background:var(--p);border-color:var(--ln)}
+html[data-theme="light"] .nl .ctl :is(.row-ico,.star-btn):not(.on):not([aria-pressed="true"]):not(:hover),html[data-theme="light"] .nl .opt .swb:not(.on):not(:hover){border-color:#b9b9b2}
+html[data-theme="light"] .nl .ctl :is(.row-ico,.star-btn):not(.on):not([aria-pressed="true"]){background:#ffffff}
+/* Greyed and unavailable controls and rows stay readable: less fade than on the dark page. */
+html[data-theme="light"] body .nl .chip:is(.zero,:disabled){opacity:1;color:var(--dim)}
+html[data-theme="light"] body .nl .chip:is(.zero,:disabled) b{color:inherit}
+html[data-theme="light"] body .nl .opt button.lineup-build-btn:disabled{opacity:1;color:var(--dim);border-color:#d6d6cf}
+html[data-theme="light"] .nl tr.blk td{opacity:0.72}
+html[data-theme="light"] .nl tr.blk td:is(.ctl,.bmp,.lim){opacity:0.92}
+html[data-theme="light"] .nl .tbl :is(.row-reset,.reset-icon){opacity:1}
+@media (min-width:600px){
+  html[data-theme="light"] .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) tr:is(.blk,.excl,.row-dimmed) td.pl > :not(.row-msg),html[data-theme="light"] .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) tr.excl td:not(.ctl,.pl){opacity:0.72}
+}
+/* Coloured words that fell under 4.5 to 1 on their pale grounds. */
+html[data-theme="light"] .nl :is(.stale-line,.sd-figures-link,.row-flag-marker),html[data-theme="light"] #sd-stamps .stale-line{color:#7a4500}
+html[data-theme="light"] body #classic-header .top .slate-now,html[data-theme="light"] #classic-header .tg-mode-btn.active{color:#855000}
+html[data-theme="light"] .nl .nochip .nolbl{color:#a3134c}
+html[data-theme="light"] .nl :is(#thead,#sd-thead) .bandrow th.band.gt{color:#1a55ad}
+html[data-theme="light"] .nl .bump-fig.bump-up{color:#0a6638}
+html[data-theme="light"] #classic-header .pnline{--gr:#0a6638}
+/* The Showdown's filled seats take the main slate's light team tint (list-look.css), not the dark page's strong one. */
+html[data-theme="light"] body .nl .work.sd-work > .opt .lu.wk .crow.wkr.sd-slot:not(.empty){background:linear-gradient(90deg,color-mix(in srgb,var(--t1) 28%,var(--p)) 0,color-mix(in srgb,var(--t1) 12%,var(--p)) 55%,var(--p) 100%)}
 /* 5. A locked row's note fits the standard row: name line and note line together are no taller than the 1.5rem logo, so the row does not grow. */
 @media (min-width:901px){
   .nl td.pl .whot:has(>.l3)>.l1{line-height:0.875rem}
