@@ -1156,3 +1156,20 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   /* The Showdown's first row is full, so its injury line stands beside the table, where the page is empty. */
   html body.fs-list #sd-stamps .stamps-line { top: 4.75rem; }
 }
+
+/* ---- The desktop leftovers of the in-use pass, 01-01: the Optimizer. ---- */
+@media (min-width: 1400px) and (pointer: fine) {
+  /* "no own" stands clear of "no med", and both read on a greyed row. */
+  html body .nl .tbl table.lineup-pool-table td.own .nofig { margin-right: 0.375rem; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr:is(.row-dimmed, .excl, .blk) td:has(.nofig) { opacity: 1; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr:is(.row-dimmed, .excl, .blk) .nofig { color: var(--mu); }
+  /* Light colour: a Save lineup that cannot be pressed looks it. */
+  html[data-theme="light"] body .nl .work.work > .opt.opt :is(#lineup-save-btn, #sd-lineup-save-btn):disabled { border-color: var(--ln); background: var(--p2); color: var(--dim); opacity: 0.55; cursor: default; }
+  /* Both slates, Full screen: Build and the show-lineups button are no taller than the filter row they stand on. */
+  html body.fs-list :is(#lineup-panel #fs-strip, #sd-lineup-panel #sd-fs-strip) :is(.osgo.osgo, [data-fs-act="lineups"]) { height: 1.75rem; }
+  /* Showdown, Full screen: the strip sticks where it stands at rest, so it never rides up out of the filter bar's first row as the list scrolls. */
+  html body.fs-list #sd-lineup-panel #sd-fs-strip { top: calc(var(--tabs-h, 0px) + 0.4375rem); }
+}
+@media (min-width: 1831px) and (pointer: fine) {
+  /* Showdown, Full screen: the injury line ends no row of its own out in the empty page; it stands in the empty left end of the table's top title row, and stays with it as the list scrolls. */
+  html body.fs-list #sd-stamps .stamps-line { top: 4.5rem; right: auto; left: 0.5rem; }}
