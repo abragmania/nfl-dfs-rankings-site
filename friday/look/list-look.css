@@ -835,3 +835,93 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html[data-theme="light"] body .nl .work.work > .opt.opt > .lu.wk .luh .clr, html[data-theme="light"] body .nl .work.work > .opt.opt .sd-gpp-fill-close { color: #17171a; border-color: #66666d; }
   html[data-theme="light"] body .nl .work.work > .opt.opt > .lu.wk .luh .clr:hover, html[data-theme="light"] body .nl .work.work > .opt.opt .sd-gpp-fill-close:hover { color: #9a5b00; border-color: #9a5b00; }
 }
+
+/* ---- The faults the visual QA of 12-31 found: Full screen, Fill the rest, a refusal, the released-lock sentence and the main slate's totals. ---- */
+/* A released lock is said in the working lineup's head; it wraps at every size, never runs off the side. */
+.nl .work.work > .opt.opt .lu.wk .luhr .lu-released { min-width: 0; white-space: normal; color: var(--am); }
+/* Full screen: the strip's "Show optimizer" is the one way back, so the list's own button is not drawn. Its place is kept: the row it ends sets the list's width. */
+@media (min-width: 901px) {
+  html body.fs-list .nl .fs-btn { visibility: hidden; }
+}
+@media (min-width: 1400px) and (pointer: fine) {
+  /* Full screen keeps the page's width: the column's track stays, empty, and the list (either slate) reaches over it. */
+  html body.fs-list .nl .work.work { --fs-col: 30rem; grid-template-columns: minmax(0, max-content) var(--fs-col); }
+  html body.fs-list .nl .work.work > :is(.pool, .sd-left) { min-width: calc(100% + 1rem + var(--fs-col)); } /* min-width, not width: the track is still sized by the list's own width, as outside full screen */
+  /* The table fills the list by growing, keeping its own least width (which is what sizes the track): a width or min-width of 100% lost that, or made the page as wide as the window. */
+  html body.fs-list .nl .work.work .tbl { display: flex; align-items: flex-start; }
+  html body.fs-list .nl .work.work .tbl > table.lineup-pool-table { flex: 1 0 auto; }
+  /* The strip's Build is the column's: amber, 9rem by 2.25rem, with its bolt. */
+  html body.fs-list .fs-strip .osgo.osgo { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.4375rem; box-sizing: border-box; width: 9rem; height: 2.25rem; padding: 0 0.75rem; border: 1px solid var(--am); border-radius: 0.25rem; background: var(--am); color: #000; font: 700 0.9375rem/1 "JetBrains Mono", monospace; }
+  html body.fs-list .fs-strip .osgo.osgo::before { content: ""; flex: none; width: 0.875rem; height: 0.875rem; background: currentColor; clip-path: polygon(59.4% 6.25%, 18.75% 56.25%, 43.75% 56.25%, 37.5% 93.75%, 78.1% 43.75%, 53.1% 43.75%); }
+  html[data-theme="light"] body.fs-list .fs-strip .osgo.osgo { color: #fff; }
+
+  /* Both slates, finishes open: the column has no height cap and no scroll of its own, so the page scrolls to them. */
+  html body .nl .work.work > .opt.opt.opt.opt:has(.sd-gpp-fill) { position: relative; top: auto; max-height: none; overflow: visible; }
+  /* Each finish's Load is amber, in its card's head. */
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-card-head { align-items: center; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-card-head .sd-gpp-fill-load { border: 1px solid var(--am); border-radius: 0.25rem; background: var(--am); color: #000; font-weight: 800; padding: 0.125rem 0.875rem; cursor: pointer; }
+  html[data-theme="light"] body .nl .work.work > .opt.opt .sd-gpp-fill-card-head .sd-gpp-fill-load { color: #fff; }
+  html body .nl .work.work > .opt.opt .sd-gpp-fill-card-foot > :last-child { margin-left: 0; }
+
+  /* Both slates, a Build refusal: one line in the place of the two small notes, so nothing below moves. */
+  html body .nl .work.work > .opt.opt > .topgo:has(.opt-form-error-footer) :is(.opt-unit-note, .sd-replaces, .hint2) { display: none; }
+  html body .nl .work.work > .opt.opt > .topgo .lineup-status.opt-form-error-footer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; font-size: 0.6875rem; }
+
+  /* The released-lock sentence takes its own line under the heading, Clear lineup staying on the heading's. */
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr:has(.lu-released):not(:has(.inline-confirm)) { display: contents; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .lu-released { order: 3; flex: 0 0 100%; font-size: 0.6875rem; font-weight: 700; line-height: 1.3; text-align: left; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr:has(.lu-released):not(:has(.inline-confirm)) > :not(.lu-released) { margin-left: auto; }
+
+  /* Main slate: the totals stand on the seats' own columns (Salary left and Per seat at the left, then Proj, Value and Own under their headers), so no figure moves as seats fill. */
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt { display: grid; grid-template-columns: 2.75rem 1.75rem minmax(0, 1fr) 3.5rem 2.375rem 2.375rem 3rem 1.75rem; grid-auto-flow: row; column-gap: 0.625rem; row-gap: 0; align-items: end; padding-left: 0.375rem; padding-right: 0.5rem; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > :is(span, .tval, .perop):nth-child(n) { grid-row: 1; justify-self: end; align-items: flex-end; margin: 0; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > span:nth-child(2):nth-child(2) { grid-column: 1 / span 2; justify-self: start; align-items: flex-start; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > .perop.perop { grid-column: 3 / span 2; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > span:nth-child(3) { grid-column: 5; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > .tval.tval { grid-column: 6; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > span:nth-child(4) { grid-column: 7; }
+}
+@media (min-width: 1500px) and (pointer: fine) {
+  html body.fs-list .nl .work.work { --fs-col: 33rem; }
+}
+@media (min-width: 1831px) and (pointer: fine) {
+  html body.fs-list .nl .work.work:not(.sd-work) { --fs-col: 35.5rem; }
+}
+
+/* ---- Round 2 of the in-use pass, 12-31 ---- */
+/* Both slates, finishes open: the column's head, Build row and "more below" arrow scroll away with it; stuck, they landed under the top and filter bars. */
+@media (min-width: 1180px) and (pointer: fine) {
+  html body .nl .work.work > .opt.opt:has(.sd-gpp-fill) > :is(#sd-opt-head, .oh, .sd-opt-head, .topgo) { position: relative; top: auto; z-index: 6; } /* the id: the Showdown's head is held by one, at the filter bar's own z 7 */
+  html body .nl .work.work > .opt.opt:has(.sd-gpp-fill)::after { content: none; }
+}
+@media (min-width: 1400px) and (pointer: fine) {
+  /* Both slates: the show-lineups button beside Build passes under the filter bar (z 7) and the top bar, and stays over its own row (z 6). */
+  html body .nl .work.work > .opt.opt :is(#sd-opt-results > .two > .sd-open-lineups, .act .two > button[data-action="opt-open-lineups"]) { z-index: 6; }
+  /* Both slates: one type size for the two buttons that share the place beside Build. */
+  html body .nl .work.work > .opt.opt :is(#sd-opt-results > .two > .sd-open-lineups, .act .two > button[data-action="opt-open-lineups"], .topgo .seelu) { padding: 0 0.375rem; font-size: 0.75rem; letter-spacing: -0.01em; }
+
+  /* Showdown: a grade tile's word is small enough to stand beside its figure ("Too far off" ran into "-15.9%"). */
+  html body .nl .work.sd-work > .opt.opt .lu.wk .sd-spot-word { font-size: 0.75rem; }
+
+  /* Main slate: Fill the rest first and in Build's type, as on the Showdown. */
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-ask { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; margin: 0; padding: 0.5rem 0; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-ask > .sd-gpp-fill-btn { order: -1; flex: none; box-sizing: border-box; width: 9rem; height: 2.25rem; margin: 0; padding: 0 0.75rem; border-radius: 0.25rem; font-size: 0.9375rem !important; font-weight: 700; white-space: nowrap; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-ask > span { font-size: 0.8125rem; color: var(--mu); }
+  /* Main slate, Fill the rest refused: Close ends the row, the reason is one bright line under it, and the "i" opens what to do downward, inside the column. */
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-ask > .sd-gpp-fill-close { margin-left: auto; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-no { order: 1; flex: 0 1 calc(100% - 2.625rem); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx); font-size: 0.8125rem; line-height: 2rem; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why { order: 2; flex: none; margin-left: auto; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why > summary { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 2rem; height: 2rem; border: 1px solid var(--tx); border-radius: 0.25rem; color: var(--tx); font-size: 0.9375rem; font-weight: 800; list-style: none; cursor: pointer; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why > summary::-webkit-details-marker { display: none; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why[open] > summary { border-color: var(--am); color: var(--am); }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why-text { position: absolute; z-index: 6; top: 100%; left: 0; right: 0; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--am); border-radius: 0.25rem; background: var(--p); color: var(--tx); font-size: 0.8125rem; line-height: 1.4; text-align: left; }
+
+  /* Main slate: Proj and Own are wider in the header, the seats and the totals alike (the name gives the room), so no two totals are closer than 16 pixels. */
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk :is(.wkh, .crow.wkr:not(.empty), .cap .capt.capt) { grid-template-columns: 2.75rem 1.75rem minmax(0, 1fr) 3.5rem 3rem 2.375rem 3.5rem 1.75rem; }
+  /* Main slate, a refused Fill the rest: its sentence shows whole (wrapping, never cut), and the i's text opens in the flow under it, so it covers nothing. */
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-no.cl-fill-no { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.35; padding: 0.3125rem 0; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why[open] { display: contents; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why[open] > summary { order: 2; margin-left: auto; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why[open] > .cl-fill-why-text { position: static; margin-top: 0.25rem; }
+  html body .nl .work:not(.sd-work) > .opt.opt .cl-fill-why[open]::details-content { order: 3; flex: 0 0 100%; } /* the browser wraps an open details' text in this box, and it is the box that sits in the row */
+}

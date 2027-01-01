@@ -1,10 +1,10 @@
 // NBA parity batch 13 (rules repo 1:17 PM 11-29), item 13: the full-screen player list and the compact optimizer strip, from NBA's board-fullscreen.js and opt-strip.js (pinned b430e7c).
 // NBA's `Full screen` button in the list's tool row hides the optimizer column so the table takes the whole width and reads `Show optimizer` while it is on; the choice is remembered in the browser;
-// and a one-row strip (OPTIMIZER, the mode switch, the lineup count, `Working lineup and settings`, Build) stands in for the panel. The strip holds no state of its own: it reads the hidden panel's
+// and a one-row strip (OPTIMIZER, the mode switch, the lineup count, Build, `Show optimizer`) stands in for the panel. The strip holds no state of its own: it reads the hidden panel's
 // controls and clicks them, so Build and the mode switch are exactly the panel's own, never a second path. Both screens (classic and Showdown) use it; the decisions are pure and tested
 // (tests/full-screen-list.test.mjs). Where this differs from NBA: NBA starts on under 900 px wide with nothing stored; NFL's phone view has its own folded panel, so nothing is on until he turns it on, and the
 // button and the strip are not drawn on a phone (list-look.css). The strip also carries a refusal's sentence and the Stop button while a build runs, so a build started here is never silent (G62, G64).
-import { escapeHtml } from "./format.js?v=25668d8741";
+import { escapeHtml } from "./format.js?v=76232a48d5";
 
 export const FULL_SCREEN_KEY = "nfldfs.fullscreen";
 
@@ -48,9 +48,10 @@ export function stripHtml({
     ? `<button type="button" class="osbtn" data-fs-act="lineups">${escapeHtml(built)}</button>`
     : "";
   const stopBtn = stop ? `<button type="button" class="osbtn" data-fs-act="stop">${escapeHtml(stop)}</button>` : "";
+  // Build stands right after the count, as on the panel's own row; the strip's one way back is "Show optimizer" (the list's own button is hidden while it is on, list-look.css).
   return (
-    `<b class="osh">OPTIMIZER</b>${seg}${cnt}${note}<span class="osgrow"></span>${lineups}<button type="button" class="osbtn oslu" data-fs-act="back" title="Show the Optimizer panel again, with the working lineup and the build settings">Working lineup and settings</button>` +
-    `${stopBtn}<button type="button" class="osbtn osgo" data-fs-act="build"${busy ? " disabled" : ""}>${escapeHtml(label || "Build")}</button>`
+    `<b class="osh">OPTIMIZER</b>${seg}${cnt}<button type="button" class="osbtn osgo" data-fs-act="build"${busy ? " disabled" : ""}>${escapeHtml(label || "Build")}</button>${stopBtn}${note}<span class="osgrow"></span>${lineups}` +
+    `<button type="button" class="osbtn oslu" data-fs-act="back" title="Show the Optimizer panel again, with the working lineup and the build settings">Show optimizer</button>`
   );
 }
 

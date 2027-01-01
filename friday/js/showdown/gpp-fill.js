@@ -17,21 +17,21 @@
 // no copies, and every word says CASH (rule R102). Each card's "Off best" is percent off the slate's best lineup (crawl F23).
 // Shown on the live app only: never on the public site (desktop only) or in sample mode.
 // One request per lock set and board: answers are kept by the body and the board build, so a redraw asks nothing.
-import { escapeHtml, money } from "../format.js?v=25668d8741";
-import { isSampleMode } from "../api.js?v=25668d8741";
-import { postShowdownGppFill } from "./api.js?v=25668d8741";
-import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=25668d8741";
-import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=25668d8741";
-import { stacksProblem } from "./stacks-view.js?v=25668d8741"; // the tab's stacks: a box out of range, said as Build says it
-import { requestRules } from "./rules-view.js?v=25668d8741"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
-import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=25668d8741";
-import { stepOffBestWords } from "./meter-face.js?v=25668d8741"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
-import { requestFailureText } from "./read-json.js?v=25668d8741";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=25668d8741";
-import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=25668d8741";
-import { showdownPalette } from "./lineup-look.js?v=25668d8741";
-import { slotPlayerHtml } from "./lineup-slots.js?v=25668d8741";
-import { SD_LOOK_ROWS } from "./card-rows.js?v=25668d8741";
+import { escapeHtml, money } from "../format.js?v=76232a48d5";
+import { isSampleMode } from "../api.js?v=76232a48d5";
+import { postShowdownGppFill } from "./api.js?v=76232a48d5";
+import { optimizerState, optimizerLive, seatedNow } from "./optimizer.js?v=76232a48d5";
+import { parseGppWithin, teamLimitsOf, teamLimitProblem, stacksSettings } from "./optimizer-state.js?v=76232a48d5";
+import { stacksProblem } from "./stacks-view.js?v=76232a48d5"; // the tab's stacks: a box out of range, said as Build says it
+import { requestRules } from "./rules-view.js?v=76232a48d5"; // the tab's group limits and if-then rules (Adam 8:22 PM 12-24)
+import { copiesText, COPIES_FLOOR } from "./field-explain.js?v=76232a48d5";
+import { stepOffBestWords } from "./meter-face.js?v=76232a48d5"; // percent off best, as the meter and the GPP build cards show it (crawl F23)
+import { requestFailureText } from "./read-json.js?v=76232a48d5";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "../confirm-inline.js?v=76232a48d5";
+import { findRow, SALARY_CAP, savedLineupSlotHtml } from "./lineup-saved.js?v=76232a48d5";
+import { showdownPalette } from "./lineup-look.js?v=76232a48d5";
+import { slotPlayerHtml } from "./lineup-slots.js?v=76232a48d5";
+import { SD_LOOK_ROWS } from "./card-rows.js?v=76232a48d5";
 
 export const FILL_TITLE = "finishes"; // after the tab's label: "GPP finishes", "CASH finishes"
 const HOLDER_ID = "sd-gpp-fill-holder";
@@ -234,7 +234,7 @@ export function stepLostWords(step) {
   return typeof step?.lost === "number" && step.lost > 0 ? `−${step.lost.toFixed(1)}` : "top";
 }
 
-export { stepOffBestWords } from "./meter-face.js?v=25668d8741"; // its one copy lives there, so Classic's fill need not load this file
+export { stepOffBestWords } from "./meter-face.js?v=76232a48d5"; // its one copy lives there, so Classic's fill need not load this file
 
 /** The card's score label: "Median" for a TwoGun Cash fill, which ranks by TwoGun's median (the answer's `basis`), else "Proj". */
 export function fillFigureLabel(data) {
@@ -246,8 +246,8 @@ const figHtml = (label, valueHtml) =>
   `<span class="sd-gpp-fill-fig"><span class="sd-gpp-fill-fig-l">${escapeHtml(label)}</span>${valueHtml}</span>`;
 
 /** One finish as a whole vertical lineup card (Adam 7:19 PM 12-24: "SHOW ME LINEUPS. VERTICAL"): its number (the chart dot's)
- *  and the salary it leaves, the six men one per row, then the foot: projection, percent off best (plain on GPP, where far off is no fault by itself, Adam 12-29), copies per 100k,
- *  Load. The top card is amber; `n` is the number shown ("?" for the set-apart top with no copies figure). */
+ *  the salary it leaves and Load, the six men one per row, then the foot: projection, percent off best (plain on GPP, where far off is no fault by itself, Adam 12-29) and copies
+ *  per 100k. The top card is amber; `n` is the number shown ("?" for the set-apart top with no copies figure). */
 function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = rowTitle(step)) {
   // Percent off the slate's best, never raw points (crawl F23); the points off this fill's own top are on hover.
   const lostWords = stepLostWords(step);
@@ -261,7 +261,8 @@ function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = row
         : `<span class="${e.kind === "cash" ? "sd-gpp-fill-lost" : "sd-gpp-fill-proj"}"${offTitle}>${escapeHtml(offWords)}</span>`;
   const id = `${e.id}:${which}`;
   const left = typeof step.salary === "number" ? `${money(SALARY_CAP - step.salary)} left` : "";
-  const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${escapeHtml(String(n))}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}</div>`;
+  // Load stands in the card's head, so the first finish's is on screen with a full lineup above it.
+  const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${escapeHtml(String(n))}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}${loadHtml(e, which, confirm)}</div>`;
   // A Cash finish carries no copies figure: it is ranked by projection alone (rule R102).
   const copies =
     e.kind === "cash"
@@ -276,7 +277,7 @@ function finishCardHtml(e, step, which, n, confirm, board, extraCls, title = row
           `<span class="sd-gpp-fill-proj" title="${escapeHtml(`Raised or cut by ${b.rules.map((r) => `"${r}"`).join(", ")}`)}">${escapeHtml(b.proj.toFixed(1))}</span>`,
         )
       : "";
-  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillFigureLabel(e.data), `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${adj}${figHtml("Off top proj", off)}${copies}${loadHtml(e, which, confirm)}</div>`;
+  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillFigureLabel(e.data), `<span class="sd-gpp-fill-proj">${escapeHtml(step.proj.toFixed(1))}</span>`)}${adj}${figHtml("Off top proj", off)}${copies}</div>`;
   return `<div class="sd-gpp-fill-card${extraCls}" data-fill-card="${escapeHtml(id)}" tabindex="0" title="${escapeHtml(title)}">${head}<div class="sd-gpp-fill-rows ${SD_LOOK_ROWS}">${sixRowsHtml(step, board)}</div>${foot}</div>`;
 }
 

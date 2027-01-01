@@ -1,33 +1,34 @@
 // The Showdown GPP meter's answer (Adam 12-29: "think what i would actually want to see (that a lineup is too chalky, or too far off
-// optimal)", with guidelines and colours that change; his pick, "some combination of A and C"): one verdict in large type, then two
-// tiles that take their band's colour, copies and percent off the top projection, each with its own scale and the limits marked on
-// it. Pure html; meterHtml (lineup-meter.js) puts it at the top of the strip.
-import { escapeHtml } from "../format.js?v=25668d8741";
-import { keyFigHtml, offBestPctText, copiesLabel, projectionLineText } from "./meter-face.js?v=25668d8741";
-import { likelyFactText, likelyBasisText } from "./likely-copies.js?v=25668d8741";
-import { copiesText, soloText } from "./field-explain.js?v=25668d8741";
+// optimal)", with guidelines and colours that change; his pick, "some combination of A and C"): two tiles that take their band's
+// colour, copies and percent off the top projection, each with its own scale and the limits marked on it. No headline over them:
+// it repeated the tile's own word and pushed Save off a 947-pixel window (the 👁 look, 12-31). Pure html; meterHtml
+// (lineup-meter.js) puts it at the top of the strip.
+import { escapeHtml } from "../format.js?v=76232a48d5";
+import { keyFigHtml, offBestPctText, copiesLabel, projectionLineText } from "./meter-face.js?v=76232a48d5";
+import { likelyFactText, likelyBasisText } from "./likely-copies.js?v=76232a48d5";
+import { copiesText, soloText } from "./field-explain.js?v=76232a48d5";
 
 /** How far off the top projection the frontier's walk looks (frontier-body.js). */
 export const FRONTIER_MAX_OFF = 30;
 // Within this many points of the frontier, the gap says nothing: no "just as unique" line.
 export const NEAR_FRONTIER_PCT = 1;
 
-// Each scale's bands, best first: `to` is the limit where the band ends (its label on the scale), `warn` what the verdict says.
+// Each scale's bands, best first: `to` is the limit where the band ends (its label on the scale).
 // Copies: Adam's own guide, 5 or even 10 ways is fine, 12 or more less desirable, about 25 the cutoff (ARCHIVE.md, "His own rough
 // estimate"). A figure on a limit goes to the worse band.
 export const COPY_BANDS = [
   { word: "Unique", tone: "good", to: 1 },
   { word: "Rare", tone: "fine", to: 10 },
-  { word: "Common", tone: "warn", to: 25, warn: "Getting chalky" },
-  { word: "Too chalky", tone: "bad", to: null, warn: "Too chalky" },
+  { word: "Common", tone: "warn", to: 25 },
+  { word: "Too chalky", tone: "bad", to: null },
 ];
 // Percent off the top projection: six Showdown nights' standings (field-explain.js goodVerdict has the results), a figure on a
 // limit staying in the better band.
 export const OFF_BANDS = [
   { word: "Strong", tone: "good", to: 5 },
   { word: "Solid", tone: "fine", to: 10 },
-  { word: "Far off", tone: "warn", to: 15, warn: "Getting far off" },
-  { word: "Too far off", tone: "bad", to: null, warn: "Too far off" },
+  { word: "Far off", tone: "warn", to: 15 },
+  { word: "Too far off", tone: "bad", to: null },
 ];
 // Where the two open ends of the scales are drawn to, layout only.
 const COPY_ENDS = [0.1, 250];
@@ -47,21 +48,6 @@ export function offBand(off) {
   if (!isNum(off)) return null;
   const shown = Number(off.toFixed(1));
   return OFF_BANDS.find((b) => b.to === null || shown <= b.to);
-}
-
-/** The one verdict from both bands: { text, tone }. The worst tone's faults are named, both when both are; a missing half never lets
- *  the lineup read as a good spot, so with nothing wrong in the half that is known there is no verdict (null). */
-export function spotVerdict(copy, off) {
-  for (const tone of ["bad", "warn"]) {
-    const faults = [copy, off].filter((b) => b?.tone === tone).map((b) => b.warn);
-    if (faults.length) {
-      const text = faults
-        .map((f, i) => (i ? f.replace(/^(Getting |T)/, (s) => (s === "T" ? "t" : "")) : f))
-        .join(" and ");
-      return { text, tone };
-    }
-  }
-  return copy && off ? { text: "Good spot", tone: "good" } : null;
 }
 
 /** Where a figure sits along its scale of four equal bands, 0..1, kept clear of the band's own edges so the marker never reads as the next band. */
@@ -114,7 +100,7 @@ const tileHtml = (band, figure, scale) =>
   `<div class="sd-spot-tile sd-t-${band.tone}"><div class="sd-spot-fig">${figure}<b class="sd-spot-word">${band.word}</b></div>${scale}</div>`;
 
 /**
- * The verdict, the two tiles and the foot for a GPP lineup. `u`: the measured uniqueness, or null when it cannot be measured (its
+ * The two tiles and the foot for a GPP lineup. `u`: the measured uniqueness, or null when it cannot be measured (its
  * tile is left out); `frontier`: the walk's points, or null while there are none. "" when neither half has a figure.
  */
 export function spotHtml(d, u = null, frontier = null) {
@@ -123,7 +109,6 @@ export function spotHtml(d, u = null, frontier = null) {
   const copy = u ? copyBand(u.copies) : null;
   const far = off === null ? null : offBand(off);
   if (!copy && !far) return "";
-  const v = spotVerdict(copy, far);
   const tiles = [];
   if (copy) {
     const likely = likelyFactText(u.copies, u.spread);
@@ -154,7 +139,6 @@ export function spotHtml(d, u = null, frontier = null) {
       ? `<span class="sd-spot-could" title="Another lineup has no more copies than yours and is this close to the top projection">Just as unique at <b>${escapeHtml(offWords(could))}</b></span>`
       : "");
   return `<div class="sd-spot">
-        ${v ? `<div class="sd-spot-verdict sd-t-${v.tone}">${v.text}</div>` : ""}
         <div class="sd-spot-tiles">${tiles.join("")}</div>
         ${foot ? `<div class="sd-spot-foot">${foot}</div>` : ""}
       </div>`;

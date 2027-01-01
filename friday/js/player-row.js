@@ -1,7 +1,7 @@
 // The one player row (RULES.md D80): every list that names a player draws him with these functions and never builds its own cell.
-import { escapeHtml, textColourFor, logoFor } from "./format.js?v=25668d8741";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=25668d8741";
-import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=25668d8741";
+import { escapeHtml, textColourFor, logoFor } from "./format.js?v=76232a48d5";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=76232a48d5";
+import { opponentLabel, outTagHtml, lineupOutTagHtml, statusTagsHtml } from "./table.js?v=76232a48d5";
 
 const SINGLE_POSITIONS = new Set(["QB", "RB", "WR", "TE", "DST", "K"]);
 
@@ -115,8 +115,9 @@ export function poolWhyHtml(whyText) {
 }
 
 /** The classic pool's badge for a greyed row, on the name line (no line under the name): the Showdown badge's words plus "over $" (too dear), "no seat" (no open seat takes him or the
- *  lineup is full) and "no salary". `short` is lineup-fit.js's few words; `reason` the full sentence, its hover and, on a touch screen, its tap (tap-tip.js). "" for any other word. */
-export function poolReasonBadgeHtml(short, reason = "") {
+ *  lineup is full) and "no salary". `short` is lineup-fit.js's few words; `reason` the full sentence, its hover and, on a touch screen, its tap (tap-tip.js). "" for any other word.
+ *  `out`: a man marked OUT carries no fit badge (over $, no seat). */
+export function poolReasonBadgeHtml(short, reason = "", { out = false } = {}) {
   const t = String(short ?? "");
   const badge = /over your|too dear/i.test(t)
     ? "over $"
@@ -126,18 +127,10 @@ export function poolReasonBadgeHtml(short, reason = "") {
         ? "no salary"
         : "";
   if (!badge) return poolWhyHtml(short);
+  if (out && badge !== "no salary") return "";
   const tip = reason ? ` tap-tip" title="${escapeHtml(reason)}` : "";
-  return `<span class="pbadge${tip}">${badge}</span>`;
+  return `<span class="pbadge${badge === "no seat" ? " noseat" : ""}${tip}">${badge}</span>`;
 }
-
-/** The "Fits" chip of a pool row (classic, by hand): the row is clickable into an open seat within the salary left, and at least one man is seated (none on an empty lineup). */
-export function fitsChipShown(pickAction, seatedCount) {
-  return pickAction === "add" && seatedCount > 0;
-}
-export const fitsChipHtml = (pickAction, seatedCount) =>
-  fitsChipShown(pickAction, seatedCount)
-    ? `<span class="pbadge fitchip tap-tip" title="Fits an open seat within the salary you have left">Fits</span>`
-    : "";
 
 /** The men whose typed projection differs from TwoGun's number for him (at the one decimal both are shown to): [{id, name, typed, twogun}], none when TwoGun's number is not on the row. Pure. */
 export function checkListOf(rows) {

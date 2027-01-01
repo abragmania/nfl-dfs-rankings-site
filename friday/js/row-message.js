@@ -2,7 +2,7 @@
 // beside that row or slot; one with no clicked row sits where it always sat. Red is for errors only (a lost connection, a build or save that
 // failed outright): a notice or a refusal (a slot that is full, a lineup with nobody in it, a bad Max % box, a blocked Cash basis, the server
 // refusing the settings or a build already running) is amber or plain, never red. The classic and Showdown optimizers both draw their messages here.
-import { escapeHtml } from "./format.js?v=25668d8741";
+import { escapeHtml } from "./format.js?v=76232a48d5";
 
 export const TONE_ERROR = "error";
 export const TONE_WARN = "warn";
@@ -30,7 +30,9 @@ export function statusToneClass(tone) {
 
 /** A status line in the place messages have always had (under the slots, the head, the results). */
 export function statusLineHtml(text, tone = TONE_NOTICE, extraClass = "") {
-  return `<div class="lineup-status${statusToneClass(tone)}${extraClass ? ` ${extraClass}` : ""}">${escapeHtml(text)}</div>`;
+  // A Build refusal keeps to one small line on a desktop (list-look.css), so its whole text is its hover too.
+  const title = extraClass.includes("opt-form-error-footer") ? ` title="${escapeHtml(text)}"` : "";
+  return `<div class="lineup-status${statusToneClass(tone)}${extraClass ? ` ${extraClass}` : ""}"${title}>${escapeHtml(text)}</div>`;
 }
 
 /** The message beside a clicked row: a short line under the name in the row's Player cell, in `tone`. "" for no text. */
@@ -39,7 +41,13 @@ export function rowMessageHtml(text, tone = TONE_WARN) {
   return `<span class="row-msg row-msg-${toneOf(tone)}" role="status">${escapeHtml(text)}</span>`;
 }
 
-/** Whether a message names row `id` (a click on that row made it); ids compare as text. */
+/** A seat refusal too long for a row (it ran across the Pos column): said in the working lineup's status line only. */
+export function panelOnlyText(text) {
+  return /^(The lineup is full\.|The Captain seat is locked on )/.test(String(text ?? ""));
+}
+
+/** Whether a message is drawn beside row `id` (a click on that row made it); ids compare as text. */
 export function messageIsFor(message, id) {
+  if (panelOnlyText(message?.text)) return false;
   return Boolean(message && message.text && message.id != null && String(message.id) === String(id));
 }

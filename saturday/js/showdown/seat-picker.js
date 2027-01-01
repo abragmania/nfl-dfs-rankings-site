@@ -9,7 +9,7 @@
 // for (his salary against the salary left, less the cheapest legal fill of the other open seats, the Captain's 1.5x counted; lineup-fit.js showdownFit) is
 // greyed too. The fill leaves out the men the pool greys for a missing figure and the men excluded (a Captain exclude takes only the Captain seat). It
 // decides clicks only; a Build never reads it.
-import { showdownFit, fitReasonText, fitShortText, LINEUP_FULL_TEXT } from "../lineup-fit.js?v=8a3998f595";
+import { showdownFit, fitReasonText, fitShortText, LINEUP_FULL_TEXT } from "../lineup-fit.js?v=46d78a3dae";
 
 /**
  * Whether the man who was Captain can take a FLEX seat: he needs a FLEX salary and must not be excluded from FLEX. `row`: his board row; `excluded(row, tab)`:
@@ -145,16 +145,6 @@ export function seatPicker({
           `${name} is locked into your lineup in a FLEX seat. Unlock him first, or click his slot.`,
           "locked in FLEX",
         );
-      if (captainSeatLocked)
-        return grey(
-          `The Captain seat is locked on ${byId.get(cptId)?.name ?? "your Captain"}. Unlock him first.`,
-          "Captain seat locked",
-        );
-    } else if (isCptTab && captainSeatLocked) {
-      return grey(
-        `The Captain seat is locked on ${byId.get(cptId)?.name ?? "your Captain"}. Unlock him first, or click his slot.`,
-        "Captain seat locked",
-      );
     }
     if (excluded(row, tab))
       return grey(
@@ -179,6 +169,15 @@ export function seatPicker({
         `${name} has no ${isCptTab ? "Captain" : "FLEX"} projection, so he cannot be added.${canType ? ` Type one in his ${isCptTab ? "CPT Proj" : "Proj"} in the pool to bring him in.` : ""}`,
         "no projection",
       );
+    }
+    // A man who is merely not the locked Captain is not greyed and gets no badge: only the seat action is refused, with its one sentence (`full`).
+    if (isCptTab && captainSeatLocked) {
+      const held = byId.get(cptId)?.name ?? "your Captain";
+      return {
+        action: base,
+        reason: `The Captain seat is locked on ${held}. Unlock him first${mineIsFlex ? "." : ", or click his slot."}`,
+        full: true,
+      };
     }
     // The lineup as it will stand with him in: a new Captain sends the old one to FLEX (or out), so the fit is judged on that lineup without him.
     const oldRow = cptId ? byId.get(cptId) : null;

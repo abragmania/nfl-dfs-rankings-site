@@ -2,19 +2,19 @@
 // working lineup, the lineup carries a "Fill the rest" button, as Showdown's does; its answer (POST /api/lineup/fill, server/lineup/classic-fill.js)
 // is drawn under the working lineup: the best finishes around his men, best first, by the tab's own Build score (projection; TwoGun's median on a
 // Cash median board), each a whole vertical lineup card in the look of Showdown's fill cards (the same classes, public/style.css), one man per row,
-// the men the finish adds marked "+", and a foot with its score, percent off the best lineup the tab's settings allow, its total ownership, and Load.
+// the men the finish adds marked "+", Load in its head, and a foot with its score, percent off the best lineup the tab's settings allow and its total ownership.
 // The request is the Build's own (lineup-optimizer.js classicBuildRequest), so every finish obeys every setting a Build obeys. GPP and CASH are
 // labelled apart (rule R102). Shown on the app and the public site (site-src/api.js postLineupFill); never in sample mode.
 // One request per request body and board: answers are kept by both, so a redraw asks nothing; a change to his men or settings shows nothing old.
-import { escapeHtml, money } from "./format.js?v=8a3998f595";
-import { isSampleMode, postLineupFill } from "./api.js?v=8a3998f595";
-import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=8a3998f595";
-import { lookRowHtml } from "./look-row.js?v=8a3998f595";
-import { paletteForRows } from "./team-palette.js?v=8a3998f595";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=8a3998f595";
-import { stepOffBestWords } from "./showdown/meter-face.js?v=8a3998f595"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=8a3998f595";
-import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=8a3998f595";
+import { escapeHtml, money } from "./format.js?v=46d78a3dae";
+import { isSampleMode, postLineupFill } from "./api.js?v=46d78a3dae";
+import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=46d78a3dae";
+import { lookRowHtml } from "./look-row.js?v=46d78a3dae";
+import { paletteForRows } from "./team-palette.js?v=46d78a3dae";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=46d78a3dae";
+import { stepOffBestWords } from "./showdown/meter-face.js?v=46d78a3dae"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=46d78a3dae";
+import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=46d78a3dae";
 
 export const FILL_COUNT = 8; // server/lineup/classic-fill.js FILL_COUNT (the browser cannot import server files)
 const KEEP = 30; // answers kept; the oldest go first past this
@@ -109,7 +109,49 @@ export function fillAskHtml(board) {
   if (!f) return "";
   const label = kindLabel(f.mode);
   const title = `Around the men in your lineup: the ${FILL_COUNT} best ${label} finishes that keep every setting a Build keeps, best first`;
-  return `<div class="cl-fill-ask"><span>${label} · ${f.held.length} in</span><button type="button" class="sd-gpp-fill-btn" data-action="cl-fill-ask" title="${escapeHtml(title)}">Fill the rest</button></div>`;
+  const why = refusedWhy(currentEntry(board));
+  return `<div class="cl-fill-ask"><span>${label} · ${f.held.length} in</span><button type="button" class="sd-gpp-fill-btn" data-action="cl-fill-ask" title="${escapeHtml(title)}">Fill the rest</button>${why === null ? "" : refusalHtml(why)}</div>`;
+}
+
+const closeHtml = `<button type="button" class="sd-gpp-fill-close" data-action="cl-fill-close" title="Close these finishes and go back to your lineup; nothing in it changes">✕ Close</button>`;
+
+/** The sentence that refused a fill (the request failed, or no finish keeps the settings); null for an entry that refused nothing. */
+function refusedWhy(e) {
+  if (e?.status === "error") return e.message ?? "The server refused the request.";
+  if (e?.status !== "ok" || e.data?.finishes?.length) return null;
+  return e.data?.reason ?? "No legal lineup.";
+}
+
+const lastName = (name) =>
+  name
+    .replace(/(\s+(Jr\.?|Sr\.?|II|III|IV|V))+$/, "")
+    .split(" ")
+    .at(-1);
+
+/** A refusal sentence as the one line the Fill the rest row shows (`line`), what else it says (`rest`) and its first sentence whole. Pure; exported for the tests. */
+export function refusalLine(reason) {
+  const text = String(reason).trim();
+  const cut = text.search(/(?<!\b(?:Jr|Sr|St|[A-Z]))\.\s+(?=[A-Z])/);
+  const first = cut === -1 ? text : text.slice(0, cut + 1);
+  const rest = cut === -1 ? "" : text.slice(cut + 1).trim();
+  const pair =
+    /^No legal lineup: (.+?) and (.+?) play (in the same game|for the same team) and your rule "no two running backs/.exec(
+      first,
+    );
+  let line = pair
+    ? `No lineup: ${lastName(pair[1])} and ${lastName(pair[2])} share a ${pair[3].endsWith("team") ? "team" : "game"} (RB rule).`
+    : first.replace(/^No legal lineup/, "No lineup");
+  // The whole sentence is drawn and wraps onto a second line when it is long: a cut with dots hid who was blocking (the 👁 look, 12-31).
+  return { line, rest, first };
+}
+
+/** A refused fill, on the Fill the rest row: Close, the one line, and what to do behind the "i" (a press opens it under the row). */
+function refusalHtml(why) {
+  const { line, rest, first } = refusalLine(why);
+  const info = rest
+    ? `<details class="cl-fill-why"><summary aria-label="What to do">i</summary><div class="cl-fill-why-text">${escapeHtml(rest)}</div></details>`
+    : "";
+  return `${closeHtml}<b class="cl-fill-no" role="status" title="${escapeHtml(first)}">${escapeHtml(line)}</b>${info}`;
 }
 
 /** The card's score label: "Median" on a Cash median board (the answer's basis), else "Proj". */
@@ -135,7 +177,7 @@ function rowsHtml(finish, rowById, palette, held) {
 const figHtml = (label, valueHtml, title = "") =>
   `<span class="sd-gpp-fill-fig"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="sd-gpp-fill-fig-l">${escapeHtml(label)}</span>${valueHtml}</span>`;
 
-/** One finish as a whole vertical card: its number and the salary it leaves, the nine men, then its score, percent off best, total ownership and Load. The first is amber. */
+/** One finish as a whole vertical card: its number, the salary it leaves and Load, the nine men, then its score, percent off best and total ownership. The first is amber. */
 function cardHtml(e, finish, i, rowById, palette, held) {
   const id = `${e.id}:${i}`;
   const t = lookTotals(
@@ -143,7 +185,6 @@ function cardHtml(e, finish, i, rowById, palette, held) {
     { cap: SALARY_CAP },
   );
   const left = typeof finish.salary === "number" ? `${money(SALARY_CAP - finish.salary)} left` : "";
-  const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${i + 1}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}</div>`;
   const best = e.data?.best;
   const offWords = stepOffBestWords(finish);
   const plain = e.data?.basis === "median" ? finish.median : finish.proj; // off best reads the plain figure, as the server does
@@ -167,7 +208,9 @@ function cardHtml(e, finish, i, rowById, palette, held) {
     state.confirm === confirmKey ? confirmHtml(REPLACE_QUESTION, { data: confirmKey }) : "",
     { align: "right" },
   );
-  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillScoreLabel(e.data), score, scoreTitle)}${figHtml("Off top proj", off, offTitle)}${figHtml("Own", own, t.own === null ? "A man in this finish has no published ownership" : "")}${load}</div>`;
+  // Load stands in the card's head, so the first finish's is on screen with a full lineup above it.
+  const head = `<div class="sd-gpp-fill-card-head"><span class="sd-gpp-fill-n">${i + 1}</span>${left ? `<span class="sd-gpp-fill-left">${escapeHtml(left)}</span>` : ""}${load}</div>`;
+  const foot = `<div class="sd-gpp-fill-card-foot">${figHtml(fillScoreLabel(e.data), score, scoreTitle)}${figHtml("Off top proj", off, offTitle)}${figHtml("Own", own, t.own === null ? "A man in this finish has no published ownership" : "")}</div>`;
   return `<div class="sd-gpp-fill-card${i === 0 ? " sd-gpp-fill-best" : ""}" data-cl-fill-card="${escapeHtml(id)}">${head}<div class="sd-gpp-fill-rows nl sd-look">${rowsHtml(finish, rowById, palette, held)}</div>${foot}</div>`;
 }
 
@@ -190,14 +233,10 @@ function footHtml(d, n, slateNotes) {
 
 function panelInner(e, board) {
   const label = kindLabel(e.mode);
-  const head = `<div class="sd-gpp-fill-heading"><b>${escapeHtml(`${label} finishes`)}</b></div>`;
+  const head = `<div class="sd-gpp-fill-heading"><b>${escapeHtml(`${label} finishes`)}</b>${closeHtml}</div>`;
   if (e.status === "loading") return `${head}<div class="sd-gpp-fill-note">Searching the ${label} finishes…</div>`;
-  if (e.status === "error")
-    return `${head}<div class="sd-gpp-hint-error">${label} fill the rest: ${escapeHtml(e.message ?? "")}</div>`;
   const d = e.data ?? {};
-  const finishes = Array.isArray(d.finishes) ? d.finishes : [];
-  if (!finishes.length)
-    return `${head}<div class="sd-gpp-fill-note">${escapeHtml(d.reason ?? "No legal lineup.")}</div>${footHtml(d, 0, e.slateNotes)}`;
+  const finishes = d.finishes ?? [];
   const rowById = boardRowMap(board);
   const palette = paletteForRows(rowById);
   const held = new Set((e.sent?.settings?.locks ?? []).map(String));
@@ -208,7 +247,9 @@ function panelInner(e, board) {
 /** The panel's holder under the working lineup: empty until Fill the rest is pressed for this lineup and these settings. */
 export function fillPanelHtml(board) {
   const e = currentEntry(board);
-  return `<div id="cl-fill-holder">${e ? `<div class="sd-gpp-fill">${panelInner(e, board)}</div>` : ""}</div>`;
+  // A refusal is said on the Fill the rest row, so no panel (and no "finishes" heading) is drawn for it.
+  const panel = e && refusedWhy(e) === null;
+  return `<div id="cl-fill-holder">${panel ? `<div class="sd-gpp-fill">${panelInner(e, board)}</div>` : ""}</div>`;
 }
 
 /** The finish `id` ("<entry>:<index>"), or null when it is gone. */
@@ -243,8 +284,21 @@ function requestFillLoad(id) {
   commit();
 }
 
-/** The panel's buttons after each draw (lineup-wire.js wire): Fill the rest and each card's Load; the replace question's Yes is wired with the panel's other confirms. */
+/** Close: forget this answer, so the column is his lineup again; nothing in it changes. */
+export function closeFill(board) {
+  const e = currentEntry(board);
+  if (!e) return;
+  entries.delete(e.sig);
+  byId.delete(e.id);
+  state.confirm = null;
+  commit();
+}
+
+/** The panel's buttons after each draw (lineup-wire.js wire): Fill the rest, Close and each card's Load; the replace question's Yes is wired with the panel's other confirms. */
 export function wireFill(container, board) {
+  container.querySelectorAll("[data-action='cl-fill-close']").forEach((btn) => {
+    btn.addEventListener("click", () => closeFill(board()));
+  });
   container.querySelectorAll("[data-action='cl-fill-ask']").forEach((btn) => {
     btn.addEventListener("click", () => askFill(board()));
   });

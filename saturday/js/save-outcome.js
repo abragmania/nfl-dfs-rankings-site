@@ -1,7 +1,8 @@
 // What a Save or a Save all of lineups did, in plain words (PROJECT.md Part 4 item 5, Adam 6:30 PM 11-09): a lineup already saved is never refused and never saved
 // twice. Its card reads Saved ✓, a hand-built one says where it is saved, and Save all says how many it saved, how many it skipped as already saved and which it could not
 // save, with the reason (nothing dropped silently, G62). Classic and Showdown, the app and the public site. Pure; no DOM, no requests.
-import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=8a3998f595";
+import { TONE_ERROR, TONE_NOTICE } from "./row-message.js?v=46d78a3dae";
+import { escapeHtml } from "./format.js?v=46d78a3dae";
 
 /** The server's and the site's answer for a lineup whose men are already saved in that mode (server/lineups/duplicate.js DUPLICATE_CODE). */
 export const ALREADY_SAVED_CODE = "DUPLICATE_LINEUP";
@@ -42,6 +43,14 @@ export function saveOutcome({ asked, saved = 0, skipped = [], failed = [] }) {
 export function loadedText(released = []) {
   if (!released.length) return "Loaded";
   return ["Loaded.", ...released.map((r) => `${r.name}'s lock was released: ${r.why}.`)].join(" ");
+}
+
+/** The working lineup's head with a Load's released-lock sentence where "N locked" stands, while `note` ({text, sig}) is still about these seats (`sig`). Returns {head, note}: a
+ *  changed lineup drops the note for good, so the same seats filled again later do not bring it back. */
+export function releasedInHead(head, note, sig) {
+  if (!note || note.sig !== sig) return { head, note: null };
+  const said = `<span class="luhr"><span class="lu-released" role="status">${escapeHtml(note.text)}</span>`;
+  return { head: head.replace(/<span class="luhr">\d+ locked/, () => said), note };
 }
 
 /** A hand-built lineup's Save that found it already saved: where it is, never a refusal. `name` the saved twin's name when the list has it. */

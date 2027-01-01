@@ -3140,3 +3140,10 @@ summary > .sp-alarm { color: var(--danger); font-weight: 600; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched[open] { width: 24rem; padding: 0 0.75rem 0.5rem; line-height: 1.5; background: var(--bg-elevated-2); border: 1px solid var(--border); contain: none; }
   :is(#projections-panel, #ownership-panel, #sd-projections-panel, #sd-ownership-panel) > .injury-unmatched[open] summary { line-height: 2.75rem; }
 }
+
+/* ---------- The 12-31 look faults: the "no seat" badge and the "same as Cash N" note on a card's foot ---------- */
+.lineup-pool-table:not(.sd-pool-table) .pbadge.noseat { color: var(--text); border-color: var(--text-muted); }
+#sd-lineups-panel .sd-card-meter:has(> .lt-same) { grid-template-columns: repeat(3, minmax(0, auto)); }
+#sd-lineups-panel .sd-card-meter > .lt-same { order: 1; grid-column: auto; align-self: end; margin-left: 0; white-space: nowrap; }
+#sd-lineups-panel .saved-lineup-actions > .lt-same { order: 1; margin-left: auto; align-self: center; }
+#lineups .cap .capt:has(.lt-same) { flex-wrap: wrap; }

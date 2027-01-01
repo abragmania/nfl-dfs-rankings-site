@@ -9,6 +9,7 @@ export const newTab = () => ({
   error: null, // the server's sentence for a refused or failed Make
   errorTone: "error", // "warn" for a build already running (a notice, not a failure), else "error"
   formError: null, // a box that is not a percent: blocks Make
+  fullKey: null, // the working lineup a "seats are filled" formError was said of (lineup-settings.js dropStaleFullRefusal)
   saveError: null,
   saveTone: "error", // "warn" when saveError is only "N saved, M already saved", else "error"
   mustHave: [], // the "only lineups with" keys, in the order chosen (D77); hides and never deletes

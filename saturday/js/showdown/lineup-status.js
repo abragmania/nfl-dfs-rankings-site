@@ -2,7 +2,7 @@
 // pool-row click made and Save's messages. Every function takes lineup.js's `state` as a parameter; markup only.
 // Standard A14 (2026-11-03): the click's message sits beside the clicked pool row (row-message.js); it is said here only when no row now shown
 // carries it, and red is for a failure only.
-import { statusLineHtml, TONE_WARN, TONE_NOTICE } from "../row-message.js?v=8a3998f595";
+import { statusLineHtml, panelOnlyText, TONE_WARN, TONE_NOTICE } from "../row-message.js?v=46d78a3dae";
 
 export const BUILD_STATUS_ID = "sd-build-status"; // the block's id: a pool repaint (a filter) redraws it so the click's message is never lost or doubled
 
@@ -10,7 +10,7 @@ export const BUILD_STATUS_ID = "sd-build-status"; // the block's id: a pool repa
 
 /** { id, text, tone } when a pool row's click made state.addError, else null: what the pool draws beside that row. */
 export function addMessageOf(state) {
-  return state.addError && state.addErrorId != null
+  return state.addError && state.addErrorId != null && !panelOnlyText(state.addError)
     ? { id: state.addErrorId, text: state.addError, tone: state.addTone ?? TONE_WARN }
     : null;
 }
@@ -23,7 +23,8 @@ export function messageRowShown(state, rows) {
 /** The block's inside; `addInRow`: a row of the pool on screen carries the click's message. */
 export function statusBlockHtml(board, state, addInRow = false) {
   const parts = [];
-  if (state.addError && !addInRow) parts.push(statusLineHtml(state.addError, state.addTone ?? TONE_WARN));
+  if (state.addError && !addInRow && !panelOnlyText(state.addError))
+    parts.push(statusLineHtml(state.addError, state.addTone ?? TONE_WARN));
   if (state.saveError) parts.push(statusLineHtml(state.saveError, state.saveTone));
   else if (state.saveConfirm) parts.push(statusLineHtml(state.saveConfirm, TONE_NOTICE));
   return parts.join("");
