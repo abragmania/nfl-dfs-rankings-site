@@ -6,15 +6,15 @@
 // The request is the Build's own (lineup-optimizer.js classicBuildRequest), so every finish obeys every setting a Build obeys. GPP and CASH are
 // labelled apart (rule R102). Shown on the app and the public site (site-src/api.js postLineupFill); never in sample mode.
 // One request per request body and board: answers are kept by both, so a redraw asks nothing; a change to his men or settings shows nothing old.
-import { escapeHtml, money } from "./format.js?v=eb1947cab4";
-import { isSampleMode, postLineupFill } from "./api.js?v=eb1947cab4";
-import { lookMan, lookTotals, projText, ownText } from "./look-adapter.js?v=eb1947cab4";
-import { lookRowHtml } from "./look-row.js?v=eb1947cab4";
-import { paletteForRows } from "./team-palette.js?v=eb1947cab4";
-import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=eb1947cab4";
-import { stepOffBestWords, isBentLimitNote, bentLimitHtml } from "./showdown/meter-face.js?v=eb1947cab4"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
-import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=eb1947cab4";
-import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=eb1947cab4";
+import { escapeHtml, money } from "./format.js?v=cb78bbb7fa";
+import { isSampleMode, postLineupFill } from "./api.js?v=cb78bbb7fa";
+import { lookMan, lookTotals, projText, ownText, missingText } from "./look-adapter.js?v=cb78bbb7fa";
+import { lookRowHtml } from "./look-row.js?v=cb78bbb7fa";
+import { paletteForRows } from "./team-palette.js?v=cb78bbb7fa";
+import { confirmHtml, anchorHtml, REPLACE_QUESTION } from "./confirm-inline.js?v=cb78bbb7fa";
+import { stepOffBestWords, isBentLimitNote, bentLimitHtml } from "./showdown/meter-face.js?v=cb78bbb7fa"; // percent off best in Showdown's fill words: "Top", "−1.4%"; not via gpp-fill.js, which loops back through the Showdown optimizer
+import { state, opt, LINEUP_SLOTS, SALARY_CAP, commit, boardRowMap, placeBySlotName } from "./lineup.js?v=cb78bbb7fa";
+import { classicBuildRequest, cashBasisInfo, lockedIds } from "./lineup-optimizer.js?v=cb78bbb7fa";
 
 export const FILL_COUNT = 8; // server/lineup/classic-fill.js FILL_COUNT (the browser cannot import server files)
 const KEEP = 30; // answers kept; the oldest go first past this
@@ -201,7 +201,7 @@ function cardHtml(e, finish, i, rowById, palette, held) {
     ? `Raised or cut by ${(finish.boost.rules ?? []).join(", ")}; plain projection ${projText(finish.proj)}`
     : "";
   const score = `<span class="sd-gpp-fill-proj">${escapeHtml(projText(finish.score))}</span>`;
-  const own = `<span class="sd-gpp-fill-proj">${escapeHtml(ownText(t.own))}</span>`;
+  const own = `<span class="sd-gpp-fill-proj">${escapeHtml(missingText(t.missing, "own") ?? ownText(t.own))}</span>`;
   const confirmKey = `fill:${id}`;
   const load = anchorHtml(
     `<button type="button" class="sd-gpp-hint-load sd-gpp-fill-load" data-action="cl-fill-load" data-fill="${escapeHtml(id)}" title="${escapeHtml(`Put this ${kindLabel(e.mode)} finish in the working lineup`)}">Load</button>`,

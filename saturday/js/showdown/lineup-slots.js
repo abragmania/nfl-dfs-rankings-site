@@ -1,11 +1,11 @@
 // The Showdown builder's six slots (one Captain, five FLEX), in the classic working lineup's rows (look-row.js lookRowHtml / lookEmptyRowHtml, 2026-11-13: one row design on both screens):
 // slot box, team logo, name, the muted matchup, then salary, projection and ownership. Every function takes the placed slots as { cpt, flex } ({id} or null each); lineup.js owns them.
-import { escapeHtml } from "../format.js?v=eb1947cab4";
-import { lookMan, NO_OWN } from "../look-adapter.js?v=eb1947cab4";
-import { lookRowHtml, lookEmptyRowHtml } from "../look-row.js?v=eb1947cab4";
-import { showdownPalette } from "./lineup-look.js?v=eb1947cab4";
-import { findRow } from "./lineup-saved.js?v=eb1947cab4";
-import { playerFigures, reasonHtml, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=eb1947cab4";
+import { escapeHtml } from "../format.js?v=cb78bbb7fa";
+import { lookMan } from "../look-adapter.js?v=cb78bbb7fa";
+import { lookRowHtml, lookEmptyRowHtml } from "../look-row.js?v=cb78bbb7fa";
+import { showdownPalette } from "./lineup-look.js?v=cb78bbb7fa";
+import { findRow } from "./lineup-saved.js?v=cb78bbb7fa";
+import { playerFigures, reasonHtml, NOT_ON_BOARD_WORDS } from "./lineup-meter.js?v=cb78bbb7fa";
 // A slot's note (beside his name) carries what the old "$ · proj · own" line carried after the figures (D29: a missing figure reads missing, never zero): a man not on
 // TwoGun's board reads "(not on TwoGun's board, 0%)" (Q8), a blank ownership its reason, a listed-Out projection TwoGun's own figure on hover.
 export function notesHtml({ notOnBoard, missingReason, projNote }) {
@@ -25,7 +25,7 @@ export function rowWithGame(row, game) {
 const REMOVE_TITLE = "Click to remove";
 const REMOVE = `tabindex="0" title="${REMOVE_TITLE}" aria-label="${REMOVE_TITLE}"`;
 
-/** One filled slot's row: salary, projection and ownership are the board row's own (playerFigures, the Captain's included); a missing figure stays null so the row prints a dash, never 0. `attrs`: the row's own hooks (data-action, the seat). */
+/** One filled slot's row: salary, projection and ownership are the board row's own (playerFigures, the Captain's included); a missing figure stays null so the row says it in words, never 0. `attrs`: the row's own hooks (data-action, the seat). */
 export function slotPlayerHtml(row, isCpt, palette = null, attrs = "", game = null) {
   const figs = playerFigures(row, isCpt);
   const p = {
@@ -34,14 +34,13 @@ export function slotPlayerHtml(row, isCpt, palette = null, attrs = "", game = nu
     proj: figs.proj,
     own: figs.notOnBoard ? null : figs.own,
     value: row.value ?? null,
-  }; // Value: the board row's own Val figure (one for Captain and FLEX); a row with none shows a dash
+  }; // Value: the board row's own Val figure (one for Captain and FLEX); a row with none shows an empty cell
   const live = rowWithGame(row, game);
   return lookRowHtml(lookMan(p, live), {
     slot: isCpt ? "CPT" : "FLEX",
     kind: "work",
     palette,
     attrs,
-    noOwn: NO_OWN,
     cls: `sd-slot${isCpt ? " sd-cpt-slot" : ""}`,
     noteHtml: notesHtml(figs),
     showPos: true,

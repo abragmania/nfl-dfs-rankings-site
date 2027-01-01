@@ -669,6 +669,10 @@
   /* The figure columns give up their spare width, so a name with a badge still shows whole. */
   html body .nl .work:not(.sd-work)>.opt .lu.wk :is(.wkh,.wkr):not(#x){grid-template-columns:2rem 1.375rem minmax(0,1fr) 3rem 2.125rem 3.125rem 1.5rem;column-gap:0.125rem;padding-right:0.125rem}
   html body .nl .work:not(.sd-work)>.opt .lu.wk .wkr>.so:not(#x){padding-right:0.25rem}
+  /* A man with no ownership: his words take a little of the name's room, so they stand clear of the projection and the lock. */
+  html body .nl .work:not(.sd-work)>.opt .lu.wk:has(.wkr>.so>.miss) :is(.wkh,.wkr):not(#x){grid-template-columns:2rem 1.375rem minmax(0,1fr) 3rem 2.125rem 3.75rem 1.5rem}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .wkr>.so:has(>.miss):not(#x){text-align:right;padding-right:0.5625rem}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .wkr>.so>.miss:not(#x){font-size:0.7857rem}
   /* Cash has fewer columns: the Player column takes the room left. */
   html body .nl .work .tbl>table.lineup-pool-table:not(.sd-pool-table){width:100%}
   html body .nl .work .tbl>table.lineup-pool-table:not(.sd-pool-table) col.c-player{width:100%}

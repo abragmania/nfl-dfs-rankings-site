@@ -1525,6 +1525,10 @@ html :is(#lineups,.cp-sd) .cp.cp-beside .cp-gsec{grid-area:2/1/auto/-1;justify-s
     font-size: 0.7188rem; /* the Own column's own size */
     color: var(--mu);
   }
+  /* The working lineup's missing total stays inside its column, as clear of its neighbour as the figures are. */
+  html body .nl .opt .lu.wk .cap .capt b .miss {
+    font-size: 0.7188rem;
+  }
 }
 
 /* Only a desktop holds the room of a sort key that is not offered, or of the Sort group on Compare; elsewhere they are not drawn. */

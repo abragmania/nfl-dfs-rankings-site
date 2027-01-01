@@ -1,10 +1,10 @@
 // The working lineup's totals (moved unchanged out of ./lineup.js to keep that file under its cap, PROJECT.md Watch "SPLITS"; lineup.js re-exports both).
-import { lookTotals } from "../look-adapter.js?v=eb1947cab4";
-import { lookCapHtml } from "../look-row.js?v=eb1947cab4"; // the classic working lineup's totals line, the one copy (2026-11-13)
-import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=eb1947cab4";
-import { showdownPerSpotText, shownTotal } from "../totals.js?v=eb1947cab4";
-import { playerFigures } from "./lineup-meter.js?v=eb1947cab4";
-import { state } from "./seats.js?v=eb1947cab4";
+import { lookTotals } from "../look-adapter.js?v=cb78bbb7fa";
+import { lookCapHtml } from "../look-row.js?v=cb78bbb7fa"; // the classic working lineup's totals line, the one copy (2026-11-13)
+import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=cb78bbb7fa";
+import { showdownPerSpotText, shownTotal } from "../totals.js?v=cb78bbb7fa";
+import { playerFigures } from "./lineup-meter.js?v=cb78bbb7fa";
+import { state } from "./seats.js?v=cb78bbb7fa";
 
 /**
  * Salary used, salary left and total projection of the placed players (`picked` = {cpt, flex}, the panel's state by
@@ -41,25 +41,30 @@ export function computeTotals(board, picked = state, figures = playerFigures) {
   };
 }
 
-/** A11: the working lineup's `Salary used`, `Salary left`, `Proj`, `Own`, `Value` and `Per open slot` under the last slot, from the first man (look-row.js lookCapHtml, the classic's line): empty reads $0, the full cap and dashes;
- *  a board that has not loaded reads dashes with the reason; a placed man no longer on the board makes every figure that needs him a dash. Salary per open spot follows (Adam 2026-10-18), the Captain's 1.5x counted. */
-export function workingTotalsHtml(board, picked = state, figures = playerFigures) {
+/** The placed men's {salary, proj, own} as the totals count them; a man no longer on the board has none. */
+export function workingMen(board, picked = state, figures = playerFigures) {
   const entries = [];
   if (picked.cpt) entries.push({ id: picked.cpt.id, cpt: true });
   for (const s of picked.flex ?? []) if (s) entries.push({ id: s.id, cpt: false });
-  const men = entries.map(({ id, cpt }) => {
+  return entries.map(({ id, cpt }) => {
     const row = findRow(board, id);
     if (!row) return {};
     const f = figures(row, cpt);
     return { salary: cpt ? row.cptSalary : row.salary, proj: f.proj, own: f.notOnBoard ? null : f.own };
   });
+}
+
+/** A11: the working lineup's `Salary used`, `Salary left`, `Proj`, `Own`, `Value` and `Per open slot` under the last slot, from the first man (look-row.js lookCapHtml, the classic's line): empty reads $0 and the full cap;
+ *  a board that has not loaded says so; a placed man no longer on the board is counted in every figure that needs him. Salary per open spot follows (Adam 2026-10-18), the Captain's 1.5x counted. */
+export function workingTotalsHtml(board, picked = state, figures = playerFigures) {
+  const men = workingMen(board, picked, figures);
   const notLoaded = (board?.rows ?? []).length ? null : "the board has not loaded";
   const t = notLoaded
     ? { used: null, left: null, proj: null, own: null, value: null, over: false, fillPct: 0 }
     : lookTotals(men, { cap: SALARY_CAP, seats: FLEX_COUNT + 1 });
   const why =
     notLoaded ??
-    (entries.length ? "a man in this lineup has no figure or is no longer on this board" : "no man in this lineup yet");
+    (men.length ? "a man in this lineup has no figure or is no longer on this board" : "no man in this lineup yet");
   const left = computeTotals(board, picked, figures).salaryLeft;
   const perSpot =
     left === null
@@ -71,6 +76,5 @@ export function workingTotalsHtml(board, picked = state, figures = playerFigures
     perOpen: perSpot,
     perOpenTitle: perSpot ?? "",
     attrs: "data-working-totals",
-    ownMissing: notLoaded ? 0 : men.filter((m) => !Number.isFinite(m.own)).length,
   });
 }

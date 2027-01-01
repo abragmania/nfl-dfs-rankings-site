@@ -13,18 +13,18 @@
 // Pure and browser-safe: no node modules, no network, no storage. It is not free of logging: its imports (the engine
 // server/lineup/showdown-multi.js, and multi.js and optimize.js) reach server/lib/log.js, and the site build swaps that
 // file for site-src/browser-log.js (tools/publish.mjs), so the published copy runs in a browser.
-import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=182e647465";
-import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=182e647465";
-import { minLineups, pctToLineups } from "../lineup/multi.js?v=182e647465";
+import { validateIdArray, isPlainObject } from "../lineup/generate-request.js?v=d78d63860d";
+import { RETIRED_OBJECTIVES, BUILD_OPTIONS, staleModeError } from "./lineup-checks.js?v=d78d63860d";
+import { minLineups, pctToLineups } from "../lineup/multi.js?v=d78d63860d";
 import {
   CPT_MULTIPLIER,
   SHOWDOWN_MAX_FROM_TEAM,
   SHOWDOWN_SLOTS,
   readTeamLimits,
   readStacks,
-} from "../lineup/showdown.js?v=182e647465";
-import { maxTotalOwnError } from "../lineup/max-own.js?v=182e647465"; // R88 Max total own
-import { fastSettingError } from "../lineup/build-control.js?v=182e647465"; // the Fast build's one check, classic and Showdown
+} from "../lineup/showdown.js?v=d78d63860d";
+import { maxTotalOwnError } from "../lineup/max-own.js?v=d78d63860d"; // R88 Max total own
+import { fastSettingError } from "../lineup/build-control.js?v=d78d63860d"; // the Fast build's one check, classic and Showdown
 // The engine's own limits, one copy; its log.js import is swapped for site-src/browser-log.js on the site, as multi.js's is.
 import {
   MAX_LINEUPS,
@@ -33,20 +33,20 @@ import {
   maxPerTeamOk,
   MAX_PER_TEAM_SENTENCE,
   lockedTeamBreak,
-} from "../lineup/showdown-multi.js?v=182e647465";
-import { CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=182e647465";
-import { readIncludes } from "../lineup/showdown-includes.js?v=182e647465";
-import { readShowdownRules, rulesByPerson } from "../lineup/showdown-rules.js?v=182e647465";
-import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=182e647465";
+} from "../lineup/showdown-multi.js?v=d78d63860d";
+import { CEILING_REMOVED_SENTENCE } from "../lineup/objective.js?v=d78d63860d";
+import { readIncludes } from "../lineup/showdown-includes.js?v=d78d63860d";
+import { readShowdownRules, rulesByPerson } from "../lineup/showdown-rules.js?v=d78d63860d";
+import { SHOWDOWN_CASH_REFUSED } from "../lineup/showdown-cash.js?v=d78d63860d";
 import {
   varianceRequestError,
   resolveVariance,
   VARIANCE_CASH_SENTENCE,
   SHOWDOWN_VARIANCE_POSITIONS,
-} from "../lineup/sd-variance.js?v=182e647465";
-import { rowIsSidelined } from "../rank/sidelined.js?v=182e647465"; // pure: the one copy of who the board lists sidelined (D45)
-import { bumpFigures } from "../overrides/merge.js?v=182e647465"; // pure: the ± bump's one copy (Adam 2026-10-22)
-import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=182e647465"; // NBA parity batch 2 item 1: NO
+} from "../lineup/sd-variance.js?v=d78d63860d";
+import { rowIsSidelined } from "../rank/sidelined.js?v=d78d63860d"; // pure: the one copy of who the board lists sidelined (D45)
+import { bumpFigures } from "../overrides/merge.js?v=d78d63860d"; // pure: the ± bump's one copy (Adam 2026-10-22)
+import { applyShowdownNo, showdownNoUnknownNote } from "../lineup/showdown-no.js?v=d78d63860d"; // NBA parity batch 2 item 1: NO
 
 // lineupRules: the group limits and if-then rules with a seat on each man and set (../lineup/if-rules.js shape, read by ../lineup/showdown-rules.js), GPP and Cash;
 // classic's settings.rules is unrelated.

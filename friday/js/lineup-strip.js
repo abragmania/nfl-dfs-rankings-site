@@ -2,7 +2,8 @@
 // without scrolling away): the slots as small chips with salary left and projection, in the sticky bar over the player list; a tap on
 // a filled chip takes that man out. Pure markup plus its one click listener; both Optimizers hand it their own slots. look.css shows it
 // only at the widths where the Optimizer panel is not beside the list.
-import { escapeHtml, money, dec1 } from "./format.js?v=182e647465";
+import { escapeHtml, money, dec1 } from "./format.js?v=d78d63860d";
+import { missingText } from "./look-adapter.js?v=d78d63860d";
 
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 
@@ -15,13 +16,16 @@ export function stripName(name) {
   return words.at(-1);
 }
 
-/** `chips`: [{ slot, key, name }] (name null = an empty seat); `left` and `proj` null read as a dash, never zero. */
-export function lineupStripHtml({ chips, left, proj, extra = "" }) {
+/** `chips`: [{ slot, key, name }] (name null = an empty seat); `left` and `proj` null read as how many men lack the figure
+ *  (`missing`: missingCounts), or a dash when no man does (nobody seated, no board), never zero. */
+export function lineupStripHtml({ chips, left, proj, missing, extra = "" }) {
+  const total = (label, key, value, text, cls = "") =>
+    `<span>${label} <b${cls}>${value === null ? (missingText(missing, key) ?? "—") : text(value)}</b></span>`;
   const chip = ({ slot, key, name }) =>
     name === null
       ? `<span class="lus-chip"><i>${escapeHtml(slot)}</i><b>—</b></span>`
       : `<button type="button" class="lus-chip on" data-strip-remove="${escapeHtml(String(key))}" title="Tap to remove ${escapeHtml(name)}" aria-label="Remove ${escapeHtml(name)}"><i>${escapeHtml(slot)}</i><b>${escapeHtml(stripName(name))}</b></button>`;
-  return `<div class="lus-chips">${chips.map(chip).join("")}</div><div class="lus-figs"><span>Left <b${left < 0 ? ` class="over"` : ""}>${left === null ? "—" : money(left)}</b></span><span>Proj <b>${proj === null ? "—" : dec1(proj)}</b></span>${extra}</div>`;
+  return `<div class="lus-chips">${chips.map(chip).join("")}</div><div class="lus-figs">${total("Left", "salary", left, money, left < 0 ? ` class="over"` : "")}${total("Proj", "proj", proj, dec1)}${extra}</div>`;
 }
 
 /** Draws the strip into `el`; `remove(key)` takes the tapped chip's man out. The one listener is set again on each draw, never added. */

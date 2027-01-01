@@ -1,9 +1,11 @@
 // The one totals block under a lineup's last slot (optimizer standard A11, A19; 2026-11-03): the builder, every result card and every saved card
 // read `Salary used`, `Salary left`, `Proj` and `Own` through these two functions, from the first man in. An empty lineup reads `$0`, the
-// full cap and dashes; a lineup that is not loaded reads dashes with the reason. A missing figure is a dash with its reason, never zero.
+// full cap and dashes. A total a man's figure is missing from says how many lack it under its label, never zero; a lineup that is not
+// loaded says so, each with its reason on hover.
 // Pure: tests/optimizer-round2.test.mjs.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=182e647465";
-import { shownTotal } from "./totals.js?v=182e647465";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=d78d63860d";
+import { shownTotal } from "./totals.js?v=d78d63860d";
+import { missingCounts, missingText, NOT_LOADED } from "./look-adapter.js?v=d78d63860d";
 
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -21,6 +23,7 @@ export function lineupTotals(men, { cap = 50000, notLoaded = null } = {}) {
       own: null,
       over: false,
       fillPct: 0,
+      notLoaded: true,
       reasons: { used: notLoaded, left: notLoaded, proj: notLoaded, own: notLoaded },
     };
   }
@@ -38,6 +41,7 @@ export function lineupTotals(men, { cap = 50000, notLoaded = null } = {}) {
     left,
     proj,
     own,
+    missing: missingCounts(list),
     over: left !== null && left < 0,
     fillPct: used === null ? 0 : Math.max(0, Math.min(100, (used / cap) * 100)),
     reasons: {
@@ -51,17 +55,22 @@ export function lineupTotals(men, { cap = 50000, notLoaded = null } = {}) {
 
 /** The block's markup: the cap bar, then the four figures. `extra` (html, optional) follows on a line of its own (a card's meter figures), then `line` (a GPP lineup's popularity line, lineup-contrarian.js). */
 export function lineupTotalsHtml(t, { cap = 50000, extra = "", line = "", bar = true, attrs = "" } = {}) {
-  const fig = (label, value, reason, cls = "") =>
-    `<span class="lt-fig${cls}"><i>${label}</i> ${value === null ? `<b class="lt-dash" title="${escapeHtml(reason)}">—</b>` : `<b>${escapeHtml(value)}</b>`}</span>`;
+  const fig = (label, key, value, cls = "") => {
+    if (value !== null) return `<span class="lt-fig${cls}"><i>${label}</i> <b>${escapeHtml(value)}</b></span>`;
+    const said = missingText(t.missing, key === "left" ? "salary" : key);
+    // With no man lacking it: nothing read yet, or (a dash) nobody in the lineup to have a figure.
+    const text = said ?? (t.notLoaded ? NOT_LOADED : "—");
+    return `<span class="lt-fig${cls}"><i>${label}</i> <b class="lt-dash" title="${escapeHtml(t.reasons[key])}">${text}</b></span>`;
+  };
   const left = t.left === null ? null : t.over ? `−${money(-t.left)}` : money(t.left);
   const barHtml = bar
     ? `<div class="salary-bar-track" title="${money(cap)} cap"><div class="salary-bar-fill${t.over ? " over" : ""}" style="width:${t.fillPct}%"></div></div>`
     : "";
   return (
     `<div class="lt" data-lineup-totals${attrs}>${barHtml}<div class="lt-figs">` +
-    fig("Salary left", left, t.reasons.left, t.over ? " lt-over" : "") +
-    fig("Proj", t.proj === null ? null : dec1(t.proj), t.reasons.proj) +
-    fig("Own", t.own === null ? null : pct1(t.own), t.reasons.own) +
+    fig("Salary left", "left", left, t.over ? " lt-over" : "") +
+    fig("Proj", "proj", t.proj === null ? null : dec1(t.proj)) +
+    fig("Own", "own", t.own === null ? null : pct1(t.own)) +
     `</div>${extra ? `<div class="lt-extra">${extra}</div>` : ""}${line ? `<div class="lt-read">${line}</div>` : ""}</div>`
   );
 }

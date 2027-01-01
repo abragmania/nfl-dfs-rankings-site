@@ -1,12 +1,24 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=4c8cbf772a";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=4c8cbf772a";
-import { teamColours } from "./lineup-card.js?v=4c8cbf772a";
-import { liftForDark } from "./team-palette.js?v=4c8cbf772a";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE, NO_OWN } from "./look-adapter.js?v=4c8cbf772a";
-import { TAG_TITLE } from "./card-gone.js?v=4c8cbf772a";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=4c8cbf772a";
+import { escapeHtml, money } from "./format.js?v=e7a95eea8e";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=e7a95eea8e";
+import { teamColours } from "./lineup-card.js?v=e7a95eea8e";
+import { liftForDark } from "./team-palette.js?v=e7a95eea8e";
+import {
+  moneyText,
+  projText,
+  ownText,
+  valueText,
+  missingText,
+  MISSING_WHY,
+  NO_FIGURE,
+  NO_OWN,
+  NO_PROJ,
+  NO_SALARY,
+  NOT_LOADED,
+} from "./look-adapter.js?v=e7a95eea8e";
+import { TAG_TITLE } from "./card-gone.js?v=e7a95eea8e";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=e7a95eea8e";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -27,8 +39,13 @@ export function shortName(name) {
   return t.length > 1 ? `${t[0][0]}. ${t.slice(1).join(" ")}` : String(name ?? "");
 }
 
-const fig = (cls, value, why, words = NO_FIGURE) =>
-  `<span class="${cls}">${value === NO_FIGURE ? `<span class="miss" title="${escapeHtml(why)}">${escapeHtml(words)}</span>` : escapeHtml(value)}</span>`;
+// A missing figure reads in words (R118); with no `words` (Value, whose cause the Proj cell already names) the cell is empty and its hover says why.
+const fig = (cls, value, why, words = null) =>
+  value !== NO_FIGURE
+    ? `<span class="${cls}">${escapeHtml(value)}</span>`
+    : words
+      ? `<span class="${cls}"><span class="miss" title="${escapeHtml(why)}">${escapeHtml(words)}</span></span>`
+      : `<span class="${cls}" title="${escapeHtml(why)}"></span>`;
 
 /** The name cell: the name (opens his card, data-card-id on the row), the muted matchup, his status tag. */
 function nameCell(man, note, noteHtml = "", showPos = false) {
@@ -89,11 +106,10 @@ export function lookRowHtml(
     note = "",
     noteHtml = "",
     showPos = false,
-    noOwn = NO_FIGURE, // a screen that says a missing ownership in words passes them
   },
 ) {
-  const valueFig = kind === "work" ? fig("sv", valueText(man.value), MISSING_WHY.value) : ""; // NBA's per-row Value, on the working lineup only (the board row's own Val, a dash when it has none)
-  const figures = `${swap}${fig("ss", moneyText(man.salary), MISSING_WHY.salary)}${fig("sp", projText(man.proj), MISSING_WHY.proj)}${valueFig}${fig("so", ownText(man.own), MISSING_WHY.own, noOwn)}${ctl}`;
+  const valueFig = kind === "work" ? fig("sv", valueText(man.value), MISSING_WHY.value) : ""; // NBA's per-row Value, on the working lineup only (the board row's own Val, empty when it has none)
+  const figures = `${swap}${fig("ss", moneyText(man.salary), MISSING_WHY.salary, NO_SALARY)}${fig("sp", projText(man.proj), MISSING_WHY.proj, NO_PROJ)}${valueFig}${fig("so", ownText(man.own), MISSING_WHY.own, NO_OWN)}${ctl}`;
   const cardId = man.id != null ? ` data-card-id="${escapeHtml(man.id)}"` : "";
   const classes =
     kind === "work"
@@ -120,29 +136,26 @@ export function lookEmptyRowHtml(slot, word = "Empty", { kind = "work", attrs = 
 /**
  * The working lineup's totals line (the approved look, one copy for the classic and the Showdown panel): the cap bar, then Salary left, Proj, Own, Per seat and Value at card-footer size.
  * Salary used is not shown (Adam 12-29); its hidden first span stays, because the look's CSS seats the figures by position.
- * `t`: look-adapter.js lookTotals' figures ({used, left, proj, own, value, over, fillPct}; a figure a man lacks is null and draws a dash with `why`, never 0); `cap`: DraftKings' cap;
- * `perOpen`: the words for Per seat (null draws none), `perOpenTitle` its hover; `attrs`: the block's own hooks; `ownMissing`: how many placed men have no ownership, which Own's place then says.
+ * `t`: look-adapter.js lookTotals' figures ({used, left, proj, own, value, over, fillPct, missing}; a figure a man lacks is null and its place says how many lack it, never 0); `cap`: DraftKings' cap;
+ * `perOpen`: the words for Per seat (null draws none), `perOpenTitle` its hover; `attrs`: the block's own hooks.
  */
-export function lookCapHtml(
-  t,
-  { cap = 50000, why = "", perOpen = null, perOpenTitle = "", attrs = "", ownMissing = 0 } = {},
-) {
-  const dash = () => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;
-  const money0 = (v) => (v === null ? dash() : money(v));
+export function lookCapHtml(t, { cap = 50000, why = "", perOpen = null, perOpenTitle = "", attrs = "" } = {}) {
+  const word = (text) => `<b><span class="miss" title="${escapeHtml(why)}">${text}</span></b>`;
+  // No total without every man's figure: the count in words stands where the figure would, under its label (R118); with nothing to count the board has not been read.
+  const total = (label, key, value, text, spanAttrs = "") =>
+    `<span${spanAttrs}>${label} ${value !== null ? `<b>${text(value)}</b>` : word(missingText(t.missing, key) ?? NOT_LOADED)}</span>`;
   const left = t.over
     ? `<span class="overcap">Salary left <b>−${money(-t.left)}</b></span>`
-    : `<span>Salary left <b>${money0(t.left)}</b></span>`;
-  // No man picked (nothing spent): Proj, Own and Value show nothing, not a bare dash. Their empty spans stay, the look's CSS seats the figures by position.
-  const figure = (label, value, text, attrs = "") =>
-    t.used === 0
-      ? `<span${attrs}></span>`
-      : `<span${attrs}>${label} <b>${value === null ? dash() : text(value)}</b></span>`;
-  // No Own total without every man's figure: the label gives way to the count in words (R118).
-  const ownFigure =
-    t.own === null && ownMissing
-      ? `<span><b><span class="miss" title="${escapeHtml(why)}">${ownMissing} ${NO_OWN}</span></b></span>`
-      : figure("Own", t.own, (v) => escapeHtml(ownText(v)));
-  return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span style="display:none"></span>${left}${figure("Proj", t.proj, (v) => escapeHtml(projText(v)))}${ownFigure}${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per seat <b>${escapeHtml(perOpen)}</b></span>` : ""}${figure("Value", t.value, (v) => v.toFixed(2), ` class="tval" title="Projection per $1,000 of salary used"`)}</div></div>`;
+    : total("Salary left", "salary", t.left, money);
+  // No man picked (nothing spent): Proj, Own and Value show nothing. Their empty spans stay, the look's CSS seats the figures by position.
+  const figure = (label, key, value, text) => (t.used === 0 ? "<span></span>" : total(label, key, value, text));
+  // Value is what Proj and Salary left already say is missing, so it is dropped rather than said twice.
+  const tval = ` class="tval" title="Projection per $1,000 of salary used"`;
+  const value =
+    t.used === 0 || t.value === null
+      ? `<span${tval}></span>`
+      : `<span${tval}>Value <b>${t.value.toFixed(2)}</b></span>`;
+  return `<div class="cap"${attrs ? ` ${attrs}` : ""}><div class="capbar${t.over ? " over" : ""}"><i style="width:${t.fillPct}%"></i></div><div class="capt"><span style="display:none"></span>${left}${figure("Proj", "proj", t.proj, (v) => escapeHtml(projText(v)))}${figure("Own", "own", t.own, (v) => escapeHtml(ownText(v)))}${perOpen ? `<span class="perop" title="${escapeHtml(perOpenTitle)}">Per seat <b>${escapeHtml(perOpen)}</b></span>` : ""}${value}</div></div>`;
 }
 
 /** The working lineup's padlock: green while locked (a click unlocks, D70), else a plain padlock (a click locks him in). Lineup.js wires data-action="row-lock" as the pool's. */

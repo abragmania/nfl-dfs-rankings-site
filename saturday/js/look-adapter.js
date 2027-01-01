@@ -1,14 +1,28 @@
 // The NFL adapter of the copied NBA look (PROJECT.md Part 4 item 5, NBA commit a39b37e): the look's drawing code takes only these neutral shapes, filled from NFL's own board rows and lineup figures.
-// Nothing here computes a figure of its own: a number the row or the lineup carries is passed through, a number it does not carry is null, and a null figure is drawn as a dash with its reason (router Data rules, G5),
+// Nothing here computes a figure of its own: a number the row or the lineup carries is passed through, a number it does not carry is null, and a null figure is said in words with its reason (router Data rules, G5, R118),
 // never as 0. Pure: no DOM (tests/look-adapter.test.mjs).
-import { money, dec1, dec2, pct1 } from "./format.js?v=eb1947cab4";
-import { shownTotal } from "./totals.js?v=eb1947cab4";
-import { opponentLabel, rowIsOut } from "./table.js?v=eb1947cab4";
+import { money, dec1, dec2, pct1 } from "./format.js?v=cb78bbb7fa";
+import { shownTotal } from "./totals.js?v=cb78bbb7fa";
+import { opponentLabel, rowIsOut } from "./table.js?v=cb78bbb7fa";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 export const NO_FIGURE = "—"; // a figure no source published: the dash, never 0
 export const NO_OWN = "no own"; // a missing ownership in words, as the player list says it (R118)
+export const NO_PROJ = "no proj"; // the list's words for a missing projection
+export const NO_SALARY = "no salary";
+export const NOT_LOADED = "not loaded"; // a total with no man to count: the board has not been read
+
+/** How many of `men` lack each figure a total adds up. Pure. */
+export function missingCounts(men) {
+  const count = (key) => (men ?? []).filter((m) => m && num(m[key]) === null).length;
+  return { salary: count("salary"), proj: count("proj"), own: count("own") };
+}
+
+const MISSING_WORD = { salary: NO_SALARY, proj: NO_PROJ, own: NO_OWN };
+
+/** "1 no proj": what a total says in place of the `key` figure it cannot add up, or null when no man lacks it (`missing`: missingCounts). Pure. */
+export const missingText = (missing, key) => (missing?.[key] ? `${missing[key]} ${MISSING_WORD[key]}` : null);
 
 /** One man as the look's rows draw him. `figures`: {id, name, pos, team, salary, proj, own} (a board row, a batch's player or a saved snapshot); `row`: his live board row when there is one (his matchup, status). */
 export function lookMan(figures, row = null) {
@@ -29,13 +43,13 @@ export function lookMan(figures, row = null) {
   };
 }
 
-/** The three figures a row shows, as text; a missing figure is the dash. `moneyText`, `projText` and `ownText` have one meaning everywhere in the look. */
+/** The three figures a row shows, as text; a missing figure is NO_FIGURE, which a row draws as its words.`moneyText`, `projText` and `ownText` have one meaning everywhere in the look. */
 export const moneyText = (v) => (num(v) === null ? NO_FIGURE : money(v));
 export const projText = (v) => (num(v) === null ? NO_FIGURE : dec1(v));
 export const ownText = (v) => (num(v) === null ? NO_FIGURE : pct1(v));
 export const valueText = (v) => (num(v) === null ? NO_FIGURE : dec2(v));
 
-/** The reason a dash shows, by figure, for its hover (the row builder uses them). */
+/** Why a figure is missing, by figure, for its hover (the row builder uses them). */
 export const MISSING_WHY = Object.freeze({
   salary: "no salary in the DraftKings file",
   proj: "no projection",
@@ -61,6 +75,7 @@ export function lookTotals(men, { cap = 50000, seats = 9 } = {}) {
     own,
     value,
     perOpen,
+    missing: missingCounts(list),
     count: list.length,
     over: left !== null && left < 0,
     fillPct: used === null ? 0 : Math.max(0, Math.min(100, (used / cap) * 100)),

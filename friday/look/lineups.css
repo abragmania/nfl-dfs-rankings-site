@@ -170,6 +170,8 @@ html :is(#lineups,#sd-lineups-panel) .sort-fold{display:none}
 .nl #lineups .crow .corr{flex-shrink:0;font-size:0.5625rem;font-weight:800;letter-spacing:0.0313rem;padding:0.0625rem 0.25rem;background:var(--cc);color:#000;line-height:1.2}
 :is(.nl #lineups,#sd-lineups-panel .sd-look,.sd-gpp-fill-card .sd-look,.cr-look) .crow .so{font-size:0.7188rem}
 :is(.nl #lineups,#sd-lineups-panel .sd-look,.sd-gpp-fill-card .sd-look,.cr-look) .crow .ss{font-size:0.75rem}
+/* A seat's missing Sal or Proj is words in a figure's narrow column, on the cards and the working lineup: small, on one line. */
+:is(.nl #lineups,#sd-lineups-panel .sd-look,.sd-gpp-fill-card .sd-look,.cr-look,.nl .lu.wk) .crow :is(.ss,.sp) .miss{font-size:0.625rem;white-space:nowrap}
 .nl #lineups .swp{overflow-x:auto;margin:0.125rem 0 0.375rem;font-size:0.6875rem}
 .nl #lineups .swt td,.nl #lineups .swt th{padding-right:0.3125rem}
 .nl #lineups .swh{display:block}

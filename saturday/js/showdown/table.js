@@ -2,9 +2,9 @@
 // td.ctl, td.pl with .who / .l1 / .l2, td.num.sal, td.num.proj, td.num.bar.own, td.num.bar.val, td.bmp, td.lim), so the one look sheet (public/look/) draws both pools. Same columns as before
 // (no Lev, standard A2): Player, Sal, CPT Sal, Proj, CPT Proj, Own, CPT Own, Val (one column: Captain value is identical to FLEX value since Captain price and points are both 1.5x);
 // words per optimizer standard D1, 2026-11-03. The pool's cells carry the star and the typed Proj and Own editors through `hooks` (B2, B3; showdown/pool-edit.js).
-import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=eb1947cab4";
-import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=eb1947cab4";
-import { adamTouched } from "../out.js?v=eb1947cab4"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
+import { escapeHtml, money, dec1, dec2, pct1 } from "../format.js?v=cb78bbb7fa";
+import { rowIsOut, opponentLabel, outTagHtml, statusTagsHtml, markerHtml } from "../table.js?v=cb78bbb7fa";
+import { adamTouched } from "../out.js?v=cb78bbb7fa"; // the pool keeps a man Adam marked In / Out or typed a projection on listed, so his edit is never out of reach
 import {
   playerLineHtml,
   showPos,
@@ -13,11 +13,12 @@ import {
   poolWhyHtml,
   poolPosHtml,
   poolNoLogoTeamHtml,
-} from "../player-row.js?v=eb1947cab4";
-import { cardNameHtml } from "../lineup-card.js?v=eb1947cab4";
-import { chipTime } from "../card-gone.js?v=eb1947cab4"; // the one kickoff text
-import { sdShowAll } from "./show-all.js?v=eb1947cab4";
-import { rowWithGame } from "./lineup-slots.js?v=eb1947cab4";
+} from "../player-row.js?v=cb78bbb7fa";
+import { cardNameHtml } from "../lineup-card.js?v=cb78bbb7fa";
+import { chipTime } from "../card-gone.js?v=cb78bbb7fa"; // the one kickoff text
+import { sdShowAll } from "./show-all.js?v=cb78bbb7fa";
+import { rowWithGame } from "./lineup-slots.js?v=cb78bbb7fa";
+import { NO_OWN } from "../look-adapter.js?v=cb78bbb7fa";
 
 /** The rows a Showdown list shows: every man with the Showdown's own `Show all players` on (C24: not classic's switch), else without the men listed out (D45). */
 export function shownRows(rows, showAll = sdShowAll(), { keepTouched = false } = {}) {
@@ -67,8 +68,8 @@ export function gradedValueHtml(row) {
   return `<span class="grade-cell${cls}">${dec2(row.value)}</span>`;
 }
 
-// Every Own cell carries a title explaining exactly how the number was made (brief); a missing number is a dash
-// (D29) whose title says no source has published one; a genuinely empty row.ownHow falls back to a plain sentence
+// Every Own cell carries a title explaining exactly how the number was made (brief); a missing number reads "no own"
+// (D29, R118) and its title says no source has published one; a genuinely empty row.ownHow falls back to a plain sentence
 // instead of an empty tooltip (👁 visual-qa item E).
 // The hover text of an Own / Proj cell on our sources' figures (also read by the Optimizer's pool rows, below).
 // The server's ownHow holds a "FLEX: ..." sentence and a "Captain: ..." sentence (and notes that belong to both). A list that
@@ -98,7 +99,7 @@ export function projTitleText(value, row, extraTitlePrefix = "") {
 }
 
 function ownCellHtml(value, how) {
-  return `<span title="${escapeHtml(ownTitleText(value, how))}">${pct1(value) ?? "—"}</span>`;
+  return `<span title="${escapeHtml(ownTitleText(value, how))}">${pct1(value) ?? NO_OWN}</span>`;
 }
 
 function projCellHtml(value, row, extraTitlePrefix = "") {
@@ -141,7 +142,7 @@ function hookedOwnHtml(row, isCpt, h) {
     : f.own == null && f.missingReason
       ? f.missingReason
       : ownTitleText(f.own, row.ownHow, isCpt ? "Captain" : "FLEX");
-  const text = pct1(f.own) ?? "—";
+  const text = pct1(f.own) ?? NO_OWN;
   const inner = (h.ownCell ? h.ownCell(row, f.own, isCpt, text) : null) ?? text; // B3: the pool wraps it as the typed-Own editor (pool-edit.js)
   return `<span title="${escapeHtml(title)}">${inner}</span>`;
 }
