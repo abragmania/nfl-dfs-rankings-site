@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Showdown salary used - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=6919df7d53" />
+  <link rel="stylesheet" href="style.css?v=2ac91d73ec" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
@@ -36,16 +36,21 @@
     .side-page :is(.sources-btn, .theme-toggle-btn, .chip, #su-night) { box-sizing: border-box; height: 1.875rem; border-radius: 0; font-size: 0.75rem; font-weight: 700; line-height: 1; }
     .side-page .sources-btn { display: inline-flex; align-items: center; padding: 0 0.625rem; text-decoration: none; }
     .side-page .theme-toggle-btn { width: 1.875rem; padding: 0; }
-    .side-page .chip { background: none; padding: 0 0.625rem; }
+    .side-page .chip { background: none; padding: 0 0.625rem; color: var(--text); border-color: color-mix(in srgb, var(--text) 24%, var(--bg)); }
     .side-page .chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    #su-night { padding: 0 0.5rem; background: var(--bg-elevated-2); color: var(--text); border: 1px solid var(--border); }
+    /* The night select, drawn as the app's slate picker: amber border, tint, text and caret. */
+    .su-pick { position: relative; display: inline-flex; }
+    .su-pick::after { content: "\25BE"; position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
+    #su-night { appearance: none; padding: 0 1.75rem 0 0.625rem; background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated)); color: var(--accent); border: 1px solid var(--accent); cursor: pointer; }
+    #su-night option { background: var(--bg-elevated); color: var(--text); }
+    #su-night:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     .su-row { display: grid; grid-template-columns: 10.625rem minmax(0, 1fr) 5rem 3.75rem; align-items: center; gap: var(--sp-3); padding: 0.125rem 0; font-size: var(--fs-base); }
     .su-label { white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
-    .su-track { height: 1rem; background: var(--bg-elevated-2); border-radius: 0.1875rem; overflow: hidden; }
+    .su-track { height: 1rem; background: var(--bg-elevated-2); overflow: hidden; }
     .su-bar { display: block; height: 100%; background: var(--amber); }
-    .su-tail summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); padding: var(--sp-2) 0; }
+    .su-tail summary { cursor: pointer; color: var(--text); font-size: var(--fs-sm); padding: var(--sp-2) 0; }
     .su-count, .su-pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .su-pct { color: var(--text-muted); }
+    .su-pct { color: var(--text); }
     .su-head { margin: var(--sp-4) 0 var(--sp-2); }
     .su-source { margin: var(--sp-3) 0 0; }
     /* Desktop: each bar's figures sit right after it; the all-nights view has no counts, so that column takes no room. */
@@ -57,6 +62,14 @@
       .su-count { flex: 0 0 5rem; }
       .su-count:empty { display: none; }
       .su-pct { flex: 0 0 3.75rem; }
+    }
+    /* A wide desktop: the bars run longer and the notes sit beside them, so the window has no empty half. */
+    @media (min-width: 1400px) and (pointer: fine) {
+      .su-wrap { max-width: none; }
+      .su-body { display: grid; grid-template-columns: max-content minmax(18rem, 30rem); column-gap: 2.5rem; align-items: start; }
+      .su-track { flex-basis: auto; width: 44rem; }
+      .su-notes > .su-source:first-child { margin-top: 0; }
+      .side-page :is(.su-head, .su-source, .su-tail summary) { font-size: 0.875rem; }
     }
   </style>
 </head>
@@ -74,7 +87,7 @@
     <div class="su-wrap">
       <div class="su-controls">
         <div id="su-kinds" class="chip-group" role="group" aria-label="GPP or CASH"></div>
-        <select id="su-night" aria-label="Night"></select>
+        <span class="su-pick"><select id="su-night" aria-label="Night"></select></span>
       </div>
       <div id="su-view"><p class="tab-note">Loading...</p></div>
     </div>
@@ -165,7 +178,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./site/storage-ns.js?v=6919df7d53","./js/showdown/salary-used.js?v=6919df7d53"]);
+startPage(["./site/storage-ns.js?v=2ac91d73ec","./js/showdown/salary-used.js?v=2ac91d73ec"]);
 </script>
 </body>
 </html>

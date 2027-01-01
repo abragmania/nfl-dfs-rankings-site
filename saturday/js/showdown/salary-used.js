@@ -2,12 +2,14 @@
 // of the salary cap. It opens on all GPP nights together, each night weighted the same, with one night at a time in the picker and CASH on
 // its own (never pooled with GPP, R102). The figures come from GET /api/showdown/salary-used (server/showdown/salary-field.js, from the
 // contest digests). On the public site tools/publish.mjs rewrites that one URL in this file to the baked copy, baked/showdown/salary-used.json (D71).
-import "../look-only.js?v=6919df7d53"; // before every other import: under ?look=1 no request may leave without its header
-import { escapeHtml, money } from "../format.js?v=6919df7d53";
+import "../look-only.js?v=2ac91d73ec"; // before every other import: under ?look=1 no request may leave without its header
+import { escapeHtml, money } from "../format.js?v=2ac91d73ec";
 
 const BAND_STEP = 500;
 const SALARY_CAP = 50000;
 export const TAIL_SHARE = 0.1; // bands under the last one with at least this percent of lineups fold under one line
+// A CASH night's field is a few hundred lineups, where one lineup alone passes TAIL_SHARE and held rows of empty bands in the open.
+const CASH_NIGHT_TAIL_SHARE = 1;
 const KINDS = [
   ["gpp", "GPP"],
   ["cash", "CASH"],
@@ -32,9 +34,9 @@ function barRow(row, max) {
 }
 
 /** One bar per band, the widest the largest share; the thin bands at the bottom fold under one line that says how many and how much. `kind`: "GPP" or "CASH". */
-export function barsHtml(rows, kind) {
+export function barsHtml(rows, kind, minShare = TAIL_SHARE) {
   const max = Math.max(...rows.map((r) => r.percent), 0) || 1;
-  const last = rows.findLastIndex((r) => r.percent >= TAIL_SHARE);
+  const last = rows.findLastIndex((r) => r.percent >= minShare);
   const shown = last < 0 ? rows : rows.slice(0, last + 1);
   const tail = rows.slice(shown.length);
   const fold = tail.length
@@ -54,6 +56,10 @@ function leftOutHtml(x, kind) {
   return lines.map((l) => `<p class="tab-note su-source">${l}</p>`).join("");
 }
 
+/** The bars and their notes, in two boxes: a desktop lays the notes beside the bars. */
+const bodyHtml = (bars, notes) =>
+  `<div class="su-body"><div class="su-bars">${bars}</div><div class="su-notes">${notes}</div></div>`;
+
 /** The view for `kind` ("gpp" or "cash") and `key` ("all" or a night's key; an unknown one reads as all). */
 export function viewHtml(data, kind, key = "all") {
   const name = kind === "cash" ? "CASH" : "GPP";
@@ -66,9 +72,9 @@ export function viewHtml(data, kind, key = "all") {
       ? `<p class="tab-note su-source">${name} prices: ${escapeHtml(night.copiedPrices)}.</p>`
       : "";
     const bars = night.rows.length
-      ? barsHtml(night.rows, name)
+      ? barsHtml(night.rows, name, kind === "cash" ? CASH_NIGHT_TAIL_SHARE : TAIL_SHARE)
       : `<p class="tab-note">No ${name} lineup of this night could be counted.</p>`;
-    return head + bars + copied + leftOutHtml(night, name);
+    return head + bodyHtml(bars, copied + leftOutHtml(night, name));
   }
   const { all } = view;
   const several = all.contests > all.nights ? `; the ${name} contests of one night count as that one night` : "";
@@ -81,10 +87,12 @@ export function viewHtml(data, kind, key = "all") {
     .join("");
   return (
     `<p class="tab-note su-head"><strong>${name} &middot; all ${all.nights} night${all.nights === 1 ? "" : "s"}</strong> &middot; ${fmt(all.lineups)} ${name} lineups, each night weighted the same</p>` +
-    barsHtml(all.rows, name) +
-    `<p class="tab-note su-source">${name} share of a band: the average of the nights' own shares${several}. Source: DraftKings ${name} contest standings; salary is the Captain at his Captain price plus five FLEX.</p>` +
-    leftOutHtml(all, name) +
-    copied
+    bodyHtml(
+      barsHtml(all.rows, name),
+      `<p class="tab-note su-source">${name} share of a band: the average of the nights' own shares${several}. Source: DraftKings ${name} contest standings; salary is the Captain at his Captain price plus five FLEX.</p>` +
+        leftOutHtml(all, name) +
+        copied,
+    )
   );
 }
 
@@ -179,7 +187,7 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && document.getElementById("su-view")) {
-  const { wireThemeToggle } = await import("../header.js?v=6919df7d53");
+  const { wireThemeToggle } = await import("../header.js?v=2ac91d73ec");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
   init();
 }
