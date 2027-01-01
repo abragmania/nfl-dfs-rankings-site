@@ -6,15 +6,28 @@
    of D54, which this page does not use). Every row is a click target that marks or unmarks the name, in the app and on the public
    site (where the visitor's ticks are kept in this browser). */
 .tp-wrap { max-width: none; margin: 0 auto; } /* UI sweep 12-06 item 7: the header's own width (.main's 97.5rem cap, in rem, scales with the window), no 57.5rem box */
-a.tp-back { display: inline-block; text-decoration: none; }
-/* The chip bar (lists, filters, search, key hint) sits above the table box and never scrolls away, because the page itself does not
+/* The app's own look (public/look/look.css's colours, face, square chips and amber), scoped to this page; showdown-salary.html holds the same rules. */
+html.side-page[data-theme] { --bg: #050506; --bg-elevated: #0c0c0e; --bg-elevated-2: #121215; --border: #222227; --text: #ececec; --text-muted: #8a8a93; --text-dim: #8a8a93; --accent: #ffb000; --accent-rgb: 255, 176, 0; --accent-text: #ffb000; --amber: #ffb000; --row-hover: #121215; --on-accent: #000000; }
+html.side-page[data-theme="light"] { --bg: #f4f4f1; --bg-elevated: #ffffff; --bg-elevated-2: #ecece8; --border: #c9c9c2; --text: #17171a; --text-muted: #55555c; --text-dim: #66666d; --accent: #9a5b00; --accent-rgb: 154, 91, 0; --accent-text: #9a5b00; --amber: #9a5b00; --row-hover: #ecece8; --on-accent: #ffffff; }
+html.side-page[data-theme="navy"] { --bg: #070b18; --bg-elevated: #0c1224; --bg-elevated-2: #111a30; --border: #1e2942; --text-muted: #98a1bd; --text-dim: #98a1bd; --row-hover: #111a30; }
+.side-page body { min-height: 100vh; font: 0.8438rem/1.35 "JetBrains Mono", monospace; background-image: linear-gradient(#ffffff04 1px, transparent 1px), linear-gradient(90deg, #ffffff04 1px, transparent 1px); background-size: 3rem 3rem; }
+.side-page :is(button, input, select) { font-family: inherit; }
+.side-page .header { background: transparent; }
+.side-page .header-actions { margin-left: auto; }
+.side-page .title { font-size: 1.1875rem; }
+.side-page :is(.sources-btn, .theme-toggle-btn, .chip, .filter-search input) { box-sizing: border-box; height: 1.875rem; border-radius: 0; font-size: 0.75rem; font-weight: 700; line-height: 1; }
+.side-page .sources-btn { display: inline-flex; align-items: center; padding: 0 0.625rem; text-decoration: none; }
+.side-page .theme-toggle-btn { width: 1.875rem; padding: 0; }
+.side-page .chip { background: none; padding: 0 0.625rem; }
+.side-page .chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.side-page .scroll-panel { border-radius: 0; }
+/* The chip bar (lists, filters, search) sits above the table box and never scrolls away, because the page itself does not
    scroll (Adam 2026-10-21: "without endless scrolling"): the table is a fixed-height box with its own scroll, the Optimizer's ranked-list
    standard. tracked-players.js sets the box's height (the window's bottom edge less the page's bottom padding, 420px at least) and
    --tp-stick-h to the header row's height, which a row scrolled into view clears. */
 .tp-bar { background: var(--bg); padding: var(--sp-2) 0 var(--sp-1); border-bottom: 1px solid var(--border); }
 .tp-box { width: 100%; }
 .tp-controls { margin-bottom: var(--sp-1); }
-.tp-keys { margin: 0; color: var(--text-dim); }
 .tp-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 var(--sp-1); }
 .tp-search { margin-left: auto; }
 .tp-search input { width: 10rem; } /* narrow enough that the chips ("Cash games", the counts), Hide marked and the box fit one 920px row */
@@ -29,7 +42,6 @@ a.tp-back { display: inline-block; text-decoration: none; }
   margin-bottom: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--danger);
-  border-radius: 0.375rem;
   background: rgba(var(--danger-rgb), 0.12);
   color: color-mix(in srgb, var(--danger) 70%, var(--text));
   font-size: var(--fs-sm);
@@ -90,16 +102,18 @@ a.tp-back { display: inline-block; text-decoration: none; }
   .tp-table th { white-space: normal; }
   .tp-table .tp-col-yes { width: 7.5rem; }
 }
-/* A touch screen: the chips and the search box are tap height, and the arrow-key hint (no keyboard there) goes. */
+/* A touch screen: the chips and the search box are tap height. */
 @media (pointer: coarse) {
   .tp-list, #tp-hide-marked, .tp-search input { min-height: 2.125rem; }
-  .tp-keys { display: none; }
 }
 /* Desktop: the table is as wide as its columns, not the window; a stretched name column left a wide gap before the first YES. */
 @media (min-width: 1181px) {
   .tp-box { width: fit-content; max-width: 100%; }
   .tp-table { width: auto; }
   .tp-table .tp-col-name { width: 16rem; }
+  /* the search box follows the chips instead of sitting at the far end of the window, away from the list */
+  .tp-bar { width: fit-content; max-width: 100%; border-bottom: 0; }
+  .tp-search { margin-left: 0; }
 }
 /* Phone: the fixed columns at their desktop widths left the name column none, so they narrow, the labels wrap and a long name wraps. */
 @media (max-width: 700px) {

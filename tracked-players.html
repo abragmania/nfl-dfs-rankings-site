@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="side-page">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tracked DFS players - NFLDFSRankings</title>
-  <link rel="stylesheet" href="style.css?v=b0741afae2" />
-  <link rel="stylesheet" href="tracked-players.css?v=b0741afae2" />
+  <link rel="stylesheet" href="style.css?v=7e2807344b" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tracked-players.css?v=7e2807344b" />
   <script>
     // Same theme bootstrap as index.html: a saved "light"/"dark"/"navy" choice wins, otherwise dark; ?theme= overrides for one load.
     (function () {
@@ -27,10 +28,10 @@
        copy on the public site, where the visitor's ticks are kept in this browser). The back link's address is set from ?from= (a Showdown) by the script. -->
   <header class="header">
     <div class="header-top">
+      <a id="tp-back" class="sources-btn" href="./">Back to the app</a>
       <h1 class="title">Tracked DFS players</h1>
       <span id="tp-counts" class="slate-line">Loading...</span>
       <div class="header-actions">
-        <a id="tp-back" class="sources-btn tp-back" href="./">&larr; Optimizer</a>
         <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" title="Switch theme"></button>
       </div>
     </div>
@@ -45,9 +46,8 @@
           <button id="tp-hide-marked" type="button" class="chip toggle-chip" aria-pressed="false">Hide marked</button>
           <span class="filter-search tp-search"><input id="tp-search" type="search" placeholder="Search names" aria-label="Search names" autocomplete="off" spellcheck="false" /></span>
         </div>
-        <p id="tp-keys" class="tab-note tp-keys">&uarr; &darr; move &middot; Enter marks</p>
       </div>
-      <div id="tp-box" class="scroll-panel tp-box">
+      <div id="tp-box" class="scroll-panel tp-box" title="Up and down arrows move; Enter marks">
         <table class="tp-table">
           <thead id="tp-thead"></thead>
           <tbody id="tp-tbody"></tbody>
@@ -144,7 +144,7 @@ function startPage(entries) {
   });
 }
 
-startPage(["./js/tracked-players.js?v=b0741afae2"]);
+startPage(["./js/tracked-players.js?v=7e2807344b"]);
 </script>
 </body>
 </html>
