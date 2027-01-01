@@ -1,9 +1,9 @@
 // The Showdown's one game, as one line in the filter bar's empty right half (Adam 2:48 PM 12-24; it was a tile of its own band): both teams with
 // logo and implied total, the favourite's spread, the total and the weather. Every figure is the board's own (payload.game, never re-derived);
 // a missing implied total, total or weather reads a dash, never zero, and a missing spread is left out. Pure markup.
-import { escapeHtml, dec1, logoFor } from "../format.js?v=721752d72a";
-import { spreadLabel, weatherText } from "../gamestrip.js?v=721752d72a";
-import { TEAM_BY_ABBR } from "../teams-data.js?v=721752d72a";
+import { escapeHtml, dec1, logoFor } from "../format.js?v=ff4e60255b";
+import { spreadLabel, weatherText } from "../gamestrip.js?v=ff4e60255b";
+import { TEAM_BY_ABBR } from "../teams-data.js?v=ff4e60255b";
 
 /** The line for `game` (board.game: away, home, total, spread, favorite, implied {team: n}, weather); "" without one. */
 export function gameTileHtml(game) {
@@ -19,6 +19,6 @@ export function gameTileHtml(game) {
   const total = lineMissing ? "—" : dec1(game.total);
   // The Showdown board's game carries the roof only on its weather record, not as the classic board's `roof`.
   const roof = game.roof ?? (game.weather?.indoor === true ? "indoor" : undefined);
-  const wx = weatherText({ ...game, roof }).replaceAll(" · ", " ") || "weather —"; // an outdoor game with no forecast says so
+  const wx = weatherText({ ...game, roof }).replaceAll(" · ", " ") || "weather unknown"; // an outdoor game with no forecast says so
   return `<span class="sd-gl" id="sd-game-tile">${team(game.away)}<span class="sd-gl-mu">@</span>${team(game.home)}<span class="sd-gl-mu">· O/U</span><b>${escapeHtml(total)}</b><span class="sd-gl-mu">· ${escapeHtml(wx)}</span></span>`;
 }

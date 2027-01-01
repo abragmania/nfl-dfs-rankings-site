@@ -992,3 +992,106 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   /* Showdown, Full screen: Total Min and Max stand clear of Own. */
   html body.fs-list .nl .work.sd-work #sd-thead th.k-lim { padding-left: 0.5rem; }
 }
+
+/* ---- The player list and its own controls, both slates (the in-use pass's list items). Scoped to the list's containers. ---- */
+@media (min-width: 1400px) and (pointer: fine) {
+  /* The main toolbar never changes height on a press, and its count stands after Search, as on the Showdown. */
+  html body #lineup-panel #filterbar { position: sticky; top: var(--tabs-h, 0px); z-index: 8; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; width: 0; min-width: 100%; margin-bottom: 0.25rem; }
+  html body #lineup-panel #filterbar > :is(.tools, .fil) { display: contents; }
+  html body #lineup-panel #filterbar > .tools > * { order: 1; }
+  html body #lineup-panel #filterbar > .tools > .chips { order: 2; }
+  html body #lineup-panel #filterbar > .tools > .search { order: 3; }
+  html body #lineup-panel #filterbar > .fil > #filter-count { order: 4; min-width: 6.5rem; margin: 0; }
+  html body #lineup-panel #filterbar > .tools > .colslot { order: 5; margin-left: auto; }
+  html body #lineup-panel #filterbar > .tools::after { content: ""; order: 6; flex: 0 0 100%; height: 0; }
+  html body #lineup-panel #filterbar > .fil > * { order: 7; }
+  html body #lineup-panel #filterbar > .fil > .tchips { order: 9; }
+  /* The picked game's chip stands at the end of the team row, so it pushes nothing. */
+  html body #lineup-panel #filterbar #active-game-chip-slot { position: absolute; right: 0; bottom: 0; }
+  /* The starred quarterbacks' count is the button's hover; none qualifying turns the button red. */
+  html body #lineup-panel #filterbar #starred-qb-note { display: none; }
+  html body #lineup-panel #filterbar #starred-qb-toggle:has(+ #starred-qb-note.opt-warn:not(:empty)) { background: var(--rd); border-color: var(--rd); color: #000; }
+
+  /* One pressed look in both toolbars: the app's amber. */
+  html body .nl :is(#filterbar, #sd-filterbar) :is(.chip.on, .chip.active, .chip.locked.on, .chip.starred.active, .tchip.active, .tabs button.on, .tabs button.active, .pv.on) { background: var(--am); border-color: var(--am); color: #000; }
+  html body .nl :is(#filterbar, #sd-filterbar) :is(.chip.on, .chip.active, .chip.locked.on, .chip.starred.active, .pv.on) b { color: #000; }
+  /* A typed salary or points figure reads as typed. */
+  html body .nl :is(#filterbar, #sd-filterbar) input.salb:not(:placeholder-shown) { color: var(--tx); border-color: var(--am); font-weight: 800; }
+  /* Team logos stand on a light disc, so a dark one shows. */
+  html body .nl #filterbar .tchip img { box-sizing: border-box; width: 1.125rem; height: 1.125rem; padding: 0.0625rem; border-radius: 50%; background: #d8d8dc; opacity: 1; filter: none; }
+
+  /* Reset all: a short question over its own button (the whole sentence is its hover), Yes and No just past the button's right edge, so a double click on the button answers nothing. */
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm { box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: center; gap: 0.125rem; top: 0; bottom: 0; left: 0; right: -3rem; width: auto; height: auto; margin: 0; padding: 0 0 0 0.125rem; transform: none; white-space: nowrap; font-size: 0.6875rem; }
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > .inline-confirm-text { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
+  html body .nl :is(#filterbar, #sd-filterbar) .confirm-right > .inline-confirm > button { box-sizing: border-box; flex: none; width: 1.375rem; min-width: 0; margin: 0; padding: 0; font-size: 0.6875rem; }
+  /* The Columns list opens beside its button, clear of the list's columns, and every tick shows with no scroll of its own. */
+  html body:not(.fs-list) .nl :is(#filterbar, #sd-filterbar) .colslot .colpop { top: 0; left: calc(100% + 0.5rem); right: auto; }
+  html body .nl :is(#filterbar, #sd-filterbar) .colpop:not([hidden]) { display: flex; flex-wrap: wrap; }
+  html body .nl :is(#filterbar, #sd-filterbar) .colpop .collist { width: 100%; }
+  html body .nl :is(#filterbar, #sd-filterbar) .colpop .colrow { border-width: 0; }
+  html body .nl :is(#filterbar, #sd-filterbar) .colpop .colrow label { min-height: 1.5rem; }
+  html body .nl :is(#filterbar, #sd-filterbar) .colpop .colreset { position: static; width: 50%; white-space: nowrap; font-size: 0.6875rem; }
+  /* The Optimizer keeps the scrollbar however short its list, so nothing shifts sideways under the cursor. */
+  html:has(.nl .work) { overflow-y: scroll; }
+
+  /* The list: roomier rows, a matchup line that reads. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td { height: 2.125rem; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.pl .l2 { font-size: 0.75rem; line-height: 0.9375rem; color: var(--mu); }
+  /* The heads keep to one line; Showdown's Every lineup reads "Every" (its full words are on the hover). */
+  html body .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th { white-space: nowrap; }
+  html body .nl .tbl table.sd-pool-table #sd-thead th.ctl[title^="Every lineup"] { font-size: 0; }
+  html body .nl .tbl table.sd-pool-table #sd-thead th[title^="Every lineup"]::before { content: "Every"; font-size: 0.6875rem; }
+  /* The projections' source is the top bar's switch: the band over the TwoGun columns does not say it again. */
+  html body #lineup-mount #thead tr.bandrow th.band.gt.gt { color: transparent; background: var(--p2); box-shadow: none; }
+  /* A NO man is said by his lit button and the "Not in" list, not by a third tag on his name. */
+  html body .nl .tbl table.lineup-pool-table td.pl .notag { display: none; }
+  /* A greyed row fades, its "no seat" badge does not. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr.blk:not(.excl, .row-dimmed) td.pl > :not(.row-msg) { opacity: 1; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) tr.blk:not(.excl, .row-dimmed) td.pl :is(.logo, .name, .l2) { opacity: 0.45; }
+  html body .nl .tbl table.lineup-pool-table .pbadge.noseat { border-color: var(--mu); color: var(--tx); font-size: 0.625rem; }
+
+  /* Hide game details is a small button, and the stale line shares its row. */
+  html body #lineup-panel:not(.lineups-only):has(.work) #gamestrip { padding-bottom: 2rem; }
+  html body #lineup-panel:not(.lineups-only):has(.work) #gamestrip .gs-toggle { bottom: 0.25rem; box-sizing: border-box; height: 1.5rem; padding: 0 0.625rem; border: 1px solid var(--ln); background: var(--p); color: var(--mu); font: 700 0.75rem "JetBrains Mono", monospace; }
+  html body #lineup-panel:not(.lineups-only):has(.work) #gamestrip .gs-toggle:hover { border-color: var(--am); color: var(--am); }
+  html body #lineup-panel:not(.lineups-only):has(.work) #gamestrip:not(:empty) + .updline { position: relative; z-index: 1; width: max-content; min-width: 0; margin-top: -1.5rem; margin-bottom: 0.875rem; padding-right: 0; } /* only as wide as its words, so it never covers the button */
+
+  html body.fs-list #lineup-panel #fs-strip { margin-top: 0.375rem; }
+  /* Full screen keeps the columns' own widths; the spare width falls at the right. */
+  html body.fs-list .nl .work.work .tbl > table.lineup-pool-table { flex: 0 0 auto; }
+
+  /* The slate picker: wide enough for its longest row, Go a button of normal size. */
+  html body #classic-header .top .slate-drawer { min-width: 19rem; }
+  html body #classic-header .top .slate-go { align-self: flex-end; padding: 0 1.5rem; }
+
+  /* Showdown, the Swaps view: the list keeps its width, unseen, so the panel and the toolbar stay where they were. */
+  html body:not(.fs-list) .nl .sd-left[data-view="swaps"] .sd-pool { display: block; visibility: hidden; height: 0; overflow: hidden; }
+}
+/* Column widths for the two window sizes the screen is drawn for: heads on one line, 12px or more between figures. */
+@media (min-width: 1831px) and (pointer: fine) {
+  html body .nl .tbl table.lineup-pool-table col.c-in { width: 3rem; }
+  html body .nl .tbl table.lineup-pool-table col.c-lock { width: 2.75rem; }
+  html body .nl .tbl table.lineup-pool-table col.c-no { width: 2.5rem; }
+  html body .nl .tbl table.lineup-pool-table col.c-exclude { width: 2.75rem; }
+  html body .nl .tbl table.lineup-pool-table col:is(.c-proj, .c-cptProj) { width: 5.5rem; }
+  html body .nl .tbl table.lineup-pool-table col:is(.c-ownCpt, .c-ownFlex) { width: 4.5rem; }
+  html body .nl .tbl table.sd-pool-table col:is(.c-min_pct, .c-max_pct, .c-cpt_min_pct, .c-cpt_max_pct) { width: 5.5rem; }
+  /* Showdown: the stale line stands at the end of the toolbar's first row, taking no band of its own. */
+  html body #sd-stamps { position: sticky; top: var(--tabs-h, 0px); z-index: 9; height: 0; }
+  html body #sd-stamps .stamps-line { position: absolute; right: 0; top: 0.75rem; z-index: 8; margin: 0; white-space: nowrap; }
+  /* Showdown: Sal stands half a rem further from Proj (the Captain view's "CPT Sal" and "CPT Proj" read as one label), the same width on both views. */
+  html body .nl .tbl table.sd-pool-table col:is(.c-salary, .c-cptSalary) { width: 5.0625rem; }
+  html body .nl .tbl table.sd-pool-table #sd-thead th.k-sal, html body .nl .tbl table.sd-pool-table #sd-tbody td.sal { padding-right: 0.8125rem; }
+  /* A typed figure in its box ends where a plain one does. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj .cell-value.is-override { padding-right: 0; }
+  /* A position chip takes the Pos column away: Sal takes its width, so no later column moves. */
+  html body .nl .tbl table.lineup-pool-table:not(:has(col.c-pos)) col.c-salary { width: 8rem; }
+  /* Proj: every number and box ends at one edge; the dots have a slot at its right, the x one at its left. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj { position: relative; padding-right: 1.25rem; }
+  html body .nl .tbl table.lineup-pool-table :is(#thead, #sd-thead) th.k-proj { padding-right: 1.25rem; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj .editable-cell { position: static; }
+  html body .nl .tbl table.lineup-pool-table td.proj .row-flag-marker { position: absolute; right: 0.625rem; top: 0.5rem; margin: 0; font-size: 0.6875rem; }
+  html body .nl .tbl table.lineup-pool-table td.proj .row-flag-marker ~ .row-flag-marker { right: 0.1875rem; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj .bump-fig { min-width: 2.75rem; margin-right: 0; padding-right: 0.125rem; }
+  html body .nl .tbl table.lineup-pool-table :is(#tbody, #sd-tbody) td.proj :is(.row-reset, .reset-icon) { left: 0.5rem; }
+}

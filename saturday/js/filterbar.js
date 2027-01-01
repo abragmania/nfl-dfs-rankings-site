@@ -2,14 +2,14 @@
 // salary range, search, the Starred only toggle, reset-all-overrides. Rendered once per board load; after
 // that only class names are toggled (never innerHTML) so the salary/search inputs never lose focus
 // or cursor position while Adam is typing. The "Starred only" chip carries the starred count of the slate on screen (Adam, 2026-10-21; D53).
-import { escapeHtml, logoFor } from "./format.js?v=7ed651becc";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=7ed651becc";
-import { POSITION_CHIPS, store } from "./state.js?v=7ed651becc";
-import { askInline, anchorHtml } from "./confirm-inline.js?v=7ed651becc";
-import { rowMessageHtml } from "./row-message.js?v=7ed651becc";
-import { bumpStepsOf } from "./bump-control.js?v=7ed651becc";
-import { fullScreenButtonHtml } from "./full-screen-list.js?v=7ed651becc"; // NBA parity batch 13
-import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=7ed651becc"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
+import { escapeHtml, logoFor } from "./format.js?v=1170acd395";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=1170acd395";
+import { POSITION_CHIPS, store } from "./state.js?v=1170acd395";
+import { askInline, anchorHtml } from "./confirm-inline.js?v=1170acd395";
+import { rowMessageHtml } from "./row-message.js?v=1170acd395";
+import { bumpStepsOf } from "./bump-control.js?v=1170acd395";
+import { fullScreenButtonHtml } from "./full-screen-list.js?v=1170acd395"; // NBA parity batch 13
+import { DEFAULT_POOL_VIEW, POOL_VIEWS, poolSwitchHtml, paintPoolSwitch } from "./pool-view.js?v=1170acd395"; // NBA parity batch 5, Adam 1:11 PM 11-29: the In / Out / All switch where the Excluded chip sat
 
 // `updateFilterSummary` is called on every filter change (app.js) to patch just the "N of M players"
 // count and the removable active-game chip, without touching the rest of the bar — the position chips,
@@ -48,6 +48,7 @@ export function paintStarredQbChip(container, view) {
   if (!note) return;
   note.textContent = view.hidden || !view.on || !view.note ? "" : view.note.text;
   note.classList.toggle("opt-warn", Boolean(view.note?.warn));
+  chip.title = note.textContent; // on a desktop the count is read here (list-look.css hides the note)
 }
 
 /** The Locked chip's number and on look and the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29; pool-view.js), after each draw of the pool:
@@ -287,7 +288,7 @@ export function hasAnyOverride(rows, siteTypedNumbers) {
   );
 }
 
-export const RESET_ALL_QUESTION = "Clear every typed projection, typed ownership and bump? Stars stay.";
+export const RESET_ALL_QUESTION = { text: "Clear edits?", title: "Clear typed numbers and bumps? Stars stay." };
 
 /** A write that failed beside the button it came from (the project's rule: a failed write is shown beside what was clicked), in red; the next one replaces it. */
 export function showButtonError(btn, text) {
