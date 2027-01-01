@@ -2,10 +2,10 @@
 // optimal)", with guidelines and colours that change; his pick, "some combination of A and C"): one verdict in large type, then two
 // tiles that take their band's colour, copies and percent off the top projection, each with its own scale and the limits marked on
 // it. Pure html; meterHtml (lineup-meter.js) puts it at the top of the strip.
-import { escapeHtml } from "../format.js?v=c6659b212d";
-import { keyFigHtml, offBestPctText, copiesLabel, projectionLineText } from "./meter-face.js?v=c6659b212d";
-import { likelyFactText, likelyBasisText } from "./likely-copies.js?v=c6659b212d";
-import { copiesText, soloText } from "./field-explain.js?v=c6659b212d";
+import { escapeHtml } from "../format.js?v=cfa3fd1fb3";
+import { keyFigHtml, offBestPctText, copiesLabel, projectionLineText } from "./meter-face.js?v=cfa3fd1fb3";
+import { likelyFactText, likelyBasisText } from "./likely-copies.js?v=cfa3fd1fb3";
+import { copiesText, soloText } from "./field-explain.js?v=cfa3fd1fb3";
 
 /** How far off the top projection the frontier's walk looks (frontier-body.js). */
 export const FRONTIER_MAX_OFF = 30;

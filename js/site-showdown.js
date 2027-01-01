@@ -16,9 +16,9 @@
 // field model) are the routes' own answers too: server/showdown/meter-answer.js meterAnswer, server/showdown/swaps.js
 // swapsAnswer and server/showdown/generate-answer.js generateAnswer, run on the baked board with the field curves baked
 // beside it (baked/showdown-field/curves.json, read by server/showdown/field-curves-core.js as the app reads its file).
-import { optimizeShowdown } from "../server/lineup/showdown.js?v=c6659b212d";
-import { generateShowdownLineups } from "../server/lineup/showdown-multi.js?v=c6659b212d";
-import { lineupRows } from "../server/showdown/lineup-rows.js?v=c6659b212d";
+import { optimizeShowdown } from "../server/lineup/showdown.js?v=cfa3fd1fb3";
+import { generateShowdownLineups } from "../server/lineup/showdown-multi.js?v=cfa3fd1fb3";
+import { lineupRows } from "../server/showdown/lineup-rows.js?v=cfa3fd1fb3";
 import {
   validateOptimizeBody,
   validateShowdownSlots,
@@ -30,33 +30,33 @@ import {
   figuresChangedError,
   showdownPersonIndex,
   showdownLineupKey,
-} from "../server/showdown/lineup-checks.js?v=c6659b212d";
-import { DUPLICATE_CODE, findDuplicate, duplicateMessage } from "../server/lineups/duplicate.js?v=c6659b212d";
-import { meterAnswer, validateMeterBody, halvesOf, zFor } from "../server/showdown/meter-answer.js?v=c6659b212d";
-import { swapsAnswer } from "../server/showdown/swaps.js?v=c6659b212d";
-import { gppHintAnswer } from "../server/showdown/gpp-hint.js?v=c6659b212d"; // the GPP hint's answer, the app route's own copy (D71)
-import { gppFillAnswer } from "../server/showdown/gpp-fill.js?v=c6659b212d"; // GPP fill the rest's answer, the app route's own copy (D71)
+} from "../server/showdown/lineup-checks.js?v=cfa3fd1fb3";
+import { DUPLICATE_CODE, findDuplicate, duplicateMessage } from "../server/lineups/duplicate.js?v=cfa3fd1fb3";
+import { meterAnswer, validateMeterBody, halvesOf, zFor } from "../server/showdown/meter-answer.js?v=cfa3fd1fb3";
+import { swapsAnswer } from "../server/showdown/swaps.js?v=cfa3fd1fb3";
+import { gppHintAnswer } from "../server/showdown/gpp-hint.js?v=cfa3fd1fb3"; // the GPP hint's answer, the app route's own copy (D71)
+import { gppFillAnswer } from "../server/showdown/gpp-fill.js?v=cfa3fd1fb3"; // GPP fill the rest's answer, the app route's own copy (D71)
 import {
   generateBodyCheck,
   generateAnswer,
   generateRun,
   WEEK_UNKNOWN_SAVED_NOTE,
-} from "../server/showdown/generate-answer.js?v=c6659b212d";
+} from "../server/showdown/generate-answer.js?v=cfa3fd1fb3";
 import {
   curvesFromText,
   curvesMissingSentence,
   curvesUnreadableSentence,
-} from "../server/showdown/field-curves-core.js?v=c6659b212d";
+} from "../server/showdown/field-curves-core.js?v=cfa3fd1fb3";
 import {
   trackedShapesFromText,
   shapesMissingSentence,
   shapesUnreadableSentence,
   gppRunFrom,
-} from "../server/showdown/gpp-shapes-core.js?v=c6659b212d"; // the GPP build mode's shapes, checked and read as the app's route does (D71)
-import { gppEngineArgs } from "../server/showdown/gpp-copies.js?v=c6659b212d"; // the copies dial, built as the app's build worker builds it
-import { envelope, errorBody } from "./site-generate.js?v=c6659b212d";
-import { createWorkerRunner, endedSiteResult } from "./site-worker.js?v=c6659b212d";
-import { validateLineupName, validateLineupBuild, validateLineupMode } from "../server/lineups/validate.js?v=c6659b212d";
+} from "../server/showdown/gpp-shapes-core.js?v=cfa3fd1fb3"; // the GPP build mode's shapes, checked and read as the app's route does (D71)
+import { gppEngineArgs } from "../server/showdown/gpp-copies.js?v=cfa3fd1fb3"; // the copies dial, built as the app's build worker builds it
+import { envelope, errorBody } from "./site-generate.js?v=cfa3fd1fb3";
+import { createWorkerRunner, endedSiteResult } from "./site-worker.js?v=cfa3fd1fb3";
+import { validateLineupName, validateLineupBuild, validateLineupMode } from "../server/lineups/validate.js?v=cfa3fd1fb3";
 import {
   pageStorage,
   readKey,
@@ -66,17 +66,17 @@ import {
   makeDeviceId,
   DEVICE_ID_PREFIX,
   STORAGE_UNAVAILABLE_MESSAGE,
-} from "./site-lineups.js?v=c6659b212d";
+} from "./site-lineups.js?v=cfa3fd1fb3";
 
 export const SHOWDOWN_STORAGE_PREFIX = "nfldfs-site-showdown-lineups:";
 // Handed on so site-src/showdown-api.js, which is published one folder deeper, needs only one import to rewrite.
 export { pageStorage };
-export { sitePull, refreshThroughCloud, uploadThroughCloud } from "./site-pull.js?v=c6659b212d"; // the Showdown header's Pull now, Refresh and upload share classic's runner; showdown-api.js may import only this file
-export { spotDeviceList } from "./site-lineups.js?v=c6659b212d"; // NBA parity batch 12: a game's spots, by the route's own rules
+export { sitePull, refreshThroughCloud, uploadThroughCloud } from "./site-pull.js?v=cfa3fd1fb3"; // the Showdown header's Pull now, Refresh and upload share classic's runner; showdown-api.js may import only this file
+export { spotDeviceList } from "./site-lineups.js?v=cfa3fd1fb3"; // NBA parity batch 12: a game's spots, by the route's own rules
 // The visitor's stars, notes, typed Proj and Own and bumps for one game, kept in this browser and laid over the baked board (round 4, item 7; site-overrides.js).
-export { showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesWithEdits } from "./site-overrides.js?v=c6659b212d";
+export { showdownBoardWithEdits, putShowdownEdits, resetAllShowdownEdits, modesWithEdits } from "./site-overrides.js?v=cfa3fd1fb3";
 // The GPP and Cash tabs' own typed numbers (optimizer standard Part F): the routes' tab reading, handed on for site-src/showdown-api.js.
-export { readTab, tabOfMode, SHOWDOWN_TABS } from "../server/showdown/override-tabs.js?v=c6659b212d";
+export { readTab, tabOfMode, SHOWDOWN_TABS } from "../server/showdown/override-tabs.js?v=cfa3fd1fb3";
 // The visitor's source choices for a game (D71, Monday 11-09 orders item 6; site-sd-sources.js): the game's board made again for them, handed on for the same one import.
 export {
   loadEngine,
@@ -87,9 +87,9 @@ export {
   sourcesEpoch,
   sdSourcesKey,
   NOT_APPLIED_SENTENCE,
-} from "./site-sd-sources.js?v=c6659b212d";
+} from "./site-sd-sources.js?v=cfa3fd1fb3";
 // The Showdown Entries tab and a device lineup's letter (D71; site-entries.js), handed on for the same one import.
-export { getJson, fetchBaked, FRESH_FETCH, versionedUrl, publishStamp } from "./site-fetch.js?v=c6659b212d"; // Part 4 item 7
+export { getJson, fetchBaked, FRESH_FETCH, versionedUrl, publishStamp } from "./site-fetch.js?v=cfa3fd1fb3"; // Part 4 item 7
 export {
   showdownSlateOf,
   hasCashLineup,
@@ -97,7 +97,7 @@ export {
   uploadShowdownEntries,
   exportShowdownEntries,
   tagShowdownDeviceLineup,
-} from "./site-entries.js?v=c6659b212d";
+} from "./site-entries.js?v=cfa3fd1fb3";
 
 /** The storage key for one showdown (its key looks like 2026-w03-ATLGB). */
 export function showdownStorageKey(key) {

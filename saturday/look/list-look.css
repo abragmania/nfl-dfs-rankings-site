@@ -830,4 +830,6 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr:has(.inline-confirm) .clr { display: none; }
   html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] .inline-confirm-text { font-size: 0; }
   html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] .inline-confirm-text::before { content: "Clear it?"; font-size: 0.75rem; }
+  /* Full screen hides the Optimizer column on both slates: a later display rule on the column had been winning, so the column filled the page and the player list got no width (found by the in-use pass, 12-31). */
+  html body.fs-list .nl .work.work > aside.opt.opt.opt { display: none !important; }
 }
