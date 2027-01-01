@@ -2,7 +2,7 @@
 // its caret), the Locked chip, the In / Out / All switch (NBA parity batch 5), the Starred QBs only chip (standard C12)
 // and the pool count, each repainted on every draw. They read and write lineup.js's one `state` and `opt`; lineup.js
 // re-exports every name it exported before. Moved out of lineup.js unchanged when it passed the 600-line cap (RULES.md R87).
-import { store, activeSlateRows } from "./state.js?v=5afbd55f43";
+import { store, activeSlateRows } from "./state.js?v=abcd2541dd";
 import {
   setPoolOnly,
   poolOnlyView,
@@ -11,11 +11,11 @@ import {
   classicPoolCounts,
   poolShownCount,
   installPoolMoveToast,
-} from "./lineup-pool.js?v=5afbd55f43"; // NBA parity batch 5: the In / Out / All view
-import { ruleOn } from "./lineup-settings.js?v=5afbd55f43";
-import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js?v=5afbd55f43";
-import { starredQbChipView } from "./lineup-view.js?v=5afbd55f43";
-import { state, opt, commit } from "./lineup.js?v=5afbd55f43";
+} from "./lineup-pool.js?v=abcd2541dd"; // NBA parity batch 5: the In / Out / All view
+import { ruleOn } from "./lineup-settings.js?v=abcd2541dd";
+import { paintStarredQbChip, paintPoolOnlyChips, paintPoolCount } from "./filterbar.js?v=abcd2541dd";
+import { starredQbChipView } from "./lineup-view.js?v=abcd2541dd";
+import { state, opt, commit } from "./lineup.js?v=abcd2541dd";
 
 // The sticky filter bar (#pool-top, app.js and renderFilterBar's element) is moved into the pool column after each redraw, so it is one live element and typing keeps its caret. Before a redraw it is taken out of the mount.
 export function parkPoolTop(container) {
@@ -63,9 +63,11 @@ export function togglePoolOnly(kind) {
 export function clearPoolOnly() {
   setPoolOnly(null);
 }
-/** A click on the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29): the rows and the switch are drawn again; the view is never stored. */
+/** A click on the In / Out / All switch (NBA parity batch 5, Adam 1:11 PM 11-29): the rows and the switch are drawn again; the view is never stored. The press takes the
+ *  Locked chip off, the lit view's too, so the count on the pressed button never sits over a list the chip has emptied. */
 export function choosePoolView(view) {
-  if (view === poolViewNow()) return;
+  if (view === poolViewNow() && poolOnlyView() === null) return;
+  clearPoolOnly();
   setPoolView(view);
   commit();
 }

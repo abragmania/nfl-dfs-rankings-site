@@ -5,22 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store } from "./state.js?v=fb29acbd72";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=fb29acbd72";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=fb29acbd72";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=fb29acbd72";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=fb29acbd72";
-import { readMemory } from "./memory.js?v=fb29acbd72";
-import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=fb29acbd72";
-import { postLineupGenerate } from "./api.js?v=fb29acbd72";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=fb29acbd72";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=fb29acbd72";
-import { posPillHtml } from "./showdown/table.js?v=fb29acbd72";
-import { statusSegHtml, statusSwitchHtml } from "./status-switch.js?v=fb29acbd72";
-import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=fb29acbd72";
-import { lookHeadRowHtml, fitNames } from "./look-row.js?v=fb29acbd72";
-import { lookTotals } from "./look-adapter.js?v=fb29acbd72";
-import { paletteForRows } from "./team-palette.js?v=fb29acbd72";
+import { store, activeSlateRows } from "./state.js?v=a50e6925e7";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=a50e6925e7";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=a50e6925e7";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=a50e6925e7";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=a50e6925e7";
+import { readMemory } from "./memory.js?v=a50e6925e7";
+import { classicBuildRequest, lockedIds } from "./lineup-optimizer.js?v=a50e6925e7";
+import { postLineupGenerate } from "./api.js?v=a50e6925e7";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=a50e6925e7";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=a50e6925e7";
+import { posPillHtml } from "./showdown/table.js?v=a50e6925e7";
+import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=a50e6925e7";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=a50e6925e7";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=a50e6925e7";
+import { lookTotals } from "./look-adapter.js?v=a50e6925e7";
+import { paletteForRows } from "./team-palette.js?v=a50e6925e7";
 import {
   cashRanksRequest,
   nearBest,
@@ -32,7 +32,7 @@ import {
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-} from "./cash-ranks.js?v=fb29acbd72";
+} from "./cash-ranks.js?v=a50e6925e7";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -249,6 +249,9 @@ function bigCardHtml(s, r, held, { must = false, nameCls = null } = {}) {
   </div>`;
 }
 
+/** The compact row's Auto state of the In / Out switch, drawn as its In and Out pills are (the pools' faint hover ring is a blank spot here). */
+const AUTO_PILL = `<span class="st-pill st-pill-auto">AUTO</span>`;
+
 /** The compact row: the men under a column's top card. */
 function rowHtml(s, r, held) {
   const row = s.row ?? { id: s.id, name: s.id };
@@ -256,7 +259,7 @@ function rowHtml(s, r, held) {
   const own = pct1(row.own);
   return `<div class="cr-row" data-id="${attr(id)}">
     <div class="cr-row1"><span class="cr-rwho" data-card-id="${attr(id)}">${teamLogoHtml(row.team, "cr-logo", 20)}<span class="cr-rname">${escapeHtml(row.name ?? id)}</span></span><b class="cr-rshare" title="${attr(shareText(s.share, r.near.within.length, r.near.capped, r.near.incomplete))}">${Math.round(s.share)}%</b></div>
-    <div class="cr-row2"><b>${escapeHtml(money(row.salary))}</b><span>${escapeHtml(dec1(row.proj) ?? "—")}</span>${own ? `<span>${escapeHtml(own)}</span>` : ""}<span class="cr-rctl">${lockExcludeHtml(id, row.name ?? id, held, true)}${statusSwitchHtml(row, "", { canWrite: true })}</span></div>
+    <div class="cr-row2"><b>${escapeHtml(money(row.salary))}</b><span>${escapeHtml(dec1(row.proj) ?? "—")}</span>${own ? `<span>${escapeHtml(own)}</span>` : ""}<span class="cr-rctl">${lockExcludeHtml(id, row.name ?? id, held, true)}${statusSwitchHtml(row, AUTO_PILL, { canWrite: true })}</span></div>
     ${messageHtml(id)}
   </div>`;
 }
@@ -322,17 +325,26 @@ function bestHtml(r, board, running) {
   </aside>`;
 }
 
-/** The men excluded on the Cash tab, each a button that takes the exclude off (an excluded man is in no lineup, so no column shows him). */
+/** The men excluded on the Cash tab and the men he marked Out, each a button that undoes it (neither is in any lineup, so no column shows him). The Out chip is the
+ *  status switch's own press back to Auto, which app.js wires on this panel. */
 function excludedHtml(board, excludes) {
   const rowById = new Map((board?.rows ?? []).map((r) => [String(r.id), r]));
   const ids = [...excludes].filter((id) => rowById.has(id));
-  if (!ids.length) return "";
-  return `<div class="cr-excluded"><b>Excluded</b>${ids
+  const out = activeSlateRows(board).filter((r) => statusSettingOf(r) === "out");
+  if (!ids.length && !out.length) return "";
+  const excluded = ids
     .map(
       (id) =>
         `<button type="button" class="cr-btn cr-unexcl" data-cr="exclude" data-id="${attr(id)}" title="${attr(`Take the exclude off ${rowById.get(id).name}`)}">${escapeHtml(rowById.get(id).name ?? id)} &#10005;</button>`,
     )
-    .join("")}</div>`;
+    .join("");
+  const markedOut = out
+    .map(
+      (r) =>
+        `<button type="button" class="cr-btn cr-unexcl" data-action="player-status" data-id="${attr(r.id)}" data-next="auto" title="${attr(`Put ${r.name} back to Auto`)}">Out: ${escapeHtml(r.name ?? r.id)} &#10005;</button>`,
+    )
+    .join("");
+  return `<div class="cr-excluded">${ids.length ? "<b>Excluded</b>" : ""}${excluded}${markedOut}</div>`;
 }
 
 /** The count line's hover: the basis and the build's own notes (what it left out and why), never a line of grey text on the page. */
