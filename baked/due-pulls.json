@@ -1,6 +1,6 @@
 {
  "v": 1,
- "madeAt": "2027-01-01T00:06:31.455Z",
+ "madeAt": "2027-01-01T00:15:33.834Z",
  "workflow": "cloud-pull.yml",
  "due": [
   {
@@ -15,7 +15,7 @@
    "at": "2027-01-01T00:15:00.000Z",
    "until": "2027-01-01T01:15:00.000Z",
    "label": "60 minutes before the BALCIN Showdown lock",
-   "ran": null
+   "ran": "2027-01-01T00:15:02.960Z"
   },
   {
    "id": "full-2027-01-01T01:05:00.000Z",
