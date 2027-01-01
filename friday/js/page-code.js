@@ -2,11 +2,11 @@
 // (server/sync/app-sync.js codeStamp). The first one seen is remembered; when a later answer carries another, the page reloads itself, once nothing on it would be lost.
 // Until then each look of the Pull now button (pull-now.js refresh) asks again and its status line says NEW_VERSION. A hidden page waits too, and reloads at the look it
 // makes when it comes back into view. The public site's status has no `code`, so nothing happens there (site-src/site-boot.js reloads the site).
-import { opt as classicOpt, state as classicLineup } from "./lineup.js?v=f2b69b815c";
-import { optimizerState } from "./showdown/optimizer.js?v=f2b69b815c";
-import { state as showdownLineup } from "./showdown/seats.js?v=f2b69b815c";
-import { writesOut } from "./write-runner.js?v=f2b69b815c";
-import { flushOptSync } from "./opt-sync.js?v=f2b69b815c";
+import { opt as classicOpt, state as classicLineup } from "./lineup.js?v=dc41e66b56";
+import { optimizerState } from "./showdown/optimizer.js?v=dc41e66b56";
+import { state as showdownLineup } from "./showdown/seats.js?v=dc41e66b56";
+import { writesOut } from "./write-runner.js?v=dc41e66b56";
+import { flushOptSync } from "./opt-sync.js?v=dc41e66b56";
 
 export const NEW_VERSION = "New version ready: the page reloads when you finish this.";
 

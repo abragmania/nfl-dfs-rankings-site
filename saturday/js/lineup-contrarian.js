@@ -8,8 +8,8 @@
 // on the main slate, the read uses actualOwn on all nine men and the field figures from actualOwn (standard D20); the Own column itself never changes. A man with no
 // figure on the basis in use, in any of the nine, is `Own not in yet`: no figure, never a floor or a mix of the two bases; fewer than nine men or a man
 // off the slate is a dash with the reason. Pure apart from readBasisFor's board lookup; the app and the public site share it.
-import { escapeHtml, dec1 } from "./format.js?v=a232ca0984";
-import { activeSlate, activeSlateRows } from "./state.js?v=a232ca0984";
+import { escapeHtml, dec1 } from "./format.js?v=5b5bc183ab";
+import { activeSlate, activeSlateRows } from "./state.js?v=5b5bc183ab";
 
 const LINEUP_MEN = 9;
 const OWN_FLOOR = 0.1;

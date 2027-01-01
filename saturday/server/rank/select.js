@@ -13,14 +13,14 @@
 //   only the source flags (sourceFlagsOf), plus each row's projStatsBySource (project.js statsBySource), which applySources
 //   re-blends into projStats with the same weights as the row's Proj (a row with none keeps the projStats it came with).
 // inputs, Showdown: select-showdown.js.
-import { blendProjections, blendStats, failedPositions, BLEND_FLAGS, projRecipe, filledText } from "./blend.js?v=a232ca0984";
-import { ownershipOf, ownershipRecipe } from "./ownership-summary.js?v=a232ca0984";
-import { remergeOverrides } from "./remerge.js?v=a232ca0984";
-import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=a232ca0984";
-import { spreadForTeam } from "./games.js?v=a232ca0984";
-import { isSidelined, toNumber } from "./value-core.js?v=a232ca0984";
-import { withSelfCheck } from "./self-check.js?v=a232ca0984";
-import { rowIsInactive, rowHideKind, listWordsOf } from "./sidelined.js?v=a232ca0984";
+import { blendProjections, blendStats, failedPositions, BLEND_FLAGS, projRecipe, filledText } from "./blend.js?v=5b5bc183ab";
+import { ownershipOf, ownershipRecipe } from "./ownership-summary.js?v=5b5bc183ab";
+import { remergeOverrides } from "./remerge.js?v=5b5bc183ab";
+import { EMPTY_OVERRIDES } from "../overrides/merge.js?v=5b5bc183ab";
+import { spreadForTeam } from "./games.js?v=5b5bc183ab";
+import { isSidelined, toNumber } from "./value-core.js?v=5b5bc183ab";
+import { withSelfCheck } from "./self-check.js?v=5b5bc183ab";
+import { rowIsInactive, rowHideKind, listWordsOf } from "./sidelined.js?v=5b5bc183ab";
 import {
   TWOGUN_LABEL,
   gameLines,
@@ -40,7 +40,7 @@ import {
   twogunStatus,
   twogunNote,
   newerReason,
-} from "../twogun/overlay.js?v=a232ca0984";
+} from "../twogun/overlay.js?v=5b5bc183ab";
 import {
   ANY,
   TWOGUN_ID,
@@ -48,8 +48,8 @@ import {
   decide,
   ticksOnlyTwoGunProjection,
   backupIds,
-} from "../sources/selection-core.js?v=a232ca0984";
-import { applyShowdownSources } from "./select-showdown.js?v=a232ca0984";
+} from "../sources/selection-core.js?v=5b5bc183ab";
+import { applyShowdownSources } from "./select-showdown.js?v=5b5bc183ab";
 
 const DERIVED_FLAGS = new Set([
   "injured",
