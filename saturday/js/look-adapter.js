@@ -1,13 +1,14 @@
 // The NFL adapter of the copied NBA look (PROJECT.md Part 4 item 5, NBA commit a39b37e): the look's drawing code takes only these neutral shapes, filled from NFL's own board rows and lineup figures.
 // Nothing here computes a figure of its own: a number the row or the lineup carries is passed through, a number it does not carry is null, and a null figure is drawn as a dash with its reason (router Data rules, G5),
 // never as 0. Pure: no DOM (tests/look-adapter.test.mjs).
-import { money, dec1, dec2, pct1 } from "./format.js?v=a422599d06";
-import { shownTotal } from "./totals.js?v=a422599d06";
-import { opponentLabel, rowIsOut } from "./table.js?v=a422599d06";
+import { money, dec1, dec2, pct1 } from "./format.js?v=8346a44ca5";
+import { shownTotal } from "./totals.js?v=8346a44ca5";
+import { opponentLabel, rowIsOut } from "./table.js?v=8346a44ca5";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 export const NO_FIGURE = "—"; // a figure no source published: the dash, never 0
+export const NO_OWN = "no own"; // a missing ownership in words, as the player list says it (R118)
 
 /** One man as the look's rows draw him. `figures`: {id, name, pos, team, salary, proj, own} (a board row, a batch's player or a saved snapshot); `row`: his live board row when there is one (his matchup, status). */
 export function lookMan(figures, row = null) {

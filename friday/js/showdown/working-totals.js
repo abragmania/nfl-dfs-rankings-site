@@ -1,10 +1,10 @@
 // The working lineup's totals (moved unchanged out of ./lineup.js to keep that file under its cap, PROJECT.md Watch "SPLITS"; lineup.js re-exports both).
-import { lookTotals } from "../look-adapter.js?v=e4556a9107";
-import { lookCapHtml } from "../look-row.js?v=e4556a9107"; // the classic working lineup's totals line, the one copy (2026-11-13)
-import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=e4556a9107";
-import { showdownPerSpotText, shownTotal } from "../totals.js?v=e4556a9107";
-import { playerFigures } from "./lineup-meter.js?v=e4556a9107";
-import { state } from "./seats.js?v=e4556a9107";
+import { lookTotals } from "../look-adapter.js?v=93e910acc2";
+import { lookCapHtml } from "../look-row.js?v=93e910acc2"; // the classic working lineup's totals line, the one copy (2026-11-13)
+import { findRow, SALARY_CAP, FLEX_COUNT } from "./lineup-saved.js?v=93e910acc2";
+import { showdownPerSpotText, shownTotal } from "../totals.js?v=93e910acc2";
+import { playerFigures } from "./lineup-meter.js?v=93e910acc2";
+import { state } from "./seats.js?v=93e910acc2";
 
 /**
  * Salary used, salary left and total projection of the placed players (`picked` = {cpt, flex}, the panel's state by
@@ -71,5 +71,6 @@ export function workingTotalsHtml(board, picked = state, figures = playerFigures
     perOpen: perSpot,
     perOpenTitle: perSpot ?? "",
     attrs: "data-working-totals",
+    ownMissing: notLoaded ? 0 : men.filter((m) => !Number.isFinite(m.own)).length,
   });
 }

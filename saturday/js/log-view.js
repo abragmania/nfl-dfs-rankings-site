@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=a422599d06";
-import { teamLogoHtml } from "./player-row.js?v=a422599d06";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=a422599d06";
-import { STATUS_INFO } from "./table.js?v=a422599d06";
+import { escapeHtml } from "./format.js?v=8346a44ca5";
+import { teamLogoHtml } from "./player-row.js?v=8346a44ca5";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=8346a44ca5";
+import { STATUS_INFO } from "./table.js?v=8346a44ca5";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
@@ -321,22 +321,28 @@ export function figuresFrom(changes) {
   changes.forEach((c, i) => {
     for (const [key, r] of partsOf(c)) {
       const f = figs.get(key);
-      if (f) Object.assign(f, { to: r.to, at: r.at, i });
-      else figs.set(key, { kind: r.kind, mode: r.mode, from: r.from, to: r.to, at: r.at, i });
+      if (f) Object.assign(f, { to: r.to, at: r.at, i, was: r.from });
+      else figs.set(key, { kind: r.kind, mode: r.mode, from: r.from, to: r.to, at: r.at, i, was: r.from });
     }
   });
   const g = figs.get("GPP"),
     c = figs.get("Cash");
   if (g && c && g.from === c.from && g.to === c.to) {
-    Object.assign(g, { mode: "Both", i: Math.max(g.i, c.i), at: g.i > c.i ? g.at : c.at });
+    Object.assign(g, {
+      mode: "Both",
+      i: Math.max(g.i, c.i),
+      at: g.i > c.i ? g.at : c.at,
+      was: g.i > c.i ? g.was : c.was,
+    });
     figs.delete("Cash");
   }
   const rank = (f) => (f.kind === "out_in" ? 0 : 1);
   return [...figs.values()]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || rank(a) - rank(b) || b.i - a.i)
-    .map(({ kind, mode, from, to }) => {
+    .map(({ kind, mode, from, to, was }) => {
       const f = { kind, ...(mode ? { mode } : {}), from, to };
-      return { ...f, back: readsSame(f) };
+      // `was`: the value it had just before it went back, which From then reads; From as recorded would only repeat To.
+      return readsSame(f) ? { ...f, back: true, was } : { ...f, back: false };
     });
 }
 
@@ -487,15 +493,19 @@ function figureCells(f) {
   const exact = mv.includes("<") ? ` title="${escapeHtml(`${f.from} to ${f.to}`)}"` : "";
   return (
     `<td class="lg-wh">${escapeHtml(whatWord(f))}</td>` +
-    `<td class="lg-fr"><span class="lg-f">${cellHtml(f, f.from)}</span></td>` +
+    `<td class="lg-fr"><span class="lg-f">${cellHtml(f, f.back ? f.was : f.from)}</span></td>` +
     `<td class="lg-tt">${toHtml(f)}</td>` +
     `<td class="lg-n lg-mv ${p && !f.back && mv !== "—" ? dirOf(f) : ""}"${exact}>${escapeHtml(mv)}</td>`
   );
 }
 
-/** The Why cell: the football reason, blank when there is none; a filtered line's count follows it. */
-function whyCell(reason, note = "") {
-  const why = escapeHtml(reason ?? "");
+/** The Why cell: the football reason, blank when there is none; a filtered line's count follows it. Under By You every line is his, so "your change" is not said. */
+function whyCell(reason, note = "", by = "all") {
+  const said = String(reason ?? "")
+    .split(", ")
+    .filter((s) => by !== "you" || s !== "your change")
+    .join(", ");
+  const why = escapeHtml(said);
   const tag = note ? `<span class="lg-flt">${escapeHtml(note)}</span>` : "";
   return `<td class="lg-why"${why ? ` title="${why}"` : ""}>${why}${why && tag ? " " : ""}${tag}</td>`;
 }
@@ -508,7 +518,7 @@ export function filterNote(line, { q = "", by = "all" } = {}) {
 }
 
 /** An opened line's rows, newest first like the table. Pure. */
-export const subRowsHtml = (line, now) =>
+export const subRowsHtml = (line, now, by = "all") =>
   line.entries
     .toReversed()
     .map((e) => {
@@ -517,13 +527,13 @@ export const subRowsHtml = (line, now) =>
       const why = [ownNote(figures, main), reasonOf(e)].filter(Boolean).join(", ");
       return (
         `<tr class="lg-sub lg-${lineSize(figures)}"><td class="lg-at">${timeHtml(e[0].at, now)}</td><td class="lg-tm"></td><td class="lg-nm"></td><td class="lg-ps"></td>` +
-        `${figureCells(main)}${whyCell(why)}</tr>`
+        `${figureCells(main)}${whyCell(why, "", by)}</tr>`
       );
     })
     .join("");
 
 /** One player's line, with his changes under it when open. A change that touched no player has nothing to open. Pure. */
-export function rowHtml(line, { open = false, note = "", now } = {}) {
+export function rowHtml(line, { open = false, note = "", by = "all", now } = {}) {
   const r = line.latest;
   const arrow = line.player
     ? `<button type="button" class="lg-open" aria-expanded="${open}" title="His changes">${open ? "▾" : "▸"}</button>`
@@ -533,7 +543,7 @@ export function rowHtml(line, { open = false, note = "", now } = {}) {
     `<tr class="lg-line lg-${line.size}"${attrs}><td class="lg-at">${arrow}${timeHtml(r.at, now)}</td>` +
     `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
     `<td class="lg-nm"><span class="player-name">${escapeHtml(r.name ?? r.dk_id ?? "—")}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
-    `${figureCells(line.main)}${whyCell(line.reason, note)}</tr>${open && line.player ? subRowsHtml(line, now) : ""}`
+    `${figureCells(line.main)}${whyCell(line.reason, note, by)}</tr>${open && line.player ? subRowsHtml(line, now, by) : ""}`
   );
 }
 
@@ -550,7 +560,7 @@ export function linesHtml(lines, { open = new Set(), q = "", by = "all", tips = 
     `<thead><tr>${th("Time (ET)", "time")}<th>Team</th>${th("Player", "player")}<th class="h-ps">Pos</th>${th("What changed", "what", "h-wh")}${th("From", "from")}${th("To", "to")}${th("Move", "move", "lg-n")}${th("Why", "why", "h-why")}</tr></thead>` +
     `<tbody>${lines
       .slice(0, ROW_CAP)
-      .map((l) => rowHtml(l, { open: open.has(l.key), note: filterNote(l, { q, by }), now }))
+      .map((l) => rowHtml(l, { open: open.has(l.key), note: filterNote(l, { q, by }), by, now }))
       .join("")}</tbody></table>`
   );
 }

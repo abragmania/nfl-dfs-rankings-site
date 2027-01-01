@@ -6,12 +6,12 @@
 // On the public site (D71) the page shows the same list and takes the visitor's ticks, kept in this browser only (SITE_MARKS_KEY,
 // laid over the baked registry): tools/publish.mjs rewrites TRACKED_URL to the baked copy, which is how the page knows where it runs.
 // The app is unchanged.
-import "./look-only.js?v=427310dddb"; // before every other import: under ?look=1 no request may leave without its header
-import { escapeHtml, localStamp } from "./format.js?v=427310dddb";
-import { sortArrowHtml } from "./table.js?v=427310dddb";
-import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=427310dddb";
-import { makeFilterDebounce } from "./filter-debounce.js?v=427310dddb";
-import { remPx } from "./rem-scale.js?v=427310dddb"; // G71: the 420px floor on the table box grows with the page's root size
+import "./look-only.js?v=25f8466f4f"; // before every other import: under ?look=1 no request may leave without its header
+import { escapeHtml, localStamp } from "./format.js?v=25f8466f4f";
+import { sortArrowHtml } from "./table.js?v=25f8466f4f";
+import { cameFromApp, backTarget } from "./showdown/salary-used.js?v=25f8466f4f";
+import { makeFilterDebounce } from "./filter-debounce.js?v=25f8466f4f";
+import { remPx } from "./rem-scale.js?v=25f8466f4f"; // G71: the 420px floor on the table box grows with the page's root size
 import {
   listChipsHtml,
   DEFAULT_SORT,
@@ -27,7 +27,7 @@ import {
   keyStep,
   stepKey,
   cursorAfter,
-} from "./tracked-players-view.js?v=427310dddb";
+} from "./tracked-players-view.js?v=25f8466f4f";
 
 const TRACKED_URL = "baked/tracked-players.json";
 const SITE = TRACKED_URL.startsWith("baked/");
@@ -214,7 +214,7 @@ function renderHead() {
 
 /** A phone's contest head, short so the name column keeps its room: "Cash game · 46" reads "Cash 46", "$5 Double-up · 1,379" reads "$5 DU". */
 function phoneLabel(col) {
-  return col.label.replace(/ game · /, " ").replace(/ Double-up.*$/, " DU");
+  return col.label.replace(/ game(?= \()/, "").replace(/ Double-up.*$/, " DU");
 }
 
 /** The Top 100 cell: his RotoGrinders rank, blank when he is not in the top 100. */
@@ -542,9 +542,9 @@ async function init() {
 }
 
 if (typeof document !== "undefined" && els.tbody) {
-  const { wireThemeToggle } = await import("./header.js?v=427310dddb");
+  const { wireThemeToggle } = await import("./header.js?v=25f8466f4f");
   wireThemeToggle(document.getElementById("theme-toggle-btn"));
-  const { wireTapTips } = await import("./tap-tip.js?v=427310dddb");
+  const { wireTapTips } = await import("./tap-tip.js?v=25f8466f4f");
   wireTapTips();
   init();
 }
