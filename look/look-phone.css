@@ -139,7 +139,7 @@
 @media (max-width:599px){.nl .built{display:none}} /* a phone goes to the Lineups tab after a Build */
 /* A phone's Showdown seats: no Value and no lock button, so their two tracks go and the name takes the room; a long name wraps, never cut. */
 @media (max-width:599px){
-  html .nl .sd-work .opt .lu.wk .wkh,html .nl .sd-work .opt .lu.wk .wkr{grid-template-columns:1.875rem 1.25rem minmax(0,1fr) 3.875rem 2.75rem 3rem}
+  html .nl .sd-work .opt .lu.wk .wkh,html .nl .sd-work .opt .lu.wk .wkr{grid-template-columns:2.25rem 1.25rem minmax(0,1fr) 3.875rem 2.75rem 3rem} /* the first track holds "CPT" whole */
   html .nl .sd-work .opt .lu.wk .wkh>span:last-child{display:none}
   html .nl .sd-work .opt .lu.wk .crow.wkr:not(.empty){height:auto;min-height:2.25rem}
   html .nl .sd-work .opt .lu.wk .wkr .sn1{flex-wrap:wrap}
@@ -311,4 +311,45 @@
   html :is(#lineups,.cp-sd) .cp .cp-sort{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.375rem;font-size:0.875rem;font-weight:700;color:var(--mu)}
   html :is(#lineups,.cp-sd) .cp .cp-sort select{flex:1;min-width:0;min-height:2.5rem;font:inherit;font-size:1rem;color:var(--tx);background:var(--p2);border:1px solid var(--ln)}
   html :is(#lineups,.cp-sd) .cp .cp-scroll .cp-l thead{display:none}
+}
+/* A phone's Optimizer, looked at and pressed (01-01): a finger's 40px on what he taps every row and every build, and nothing covering or running
+   into its neighbor. */
+@media (max-width:599px){
+  /* "no own" stands apart from the value beside it. */
+  html body .nl .tbl table.lineup-pool-table td.own .nofig{font-size:0.625rem;letter-spacing:-0.02em;white-space:nowrap}
+  /* The Reset question opens under its button, not at the foot of the screen (phone.css puts every confirm there). */
+  html body.ph-on .nl :is(#filterbar,#sd-filterbar) .confirm-anchor:has(>.reset-btn)>.inline-confirm{position:absolute;top:calc(100% + 0.25rem);bottom:auto;left:0;right:auto;width:max-content;flex-wrap:nowrap;gap:0.5rem;padding:0.25rem 0.25rem 0.25rem 0.5rem}
+  html body.ph-on .nl :is(#filterbar,#sd-filterbar) .confirm-anchor:has(>.reset-btn)>.inline-confirm>button{min-width:2.75rem;min-height:2.5rem}
+  /* The edit box's key hint lay on the row's star and lock, and a phone has no Esc; the "crossed" and "Not saved" messages stay. */
+  html body .nl .tbl .cell-edit-hint:not(.limit-cross){display:none}
+  /* The row's buttons. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) tr[data-id]>td.ctl:not(:has(>.sd-row-in)){flex-basis:2.5rem}
+  html body .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) tr[data-id]>td.ctl button{height:2.5rem!important}
+  /* The projection's small x takes a finger without moving: its hit area reaches over the salary's side, not over the figure he taps to edit. */
+  html body .nl .tbl table.lineup-pool-table :is(#tbody,#sd-tbody) td:is(.proj,.own) :is(.row-reset,.reset-icon)::after{content:"";position:absolute;inset:-0.875rem -0.125rem -0.875rem -1.9375rem}
+  /* The working lineup: a filled seat and the 2px under it are 40px, so each lock has its own 40px and two never answer one tap. */
+  html body .nl .opt .lu.wk .crow.wkr:not(.empty){height:auto;min-height:2.375rem}
+  html body .nl .opt .lu.wk .wkr .lkb{position:relative}
+  html body .nl .opt .lu.wk .wkr.wkr .lkb::after{content:"";position:absolute;inset:-0.625rem} /* twice: list-look.css sets a smaller one later */
+  html body .nl .opt :is(.oh .seg button,#opt-go-btn,button.seelu,.luh button.clr,.two button.ol,.sd-gpp-fill-btn){min-height:2.5rem}
+  /* Fill the rest is outlined and in Build's type, as on the desktop: Build is the one loud button. */
+  html body .nl .opt .sd-gpp-fill-btn.sd-gpp-fill-btn{border:1px solid var(--am);background:none;color:var(--am);font-size:0.8125rem!important}
+  /* The taller buttons get their room back from the space around them, so the working lineup ends clear of the bottom bar. */
+  html body .nl .opt.opt .oh{padding-top:0.1875rem;padding-bottom:0.1875rem}
+  html body .nl .opt.opt .cntrow{padding-top:0.125rem;padding-bottom:0.125rem}
+  html body .nl .opt.opt .act{margin-bottom:0}
+  html body .nl .opt.opt .lu.wk{margin-top:0.125rem}
+  html body .nl .opt.opt .lu.wk .luh{padding-top:0.25rem;padding-bottom:0.125rem}
+  /* A refused Build's sentence stands clear of the button under it, amber on amber without the room. */
+  html body .nl .opt.opt .opt-form-error-footer{margin-bottom:0.375rem}
+  /* On a typed projection the two-dot marker goes: with it the x lay on the figure and the dots ran into the Value. */
+  html body .nl .tbl td.proj:has(.cell-value.is-override) .row-flag-marker{display:none}
+  /* The open edit box stays off the Value beside it. */
+  html body .nl .tbl .cell-edit-input{box-sizing:border-box;width:3rem}
+  html body .nl :is(#filterbar,#sd-filterbar) :is(.tabs,.chips) button{height:2.5rem;min-height:2.5rem}
+  /* The Showdown's closed Filters box is narrower, so the score line beside it no longer runs into it. */
+  html body .nl #sd-left #sd-filterbar:not(.ffopen)>.ffold.chip{gap:0.25rem;padding-left:0.375rem;padding-right:0.375rem}
+  /* NEW sits beside the Lineups icon, not on it: the icon moves over while the badge is up. */
+  html #phBar button b.new-mark{left:auto;right:0.0625rem;transform:none;padding:0 0.125rem}
+  html #phBar button:has(b.new-mark)>i{transform:translateX(-1rem)}
 }
