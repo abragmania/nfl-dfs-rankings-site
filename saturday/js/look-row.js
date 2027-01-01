@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=8b54b9438f";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=8b54b9438f";
-import { teamColours } from "./lineup-card.js?v=8b54b9438f";
-import { liftForDark } from "./team-palette.js?v=8b54b9438f";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=8b54b9438f";
-import { TAG_TITLE } from "./card-gone.js?v=8b54b9438f";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=8b54b9438f";
+import { escapeHtml, money } from "./format.js?v=e6b5e7debf";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=e6b5e7debf";
+import { teamColours } from "./lineup-card.js?v=e6b5e7debf";
+import { liftForDark } from "./team-palette.js?v=e6b5e7debf";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=e6b5e7debf";
+import { TAG_TITLE } from "./card-gone.js?v=e6b5e7debf";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=e6b5e7debf";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;

@@ -1,8 +1,8 @@
 // The Showdown Optimizer's Stacks block (Adam 8:25 PM 12-24): three ready-made rules, each an on box beside its label and its N box, and whether his RBs count as
 // pass catchers; the GPP and Cash tabs each keep their own (optimizer-state.js defaultStacks, sent by buildSettings, held by the engine: server/lineup/showdown.js).
 // Markup and its wiring only; optimizer-view.js draws it in the panel and optimizer.js wires it with the mode state's getter and setter.
-import { escapeHtml } from "../format.js?v=8b54b9438f";
-import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=8b54b9438f";
+import { escapeHtml } from "../format.js?v=e6b5e7debf";
+import { STACK_KINDS, STACK_N, parseStackN, defaultStacks, stacksSettings } from "./optimizer-state.js?v=e6b5e7debf";
 
 const LABEL = Object.freeze({ cptQb: "Captain QB", flexQb: "FLEX QB", bringBack: "Bring-back" });
 const TITLE = Object.freeze({

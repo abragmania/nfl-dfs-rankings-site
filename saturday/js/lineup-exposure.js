@@ -2,11 +2,12 @@
 // (`Seat` in Showdown, whose men have a `CPT` and a `FLEX` column, counted apart and never summed). It replaces classic's five boxes, one per position, and Showdown's two tables. A man's
 // name opens his player card (A7) and the small `Filter` button beside it is the only-lineups-with filter. The sort and the filter are the optimizer's page state (`opt.exp`, kept in the browser
 // by memory.js, A9). Pure helpers first (tests/exposure-table.test.mjs), then the markup.
-import { escapeHtml, pct1 } from "./format.js?v=8b54b9438f";
-import { store } from "./state.js?v=8b54b9438f";
-import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=8b54b9438f";
-import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=8b54b9438f";
-import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=8b54b9438f"; // NBA parity batch 2 item 2: classic's figure formats
+import { escapeHtml, pct1 } from "./format.js?v=e6b5e7debf";
+import { store } from "./state.js?v=e6b5e7debf";
+import { PHONE_QUERY } from "./phone-bar-core.js?v=e6b5e7debf";
+import { playerLineHtml, matchupPillHtml, posChipHtml } from "./player-row.js?v=e6b5e7debf";
+import { pickButtonHtml, withoutButtonHtml } from "./lineup-filter.js?v=e6b5e7debf";
+import { moneyText, projText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=e6b5e7debf"; // NBA parity batch 2 item 2: classic's figure formats
 
 export const OPT_POSITIONS = ["QB", "RB", "WR", "TE", "DST"];
 export const SEAT_FILTERS = ["CPT", "FLEX"];
@@ -20,6 +21,9 @@ export const TABLET_UPRIGHT =
   "(pointer: coarse) and (min-width: 901px) and (max-width: 1180px) and (orientation: portrait)";
 
 export const screenIs = (query) => typeof matchMedia === "function" && matchMedia(query).matches;
+
+/** A phone, or a tablet either way up. */
+export const onPhoneOrTablet = () => [PHONE_QUERY, TABLET_SIDEWAYS, TABLET_UPRIGHT].some(screenIs);
 
 /** Runs `run` when the page crosses any of `queries` (the tablet turns, the window is widened), so what was placed for one layout is drawn again for the other. */
 export function onScreenChange(queries, run) {

@@ -7,8 +7,8 @@
 // field, zMs, zCached kept; parts, left, gap, model, scale and spread added) and into the swaps' measuring function. Pure:
 // the table and its Z come in from the meter's per-board cache (./meter-answer.js zFor), the curves from
 // ./field-curves.js; no files.
-import { lineupFigures, seatOwnership, seatExponents } from "../lineup/sd-field-model.js?v=8b54b9438f";
-import { boardTwoGun } from "./lineup-rows.js?v=8b54b9438f"; // what this game's ticks say about TwoGun (the basis of the estimate label); pure, so the site runs this file (D71)
+import { lineupFigures, seatOwnership, seatExponents } from "../lineup/sd-field-model.js?v=e6b5e7debf";
+import { boardTwoGun } from "./lineup-rows.js?v=e6b5e7debf"; // what this game's ticks say about TwoGun (the basis of the estimate label); pure, so the site runs this file (D71)
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const count = (n) => n.toLocaleString("en-US");

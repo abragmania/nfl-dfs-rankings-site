@@ -1,10 +1,10 @@
 // The top of the chosen team's side of the "Team by week" screen: who it is, this week's matchup pairs, and the line
 // under them that says a hovered week in plain figures, or the card of a pinned one.
-import { escapeHtml } from "./format.js?v=8b54b9438f";
-import { teamLogoHtml } from "./player-row.js?v=8b54b9438f";
-import { TEAM_BY_ABBR } from "./teams-data.js?v=8b54b9438f";
-import { MEASURE, betterFor, cellFigure, matchups, standings, unitRows, versus } from "./team-weeks-core.js?v=8b54b9438f";
-import { UNITS, badge, diffFigure, figure, ordinal, place, qbLine, qbText, statInfo } from "./team-weeks-parts.js?v=8b54b9438f";
+import { escapeHtml } from "./format.js?v=e6b5e7debf";
+import { teamLogoHtml } from "./player-row.js?v=e6b5e7debf";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=e6b5e7debf";
+import { MEASURE, betterFor, cellFigure, matchups, standings, unitRows, versus } from "./team-weeks-core.js?v=e6b5e7debf";
+import { UNITS, badge, diffFigure, figure, ordinal, place, qbLine, qbText, statInfo } from "./team-weeks-parts.js?v=e6b5e7debf";
 
 function thisWeekHtml(ctx) {
   const week = matchups(ctx.data, ctx.team, ctx.side);

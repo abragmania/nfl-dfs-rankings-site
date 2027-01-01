@@ -600,6 +600,90 @@
   html body .nl .work>.opt .act .two:not(#x){margin-top:0.125rem}
   html body .nl .work>.opt .act:not(#x){padding-top:0}
 }
+/* Lineups and the Optimizer on its side (the in-use pass of 01-01, batch 2). A card is zoomed 1.18, so 2.5rem in one is a finger; outside, 2.875rem. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:landscape){
+  /* The Replace question hangs from the button row's right end, inside the card, so the page never widens. */
+  html body .nl #lineups .lc .lcb .confirm-anchor{position:static}
+  html body .nl #lineups .lc .lcb .confirm-anchor>.inline-confirm{left:auto;right:0;width:max-content;display:flex;align-items:center;gap:0.375rem}
+  html body .nl #lineups .lc .lcb .inline-confirm button:not(#x){min-width:3rem;min-height:2.5rem}
+  /* The pinned bar keeps one order: tabs, Cards | Compare, the filter, the actions at the right; Sort and Mode are always the second row. */
+  html body .nl #lineups .lt-bar{column-gap:0.5rem;row-gap:0.375rem}
+  html body .nl #lineups .lt-bar .lt-tabs{order:0}
+  html body .nl #lineups .lt-bar .lt-show{order:1}
+  html body .nl #lineups .lt-bar .lt-q{order:2;width:11rem}
+  html body .nl #lineups .lt-bar .lt-baracts{order:3}
+  html body .nl #lineups .lt-bar::after{content:"";order:4;flex:0 0 100%;height:0;margin-top:-0.375rem}
+  /* Mode leads the second row, so a Sort key more, less or hidden never moves it. */
+  html body .nl #lineups .lt-bar .lt-sort{order:6}
+  html body .nl #lineups .lt-bar .lt-sort:last-child{order:5}
+  html body .nl #lineups .lt-bar [data-lt-mode]{min-width:4.75rem}
+  html body .nl #lineups .lt-bar .lt-baracts input:not(#x){box-sizing:border-box;min-height:2.875rem}
+  /* Delete's question hangs under the button row, as Replace's does, so the card's header keeps one row. */
+  html body .nl #lineups .lc .lcb .lt-confirm{position:absolute;top:calc(100% + 0.25rem);right:0;z-index:40;width:max-content;padding:0.25rem 0.375rem;background:var(--p2);border:1px solid var(--rd)}
+  html body .nl #lineups .lc .lcb .lt-confirm button:not(#x){min-width:3rem;min-height:2.5rem}
+  html body .nl #lineups .lt-tabs button b{display:inline-block;min-width:3ch}
+  html body .nl #lineups .lt-bar :is(.lt-tabs button,.lt-sort button,.lt-baracts button,input.lt-q):not(#x){min-height:2.875rem}
+  /* A sort key that is not offered, and all of Sort on Compare, keep their room, so Mode never moves. */
+  html body .nl #lineups .lt-sort .sr{display:inline-block;flex:none}
+  html body .nl #lineups .lt-bar .lt-sort.off{display:flex;visibility:hidden}
+  html body .nl #lineups .lt-sort :is([data-key="proj"],[data-key="geo"],.sr-w1){box-sizing:border-box;width:6.6rem}
+  html body .nl #lineups .lt-sort :is([data-key="salary"],[data-key="median"],.sr-w2){box-sizing:border-box;width:4.85rem}
+  html body .nl #lineups .lt-sort :is([data-key="own"],.sr-w3){box-sizing:border-box;width:6.15rem}
+  html body .nl #lineups .lt-sort :is([data-key="built"],.sr-w4){box-sizing:border-box;width:4rem}
+  html body .nl #lineups .lt-sort :is([data-key="label"],.sr-w5){box-sizing:border-box;width:4.4rem}
+  /* The exposure table: air between its columns, and fingers' chips and Filter / w/o. */
+  html body .nl #lineups .lt-ex .ext :is(th,td):not(#x){padding-left:0.625rem;padding-right:0.125rem}
+  html body .nl #lineups .lt-ex .xf:not(#x){min-width:2.875rem;min-height:2.875rem}
+  /* Filter and w/o are drawn shorter, so the rows stay short, and take a finger's press around them. */
+  html body .nl #lineups .lt-ex .ext td.ex-f .xf:not(#x){position:relative;min-height:2.125rem}
+  html body .nl #lineups .lt-ex .ext td.ex-f .xf::after{content:"";position:absolute;inset:-0.375rem 0}
+  /* The two tables still fit side by side: less between them and round Filter / w/o. */
+  html body .nl #lineups .lt-ex .ext2{column-gap:0.5rem}
+  html body .nl #lineups .lt-ex .ext td.ex-f:not(#x){padding-left:0.25rem;padding-right:0}
+  html body .nl #lineups .lt-ex .ext td.ex-f .xf:not(#x){padding-left:0.125rem;padding-right:0.125rem}
+  /* A card's controls. The tick box, the pencil and the swap keep their size and take a wider press around them. */
+  html body .nl #lineups .lc .lch :is(.dk-pick,.rn){position:relative}
+  html body .nl #lineups .lc .lch :is(.dk-pick,.rn)::after{content:"";position:absolute;left:50%;top:50%;width:2.5rem;height:2.5rem;transform:translate(-50%,-50%)}
+  html body .nl #lineups .lc .crow .swp:not(.lrh-gap){position:relative;overflow:visible}
+  html body .nl #lineups .lc .crow .swp:not(.lrh-gap)::after{content:"";position:absolute;inset:-0.25rem -0.5625rem}
+  html body .nl #lineups .lc :is(input.lt-label,button.lt-top):not(#x){box-sizing:border-box;min-height:2.5rem}
+  html body .nl #lineups .lt-lf select:not(#x){min-height:2.875rem}
+  html body .nl #lineups button:is([data-action="dk-select-none"],[data-action="lt-tick-none"]):not(#x){box-sizing:border-box;min-height:2.875rem;padding:0 0.75rem;border:1px solid var(--ln);background:var(--p2);color:var(--tx);text-decoration:none}
+  html body #classic-header .top>.vtabs :is(button,a):not(#x){min-height:2.875rem}
+  /* NEW floats over its tab's corner, so no tab moves when it shows. */
+  html body #classic-header .vtabs button:has(>.new-mark){position:relative}
+  html body #classic-header .vtabs button>.new-mark{position:absolute;top:-0.375rem;right:-0.25rem;z-index:1;margin:0;padding:0 0.25rem;font-size:0.6875rem}
+  /* A card's name and matchup keep one line; a name with no room ends in an ellipsis. */
+  html body .nl #lineups .lt-cards .lc .crow:not(#x){column-gap:0.125rem}
+  html body .nl #lineups .lt-cards .lc .crow .sn1:not(#x){flex-wrap:nowrap}
+  html body .nl #lineups .lt-cards .lc .crow .sn1 .pn:not(#x){flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body .nl #lineups .lt-cards .lc .crow .sn1 .slt{flex:0 0 auto}
+  /* The swap list is the card's full width; salary and projection stack over their changes, so a name keeps one line. */
+  html body .nl #lineups .lc .swl{margin-left:-0.375rem;margin-right:-0.375rem}
+  html body .nl #lineups .lc .swl .swr{grid-template-columns:minmax(0,1fr) 3.25rem 2.5rem auto;gap:0.5rem}
+  html body .nl #lineups .lc .swl .swr :is(.sws,.swp2) em{display:block}
+  html body .nl #lineups .lc .swl .swn .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html body .nl #lineups .lc .swl button.sm:not(#x){min-width:3rem;min-height:2.5rem}
+  /* The working lineup: the injury badge stays on the name's line and the matchup gives way. */
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .wkr .sn1:not(#x){flex-wrap:nowrap}
+  /* The figure columns give up their spare width, so a name with a badge still shows whole. */
+  html body .nl .work:not(.sd-work)>.opt .lu.wk :is(.wkh,.wkr):not(#x){grid-template-columns:2rem 1.375rem minmax(0,1fr) 3rem 2.125rem 3.125rem 1.5rem;column-gap:0.125rem;padding-right:0.125rem}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .wkr>.so:not(#x){padding-right:0.25rem}
+  /* Cash has fewer columns: the Player column takes the room left. */
+  html body .nl .work .tbl>table.lineup-pool-table:not(.sd-pool-table){width:100%}
+  html body .nl .work .tbl>table.lineup-pool-table:not(.sd-pool-table) col.c-player{width:100%}
+}
+/* The filter's chips in the star row (both slates): as tall as a star chip, so pressing Filter moves no card; the press area reaches past the drawn button. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  html body :is(.nl #lineups,#sd-lineups-panel) .lt-stars{align-items:center}
+  html body :is(.nl #lineups,#sd-lineups-panel) .lt-stars>.lt-chips.in-bar{flex-wrap:nowrap;gap:0.375rem;box-sizing:border-box;height:1.375rem;margin:0;padding:0 0.375rem}
+  html body :is(.nl #lineups,#sd-lineups-panel) .lt-stars>.lt-chips.in-bar :is(.lt-chip,button){position:relative;box-sizing:border-box;height:1.125rem;min-height:0 !important;padding-top:0;padding-bottom:0}
+  html body :is(.nl #lineups,#sd-lineups-panel) .lt-stars>.lt-chips.in-bar button::after{content:"";position:absolute;inset:-0.6875rem -0.25rem}
+  html body :is(.nl #lineups,#sd-lineups-panel) .lt-stars>.lt-chips.in-bar>.lt-clear[hidden]{display:none}
+}
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
+  html body .nl #lineups .lt-top .lt-stars{row-gap:0}
+}
 /* Lineups, upright: the star notes take the summary row's empty right side. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
   html .nl #lineups .lt-top .lt-stars{flex:1 1 14rem;min-width:0;justify-content:flex-end;margin:0}

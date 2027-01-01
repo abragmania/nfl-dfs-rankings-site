@@ -1,12 +1,12 @@
 // The Showdown Optimizer's requests and the plain shapes around them (moved out of optimizer.js in round 4 to keep that file under its cap; moved, not edited, except the
 // overrides PUT's refusal sentence, which now covers the star, a typed number and a note as well as the bump): the generate and overrides requests, the batch kept from an
 // answer, and the saved-lineup helpers. optimizer.js re-exports every name, so every caller is unchanged.
-import { newBuildId, batchBuild } from "../lineup-builds.js?v=cbeb6c9913";
-import { lineupModeOf } from "../lineup-cash.js?v=cbeb6c9913";
-import { noNamesOf } from "../no-picks.js?v=cbeb6c9913"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the Make's NO names
-import { postShowdownLineupGenerate, putShowdownOverrides, deleteShowdownOverrides } from "./api.js?v=cbeb6c9913";
-import { halfName } from "./figures-label.js?v=cbeb6c9913";
-import * as S from "./optimizer-state.js?v=cbeb6c9913";
+import { newBuildId, batchBuild } from "../lineup-builds.js?v=7b9b35eaaa";
+import { lineupModeOf } from "../lineup-cash.js?v=7b9b35eaaa";
+import { noNamesOf } from "../no-picks.js?v=7b9b35eaaa"; // NBA parity batch 3 (Adam 4:50 PM 11-19 on NBA; rules repo 11-29): the Make's NO names
+import { postShowdownLineupGenerate, putShowdownOverrides, deleteShowdownOverrides } from "./api.js?v=7b9b35eaaa";
+import { halfName } from "./figures-label.js?v=7b9b35eaaa";
+import * as S from "./optimizer-state.js?v=7b9b35eaaa";
 
 // ---------- the request ----------
 

@@ -1,19 +1,27 @@
 // The Showdown Lineups tab (Adam 2026-11-05): where built lineups go, with Recently generated (the kept builds, lineups-store.js) and Saved (this game's saved lineups, the server's store through lineup.js).
 // This file draws the tab into its own panel and wires the bar, the build headers and the built cards; the saved cards' wiring (rename, Load, Download, Delete) and the saved list stay lineup.js's (lineupsHands),
 // so they work as they did. Markup: lineups-view.js. Live app and public site alike: nothing here needs the server but the saved lineups and a Save.
-import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=3f7077ab9b";
-import { nextExpSort, screenIs, onScreenChange, EXPOSURE_BESIDE, TABLET_SIDEWAYS } from "../lineup-exposure.js?v=3f7077ab9b";
-import { heightVar } from "../pin-list.js?v=3f7077ab9b";
-import { toggleMustHave, nextSides, applyCompare, seatChips } from "../lineup-filter.js?v=3f7077ab9b";
-import { uniqueSavedName } from "../lineup.js?v=3f7077ab9b";
-import { postShowdownLineup } from "./api.js?v=3f7077ab9b";
-import { requestFailureText } from "./read-json.js?v=3f7077ab9b";
-import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=3f7077ab9b";
-import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=3f7077ab9b";
-import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=3f7077ab9b";
-import { cardMeterHtml } from "./optimizer-view.js?v=3f7077ab9b";
-import { saveExp } from "./view-memory.js?v=3f7077ab9b";
-import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=3f7077ab9b";
+import { dkLineupCsv, dkCsvFileName, dkCsvShortStatus, downloadText } from "../dk-lineup-csv.js?v=f7006cc03e";
+import {
+  nextExpSort,
+  screenIs,
+  onPhoneOrTablet,
+  onScreenChange,
+  EXPOSURE_BESIDE,
+  TABLET_SIDEWAYS,
+} from "../lineup-exposure.js?v=f7006cc03e";
+import { PHONE_QUERY } from "../phone-bar-core.js?v=f7006cc03e";
+import { heightVar } from "../pin-list.js?v=f7006cc03e";
+import { toggleMustHave, nextSides, applyCompare, seatChips } from "../lineup-filter.js?v=f7006cc03e";
+import { uniqueSavedName } from "../lineup.js?v=f7006cc03e";
+import { postShowdownLineup } from "./api.js?v=f7006cc03e";
+import { requestFailureText } from "./read-json.js?v=f7006cc03e";
+import { boardIndex, pickChipName, sdSameMan } from "./optimizer-state.js?v=f7006cc03e";
+import { optimizerState, optimizerLive, optimizerExcludes, setSavedSource } from "./optimizer.js?v=f7006cc03e";
+import { meterRequestBody, postLineupMeter } from "./lineup-meter.js?v=f7006cc03e";
+import { cardMeterHtml } from "./optimizer-view.js?v=f7006cc03e";
+import { saveExp } from "./view-memory.js?v=f7006cc03e";
+import { lineupsHands, setLineupsRedraw } from "./lineup.js?v=f7006cc03e";
 import {
   keptBuilds,
   keptNote,
@@ -26,9 +34,9 @@ import {
   isSaved,
   saveBodyFor,
   SORT_KEYS,
-} from "./lineups-store.js?v=3f7077ab9b";
-import { takeWantedView } from "./lineups-nav.js?v=3f7077ab9b";
-import { markSeen } from "../new-lineups.js?v=3f7077ab9b";
+} from "./lineups-store.js?v=f7006cc03e";
+import { takeWantedView } from "./lineups-nav.js?v=f7006cc03e";
+import { markSeen } from "../new-lineups.js?v=f7006cc03e";
 import {
   freshUi,
   controlBarHtml,
@@ -36,22 +44,22 @@ import {
   viewOf,
   savedShown,
   shownRecentUids,
-} from "./lineups-view.js?v=3f7077ab9b";
-import { statusLineHtml } from "../row-message.js?v=3f7077ab9b";
-import { fitNames } from "../look-row.js?v=3f7077ab9b"; // NBA parity batch 7
-import { nextSort, wireSortFold } from "../lineup-sort.js?v=3f7077ab9b"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
-import { openSetops } from "../lineup-view.js?v=3f7077ab9b";
-import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=3f7077ab9b";
+} from "./lineups-view.js?v=f7006cc03e";
+import { statusLineHtml } from "../row-message.js?v=f7006cc03e";
+import { fitNames } from "../look-row.js?v=f7006cc03e"; // NBA parity batch 7
+import { nextSort, wireSortFold } from "../lineup-sort.js?v=f7006cc03e"; // the one sort-click rule (classic's): the lit key reverses, another starts in its own direction
+import { openSetops } from "../lineup-view.js?v=f7006cc03e";
+import { saveOutcome, isAlreadySavedAnswer } from "../save-outcome.js?v=f7006cc03e";
 import {
   sdCompareOn,
   syncSdCompare,
   sdCompareSwitchHtml,
   sdCompareBodyHtml,
   wireSdCompare,
-} from "./lineups-compare.js?v=3f7077ab9b"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
-import { onPullFacts } from "../pull-known.js?v=3f7077ab9b";
-import { wireSpots, DESKTOP_SAVED_QUERY } from "../saved-spots.js?v=3f7077ab9b";
-import { showdownSpots } from "./sd-spots.js?v=3f7077ab9b"; // NBA parity batch 12: Spots on Saved
+} from "./lineups-compare.js?v=f7006cc03e"; // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen
+import { onPullFacts } from "../pull-known.js?v=f7006cc03e";
+import { wireSpots, DESKTOP_SAVED_QUERY } from "../saved-spots.js?v=f7006cc03e";
+import { showdownSpots } from "./sd-spots.js?v=f7006cc03e"; // NBA parity batch 12: Spots on Saved
 
 let ui = freshUi();
 const sidesToUi = (s) => ({ chosen: s.ids, without: s.without }); // nextSides' answer as this screen's two lists
@@ -89,7 +97,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
   globalThis.window?.addEventListener?.("pagehide", flushGone);
 }
 onKeptChange(redraw); // a Build, Discard or Remove build redraws it when it is on screen
-onScreenChange([EXPOSURE_BESIDE, TABLET_SIDEWAYS], redraw);
+onScreenChange([EXPOSURE_BESIDE, TABLET_SIDEWAYS, PHONE_QUERY], redraw);
 onPullFacts((kind) => {
   if (kind === "showdown") redraw();
 }); // NBA parity batch 8: a build header's "Built on the earlier pull" follows the last pull status
@@ -256,10 +264,15 @@ function seatActions(container) {
   (onBuild ? heads[0] : bar)?.append?.(actions);
 }
 
-/** On a desktop the chips ride on the bar's own chip line, whose height is kept with or without one, so the cards never move (lineup-filter.js seatChips). */
-function seatFilterChips(container) {
-  if (screenIs(DESKTOP_SAVED_QUERY)) seatChips(container, "#sdl-bar .sdl-chipline");
-  else container.querySelector?.("#sdl-bar .lt-chips")?.remove();
+/** On a desktop the chips ride on the bar's own chip line, whose height is kept with or without one, so the cards never move (lineup-filter.js seatChips).
+ *  On a phone or a tablet they ride in the star row, when a man is starred (classic's too). */
+export function seatFilterChips(container) {
+  if (screenIs(DESKTOP_SAVED_QUERY)) {
+    seatChips(container, "#sdl-bar .sdl-chipline");
+    return;
+  }
+  container.querySelector?.("#sdl-bar .lt-chips")?.remove();
+  if (onPhoneOrTablet()) seatChips(container, "#sdl-body .lt-stars");
 }
 
 /** A desktop: the exposure column stays in view under the bar while the cards scroll, when it fits the window's height; a taller one scrolls with the page.
