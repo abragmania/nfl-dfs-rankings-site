@@ -5,22 +5,22 @@
 // makes), so this tab and the Optimizer's Cash tab never differ. Opening this tab never changes the Optimizer: when the Optimizer is on GPP, the Cash build
 // is read and written in the browser memory where the Cash tab keeps it (withCash), and the GPP state on screen is put back untouched. A change re-runs the build.
 // No projection, floor or reason of its own: every figure is the board's or the build's. app.js draws it (renderCashRanks) and wires In / Out.
-import { store, activeSlateRows } from "./state.js?v=15e431597c";
-import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=15e431597c";
-import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=15e431597c";
-import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=15e431597c";
-import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=15e431597c";
-import { readMemory } from "./memory.js?v=15e431597c";
-import { classicBuildRequest } from "./lineup-optimizer.js?v=15e431597c";
-import { postLineupGenerate } from "./api.js?v=15e431597c";
-import { LOOK_ONLY_PAGE } from "./look-only.js?v=15e431597c";
-import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=15e431597c";
-import { posPillHtml } from "./showdown/table.js?v=15e431597c";
-import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=15e431597c";
-import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=15e431597c";
-import { lookHeadRowHtml, fitNames } from "./look-row.js?v=15e431597c";
-import { lookTotals } from "./look-adapter.js?v=15e431597c";
-import { paletteForRows } from "./team-palette.js?v=15e431597c";
+import { store, activeSlateRows } from "./state.js?v=e76b4ad89c";
+import { escapeHtml, money, dec1, dec2, pct1 } from "./format.js?v=e76b4ad89c";
+import { state, opt, commit, syncLineupState, dkIdentity, LINEUP_SLOTS } from "./lineup.js?v=e76b4ad89c";
+import { lockPool, unlockPool, removeSlot, toggleExclude } from "./lineup-slots.js?v=e76b4ad89c";
+import { restoreModeLineup, saveClassicMemory, currentMemoryKey } from "./lineup-memory-sync.js?v=e76b4ad89c";
+import { readMemory } from "./memory.js?v=e76b4ad89c";
+import { classicBuildRequest } from "./lineup-optimizer.js?v=e76b4ad89c";
+import { postLineupGenerate } from "./api.js?v=e76b4ad89c";
+import { LOOK_ONLY_PAGE } from "./look-only.js?v=e76b4ad89c";
+import { playerIdentityHtml, matchupPillText, teamLogoHtml } from "./player-row.js?v=e76b4ad89c";
+import { posPillHtml } from "./showdown/table.js?v=e76b4ad89c";
+import { statusSegHtml, statusSettingOf, statusSwitchHtml } from "./status-switch.js?v=e76b4ad89c";
+import { savedLineupSlotHtml, capShortHtml } from "./look-lineups.js?v=e76b4ad89c";
+import { lookHeadRowHtml, fitNames } from "./look-row.js?v=e76b4ad89c";
+import { lookTotals } from "./look-adapter.js?v=e76b4ad89c";
+import { paletteForRows } from "./team-palette.js?v=e76b4ad89c";
 import {
   cashRanksRequest,
   nearBest,
@@ -32,7 +32,7 @@ import {
   lineupTotal,
   stopNoteOf,
   CASH_RANK_POSITIONS,
-} from "./cash-ranks.js?v=15e431597c";
+} from "./cash-ranks.js?v=e76b4ad89c";
 
 /** The Cash build into `state` while the Optimizer is on GPP: the browser memory's copy for this slate (the one the Cash tab restores), else the page-only stash the
  *  mode switch keeps (swapModeStash), else empty. */
@@ -275,10 +275,10 @@ function rowHtml(s, r, held) {
   </div>`;
 }
 
-/** The compact rows a column shows: all of them once opened, else the first few. */
+/** The compact rows a column shows: all of them once opened or when only one would be hidden (its button takes the room of the row), else the first few. */
 function shownRest(pos, list) {
   const rest = list.slice(1);
-  return view.open[pos] === true ? rest : rest.slice(0, COMPACT_SHOWN);
+  return view.open[pos] === true || rest.length === COMPACT_SHOWN + 1 ? rest : rest.slice(0, COMPACT_SHOWN);
 }
 
 /** A must-play or locked man at the top of his position's column, as a small chip (NBA's "L1 Q. Grimes 99%"): LOCK when locked, IN when only his seat in the Cash lineup holds him, MUST otherwise. */
@@ -298,7 +298,7 @@ function columnHtml(pos, list, chips, r, held, depth, topNameCls) {
   const shown = shownRest(pos, list);
   const open = view.open[pos] === true;
   const toggle =
-    rest.length > COMPACT_SHOWN
+    rest.length > COMPACT_SHOWN + 1
       ? `<button type="button" class="cr-more" data-cr="more" data-pos="${attr(pos)}">${open ? "Fewer" : `${rest.length - shown.length} more`}</button>`
       : "";
   const cells = Array.from({ length: depth }, (_, i) =>
@@ -308,7 +308,7 @@ function columnHtml(pos, list, chips, r, held, depth, topNameCls) {
     <div class="cr-col-h">${posPillHtml(pos)} <b>${chips.length + list.length}</b></div>
     <div class="cr-chips">${chips.map((s) => chipHtml(s, held)).join("")}</div>
     ${list[0] ? bigCardHtml(list[0], r, held, { nameCls: topNameCls }) : `<div class="cr-blank"></div>`}
-    <div class="cr-rh">${shown.length ? "<span>Sal</span><span>Proj</span><span>Own</span>" : ""}</div>
+    <div class="cr-rh">${shown.length ? `<span>Sal</span><span>Proj</span><span>Own</span><span class="cr-rh-share">Of best</span>` : ""}</div>
     ${cells.join("")}
     <div class="cr-more-cell">${toggle}</div>
   </section>`;
@@ -353,10 +353,10 @@ function excludedHtml(board, excludes) {
   const markedOut = out
     .map(
       (r) =>
-        `<button type="button" class="cr-btn cr-unexcl" data-action="player-status" data-id="${attr(r.id)}" data-next="auto" title="${attr(`Put ${r.name} back to Auto`)}">Out: ${escapeHtml(r.name ?? r.id)} &#10005;</button>`,
+        `<button type="button" class="cr-btn cr-unexcl" data-action="player-status" data-id="${attr(r.id)}" data-next="auto" title="${attr(`Put ${r.name} back to Auto`)}">${escapeHtml(r.name ?? r.id)} &#10005;</button>`,
     )
     .join("");
-  return `<div class="cr-excluded">${ids.length ? "<b>Excluded</b>" : ""}${excluded}${markedOut}</div>`;
+  return `<div class="cr-excluded">${ids.length ? "<b>Excluded</b>" : ""}${excluded}${out.length ? "<b>Out</b>" : ""}${markedOut}</div>`;
 }
 
 /** The count line's hover: the basis and the build's own notes (what it left out and why), never a line of grey text on the page. */

@@ -1,7 +1,7 @@
 // The week columns of the "Team by week" screen under the chart: the head cards, the unit headers and the stat rows.
 // Every row is drawn on the same grid, one cell a week, so a week is one block from its head to the last row.
-import { escapeHtml } from "./format.js?v=8388f21d96";
-import { teamLogoHtml } from "./player-row.js?v=8388f21d96";
+import { escapeHtml } from "./format.js?v=8338d0c075";
+import { teamLogoHtml } from "./player-row.js?v=8338d0c075";
 import {
   MEASURE,
   barPosition,
@@ -11,7 +11,7 @@ import {
   standings,
   versus,
   versusScale,
-} from "./team-weeks-core.js?v=8388f21d96";
+} from "./team-weeks-core.js?v=8338d0c075";
 import {
   UNITS,
   cellTitle,
@@ -24,17 +24,18 @@ import {
   qbText,
   statName,
   tone,
-} from "./team-weeks-parts.js?v=8388f21d96";
+} from "./team-weeks-parts.js?v=8338d0c075";
 
-// The quarterbacks under the score: a pair breaks after its slash. A man the data names in full (two in the league share
-// his initial and last name) shows the initial, so each keeps to one line; the hover has the full name.
+// The quarterback under the score, on one line: the one with the most snaps, and "+1" for another (the head's hover names
+// both). A man the data names in full (two in the league share his initial and last name) shows the initial.
 function qbHtml(qbs = []) {
-  const label = (q) =>
+  const [q] = qbs;
+  if (!q) return `<span class="tw-qb"></span>`;
+  const label =
     q.last === q.name && q.name.includes(" ") ? `${q.name[0]}.\u00a0${q.name.slice(q.name.indexOf(" ") + 1)}` : q.last;
-  const long = qbs.some((q) => label(q).length > 9) ? " tw-long" : "";
-  // Each name in its own span, so a desktop keeps each on one line and sets a long one smaller.
-  const one = (q) => `<span class="tw-q${label(q).length > 8 ? " tw-q-long" : ""}">${escapeHtml(label(q))}`;
-  return `<span class="tw-qb${long}">${qbs.map(one).join("/</span><wbr>")}${qbs.length ? "</span>" : ""}</span>`;
+  const more = qbs.length > 1 ? `<span class="tw-q-more">+${qbs.length - 1}</span>` : "";
+  const long = label.length + (more ? 2 : 0) > 8 ? " tw-q-long" : "";
+  return `<span class="tw-qb${long ? " tw-long" : ""}"><span class="tw-q${long}">${escapeHtml(label)}</span>${more}</span>`;
 }
 
 function headHtml(cell, side) {

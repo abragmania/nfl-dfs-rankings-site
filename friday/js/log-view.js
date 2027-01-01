@@ -1,10 +1,10 @@
 // The Log tab's pure half (Adam 12-14: the Log tab ported from NBA DFS, ruling L-1): the filters, the search, a change's size, the table's markup and the foot's lines. The lines come from GET /api/change-log
 // (server/changelog/route.js), newest first; on the public site the same answer is the baked copy. Nothing here reads the page or the network; log-tab.js draws and listens.
 // G71: no size is written here; log.css holds every size in rem.
-import { escapeHtml } from "./format.js?v=8388f21d96";
-import { teamLogoHtml } from "./player-row.js?v=8388f21d96";
-import { FOLD_BUTTON_HTML } from "./filterbar.js?v=8388f21d96";
-import { STATUS_INFO } from "./table.js?v=8388f21d96";
+import { escapeHtml } from "./format.js?v=8338d0c075";
+import { teamLogoHtml } from "./player-row.js?v=8338d0c075";
+import { FOLD_BUTTON_HTML } from "./filterbar.js?v=8338d0c075";
+import { STATUS_INFO } from "./table.js?v=8338d0c075";
 
 /** The By filter's choices: every line, or Adam's own edits. Which source or step delivered a change is kept in the log and never drawn. */
 export const BY_FILTERS = Object.freeze([
@@ -58,21 +58,28 @@ const ET_TIME_S = new Intl.DateTimeFormat("en-US", {
   second: "2-digit",
 });
 const ET_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
+const ET_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" });
+/** Past this age a weekday no longer names one day of the log, so a row shows its date. */
+const DATED_AFTER_MS = 6 * 86400000;
 /**
- * A line's time in Eastern. A table row's: the weekday and the seconds ("Mon 8:10:42 PM", the week spans days and several lines land inside one minute, so the order reads true); the foot's
- * (`row` false): "6:12 PM". Pure.
+ * A line's time in Eastern. A table row's: the weekday and the seconds ("Mon 8:10:42 PM", the week spans days and several lines land inside one minute, so the order reads true), or for a row more
+ * than six days old at `now` its date, without seconds so it fits the column ("12/25 11:09 PM"); the foot's (`row` false): "6:12 PM". Pure.
  */
-export function timeText(iso, row = false) {
+export function timeText(iso, row = false, now = Date.now()) {
   const ms = Date.parse(iso ?? "");
   if (!Number.isFinite(ms)) return "—";
+  if (row && now - ms > DATED_AFTER_MS) return `${ET_DATE.format(ms)} ${timeText(iso)}`;
   const t = (row ? ET_TIME_S : ET_TIME).format(ms).replace(/[  ]/g, " ");
   return row ? `${ET_DAY.format(ms)} ${t}` : t;
 }
 
-/** The line's own move, to one decimal with its sign ("+0.5", "−1.8"); "—" for anything but a projection, or a missing figure. Pure. */
+/** The line's own move, to one decimal with its sign ("+0.5", "−1.8"); a move too small for a decimal is "+<0.1" or "−<0.1", never rounded up or to zero; "—" for anything but a projection, or a missing figure. Pure. */
 export function moveText(r) {
   const d = r?.kind === "projection" ? diff(r.from, r.to) : null;
-  return d === null ? "—" : d > 0 ? `+${d.toFixed(1)}` : d < 0 ? `−${(-d).toFixed(1)}` : "0.0";
+  if (d === null) return "—";
+  if (d === 0) return "0.0";
+  const size = Math.abs(d).toFixed(1);
+  return `${d > 0 ? "+" : "−"}${size === "0.0" ? "<0.1" : size}`;
 }
 
 /**
@@ -460,8 +467,8 @@ export function logView(rows, filters = {}, minimum = new Set()) {
   return { lines, shown: matched.length, hidden: (rows ?? []).length - seen.length };
 }
 
-function timeHtml(iso) {
-  const [day, ...clock] = timeText(iso, true).split(" ");
+function timeHtml(iso, now) {
+  const [day, ...clock] = timeText(iso, true, now).split(" ");
   // The seconds stand in a span of their own: a phone and an iPad leave them off, so a row is one line.
   return clock.length
     ? `${escapeHtml(day)} <span class="lg-clk">${escapeHtml(clock.join(" ")).replace(/^(\d+:\d+)(:\d+)/, '$1<span class="lg-sec">$2</span>')}</span>`
@@ -476,11 +483,13 @@ function figureCells(f) {
   // Only a projection moves by a figure, so any other line's Move is blank.
   const p = f.kind === "projection";
   const mv = p ? (f.back && isNum(f.to) ? "0.0" : moveText(f)) : "";
+  // A move under a tenth has its exact figures on the hover.
+  const exact = mv.includes("<") ? ` title="${escapeHtml(`${f.from} to ${f.to}`)}"` : "";
   return (
     `<td class="lg-wh">${escapeHtml(whatWord(f))}</td>` +
     `<td class="lg-fr"><span class="lg-f">${cellHtml(f, f.from)}</span></td>` +
     `<td class="lg-tt">${toHtml(f)}</td>` +
-    `<td class="lg-n lg-mv ${p && !f.back && mv !== "—" ? dirOf(f) : ""}">${escapeHtml(mv)}</td>`
+    `<td class="lg-n lg-mv ${p && !f.back && mv !== "—" ? dirOf(f) : ""}"${exact}>${escapeHtml(mv)}</td>`
   );
 }
 
@@ -491,46 +500,45 @@ function whyCell(reason, note = "") {
   return `<td class="lg-why"${why ? ` title="${why}"` : ""}>${why}${why && tag ? " " : ""}${tag}</td>`;
 }
 
-/** What a line says it was narrowed by: "2 of 5 · You · “out”", "" with no By filter or search. Pure. */
+/** What a line says it was narrowed by: "2 of 5 · “out”", "" with no By filter or search. The lit By button already says You. Pure. */
 export function filterNote(line, { q = "", by = "all" } = {}) {
   const words = String(q ?? "").trim();
   if (by === "all" && !words) return "";
-  return [`${line.count} of ${line.all ?? line.count}`, by === "you" ? "You" : "", words ? `“${words}”` : ""]
-    .filter(Boolean)
-    .join(" · ");
+  return [`${line.count} of ${line.all ?? line.count}`, words ? `“${words}”` : ""].filter(Boolean).join(" · ");
 }
 
-/** An opened line's rows, oldest first. Pure. */
-export const subRowsHtml = (line) =>
+/** An opened line's rows, newest first like the table. Pure. */
+export const subRowsHtml = (line, now) =>
   line.entries
+    .toReversed()
     .map((e) => {
       const figures = figuresFrom(e);
       const main = mainFigure(figures);
       const why = [ownNote(figures, main), reasonOf(e)].filter(Boolean).join(", ");
       return (
-        `<tr class="lg-sub lg-${lineSize(figures)}"><td class="lg-at">${timeHtml(e[0].at)}</td><td class="lg-tm"></td><td class="lg-nm"></td><td class="lg-ps"></td>` +
+        `<tr class="lg-sub lg-${lineSize(figures)}"><td class="lg-at">${timeHtml(e[0].at, now)}</td><td class="lg-tm"></td><td class="lg-nm"></td><td class="lg-ps"></td>` +
         `${figureCells(main)}${whyCell(why)}</tr>`
       );
     })
     .join("");
 
 /** One player's line, with his changes under it when open. A change that touched no player has nothing to open. Pure. */
-export function rowHtml(line, { open = false, note = "" } = {}) {
+export function rowHtml(line, { open = false, note = "", now } = {}) {
   const r = line.latest;
   const arrow = line.player
     ? `<button type="button" class="lg-open" aria-expanded="${open}" title="His changes">${open ? "▾" : "▸"}</button>`
     : "";
   const attrs = line.player ? ` data-lgline="${escapeHtml(line.key)}" data-id="${escapeHtml(r.dk_id ?? "")}"` : "";
   return (
-    `<tr class="lg-line lg-${line.size}"${attrs}><td class="lg-at">${arrow}${timeHtml(r.at)}</td>` +
+    `<tr class="lg-line lg-${line.size}"${attrs}><td class="lg-at">${arrow}${timeHtml(r.at, now)}</td>` +
     `<td class="lg-tm">${r.team ? `${logo(r.team)}<b>${escapeHtml(r.team)}</b>` : "—"}</td>` +
     `<td class="lg-nm"><span class="player-name">${escapeHtml(r.name ?? r.dk_id ?? "—")}</span></td><td class="lg-ps">${escapeHtml(r.pos ?? "—")}</td>` +
-    `${figureCells(line.main)}${whyCell(line.reason, note)}</tr>${open && line.player ? subRowsHtml(line) : ""}`
+    `${figureCells(line.main)}${whyCell(line.reason, note)}</tr>${open && line.player ? subRowsHtml(line, now) : ""}`
   );
 }
 
 /** The table of players' lines (at most ROW_CAP); only an open one's changes are drawn. Pure. */
-export function linesHtml(lines, { open = new Set(), q = "", by = "all", tips = {} } = {}) {
+export function linesHtml(lines, { open = new Set(), q = "", by = "all", tips = {}, now } = {}) {
   if (!lines.length) return `<div class="lg-empty">No change matches.</div>`;
   const th = (label, key, cls = "") => {
     const tip = tips[key];
@@ -542,7 +550,7 @@ export function linesHtml(lines, { open = new Set(), q = "", by = "all", tips = 
     `<thead><tr>${th("Time (ET)", "time")}<th>Team</th>${th("Player", "player")}<th class="h-ps">Pos</th>${th("What changed", "what", "h-wh")}${th("From", "from")}${th("To", "to")}${th("Move", "move", "lg-n")}${th("Why", "why", "h-why")}</tr></thead>` +
     `<tbody>${lines
       .slice(0, ROW_CAP)
-      .map((l) => rowHtml(l, { open: open.has(l.key), note: filterNote(l, { q, by }) }))
+      .map((l) => rowHtml(l, { open: open.has(l.key), note: filterNote(l, { q, by }), now }))
       .join("")}</tbody></table>`
   );
 }
