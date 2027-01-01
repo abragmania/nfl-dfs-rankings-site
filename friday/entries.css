@@ -359,4 +359,40 @@ html[data-theme="light"] .ent .noteR{color:var(--rd2)}
   .ent .er.gh .entries-class-chip,.ent .er.gh>.entries-clear{height:2.5rem}
   .ent .er.gh>.entries-take-l{flex:0 0 auto;padding:0 0.875rem}
   .ent .er.gh .entries-class-chip{min-width:2.75rem}
+
+  /* Every text on a phone's Entries is 14px or more (R104). A label loses letter spacing or takes another line; no figure is dropped. */
+  .ent :is(.bst small,.bst>span,.bst .fname,.tab3 small,.msg,.rs,.lnk,.fileline,.entries-line>span,.er .id,.entries-tag,.entries-fee,.er.gh .gc2,.entries-take-l,.mh .muted,.checks,.lc,.lc b,.recent h4,.how h4,.cols h4,.drop p,.drop small,.step p,.colgrid span,.ru .fname){font-size:0.875rem}
+  .ent :is(.tabs3>button.go,.entries-tabrow .subtabs button,.entries-tabrow .subtabs button span,.entries-class-chip,.er.gh>.entries-clear,.ru>button.ol,.entries-line .ol.sm){font-size:0.875rem}
+  .ent .entries-adjust :is(button,.ol,.ol.sm,.fc,span,label){font-size:0.875rem}
+  .ent :is(.bst small,.entries-fill-title,.recent h4){letter-spacing:.04em}
+  .ent .er.gh>.entries-contest-status{font-size:0.875rem;letter-spacing:-0.03em}
+  .ent .entries-tabrow .entries-fill-go :is(.go,.ol){font-size:0.875rem;padding:0 0.25rem;letter-spacing:-0.03em}
+  .ent .bulk.entries-select>button{font-size:0.875rem;letter-spacing:-0.04em}
+  /* The count sets closer, or "11 selected" runs into Select empty. */
+  .ent .bulk.entries-select>.nsel{letter-spacing:-0.03em}
+  .ent .bulk.entries-select>[data-action="entries-select-empty"]{max-width:4.625rem}
+  .ent .bulk.entries-select>[data-action="entries-bulk-number"]{max-width:4.25rem}
+  /* Assign breaks over its count like its two neighbours, so the word keeps a button's padding at any count. */
+  .ent .bulk.entries-select>.go{min-width:0;max-width:4.75rem;padding:0 0.5rem;white-space:normal;line-height:1.15}
+  .ent .bulk.entries-select{padding-left:0.375rem;padding-right:0.375rem}
+  /* The count of entries left out was cut to "1..." beside its title: it takes the line under it. */
+  .ent .mh{flex-wrap:wrap;row-gap:0.125rem}
+  .ent .mh .muted{white-space:normal}
+  /* Step 3's table: seven columns left a contest's name 6px wide. An entry is four lines: contest, id with type and projection, what is in the file, what is written. */
+  .ent .et.hd{display:none}
+  .ent .et{grid-template-columns:1.25rem minmax(0,1fr) auto auto;grid-template-areas:"cn cn cn cn" "id id cls r" "out out out out" "arrow in in in";gap:0.125rem 0.75rem;padding:0.375rem 0.75rem}
+  .ent .et .cn{grid-area:cn;white-space:normal}
+  .ent .et .id{grid-area:id;font-size:0.875rem}
+  .ent .et .cls{grid-area:cls;font-size:0.875rem}
+  .ent .et .r{grid-area:r}
+  .ent .et .r::before{content:"proj ";color:var(--mu);font-weight:500}
+  .ent .et .out{grid-area:out;color:var(--mu)}
+  .ent .et>span:nth-child(5){grid-area:arrow}
+  .ent .et .in{grid-area:in}
+  /* A saved file: its name and count beside Open, the file's own name under them; the four fixed columns ran past the screen. */
+  .ent .ru{grid-template-columns:minmax(0,1fr) auto;gap:0.125rem 0.75rem}
+  .ent .ru>b{grid-area:1 / 1}
+  .ent .ru>.en{grid-area:2 / 1}
+  .ent .ru>.ol{grid-area:1 / 2 / span 2 / span 1;align-self:center}
+  .ent .ru>.fname{grid-area:3 / 1 / span 1 / -1}
 }

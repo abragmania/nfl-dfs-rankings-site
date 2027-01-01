@@ -1,8 +1,8 @@
 // A screen whose own board (GPP's or Cash's) is not there yet: it reads that board, and when the board was refused or its read failed it reads again by itself and has the words that say so.
 // The words and the Retry button are NBA's first load of the board (server/board/load-retry.js there); the schedule is NBA's GM screen's (gm-view.js RECHECK_MS, RECHECKS).
 // DOM-free: app.js says which screen waits, and draws the line.
-import { escapeHtml } from "./format.js?v=6e12ecb4ab";
-import { tabWord } from "./showdown/tab-boards.js?v=6e12ecb4ab";
+import { escapeHtml } from "./format.js?v=8df0382a64";
+import { tabWord } from "./showdown/tab-boards.js?v=8df0382a64";
 
 export const RECHECK_MS = 3_000; // never a read by itself sooner than this after the last one
 export const RECHECKS = 4; // the tries it makes by itself after the first read failed

@@ -1,11 +1,11 @@
 // The player card's Lock, Exclude, Min % and Max % on the classic Optimizer: the list's own state and writers, never a copy, so the card
 // and the row cannot differ. app.js hands this to initPlayerCard, which keeps player-card.js free of the Optimizer's modules.
-import { store, activeSlateRows } from "./state.js?v=04c8c583cb";
-import { state, opt, commit, syncLineupState } from "./lineup.js?v=04c8c583cb";
-import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=04c8c583cb";
-import { setPlayerLimit, playerMinFor, playerMaxFor, slateKeyOf, parsePct } from "./lineup-optimizer.js?v=04c8c583cb";
-import { addToRule } from "./lineup-view.js?v=04c8c583cb";
-import { lrUi, inQuickForm, showQuickForm } from "./lineup-if-rules.js?v=04c8c583cb";
+import { store, activeSlateRows } from "./state.js?v=7e94cf2576";
+import { state, opt, commit, syncLineupState } from "./lineup.js?v=7e94cf2576";
+import { lockPool, unlockPool, toggleExclude } from "./lineup-slots.js?v=7e94cf2576";
+import { setPlayerLimit, playerMinFor, playerMaxFor, slateKeyOf, parsePct } from "./lineup-optimizer.js?v=7e94cf2576";
+import { addToRule } from "./lineup-view.js?v=7e94cf2576";
+import { lrUi, inQuickForm, showQuickForm } from "./lineup-if-rules.js?v=7e94cf2576";
 
 export const classicCardControls = {
   parse: parsePct,
