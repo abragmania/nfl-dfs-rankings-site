@@ -9,11 +9,11 @@
 // Inputs that could not be baked leave the page read-only with the sentence, never a re-blend from less. A visitor's changes kept in the old form
 // (one weight per card, site-weights.js) are carried over once where they still map, and what cannot be is said at the page foot (G62).
 // Storage can be missing, switched off or full: every access is guarded, a read that fails shows the published choices, a write that fails is a refusal.
-import { decodeTagged } from "../server/showdown/tagged-json.js?v=aa7b7de3eb";
-import { classicBoardOf, classicBoardKey, storedGapsOf, hashOf } from "../server/sources/classic-serve.js?v=aa7b7de3eb";
-import { EMPTY_OVERRIDES } from "../server/overrides/merge.js?v=aa7b7de3eb";
-import { applyChange } from "../server/sources/selection-change.js?v=aa7b7de3eb";
-import { mainSelectionBody, selectionHead } from "../server/sources/selection-view.js?v=aa7b7de3eb";
+import { decodeTagged } from "../server/showdown/tagged-json.js?v=aa1f63875e";
+import { classicBoardOf, classicBoardKey, storedGapsOf, hashOf } from "../server/sources/classic-serve.js?v=aa1f63875e";
+import { EMPTY_OVERRIDES } from "../server/overrides/merge.js?v=aa1f63875e";
+import { applyChange } from "../server/sources/selection-change.js?v=aa1f63875e";
+import { mainSelectionBody, selectionHead } from "../server/sources/selection-view.js?v=aa1f63875e";
 import {
   validateSelection,
   withShownSections,
@@ -22,10 +22,10 @@ import {
   classicProjectionGaps,
   SELECTION_VERSION,
   CLASSIC_SCOPE,
-} from "../server/sources/selection-core.js?v=aa7b7de3eb";
-import { STORAGE_UNAVAILABLE_MESSAGE } from "./site-overrides.js?v=aa7b7de3eb"; // "...keep your changes...", the classic page's own words before (site-lineups.js's says "lineups")
-import { stable, knownIdsFor, NOT_APPLIED_SENTENCE, SITE_UPDATED_SENTENCE } from "./site-sd-sources.js?v=aa7b7de3eb";
-import { readOldWeights, removeOldWeights, carryOldWeights } from "./site-weights.js?v=aa7b7de3eb";
+} from "../server/sources/selection-core.js?v=aa1f63875e";
+import { STORAGE_UNAVAILABLE_MESSAGE } from "./site-overrides.js?v=aa1f63875e"; // "...keep your changes...", the classic page's own words before (site-lineups.js's says "lineups")
+import { stable, knownIdsFor, NOT_APPLIED_SENTENCE, SITE_UPDATED_SENTENCE } from "./site-sd-sources.js?v=aa1f63875e";
+import { readOldWeights, removeOldWeights, carryOldWeights } from "./site-weights.js?v=aa1f63875e";
 
 export const MAIN_SOURCES_PREFIX = "nfldfs-site-main-sources:";
 export const mainSourcesKey = (season, week) => `${MAIN_SOURCES_PREFIX}${season}-w${String(week).padStart(2, "0")}`;

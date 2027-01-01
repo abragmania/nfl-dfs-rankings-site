@@ -3,8 +3,8 @@
 // NO men (each with its own ✕, and clear all). NO is "build without him" for the open mode only (GPP and Cash keep their own lists); it never
 // touches his exclude, projection or exposures. A build sends the list (noForRequest) and the engine applies NBA's rule (server/lineup/no-list.js).
 // Kept in this browser per mode, week and slate, as the classic picks are. The markup helpers are pure and tested in node.
-import { escapeHtml, lastName } from "./format.js?v=8a5f64a798";
-import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=8a5f64a798";
+import { escapeHtml, lastName } from "./format.js?v=97158960d4";
+import { noteUnreadable, clearUnreadable } from "./storage-damage.js?v=97158960d4";
 
 export const NO_STORAGE_KEY = "nfldfs.noPicks.v1";
 const MODES = ["gpp", "cash"];

@@ -1,10 +1,11 @@
 // The Entries screen's frame in NBA's look (NBA lsw-main.js barHtml, lsw-upload.js uploadHtml, lsw-export.js exportHtml and lsw-maps.js
 // tabStatus, copied and turned to NFL's entries; ARCHIVE.md "Monday 11-23 complaints" item 7): the top bar with the figures and
 // Download, the three numbered steps, the Upload screen and the Download screen. Pure builders; entries.js draws step 2 (the rows) and
-// puts these around it. Imports only format.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, dec1 } from "./format.js?v=aa7b7de3eb";
-import { lineupLabel } from "./lineup-tags.js?v=aa7b7de3eb";
-import { shownTotal } from "./totals.js?v=aa7b7de3eb";
+// puts these around it. Imports only format.js, lineup-tags.js, totals.js and entries-fill.js, never entries.js.
+import { escapeHtml, dec1 } from "./format.js?v=aa1f63875e";
+import { lineupLabel } from "./lineup-tags.js?v=aa1f63875e";
+import { shortLineupName } from "./entries-fill.js?v=aa1f63875e";
+import { shownTotal } from "./totals.js?v=aa1f63875e";
 
 const esc = escapeHtml;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -14,21 +15,22 @@ export const CLASSIC_ROSTER_COLUMNS = Object.freeze(["QB", "RB", "RB", "WR", "WR
 /** The Showdown roster columns (server/lineup/dk-showdown-entries.js DK_SHOWDOWN_SLOTS), for the Showdown tab's config. */
 export const SHOWDOWN_ROSTER_COLUMNS = Object.freeze(["CPT", "FLEX", "FLEX", "FLEX", "FLEX", "FLEX"]);
 
-/** The one-line status of each numbered step, { text, bad }: red when something still needs doing (NBA tabStatus). `s`: { file, entries,
- *  contests, n, waiting, locked, downloaded, noLineups }. */
+/** The one-line status of each numbered step, { text, bad, warn }: amber (`warn`) while something still needs doing, red (`bad`) only
+ *  for the lock and a refused download. `s`: { file, entries, contests, n, waiting, locked, downloaded, noLineups }. */
 export function stepStatus(s) {
   return {
     upload: s.file
       ? { text: `${plural(s.entries, "entry", "entries")} in ${plural(s.contests, "contest", "contests")}`, bad: false }
-      : { text: "No file yet", bad: true },
+      : { text: "No file yet", bad: false, warn: true },
     entries: s.noLineups
-      ? { text: "No saved lineups for this slate yet", bad: true }
+      ? { text: "No saved lineups for this slate yet", bad: false, warn: true }
       : {
-          text: `${s.n} of ${s.entries} have a lineup${s.waiting ? `, ${s.waiting} suggested and not confirmed` : ""}`,
-          bad: s.waiting > 0 || s.n === 0,
+          text: `${s.n} of ${s.entries} set${s.waiting ? ` · ${s.waiting} to confirm` : ""}`,
+          bad: false,
+          warn: s.waiting > 0 || s.n === 0,
         },
     export: s.locked
-      ? { text: "Locked: the first game has kicked off", bad: true }
+      ? { text: "Locked: game kicked off", bad: true }
       : s.downloaded
         ? { text: s.downloadedAt ? `Downloaded ${s.downloadedAt}` : "Downloaded", bad: false }
         : s.refused
@@ -37,15 +39,15 @@ export function stepStatus(s) {
               bad: true,
             }
           : s.n
-            ? { text: `${plural(s.n, "entry", "entries")} with a lineup`, bad: false }
-            : { text: "Nothing to write yet", bad: true },
+            ? { text: `${plural(s.n, "entry", "entries")} ready`, bad: false }
+            : { text: "Nothing to write yet", bad: false, warn: true },
   };
 }
 
 /** The three numbered steps (NBA's tabs3). `screen`: "upload" | "entries" | "export". */
 export function stepsNavHtml(screen, st, dl = "") {
   const tab = (k, n, title) =>
-    `<button type="button" class="tab3${screen === k ? " on" : ""}${st[k].bad ? " bad" : ""}" data-action="entries-go" data-screen="${k}"${screen === k ? ' aria-current="step"' : ""}><b>${n}</b><span class="tt">${title}</span><small>${esc(st[k].text)}</small></button>`;
+    `<button type="button" class="tab3${screen === k ? " on" : ""}${st[k].bad ? " bad" : ""}${st[k].warn ? " amb" : ""}" data-action="entries-go" data-screen="${k}"${screen === k ? ' aria-current="step"' : ""}><b>${n}</b><span class="tt">${title}</span><small>${esc(st[k].text)}</small></button>`;
   return `<nav class="tabs3" aria-label="Entries steps">${tab("upload", 1, "Upload file")}${tab("entries", 2, "Entries → Lineups")}${tab("export", 3, "Download")}${dl}</nav>`;
 }
 
@@ -109,7 +111,7 @@ export function exportScreenHtml(x) {
       const l = byId.get(String(x.eff[e.entryId]));
       const now = x.summaryOf(e.current);
       const proj = projOf(l);
-      return `<div class="et"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span class="cls">${x.classOf(e) === "cash" ? "Cash" : "GPP"}</span><span class="out"${now.title ? ` title="${esc(now.title)}"` : ""}>${esc(now.text)}</span><span>→</span><span class="in">${esc(l ? nameOf(l, x.numbers) : "")}</span><span class="r">${proj ?? "—"}</span></div>`;
+      return `<div class="et"><span class="cn">${esc(e.contestName)}</span><span class="id">${esc(e.entryId)}</span><span class="cls">${x.classOf(e) === "cash" ? "Cash" : "GPP"}</span><span class="out"${now.title ? ` title="${esc(now.title)}"` : ""}>${esc(now.text)}</span><span>→</span><span class="in">${esc(l ? shortLineupName(l, x.numbers, nameOf(l, x.numbers)) : "")}</span><span class="r">${proj ?? "—"}</span></div>`;
     })
     .join("");
   return `<div class="checks">
@@ -124,5 +126,5 @@ ${x.resultHtml}
 ${rows || `<div class="rs dim">No entry has a lineup yet.</div>`}</div>
 <div class="mapcol leftout"><div class="mh"><span class="t">Left as they are: no lineup assigned</span><span class="muted">${plural(left.length, "entry", "entries")}, written back exactly as uploaded</span></div>
 ${left.length ? `<div class="lo">${left.map((e) => `<span class="lc"><span>${esc(e.contestName)}</span> <b>${esc(e.entryId)}</b></span>`).join("")}</div>` : `<div class="rs dim">Every entry has a lineup.</div>`}
-<div class="fileline">File: ${esc(x.f.file)} · Upload the downloaded file on DraftKings' Upload Lineups page and check DraftKings' confirmation.</div></div>`;
+${x.locked ? "" : `<div class="fileline">File: ${esc(x.f.file)} · Upload the downloaded file on DraftKings' Upload Lineups page and check DraftKings' confirmation.</div>`}</div>`;
 }

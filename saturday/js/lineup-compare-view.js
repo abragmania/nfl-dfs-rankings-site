@@ -1,10 +1,10 @@
 // NBA parity batch 10 (rules repo 1:17 PM 11-29): the Compare screen's markup, after NBA's server/board/lineups-compare.js (commit b430e7c) compareHtml,
 // for classic's Lineups tab and Showdown's alike. The figures and orders are lineup-compare.js's; this file only draws them. Every control carries
 // data-cmp (show | sort | pick | col | clear) and lineup-compare-wire.js routes it. The sentences that explain the screen sit at its foot (G64).
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=aa7b7de3eb";
-import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=aa7b7de3eb";
-import { logo } from "./look-row.js?v=aa7b7de3eb";
-import { copiesText } from "./showdown/field-explain.js?v=aa7b7de3eb";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=aa1f63875e";
+import { NO_FIGURE, MISSING_WHY } from "./look-adapter.js?v=aa1f63875e";
+import { logo } from "./look-row.js?v=aa1f63875e";
+import { copiesText } from "./showdown/field-explain.js?v=aa1f63875e";
 import {
   shownCols,
   sortedRows,
@@ -17,7 +17,7 @@ import {
   tagsOf,
   freshCompare,
   SORT_REVERSE,
-} from "./lineup-compare.js?v=aa7b7de3eb";
+} from "./lineup-compare.js?v=aa1f63875e";
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 const dash = (why) => `<span class="miss" title="${escapeHtml(why)}">${NO_FIGURE}</span>`;

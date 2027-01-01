@@ -3,9 +3,9 @@
 // with their small lines, the copies figure, and the panel's one hover (the sources with their as-of and refusals, the
 // calculation sentence, the model's note). Pure html and text builders, no DOM, no network; lineup-meter.js assembles them in
 // meterHtml and hands the public names on. Its own file because lineup-meter.js reached the 600-line ceiling.
-import { escapeHtml, dec1 } from "../format.js?v=aa7b7de3eb";
-import { asOfText, figureLine } from "./figures-label.js?v=aa7b7de3eb";
-import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=aa7b7de3eb";
+import { escapeHtml, dec1 } from "../format.js?v=aa1f63875e";
+import { asOfText, figureLine } from "./figures-label.js?v=aa1f63875e";
+import { likelyFactText, likelyBasisText, usuallyText } from "./likely-copies.js?v=aa1f63875e";
 import {
   copiesText,
   scaleAnchors,
@@ -18,7 +18,7 @@ import {
   uniqueVerdict,
   goodVerdict,
   aloneText,
-} from "./field-explain.js?v=aa7b7de3eb"; // the field model's words (D82) and the verdicts
+} from "./field-explain.js?v=aa1f63875e"; // the field model's words (D82) and the verdicts
 
 const MINUS = "−";
 const NO_PROJECTIONS = "No projections from this game's ticked sources yet";
@@ -223,6 +223,13 @@ export const isBentLimitNote = (n) => typeof n === "string" && BENT_LIMIT.test(n
  * Max, the other team's under a Min, and any man for a rule with no single team.
  */
 export function bentLimitWords(note, padlocked = []) {
+  // The Classic's bent Max per team, said short enough for two lines.
+  const cap = /^(\d+) locked players are from (\S+), past (Max per team \d+);/.exec(note);
+  if (cap) {
+    const [, n, from, limit] = cap;
+    const who = padlocked.includes(from) ? "locked men" : "men in your lineup";
+    return `${n} ${who} are from ${from}, over ${limit}, so ${from} may have ${n} in these lineups.`;
+  }
   const team = /from (\S+), (past|under)/.exec(note);
   const about = !team ? padlocked : padlocked.filter((t) => (t === team[1]) === (team[2] === "past"));
   if (about.length) return note;

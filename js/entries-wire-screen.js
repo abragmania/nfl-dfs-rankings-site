@@ -1,10 +1,10 @@
 // The Entries screen's own controls, NBA's way (NBA lsw-main.js onClick: go, pick, pickGroup, pickAll, selectUnmapped, fill,
 // numberInOrder, undoFill, resetEntries, dismissMsg and the drop; ARCHIVE.md "Monday 11-23 complaints" item 7). Split from
 // entries-wire.js for size; createEntriesWire hands in its state and its own functions, so one tab's controls never reach another's.
-import { FILL_DEFAULT, shortLineupName } from "./entries-fill.js?v=fa587dd581";
-import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=fa587dd581";
-import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence, bulkShort } from "./entries-bulk.js?v=fa587dd581";
-import { lineupLabel } from "./lineup-tags.js?v=fa587dd581";
+import { FILL_DEFAULT, shortLineupName } from "./entries-fill.js?v=0351c1a828";
+import { effectiveAssignments, rowHolds, plural } from "./entries-plan.js?v=0351c1a828";
+import { rangeBetween, screenOrder, fillRows, numberRows, bulkSentence, bulkShort } from "./entries-bulk.js?v=0351c1a828";
+import { lineupLabel } from "./lineup-tags.js?v=0351c1a828";
 
 /** `d`: { ent, fillNow(file), fileOf(file), fillOf(file), storeClasses(file, classes), refresh(), picksChanged(file), doUpload(file), getFileContext() }. Returns { bindSelect, bindScreen }. */
 export function createScreenBindings(d) {
@@ -117,6 +117,7 @@ export function createScreenBindings(d) {
     ent.sel[fileName] = new Set();
     const m = t.now.model;
     const nameOf = m.lineupLabelOf ?? lineupLabel;
+    const menuName = (l) => shortLineupName(l, m.numbers, nameOf(l, m.numbers));
     // The sentence is drawn once, on the result line: counted there, and row by row on its hover title (what was skipped, G62,
     // and any suggestion this fill took away).
     const byId = (id) => t.now.lineups.find((l) => String(l.id) === String(id));
@@ -125,7 +126,7 @@ export function createScreenBindings(d) {
       ...said,
       labelOf: (id) => shortLineupName(byId(id), m.numbers, lineupLabel(byId(id), m.numbers)),
     });
-    undo.title = bulkSentence(kind, r, t.f.entries, { ...said, labelOf: (id) => nameOf(byId(id), m.numbers) });
+    undo.title = bulkSentence(kind, r, t.f.entries, { ...said, labelOf: (id) => menuName(byId(id)) });
     d.picksChanged(fileName); // drops any older undo (review finding 3 of 11-23), so this fill's is set after it
     ent.undo[fileName] = undo;
     d.refresh();
@@ -138,7 +139,7 @@ export function createScreenBindings(d) {
       const u = ent.undo[file];
       if (!u) return;
       ent.assign[file] = u.assign;
-      (ent.fill[file] ??= { ...FILL_DEFAULT }).keep = u.keep;
+      Object.assign((ent.fill[file] ??= { ...FILL_DEFAULT }), u.fill, { keep: u.keep });
       if (u.classes) {
         ent.classes[file] = u.classes;
         d.storeClasses(file, u.classes);

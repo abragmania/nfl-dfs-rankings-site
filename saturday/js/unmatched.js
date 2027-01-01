@@ -11,7 +11,7 @@
 //   - its name part is exactly the name of a player in the slate's rows (trimmed, case-insensitive), whatever
 //     team the label says, so a traded or newly signed slate player stays visible; or
 //   - the slate has no teams at all (nothing to compare against), so nothing is hidden.
-import { TEAM_BY_ABBR } from "./teams-data.js?v=aa7b7de3eb";
+import { TEAM_BY_ABBR } from "./teams-data.js?v=aa1f63875e";
 
 /** The team code at the end of a label ("Name (BUF)", "X (QB) (BUF)", "name (buf)"), upper-cased, or null. */
 export function labelTeam(label) {

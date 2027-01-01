@@ -1,12 +1,12 @@
 // The one lineup row of the copied NBA look (PROJECT.md Part 4 item 5, optimizer standard A5): slot box first, team logo, name, the muted matchup right after the name, the swap arrow where a screen has one, then salary, projection and ownership, and on the working lineup a padlock.
 // Every lineup presentation in classic draws this row (the working lineup, the built cards, the saved cards). A missing figure is a dash with its reason, never zero. Markup only.
-import { escapeHtml, money } from "./format.js?v=aa7b7de3eb";
-import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=aa7b7de3eb";
-import { teamColours } from "./lineup-card.js?v=aa7b7de3eb";
-import { liftForDark } from "./team-palette.js?v=aa7b7de3eb";
-import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=aa7b7de3eb";
-import { TAG_TITLE } from "./card-gone.js?v=aa7b7de3eb";
-import { lineupOutTagHtml, outReasonText } from "./table.js?v=aa7b7de3eb";
+import { escapeHtml, money } from "./format.js?v=aa1f63875e";
+import { teamLogoHtml, playerTagHtml } from "./player-row.js?v=aa1f63875e";
+import { teamColours } from "./lineup-card.js?v=aa1f63875e";
+import { liftForDark } from "./team-palette.js?v=aa1f63875e";
+import { moneyText, projText, ownText, valueText, MISSING_WHY, NO_FIGURE } from "./look-adapter.js?v=aa1f63875e";
+import { TAG_TITLE } from "./card-gone.js?v=aa1f63875e";
+import { lineupOutTagHtml, outReasonText } from "./table.js?v=aa1f63875e";
 
 // The look's two row icons (the padlock on the working lineup and in the pool, the Exclude mark in the pool).
 export const LOCK_ICON = `<svg width="13" height="13" style="width:0.8125rem;height:0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -142,7 +142,15 @@ export function padlockHtml(id, locked) {
   return `<button type="button" class="${locked ? "lkd" : "lkb"}" data-action="row-lock" data-id="${escapeHtml(id)}" title="${title}" aria-label="${title}" aria-pressed="${locked}">${LOCK_ICON}</button>`;
 }
 
-const over = (el) => el.scrollWidth > el.clientWidth + 1;
+// To the fraction of a pixel: whole-pixel widths can read equal while the browser still cuts the text ("Derrick Hen…" needed 85.1 of 84.1, the 👁 look 12-31).
+const over = (el) => {
+  if (el.scrollWidth > el.clientWidth) return true;
+  if (typeof document === "undefined" || typeof document.createRange !== "function" || !el.getBoundingClientRect)
+    return false;
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  return r.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.05;
+};
 // The name itself is cut, or its line (name, tag, matchup) no longer fits: a classic card's name never shrinks, so it is the line or the matchup that runs over.
 const spills = (name, line) =>
   over(name) || (line !== null && (over(line) || [...line.querySelectorAll(".gmx")].some(over)));
@@ -162,9 +170,16 @@ function fitCardNames(roots) {
     b,
     line: b.closest?.(".sn1") ?? null,
   }));
-  for (const { line } of names) line?.classList.remove("snwrap");
+  // The whole name goes back before measuring: one shortened in a narrower moment (before the column or the font settled) would stay short.
+  for (const { b, line } of names) {
+    line?.classList.remove("snwrap");
+    if (b.dataset.full) b.textContent = b.dataset.full;
+  }
   const long = names.filter(({ b, line }) => spills(b, line));
-  for (const { b } of long) b.textContent = b.dataset.short;
+  for (const { b } of long) {
+    b.dataset.full = b.textContent;
+    b.textContent = b.dataset.short;
+  }
   const still = long.filter(({ b, line }) => line && spills(b, line));
   for (const { line } of still) line.classList.add("snwrap");
 }
@@ -257,7 +272,7 @@ function watchLists(root) {
 if (typeof document !== "undefined" && document.body) watchLists(document);
 
 // Fix 7 item 3: a card can change width after the names were measured (the page's scrollbar arrives once the draw is done: the light theme's switch with the Saved cards open), which cut a name that fitted a moment before.
-// Each card is watched once; when its size changes its names are fitted again (a short name stays short; fitting an already fitted name does nothing, so there is no loop).
+// Each card is watched once; when its size changes its names are fitted again from the whole name (the same width gives the same answer, so there is no loop).
 const watchedCards = new WeakSet();
 let cardWatcher = null;
 function watchCards(root) {

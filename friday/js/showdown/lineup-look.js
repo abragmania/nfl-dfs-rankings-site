@@ -2,10 +2,10 @@
 // (lineup-slots.js, D81) and the saved rows (lineup-card.js teamColours / teamColourStyle, team-palette.js slatePalette) wear, and the controls laid out in
 // two rows. Markup helpers only; lineup.js owns the lineup. No colour scale of its own: the palette is classic's, built for the two teams of the game on
 // screen so they always read apart.
-import { escapeHtml } from "../format.js?v=8a5f64a798";
-import { slatePalette } from "../team-palette.js?v=8a5f64a798";
-import { workHeadHtml } from "../look-row.js?v=8a5f64a798";
-import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=8a5f64a798"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
+import { escapeHtml } from "../format.js?v=97158960d4";
+import { slatePalette } from "../team-palette.js?v=97158960d4";
+import { workHeadHtml } from "../look-row.js?v=97158960d4";
+import { confirmHtml, anchorHtml, CLEAR_QUESTION } from "../confirm-inline.js?v=97158960d4"; // B13: Clear lineup asks `Clear the lineup?` beside itself, as classic's does
 
 const palettes = new Map(); // "DAL,GB" to its palette (one entry per game viewed in this page's life, each a small palette of two teams, so it grows slowly and is not pruned)
 
@@ -32,7 +32,7 @@ export function lineupHeadHtml({ mode = null, filled, seats = 6, locked = 0, con
   return `<div class="luh"><span>${word} · ${filled} of ${seats} seats filled</span><span class="luhr">${locked} locked${clear}</span></div>${workHeadHtml()}`;
 }
 
-/** Save as and `Save working lineup`, the classic's `.two` row (look.css `.act .two`); the Build button is in the Build row above it (optimizer standard A13), and no Objective choice is drawn while Projection is the only objective (A21). */
+/** Save as and `Save lineup`, the classic's `.two` row (look.css `.act .two`); the Build button is in the Build row above it (optimizer standard A13), and no Objective choice is drawn while Projection is the only objective (A21). */
 export function saveRowHtml({ saving, saveName, full }) {
-  return `<div class="two"><label class="savebox">Save as<input type="text" id="sd-lineup-save-name" class="lineup-save-name-input" placeholder="Name (optional)" value="${escapeHtml(saveName)}" /></label><button type="button" id="sd-lineup-save-btn" class="ol lineup-build-btn"${!full || saving ? " disabled" : ""}>${saving ? "Saving…" : "Save working lineup"}</button></div>`;
+  return `<div class="two"><label class="savebox">Save as<input type="text" id="sd-lineup-save-name" class="lineup-save-name-input" placeholder="Name (optional)" value="${escapeHtml(saveName)}" /></label><button type="button" id="sd-lineup-save-btn" class="ol lineup-build-btn"${!full || saving ? " disabled" : ""}>${saving ? "Saving…" : "Save lineup"}</button></div>`;
 }

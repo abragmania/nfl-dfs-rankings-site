@@ -2,7 +2,7 @@
 // lists, the per-file fill model (planFill plus the proposals still valid), the strip's HTML and each contest's header.
 // Split out of entries.js for size (🔵 2026-10-17); entries.js imports and re-exports every name here. Imports only
 // format.js, entries-plan.js, lineup-tags.js and totals.js, never entries.js.
-import { escapeHtml, money, dec1 } from "./format.js?v=fa587dd581";
+import { escapeHtml, money, dec1 } from "./format.js?v=0351c1a828";
 import {
   groupByContest,
   effectiveClasses,
@@ -13,9 +13,9 @@ import {
   lineupModeOf,
   rowHolds,
   ENTRIES_STORAGE_NS,
-} from "./entries-plan.js?v=fa587dd581";
-import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=fa587dd581";
-import { shownTotal } from "./totals.js?v=fa587dd581";
+} from "./entries-plan.js?v=0351c1a828";
+import { numberLineups, lineupLabel, sortLineupsBy } from "./lineup-tags.js?v=0351c1a828";
+import { shownTotal } from "./totals.js?v=0351c1a828";
 
 /** "Name - 152.3 proj - $49,800": how one saved lineup reads in a picker. With `numbers` (numberLineups) the name part
  *  is the "1 · A · name" label (Adam 2026-10-17, plan item 7a). `nameOf(lineup, numbers)` (the Showdown tab adds the Captain) is that label;
@@ -77,7 +77,7 @@ export function contestHeadHtml(file, group, assigned, ctx = null, proposals = n
   const fold = `<button type="button" class="entries-fold" data-action="entries-fold" data-file="${f}" data-contest="${c}" aria-expanded="${!folded}" title="${folded ? "Unfold" : "Fold"} this contest's rows">${folded ? "▸" : "▾"}</button>`;
   return `
       <div class="er gh entries-contest-head${!plain && open === 0 ? " done" : ""}">${box}
-        <span class="gn">${fold}<span class="entries-contest-name">${escapeHtml(group.displayName)}</span>${group.fee ? `<span class="entries-fee">${escapeHtml(group.fee)}</span>` : ""}<span class="muted gc2">${n} entr${n === 1 ? "y" : "ies"}</span></span>
+        <span class="gn">${fold}<span title="${escapeHtml(group.displayName)}" class="entries-contest-name">${escapeHtml(group.displayName)}</span>${group.fee ? `<span class="entries-fee">${escapeHtml(group.fee)}</span>` : ""}<span class="muted gc2">${n} entr${n === 1 ? "y" : "ies"}</span></span>
         ${
           plain
             ? ""
@@ -301,7 +301,7 @@ function fillListHtml(file, title, which, list, m, empty) {
   const boxes = list
     .map(
       (l) =>
-        `<label class="entries-check"><input type="checkbox" data-fill="lineup" data-list="${which}" data-file="${f}" value="${escapeHtml(l.id)}"${on(l) ? " checked" : ""} /><span title="${escapeHtml(lineupOptionLabel(l, m.numbers, nameOf))}">${escapeHtml(nameOf(l, m.numbers))}</span></label>`,
+        `<label class="entries-check"><input type="checkbox" data-fill="lineup" data-list="${which}" data-file="${f}" value="${escapeHtml(l.id)}"${on(l) ? " checked" : ""} /><span title="${escapeHtml(lineupOptionLabel(l, m.numbers, nameOf))}">${escapeHtml(shortLineupName(l, m.numbers, nameOf(l, m.numbers)))}</span></label>`,
     )
     .join("");
   const btn = (set, text) =>

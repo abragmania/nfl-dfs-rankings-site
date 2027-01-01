@@ -936,8 +936,8 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
   html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] { box-sizing: border-box; height: 1.5rem; padding-top: 0; padding-bottom: 0; padding-right: 0; border: 0; box-shadow: inset 0 0 0 1px var(--am); }
   html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] [data-confirm="yes"] { order: 1; }
   html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm[data-confirm-for="clear"] [data-confirm="no"] { order: 2; align-self: stretch; min-width: 6.5rem; }
-  /* While it asks, the heading's words are smaller so the wider question stays on their row. */
-  html body .nl .work.work > .opt.opt > .lu.wk .luh:has(> .luhr .inline-confirm[data-confirm-for="clear"]) > span:first-child { font-size: 0.75rem; white-space: nowrap; }
+  /* While it asks, the heading's words keep their size and stay on one line. */
+  html body .nl .work.work > .opt.opt > .lu.wk .luh:has(> .luhr .inline-confirm[data-confirm-for="clear"]) > span:first-child { white-space: nowrap; }
   /* Both slates: the finishes' warning stands directly under their heading, above the cards and the chart. */
   html body .nl .work.work > .opt.opt .sd-gpp-fill > .sd-gpp-fill-bent { order: 0; }
   /* Main slate, a refused Fill the rest with its i open: the text is a plain line under the sentence, so Save lineup stays on screen. */
@@ -951,3 +951,37 @@ html body.nl-page .nl .opt .set4:is(.set4):is(.set4) > label > input[readonly] {
 .nl .work.sd-work .lu.wk .sd-meter.sd-meter-cash { padding: 0.25rem 0.625rem; border: 0; background: none; }
 .nl .work.sd-work .lu.wk .sd-cash-off { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.75rem; color: var(--mu); white-space: nowrap; }
 .nl .work.sd-work .lu.wk .sd-cash-off > b { font-size: 0.8125rem; color: var(--tone, var(--tx)); }
+
+/* ---- Group 2 of the leftovers, 12-31 ---- */
+@media (min-width: 1400px) and (pointer: fine) {
+  /* Both slates, the Clear question: the amber outline closes round the words and Yes alone; No is Clear lineup's own box, where that button was. */
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] { gap: 0; padding: 0; border: 0; box-shadow: none; background: none; align-items: stretch; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] .inline-confirm-text { display: flex; align-items: center; margin: 0; padding: 0 0.25rem 0 0.375rem; border: 1px solid var(--am); border-right: 0; border-radius: 0.25rem 0 0 0.25rem; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] [data-confirm="yes"] { box-sizing: border-box; height: 100%; min-height: 0; margin: 0; padding: 0 0.375rem; border: 1px solid var(--am); border-left: 0; border-radius: 0 0.25rem 0.25rem 0; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] [data-confirm="no"] { box-sizing: border-box; width: calc(12ch + 0.75rem + 2px); min-width: 0; height: 1.5rem; min-height: 0; margin: 0 0 0 0.375rem; padding: 0; border: 1px solid #6c6c75; background: none; color: #ececec; font: 700 0.75rem "JetBrains Mono", monospace; }
+  html body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] [data-confirm="no"]:hover { border-color: #ffb000; color: #ffb000; }
+  html[data-theme="light"] body .nl .work.work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] [data-confirm="no"] { border-color: #66666d; color: #17171a; }
+  /* Showdown, the Clear question: its column is narrower, so the words are shorter and the heading keeps its size on the same row. */
+  html body .nl .work.sd-work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] .inline-confirm-text::before { content: "Clear?"; }
+  html body .nl .work.sd-work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] .inline-confirm-text.inline-confirm-text { padding: 0 0.125rem 0 0.25rem; }
+  html body .nl .work.sd-work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] [data-confirm="yes"][data-confirm="yes"] { padding: 0 0.25rem; }
+  html body .nl .work.sd-work > .opt.opt > .lu.wk .luh > .luhr .inline-confirm.inline-confirm[data-confirm-for="clear"] [data-confirm="no"][data-confirm="no"] { margin-left: 0.1875rem; }
+
+  /* Showdown: Proj is half a rem wider in the header, the seats and the totals alike (the name gives the room), so a three-digit total stands clear of Salary left. */
+  html body .nl .work.sd-work > .opt.opt.opt .lu.wk :is(.wkh, .crow.wkr.sd-slot, .cap .capt) { grid-template-columns: 2.5rem 1.5rem minmax(0, 1fr) 3.5rem 2.625rem 2.125rem 3rem !important; }
+  /* Showdown, Cash: the grade line starts at the seat rows' left edge, with half the space under it. */
+  html body .nl .work.sd-work > .opt.opt .lu.wk .sd-meter.sd-meter-cash { padding: 0.25rem 0 0; margin-bottom: 0.4375rem; }
+
+  /* Main slate: Own vs field is drawn as the Showdown's grade line, its words at the totals' label size and its figure at their figure size. */
+  html body .nl .work:not(.sd-work) > .opt.opt .lu.wk .lt-read { padding-left: 0; }
+  html body .nl .work:not(.sd-work) > .opt.opt .lu.wk .lt-read .cv { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.75rem; color: var(--mu); white-space: nowrap; }
+  html body .nl .work:not(.sd-work) > .opt.opt .lu.wk .lt-read .cv > b { font-size: 0.8125rem; color: var(--tx); }
+  /* Main slate: Per seat starts at the seat rows' left edge, as on the Showdown. */
+  html body .nl .work:not(.sd-work) > .opt.opt.opt.opt .lu.wk .cap .capt.capt > .perop.perop.perop.perop { margin-left: -0.375rem !important; }
+  /* Main slate: the seated man's line sets no gap for a tag or matchup that is not there (two empty gaps cut 1rem from his name). */
+  html body .nl .work:not(.sd-work) > .opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .sn1 { column-gap: 0; }
+  html body .nl .work:not(.sd-work) > .opt.opt.opt .lu.wk .crow.wkr.wkr.wkr:not(.empty) .sn1 > .tagw { margin-left: 0.375rem; }
+
+  /* Showdown, Full screen: Total Min and Max stand clear of Own. */
+  html body.fs-list .nl .work.sd-work #sd-thead th.k-lim { padding-left: 0.5rem; }
+}

@@ -2,7 +2,7 @@
 // pool-row click made and Save's messages. Every function takes lineup.js's `state` as a parameter; markup only.
 // Standard A14 (2026-11-03): the click's message sits beside the clicked pool row (row-message.js); it is said here only when no row now shown
 // carries it, and red is for a failure only.
-import { statusLineHtml, panelOnlyText, TONE_WARN, TONE_NOTICE } from "../row-message.js?v=aa7b7de3eb";
+import { statusLineHtml, panelOnlyText, TONE_WARN, TONE_NOTICE } from "../row-message.js?v=aa1f63875e";
 
 export const BUILD_STATUS_ID = "sd-build-status"; // the block's id: a pool repaint (a filter) redraws it so the click's message is never lost or doubled
 

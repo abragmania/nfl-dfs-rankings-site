@@ -11,7 +11,7 @@
 // The pure builders and helpers are exported for tests/entries-ui, entries-fill-ui and entries-tabs-ui.test.mjs; the module state and the wiring are in
 // entries-wire.js (🔵 2026-10-18 split), which imports this file. The section re-renders itself on its own (never the whole
 // Lineup Builder panel), so picking a lineup does not move the page.
-import { escapeHtml } from "./format.js?v=fa587dd581";
+import { escapeHtml } from "./format.js?v=0351c1a828";
 import {
   lineupUsedElsewhere,
   cellId,
@@ -25,8 +25,8 @@ import {
   rowHolds,
   ENTRIES_STORAGE_NS,
   lineupModeOf,
-} from "./entries-plan.js?v=fa587dd581";
-import { lineupLabel } from "./lineup-tags.js?v=fa587dd581";
+} from "./entries-plan.js?v=0351c1a828";
+import { lineupLabel } from "./lineup-tags.js?v=0351c1a828";
 import {
   lineupOptionLabel,
   assignedInContest,
@@ -46,8 +46,8 @@ import {
   restoreKeep,
   confirmFill,
   keptOpenCount,
-} from "./entries-fill.js?v=fa587dd581";
-import { decodeEntriesBytes } from "./dk-csv-kind.js?v=fa587dd581";
+} from "./entries-fill.js?v=0351c1a828";
+import { decodeEntriesBytes } from "./dk-csv-kind.js?v=0351c1a828";
 import {
   barHtml,
   downloadBtnHtml,
@@ -57,7 +57,7 @@ import {
   exportScreenHtml,
   CLASSIC_ROSTER_COLUMNS,
   SHOWDOWN_ROSTER_COLUMNS,
-} from "./entries-screen.js?v=fa587dd581";
+} from "./entries-screen.js?v=0351c1a828";
 export { CLASSIC_ROSTER_COLUMNS, SHOWDOWN_ROSTER_COLUMNS };
 // The assignment logic moved to entries-plan.js and the strip builders to entries-fill.js; re-exported so every existing
 // importer still resolves.
@@ -520,8 +520,13 @@ function stepTwoHtml(s) {
   const tab = view?.tab === "cash" ? "cash" : "gpp";
   const inClass = (cls) => m.groups.filter((g) => m.classes[g.contestId] === cls);
   const countOf = (cls) => inClass(cls).reduce((n, g) => n + g.entries.length, 0);
+  // A tab with unconfirmed suggestions says so, so the other tab's are found after this one's are confirmed.
+  const waitingMark = (cls) => {
+    const n = Object.keys(classProposals(m, cls)).length;
+    return n ? ` <span class="entries-tab-wait">${n} to confirm</span>` : "";
+  };
   const tabBtn = (cls, text) =>
-    `<button type="button" role="tab" class="${tab === cls ? "on" : ""}" data-action="entries-tab" data-file="${file}" data-tab="${cls}" aria-selected="${tab === cls}">${text} <span class="opt-tab-n">${countOf(cls)}</span></button>`;
+    `<button type="button" role="tab" class="${tab === cls ? "on" : ""}" data-action="entries-tab" data-file="${file}" data-tab="${cls}" aria-selected="${tab === cls}">${text} <span class="opt-tab-n">${countOf(cls)}</span>${waitingMark(cls)}</button>`;
   const mine = inClass(tab);
   const open = Boolean(view?.adjust);
   const reset = `<div class="entries-fill-bar"><button type="button" class="ol red" data-action="entries-reset" data-file="${file}" title="Takes every lineup off every row of this file, both tabs, and opens every row to suggestions again. It asks first.">Reset entries</button></div>`;
@@ -529,7 +534,7 @@ function stepTwoHtml(s) {
   const empty = `<div class="rs dim entries-empty">No ${tab === "cash" ? "Cash" : "GPP"} contests in this file. A contest's GPP | Cash buttons, in the other tab, move it here.</div>`;
   return `<section class="mapcol">
 <div class="entries-tabrow"><div class="subtabs entries-tabs" role="tablist">${tabBtn("gpp", "GPP")}${tabBtn("cash", "Cash")}</div>${fillTopHtml(f.file, m, tab)}</div>
-<div class="entries-tab-panel" data-tab="${tab}">${adjust}${selectBarHtml(s, tab, mine)}${resultLineHtml(f.file, view, s.result)}${mine.length ? rowsHtml(mine, s) : empty}</div></section>`;
+<div class="entries-tab-panel" data-tab="${tab}">${adjust}<div class="entries-assign">${selectBarHtml(s, tab, mine)}${resultLineHtml(f.file, view, s.result)}</div>${mine.length ? rowsHtml(mine, s) : empty}</div></section>`;
 }
 
 /** One uploaded file's view: NBA's top bar, the three steps and the screen on show (`view.screen`: "entries", the default, "export" or
@@ -545,7 +550,9 @@ export function fileBlockHtml(f, saved, assigned, result, busy, fileContext = []
   const eff = effectiveAssignments(entries, lineups, assigned);
   const n = Object.keys(eff).length;
   const nContests = contestCount(entries);
-  const notRead = f.notRead ? `<div class="msg warn entries-not-read" role="note">${escapeHtml(f.notRead)}</div>` : "";
+  const notRead = f.notRead
+    ? `<div class="msg warn entries-not-read" role="note" tabindex="0" title="${escapeHtml(f.notRead)}">${escapeHtml(f.notRead)}</div>`
+    : "";
   const numberOver = view?.numberOverFor && slateKey ? view.numberOverFor(saved, f) : null; // Showdown: numbers over all the game's lineups, the pickers list the complete ones
   const labels = { summaryOf: view?.summaryOf, lineupLabelOf: view?.lineupLabelOf }; // each absent one is classic's (entryRowHtml)
   const m =

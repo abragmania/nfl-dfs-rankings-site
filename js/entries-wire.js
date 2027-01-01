@@ -3,7 +3,7 @@
 // Showdown Entries plan 2026-10-20 (step 3): one module-level state could host only one tab (a second would wipe classic's state,
 // and its pruning would delete the other tab's stored picks), so the state and wiring are made per tab by createEntriesWire(config);
 // the classic instance below exports today's four names. The storage helpers moved, namespaced, into entries-storage.js.
-import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=fa587dd581";
+import { getEntries, postEntriesUpload, postEntriesExport } from "./api.js?v=0351c1a828";
 import {
   rangeTick,
   clearContest,
@@ -14,25 +14,26 @@ import {
   entriesInnerHtml,
   entriesSectionHtml,
   ENTRIES_TAB_DEFAULTS,
-} from "./entries.js?v=fa587dd581";
-import { effectiveAssignments, groupByContest, classifyContest, plural, rowHolds } from "./entries-plan.js?v=fa587dd581";
-import { screenOrder } from "./entries-bulk.js?v=fa587dd581";
+} from "./entries.js?v=0351c1a828";
+import { effectiveAssignments, groupByContest, classifyContest, plural, rowHolds } from "./entries-plan.js?v=0351c1a828";
+import { screenOrder } from "./entries-bulk.js?v=0351c1a828";
 import {
   FILL_DEFAULT,
   handPick,
   reproposeFill,
   clearContestFill,
   fillModelOf,
+  assignedInContest,
   classProposals,
   tickClassContests,
   fillClassPreset,
   confirmClassFill,
   leftOutNote,
-} from "./entries-fill.js?v=fa587dd581";
-import { createEntriesStorage } from "./entries-storage.js?v=fa587dd581";
-import { createScreenBindings } from "./entries-wire-screen.js?v=fa587dd581";
-import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=fa587dd581";
-import { store } from "./state.js?v=fa587dd581";
+} from "./entries-fill.js?v=0351c1a828";
+import { createEntriesStorage } from "./entries-storage.js?v=0351c1a828";
+import { createScreenBindings } from "./entries-wire-screen.js?v=0351c1a828";
+import { CLASSIC_ROSTER_COLUMNS } from "./entries-screen.js?v=0351c1a828";
+import { store } from "./state.js?v=0351c1a828";
 
 // ---- State and wiring ----------------------------------------------------------------------------------------------
 
@@ -261,10 +262,49 @@ export function createEntriesWire(config = {}) {
     const mine = now && classProposals(now.model, cls);
     if (!mine || !Object.keys(mine).length) return;
     // 🔵 2026-10-17 (F2): the state change is the pure confirmClassFill (confirmClassFill: Replace and prior kept while the other tab has proposals, else off and afresh; `keep` as it is).
+    const undo = undoOf(fileName);
     const next = confirmClassFill(ent.assign[fileName], ent.fill[fileName], now.model, cls);
     ent.assign[fileName] = next.assign;
     ent.fill[fileName] = next.fill;
     picksChanged(fileName);
+    const n = Object.keys(mine).length;
+    ent.undo[fileName] = {
+      ...undo,
+      text: `Confirmed ${plural(n, "suggestion", "suggestions")}.`,
+      undone: "Undone: the suggestions are waiting to be confirmed again.",
+    };
+    refresh();
+  }
+
+  /** What Confirm and a contest's Clear change, as it was before them: the picks, the kept rows and the two fill settings Confirm resets. */
+  function undoOf(fileName) {
+    const s = { ...FILL_DEFAULT, ...(ent.fill[fileName] ?? {}) };
+    return {
+      assign: { ...(ent.assign[fileName] ?? {}) },
+      keep: s.keep ? new Set(s.keep) : null,
+      fill: { overwrite: s.overwrite, prior: s.prior },
+    };
+  }
+
+  /** A contest's Clear: its rows lose their lineups and are open to suggestions again; the result line says so. */
+  function doClear(fileName, contestId) {
+    const f = fileOf(fileName);
+    const g = f && groupByContest(f.entries).find((x) => x.contestId === contestId);
+    if (!g) return;
+    const undo = undoOf(fileName);
+    const had = effectiveAssignments(f.entries, lineupsOf(f), ent.assign[fileName]);
+    const n = assignedInContest(g, had);
+    ent.assign[fileName] = clearContest(f.entries, ent.assign[fileName], contestId);
+    if (ent.fill[fileName]) ent.fill[fileName] = clearContestFill(ent.fill[fileName], f.entries, contestId); // its kept rows reopen
+    picksChanged(fileName);
+    const proposals = fillNow(fileName)?.model.proposals ?? {};
+    const refilled = g.entries.some((e) => proposals[e.entryId] != null);
+    ent.undo[fileName] = {
+      ...undo,
+      text: `Cleared ${g.displayName}: ${plural(n, "entry", "entries")}${refilled ? "; its entries are open to suggestions again" : ""}.`,
+      undone: `Undone: ${g.displayName} has its lineups back.`,
+    };
+    refresh();
   }
 
   async function loadFiles(key) {
@@ -579,14 +619,7 @@ export function createEntriesWire(config = {}) {
     bindSelect(el);
     bindScreen(el);
     el.querySelectorAll("[data-action='entries-clear']").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const file = btn.dataset.file;
-        const f = fileOf(file);
-        if (!f) return;
-        ent.assign[file] = clearContest(f.entries, ent.assign[file], btn.dataset.contest);
-        if (ent.fill[file]) ent.fill[file] = clearContestFill(ent.fill[file], f.entries, btn.dataset.contest); // its kept rows reopen
-        picksChanged(file);
-      });
+      btn.addEventListener("click", () => doClear(btn.dataset.file, btn.dataset.contest));
     });
     el.querySelectorAll("[data-action='entries-download']").forEach((btn) => {
       btn.addEventListener("click", () => doDownload(btn.dataset.file));
