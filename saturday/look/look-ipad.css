@@ -517,6 +517,89 @@
   html .nl #lineups .lt-bh .lt-baracts button.ol{margin-left:0;border-color:var(--ln);color:var(--mu)}
   html #sd-lineups-panel .sdl-build-head .sdl-actions{position:static;margin:0;padding:0}
 }
+/* The Optimizer on a tablet (the in-use pass of 01-01). html body .nl: outranks the blocks above and the sheets that load later. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px){
+  /* The list: every figure in its own cell, the row's buttons and the position chips a finger wide, Search wide enough to read.
+     A rem is 14px here, so 2.875rem is the 40px a finger needs; :not(#x) is over list-look.css's and look.css's sizes. */
+  html body .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col:is(.c-star,.c-lock,.c-no,.c-exclude){width:2.875rem}
+  html body .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-proj{width:4.25rem}
+  html body .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-own{width:4.5rem}
+  html body .nl .tbl table.lineup-pool-table:not(.sd-pool-table) col.c-tgMed{width:3.625rem}
+  html body .nl #tbody td.ctl button:not(#x){min-width:2.875rem;min-height:2.875rem}
+  html body .nl #sd-tbody td.ctl button:not(#x){min-height:2.875rem}
+  html body .nl #tbody td:is(.own,.tg-col){padding-left:0.375rem;white-space:nowrap}
+  html body .nl :is(#filterbar,#sd-filterbar) .pos-chip:not(#x){min-height:2.875rem}
+  html body .nl #filterbar .pos-chip:not(#x){min-width:2.875rem}
+  html body .nl #filterbar input.search:not(.salb):not(#x){width:11.5rem;min-width:11.5rem;flex:0 0 auto;min-height:2.875rem}
+  /* The team chips keep one size, so Reset all overrides coming into the row, or full screen, never moves or stretches them. */
+  html body .nl #filterbar .fil>.tchips{flex:0 0 auto;grid-template-columns:repeat(8,2.75rem)}
+  html body .nl #filterbar .reset-btn{max-width:6.5rem;min-height:2.875rem;white-space:normal;line-height:1.1}
+  html body .nl :is(#filterbar,#sd-filterbar) .inline-confirm button{min-width:3.1875rem;min-height:2.875rem}
+  html body .nl #filterbar .confirm-anchor>.inline-confirm{top:-0.4375rem;box-sizing:border-box;min-width:16.625rem;justify-content:space-between}
+  /* Enter and Esc are a keyboard's, and the hint sat on the next row's figures; Not saved is another element and still shows. */
+  html body .nl .tbl .cell-edit-hint{display:none}
+  /* Full screen: the list takes the width, and its Build takes a finger. */
+  html body.fs-list .nl .work .tbl>table.lineup-pool-table{width:100%}
+  html body.fs-list .fs-strip .osgo:not(#x){min-width:5.5rem;min-height:2.875rem}
+  /* A Showdown: Players | Swaps is boxed to its own row (the ground under it stays as tall as the bar), and the limit heads take two lines with a gap. */
+  html body .nl .sd-left .sd-left-tabs{border:0}
+  html body .nl .sd-left .sd-left-tabs>button{border:1px solid var(--ln)}
+  html body .nl .tbl table.sd-pool-table col:is(.c-min_pct,.c-max_pct){width:3.125rem}
+  html body .nl #sd-thead th.k-lim:not(#x){padding-left:0.25rem;padding-right:0.25rem}
+  /* The lineup's lock takes a finger without making its row taller. */
+  html body .nl .work>.opt .lu.wk .crow.wkr button:last-child{position:relative}
+  html body .nl .work>.opt .lu.wk .crow.wkr button:last-child::after{content:"";position:absolute;inset:-0.25rem -0.5625rem}
+  /* The seats: Proj and Own stand apart; the room comes from the slot and salary columns, so the name keeps nearly all of its own. */
+  html body .nl .work:not(.sd-work)>.opt .lu.wk :is(.wkh,.wkr):not(#x){grid-template-columns:2.125rem 1.375rem minmax(0,1fr) 3.25rem 2.25rem 3.25rem 1.5rem}
+  /* Full screen: the extra width is the Player column's alone; the button columns keep their size. */
+  html body.fs-list .nl .work .tbl>table.lineup-pool-table col.c-player{width:100%}
+  /* A Showdown's row buttons are a finger wide; the room comes from the Player column. */
+  html body .nl .tbl table.sd-pool-table col:is(.c-star,.c-in,.c-lock,.c-no,.c-exclude){width:2.875rem}
+  html body .nl #sd-tbody td.ctl button:not(#x){min-width:2.875rem}
+  /* A Showdown's filter bar reaches the list's left edge, so its second row starts there; Players | Swaps rides in the room left at the head of its first. */
+  html body .nl [data-sd-bar-slot]>#sd-filterbar:not([hidden]){margin-left:-9.125rem}
+  html body .nl [data-sd-bar-slot]>#sd-filterbar::before{content:"";order:-2;width:8.75rem}
+  html body .nl .sd-left .sd-left-tabs:not(#x){z-index:9;height:auto;background:none;box-sizing:border-box;flex:0 0 9.25rem;width:9.25rem}
+  html body .nl .sd-left .sd-swaps-count{white-space:nowrap}
+  html body .nl .sd-left .sd-left-tabs>button:last-child:not(#x){flex:1 1 0;min-width:0;padding-left:0.125rem;padding-right:0.125rem;white-space:normal;line-height:1.1}
+  /* A Showdown's seats: Proj and Own stand apart, and FLEX is clear of the team logo; the name has the room to spare. */
+  html body .nl .work.sd-work>.opt .lu.wk :is(.wkh,.wkr):not(#x){grid-template-columns:2.4375rem 1.25rem minmax(0,1fr) 4.1875rem 2.25rem 4rem}
+  /* "2 better" takes its own line under "Swaps", with no dot left hanging. */
+  html body .nl .sd-left .sd-left-tabs>button:has(>.sd-swaps-count):not(#x){display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:0}
+  html body .nl .sd-left .sd-left-tabs>button:has(>.sd-swaps-count)::before{content:"Swaps";font-size:0.75rem}
+  html body .nl .sd-left .sd-swaps-count{font-size:0.75rem}
+}
+/* On its side (820 high): the totals and Save lineup come onto the screen, by shorter seats and less space around them. */
+@media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:landscape){
+  html body .nl .work>.opt .oh{padding-top:0.25rem;padding-bottom:0.25rem}
+  html body .nl .work>.opt .topgo{padding-top:0.25rem;padding-bottom:0.25rem}
+  html body .nl .work>.opt .topgo .cntrow>label{display:flex;flex-direction:row;align-items:center;gap:0.375rem;max-width:8.5rem}
+  html body .nl .work>.opt .lu.wk .luh{padding-top:0.125rem;padding-bottom:0.125rem;row-gap:0}
+  html body .nl .work>.opt .lu.wk .wkh{padding-top:0.125rem;padding-bottom:0.125rem}
+  html body .nl .work>.opt .lu.wk .crow.wkr:is(.empty,:not(.empty)):not(#x){height:2.3125rem;min-height:2.3125rem;margin:0;padding-top:0;padding-bottom:0;line-height:1.05}
+  html body .nl .work>.opt .lu.wk .cap .capt:not(#x){padding-top:0.125rem;padding-bottom:0.125rem}
+  html body .nl .work>.opt .lu.wk:not(#x){margin-top:0.125rem;margin-bottom:0.125rem;padding-bottom:0.125rem}
+  html body .nl .work>.opt .act:not(#x){margin-top:0;padding-top:0.25rem}
+  html body .nl .work>.opt .lu.wk .lt-read{padding-top:0;padding-bottom:0}
+  /* Save lineup stays on the screen with a browser's bars on it: the heading, Clear lineup and the totals take one line each. */
+  html body .nl .work>.opt .oh:not(#x){padding-top:0.0625rem;padding-bottom:0.0625rem}
+  html body .nl .work>.opt .topgo:not(#x),html body .nl .work>.opt .topgo :is(.cntrow,.act):not(#x){margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0}
+  html body .nl .work>.opt .lu.wk .luh:not(#x){align-items:center;padding-top:0;padding-bottom:0}
+  html body .nl .work>.opt .lu.wk .luh>span:first-child:not(#x){flex:1 1 0;min-width:0;white-space:normal;font-size:0.8125rem;line-height:1.15}
+  html body .nl .work>.opt .lu.wk .luh>.luhr{flex:0 0 auto}
+  html body .nl .work>.opt .lu.wk .wkh:not(#x){padding-top:0;padding-bottom:0}
+  html body .nl .work>.opt .lu.wk .cap:not(#x){margin-top:0.125rem}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk{position:relative}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .lt-read:has(>.cv:only-child):not(#x){position:absolute;right:0.25rem;bottom:0.25rem;margin:0}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .cap .capt:not(#x){column-gap:0.375rem}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .lt-read:has(>.cv:only-child)>.cv{display:flex;align-items:baseline;gap:0.1875rem;line-height:1.25;white-space:nowrap;font-size:0.625rem}
+  html body .nl .work:not(.sd-work)>.opt .lu.wk .lt-read:has(>.cv:only-child)>.cv>b:not(#x){font-size:1rem;font-weight:700}
+  html body .nl .work.sd-work>.opt>.opt-gl:not(#x){padding-top:0;padding-bottom:0}
+  html body .nl .work.sd-work>.opt .lu.wk .sd-meter:not(#x){margin:0;padding-top:0.125rem;padding-bottom:0.125rem}
+  html body .nl .work.sd-work>.opt .lu.wk .sd-spot-tile:not(#x){padding-top:0.25rem;padding-bottom:0.25rem}
+  html body .nl .work>.opt .act .two:not(#x){margin-top:0.125rem}
+  html body .nl .work>.opt .act:not(#x){padding-top:0}
+}
 /* Lineups, upright: the star notes take the summary row's empty right side. */
 @media (pointer:coarse) and (min-width:901px) and (max-width:1180px) and (orientation:portrait){
   html .nl #lineups .lt-top .lt-stars{flex:1 1 14rem;min-width:0;justify-content:flex-end;margin:0}
