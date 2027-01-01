@@ -3,9 +3,9 @@
 // full cap and dashes. A total a man's figure is missing from says how many lack it under its label, never zero; a lineup that is not
 // loaded says so, each with its reason on hover.
 // Pure: tests/optimizer-round2.test.mjs.
-import { escapeHtml, money, dec1, pct1 } from "./format.js?v=c28a2035b6";
-import { shownTotal } from "./totals.js?v=c28a2035b6";
-import { missingCounts, missingText, NOT_LOADED } from "./look-adapter.js?v=c28a2035b6";
+import { escapeHtml, money, dec1, pct1 } from "./format.js?v=709e81620b";
+import { shownTotal } from "./totals.js?v=709e81620b";
+import { missingCounts, missingText, NOT_LOADED } from "./look-adapter.js?v=709e81620b";
 
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
 

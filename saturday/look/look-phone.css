@@ -549,6 +549,22 @@
   html body .cr-panel .cr-rh:empty{display:none}
   html body .cr-panel .cr-rh-share{justify-self:end;white-space:nowrap}
   html body .cr-panel .cr-col .cr-rctl{grid-column:4;justify-self:end}
+  /* The Cash ranks tab's text at 14px or more. !important where the shared row and badge rules are. */
+  html body .cr-panel :is(.cr-btn,.cr-more,.sp-seg-btn,.st-pill,.sd-pos,.status-badge,.cr-who .player-name.cr-name-longer,.cr-chip,.cr-chip>*),
+  html body .cr-panel .cr-look .lc :is(.crow>span,.crow .sn *,.capt>span,.lt-med>span){font-size:0.875rem!important}
+  html body:has(#cash-ranks-panel:not([hidden]))>.tap-pop{font-size:0.875rem}
+  /* The best lineup: the card gives its side padding to the rows, the figure columns are as wide as their longest figure, and a name too long ends in an ellipsis. */
+  html body .cr-panel .cr-side{padding-left:0.25rem;padding-right:0.25rem}
+  html body .cr-panel .cr-side-h{padding:0 0.375rem}
+  html body .cr-panel .cr-look .lc .capt{padding-left:0.375rem;padding-right:0.375rem}
+  html body .cr-panel .cr-look .lc .crow.lead{grid-template-columns:2.25rem 1.125rem minmax(0,1fr) 3.1875rem 2.125rem 2.8125rem!important;column-gap:0.1875rem!important}
+  html body .cr-panel .cr-look .lc .crow .status-badge{padding-left:0.125rem;padding-right:0.125rem}
+  html body .cr-panel .cr-look .lc .crow.lead .logo{width:1.125rem;height:1.125rem}
+  html body .cr-panel .cr-look .lc .crow.lead>:is(.ss,.sp,.so){white-space:nowrap}
+  html body .cr-panel .cr-look .lc .lrh.crow.lead>span{letter-spacing:0}
+  html body .cr-panel .cr-look .lc .crow.lead>.sn{padding-left:0.125rem}
+  html body .cr-panel .cr-look .lc .crow.lead .sn1{flex-wrap:nowrap;column-gap:0.125rem}
+  html body .cr-panel .cr-look .lc .crow.lead .sn1 .pn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;line-height:1.15}
   /* Team by week: a narrower label column so more weeks show, the team list whole, the season one stat a line. */
   html body #matchups-panel .tw-row{grid-template-columns:7.25rem repeat(var(--tw-weeks),minmax(0,1fr)) 0.25rem 6.5rem 6.5rem}
   html body #matchups-panel .tw-grid{min-width:calc(21.5rem + var(--tw-weeks) * 4rem)}
